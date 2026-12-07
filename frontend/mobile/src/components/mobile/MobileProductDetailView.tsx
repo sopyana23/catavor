@@ -1054,20 +1054,21 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                   onClick={() => closeSheetWithAnimation('purchase_options')}
                 >
                   <div
+                    data-purchase-modal="true"
                     className={`bottom-sheet-content ${closingSheet === 'purchase_options' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
                     onClick={(e) => e.stopPropagation()}
                     style={{
                       transform: `translateY(${Math.max(0, sheetDragY)}px)`,
                       transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-                      maxHeight: '86vh',
+                      maxHeight: '88dvh',
                       display: 'flex',
                       flexDirection: 'column',
                       padding: '0.65rem 0 0 0',
                       borderTopLeftRadius: '1.5rem',
                       borderTopRightRadius: '1.5rem',
-                      background: 'var(--card-bg-gradient, linear-gradient(180deg, var(--bg-card) 0%, var(--bg-deep) 100%))',
-                      borderTop: '2px solid var(--primary)',
-                      boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.8), 0 0 25px var(--primary-glow)'
+                      backgroundColor: 'var(--bg-card)',
+                      borderTop: '1px solid var(--border-light)',
+                      boxShadow: '0 -10px 36px rgba(0, 0, 0, 0.35)'
                     }}
                   >
                     {/* Smooth Drag Handle Area */}
@@ -1081,7 +1082,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       onMouseUp={() => handleSheetDragEnd('purchase_options')}
                       style={{ cursor: isSheetDragging ? 'grabbing' : 'grab', padding: '0.45rem 0 0.65rem', touchAction: 'none', userSelect: 'none' }}
                     >
-                      <div className="bottom-sheet-handle" style={{ backgroundColor: 'var(--primary)', opacity: 0.75, boxShadow: '0 0 10px var(--primary-glow)', transform: isSheetDragging ? 'scaleX(1.12)' : 'scaleX(1)', transition: 'transform 0.15s ease' }} />
+                      <div className="bottom-sheet-handle" style={{ backgroundColor: 'var(--primary)', opacity: 0.75, transform: isSheetDragging ? 'scaleX(1.12)' : 'scaleX(1)', transition: 'transform 0.15s ease' }} />
                     </div>
                     {/* Standard Bottom Sheet Header (Also draggable for fluid iOS/Android swipe feel) */}
                     {(() => {
@@ -1099,7 +1100,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                             style={{ display: 'flex', alignItems: 'center', marginBottom: '0.75rem', padding: '0 1.25rem 0.65rem', borderBottom: '1px solid var(--border-light)', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab', flexShrink: 0 }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                              <div style={{ width: '36px', height: '36px', borderRadius: '0.55rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.55rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                 {showMarketplacesSubMenu
                                   ? (selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />)
                                   : <HeaderIcon size={20} />}
@@ -1110,7 +1111,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                     ? (selectedFauna.product_type === 'service' ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
                                     : actionConfig.modalTitle}
                                 </h3>
-                                <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 700 }}>
+                                <span style={{ fontSize: '0.7rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700 }}>
                                   {showMarketplacesSubMenu
                                     ? `${normalizedLinks.length} Platform / Toko Online Resmi Tersedia`
                                     : `${actionConfig.badgeText} • Transaksi Resmi & Aman`}
@@ -1135,6 +1136,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                     return (
                                       <a
                                         key={index}
+                                        className="catavor-public-modal-card"
                                         href={sec.isSafe ? sec.sanitizedUrl : '#'}
                                         target="_blank"
                                         rel="noopener noreferrer"
@@ -1155,10 +1157,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                           color: 'var(--text-primary)',
                                           textDecoration: 'none',
                                           transition: 'var(--transition-smooth)',
-                                          boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+                                          boxShadow: '0 2px 8px rgba(0,0,0,0.08)'
                                         }}
                                       >
-                                        <div style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                           {selectedFauna.product_type === 'service' ? <Briefcase size={18} /> : <Store size={18} />}
                                         </div>
                                         <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
@@ -1169,7 +1171,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                             {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${link.platform}` : `Buka halaman produk resmi di ${link.platform}`}
                                           </span>
                                         </div>
-                                        <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+                                        <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
                                       </a>
                                     );
                                   })}
@@ -1187,6 +1189,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                     const sec = checkUrlSecurity(singleLink.url);
                                     return (
                                       <a
+                                        className="catavor-public-modal-card"
                                         href={sec.isSafe ? sec.sanitizedUrl : '#'}
                                         target="_blank"
                                         rel="noopener noreferrer"
@@ -1196,9 +1199,9 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                           }
                                           handleSafeExternalRedirect(singleLink.url, e);
                                         }}
-                                        style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                        style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                                       >
-                                        <div style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                           {selectedFauna.product_type === 'service' ? <Briefcase size={18} /> : <Store size={18} />}
                                         </div>
                                         <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
@@ -1209,17 +1212,19 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                             {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${singleLink.platform}` : `Buka transaksi resmi kami di ${singleLink.platform}`}
                                           </span>
                                         </div>
-                                        <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+                                        <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
                                       </a>
                                     );
                                   })()}
 
                                   {normalizedLinks.length >= 2 && (
-                                    <div
+                                    <button
+                                      type="button"
+                                      className="catavor-public-modal-card"
                                       onClick={() => setShowMarketplacesSubMenu(true)}
-                                      style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', cursor: 'pointer', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                      style={{ width: '100%', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', cursor: 'pointer', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                                     >
-                                      <div style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                      <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                         {selectedFauna.product_type === 'service' ? <Briefcase size={18} /> : <Store size={18} />}
                                       </div>
                                       <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
@@ -1230,12 +1235,13 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                           {actionConfig.marketplaceSubtitle(normalizedLinks.length, normalizedLinks.map((l: any) => l.platform).join(', '))}
                                         </span>
                                       </div>
-                                      <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
-                                    </div>
+                                      <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
+                                    </button>
                                   )}
 
                                   {showRekberOption && (
                                     <a
+                                      className="catavor-public-modal-card"
                                       href={buildWALink(itemWA.cleanNumber, generateRekberMessage(selectedFauna, settings, platformSettings))}
                                       target="_blank"
                                       rel="noopener noreferrer"
@@ -1246,9 +1252,9 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                           trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
                                         }
                                       }}
-                                      style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                      style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                                     >
-                                      <div style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                      <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                         <ShieldCheck size={18} />
                                       </div>
                                       <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
@@ -1269,25 +1275,26 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                         style={{
                                           background: 'none',
                                           border: 'none',
-                                          color: 'var(--primary)',
+                                          color: 'var(--primary-strong, var(--primary))',
                                           cursor: 'pointer',
                                           padding: '0.35rem',
                                           borderRadius: '0.35rem',
                                           display: 'flex',
                                           alignItems: 'center',
                                           justifyContent: 'center',
-                                          opacity: 0.85
+                                          opacity: 0.9
                                         }}
                                         title="Pelajari apa itu Rekber Syariah"
                                       >
                                         <HelpCircle size={18} />
                                       </button>
-                                      <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.8, flexShrink: 0 }} />
+                                      <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
                                     </a>
                                   )}
 
                                   {showDirectOption && (
                                     <a
+                                      className="catavor-public-modal-card"
                                       href={buildWALink(itemWA.cleanNumber,
                                         selectedFauna.product_type === 'property'
                                           ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan listing properti berikut:\n*${selectedFauna.name}* (${selectedFauna.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon info detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`
@@ -1310,9 +1317,9 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                           trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
                                         }
                                       }}
-                                      style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                      style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                                     >
-                                      <div style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                      <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                         <MessageCircle size={18} />
                                       </div>
                                       <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
@@ -1323,12 +1330,12 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                           {actionConfig.directActionSubtitle}
                                         </span>
                                       </div>
-                                      <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.8, flexShrink: 0 }} />
+                                      <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
                                     </a>
                                   )}
 
                                   {!hasAnyOptions && (
-                                    <div style={{ padding: '1.25rem 1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
+                                    <div className="catavor-public-modal-card" style={{ padding: '1.25rem 1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
                                       <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>
                                         Metode pembelian online belum diaktifkan untuk item katalog ini.
                                       </p>
@@ -1343,22 +1350,22 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     })()}
 
                     {/* Standard Footer */}
-                    <div style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem max(1.15rem, env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
+                    <div style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
                       {showMarketplacesSubMenu ? (
                         <button
                           type="button"
-                          className="btn-secondary"
+                          className="btn-secondary catavor-public-modal-control"
                           onClick={() => setShowMarketplacesSubMenu(false)}
-                          style={{ width: '100%', padding: '0.75rem', borderRadius: '0.65rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', transition: 'var(--transition-smooth)' }}
+                          style={{ width: '100%', minHeight: '44px', padding: '0.75rem', borderRadius: '0.65rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', transition: 'var(--transition-smooth)' }}
                         >
                           <ArrowLeft size={16} /> Pilihan Lain
                         </button>
                       ) : (
                         <button
                           type="button"
-                          className="btn-secondary"
+                          className="btn-secondary catavor-public-modal-control"
                           onClick={() => setShowPurchaseOptions(false)}
-                          style={{ width: '100%', padding: '0.75rem', borderRadius: '0.65rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', transition: 'var(--transition-smooth)' }}
+                          style={{ width: '100%', minHeight: '44px', padding: '0.75rem', borderRadius: '0.65rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', transition: 'var(--transition-smooth)' }}
                         >
                           Tutup
                         </button>

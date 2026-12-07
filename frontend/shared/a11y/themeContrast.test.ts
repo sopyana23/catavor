@@ -148,3 +148,20 @@ test('UnifiedShareModal and modularStorefrontEngine.css stay coherent with sharp
   assert.ok(shareTsx.includes('var(--primary-strong'), 'UnifiedShareModal.tsx should use --primary-strong for tinted icons/copied state');
   assert.ok(mobileAppCss.includes('var(--status-closed-text'), 'mobile App.css report-icon-box should use --status-closed-text');
 });
+
+test('Public Report, Purchase, and Rekber modals enforce WCAG AA crimson CTA, zero undefined --text-main, and sharp/glass surface hooks', () => {
+  const engineCss = readFileSync(resolve(currentDir, '../theme/modularStorefrontEngine.css'), 'utf8');
+  const desktopOverlays = readFileSync(resolve(currentDir, '../../desktop/src/views/DesktopPublicOverlayModals.tsx'), 'utf8');
+  const tabletReport = readFileSync(resolve(currentDir, '../../tablet/src/components/TabletReportModal.tsx'), 'utf8');
+  const tabletCatalog = readFileSync(resolve(currentDir, '../../tablet/src/components/TabletStoreCatalog.tsx'), 'utf8');
+  const mobileOverlays = readFileSync(resolve(currentDir, '../../mobile/src/components/mobile/MobileOverlaySheets.tsx'), 'utf8');
+
+  for (const cls of ['.catavor-public-modal', '.catavor-public-modal-card', '.catavor-public-modal-control', '.catavor-public-modal-icon']) {
+    assert.ok(engineCss.includes(cls), `modularStorefrontEngine.css missing ${cls}`);
+  }
+  assert.ok(!desktopOverlays.includes('var(--text-main)'), 'DesktopPublicOverlayModals must not reference undefined var(--text-main)');
+  assert.ok(desktopOverlays.includes('#b91c1c') && tabletReport.includes('#b91c1c') && mobileOverlays.includes('#b91c1c'), 'Report submit CTA must use WCAG AA #b91c1c across all 3 SPAs');
+  assert.ok(contrastRatio('#ffffff', '#b91c1c') >= 4.5, '#ffffff on #b91c1c must pass WCAG AA');
+  assert.ok(tabletCatalog.includes('data-purchase-modal="true"') && tabletCatalog.includes('data-rekber-modal="true"'), 'TabletStoreCatalog must expose public modal surface hooks');
+  assert.ok(!mobileOverlays.includes('(*Escrow*)'), 'MobileOverlaySheets Rekber modal must not render literal markdown (*Escrow*)');
+});

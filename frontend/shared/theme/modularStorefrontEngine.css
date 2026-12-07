@@ -243,7 +243,8 @@ body[data-font] {
 [data-surface="hairline"] .desktop-bento-card,
 [data-surface="hairline"] .tablet-bento-card,
 [data-surface="hairline"] .mobile-about-shell,
-[data-surface="hairline"] .catavor-share-shell {
+[data-surface="hairline"] .catavor-share-shell,
+[data-surface="hairline"] .catavor-public-modal {
   border-radius: 12px !important;
   border: 1px solid var(--border-light) !important;
   box-shadow: var(--shadow-md) !important;
@@ -311,6 +312,9 @@ body[data-font] {
 [data-surface="hairline"] .catavor-share-control,
 [data-surface="hairline"] .catavor-share-panel,
 [data-surface="hairline"] .catavor-share-cta,
+[data-surface="hairline"] .catavor-public-modal-card,
+[data-surface="hairline"] .catavor-public-modal-control,
+[data-surface="hairline"] .catavor-public-modal-icon,
 [data-surface="hairline"] .desktop-action-toolbar .desktop-select-trigger,
 [data-surface="hairline"] .desktop-sticky-quick-search-bar .desktop-select-trigger {
   border-radius: 8px !important;
@@ -414,6 +418,7 @@ body[data-font] {
 [data-surface="sharp"] .tablet-bento-card,
 [data-surface="sharp"] .mobile-about-shell,
 [data-surface="sharp"] .catavor-share-shell,
+[data-surface="sharp"] .catavor-public-modal,
 [data-surface="sharp"] .glass-panel {
   border-radius: 4px !important;
   border: 1.5px solid var(--border-hover) !important;
@@ -437,6 +442,7 @@ body[data-font] {
 [data-surface="sharp"] .catavor-share-tablist,
 [data-surface="sharp"] .catavor-share-qr-frame,
 [data-surface="sharp"] .catavor-action-popover,
+[data-surface="sharp"] .catavor-public-modal-card,
 [data-surface="sharp"] .action-menu-btn {
   border-radius: 4px !important;
   border: 1.5px solid var(--border-light) !important;
@@ -476,6 +482,8 @@ body[data-font] {
 [data-surface="sharp"] .catavor-share-cta,
 [data-surface="sharp"] .catavor-share-icon-badge,
 [data-surface="sharp"] .catavor-share-story-frame,
+[data-surface="sharp"] .catavor-public-modal-control,
+[data-surface="sharp"] .catavor-public-modal-icon,
 [data-surface="sharp"] .desktop-action-toolbar .desktop-select-trigger,
 [data-surface="sharp"] .desktop-sticky-quick-search-bar .desktop-select-trigger,
 [data-surface="sharp"] .desktop-action-toolbar .desktop-select-dropdown,
@@ -535,8 +543,9 @@ body[data-font] {
   border-color: var(--border-hover) !important;
 }
 
-[data-surface="glass"] .catavor-share-shell {
-  background: color-mix(in srgb, var(--bg-card) 90%, transparent) !important;
+[data-surface="glass"] .catavor-share-shell,
+[data-surface="glass"] .catavor-public-modal {
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border-hover) !important;
@@ -545,8 +554,9 @@ body[data-font] {
 
 [data-surface="glass"] .catavor-share-stage,
 [data-surface="glass"] .catavor-share-tablist,
-[data-surface="glass"] .catavor-share-panel:not([data-share-domain-fallback="true"]) {
-  background: color-mix(in srgb, var(--bg-deep) 80%, transparent) !important;
+[data-surface="glass"] .catavor-share-panel:not([data-share-domain-fallback="true"]),
+[data-surface="glass"] .catavor-public-modal-card {
+  background: color-mix(in srgb, var(--bg-deep) 82%, transparent) !important;
   border-color: var(--border-hover) !important;
 }
 

@@ -349,8 +349,8 @@ Terima kasih.`;
         const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
 
         return (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }} onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }}>
-            <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '520px', padding: '1.75rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', background: 'var(--card-bg-gradient, linear-gradient(180deg, var(--bg-card) 0%, var(--bg-deep) 100%))', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px var(--primary-glow)', display: 'flex', flexDirection: 'column', maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }} onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }}>
+            <div data-purchase-modal="true" className="glass-panel animate-scale-up catavor-public-modal" style={{ width: '100%', maxWidth: '520px', padding: '1.75rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.45)', display: 'flex', flexDirection: 'column', maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
               {/* Standard Header */}
               {(() => {
                 const actionConfig = getItemActionConfig(selectedFauna);
@@ -359,7 +359,7 @@ Terima kasih.`;
                   <>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '1rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           {showMarketplacesSubMenu 
                             ? (selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />)
                             : <HeaderIcon size={20} />}
@@ -370,14 +370,14 @@ Terima kasih.`;
                               ? (selectedFauna.product_type === 'service' ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
                               : actionConfig.modalTitle}
                           </h3>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 700 }}>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700 }}>
                             {showMarketplacesSubMenu 
                               ? `${normalizedLinks.length} Platform / Toko Online Resmi Tersedia` 
                               : `${actionConfig.badgeText} • Transaksi Resmi & Aman`}
                           </span>
                         </div>
                       </div>
-                      <button type="button" onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.2rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.25rem' }}>✕</button>
+                      <button type="button" aria-label="Tutup dialog pembelian" onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.2rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.25rem' }}>✕</button>
                     </div>
 
                     {/* Scrollable Content */}
@@ -395,6 +395,7 @@ Terima kasih.`;
                               return (
                                 <a
                                   key={index}
+                                  className="catavor-public-modal-card"
                                   href={sec.isSafe ? sec.sanitizedUrl : '#'}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -404,9 +405,9 @@ Terima kasih.`;
                                     }
                                     handleSafeExternalRedirect(link.url, e);
                                   }}
-                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                                 >
-                                  <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                  <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                     {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
                                   </div>
                                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -417,7 +418,7 @@ Terima kasih.`;
                                       {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${link.platform}` : `Buka halaman produk resmi di ${link.platform}`}
                                     </span>
                                   </div>
-                                  <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+                                  <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
                                 </a>
                               );
                             })}
@@ -435,6 +436,7 @@ Terima kasih.`;
                               const sec = checkUrlSecurity(singleLink.url);
                               return (
                                 <a
+                                  className="catavor-public-modal-card"
                                   href={sec.isSafe ? sec.sanitizedUrl : '#'}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -444,9 +446,9 @@ Terima kasih.`;
                                     }
                                     handleSafeExternalRedirect(singleLink.url, e);
                                   }}
-                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                                 >
-                                  <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                  <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                     {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
                                   </div>
                                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -457,17 +459,19 @@ Terima kasih.`;
                                       {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${singleLink.platform}` : `Buka transaksi resmi kami di ${singleLink.platform}`}
                                     </span>
                                   </div>
-                                  <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+                                  <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
                                 </a>
                               );
                             })()}
 
                             {normalizedLinks.length >= 2 && (
-                              <div 
+                              <button
+                                type="button"
+                                className="catavor-public-modal-card"
                                 onClick={() => setShowMarketplacesSubMenu(true)}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', cursor: 'pointer', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                style={{ width: '100%', textAlign: 'left', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', cursor: 'pointer', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                               >
-                                <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                   {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
                                 </div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -478,12 +482,13 @@ Terima kasih.`;
                                     {actionConfig.marketplaceSubtitle(normalizedLinks.length, normalizedLinks.map((l: any) => l.platform).join(', '))}
                                   </span>
                                 </div>
-                                <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
-                              </div>
+                                <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
+                              </button>
                             )}
 
                             {showRekberOption && (
                               <a 
+                                className="catavor-public-modal-card"
                                 href={buildWALink(itemWA.cleanNumber, generateRekberMessage(selectedFauna, settings, platformSettings))}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -494,9 +499,9 @@ Terima kasih.`;
                                     trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type);
                                   }
                                 }}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                               >
-                                <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                   <ShieldCheck size={20} />
                                 </div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -517,26 +522,27 @@ Terima kasih.`;
                                   style={{
                                     background: 'none',
                                     border: 'none',
-                                    color: 'var(--primary)',
+                                    color: 'var(--primary-strong, var(--primary))',
                                     cursor: 'pointer',
                                     padding: '0.35rem',
                                     borderRadius: '0.35rem',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    opacity: 0.85,
+                                    opacity: 0.9,
                                     transition: 'var(--transition-smooth)'
                                   }}
                                   title="Pelajari apa itu Rekber Syariah"
                                 >
                                   <HelpCircle size={18} />
                                 </button>
-                                <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.8, flexShrink: 0 }} />
+                                <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
                               </a>
                             )}
 
                             {showDirectOption && (
                               <a 
+                                className="catavor-public-modal-card"
                                 href={buildWALink(itemWA.cleanNumber, 
                                   selectedFauna.product_type === 'property'
                                     ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan listing properti berikut:\n*${selectedFauna.name}* (${selectedFauna.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon informasi detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`
@@ -559,9 +565,9 @@ Terima kasih.`;
                                     trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type);
                                   }
                                 }}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                               >
-                                <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                   <MessageCircle size={20} />
                                 </div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -572,12 +578,12 @@ Terima kasih.`;
                                     {actionConfig.directActionSubtitle}
                                   </span>
                                 </div>
-                                <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.8, flexShrink: 0 }} />
+                                <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
                               </a>
                             )}
 
                             {!hasAnyOptions && (
-                              <div style={{ padding: '1.25rem 1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
+                              <div className="catavor-public-modal-card" style={{ padding: '1.25rem 1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
                                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
                                   Metode pembelian online belum diaktifkan untuk item katalog ini.
                                 </p>
@@ -596,7 +602,7 @@ Terima kasih.`;
                 {showMarketplacesSubMenu ? (
                   <button 
                     type="button" 
-                    className="btn-secondary"
+                    className="btn-secondary catavor-public-modal-control"
                     onClick={() => setShowMarketplacesSubMenu(false)}
                     style={{ padding: '0.65rem 1.25rem', borderRadius: '0.55rem', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', transition: 'var(--transition-smooth)' }}
                   >
@@ -605,7 +611,7 @@ Terima kasih.`;
                 ) : (
                   <button 
                     type="button" 
-                    className="btn-secondary"
+                    className="btn-secondary catavor-public-modal-control"
                     onClick={() => setShowPurchaseOptions(false)} 
                     style={{ padding: '0.65rem 1.25rem', borderRadius: '0.55rem', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', transition: 'var(--transition-smooth)' }}
                   >
@@ -919,7 +925,8 @@ Terima kasih.`;
             }}
           >
             <div 
-              className="animate-scale-up" 
+              className="animate-scale-up catavor-public-modal" 
+              data-report-modal="true"
               onClick={(e) => e.stopPropagation()}
               style={{
                 width: '100%',
@@ -946,22 +953,22 @@ Terima kasih.`;
                 backgroundColor: 'var(--bg-card)'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                  <div style={{
+                  <div className="catavor-public-modal-icon" style={{
                     width: '38px',
                     height: '38px',
                     borderRadius: '10px',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.2)',
+                    backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                    border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#ef4444',
+                    color: 'var(--status-closed-text, #991b1b)',
                     flexShrink: 0
                   }}>
                     <ShieldAlert size={20} />
                   </div>
                   <div>
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', margin: 0, letterSpacing: '-0.01em' }}>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                       {reportModalData.type === 'store' ? 'Laporkan Profil Katalog' : 'Laporkan Item Katalog'}
                     </h3>
                     <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.15rem 0 0 0' }}>
@@ -972,6 +979,7 @@ Terima kasih.`;
 
                 <button 
                   type="button" 
+                  className="catavor-public-modal-control"
                   onClick={() => setReportModalData(null)}
                   style={{
                     width: '32px',
@@ -1013,7 +1021,7 @@ Terima kasih.`;
                 }}
               >
                 {/* Target Entity Summary Card */}
-                <div style={{
+                <div className="catavor-public-modal-card" style={{
                   padding: '0.75rem 0.95rem',
                   backgroundColor: 'var(--bg-card-hover)',
                   borderRadius: '10px',
@@ -1023,7 +1031,7 @@ Terima kasih.`;
                   gap: '0.75rem'
                 }}>
                   {reportModalData.type === 'item' ? (
-                    <div style={{
+                    <div className="catavor-public-modal-icon" style={{
                       width: '42px',
                       height: '42px',
                       borderRadius: '8px',
@@ -1039,16 +1047,16 @@ Terima kasih.`;
                       />
                     </div>
                   ) : (
-                    <div style={{
+                    <div className="catavor-public-modal-icon" style={{
                       width: '42px',
                       height: '42px',
                       borderRadius: '8px',
-                      backgroundColor: 'rgba(99, 102, 241, 0.1)',
-                      border: '1px solid rgba(99, 102, 241, 0.2)',
+                      backgroundColor: 'var(--primary-glow)',
+                      border: '1px solid var(--border-hover)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#6366f1',
+                      color: 'var(--primary-strong, var(--primary))',
                       flexShrink: 0
                     }}>
                       <Store size={20} />
@@ -1067,8 +1075,8 @@ Terima kasih.`;
                         letterSpacing: '0.03em',
                         padding: '1px 7px',
                         borderRadius: '4px',
-                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                        color: '#ef4444'
+                        backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                        color: 'var(--status-closed-text, #991b1b)'
                       }}>
                         <SectorIcon size={11} />
                         <span>{sectorInfo.label}</span>
@@ -1082,7 +1090,7 @@ Terima kasih.`;
                     <div style={{
                       fontSize: '0.88rem',
                       fontWeight: 700,
-                      color: 'var(--text-main)',
+                      color: 'var(--text-primary)',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis'
@@ -1098,7 +1106,7 @@ Terima kasih.`;
                     <span style={{
                       fontSize: '0.76rem',
                       fontWeight: 700,
-                      color: 'var(--text-main)',
+                      color: 'var(--text-primary)',
                       textTransform: 'uppercase',
                       letterSpacing: '0.04em'
                     }}>
@@ -1115,23 +1123,24 @@ Terima kasih.`;
                       return (
                         <div
                           key={reason.id}
+                          className="catavor-public-modal-control"
                           onClick={() => setReportReason(reason.id)}
                           style={{
                             padding: '0.75rem 0.95rem',
                             borderRadius: '10px',
-                            border: isSelected ? '1.5px solid #ef4444' : '1px solid var(--border-light)',
-                            backgroundColor: isSelected ? 'rgba(239, 68, 68, 0.04)' : 'var(--bg-card)',
+                            border: isSelected ? '1.5px solid var(--status-closed-border, #b91c1c)' : '1px solid var(--border-light)',
+                            backgroundColor: isSelected ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))' : 'var(--bg-card)',
                             display: 'flex',
                             alignItems: 'flex-start',
                             justifyContent: 'space-between',
                             gap: '0.85rem',
                             cursor: 'pointer',
                             transition: 'all 0.15s ease',
-                            boxShadow: isSelected ? '0 2px 8px rgba(239, 68, 68, 0.08)' : 'none'
+                            boxShadow: isSelected ? '0 2px 8px rgba(185, 28, 28, 0.12)' : 'none'
                           }}
                           onMouseEnter={e => {
                             if (!isSelected) {
-                              e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.35)';
+                              e.currentTarget.style.borderColor = 'var(--status-closed-border, rgba(220, 38, 38, 0.35))';
                               e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
                             }
                           }}
@@ -1146,7 +1155,7 @@ Terima kasih.`;
                             <div style={{
                               fontSize: '0.84rem',
                               fontWeight: 600,
-                              color: isSelected ? '#ef4444' : 'var(--text-main)',
+                              color: isSelected ? 'var(--status-closed-text, #991b1b)' : 'var(--text-primary)',
                               lineHeight: 1.35
                             }}>
                               {reason.title}
@@ -1166,7 +1175,8 @@ Terima kasih.`;
                             height: '18px',
                             borderRadius: '50%',
                             border: isSelected ? 'none' : '1.5px solid var(--border-focus)',
-                            backgroundColor: isSelected ? '#ef4444' : 'transparent',
+                            backgroundColor: isSelected ? '#b91c1c' : 'transparent',
+                            color: '#ffffff',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1174,7 +1184,7 @@ Terima kasih.`;
                             marginTop: '2px',
                             transition: 'all 0.15s ease'
                           }}>
-                            {isSelected && <Check size={11} strokeWidth={3.5} color="#fff" />}
+                            {isSelected && <Check size={11} strokeWidth={3.5} color="#ffffff" />}
                           </div>
                         </div>
                       );
@@ -1187,7 +1197,7 @@ Terima kasih.`;
                   <label style={{
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: 'var(--text-main)',
+                    color: 'var(--text-primary)',
                     display: 'block',
                     marginBottom: '0.45rem',
                     textTransform: 'uppercase',
@@ -1196,6 +1206,7 @@ Terima kasih.`;
                     Keterangan Tambahan (Opsional)
                   </label>
                   <textarea
+                    className="catavor-public-modal-control"
                     placeholder="Jelaskan rincian atau bukti pelanggaran yang Anda temukan untuk mempermudah investigasi..."
                     value={reportNotes}
                     maxLength={MAX_REPORT_NOTES_LENGTH}
@@ -1209,8 +1220,8 @@ Terima kasih.`;
                       padding: '0.75rem',
                       borderRadius: '8px',
                       border: '1px solid var(--border-light)',
-                      backgroundColor: 'var(--bg-card)',
-                      color: 'var(--text-main)',
+                      backgroundColor: 'var(--bg-deep, var(--bg-card))',
+                      color: 'var(--text-primary)',
                       resize: 'none',
                       fontSize: '0.82rem',
                       fontFamily: 'inherit',
@@ -1230,7 +1241,7 @@ Terima kasih.`;
                   <label style={{
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: 'var(--text-main)',
+                    color: 'var(--text-primary)',
                     display: 'block',
                     marginBottom: '0.45rem',
                     textTransform: 'uppercase',
@@ -1241,6 +1252,7 @@ Terima kasih.`;
                   <div style={{ position: 'relative' }}>
                     <input
                       type="email"
+                      className="catavor-public-modal-control"
                       placeholder="email@anda.com"
                       value={reportEmail}
                       maxLength={MAX_REPORT_EMAIL_LENGTH}
@@ -1253,8 +1265,8 @@ Terima kasih.`;
                         padding: '0.65rem 0.75rem 0.65rem 2.2rem',
                         borderRadius: '8px',
                         border: '1px solid var(--border-light)',
-                        backgroundColor: 'var(--bg-card)',
-                        color: 'var(--text-main)',
+                        backgroundColor: 'var(--bg-deep, var(--bg-card))',
+                        color: 'var(--text-primary)',
                         fontSize: '0.82rem',
                         fontFamily: 'inherit',
                         outline: 'none',
@@ -1273,12 +1285,13 @@ Terima kasih.`;
                 {reportFormError && (
                   <div
                     role="alert"
+                    className="catavor-public-modal-control"
                     style={{
                       padding: '0.7rem 0.85rem',
                       borderRadius: '8px',
-                      backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                      border: '1px solid rgba(239, 68, 68, 0.35)',
-                      color: '#ef4444',
+                      backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                      border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
+                      color: 'var(--status-closed-text, #991b1b)',
                       fontSize: '0.78rem',
                       fontWeight: 600,
                       lineHeight: 1.4
@@ -1300,13 +1313,14 @@ Terima kasih.`;
                 gap: '0.75rem'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                  <ShieldCheck size={14} style={{ color: '#16a34a', flexShrink: 0 }} />
+                  <ShieldCheck size={14} style={{ color: 'var(--status-open-text, #065f46)', flexShrink: 0 }} />
                   <span>Laporan dijamin kerahasiaannya dan ditinjau secara objektif oleh Tim Kepatuhan.</span>
                 </div>
 
                 <div style={{ display: 'flex', gap: '0.75rem' }}>
                   <button
                     type="button"
+                    className="catavor-public-modal-control"
                     onClick={() => {
                       setReportModalData(null);
                       setReportFormError(null);
@@ -1321,17 +1335,15 @@ Terima kasih.`;
                       borderRadius: '8px',
                       border: '1px solid var(--border-light)',
                       backgroundColor: 'var(--bg-card-hover)',
-                      color: 'var(--text-secondary)',
+                      color: 'var(--text-primary)',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease'
                     }}
                     onMouseEnter={e => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-muted)';
-                      e.currentTarget.style.color = 'var(--text-main)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-deep)';
                     }}
                     onMouseLeave={e => {
                       e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-                      e.currentTarget.style.color = 'var(--text-secondary)';
                     }}
                   >
                     Batal
@@ -1339,6 +1351,7 @@ Terima kasih.`;
 
                   <button
                     type="button"
+                    className="catavor-public-modal-control"
                     disabled={isSubmittingReport}
                     onClick={async () => {
                       const currentReasonObj = reasonList.find(r => r.id === reportReason);
@@ -1385,10 +1398,10 @@ Terima kasih.`;
                       fontSize: '0.86rem',
                       fontWeight: 700,
                       borderRadius: '8px',
-                      backgroundColor: '#ef4444',
+                      backgroundColor: '#b91c1c',
                       color: '#ffffff',
                       border: 'none',
-                      boxShadow: '0 2px 10px rgba(239, 68, 68, 0.3)',
+                      boxShadow: '0 2px 10px rgba(185, 28, 28, 0.28)',
                       cursor: isSubmittingReport ? 'not-allowed' : 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -1398,10 +1411,10 @@ Terima kasih.`;
                       opacity: isSubmittingReport ? 0.7 : 1
                     }}
                     onMouseEnter={e => {
-                      if (!isSubmittingReport) e.currentTarget.style.backgroundColor = '#dc2626';
+                      if (!isSubmittingReport) e.currentTarget.style.backgroundColor = '#991b1b';
                     }}
                     onMouseLeave={e => {
-                      if (!isSubmittingReport) e.currentTarget.style.backgroundColor = '#ef4444';
+                      if (!isSubmittingReport) e.currentTarget.style.backgroundColor = '#b91c1c';
                     }}
                   >
                     {isSubmittingReport ? (
@@ -1442,7 +1455,8 @@ Terima kasih.`;
           onClick={() => setShowRekberExplainerModal(false)}
         >
           <div 
-            className="glass-panel animate-scale-up" 
+            data-rekber-modal="true"
+            className="glass-panel animate-scale-up catavor-public-modal" 
             style={{ 
               width: '100%', 
               maxWidth: '580px', 
@@ -1452,7 +1466,7 @@ Terima kasih.`;
               borderRadius: '1rem', 
               border: '1px solid var(--border-light)', 
               backgroundColor: 'var(--bg-card)', 
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 25px var(--primary-glow)',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
               overflow: 'hidden'
             }} 
             onClick={(e) => e.stopPropagation()}
@@ -1468,7 +1482,7 @@ Terima kasih.`;
               flexShrink: 0
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{
+                <div className="catavor-public-modal-icon" style={{
                   width: '38px',
                   height: '38px',
                   borderRadius: '10px',
@@ -1477,7 +1491,7 @@ Terima kasih.`;
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   flexShrink: 0
                 }}>
                   <ShieldCheck size={20} />
@@ -1486,7 +1500,7 @@ Terima kasih.`;
                   <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                     Mengenal Layanan Rekber Syariah
                   </h3>
-                  <p style={{ fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 600, margin: '0.15rem 0 0 0' }}>
+                  <p style={{ fontSize: '0.74rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 600, margin: '0.15rem 0 0 0' }}>
                     Transparan • Amanah • Bebas Riba ({getCleanDomain(platformSettings.rekber_website_url)})
                   </p>
                 </div>
@@ -1494,6 +1508,7 @@ Terima kasih.`;
 
               <button
                 type="button"
+                className="catavor-public-modal-control"
                 onClick={() => setShowRekberExplainerModal(false)}
                 style={{
                   width: '32px',
@@ -1510,7 +1525,7 @@ Terima kasih.`;
                 }}
                 onMouseEnter={e => {
                   e.currentTarget.style.color = 'var(--text-primary)';
-                  e.currentTarget.style.backgroundColor = 'var(--bg-muted)';
+                  e.currentTarget.style.backgroundColor = 'var(--bg-deep)';
                 }}
                 onMouseLeave={e => {
                   e.currentTarget.style.color = 'var(--text-secondary)';
@@ -1537,7 +1552,7 @@ Terima kasih.`;
               }}
             >
               {/* Intro Box */}
-              <div style={{
+              <div className="catavor-public-modal-card" style={{
                 padding: '0.85rem 1rem',
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--bg-card-hover)',
@@ -1554,8 +1569,8 @@ Terima kasih.`;
                   Mengapa Menggunakan Rekber Syariah?
                 </h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.65rem' }}>
-                  <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+                  <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
                       <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
                       <span>100% Anti-Penipuan</span>
                     </div>
@@ -1564,8 +1579,8 @@ Terima kasih.`;
                     </p>
                   </div>
 
-                  <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+                  <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
                       <Shield size={15} style={{ flexShrink: 0 }} />
                       <span>Aman untuk Penjual</span>
                     </div>
@@ -1574,8 +1589,8 @@ Terima kasih.`;
                     </p>
                   </div>
 
-                  <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+                  <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
                       <Scale size={15} style={{ flexShrink: 0 }} />
                       <span>Prinsip Muamalah</span>
                     </div>
@@ -1584,8 +1599,8 @@ Terima kasih.`;
                     </p>
                   </div>
 
-                  <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+                  <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
                       <MessageCircle size={15} style={{ flexShrink: 0 }} />
                       <span>Grup WA Resmi</span>
                     </div>
@@ -1597,7 +1612,7 @@ Terima kasih.`;
               </div>
 
               {/* 5 Langkah Alur Transaksi */}
-              <div style={{ padding: '0.85rem 1rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+              <div className="catavor-public-modal-card" style={{ padding: '0.85rem 1rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
                 <h4 style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
                   Alur Transaksi 5 Langkah:
                 </h4>
@@ -1630,7 +1645,7 @@ Terima kasih.`;
                   alignItems: 'center',
                   gap: '0.35rem',
                   fontSize: '0.78rem',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   fontWeight: 600,
                   textDecoration: 'none'
                 }}
@@ -1641,7 +1656,7 @@ Terima kasih.`;
 
               <button 
                 type="button" 
-                className="btn-primary"
+                className="btn-primary catavor-public-modal-control"
                 onClick={() => setShowRekberExplainerModal(false)} 
                 style={{ padding: '0.5rem 1.4rem', borderRadius: '0.5rem', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer' }}
               >

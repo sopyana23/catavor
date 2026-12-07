@@ -1689,6 +1689,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       onClick={() => setShowRekberExplainerModal(false)}
     >
       <div
+        data-rekber-modal="true"
+        className="catavor-public-modal"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -1699,7 +1701,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           borderRadius: '1rem',
           border: '1px solid var(--border-light)',
           backgroundColor: 'var(--bg-card)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.55), 0 0 24px var(--primary-glow)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
           overflow: 'hidden'
         }}
       >
@@ -1713,7 +1715,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           flexShrink: 0
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-            <div style={{
+            <div className="catavor-public-modal-icon" style={{
               width: '40px',
               height: '40px',
               borderRadius: '10px',
@@ -1722,7 +1724,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--primary)',
+              color: 'var(--primary-strong, var(--primary))',
               flexShrink: 0
             }}>
               <ShieldCheck size={20} />
@@ -1731,7 +1733,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               <h3 style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                 Mengenal Layanan Rekber Syariah
               </h3>
-              <p style={{ fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 600, margin: '0.15rem 0 0 0' }}>
+              <p style={{ fontSize: '0.74rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 600, margin: '0.15rem 0 0 0' }}>
                 Transparan - Amanah - Bebas Riba ({getCleanDomain(platformSettings.rekber_website_url)})
               </p>
             </div>
@@ -1739,6 +1741,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
           <button
             type="button"
+            className="catavor-public-modal-control"
             onClick={() => setShowRekberExplainerModal(false)}
             aria-label="Tutup Modal Rekber Syariah"
             style={{
@@ -1771,7 +1774,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           fontSize: '0.84rem',
           lineHeight: 1.55
         }}>
-          <div style={{
+          <div className="catavor-public-modal-card" style={{
             padding: '0.9rem 1rem',
             borderRadius: '0.65rem',
             backgroundColor: 'var(--bg-card-hover)',
@@ -1787,8 +1790,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               Mengapa Menggunakan Rekber Syariah?
             </h4>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.65rem' }}>
-              <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+              <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
                   <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
                   <span>100% Anti-Penipuan</span>
                 </div>
@@ -1797,8 +1800,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 </p>
               </div>
 
-              <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+              <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
                   <Shield size={15} style={{ flexShrink: 0 }} />
                   <span>Aman untuk Penjual</span>
                 </div>
@@ -1807,8 +1810,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 </p>
               </div>
 
-              <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+              <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
                   <Scale size={15} style={{ flexShrink: 0 }} />
                   <span>Prinsip Muamalah</span>
                 </div>
@@ -1817,8 +1820,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 </p>
               </div>
 
-              <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+              <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
                   <MessageCircle size={15} style={{ flexShrink: 0 }} />
                   <span>Grup WA Resmi</span>
                 </div>
@@ -1829,7 +1832,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             </div>
           </div>
 
-          <div style={{ padding: '0.85rem 1rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+          <div className="catavor-public-modal-card" style={{ padding: '0.85rem 1rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
             <h4 style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
               Alur Transaksi 5 Langkah:
             </h4>
@@ -1864,7 +1867,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               alignItems: 'center',
               gap: '0.35rem',
               fontSize: '0.8rem',
-              color: 'var(--primary)',
+              color: 'var(--primary-strong, var(--primary))',
               fontWeight: 700,
               textDecoration: 'none'
             }}
@@ -1875,6 +1878,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
           <button
             type="button"
+            className="catavor-public-modal-control"
             onClick={() => setShowRekberExplainerModal(false)}
             style={{
               minHeight: '44px',
@@ -2770,6 +2774,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   }
                   handleSafeExternalRedirect(link.url, e);
                 }}
+                className="catavor-public-modal-card"
                 style={{
                   minHeight: '56px',
                   display: 'flex',
@@ -2784,12 +2789,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
                 }}
               >
-                <div style={{
+                <div className="catavor-public-modal-icon" style={{
                   width: '40px',
                   height: '40px',
                   borderRadius: '0.55rem',
                   backgroundColor: 'var(--primary-glow)',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -2823,7 +2828,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       : (isSubMenu ? `Buka halaman produk resmi di ${link.platform}` : `Buka transaksi resmi kami di ${link.platform}`)}
                   </span>
                 </div>
-                <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+                <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
               </a>
             );
           };
@@ -2845,6 +2850,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               }}
             >
               <div
+                data-purchase-modal="true"
+                className="catavor-public-modal"
                 onClick={(e) => e.stopPropagation()}
                 style={{
                   width: '100%',
@@ -2870,12 +2877,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   flexShrink: 0
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0 }}>
-                    <div style={{
+                    <div className="catavor-public-modal-icon" style={{
                       width: '38px',
                       height: '38px',
                       borderRadius: '0.6rem',
                       backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary)',
+                      color: 'var(--primary-strong, var(--primary))',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -2891,7 +2898,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           ? (isService ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
                           : actionConfig.modalTitle}
                       </h3>
-                      <span style={{ fontSize: '0.73rem', color: 'var(--primary)', fontWeight: 700, display: 'block', marginTop: '0.1rem' }}>
+                      <span style={{ fontSize: '0.73rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, display: 'block', marginTop: '0.1rem' }}>
                         {showMarketplacesSubMenu
                           ? `${normalizedLinks.length} Platform / Toko Online Resmi Tersedia`
                           : `${actionConfig.badgeText} - Transaksi Resmi & Aman`}
@@ -2900,6 +2907,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   </div>
                   <button
                     type="button"
+                    className="catavor-public-modal-control"
                     onClick={closePurchaseModal}
                     aria-label="Tutup Dialog Pembelian"
                     style={{
@@ -2932,7 +2940,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 }}>
                   {/* Item Preview & Tablet Quantity Calculator */}
                   {!showMarketplacesSubMenu && (
-                    <div style={{
+                    <div className="catavor-public-modal-card" style={{
                       padding: '0.85rem 1rem',
                       borderRadius: '0.85rem',
                       backgroundColor: 'var(--bg-deep)',
@@ -2945,6 +2953,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         <img
                           src={currentImageSrc}
                           alt=""
+                          className="catavor-public-modal-icon"
                           onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                           style={{ width: '56px', height: '56px', borderRadius: '0.6rem', objectFit: 'cover', flexShrink: 0, backgroundColor: 'var(--bg-card-hover)' }}
                         />
@@ -2952,7 +2961,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           <h4 style={{ margin: '0 0 0.2rem 0', fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                             {selectedFauna.name}
                           </h4>
-                          <div style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--primary)' }}>
+                          <div style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))' }}>
                             {formatRupiah(selectedFauna.price)}
                           </div>
                         </div>
@@ -2973,6 +2982,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                               <button
                                 type="button"
+                                className="catavor-public-modal-control"
                                 disabled={purchaseQty <= minOrderVal}
                                 onClick={() => setPurchaseQty(prev => Math.max(minOrderVal, prev - 1))}
                                 aria-label="Kurangi jumlah"
@@ -2997,6 +3007,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                               </span>
                               <button
                                 type="button"
+                                className="catavor-public-modal-control"
                                 disabled={Boolean(maxOrderVal && purchaseQty >= maxOrderVal)}
                                 onClick={() => setPurchaseQty(prev => (maxOrderVal ? Math.min(maxOrderVal, prev + 1) : prev + 1))}
                                 aria-label="Tambah jumlah"
@@ -3021,7 +3032,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Total Estimasi:</span>
-                            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary)' }}>
+                            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))' }}>
                               {formatRupiah(Number(selectedFauna.price || 0) * purchaseQty)}
                             </span>
                           </div>
@@ -3053,6 +3064,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         {normalizedLinks.length >= 2 && (
                           <button
                             type="button"
+                            className="catavor-public-modal-card"
                             onClick={() => setShowMarketplacesSubMenu(true)}
                             style={{
                               minHeight: '56px',
@@ -3070,12 +3082,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                               boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
                             }}
                           >
-                            <div style={{
+                            <div className="catavor-public-modal-icon" style={{
                               width: '40px',
                               height: '40px',
                               borderRadius: '0.55rem',
                               backgroundColor: 'var(--primary-glow)',
-                              color: 'var(--primary)',
+                              color: 'var(--primary-strong, var(--primary))',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -3091,12 +3103,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                 {actionConfig.marketplaceSubtitle(normalizedLinks.length, normalizedLinks.map(l => l.platform).join(', '))}
                               </span>
                             </div>
-                            <ChevronRight size={18} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+                            <ChevronRight size={18} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
                           </button>
                         )}
 
                         {showRekberOption && (
-                          <div style={{
+                          <div className="catavor-public-modal-card" style={{
                             display: 'flex',
                             alignItems: 'center',
                             borderRadius: '0.75rem',
@@ -3128,12 +3140,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                 textDecoration: 'none'
                               }}
                             >
-                              <div style={{
+                              <div className="catavor-public-modal-icon" style={{
                                 width: '40px',
                                 height: '40px',
                                 borderRadius: '0.55rem',
                                 backgroundColor: 'var(--primary-glow)',
-                                color: 'var(--primary)',
+                                color: 'var(--primary-strong, var(--primary))',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -3149,7 +3161,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                   {actionConfig.rekberSubtitle}
                                 </span>
                               </div>
-                              <ChevronRight size={18} style={{ color: 'var(--primary)', opacity: 0.8, flexShrink: 0 }} />
+                              <ChevronRight size={18} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
                             </a>
                             <button
                               type="button"
@@ -3166,7 +3178,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                 background: 'none',
                                 border: 'none',
                                 borderLeft: '1px solid var(--border-light)',
-                                color: 'var(--primary)',
+                                color: 'var(--primary-strong, var(--primary))',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -3182,6 +3194,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         {showDirectOption && (
                           <button
                             type="button"
+                            className="catavor-public-modal-card"
                             onClick={() => handleDirectWhatsAppOrder(selectedFauna, purchaseQty)}
                             style={{
                               minHeight: '56px',
@@ -3199,12 +3212,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                               boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
                             }}
                           >
-                            <div style={{
+                            <div className="catavor-public-modal-icon" style={{
                               width: '40px',
                               height: '40px',
                               borderRadius: '0.55rem',
                               backgroundColor: 'var(--primary-glow)',
-                              color: 'var(--primary)',
+                              color: 'var(--primary-strong, var(--primary))',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -3220,12 +3233,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                 {actionConfig.directActionSubtitle}
                               </span>
                             </div>
-                            <ChevronRight size={18} style={{ color: 'var(--primary)', opacity: 0.8, flexShrink: 0 }} />
+                            <ChevronRight size={18} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
                           </button>
                         )}
 
                         {!hasAnyOptions && (
-                          <div style={{
+                          <div className="catavor-public-modal-card" style={{
                             padding: '1.25rem 1rem',
                             borderRadius: '0.75rem',
                             backgroundColor: 'var(--bg-card-hover)',
@@ -3255,6 +3268,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   {showMarketplacesSubMenu && (
                     <button
                       type="button"
+                      className="catavor-public-modal-control"
                       onClick={() => setShowMarketplacesSubMenu(false)}
                       style={{
                         minHeight: '44px',
@@ -3278,6 +3292,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
                   <button
                     type="button"
+                    className="catavor-public-modal-control"
                     onClick={closePurchaseModal}
                     style={{
                       minHeight: '44px',

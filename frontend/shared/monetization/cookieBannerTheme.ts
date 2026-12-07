@@ -164,7 +164,7 @@ export function resolveCookieBannerSurfaceTokens(options: {
     textSecondary: 'var(--text-secondary, #475569)',
     fontFamily: "var(--font-body, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif)",
     iconBg: 'color-mix(in srgb, var(--primary, #1d4ed8) 12%, var(--bg-card, #ffffff))',
-    iconColor: 'var(--primary, #1d4ed8)',
+    iconColor: 'var(--primary-strong, var(--primary, #1d4ed8))',
     secondaryBtnBg: 'var(--bg-deep, #f8fafc)',
     secondaryBtnBorder: '1px solid var(--border-light, #cbd5e1)',
     secondaryBtnColor: 'var(--text-primary, #0f172a)',

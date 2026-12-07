@@ -1717,22 +1717,22 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               style={{ padding: '0 1.25rem 0.65rem', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab' }}
             >
               <div className="bottom-sheet-title-box">
-                <div style={{
+                <div className="catavor-public-modal-icon" style={{
                   width: '34px',
                   height: '34px',
                   borderRadius: '50%',
-                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                  border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#ef4444',
+                  color: 'var(--status-closed-text, #991b1b)',
                   flexShrink: 0
                 }}>
                   <ShieldAlert size={18} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h3 className="bottom-sheet-title" style={{ fontSize: '0.92rem', color: '#ef4444' }}>
+                  <h3 className="bottom-sheet-title" style={{ fontSize: '0.92rem', color: 'var(--status-closed-text, #991b1b)' }}>
                     {reportModalData.type === 'store'
                       ? (settings.store_title ? `Laporkan Katalog: ${settings.store_title}` : 'Laporkan Katalog Ini')
                       : `Laporkan Item: ${reportModalData.item?.name || 'Item Katalog'}`}
@@ -1745,7 +1745,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             </div>
 
             {/* Scrollable Report Form Body */}
-            <div style={{ padding: '0.75rem 1.25rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem', minHeight: 0 }}>
+            <div style={{ padding: '0.75rem 1.25rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem', minHeight: 0 }}>
               {/* Reason Selector */}
               <div>
                 <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -1758,12 +1758,12 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                       <button
                         key={reason.id}
                         type="button"
-                        className={`unified-category-item ${isSelected ? 'active' : ''}`}
+                        className={`unified-category-item catavor-public-modal-control ${isSelected ? 'active' : ''}`}
                         onClick={() => setReportReason(reason.id)}
                         style={{ padding: '0.65rem 0.85rem' }}
                       >
                         <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: isSelected ? 'var(--primary)' : 'var(--text-primary)', display: 'block' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: isSelected ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)', display: 'block' }}>
                             {reason.title}
                           </span>
                           <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.12rem', lineHeight: 1.3 }}>
@@ -1785,7 +1785,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   Keterangan Tambahan (Opsional)
                 </label>
                 <textarea
-                  className="search-input"
+                  className="search-input catavor-public-modal-control"
                   placeholder="Jelaskan detail pelanggaran yang Anda temukan..."
                   value={reportNotes}
                   maxLength={MAX_REPORT_NOTES_LENGTH}
@@ -1816,7 +1816,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 </label>
                 <input
                   type="email"
-                  className="search-input"
+                  className="search-input catavor-public-modal-control"
                   placeholder="email@anda.com (untuk pembaruan status laporan)"
                   value={reportEmail}
                   maxLength={MAX_REPORT_EMAIL_LENGTH}
@@ -1831,12 +1831,13 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               {reportFormError && (
                 <div
                   role="alert"
+                  className="catavor-public-modal-control"
                   style={{
                     padding: '0.7rem 0.85rem',
                     borderRadius: '0.65rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                    color: '#ef4444',
+                    backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                    border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
+                    color: 'var(--status-closed-text, #991b1b)',
                     fontSize: '0.76rem',
                     fontWeight: 600,
                     lineHeight: 1.4
@@ -1851,25 +1852,25 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             <div
               className="bottom-sheet-sticky-footer"
               style={{
-                padding: '0.75rem 1.25rem max(0.85rem, env(safe-area-inset-bottom))',
+                padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
                 marginTop: 'auto'
               }}
             >
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary catavor-public-modal-control"
                 onClick={() => {
                   setReportModalData(null);
                   setReportFormError(null);
                 }}
                 disabled={isSubmittingReport}
-                style={{ flex: 1, padding: '0.75rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.75rem' }}
+                style={{ flex: 1, minHeight: '44px', padding: '0.75rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.75rem' }}
               >
                 Batal
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="catavor-public-modal-control"
                 disabled={isSubmittingReport}
                 onClick={async () => {
                   const reasonList = getCatalogReportReasons(reportModalData.type as any, reportModalData.item);
@@ -1915,13 +1916,19 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 }}
                 style={{
                   flex: 2,
+                  minHeight: '44px',
                   padding: '0.75rem',
                   fontSize: '0.84rem',
                   fontWeight: 800,
                   borderRadius: '0.75rem',
-                  backgroundColor: '#ef4444',
-                  borderColor: '#ef4444',
-                  boxShadow: '0 4px 14px rgba(239, 68, 68, 0.35)'
+                  backgroundColor: '#b91c1c',
+                  border: '1px solid #b91c1c',
+                  color: '#ffffff',
+                  cursor: isSubmittingReport ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 14px rgba(185, 28, 28, 0.28)'
                 }}
               >
                 {isSubmittingReport ? 'Mengirim Laporan...' : 'Kirim Laporan'}
@@ -2233,20 +2240,21 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           onClick={() => setShowRekberExplainerModal(false)}
         >
           <div
+            data-rekber-modal="true"
             className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
               transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '86vh',
+              maxHeight: '88dvh',
               display: 'flex',
               flexDirection: 'column',
               padding: '0.65rem 0 0 0',
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
-              background: 'var(--card-bg-gradient, linear-gradient(180deg, var(--bg-card) 0%, var(--bg-deep) 100%))',
-              borderTop: '2px solid var(--primary)',
-              boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.8), 0 0 25px var(--primary-glow)'
+              backgroundColor: 'var(--bg-card)',
+              borderTop: '1px solid var(--border-light)',
+              boxShadow: '0 -10px 36px rgba(0, 0, 0, 0.35)'
             }}
           >
             {/* Smooth Drag Handle Area (Swipe up/down to drag and close) */}
@@ -2258,9 +2266,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               onMouseDown={(e) => handleSheetDragStart(e.clientY)}
               onMouseMove={(e) => handleSheetDragMove(e.clientY)}
               onMouseUp={() => handleSheetDragEnd('rekber_explainer')}
-              style={{ cursor: 'grab', padding: '0.4rem 0 0.65rem' }}
+              style={{ cursor: isSheetDragging ? 'grabbing' : 'grab', padding: '0.4rem 0 0.65rem', touchAction: 'none', userSelect: 'none' }}
             >
-              <div className="bottom-sheet-handle" style={{ backgroundColor: 'var(--primary)', opacity: 0.75, boxShadow: '0 0 10px var(--primary-glow)' }} />
+              <div className="bottom-sheet-handle" style={{ backgroundColor: 'var(--primary)', opacity: 0.75 }} />
             </div>
 
             {/* Header */}
@@ -2274,14 +2282,14 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               style={{ display: 'flex', alignItems: 'center', marginBottom: '0.75rem', padding: '0 1.25rem 0.65rem', borderBottom: '1px solid var(--border-light)', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab', flexShrink: 0 }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '0.55rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.55rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <ShieldCheck size={20} />
                 </div>
                 <div>
                   <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
                     {platformSettings.rekber_partner_name || 'Rekber Syariah'}
                   </h3>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700 }}>
                     Amanah • Transparan • {getCleanDomain(platformSettings.rekber_website_url)}
                   </span>
                 </div>
@@ -2289,11 +2297,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             </div>
 
             {/* Scrollable Content */}
-            <div style={{ overflowY: 'auto', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', color: 'var(--text-secondary)', fontSize: '0.8rem', lineHeight: 1.5 }}>
+            <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', color: 'var(--text-secondary)', fontSize: '0.8rem', lineHeight: 1.5, flex: 1, minHeight: 0 }}>
               {/* Intro */}
-              <div style={{ padding: '0.75rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)' }}>
+              <div className="catavor-public-modal-card" style={{ padding: '0.75rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)' }}>
                 <p style={{ margin: 0, color: 'var(--text-primary)' }}>
-                  <strong>Rekening Bersama (Rekber) Syariah</strong> adalah penengah amanah (*Escrow*) yang menjaga uang pembayaran pembeli secara aman sampai barang/jasa diterima dan diverifikasi sesuai pesanan.
+                  <strong>Rekening Bersama (Rekber) Syariah</strong> adalah penengah amanah (<em>Escrow</em>) yang menjaga uang pembayaran pembeli secara aman sampai barang/jasa diterima dan diverifikasi sesuai pesanan.
                 </p>
               </div>
 
@@ -2303,38 +2311,38 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   Mengapa Menggunakan Rekber Syariah?
                 </h4>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                  <div style={{ padding: '0.65rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', backgroundColor: 'rgba(255,255,255,0.02)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>
+                  <div className="catavor-public-modal-card" style={{ padding: '0.65rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>
                       <CheckCircle2 size={13} /> 100% Anti-Penipuan
                     </div>
-                    <p style={{ margin: 0, fontSize: '0.68rem', lineHeight: 1.35 }}>
+                    <p style={{ margin: 0, fontSize: '0.68rem', lineHeight: 1.35, color: 'var(--text-secondary)' }}>
                       Uang tidak diteruskan jika barang belum diterima &amp; diverifikasi pembeli.
                     </p>
                   </div>
 
-                  <div style={{ padding: '0.65rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', backgroundColor: 'rgba(255,255,255,0.02)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>
+                  <div className="catavor-public-modal-card" style={{ padding: '0.65rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>
                       <Shield size={13} /> Aman untuk Penjual
                     </div>
-                    <p style={{ margin: 0, fontSize: '0.68rem', lineHeight: 1.35 }}>
+                    <p style={{ margin: 0, fontSize: '0.68rem', lineHeight: 1.35, color: 'var(--text-secondary)' }}>
                       Penjual memiliki kepastian dana sebelum mengirimkan pesanan.
                     </p>
                   </div>
 
-                  <div style={{ padding: '0.65rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', backgroundColor: 'rgba(255,255,255,0.02)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>
+                  <div className="catavor-public-modal-card" style={{ padding: '0.65rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>
                       <Scale size={13} /> Prinsip Syariah
                     </div>
-                    <p style={{ margin: 0, fontSize: '0.68rem', lineHeight: 1.35 }}>
+                    <p style={{ margin: 0, fontSize: '0.68rem', lineHeight: 1.35, color: 'var(--text-secondary)' }}>
                       Bebas riba &amp; gharar, berlandaskan akad muamalah yang adil.
                     </p>
                   </div>
 
-                  <div style={{ padding: '0.65rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', backgroundColor: 'rgba(255,255,255,0.02)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>
+                  <div className="catavor-public-modal-card" style={{ padding: '0.65rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.2rem' }}>
                       <MessageCircle size={13} /> Grup WA Resmi
                     </div>
-                    <p style={{ margin: 0, fontSize: '0.68rem', lineHeight: 1.35 }}>
+                    <p style={{ margin: 0, fontSize: '0.68rem', lineHeight: 1.35, color: 'var(--text-secondary)' }}>
                       Transaksi dikawal langsung oleh admin via grup WhatsApp khusus.
                     </p>
                   </div>
@@ -2342,23 +2350,24 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               </div>
 
               {/* 5 Langkah Alur Transaksi */}
-              <div style={{ padding: '0.75rem 0.85rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)', backgroundColor: 'rgba(255,255,255,0.02)' }}>
+              <div className="catavor-public-modal-card" style={{ padding: '0.75rem 0.85rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
                 <h4 style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.4rem 0' }}>
                   Alur Transaksi:
                 </h4>
-                <ol style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                  <li><strong>Hubungi Penjual:</strong> Pembeli mengontak WhatsApp penjual dengan pesan resmi permohonan transaksi via Rekber Syariah ({getCleanDomain(platformSettings.rekber_website_url)}).</li>
-                  <li><strong>Pendaftaran Transaksi:</strong> Penjual / Pembeli mendaftarkan detail transaksi ke website {getCleanDomain(platformSettings.rekber_website_url)} atau langsung menghubungi admin resmi Rekber Syariah.</li>
-                  <li><strong>Pembuatan Grup WA Resmi:</strong> Admin Rekber Syariah membuat grup WhatsApp khusus yang beranggotakan Admin Rekber, Pembeli, dan Penjual untuk memandu transaksi.</li>
-                  <li><strong>Penyetoran Dana &amp; Pengiriman:</strong> Pembeli menyetorkan dana aman ke Rekening Bersama Syariah, lalu penjual mengirimkan barang / memulai jasa.</li>
-                  <li><strong>Verifikasi &amp; Pencairan Dana:</strong> Barang diterima dan diperiksa pembeli. Setelah sesuai kesepakatan, dana di Rekber Syariah langsung dicairkan ke rekening penjual.</li>
+                <ol style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', color: 'var(--text-secondary)' }}>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>Hubungi Penjual:</strong> Pembeli mengontak WhatsApp penjual dengan pesan resmi permohonan transaksi via Rekber Syariah ({getCleanDomain(platformSettings.rekber_website_url)}).</li>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>Pendaftaran Transaksi:</strong> Penjual / Pembeli mendaftarkan detail transaksi ke website {getCleanDomain(platformSettings.rekber_website_url)} atau langsung menghubungi admin resmi Rekber Syariah.</li>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>Pembuatan Grup WA Resmi:</strong> Admin Rekber Syariah membuat grup WhatsApp khusus yang beranggotakan Admin Rekber, Pembeli, dan Penjual untuk memandu transaksi.</li>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>Penyetoran Dana &amp; Pengiriman:</strong> Pembeli menyetorkan dana aman ke Rekening Bersama Syariah, lalu penjual mengirimkan barang / memulai jasa.</li>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>Verifikasi &amp; Pencairan Dana:</strong> Barang diterima dan diperiksa pembeli. Setelah sesuai kesepakatan, dana di Rekber Syariah langsung dicairkan ke rekening penjual.</li>
                 </ol>
               </div>
             </div>
 
             {/* Footer Button & Official Website Link */}
-            <div style={{ marginTop: '0.75rem', padding: '0.75rem 1.25rem 1.25rem', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <div style={{ marginTop: '0.75rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexShrink: 0 }}>
               <a
+                className="catavor-public-modal-control"
                 href={resolveSafeRekberHref(platformSettings.rekber_website_url)}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -2369,7 +2378,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   justifyContent: 'center',
                   gap: '0.35rem',
                   fontSize: '0.76rem',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   fontWeight: 700,
                   textDecoration: 'none',
                   minHeight: '44px',
@@ -2384,9 +2393,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary catavor-public-modal-control"
                 onClick={() => setShowRekberExplainerModal(false)}
-                style={{ width: '100%', padding: '0.75rem', borderRadius: '0.65rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer' }}
+                style={{ width: '100%', minHeight: '44px', padding: '0.75rem', borderRadius: '0.65rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer' }}
               >
                 Saya Paham
               </button>

@@ -150,7 +150,8 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
       }}
     >
       <div 
-        className="animate-scale-up" 
+        className="animate-scale-up catavor-public-modal" 
+        data-report-modal="true"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -177,22 +178,22 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
           backgroundColor: 'var(--bg-card)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <div style={{
+            <div className="catavor-public-modal-icon" style={{
               width: '38px',
               height: '38px',
               borderRadius: '10px',
-              backgroundColor: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.2)',
+              backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+              border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#ef4444',
+              color: 'var(--status-closed-text, #991b1b)',
               flexShrink: 0
             }}>
               <ShieldAlert size={20} />
             </div>
             <div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main, var(--text-primary))', margin: 0, letterSpacing: '-0.01em' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                 {reportData.type === 'store' ? 'Laporkan Profil Katalog' : 'Laporkan Item Katalog'}
               </h3>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.15rem 0 0 0' }}>
@@ -205,6 +206,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
             type="button" 
             onClick={onClose}
             aria-label="Tutup Modal"
+            className="catavor-public-modal-control"
             style={{
               width: '36px',
               height: '36px',
@@ -237,7 +239,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
           }}
         >
           {/* Target Entity Summary Card */}
-          <div style={{
+          <div className="catavor-public-modal-card" style={{
             padding: '0.75rem 0.95rem',
             backgroundColor: 'var(--bg-card-hover)',
             borderRadius: '10px',
@@ -247,7 +249,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
             gap: '0.75rem'
           }}>
             {reportData.type === 'item' ? (
-              <div style={{
+              <div className="catavor-public-modal-icon" style={{
                 width: '44px',
                 height: '44px',
                 borderRadius: '8px',
@@ -263,16 +265,16 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                 />
               </div>
             ) : (
-              <div style={{
+              <div className="catavor-public-modal-icon" style={{
                 width: '44px',
                 height: '44px',
                 borderRadius: '8px',
-                backgroundColor: 'rgba(99, 102, 241, 0.1)',
-                border: '1px solid rgba(99, 102, 241, 0.2)',
+                backgroundColor: 'var(--primary-glow)',
+                border: '1px solid var(--border-hover)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#6366f1',
+                color: 'var(--primary-strong, var(--primary))',
                 flexShrink: 0
               }}>
                 <Store size={22} />
@@ -291,8 +293,8 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                   letterSpacing: '0.03em',
                   padding: '2px 8px',
                   borderRadius: '4px',
-                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                  color: '#ef4444'
+                  backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                  color: 'var(--status-closed-text, #991b1b)'
                 }}>
                   <SectorIcon size={12} />
                   <span>{sectorInfo.label}</span>
@@ -306,7 +308,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
               <div style={{
                 fontSize: '0.9rem',
                 fontWeight: 700,
-                color: 'var(--text-main, var(--text-primary))',
+                color: 'var(--text-primary)',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis'
@@ -322,7 +324,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
               <span style={{
                 fontSize: '0.78rem',
                 fontWeight: 700,
-                color: 'var(--text-main, var(--text-primary))',
+                color: 'var(--text-primary)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em'
               }}>
@@ -339,27 +341,28 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                 return (
                   <div
                     key={reason.id}
+                    className="catavor-public-modal-control"
                     onClick={() => setReportReason(reason.id)}
                     style={{
                       minHeight: '44px',
                       padding: '0.85rem 1rem',
                       borderRadius: '10px',
-                      border: isSelected ? '1.5px solid #ef4444' : '1px solid var(--border-light)',
-                      backgroundColor: isSelected ? 'rgba(239, 68, 68, 0.04)' : 'var(--bg-card)',
+                      border: isSelected ? '1.5px solid var(--status-closed-border, #b91c1c)' : '1px solid var(--border-light)',
+                      backgroundColor: isSelected ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))' : 'var(--bg-card)',
                       display: 'flex',
                       alignItems: 'flex-start',
                       justifyContent: 'space-between',
                       gap: '0.85rem',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
-                      boxShadow: isSelected ? '0 2px 8px rgba(239, 68, 68, 0.08)' : 'none'
+                      boxShadow: isSelected ? '0 2px 8px rgba(185, 28, 28, 0.12)' : 'none'
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{
                         fontSize: '0.86rem',
                         fontWeight: 600,
-                        color: isSelected ? '#ef4444' : 'var(--text-main, var(--text-primary))',
+                        color: isSelected ? 'var(--status-closed-text, #991b1b)' : 'var(--text-primary)',
                         lineHeight: 1.35
                       }}>
                         {reason.title}
@@ -379,7 +382,8 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                       height: '20px',
                       borderRadius: '50%',
                       border: isSelected ? 'none' : '1.5px solid var(--border-focus, #94a3b8)',
-                      backgroundColor: isSelected ? '#ef4444' : 'transparent',
+                      backgroundColor: isSelected ? '#b91c1c' : 'transparent',
+                      color: '#ffffff',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -387,7 +391,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                       marginTop: '2px',
                       transition: 'all 0.15s ease'
                     }}>
-                      {isSelected && <Check size={12} strokeWidth={3.5} color="#fff" />}
+                      {isSelected && <Check size={12} strokeWidth={3.5} color="#ffffff" />}
                     </div>
                   </div>
                 );
@@ -400,7 +404,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
             <label style={{
               fontSize: '0.78rem',
               fontWeight: 700,
-              color: 'var(--text-main, var(--text-primary))',
+              color: 'var(--text-primary)',
               display: 'block',
               marginBottom: '0.45rem',
               textTransform: 'uppercase',
@@ -409,6 +413,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
               Keterangan Tambahan (Opsional)
             </label>
             <textarea
+              className="catavor-public-modal-control"
               placeholder="Jelaskan rincian atau bukti pelanggaran yang Anda temukan untuk mempermudah investigasi..."
               value={reportNotes}
               maxLength={MAX_REPORT_NOTES_LENGTH}
@@ -423,7 +428,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                 borderRadius: '8px',
                 border: '1px solid var(--border-light)',
                 backgroundColor: 'var(--bg-deep, var(--bg-card))',
-                color: 'var(--text-main, var(--text-primary))',
+                color: 'var(--text-primary)',
                 resize: 'none',
                 fontSize: '0.84rem',
                 fontFamily: 'inherit',
@@ -444,7 +449,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
             <label style={{
               fontSize: '0.78rem',
               fontWeight: 700,
-              color: 'var(--text-main, var(--text-primary))',
+              color: 'var(--text-primary)',
               display: 'block',
               marginBottom: '0.45rem',
               textTransform: 'uppercase',
@@ -455,6 +460,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
             <div style={{ position: 'relative' }}>
               <input
                 type="email"
+                className="catavor-public-modal-control"
                 placeholder="email@anda.com"
                 value={reportEmail}
                 maxLength={MAX_REPORT_EMAIL_LENGTH}
@@ -469,7 +475,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                   borderRadius: '8px',
                   border: '1px solid var(--border-light)',
                   backgroundColor: 'var(--bg-deep, var(--bg-card))',
-                  color: 'var(--text-main, var(--text-primary))',
+                  color: 'var(--text-primary)',
                   fontSize: '0.84rem',
                   fontFamily: 'inherit',
                   outline: 'none',
@@ -489,12 +495,13 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
           {reportFormError && (
             <div
               role="alert"
+              className="catavor-public-modal-control"
               style={{
                 padding: '0.75rem 0.9rem',
                 borderRadius: '8px',
-                backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: '#ef4444',
+                backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
+                color: 'var(--status-closed-text, #991b1b)',
                 fontSize: '0.78rem',
                 fontWeight: 600,
                 lineHeight: 1.4
@@ -516,13 +523,14 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
           gap: '0.75rem'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-            <ShieldCheck size={16} style={{ color: '#16a34a', flexShrink: 0 }} />
+            <ShieldCheck size={16} style={{ color: 'var(--status-open-text, #065f46)', flexShrink: 0 }} />
             <span>Laporan dijamin kerahasiaannya dan ditinjau secara objektif oleh Tim Kepatuhan.</span>
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             <button
               type="button"
+              className="catavor-public-modal-control"
               onClick={onClose}
               disabled={isSubmitting}
               style={{
@@ -534,7 +542,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                 borderRadius: '8px',
                 border: '1px solid var(--border-light)',
                 backgroundColor: 'var(--bg-card-hover)',
-                color: 'var(--text-secondary)',
+                color: 'var(--text-primary)',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
@@ -544,6 +552,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
 
             <button
               type="button"
+              className="catavor-public-modal-control"
               disabled={isSubmitting}
               onClick={handleSubmit}
               style={{
@@ -553,10 +562,10 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                 fontSize: '0.88rem',
                 fontWeight: 700,
                 borderRadius: '8px',
-                backgroundColor: '#ef4444',
+                backgroundColor: '#b91c1c',
                 color: '#ffffff',
                 border: 'none',
-                boxShadow: '0 2px 10px rgba(239, 68, 68, 0.3)',
+                boxShadow: '0 2px 10px rgba(185, 28, 28, 0.28)',
                 cursor: isSubmitting ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
