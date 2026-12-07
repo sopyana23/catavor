@@ -4,6 +4,7 @@ import { CustomDomainSettingsPanel } from '../../../shared/custom-domain/CustomD
 import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePicker';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/upload/deferredImageUpload';
+import { SharedThemeStudioPanel } from '../../../shared/theme/SharedThemeStudioPanel';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { DesktopCustomDomainGuidePanel } from '../components/DesktopCustomDomainGuidePanel';
 import { DesktopSettingsLivePreview } from '../components/DesktopSettingsLivePreview';
@@ -11,7 +12,7 @@ import { LazyRichTextarea as RichTextarea } from '../components/LazyRichTextarea
 import { OperationalHoursBuilder, WhatsAppContactsManager } from '../components/StoreSettingsBuilders';
 import { ABOUT_ICONS_OPTIONS, renderSocialIcon, SOCIAL_MEDIA_OPTIONS } from '../constants/catalogDomainConstants';
 import { API_BASE } from '../utils/apiClient';
-import { AlertTriangle, Check, CheckCircle2, Compass, Feather, Flower2, Gem, Globe, Leaf, Loader, Lock, MessageCircle, Moon, Palette, Plus, Save, Share2, SlidersHorizontal, Sparkles, Store, Trash2, Trees, Waves, Zap } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Globe, Loader, Lock, MessageCircle, Palette, Plus, Save, Share2, SlidersHorizontal, Sparkles, Store, Trash2 } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -176,122 +177,21 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                     );
                   })()}
 
-                  {/* 1. TEMA & TAMPILAN SUB-TAB */}
+                  {/* 1. TEMA & TAMPILAN SUB-TAB (Modular Theme Studio 4-Sumbu ala Canva) */}
                   {settingsSubTab === 'theme' && (
                     <div style={{ width: '100%', marginTop: '1.15rem' }} className="animate-fade-in">
-                      <div style={{ paddingBottom: '0.75rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-light)' }}>
-                        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem 0' }}>Tema Warna Etalase Publik Katalog</h3>
-                        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                          Pilih palet warna yang tampil kepada pengunjung pada halaman publik katalog dan detail item Anda. Pengaturan ini khusus halaman publik dan tidak mengubah tema panel admin (gunakan tombol Mode Terang/Gelap di bilah atas untuk panel admin).
-                        </p>
-                      </div>
-
-                      <div className="desktop-settings-themes-grid">
-                        {[
-                          { id: 'navy', name: 'Biru Putih (Default)', desc: 'Tema standar platform biru-putih yang bersih, modern, dan selaras dengan tampilan utama Catavor.', bg: '#f8fafc', primary: '#2563eb', accent: '#93c5fd', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Compass },
-                          { id: 'atelier', name: 'Atelier Ivory', desc: 'Gaya editorial kertas gading hangat, tinta espresso, bingkai hairline, dan tipografi serif butik modern.', bg: '#faf6f0', primary: '#6b4226', accent: '#a47551', cardBg: '#fffdf9', light: true, editorial: true, IconComponent: Feather },
-                          { id: 'velvet', name: 'Oxblood Velvet', desc: 'Nuansa gelap plum-burgundy estetik, aksen dusty rose, garis tipis elegan, dan tajuk serif editorial.', bg: '#130b0f', primary: '#e0869a', accent: '#c9a27e', cardBg: '#1d1217', light: false, editorial: true, IconComponent: Gem },
-                          { id: 'emerald', name: 'Midnight Emerald', desc: 'Nuansa gelap modern dengan kaca transparan & aksen hijau emerald.', bg: '#080c14', primary: '#10b981', accent: '#f59e0b', cardBg: '#0f172a', light: false, editorial: false, IconComponent: Trees },
-                          { id: 'nordic', name: 'Midnight Slate', desc: 'Nuansa gelap slate yang elegan & tenang dengan aksen dusty blue & pendar malam modern.', bg: '#0f141a', primary: '#5b7c99', accent: '#8eb0cc', cardBg: '#17202a', light: false, editorial: false, IconComponent: Moon },
-                          { id: 'cyberpunk', name: 'Cyberpunk Neon', desc: 'Gaya futuristik dengan warna ungu royal & efek neon cyan.', bg: '#0b0716', primary: '#c084fc', accent: '#06b6d4', cardBg: '#150d2a', light: false, editorial: false, IconComponent: Zap },
-                          { id: 'ocean', name: 'Oceanic Azure', desc: 'Desain profesional biru gelap korporat & cyan segar.', bg: '#081021', primary: '#3b82f6', accent: '#38bdf8', cardBg: '#0f1c38', light: false, editorial: false, IconComponent: Waves },
-                          { id: 'pastel', name: 'Pastel Bloom', desc: 'Tema terang estetik yang lembut dengan sentuhan pink rose & putih.', bg: '#f8fafc', primary: '#e11d48', accent: '#fda4af', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Flower2 },
-                          { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Leaf }
-                        ].map(t => {
-                          const isActive = (settingsForm.store_theme || 'navy') === t.id;
-                          const IconComp = t.IconComponent;
-                          return (
-                            <div 
-                              key={t.id}
-                              onClick={() => handleThemeSelect(t.id, t.name)}
-                              style={{
-                                padding: '1rem 1.15rem',
-                                borderRadius: '0.85rem',
-                                border: isActive ? `2px solid ${t.primary}` : '1px solid var(--border-light)',
-                                background: t.cardBg,
-                                cursor: 'pointer',
-                                boxShadow: isActive ? `0 0 20px ${t.primary}35` : '0 4px 12px rgba(0,0,0,0.15)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '0.65rem',
-                                transition: 'all 0.2s ease'
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
-                                  <div style={{
-                                    width: '34px',
-                                    height: '34px',
-                                    borderRadius: '9px',
-                                    backgroundColor: `${t.primary}20`,
-                                    border: `1px solid ${t.primary}40`,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    color: t.primary,
-                                    boxShadow: `0 4px 10px ${t.primary}25`,
-                                    flexShrink: 0
-                                  }}>
-                                    <IconComp size={16} />
-                                  </div>
-                                  <div style={{ display: 'flex', gap: '4px', background: t.bg, padding: '5px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', flexShrink: 0 }}>
-                                    <span style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: t.primary, boxShadow: `0 0 5px ${t.primary}` }} />
-                                    <span style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: t.accent }} />
-                                  </div>
-                                  <h4 style={{ fontSize: t.editorial ? '1.04rem' : '0.9rem', fontWeight: t.editorial ? 700 : 800, fontFamily: t.editorial ? "'Cormorant Garamond', Georgia, serif" : 'inherit', color: t.light ? '#1f1815' : '#ffffff', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                    {t.name}
-                                  </h4>
-                                </div>
-
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-                                  {t.editorial && !isActive && (
-                                    <span style={{
-                                      fontSize: '0.6rem',
-                                      fontWeight: 700,
-                                      textTransform: 'uppercase',
-                                      letterSpacing: '0.07em',
-                                      color: t.primary,
-                                      padding: '0.14rem 0.45rem',
-                                      borderRadius: '4px',
-                                      backgroundColor: `${t.primary}16`,
-                                      border: `1px solid ${t.primary}38`
-                                    }}>
-                                      Editorial
-                                    </span>
-                                  )}
-                                  {isActive && (
-                                    <span style={{
-                                      fontSize: '0.64rem',
-                                      fontWeight: 800,
-                                      color: t.primary,
-                                      padding: '0.18rem 0.55rem',
-                                      borderRadius: '20px',
-                                      backgroundColor: `${t.primary}20`,
-                                      border: `1px solid ${t.primary}50`,
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '0.25rem',
-                                      boxShadow: `0 2px 6px ${t.primary}20`,
-                                      flexShrink: 0
-                                    }}>
-                                      <CheckCircle2 size={11} /> Aktif
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <p style={{
-                                fontSize: '0.73rem',
-                                color: t.light ? '#475569' : '#9ca3af',
-                                margin: 0,
-                                lineHeight: 1.45
-                              }}>
-                                {t.desc}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
+                      <SharedThemeStudioPanel
+                        formFactor="desktop"
+                        storeTitle={settingsForm?.store_title || settings?.store_title}
+                        storeSlogan={settingsForm?.store_slogan || settings?.store_slogan}
+                        storeLogoUrl={visibleImageUrlValue(settingsForm?.store_logo_url || settings?.store_logo_url)}
+                        storeSlug={settingsSlug || storeSlug || ''}
+                        currentTheme={settingsForm?.store_theme || settings?.store_theme || 'navy'}
+                        currentThemeConfig={settingsForm?.theme_config ?? settings?.theme_config}
+                        onSaveThemeConfig={(nextConfig, summaryLabel) =>
+                          handleThemeSelect(nextConfig.palette, summaryLabel, nextConfig)
+                        }
+                      />
                     </div>
                   )}
 

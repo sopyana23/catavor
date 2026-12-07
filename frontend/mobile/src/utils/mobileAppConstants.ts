@@ -499,6 +499,7 @@ export interface ShopSettings {
   store_title?: string
   store_logo_url?: string
   store_theme?: string
+  theme_config?: Record<string, unknown> | null
   timezone?: string
   last_activity_at?: string
   dormancy_status?: string
@@ -1567,6 +1568,7 @@ export interface ShopSettings {
   store_title?: string
   store_logo_url?: string
   store_theme?: string
+  theme_config?: Record<string, unknown> | null
   timezone?: string
   last_activity_at?: string
   dormancy_status?: string

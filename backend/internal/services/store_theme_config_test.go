@@ -1,0 +1,76 @@
+package services
+
+import (
+	"testing"
+
+	"gorm.io/datatypes"
+)
+
+func TestSanitizeStoreThemeConfig_AllowlistAndXSSResistance(t *testing.T) {
+	raw := map[string]any{
+		"template_id":   `editorial-ivory"><script>alert(1)</script>`,
+		"palette":       "admin-dark",
+		"accent_color":  "red; background:url(javascript:alert(1))",
+		"font_pairing":  "comic-sans",
+		"surface_style": "neon-slop",
+		"hero_layout":   "floating",
+		"card_ratio":    "99:1",
+		"card_density":  "ultra",
+	}
+
+	cfg, encoded, ok := SanitizeStoreThemeConfigFromAny(raw, "atelier")
+	if !ok {
+		t.Fatalf("expected sanitization to succeed with safe defaults")
+	}
+	if cfg.Palette != "navy" {
+		t.Fatalf("admin-dark palette must fall back to navy, got %q", cfg.Palette)
+	}
+	if cfg.TemplateID != "" {
+		t.Fatalf("XSS template_id must be stripped, got %q", cfg.TemplateID)
+	}
+	if cfg.AccentColor != "" {
+		t.Fatalf("invalid CSS injection accent_color must be stripped, got %q", cfg.AccentColor)
+	}
+	if cfg.FontPairing != "modern" || cfg.SurfaceStyle != "default" || cfg.HeroLayout != "split" || cfg.CardRatio != "square" || cfg.CardDensity != "standard" {
+		t.Fatalf("unexpected fallback values: %+v", cfg)
+	}
+	if len(encoded) == 0 {
+		t.Fatalf("expected non-empty marshaled JSON")
+	}
+}
+
+func TestSanitizeStoreThemeConfig_ValidCanvaMixAndMatch(t *testing.T) {
+	raw := map[string]any{
+		"template_id":   "swiss-minimal",
+		"palette":       "VELVET",
+		"accent_color":  " #C9A27E ",
+		"font_pairing":  "artisanal",
+		"surface_style": "sharp",
+		"hero_layout":   "centered",
+		"card_ratio":    "portrait",
+		"card_density":  "clean",
+	}
+
+	cfg, _, ok := SanitizeStoreThemeConfigFromAny(raw, "navy")
+	if !ok {
+		t.Fatalf("expected valid config to sanitize cleanly")
+	}
+	if cfg.TemplateID != "swiss-minimal" || cfg.Palette != "velvet" || cfg.AccentColor != "#c9a27e" {
+		t.Fatalf("unexpected core tokens: %+v", cfg)
+	}
+	if cfg.FontPairing != "artisanal" || cfg.SurfaceStyle != "sharp" || cfg.HeroLayout != "centered" || cfg.CardRatio != "portrait" || cfg.CardDensity != "clean" {
+		t.Fatalf("unexpected modular axes: %+v", cfg)
+	}
+}
+
+func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
+	atelier := ResolveStoreThemeConfig("atelier", nil)
+	if atelier.Palette != "atelier" || atelier.FontPairing != "editorial" || atelier.SurfaceStyle != "hairline" {
+		t.Fatalf("legacy atelier store must default to editorial + hairline, got %+v", atelier)
+	}
+
+	sage := ResolveStoreThemeConfig("sage", datatypes.JSON([]byte("")))
+	if sage.Palette != "sage" || sage.FontPairing != "modern" || sage.SurfaceStyle != "default" {
+		t.Fatalf("legacy sage store must default to modern + default, got %+v", sage)
+	}
+}

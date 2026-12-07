@@ -644,25 +644,30 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 
 	ogDesc = truncateSEODescription(ogDesc, 160)
 
-	storeTheme := sanitizePublicStoreThemeToken(store.StoreTheme)
+	resolvedThemeCfg := services.ResolveStoreThemeConfig(store.StoreTheme, store.ThemeConfig)
+	storeTheme := resolvedThemeCfg.Palette
+	themeConfigCompact := services.MarshalCompactStoreThemeConfig(resolvedThemeCfg)
+	cleanSlug := strings.ToLower(strings.TrimSpace(store.Slug))
 
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf(
 		"\n    <meta name=\"catavor-store-theme\" content=\"%s\" data-slug=\"%s\" />",
 		html.EscapeString(storeTheme),
-		html.EscapeString(strings.ToLower(strings.TrimSpace(store.Slug))),
+		html.EscapeString(cleanSlug),
 	))
+	if themeConfigCompact != "" {
+		b.WriteString(fmt.Sprintf(
+			"\n    <meta name=\"catavor-store-theme-config\" content=\"%s\" data-slug=\"%s\" />",
+			html.EscapeString(themeConfigCompact),
+			html.EscapeString(cleanSlug),
+		))
+	}
 	appendSocialMeta(&b, "Catavor", ogType, ogTitle, ogDesc, canonicalURL, ogImage)
 	return b.String(), ogTitle, ogDesc
 }
 
 func sanitizePublicStoreThemeToken(raw string) string {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "navy", "dark", "emerald", "cyberpunk", "ocean", "nordic", "pastel", "cream", "sage", "atelier", "velvet":
-		return strings.ToLower(strings.TrimSpace(raw))
-	default:
-		return "navy"
-	}
+	return services.SanitizePublicStoreThemeToken(raw)
 }
 
 func resolveSPAOrigin(c *fiber.Ctx, cfg *config.Config, customResolved *services.ResolvedCustomDomain) string {

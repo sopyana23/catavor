@@ -12,6 +12,7 @@ import (
 	"catavor-backend/internal/models"
 
 	"github.com/gofiber/fiber/v2"
+	"gorm.io/datatypes"
 )
 
 func TestResolveIndexHTML_Isolation(t *testing.T) {
@@ -102,6 +103,7 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 		Slug:           "toko-velvet",
 		StoreTitle:     "Velvet House",
 		StoreTheme:     "velvet",
+		ThemeConfig:    datatypes.JSON([]byte(`{"template_id":"oxblood-velvet","palette":"velvet","accent_color":"#e0869a","font_pairing":"artisanal","surface_style":"sharp","hero_layout":"centered","card_ratio":"portrait","card_density":"clean"}`)),
 		DormancyStatus: "active",
 	})
 
@@ -170,6 +172,12 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 		if !strings.Contains(bodyEd, wantMeta) {
 			t.Fatalf("expected %s HTML to contain %s, got:\n%s", tc.slug, wantMeta, bodyEd)
 		}
+		if !strings.Contains(bodyEd, `name="catavor-store-theme-config"`) {
+			t.Fatalf("expected %s HTML to contain catavor-store-theme-config meta", tc.slug)
+		}
+		if tc.slug == "toko-velvet" && !strings.Contains(bodyEd, `&#34;card_ratio&#34;:&#34;portrait&#34;`) {
+			t.Fatalf("expected %s theme-config meta to serialize custom portrait card_ratio, got:\n%s", tc.slug, bodyEd)
+		}
 
 		reqEdAdmin := httptest.NewRequest(http.MethodGet, "/"+tc.slug+"/admin/settings", nil)
 		reqEdAdmin.Host = "catavor.com"
@@ -178,8 +186,9 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 			t.Fatalf("%s admin request failed: %v", tc.slug, err)
 		}
 		bodyEdAdminBytes, _ := io.ReadAll(respEdAdmin.Body)
-		if strings.Contains(string(bodyEdAdminBytes), `catavor-store-theme`) {
-			t.Fatalf("%s admin HTML MUST NOT contain catavor-store-theme meta", tc.slug)
+		bodyEdAdmin := string(bodyEdAdminBytes)
+		if strings.Contains(bodyEdAdmin, `catavor-store-theme`) {
+			t.Fatalf("%s admin HTML MUST NOT contain catavor-store-theme or theme-config meta", tc.slug)
 		}
 	}
 }

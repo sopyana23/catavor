@@ -1,0 +1,209 @@
+package services
+
+import (
+	"encoding/json"
+	"regexp"
+	"strings"
+
+	"gorm.io/datatypes"
+)
+
+// StoreThemeConfig defines the 4-axis Canva-style modular theme configuration
+// for public storefronts only. Never applies to Merchant Admin (admin-light/admin-dark).
+type StoreThemeConfig struct {
+	TemplateID   string `json:"template_id,omitempty"`
+	Palette      string `json:"palette"`
+	AccentColor  string `json:"accent_color,omitempty"`
+	FontPairing  string `json:"font_pairing"`
+	SurfaceStyle string `json:"surface_style"`
+	HeroLayout   string `json:"hero_layout"`
+	CardRatio    string `json:"card_ratio"`
+	CardDensity  string `json:"card_density"`
+}
+
+var (
+	strictHexColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	templateIDRe     = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
+)
+
+// SanitizePublicStoreThemeToken strictly allowlists public storefront palette tokens
+// and prevents admin-only tokens (admin-light/admin-dark) or arbitrary strings from entering public HTML/CSS.
+func SanitizePublicStoreThemeToken(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "navy", "dark", "emerald", "cyberpunk", "ocean", "nordic", "pastel", "cream", "sage", "atelier", "velvet":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return "navy"
+	}
+}
+
+func sanitizeFontPairing(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "modern", "editorial", "swiss", "artisanal", "studio", "classic":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return fallback
+	}
+}
+
+func sanitizeSurfaceStyle(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "default", "hairline", "elevated", "sharp", "glass":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return fallback
+	}
+}
+
+func sanitizeHeroLayout(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "split", "centered", "compact":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return fallback
+	}
+}
+
+func sanitizeCardRatio(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "square", "portrait", "landscape":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return fallback
+	}
+}
+
+func sanitizeCardDensity(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "clean", "standard", "detailed":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return fallback
+	}
+}
+
+func sanitizeAccentHex(raw string) string {
+	clean := strings.TrimSpace(raw)
+	if clean == "" {
+		return ""
+	}
+	if strictHexColorRe.MatchString(clean) {
+		return strings.ToLower(clean)
+	}
+	return ""
+}
+
+func sanitizeTemplateID(raw string) string {
+	clean := strings.ToLower(strings.TrimSpace(raw))
+	if templateIDRe.MatchString(clean) {
+		return clean
+	}
+	return ""
+}
+
+// DefaultStoreThemeConfig returns backward-compatible modular defaults for a legacy store_theme value.
+func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
+	p := SanitizePublicStoreThemeToken(palette)
+	if p == "atelier" || p == "velvet" {
+		return StoreThemeConfig{
+			TemplateID:   map[string]string{"atelier": "atelier-ivory", "velvet": "oxblood-velvet"}[p],
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "editorial",
+			SurfaceStyle: "hairline",
+			HeroLayout:   "split",
+			CardRatio:    "square",
+			CardDensity:  "standard",
+		}
+	}
+	return StoreThemeConfig{
+		TemplateID:   "",
+		Palette:      p,
+		AccentColor:  "",
+		FontPairing:  "modern",
+		SurfaceStyle: "default",
+		HeroLayout:   "split",
+		CardRatio:    "square",
+		CardDensity:  "standard",
+	}
+}
+
+// SanitizeStoreThemeConfig normalizes a candidate StoreThemeConfig with safe allowlist fallbacks.
+func SanitizeStoreThemeConfig(candidate StoreThemeConfig, fallbackPalette string) StoreThemeConfig {
+	palette := fallbackPalette
+	if strings.TrimSpace(candidate.Palette) != "" {
+		palette = candidate.Palette
+	}
+	defaults := DefaultStoreThemeConfig(palette)
+
+	return StoreThemeConfig{
+		TemplateID:   sanitizeTemplateID(candidate.TemplateID),
+		Palette:      defaults.Palette,
+		AccentColor:  sanitizeAccentHex(candidate.AccentColor),
+		FontPairing:  sanitizeFontPairing(candidate.FontPairing, defaults.FontPairing),
+		SurfaceStyle: sanitizeSurfaceStyle(candidate.SurfaceStyle, defaults.SurfaceStyle),
+		HeroLayout:   sanitizeHeroLayout(candidate.HeroLayout, defaults.HeroLayout),
+		CardRatio:    sanitizeCardRatio(candidate.CardRatio, defaults.CardRatio),
+		CardDensity:  sanitizeCardDensity(candidate.CardDensity, defaults.CardDensity),
+	}
+}
+
+// SanitizeStoreThemeConfigFromAny parses an incoming API JSON map/string into a strictly sanitized StoreThemeConfig.
+func SanitizeStoreThemeConfigFromAny(raw any, fallbackPalette string) (StoreThemeConfig, datatypes.JSON, bool) {
+	if raw == nil {
+		return StoreThemeConfig{}, nil, false
+	}
+	var rawBytes []byte
+	switch v := raw.(type) {
+	case string:
+		trimmed := strings.TrimSpace(v)
+		if trimmed == "" || trimmed == "null" {
+			return StoreThemeConfig{}, nil, false
+		}
+		rawBytes = []byte(trimmed)
+	case []byte:
+		trimmed := strings.TrimSpace(string(v))
+		if trimmed == "" || trimmed == "null" {
+			return StoreThemeConfig{}, nil, false
+		}
+		rawBytes = []byte(trimmed)
+	default:
+		b, err := json.Marshal(v)
+		if err != nil {
+			return StoreThemeConfig{}, nil, false
+		}
+		rawBytes = b
+	}
+
+	var parsed StoreThemeConfig
+	if err := json.Unmarshal(rawBytes, &parsed); err != nil {
+		return StoreThemeConfig{}, nil, false
+	}
+
+	clean := SanitizeStoreThemeConfig(parsed, fallbackPalette)
+	encoded, err := json.Marshal(clean)
+	if err != nil {
+		return StoreThemeConfig{}, nil, false
+	}
+	return clean, datatypes.JSON(encoded), true
+}
+
+// ResolveStoreThemeConfig resolves the active modular theme config for a Store record,
+// seamlessly falling back to backward-compatible defaults when theme_config is null/empty.
+func ResolveStoreThemeConfig(storeTheme string, rawJSON datatypes.JSON) StoreThemeConfig {
+	if len(rawJSON) > 0 {
+		if clean, _, ok := SanitizeStoreThemeConfigFromAny([]byte(rawJSON), storeTheme); ok {
+			return clean
+		}
+	}
+	return DefaultStoreThemeConfig(storeTheme)
+}
+
+// MarshalCompactStoreThemeConfig encodes a resolved StoreThemeConfig as compact JSON for SSR meta tags.
+func MarshalCompactStoreThemeConfig(cfg StoreThemeConfig) string {
+	b, err := json.Marshal(cfg)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}

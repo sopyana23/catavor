@@ -17,6 +17,7 @@ type Store struct {
 	OfficialWebsite               string         `gorm:"size:255" json:"official_website"`
 	StoreLogoURL                  string         `gorm:"type:text" json:"store_logo_url"`
 	StoreTheme                    string         `gorm:"size:50;default:'navy'" json:"store_theme"`
+	ThemeConfig                   datatypes.JSON `gorm:"type:jsonb" json:"theme_config,omitempty"`
 	AboutTitle                    string         `gorm:"size:255" json:"about_title"`
 	AboutSlogan                   string         `gorm:"type:text" json:"about_slogan"`
 	AboutDescription              string         `gorm:"type:text" json:"about_description"`

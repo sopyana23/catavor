@@ -3009,7 +3009,7 @@ export async function runHandleToggleActiveStatus(ctx: Record<string, any>, item
   
 }
 
-export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: string, themeName: string) {
+export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: string, themeName: string, themeConfig?: any) {
   const {
     getAuthHeaders,
     getStoreSlug,
@@ -3020,8 +3020,16 @@ export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: st
     token,
   } = ctx;
 
-    setSettingsForm((prev: any) => ({ ...prev, store_theme: themeId }));
-    setSettings((prev: any) => ({ ...prev, store_theme: themeId }));
+    setSettingsForm((prev: any) => ({
+      ...prev,
+      store_theme: themeId,
+      ...(themeConfig ? { theme_config: themeConfig } : {}),
+    }));
+    setSettings((prev: any) => ({
+      ...prev,
+      store_theme: themeId,
+      ...(themeConfig ? { theme_config: themeConfig } : {}),
+    }));
     // Storefront theme ONLY applies to Public Catalog pages; keep Merchant Admin Light/Dark untouched.
 
     const slug = getStoreSlug();
@@ -3029,17 +3037,28 @@ export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: st
     // 1. Immediately persist to LocalStorage & SSR meta for instant F5 refresh persistence
     try {
       if (slug) {
-        writeCachedPublicStoreTheme(slug, themeId);
-        localStorage.setItem('catavor_settings', JSON.stringify({ ...settings, slug: slug.toLowerCase(), store_theme: themeId }));
+        writeCachedPublicStoreTheme(slug, themeId, themeConfig ? { theme_config: themeConfig } : undefined);
+        localStorage.setItem(
+          'catavor_settings',
+          JSON.stringify({
+            ...settings,
+            slug: slug.toLowerCase(),
+            store_theme: themeId,
+            ...(themeConfig ? { theme_config: themeConfig } : {}),
+          }),
+        );
       }
     } catch (e) { }
 
     // 2. Immediately persist to API Database in background
     if (token) {
       try {
-        const payload = {
-          store_theme: themeId
+        const payload: Record<string, any> = {
+          store_theme: themeId,
         };
+        if (themeConfig) {
+          payload.theme_config = themeConfig;
+        }
 
         const res = await fetch(`${API_BASE}/stores/update`, {
           method: 'POST',
@@ -3049,17 +3068,17 @@ export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: st
 
         const resData = await res.json();
         if (res.ok && resData.success) {
-          showToast(`Tema etalase publik "${themeName}" berhasil disimpan!`, 'success');
+          showToast(`Gaya etalase publik "${themeName}" berhasil disimpan!`, 'success');
         } else {
           console.warn('API store_theme update response:', resData);
-          showToast(`Tema etalase publik "${themeName}" disimpan!`, 'success');
+          showToast(`Gaya etalase publik "${themeName}" disimpan!`, 'success');
         }
       } catch (e) {
         console.error(e);
-        showToast(`Tema etalase publik "${themeName}" disimpan secara lokal!`, 'info');
+        showToast(`Gaya etalase publik "${themeName}" disimpan secara lokal!`, 'info');
       }
     } else {
-      showToast(`Tema etalase publik "${themeName}" dipilih!`, 'success');
+      showToast(`Gaya etalase publik "${themeName}" dipilih!`, 'success');
     }
   
 }

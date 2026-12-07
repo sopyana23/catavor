@@ -904,10 +904,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             };
             setSettings(fetched);
             const theme = fetched.store_theme || 'navy';
-            applyPublicStoreTheme(theme, { isAdminActive: false, forcePublic: true });
+            applyPublicStoreTheme(theme, { isAdminActive: false, forcePublic: true, themeConfig: fetched.theme_config });
             writeCachedPublicStoreTheme(slug, theme, {
               store_title: fetched.store_title,
               store_logo_url: fetched.store_logo_url,
+              theme_config: fetched.theme_config,
             });
           }
         }
@@ -930,10 +931,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         };
         setSettings(fetched);
         const theme = fetched.store_theme || 'navy';
-        applyPublicStoreTheme(theme, { isAdminActive: false, forcePublic: true });
+        applyPublicStoreTheme(theme, { isAdminActive: false, forcePublic: true, themeConfig: fetched.theme_config });
         writeCachedPublicStoreTheme(slug, theme, {
           store_title: fetched.store_title,
           store_logo_url: fetched.store_logo_url,
+          theme_config: fetched.theme_config,
         });
 
         // 1B. Fetch lightweight SQL catalog metrics/facets (instead of 500 raw products)

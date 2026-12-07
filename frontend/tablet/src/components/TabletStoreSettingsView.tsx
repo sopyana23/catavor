@@ -9,6 +9,8 @@ import {
   type StagedImageSelection,
 } from '../../../shared/upload/deferredImageUpload';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
+import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
+import { SharedThemeStudioPanel } from '../../../shared/theme/SharedThemeStudioPanel';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
@@ -30,15 +32,7 @@ import {
   Smartphone,
   ExternalLink,
   Loader,
-  Trees,
-  Moon,
-  Zap,
-  Waves,
-  Flower2,
-  Leaf,
   Compass,
-  Feather,
-  Gem,
   FileCode,
   ShieldCheck,
   Lock,
@@ -957,6 +951,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     store_logo_url: '',
     promo_banner: '',
     store_theme: 'navy',
+    theme_config: null as Record<string, unknown> | null,
     timezone: DEFAULT_TIMEZONE,
     whatsapp_number: '',
     official_website: '',
@@ -1015,6 +1010,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           store_logo_url: data.store_logo_url || data.logo_url || '',
           promo_banner: data.promo_banner || data.banner_url || '',
           store_theme: currentTheme,
+          theme_config: data.theme_config || null,
           timezone: data.timezone || DEFAULT_TIMEZONE,
           whatsapp_number: data.whatsapp_number || data.phone || '',
           official_website: data.official_website || '',
@@ -1255,41 +1251,50 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     }
   };
 
-  // Dedicated Storefront Theme Selection (Applies ONLY to Public Catalog & Item pages; Merchant Admin stays Light/Dark)
-  const handleThemeSelect = async (themeId: string, themeName: string) => {
-    setSettingsForm(prev => ({ ...prev, store_theme: themeId }));
+  // Dedicated Storefront Theme & Studio Config Save (Applies ONLY to Public Catalog & Item pages; Merchant Admin stays Light/Dark)
+  const handleThemeSelect = async (themeId: string, themeName: string, themeConfig?: Record<string, unknown>) => {
+    setSettingsForm(prev => ({
+      ...prev,
+      store_theme: themeId,
+      ...(themeConfig ? { theme_config: themeConfig } : {}),
+    }));
     if (onThemeChange) onThemeChange(themeId);
 
     const slug = (storeSlug || '').toLowerCase();
     try {
       if (slug) {
-        const key = `catavor_store_${slug}`;
-        const existing = localStorage.getItem(key);
-        let parsed = existing ? JSON.parse(existing) : {};
-        parsed.store_theme = themeId;
-        localStorage.setItem(key, JSON.stringify(parsed));
-        localStorage.setItem('catavor_settings', JSON.stringify({ ...settingsForm, store_theme: themeId }));
+        writeCachedPublicStoreTheme(slug, themeId, themeConfig ? { theme_config: themeConfig } : undefined);
+        localStorage.setItem(
+          'catavor_settings',
+          JSON.stringify({
+            ...settingsForm,
+            store_theme: themeId,
+            ...(themeConfig ? { theme_config: themeConfig } : {}),
+          }),
+        );
       }
     } catch {}
 
     if (token) {
       try {
+        const payload: Record<string, unknown> = { store_theme: themeId };
+        if (themeConfig) payload.theme_config = themeConfig;
         const res = await fetch('/api/stores/update', {
           method: 'POST',
           headers: getAuthHeaders(),
-          body: JSON.stringify({ store_theme: themeId })
+          body: JSON.stringify(payload)
         });
         const resData = await res.json();
         if (res.ok && resData.success) {
-          showToast(`Tema etalase publik "${themeName}" berhasil disimpan!`);
+          showToast(`Gaya etalase publik "${themeName}" berhasil disimpan!`);
         } else {
-          showToast(`Tema etalase publik "${themeName}" disimpan!`);
+          showToast(`Gaya etalase publik "${themeName}" disimpan!`);
         }
       } catch {
-        showToast(`Tema "${themeName}" diterapkan secara lokal!`);
+        showToast(`Gaya "${themeName}" diterapkan secara lokal!`);
       }
     } else {
-      showToast(`Tema "${themeName}" diterapkan!`);
+      showToast(`Gaya "${themeName}" diterapkan!`);
     }
   };
 
@@ -1375,18 +1380,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     { id: 'about', label: 'Tentang Kami', description: 'Profil cerita bisnis, visi-misi, dan kartu nilai komitmen', icon: Sparkles },
     { id: 'theme', label: 'Tema & Tampilan', description: 'Preset warna estetika, palet brand, dan gaya visual etalase', icon: Palette },
     { id: 'domain' as const, label: 'Custom Domain', description: 'Tautkan nama domain pribadi Anda ke etalase katalog', icon: Globe, isPro: true, isLocked: isDomainLocked }
-  ];
-
-  const themePresets = [
-    { id: 'navy', name: 'Biru Putih (Default)', desc: 'Tema standar platform biru-putih yang bersih, modern, dan selaras dengan tampilan utama Catavor.', bg: '#f8fafc', primary: '#2563eb', accent: '#93c5fd', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Compass },
-    { id: 'atelier', name: 'Atelier Ivory', desc: 'Gaya editorial kertas gading hangat, tinta espresso, bingkai hairline, dan tipografi serif butik modern.', bg: '#faf6f0', primary: '#6b4226', accent: '#a47551', cardBg: '#fffdf9', light: true, editorial: true, IconComponent: Feather },
-    { id: 'velvet', name: 'Oxblood Velvet', desc: 'Nuansa gelap plum-burgundy estetik, aksen dusty rose, garis tipis elegan, dan tajuk serif editorial.', bg: '#130b0f', primary: '#e0869a', accent: '#c9a27e', cardBg: '#1d1217', light: false, editorial: true, IconComponent: Gem },
-    { id: 'emerald', name: 'Midnight Emerald', desc: 'Nuansa gelap modern dengan kaca transparan & aksen hijau emerald.', bg: '#080c14', primary: '#10b981', accent: '#f59e0b', cardBg: '#0f172a', light: false, editorial: false, IconComponent: Trees },
-    { id: 'nordic', name: 'Midnight Slate', desc: 'Nuansa gelap slate yang elegan & tenang dengan aksen dusty blue & pendar malam modern.', bg: '#0f141a', primary: '#5b7c99', accent: '#8eb0cc', cardBg: '#17202a', light: false, editorial: false, IconComponent: Moon },
-    { id: 'cyberpunk', name: 'Cyberpunk Neon', desc: 'Gaya futuristik dengan warna ungu royal & efek neon cyan.', bg: '#0b0716', primary: '#a855f7', accent: '#06b6d4', cardBg: '#150d2a', light: false, editorial: false, IconComponent: Zap },
-    { id: 'ocean', name: 'Oceanic Azure', desc: 'Desain profesional biru gelap korporat & cyan segar.', bg: '#081021', primary: '#3b82f6', accent: '#38bdf8', cardBg: '#0f1c38', light: false, editorial: false, IconComponent: Waves },
-    { id: 'pastel', name: 'Pastel Bloom', desc: 'Tema terang estetik yang lembut dengan sentuhan pink rose & putih.', bg: '#f8fafc', primary: '#e11d48', accent: '#fda4af', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Flower2 },
-    { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Leaf }
   ];
 
   return (
@@ -1510,119 +1503,21 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
       />
 
       {/* ===================================================================
-          1. TEMA & TAMPILAN SUB-TAB
+          1. TEMA & TAMPILAN SUB-TAB (Modular Theme Studio 4-Sumbu ala Canva)
           =================================================================== */}
       {settingsSubTab === 'theme' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div style={{ paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-light)' }}>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem 0' }}>
-              Tema Warna Etalase Publik Katalog
-            </h3>
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-              Pilih palet warna yang tampil kepada pengunjung pada halaman publik katalog dan detail item Anda. Pengaturan ini khusus halaman publik dan tidak mengubah tema panel admin (gunakan tombol Mode Terang/Gelap di bilah navigasi samping).
-            </p>
-          </div>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '1rem'
-          }}>
-            {themePresets.map(t => {
-              const isActive = (settingsForm.store_theme || 'navy') === t.id;
-              const IconComp = t.IconComponent;
-              return (
-                <div
-                  key={t.id}
-                  onClick={() => handleThemeSelect(t.id, t.name)}
-                  style={{
-                    padding: '1.15rem',
-                    borderRadius: '0.85rem',
-                    border: isActive ? `2px solid ${t.primary}` : '1px solid var(--border-light)',
-                    background: t.cardBg,
-                    cursor: 'pointer',
-                    boxShadow: isActive ? `0 0 20px ${t.primary}35` : '0 4px 12px rgba(0,0,0,0.1)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.75rem',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
-                      <div style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '9px',
-                        backgroundColor: `${t.primary}20`,
-                        border: `1px solid ${t.primary}40`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: t.primary,
-                        boxShadow: `0 4px 10px ${t.primary}25`,
-                        flexShrink: 0
-                      }}>
-                        <IconComp size={18} />
-                      </div>
-                      <div style={{ display: 'flex', gap: '4px', background: t.bg, padding: '5px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', flexShrink: 0 }}>
-                        <span style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: t.primary, boxShadow: `0 0 5px ${t.primary}` }} />
-                        <span style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: t.accent }} />
-                      </div>
-                      <h4 style={{ fontSize: t.editorial ? '1.08rem' : '0.92rem', fontWeight: t.editorial ? 700 : 800, fontFamily: t.editorial ? "'Cormorant Garamond', Georgia, serif" : 'inherit', color: t.light ? '#1f1815' : '#ffffff', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {t.name}
-                      </h4>
-                    </div>
-
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-                      {t.editorial && !isActive && (
-                        <span style={{
-                          fontSize: '0.62rem',
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.07em',
-                          color: t.primary,
-                          padding: '0.16rem 0.48rem',
-                          borderRadius: '4px',
-                          backgroundColor: `${t.primary}16`,
-                          border: `1px solid ${t.primary}38`
-                        }}>
-                          Editorial
-                        </span>
-                      )}
-                      {isActive && (
-                        <span style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 800,
-                          color: t.primary,
-                          padding: '0.2rem 0.6rem',
-                          borderRadius: '20px',
-                          backgroundColor: `${t.primary}20`,
-                          border: `1px solid ${t.primary}50`,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem',
-                          flexShrink: 0
-                        }}>
-                          <CheckCircle2 size={12} /> Aktif
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <p style={{
-                    fontSize: '0.78rem',
-                    color: t.light ? '#475569' : '#9ca3af',
-                    margin: 0,
-                    lineHeight: 1.45
-                  }}>
-                    {t.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <SharedThemeStudioPanel
+          formFactor="tablet"
+          storeTitle={settingsForm.store_title}
+          storeSlogan={settingsForm.store_slogan}
+          storeLogoUrl={visibleImageUrlValue(settingsForm.store_logo_url)}
+          storeSlug={settingsSlug || storeSlug}
+          currentTheme={settingsForm.store_theme || 'navy'}
+          currentThemeConfig={settingsForm.theme_config}
+          onSaveThemeConfig={(nextConfig, summaryLabel) =>
+            handleThemeSelect(nextConfig.palette, summaryLabel, nextConfig as unknown as Record<string, unknown>)
+          }
+        />
       )}
 
       {/* ===================================================================

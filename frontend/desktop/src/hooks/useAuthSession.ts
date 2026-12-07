@@ -1133,6 +1133,7 @@ export function useAuthSession(ctx: {
               store_title: store.store_title || 'Catavor',
               store_logo_url: store.store_logo_url || '',
               store_theme: store.store_theme || 'navy',
+              theme_config: store.theme_config || null,
               timezone: store.timezone || DEFAULT_TIMEZONE,
               default_is_comments_enabled: '0',
               default_require_comment_approval: '0',
@@ -1163,7 +1164,7 @@ export function useAuthSession(ctx: {
             setSettings(fetchedSettings);
             setSettingsForm(fetchedSettings);
             const currentTheme = fetchedSettings.store_theme || 'navy';
-            applyPublicStoreTheme(currentTheme);
+            applyPublicStoreTheme(currentTheme, { themeConfig: fetchedSettings.theme_config });
             try {
               if (slug) {
                 localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(fetchedSettings));

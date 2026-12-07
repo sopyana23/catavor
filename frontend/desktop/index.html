@@ -216,10 +216,17 @@
               else if (!reserved.test(parts[0])) slug = parts[0];
             }
             var validPublic = /^(navy|dark|emerald|cyberpunk|ocean|nordic|pastel|cream|sage|atelier|velvet)$/;
+            var modCfg = null;
             if (slug) {
               var ssrMeta = document.querySelector('meta[name="catavor-store-theme"]');
               var ssrSlug = ssrMeta ? (ssrMeta.getAttribute('data-slug') || '').trim().toLowerCase() : '';
               var ssrVal = ssrMeta ? (ssrMeta.getAttribute('content') || '').trim().toLowerCase() : '';
+              var ssrCfgMeta = document.querySelector('meta[name="catavor-store-theme-config"]');
+              var ssrCfgSlug = ssrCfgMeta ? (ssrCfgMeta.getAttribute('data-slug') || '').trim().toLowerCase() : '';
+              var ssrCfgRaw = ssrCfgMeta ? (ssrCfgMeta.getAttribute('content') || '').trim() : '';
+              if (ssrCfgRaw && (!ssrCfgSlug || ssrCfgSlug === slug)) {
+                try { modCfg = JSON.parse(ssrCfgRaw); } catch (e) {}
+              }
               if (ssrVal && validPublic.test(ssrVal) && (!ssrSlug || ssrSlug === slug)) {
                 theme = ssrVal;
               } else {
@@ -228,7 +235,33 @@
                   var parsed = JSON.parse(raw);
                   var cached = String((parsed && (parsed.store_theme || parsed.theme)) || '').trim().toLowerCase();
                   if (cached && validPublic.test(cached)) theme = cached;
+                  if (!modCfg && parsed && parsed.theme_config && typeof parsed.theme_config === 'object') {
+                    modCfg = parsed.theme_config;
+                  }
                 }
+              }
+            }
+            if (modCfg && typeof modCfg === 'object') {
+              if (modCfg.palette && validPublic.test(String(modCfg.palette))) theme = String(modCfg.palette);
+              if (/^(modern|editorial|swiss|artisanal|studio|classic)$/.test(String(modCfg.font_pairing || ''))) {
+                document.documentElement.setAttribute('data-font', String(modCfg.font_pairing));
+                document.body.setAttribute('data-font', String(modCfg.font_pairing));
+              }
+              if (/^(default|hairline|elevated|sharp|glass)$/.test(String(modCfg.surface_style || ''))) {
+                document.documentElement.setAttribute('data-surface', String(modCfg.surface_style));
+                document.body.setAttribute('data-surface', String(modCfg.surface_style));
+              }
+              if (/^(split|centered|compact)$/.test(String(modCfg.hero_layout || ''))) {
+                document.documentElement.setAttribute('data-hero', String(modCfg.hero_layout));
+                document.body.setAttribute('data-hero', String(modCfg.hero_layout));
+              }
+              if (/^(square|portrait|landscape)$/.test(String(modCfg.card_ratio || ''))) {
+                document.documentElement.setAttribute('data-card-ratio', String(modCfg.card_ratio));
+                document.body.setAttribute('data-card-ratio', String(modCfg.card_ratio));
+              }
+              if (/^(clean|standard|detailed)$/.test(String(modCfg.card_density || ''))) {
+                document.documentElement.setAttribute('data-card-density', String(modCfg.card_density));
+                document.body.setAttribute('data-card-density', String(modCfg.card_density));
               }
             }
           }

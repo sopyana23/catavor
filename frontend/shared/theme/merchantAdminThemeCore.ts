@@ -1,3 +1,9 @@
+import {
+  applyStorefrontModularThemeToDocument,
+  clearStorefrontModularThemeFromDocument,
+  type StorefrontThemeConfig,
+} from './storefrontThemeStudio.ts';
+
 export type MerchantAdminThemeMode = 'light' | 'dark';
 export type MerchantAdminDataTheme = 'admin-light' | 'admin-dark';
 
@@ -144,6 +150,7 @@ export function applyDocumentTheme(themeName: string): string {
 export function applyMerchantAdminTheme(mode?: MerchantAdminThemeMode): MerchantAdminDataTheme {
   const resolvedMode = mode ? normalizeMerchantAdminThemeMode(mode) : readMerchantAdminTheme();
   const dataTheme = resolveMerchantAdminDataTheme(resolvedMode);
+  clearStorefrontModularThemeFromDocument();
   applyDocumentTheme(dataTheme);
   return dataTheme;
 }
@@ -153,13 +160,18 @@ export interface ApplyPublicStoreThemeOptions {
   isAdminActive?: boolean;
   /** Bypass pathname check when caller explicitly switches back to storefront or public portal. */
   forcePublic?: boolean;
+  /** Optional 4-axis Canva-style modular theme config for the public storefront. */
+  themeConfig?: StorefrontThemeConfig | Record<string, unknown> | string | null;
+  /** Explicitly clear modular storefront axes (e.g. returning to platform portal/login). */
+  clearModular?: boolean;
 }
 
 /**
- * Applies a Public Storefront theme (`store_theme`, default `'navy'`).
+ * Applies a Public Storefront theme (`store_theme`, default `'navy'`) and optional
+ * 4-axis modular `theme_config`.
  * When Merchant Admin is active (either explicitly or by current URL pathname),
- * this strictly refuses to leak storefront color themes into the Merchant Admin panel
- * and instead keeps the Merchant Admin's own Light/Dark theme active.
+ * this strictly refuses to leak storefront color themes or modular styles into
+ * the Merchant Admin panel and keeps Merchant Admin's own Light/Dark theme active.
  */
 export function applyPublicStoreTheme(
   storeTheme?: string | null,
@@ -174,5 +186,25 @@ export function applyPublicStoreTheme(
   if (inMerchantAdmin) {
     return applyMerchantAdminTheme();
   }
-  return applyDocumentTheme(normalizePublicStoreTheme(storeTheme));
+
+  if (options?.clearModular) {
+    clearStorefrontModularThemeFromDocument();
+    return applyDocumentTheme(normalizePublicStoreTheme(storeTheme));
+  }
+
+  if (options?.themeConfig !== undefined && options?.themeConfig !== null) {
+    const applied = applyStorefrontModularThemeToDocument(options.themeConfig, storeTheme);
+    return applyDocumentTheme(applied.palette);
+  }
+
+  const normalized = normalizePublicStoreTheme(storeTheme);
+  // If explicitly resetting to platform portal default ('navy') without themeConfig, strip stale modular axes
+  if (normalized === DEFAULT_PUBLIC_STORE_THEME && options?.forcePublic) {
+    clearStorefrontModularThemeFromDocument();
+    return applyDocumentTheme(normalized);
+  }
+
+  // Backward-compatible default modular axes for stores without custom theme_config
+  applyStorefrontModularThemeToDocument(null, normalized);
+  return applyDocumentTheme(normalized);
 }

@@ -950,9 +950,9 @@ useEffect(() => {
     return runHandleSettingsSave(actionCtxRef.current, e, forceConfirmSlug);
   };
 
-  const handleThemeSelect = async (themeId: string, themeName: string) => {
+  const handleThemeSelect = async (themeId: string, themeName: string, themeConfig?: any) => {
     const { runHandleThemeSelect } = await import('../actions/mobileDeferredActions');
-    return runHandleThemeSelect(actionCtxRef.current, themeId, themeName);
+    return runHandleThemeSelect(actionCtxRef.current, themeId, themeName, themeConfig);
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

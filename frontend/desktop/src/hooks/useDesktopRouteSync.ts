@@ -108,11 +108,12 @@ export function useDesktopRouteSync(ctx: {
       }
       if (currentActiveSlug) {
         const activeTheme = (settings as any)?.store_theme || adminUser?.store_theme || 'navy';
-        applyPublicStoreTheme(activeTheme, { isAdminActive: false, forcePublic: true });
+        const activeThemeConfig = (settings as any)?.theme_config || null;
+        applyPublicStoreTheme(activeTheme, { isAdminActive: false, forcePublic: true, themeConfig: activeThemeConfig });
       } else {
-        applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true });
+        applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true, clearModular: true });
       }
-    }, [view, storeSlug, merchantAdminThemeMode, (settings as any)?.store_theme, adminUser?.store_theme]);
+    }, [view, storeSlug, merchantAdminThemeMode, (settings as any)?.store_theme, (settings as any)?.theme_config, adminUser?.store_theme]);
   useEffect(() => {
       const path = window.location.pathname.toLowerCase();
   

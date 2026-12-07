@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  CURATED_ACCENT_SWATCHES,
+  PALETTE_MAP,
+  PUBLIC_PALETTES,
+  THEME_STUDIO_TEMPLATES,
+  defaultStorefrontThemeConfig,
+  getContrastRatio,
+  normalizeStorefrontThemeConfig,
+  resolveAccessibleAccent,
+} from './storefrontThemeStudio.ts';
+
+test('all 8 Canva-style starter templates normalize cleanly and meet WCAG AA contrast', () => {
+  assert.equal(THEME_STUDIO_TEMPLATES.length, 8);
+  for (const tpl of THEME_STUDIO_TEMPLATES) {
+    const normalized = normalizeStorefrontThemeConfig(tpl.config);
+    assert.equal(normalized.palette, tpl.config.palette, `palette mismatch on ${tpl.id}`);
+    assert.equal(normalized.font_pairing, tpl.config.font_pairing, `font mismatch on ${tpl.id}`);
+    assert.equal(normalized.surface_style, tpl.config.surface_style, `surface mismatch on ${tpl.id}`);
+    assert.equal(normalized.hero_layout, tpl.config.hero_layout, `hero mismatch on ${tpl.id}`);
+    assert.equal(normalized.card_ratio, tpl.config.card_ratio, `ratio mismatch on ${tpl.id}`);
+    assert.equal(normalized.card_density, tpl.config.card_density, `density mismatch on ${tpl.id}`);
+
+    if (normalized.accent_color) {
+      const resolved = resolveAccessibleAccent(normalized.accent_color, normalized.palette);
+      assert.ok(resolved, `expected accent resolution for ${tpl.id}`);
+      assert.ok(
+        resolved.contrastOnCard >= 4.5,
+        `template ${tpl.id} accent contrast on card < 4.5 (${resolved.contrastOnCard})`,
+      );
+      assert.ok(
+        resolved.contrastOnPrimary >= 4.5,
+        `template ${tpl.id} onPrimary contrast < 4.5 (${resolved.contrastOnPrimary})`,
+      );
+    }
+  }
+});
+
+test('resolveAccessibleAccent auto-calibrates adversarial & curated colors to WCAG 2.1 AA (>= 4.5:1) including tinted badges', () => {
+  const blendHex = (bgHex: string, fgHex: string, alpha: number): string => {
+    const parse = (h: string) => [
+      parseInt(h.slice(1, 3), 16),
+      parseInt(h.slice(3, 5), 16),
+      parseInt(h.slice(5, 7), 16),
+    ];
+    const [br, bg, bb] = parse(bgHex);
+    const [fr, fg, fb] = parse(fgHex);
+    const mix = (b: number, f: number) => Math.round(b * (1 - alpha) + f * alpha).toString(16).padStart(2, '0');
+    return `#${mix(br, fr)}${mix(bg, fg)}${mix(bb, fb)}`;
+  };
+
+  const testHexes = [
+    '#ffffff', '#f5f5dc', '#ffff00', '#000000', '#1a0e12', '#808080', '#38bdf8',
+    ...CURATED_ACCENT_SWATCHES.map((s) => s.hex),
+  ];
+  for (const palette of PUBLIC_PALETTES) {
+    for (const hex of testHexes) {
+      const res = resolveAccessibleAccent(hex, palette.id);
+      assert.ok(res, `expected resolution for ${hex} on ${palette.id}`);
+      assert.ok(
+        res.contrastOnCard >= 4.5,
+        `contrastOnCard failed for ${hex} -> ${res.primary} on ${palette.id} (${PALETTE_MAP[palette.id].bgCard}): ${res.contrastOnCard}`,
+      );
+      assert.ok(
+        res.contrastOnPrimary >= 4.5,
+        `contrastOnPrimary failed for ${hex} -> ${res.primary} with ${res.onPrimary}: ${res.contrastOnPrimary}`,
+      );
+      const tintAlpha = palette.isDark ? 0.16 : 0.12;
+      const tintedCard = blendHex(palette.bgCard, res.primary, tintAlpha);
+      const tintedRatio = getContrastRatio(res.primary, tintedCard);
+      assert.ok(
+        tintedRatio >= 4.5,
+        `tinted badge contrast failed for ${hex} -> ${res.primary} on ${palette.id} tinted(${tintedCard}): ${tintedRatio.toFixed(2)}`,
+      );
+    }
+  }
+});
+
+test('normalizeStorefrontThemeConfig rejects XSS, admin-only tokens, and invalid axes', () => {
+  const cfg = normalizeStorefrontThemeConfig(
+    {
+      template_id: 'bad"><script>',
+      palette: 'admin-dark',
+      accent_color: 'javascript:alert(1)',
+      font_pairing: 'papyrus',
+      surface_style: 'neon-bubble',
+      hero_layout: 'floating',
+      card_ratio: '21:9',
+      card_density: 'ultra',
+    },
+    'navy',
+  );
+
+  assert.equal(cfg.template_id, '');
+  assert.equal(cfg.palette, 'navy');
+  assert.equal(cfg.accent_color, '');
+  assert.equal(cfg.font_pairing, 'modern');
+  assert.equal(cfg.surface_style, 'default');
+  assert.equal(cfg.hero_layout, 'split');
+  assert.equal(cfg.card_ratio, 'square');
+  assert.equal(cfg.card_density, 'standard');
+});
+
+test('legacy stores without theme_config retain backward-compatible defaults', () => {
+  const atelier = defaultStorefrontThemeConfig('atelier');
+  assert.equal(atelier.font_pairing, 'editorial');
+  assert.equal(atelier.surface_style, 'hairline');
+
+  const velvet = defaultStorefrontThemeConfig('velvet');
+  assert.equal(velvet.font_pairing, 'editorial');
+  assert.equal(velvet.surface_style, 'hairline');
+
+  const sage = defaultStorefrontThemeConfig('sage');
+  assert.equal(sage.font_pairing, 'modern');
+  assert.equal(sage.surface_style, 'default');
+});

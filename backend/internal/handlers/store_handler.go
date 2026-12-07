@@ -57,6 +57,7 @@ type PublicStoreDTO struct {
 	OfficialWebsite         string         `json:"official_website"`
 	StoreLogoURL            string         `json:"store_logo_url"`
 	StoreTheme              string         `json:"store_theme"`
+	ThemeConfig             datatypes.JSON `json:"theme_config,omitempty"`
 	AboutTitle              string         `json:"about_title"`
 	AboutSlogan             string         `json:"about_slogan"`
 	AboutDescription        string         `json:"about_description"`
@@ -370,6 +371,7 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		OfficialWebsite:         store.OfficialWebsite,
 		StoreLogoURL:            store.StoreLogoURL,
 		StoreTheme:              store.StoreTheme,
+		ThemeConfig:             store.ThemeConfig,
 		AboutTitle:              store.AboutTitle,
 		AboutSlogan:             store.AboutSlogan,
 		AboutDescription:        store.AboutDescription,
@@ -1394,7 +1396,21 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 		}
 	}
 	if val, ok := payload["store_theme"].(string); ok && val != "" {
-		store.StoreTheme = security.SanitizePlainText(val, 50)
+		cleanTheme := services.SanitizePublicStoreThemeToken(security.SanitizePlainText(val, 50))
+		store.StoreTheme = cleanTheme
+		if len(store.ThemeConfig) > 0 {
+			existingCfg := services.ResolveStoreThemeConfig(cleanTheme, store.ThemeConfig)
+			existingCfg.Palette = cleanTheme
+			if encoded, err := json.Marshal(existingCfg); err == nil {
+				store.ThemeConfig = datatypes.JSON(encoded)
+			}
+		}
+	}
+	if rawThemeCfg, ok := payload["theme_config"]; ok {
+		if cleanCfg, encodedCfg, valid := services.SanitizeStoreThemeConfigFromAny(rawThemeCfg, store.StoreTheme); valid {
+			store.ThemeConfig = encodedCfg
+			store.StoreTheme = cleanCfg.Palette
+		}
 	}
 	if val, ok := payload["about_title"].(string); ok {
 		store.AboutTitle = security.SanitizePlainText(val, 255)

@@ -5,15 +5,18 @@
    admin-dark) or existing storefront themes.
    ========================================================================== */
 
-/* 1. Editorial Font Pairing & Smooth Rendering */
-:is([data-theme="atelier"], [data-theme="velvet"]) {
+/* 1. Editorial Font Pairing & Smooth Rendering (Yields cleanly when modular [data-font] overrides) */
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) {
   --font-heading: 'Cormorant Garamond', 'Georgia', 'Times New Roman', serif;
   --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
+}
+
+:is([data-theme="atelier"], [data-theme="velvet"]) {
   --editorial-radius-card: 10px;
   --editorial-radius-control: 8px;
   --editorial-radius-tag: 4px;
   --editorial-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: var(--font-body);
 }
 
 :is([data-theme="atelier"], [data-theme="velvet"]) body,
@@ -40,23 +43,23 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
     radial-gradient(circle at 86% 68%, rgba(159, 69, 98, 0.12) 0%, transparent 48%);
 }
 
-/* 2. Editorial Display Typography (High-Contrast Serif Headings) */
-:is([data-theme="atelier"], [data-theme="velvet"]) h1,
-:is([data-theme="atelier"], [data-theme="velvet"]) h2 {
+/* 2. Editorial Display Typography (High-Contrast Serif Headings — yields when non-editorial [data-font] is set) */
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) h1,
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) h2 {
   font-family: var(--font-heading);
   font-weight: 600;
   letter-spacing: -0.015em;
 }
 
 /* Desktop Brand Showcase Hero — Magazine Masthead Feel */
-:is([data-theme="atelier"], [data-theme="velvet"]) .desktop-store-showcase {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .desktop-store-showcase {
   border-radius: 12px;
   border: 1px solid var(--border-light);
   padding: 2rem 2.4rem;
   box-shadow: var(--shadow-premium);
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .desktop-store-showcase::before {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .desktop-store-showcase::before {
   height: 1px;
   background: linear-gradient(
     90deg,
@@ -68,13 +71,13 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
   opacity: 0.75;
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .desktop-store-avatar {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .desktop-store-avatar {
   border-radius: 12px;
   border: 1px solid var(--border-hover);
   box-shadow: var(--shadow-md);
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .desktop-store-title {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) .desktop-store-title {
   font-family: var(--font-heading);
   font-size: 2.05rem;
   font-weight: 600;
@@ -82,7 +85,7 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
   letter-spacing: -0.02em;
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .desktop-store-slogan {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) .desktop-store-slogan {
   font-family: var(--font-body);
   font-size: 0.9rem;
   line-height: 1.55;
@@ -90,14 +93,14 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
 }
 
 /* Tablet Brand Showcase Hero */
-:is([data-theme="atelier"], [data-theme="velvet"]) .tablet-storefront-hero {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .tablet-storefront-hero {
   border-radius: 12px !important;
   border: 1px solid var(--border-light) !important;
   position: relative;
   overflow: hidden;
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .tablet-storefront-hero::before {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .tablet-storefront-hero::before {
   content: '';
   position: absolute;
   top: 0;
@@ -114,13 +117,13 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
   opacity: 0.72;
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .tablet-storefront-hero-avatar {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .tablet-storefront-hero-avatar {
   border-radius: 12px !important;
   border: 1px solid var(--border-hover) !important;
   box-shadow: var(--shadow-md);
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .tablet-storefront-hero-title {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) .tablet-storefront-hero-title {
   font-family: var(--font-heading) !important;
   font-size: 1.75rem !important;
   font-weight: 600 !important;
@@ -136,7 +139,7 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
   border-bottom: 1px solid var(--border-light) !important;
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .mobile-header .logo-title {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) .mobile-header .logo-title {
   font-family: var(--font-heading) !important;
   font-weight: 600 !important;
   letter-spacing: -0.015em !important;
@@ -193,7 +196,7 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
 }
 
 /* Editorial Stationery Category Tag */
-:is([data-theme="atelier"], [data-theme="velvet"]) .catavor-product-card__category {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .catavor-product-card__category {
   font-family: var(--font-body);
   font-size: 0.62rem;
   font-weight: 600;
@@ -206,7 +209,7 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
 }
 
 /* Editorial Serif Item Title */
-:is([data-theme="atelier"], [data-theme="velvet"]) .catavor-product-card__title {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) .catavor-product-card__title {
   font-family: var(--font-heading);
   font-size: 1.14rem;
   font-weight: 600;

@@ -2877,11 +2877,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
     if (currentActiveSlug) {
       const publicTheme = (settings as any)?.store_theme || (adminUser as any)?.store_theme || 'navy';
-      applyPublicStoreTheme(publicTheme, { isAdminActive: false, forcePublic: true });
+      const publicThemeConfig = (settings as any)?.theme_config || null;
+      applyPublicStoreTheme(publicTheme, { isAdminActive: false, forcePublic: true, themeConfig: publicThemeConfig });
     } else {
-      applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true });
+      applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true, clearModular: true });
     }
-  }, [activeTab, storeSlug, themeMode, (settings as any)?.store_theme, (adminUser as any)?.store_theme]);
+  }, [activeTab, storeSlug, themeMode, (settings as any)?.store_theme, (settings as any)?.theme_config, (adminUser as any)?.store_theme]);
 
   const earlyAppViewCtx: Record<string, any> = {
     BROKEN_IMG_FALLBACK, MAX_PRODUCT_PHOTOS, POLICY_TAB_LABELS, TICKET_CATEGORIES, TICKET_PRIORITIES, aboutSubView,

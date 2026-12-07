@@ -8,6 +8,11 @@ import {
   resolveMerchantAdminDataTheme,
   type MerchantAdminThemeMode,
 } from './merchantAdminThemeCore.ts';
+import {
+  normalizeStorefrontThemeConfig,
+  writeServerInjectedStoreThemeConfig,
+  type StorefrontThemeConfig,
+} from './storefrontThemeStudio.ts';
 
 export interface LoadingGateThemeStyles {
   themeId: string;
@@ -108,11 +113,18 @@ export function readCachedPublicStoreTheme(slug?: string | null): string | null 
 export function writeCachedPublicStoreTheme(
   slug?: string | null,
   themeName?: string | null,
-  extra?: { store_title?: string; store_logo_url?: string },
+  extra?: {
+    store_title?: string;
+    store_logo_url?: string;
+    theme_config?: StorefrontThemeConfig | Record<string, unknown> | null;
+  },
 ): void {
   const cleanSlug = String(slug || '').trim().toLowerCase();
   if (!cleanSlug || typeof window === 'undefined' || !window.localStorage) return;
   const normalized = normalizePublicStoreTheme(themeName);
+  const normalizedCfg = extra?.theme_config
+    ? normalizeStorefrontThemeConfig(extra.theme_config, normalized)
+    : null;
   try {
     const key = `catavor_store_${cleanSlug}`;
     const existingRaw = window.localStorage.getItem(key);
@@ -125,6 +137,7 @@ export function writeCachedPublicStoreTheme(
     }
     parsed.slug = cleanSlug;
     parsed.store_theme = normalized;
+    if (normalizedCfg) parsed.theme_config = normalizedCfg;
     if (extra?.store_title) parsed.store_title = extra.store_title;
     if (extra?.store_logo_url) parsed.store_logo_url = extra.store_logo_url;
     window.localStorage.setItem(key, JSON.stringify(parsed));
@@ -136,6 +149,9 @@ export function writeCachedPublicStoreTheme(
           meta.setAttribute('content', normalized);
           meta.setAttribute('data-slug', cleanSlug);
         }
+      }
+      if (normalizedCfg) {
+        writeServerInjectedStoreThemeConfig(cleanSlug, normalizedCfg);
       }
     }
   } catch {
