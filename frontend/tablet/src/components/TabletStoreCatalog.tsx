@@ -4033,7 +4033,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   title="Kembali ke Daftar Katalog Produk"
                 >
                   <ArrowLeft size={16} />
-                  <span>Kembali ke Katalog ({totalItemsCount} Item)</span>
+                  <span>Kembali ke Katalog</span>
                 </button>
 
                 {!isTabletMini && (

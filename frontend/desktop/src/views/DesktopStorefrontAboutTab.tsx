@@ -21,7 +21,6 @@ export interface DesktopStorefrontAboutTabProps {
   settings: any;
   storeSlug: any;
   storefrontWA: any;
-  totalCatalogItemsCount: any;
 }
 
 export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps> = ({
@@ -31,8 +30,7 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
   setActivePublicTab,
   settings,
   storeSlug,
-  storefrontWA,
-  totalCatalogItemsCount
+  storefrontWA
 }) => {
   return (
     ((
@@ -108,7 +106,7 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                         title="Kembali ke Daftar Katalog Produk"
                       >
                         <ArrowLeft size={15} />
-                        <span>Kembali ke Katalog ({totalCatalogItemsCount} Item)</span>
+                        <span>Kembali ke Katalog</span>
                       </button>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>

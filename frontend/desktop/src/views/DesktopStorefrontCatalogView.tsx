@@ -321,7 +321,6 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
     settings={settings}
     storeSlug={storeSlug}
     storefrontWA={storefrontWA}
-    totalCatalogItemsCount={totalCatalogItemsCount}
   />
 </React.Suspense> : (
           <>
