@@ -1373,7 +1373,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   flexShrink: 0
                 }}>
                   {actionMenuData.type === 'store' ? <Store size={17} /> : <Package size={17} />}
@@ -1488,10 +1488,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     <LogOut size={18} />
                   </div>
                   <div className="action-menu-text-box">
-                    <span className="action-menu-title" style={{ color: '#ef4444' }}>Keluar Akun</span>
+                    <span className="action-menu-title" style={{ color: 'var(--status-closed-text, #991b1b)' }}>Keluar Akun</span>
                     <span className="action-menu-desc">Akhiri sesi login pengelola katalog</span>
                   </div>
-                  <ChevronRight size={16} style={{ color: '#ef4444' }} />
+                  <ChevronRight size={16} style={{ color: 'var(--status-closed-text, #991b1b)' }} />
                 </button>
               </div>
             ) : (
@@ -1539,14 +1539,14 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                       }
                     }}
                   >
-                    <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                    <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--primary-soft)', color: 'var(--primary-strong, var(--primary))' }}>
                       <ExternalLink size={18} />
                     </div>
                     <div className="action-menu-text-box">
-                      <span className="action-menu-title" style={{ color: 'var(--primary)' }}>Buka Tampilan Publik</span>
+                      <span className="action-menu-title" style={{ color: 'var(--primary-strong, var(--primary))' }}>Buka Tampilan Publik</span>
                       <span className="action-menu-desc">Lihat halaman detail item ini dengan tema etalase publik</span>
                     </div>
-                    <ChevronRight size={16} style={{ color: 'var(--primary)' }} />
+                    <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))' }} />
                   </button>
                 )}
 
@@ -1564,14 +1564,14 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                         if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
                       }}
                     >
-                      <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)' }}>
+                      <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))' }}>
                         <Package size={18} />
                       </div>
                       <div className="action-menu-text-box">
-                        <span className="action-menu-title" style={{ color: 'var(--primary)' }}>Kelola Inventaris & Katalog</span>
+                        <span className="action-menu-title" style={{ color: 'var(--primary-strong, var(--primary))' }}>Kelola Inventaris & Katalog</span>
                         <span className="action-menu-desc">Atur daftar item katalog, tambah item baru, atau kelola kategori</span>
                       </div>
-                      <ChevronRight size={16} style={{ color: 'var(--primary)' }} />
+                      <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))' }} />
                     </button>
                   ) : (
                     (actionMenuData.item as any)?.is_active !== false ? (
@@ -1584,11 +1584,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                           openArchiveConfirmModal(itemToArchive, false);
                         }}
                       >
-                        <div className="action-menu-icon-box" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' }}>
+                        <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--status-warning-bg, rgba(217, 119, 6, 0.11))', color: 'var(--status-warning-text, #92400e)' }}>
                           <Archive size={18} />
                         </div>
                         <div className="action-menu-text-box">
-                          <span className="action-menu-title" style={{ color: '#f59e0b' }}>Arsipkan Item Ini</span>
+                          <span className="action-menu-title" style={{ color: 'var(--status-warning-text, #92400e)' }}>Arsipkan Item Ini</span>
                           <span className="action-menu-desc">Sembunyikan dari etalase katalog (data tetap tersimpan aman)</span>
                         </div>
                         <ChevronRight size={16} style={{ color: 'var(--text-muted)' }} />
@@ -1603,11 +1603,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                           openArchiveConfirmModal(itemToActivate, true);
                         }}
                       >
-                        <div className="action-menu-icon-box" style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>
+                        <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--status-open-bg, rgba(16, 185, 129, 0.12))', color: 'var(--status-open-text, #065f46)' }}>
                           <CheckCircle2 size={18} />
                         </div>
                         <div className="action-menu-text-box">
-                          <span className="action-menu-title" style={{ color: '#10b981' }}>Aktifkan Kembali Item</span>
+                          <span className="action-menu-title" style={{ color: 'var(--status-open-text, #065f46)' }}>Aktifkan Kembali Item</span>
                           <span className="action-menu-desc">Tampilkan kembali item ini di etalase katalog</span>
                         </div>
                         <ChevronRight size={16} style={{ color: 'var(--text-muted)' }} />
@@ -1634,7 +1634,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                       <ShieldAlert size={18} />
                     </div>
                     <div className="action-menu-text-box">
-                      <span className="action-menu-title" style={{ color: '#ef4444' }}>
+                      <span className="action-menu-title" style={{ color: 'var(--status-closed-text, #991b1b)' }}>
                         {actionMenuData.type === 'store' ? 'Laporkan Katalog Ini' : 'Laporkan Item Ini'}
                       </span>
                       <span className="action-menu-desc">
@@ -1643,7 +1643,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                           : 'Laporkan jika item palsu, berbahaya, menyesatkan, atau melanggar aturan'}
                       </span>
                     </div>
-                    <ChevronRight size={16} style={{ color: '#ef4444' }} />
+                    <ChevronRight size={16} style={{ color: 'var(--status-closed-text, #991b1b)' }} />
                   </button>
                 )}
               </div>

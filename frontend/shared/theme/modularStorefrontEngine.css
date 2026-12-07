@@ -242,7 +242,8 @@ body[data-font] {
 [data-surface="hairline"] .catavor-about-showcase-banner,
 [data-surface="hairline"] .desktop-bento-card,
 [data-surface="hairline"] .tablet-bento-card,
-[data-surface="hairline"] .mobile-about-shell {
+[data-surface="hairline"] .mobile-about-shell,
+[data-surface="hairline"] .catavor-share-shell {
   border-radius: 12px !important;
   border: 1px solid var(--border-light) !important;
   box-shadow: var(--shadow-md) !important;
@@ -304,6 +305,12 @@ body[data-font] {
 [data-surface="hairline"] .catavor-filter-control,
 [data-surface="hairline"] .catavor-filter-option,
 [data-surface="hairline"] .catavor-filter-apply-btn,
+[data-surface="hairline"] .catavor-share-stage,
+[data-surface="hairline"] .catavor-share-tablist,
+[data-surface="hairline"] .catavor-share-tab,
+[data-surface="hairline"] .catavor-share-control,
+[data-surface="hairline"] .catavor-share-panel,
+[data-surface="hairline"] .catavor-share-cta,
 [data-surface="hairline"] .desktop-action-toolbar .desktop-select-trigger,
 [data-surface="hairline"] .desktop-sticky-quick-search-bar .desktop-select-trigger {
   border-radius: 8px !important;
@@ -406,6 +413,7 @@ body[data-font] {
 [data-surface="sharp"] .desktop-bento-card,
 [data-surface="sharp"] .tablet-bento-card,
 [data-surface="sharp"] .mobile-about-shell,
+[data-surface="sharp"] .catavor-share-shell,
 [data-surface="sharp"] .glass-panel {
   border-radius: 4px !important;
   border: 1.5px solid var(--border-hover) !important;
@@ -423,7 +431,13 @@ body[data-font] {
 [data-surface="sharp"] .desktop-about-value-card,
 [data-surface="sharp"] .tablet-about-value-card,
 [data-surface="sharp"] .mobile-about-value-card,
-[data-surface="sharp"] .catavor-about-subcard {
+[data-surface="sharp"] .catavor-about-subcard,
+[data-surface="sharp"] .catavor-share-stage,
+[data-surface="sharp"] .catavor-share-panel,
+[data-surface="sharp"] .catavor-share-tablist,
+[data-surface="sharp"] .catavor-share-qr-frame,
+[data-surface="sharp"] .catavor-action-popover,
+[data-surface="sharp"] .action-menu-btn {
   border-radius: 4px !important;
   border: 1.5px solid var(--border-light) !important;
   box-shadow: none !important;
@@ -457,6 +471,11 @@ body[data-font] {
 [data-surface="sharp"] .catavor-filter-chips-strip > button,
 [data-surface="sharp"] .catavor-filter-apply-btn,
 [data-surface="sharp"] .catavor-filter-dropdown,
+[data-surface="sharp"] .catavor-share-tab,
+[data-surface="sharp"] .catavor-share-control,
+[data-surface="sharp"] .catavor-share-cta,
+[data-surface="sharp"] .catavor-share-icon-badge,
+[data-surface="sharp"] .catavor-share-story-frame,
 [data-surface="sharp"] .desktop-action-toolbar .desktop-select-trigger,
 [data-surface="sharp"] .desktop-sticky-quick-search-bar .desktop-select-trigger,
 [data-surface="sharp"] .desktop-action-toolbar .desktop-select-dropdown,
@@ -507,11 +526,27 @@ body[data-font] {
 }
 
 [data-surface="glass"] .catavor-filter-dropdown,
+[data-surface="glass"] .catavor-action-popover,
 [data-surface="glass"] .desktop-action-toolbar .desktop-select-dropdown,
 [data-surface="glass"] .desktop-sticky-quick-search-bar .desktop-select-dropdown {
-  background: color-mix(in srgb, var(--bg-card) 86%, transparent) !important;
+  background: color-mix(in srgb, var(--bg-card) 88%, transparent) !important;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+  border-color: var(--border-hover) !important;
+}
+
+[data-surface="glass"] .catavor-share-shell {
+  background: color-mix(in srgb, var(--bg-card) 90%, transparent) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-hover) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 60px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-surface="glass"] .catavor-share-stage,
+[data-surface="glass"] .catavor-share-tablist,
+[data-surface="glass"] .catavor-share-panel:not([data-share-domain-fallback="true"]) {
+  background: color-mix(in srgb, var(--bg-deep) 80%, transparent) !important;
   border-color: var(--border-hover) !important;
 }
 

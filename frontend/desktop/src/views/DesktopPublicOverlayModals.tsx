@@ -708,7 +708,7 @@ Terima kasih.`;
                   onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
                 >
-                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }}>
                     <Share2 size={18} />
                   </div>
                   <div style={{ flex: 1 }}>
@@ -742,21 +742,21 @@ Terima kasih.`;
                     transition: 'all 0.2s',
                     color: 'var(--text-primary)'
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.4)'; e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.06)'; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--status-closed-border, rgba(220, 38, 38, 0.35))'; e.currentTarget.style.backgroundColor = 'var(--status-closed-bg, rgba(220, 38, 38, 0.08))'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
                 >
-                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444', flexShrink: 0 }}>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))', border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }}>
                     <LogOut size={18} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: '#ef4444' }}>
+                    <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--status-closed-text, #991b1b)' }}>
                       Keluar Akun
                     </span>
                     <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                       Akhiri sesi login pengelola katalog
                     </span>
                   </div>
-                  <ChevronRight size={18} style={{ color: '#ef4444' }} />
+                  <ChevronRight size={18} style={{ color: 'var(--status-closed-text, #991b1b)' }} />
                 </button>
               </div>
             ) : (
@@ -788,7 +788,7 @@ Terima kasih.`;
                   onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
                 >
-                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }}>
                     <Share2 size={18} />
                   </div>
                   <div style={{ flex: 1 }}>
@@ -831,18 +831,18 @@ Terima kasih.`;
                       onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = 'var(--primary-glow)'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
                     >
-                      <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
+                      <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }}>
                         <Package size={18} />
                       </div>
                       <div style={{ flex: 1 }}>
-                        <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--primary)' }}>
+                        <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--primary-strong, var(--primary))' }}>
                           Kelola Inventaris & Katalog
                         </span>
                         <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                           Atur daftar produk, tambah item baru, atau kelola kategori
                         </span>
                       </div>
-                      <ChevronRight size={18} style={{ color: 'var(--primary)' }} />
+                      <ChevronRight size={18} style={{ color: 'var(--primary-strong, var(--primary))' }} />
                     </button>
                   ) : null
                 ) : (
@@ -872,14 +872,14 @@ Terima kasih.`;
                       transition: 'all 0.2s',
                       color: 'var(--text-primary)'
                     }}
-                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.4)'; e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.06)'; }}
+                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--status-closed-border, rgba(220, 38, 38, 0.35))'; e.currentTarget.style.backgroundColor = 'var(--status-closed-bg, rgba(220, 38, 38, 0.08))'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
                   >
-                    <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444', flexShrink: 0 }}>
+                    <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))', border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }}>
                       <ShieldAlert size={18} />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: '#ef4444' }}>
+                      <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--status-closed-text, #991b1b)' }}>
                         {actionMenuData.type === 'store' ? 'Laporkan Katalog Ini' : 'Laporkan Item Ini'}
                       </span>
                       <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
@@ -888,7 +888,7 @@ Terima kasih.`;
                           : 'Laporkan jika item palsu, berbahaya, menyesatkan, atau melanggar aturan'}
                       </span>
                     </div>
-                    <ChevronRight size={18} style={{ color: '#ef4444' }} />
+                    <ChevronRight size={18} style={{ color: 'var(--status-closed-text, #991b1b)' }} />
                   </button>
                 )}
               </div>

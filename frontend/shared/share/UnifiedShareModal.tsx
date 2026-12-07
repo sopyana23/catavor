@@ -461,6 +461,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         <div
           role="tablist"
           aria-label="Mode tampilan bagikan"
+          className="catavor-share-tablist"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
@@ -484,6 +485,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={active}
+                className="catavor-share-tab"
                 onClick={() => setPreviewTab(tab.id)}
                 style={{
                   minHeight: isMobile ? '44px' : '38px',
@@ -516,6 +518,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       {isStoreMode && previewTab === 'qr' && (
         <div
           data-share-preview="qr"
+          className="catavor-share-stage"
           style={{
             display: 'flex',
             flexDirection: 'column',
@@ -528,6 +531,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           }}
         >
           <div
+            className="catavor-share-qr-frame"
             style={{
               backgroundColor: '#ffffff',
               padding: isMobile ? '0.95rem' : '1.15rem',
@@ -578,6 +582,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           <button
             type="button"
             data-share-action="download-qr"
+            className="catavor-share-control"
             disabled={busyAction === 'download-qr' || !qrImageUrl}
             onClick={handleDownloadQrPoster}
             style={{
@@ -598,7 +603,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
               cursor: busyAction === 'download-qr' ? 'wait' : 'pointer',
             }}
           >
-            <Download size={15} style={{ color: 'var(--primary)' }} />
+            <Download size={15} style={{ color: 'var(--primary-strong, var(--primary))' }} />
             <span>{busyAction === 'download-qr' ? 'Menyiapkan Poster QR...' : 'Unduh Poster QR (HD)'}</span>
           </button>
         </div>
@@ -608,6 +613,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       {(!isStoreMode || previewTab === 'story') && (
         <div
           data-share-preview="story"
+          className="catavor-share-stage"
           style={{
             display: 'flex',
             flexDirection: 'column',
@@ -620,6 +626,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           }}
         >
           <div
+            className="catavor-share-story-frame"
             style={{
               width: isMobile
                 ? '228px'
@@ -686,6 +693,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           <button
             type="button"
             data-share-action="download-story"
+            className="catavor-share-control"
             disabled={busyAction === 'download-story'}
             onClick={handleDownloadStoryPng}
             style={{
@@ -707,9 +715,9 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             }}
           >
             {busyAction === 'download-story' ? (
-              <Loader2 size={15} className="animate-spin" style={{ color: 'var(--primary)' }} />
+              <Loader2 size={15} className="animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} />
             ) : (
-              <Download size={15} style={{ color: 'var(--primary)' }} />
+              <Download size={15} style={{ color: 'var(--primary-strong, var(--primary))' }} />
             )}
             <span>{busyAction === 'download-story' ? 'Mengunduh Kartu...' : 'Unduh Kartu'}</span>
           </button>
@@ -739,6 +747,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       <button
         type="button"
         data-share-action="story"
+        className="catavor-share-cta"
         disabled={busyAction === 'story'}
         onClick={handleStoryShare}
         style={{
@@ -784,6 +793,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       <button
         type="button"
         data-share-action="other-apps"
+        className="catavor-share-control"
         onClick={handleShareOtherApps}
         style={{
           width: '100%',
@@ -803,12 +813,13 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           transition: 'all 0.16s ease',
         }}
       >
-        <Share2 size={17} style={{ color: 'var(--primary)' }} />
+        <Share2 size={17} style={{ color: 'var(--primary-strong, var(--primary))' }} />
         <span>Bagikan ke Aplikasi Lainnya</span>
       </button>
 
       {/* Action 3: Salin Link (Canonical URL strip + copy button) */}
       <div
+        className="catavor-share-panel"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -838,6 +849,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         <button
           type="button"
           data-share-action="copy-link"
+          className="catavor-share-control"
           onClick={handleCopyLink}
           style={{
             minHeight: '38px',
@@ -845,7 +857,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             borderRadius: '0.55rem',
             border: '1px solid var(--border-light)',
             backgroundColor: 'var(--bg-card)',
-            color: copiedLink ? 'var(--primary)' : 'var(--text-primary)',
+            color: copiedLink ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
             fontSize: '0.76rem',
             fontWeight: 700,
             display: 'inline-flex',
@@ -864,11 +876,12 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       {verifiedDomainInfo?.mode === 'platform_fallback' && (
         <div
           data-share-domain-fallback="true"
+          className="catavor-share-panel"
           style={{
             padding: '0.72rem 0.9rem',
             borderRadius: '0.75rem',
-            backgroundColor: 'rgba(245, 158, 11, 0.1)',
-            border: '1px solid rgba(245, 158, 11, 0.35)',
+            backgroundColor: 'var(--status-warning-bg, rgba(217, 119, 6, 0.11))',
+            border: '1px solid var(--status-warning-border, rgba(217, 119, 6, 0.30))',
             fontSize: '0.74rem',
             color: 'var(--text-primary)',
             lineHeight: 1.5,
@@ -880,6 +893,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
 
       {/* Subtle guidance note */}
       <div
+        className="catavor-share-panel"
         style={{
           padding: '0.75rem 0.9rem',
           borderRadius: '0.75rem',
@@ -903,6 +917,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       <div
         data-unified-share-embedded={formFactor}
         data-share-kind={target.kind}
+        className="catavor-share-shell"
         style={{
           width: '100%',
           backgroundColor: 'var(--bg-card)',
@@ -1020,6 +1035,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           }}
         >
           <div
+            className="catavor-share-shell"
             style={{
               backgroundColor: 'var(--bg-card)',
               border: '1px solid var(--border-light)',
@@ -1065,6 +1081,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       }}
     >
       <div
+        className="catavor-share-shell"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -1093,12 +1110,14 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
             <div
+              data-share-icon-badge="true"
+              className="catavor-share-icon-badge"
               style={{
                 width: '40px',
                 height: '40px',
                 borderRadius: '0.75rem',
                 backgroundColor: 'var(--primary-glow)',
-                color: 'var(--primary)',
+                color: 'var(--primary-strong, var(--primary))',
                 border: '1px solid var(--border-light)',
                 display: 'flex',
                 alignItems: 'center',

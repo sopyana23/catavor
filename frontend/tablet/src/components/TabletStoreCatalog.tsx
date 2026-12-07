@@ -2116,6 +2116,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
             {showDetailActionDropdown && (
               <div
+                className="catavor-action-popover"
                 style={{
                   position: 'absolute',
                   top: 'calc(100% + 6px)',
@@ -2155,7 +2156,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     textAlign: 'left'
                   }}
                 >
-                  <Share2 size={14} color="var(--primary)" />
+                  <Share2 size={14} color="var(--primary-strong, var(--primary))" />
                   <span>Bagikan Item</span>
                 </button>
 
@@ -2173,7 +2174,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     padding: '0.55rem 0.65rem',
                     fontSize: '0.82rem',
                     fontWeight: 600,
-                    color: '#ef4444',
+                    color: 'var(--status-closed-text, #991b1b)',
                     background: 'none',
                     border: 'none',
                     borderRadius: '0.4rem',
@@ -4894,6 +4895,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
                             {openCardActionMenuId === fauna.id && (
                               <div
+                                className="catavor-action-popover"
                                 style={{
                                   position: 'absolute',
                                   top: 'calc(100% + 4px)',
@@ -4934,7 +4936,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                     textAlign: 'left'
                                   }}
                                 >
-                                  <Share2 size={14} color="var(--primary)" />
+                                  <Share2 size={14} color="var(--primary-strong, var(--primary))" />
                                   <span>Bagikan Item</span>
                                 </button>
 
@@ -4953,7 +4955,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                     padding: '0.5rem 0.65rem',
                                     fontSize: '0.82rem',
                                     fontWeight: 600,
-                                    color: '#ef4444',
+                                    color: 'var(--status-closed-text, #991b1b)',
                                     background: 'none',
                                     border: 'none',
                                     borderRadius: '0.4rem',

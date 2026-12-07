@@ -1038,8 +1038,8 @@
 
 .action-menu-btn.danger-menu-btn:hover,
 .action-menu-btn.danger-menu-btn:active {
-  border-color: rgba(239, 68, 68, 0.4);
-  background: rgba(239, 68, 68, 0.08);
+  border-color: var(--status-closed-border, rgba(220, 38, 38, 0.35));
+  background: var(--status-closed-bg, rgba(220, 38, 38, 0.10));
 }
 
 .action-menu-icon-box {
@@ -1055,13 +1055,13 @@
 .action-menu-icon-box.share-icon-box {
   background: var(--primary-glow);
   border: 1px solid var(--border-light);
-  color: var(--primary);
+  color: var(--primary-strong, var(--primary));
 }
 
 .action-menu-icon-box.report-icon-box {
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  color: #ef4444;
+  background: var(--status-closed-bg, rgba(220, 38, 38, 0.10));
+  border: 1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28));
+  color: var(--status-closed-text, #991b1b);
 }
 
 .action-menu-text-box {

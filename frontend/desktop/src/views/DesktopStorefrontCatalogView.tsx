@@ -914,7 +914,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
 
                                     {openCardActionMenuId === fauna.id && (
                                       <div
-                                        className="animate-scale-up"
+                                        className="animate-scale-up catavor-action-popover"
                                         style={{
                                           position: 'absolute',
                                           top: 'calc(100% + 6px)',
@@ -956,10 +956,10 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                             textAlign: 'left',
                                             transition: 'all 0.15s ease'
                                           }}
-                                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; e.currentTarget.style.color = 'var(--primary)'; }}
+                                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; e.currentTarget.style.color = 'var(--primary-strong, var(--primary))'; }}
                                           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-primary)'; }}
                                         >
-                                          <Share2 size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                                          <Share2 size={15} style={{ color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }} />
                                           <span>Bagikan Item</span>
                                         </button>
 
@@ -985,7 +985,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                             padding: '0.55rem 0.75rem',
                                             fontSize: '0.84rem',
                                             fontWeight: 500,
-                                            color: '#ef4444',
+                                            color: 'var(--status-closed-text, #991b1b)',
                                             background: 'none',
                                             border: 'none',
                                             borderRadius: '0.45rem',
@@ -993,10 +993,10 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                             textAlign: 'left',
                                             transition: 'all 0.15s ease'
                                           }}
-                                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
+                                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))'; }}
                                           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                                         >
-                                          <Flag size={15} style={{ color: '#ef4444', flexShrink: 0 }} />
+                                          <Flag size={15} style={{ color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }} />
                                           <span>Laporkan Item</span>
                                         </button>
                                       </div>

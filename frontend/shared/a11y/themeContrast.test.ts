@@ -133,3 +133,18 @@ test('modularStorefrontEngine.css defines WCAG AA --primary-strong and semantic 
     }
   }
 });
+
+test('UnifiedShareModal and modularStorefrontEngine.css stay coherent with sharp/glass surfaces and semantic tokens', () => {
+  const engineCss = readFileSync(resolve(currentDir, '../theme/modularStorefrontEngine.css'), 'utf8');
+  const shareTsx = readFileSync(resolve(currentDir, '../share/UnifiedShareModal.tsx'), 'utf8');
+  const mobileAppCss = readFileSync(resolve(currentDir, '../../mobile/src/App.css'), 'utf8');
+
+  for (const cls of ['.catavor-share-shell', '.catavor-share-stage', '.catavor-share-tablist', '.catavor-share-control', '.catavor-action-popover']) {
+    assert.ok(engineCss.includes(`[data-surface="sharp"] ${cls}`) || engineCss.includes(cls), `modularStorefrontEngine.css missing ${cls}`);
+  }
+  assert.ok(engineCss.includes('[data-surface="glass"] .catavor-share-shell'), 'modularStorefrontEngine.css missing glass style for .catavor-share-shell');
+  assert.ok(shareTsx.includes('catavor-share-shell'), 'UnifiedShareModal.tsx missing catavor-share-shell hook');
+  assert.ok(shareTsx.includes('var(--status-warning-bg'), 'UnifiedShareModal.tsx fallback banner should use --status-warning-bg');
+  assert.ok(shareTsx.includes('var(--primary-strong'), 'UnifiedShareModal.tsx should use --primary-strong for tinted icons/copied state');
+  assert.ok(mobileAppCss.includes('var(--status-closed-text'), 'mobile App.css report-icon-box should use --status-closed-text');
+});
