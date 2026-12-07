@@ -4040,80 +4040,111 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             </div>
 
             {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
-            <div className="catavor-about-showcase-banner">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: 1, minWidth: '220px' }}>
-                <div className="catavor-about-logo" style={{ width: '58px', height: '58px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
-                  {settings.store_logo_url ? (
-                    <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : (
-                    <Info size={26} />
-                  )}
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <h2 className="catavor-about-title" style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
-                      {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
-                    </h2>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
-                      <CheckCircle2 size={12} /> Resmi
-                    </span>
+            {(() => {
+              const aboutCoverUrl = (settings?.store_cover_url || '').trim();
+              const hasAboutCover = Boolean(aboutCoverUrl);
+              const aboutCoverPos = resolveCoverObjectPosition(settings?.store_cover_position);
+              const tabletShowcaseContent = (
+                <>
+                  <div className="catavor-about-showcase-brand" style={{ display: 'flex', alignItems: hasAboutCover ? 'flex-start' : 'center', gap: '1rem', flex: 1, minWidth: '220px' }}>
+                    <div className="catavor-about-logo" style={{ width: '58px', height: '58px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                      {settings.store_logo_url ? (
+                        <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        <Info size={26} />
+                      )}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <h2 className="catavor-about-title" style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                          {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
+                        </h2>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
+                          <CheckCircle2 size={12} /> Resmi
+                        </span>
+                      </div>
+                      {hasSlogan && (
+                        <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.28rem 0 0 0', lineHeight: 1.5 }}>
+                          {settings.about_slogan}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  {hasSlogan && (
-                    <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.28rem 0 0 0', lineHeight: 1.5 }}>
-                      {settings.about_slogan}
-                    </p>
+                  <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                    {storefrontWA.cleanNumber && (
+                      <a
+                        href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="catavor-about-cta"
+                        style={{
+                          minHeight: '44px',
+                          textDecoration: 'none',
+                          padding: '0.55rem 1.15rem',
+                          fontSize: '0.84rem',
+                          borderRadius: '10px',
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          backgroundColor: 'var(--primary)',
+                          color: 'var(--on-primary, #ffffff)',
+                        }}
+                      >
+                        <MessageCircle size={16} />
+                        <span>Hubungi Penjual</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleShareStore}
+                      className="catavor-about-cta"
+                      style={{
+                        minHeight: '44px',
+                        padding: '0.55rem 1.1rem',
+                        fontSize: '0.84rem',
+                        fontWeight: 700,
+                        borderRadius: '10px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        cursor: 'pointer',
+                        backgroundColor: 'var(--bg-card)',
+                        border: '1px solid var(--border-light)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <Share2 size={16} style={{ color: 'var(--primary)' }} />
+                      <span>Bagikan</span>
+                    </button>
+                  </div>
+                </>
+              );
+
+              return (
+                <div
+                  className={`catavor-about-showcase-banner${hasAboutCover ? ' has-store-cover' : ''}`}
+                  data-has-cover={hasAboutCover ? 'true' : undefined}
+                >
+                  {hasAboutCover ? (
+                    <>
+                      <div className="catavor-hero-cover-strip catavor-about-cover-strip">
+                        <img
+                          src={aboutCoverUrl}
+                          alt={`Sampul ${settings.store_title || 'Tentang Kami'}`}
+                          style={{ objectPosition: aboutCoverPos }}
+                        />
+                      </div>
+                      <div className="catavor-about-showcase-body">
+                        {tabletShowcaseContent}
+                      </div>
+                    </>
+                  ) : (
+                    tabletShowcaseContent
                   )}
                 </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                {storefrontWA.cleanNumber && (
-                  <a
-                    href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="catavor-about-cta"
-                    style={{
-                      minHeight: '44px',
-                      textDecoration: 'none',
-                      padding: '0.55rem 1.15rem',
-                      fontSize: '0.84rem',
-                      borderRadius: '10px',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      backgroundColor: 'var(--primary)',
-                      color: 'var(--on-primary, #ffffff)',
-                    }}
-                  >
-                    <MessageCircle size={16} />
-                    <span>Hubungi Penjual</span>
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={handleShareStore}
-                  className="catavor-about-cta"
-                  style={{
-                    minHeight: '44px',
-                    padding: '0.55rem 1.1rem',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    borderRadius: '10px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    cursor: 'pointer',
-                    backgroundColor: 'var(--bg-card)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  <Share2 size={16} style={{ color: 'var(--primary)' }} />
-                  <span>Bagikan</span>
-                </button>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* Dynamic About Layout Grid with Tablet Mini Fallback */}
             <div className="tablet-about-bento catavor-about-grid" style={isTabletMini ? { gridTemplateColumns: '1fr', gap: '1.25rem' } : undefined}>

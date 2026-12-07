@@ -412,46 +412,103 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             {draft.about_layout === 'showcase' && (
               <div
                 style={{
-                  background: `linear-gradient(135deg, ${previewGlow} 0%, ${previewCardBg} 100%)`,
+                  background: (storeCoverUrl || '').trim()
+                    ? previewCardBg
+                    : `linear-gradient(135deg, ${previewGlow} 0%, ${previewCardBg} 100%)`,
                   border: previewCardBorder,
                   borderRadius: previewRadius,
                   boxShadow: previewShadow,
-                  padding: '0.85rem',
+                  overflow: 'hidden',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.6rem',
+                  flexDirection: 'column',
                 }}
               >
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontFamily: fontDef.headingFamily,
-                      fontSize: isSerifHeading ? '1.05rem' : '0.9rem',
-                      fontWeight: 700,
-                      color: palette.textPrimary,
-                      lineHeight: 1.15,
-                    }}
-                  >
-                    Tentang {displayTitle}
+                {(storeCoverUrl || '').trim() && (
+                  <div style={{ width: '100%', height: '64px', overflow: 'hidden', backgroundColor: palette.bgDeep }}>
+                    <img
+                      src={(storeCoverUrl || '').trim()}
+                      alt={`Sampul Tentang ${displayTitle}`}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        objectPosition: resolveCoverObjectPosition(storeCoverPosition),
+                        display: 'block',
+                      }}
+                    />
                   </div>
-                  <div style={{ fontSize: '0.64rem', color: palette.textSecondary, marginTop: '0.2rem' }}>
-                    Profil resmi &amp; layanan pelanggan
-                  </div>
-                </div>
-                <span
+                )}
+                <div
                   style={{
-                    fontSize: '0.62rem',
-                    fontWeight: 700,
-                    padding: '0.32rem 0.65rem',
-                    borderRadius: previewBtnRadius,
-                    backgroundColor: previewPrimary,
-                    color: previewOnPrimary,
-                    whiteSpace: 'nowrap',
+                    padding: (storeCoverUrl || '').trim() ? '0.6rem 0.85rem 0.8rem' : '0.85rem',
+                    display: 'flex',
+                    alignItems: (storeCoverUrl || '').trim() ? 'flex-start' : 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.6rem',
                   }}
                 >
-                  Hubungi
-                </span>
+                  <div style={{ display: 'flex', alignItems: (storeCoverUrl || '').trim() ? 'flex-start' : 'center', gap: '0.55rem', minWidth: 0, flex: 1 }}>
+                    {(storeCoverUrl || '').trim() && (
+                      <div
+                        style={{
+                          width: '34px',
+                          height: '34px',
+                          marginTop: '-22px',
+                          position: 'relative',
+                          zIndex: 2,
+                          borderRadius: draft.surface_style === 'elevated' ? '999px' : draft.surface_style === 'sharp' ? '4px' : '8px',
+                          backgroundColor: palette.bgCard,
+                          border: `2.5px solid ${palette.bgCard}`,
+                          boxShadow: '0 4px 10px rgba(0,0,0,0.16)',
+                          color: previewPrimary,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 700,
+                          fontSize: '0.78rem',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {storeLogoUrl ? (
+                          <img src={storeLogoUrl} alt={displayTitle} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          displayInitial
+                        )}
+                      </div>
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontFamily: fontDef.headingFamily,
+                          fontSize: isSerifHeading ? '1.05rem' : '0.9rem',
+                          fontWeight: 700,
+                          color: palette.textPrimary,
+                          lineHeight: 1.15,
+                        }}
+                      >
+                        Tentang {displayTitle}
+                      </div>
+                      <div style={{ fontSize: '0.64rem', color: palette.textSecondary, marginTop: '0.2rem' }}>
+                        Profil resmi &amp; layanan pelanggan
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      alignSelf: 'center',
+                      fontSize: '0.62rem',
+                      fontWeight: 700,
+                      padding: '0.32rem 0.65rem',
+                      borderRadius: previewBtnRadius,
+                      backgroundColor: previewPrimary,
+                      color: previewOnPrimary,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    Hubungi
+                  </span>
+                </div>
               </div>
             )}
 

@@ -1063,115 +1063,154 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                           }}
                         >
                           {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
-                          <div
-                            ref={aboutShowcaseHeroRef}
-                            data-mobile-about-hero={showAboutShowcaseMoreBtn ? 'true' : undefined}
-                            className="catavor-about-showcase-banner"
-                            style={{ position: 'relative' }}
-                          >
-                            {showAboutShowcaseMoreBtn && canShowStoreActionMenu && (
-                              <button
-                                type="button"
-                                className="header-more-btn mobile-hero-more-btn"
-                                onClick={() => setActionMenuData({ type: 'store' })}
-                                aria-label="Menu & Opsi Katalog"
-                                title="Menu & Opsi Katalog"
-                              >
-                                <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
-                              </button>
-                            )}
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.75rem',
-                                width: '100%',
-                                paddingRight: showAboutShowcaseMoreBtn && canShowStoreActionMenu ? '3.15rem' : undefined,
-                                boxSizing: 'border-box',
-                              }}
-                            >
-                              <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.1rem', fontFamily: 'var(--font-heading)' }}>
-                                {settings.store_logo_url ? (
-                                  <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                ) : (
-                                  <span>{storeDisplayTitle.charAt(0).toUpperCase()}</span>
-                                )}
-                              </div>
-                              <div style={{ minWidth: 0, flex: 1 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                  {showAboutShowcaseMoreBtn ? (
-                                    <h1 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
-                                      {aboutDisplayTitle}
-                                    </h1>
-                                  ) : (
-                                    <h2 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
-                                      {aboutDisplayTitle}
-                                    </h2>
-                                  )}
-                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.64rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
-                                    <CheckCircle2 size={10} /> Resmi
-                                  </span>
-                                </div>
-                                {hasSlogan && (
-                                  <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', lineHeight: 1.45 }}>
-                                    {settings.about_slogan}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
-                              {hasWhatsapp && (
-                                <a
-                                  href={`https://wa.me/${storefrontWA.cleanNumber}?text=${encodeURIComponent(`Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="catavor-about-cta"
-                                  style={{
-                                    flex: 1,
-                                    minHeight: '44px',
-                                    textDecoration: 'none',
-                                    padding: '0.55rem 0.85rem',
-                                    borderRadius: '10px',
-                                    backgroundColor: 'var(--primary)',
-                                    color: 'var(--on-primary, #ffffff)',
-                                    fontSize: '0.78rem',
-                                    fontWeight: 700,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.4rem',
-                                  }}
+                          {(() => {
+                            const hasAboutCover = Boolean(storeCoverUrl);
+                            const mobileShowcaseContent = (
+                              <>
+                                <div
+                                  className="catavor-about-showcase-brand"
+                                  style={
+                                    hasAboutCover
+                                      ? {
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          alignItems: 'flex-start',
+                                          gap: '0.45rem',
+                                          width: '100%',
+                                          boxSizing: 'border-box',
+                                        }
+                                      : {
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '0.75rem',
+                                          width: '100%',
+                                          paddingRight: showAboutShowcaseMoreBtn && canShowStoreActionMenu ? '3.15rem' : undefined,
+                                          boxSizing: 'border-box',
+                                        }
+                                  }
                                 >
-                                  <MessageCircle size={15} />
-                                  <span>Hubungi Penjual</span>
-                                </a>
-                              )}
-                              <button
-                                type="button"
-                                onClick={handleShareStore}
-                                className="catavor-about-cta"
-                                style={{
-                                  minHeight: '44px',
-                                  padding: '0.55rem 0.9rem',
-                                  borderRadius: '10px',
-                                  backgroundColor: 'var(--bg-card)',
-                                  border: '1px solid var(--border-light)',
-                                  color: 'var(--text-primary)',
-                                  fontSize: '0.78rem',
-                                  fontWeight: 700,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '0.35rem',
-                                  cursor: 'pointer',
-                                  flexShrink: 0,
-                                }}
+                                  <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.1rem', fontFamily: 'var(--font-heading)' }}>
+                                    {settings.store_logo_url ? (
+                                      <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    ) : (
+                                      <span>{storeDisplayTitle.charAt(0).toUpperCase()}</span>
+                                    )}
+                                  </div>
+                                  <div style={{ minWidth: 0, width: hasAboutCover ? '100%' : undefined, flex: hasAboutCover ? undefined : 1 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                      {showAboutShowcaseMoreBtn ? (
+                                        <h1 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                                          {aboutDisplayTitle}
+                                        </h1>
+                                      ) : (
+                                        <h2 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                                          {aboutDisplayTitle}
+                                        </h2>
+                                      )}
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.64rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
+                                        <CheckCircle2 size={10} /> Resmi
+                                      </span>
+                                    </div>
+                                    {hasSlogan && (
+                                      <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', lineHeight: 1.45 }}>
+                                        {settings.about_slogan}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
+                                  {hasWhatsapp && (
+                                    <a
+                                      href={`https://wa.me/${storefrontWA.cleanNumber}?text=${encodeURIComponent(`Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="catavor-about-cta"
+                                      style={{
+                                        flex: 1,
+                                        minHeight: '44px',
+                                        textDecoration: 'none',
+                                        padding: '0.55rem 0.85rem',
+                                        borderRadius: '10px',
+                                        backgroundColor: 'var(--primary)',
+                                        color: 'var(--on-primary, #ffffff)',
+                                        fontSize: '0.78rem',
+                                        fontWeight: 700,
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '0.4rem',
+                                      }}
+                                    >
+                                      <MessageCircle size={15} />
+                                      <span>Hubungi Penjual</span>
+                                    </a>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={handleShareStore}
+                                    className="catavor-about-cta"
+                                    style={{
+                                      minHeight: '44px',
+                                      padding: '0.55rem 0.9rem',
+                                      borderRadius: '10px',
+                                      backgroundColor: 'var(--bg-card)',
+                                      border: '1px solid var(--border-light)',
+                                      color: 'var(--text-primary)',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 700,
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      gap: '0.35rem',
+                                      cursor: 'pointer',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    <Share2 size={15} style={{ color: 'var(--primary)' }} />
+                                    <span>Bagikan</span>
+                                  </button>
+                                </div>
+                              </>
+                            );
+
+                            return (
+                              <div
+                                ref={aboutShowcaseHeroRef}
+                                data-mobile-about-hero={showAboutShowcaseMoreBtn ? 'true' : undefined}
+                                data-has-cover={hasAboutCover ? 'true' : undefined}
+                                className={`catavor-about-showcase-banner${hasAboutCover ? ' has-store-cover' : ''}`}
+                                style={{ position: 'relative' }}
                               >
-                                <Share2 size={15} style={{ color: 'var(--primary)' }} />
-                                <span>Bagikan</span>
-                              </button>
-                            </div>
-                          </div>
+                                {showAboutShowcaseMoreBtn && canShowStoreActionMenu && (
+                                  <button
+                                    type="button"
+                                    className={`header-more-btn mobile-hero-more-btn${hasAboutCover ? ' mobile-hero-more-btn--on-cover' : ''}`}
+                                    onClick={() => setActionMenuData({ type: 'store' })}
+                                    aria-label="Menu & Opsi Katalog"
+                                    title="Menu & Opsi Katalog"
+                                  >
+                                    <MoreVertical size={18} style={{ color: hasAboutCover ? 'var(--text-primary)' : 'var(--primary)' }} />
+                                  </button>
+                                )}
+                                {hasAboutCover ? (
+                                  <>
+                                    <div className="catavor-hero-cover-strip catavor-about-cover-strip">
+                                      <img
+                                        src={storeCoverUrl}
+                                        alt={`Sampul ${aboutDisplayTitle}`}
+                                        style={{ objectPosition: coverObjectPosition }}
+                                      />
+                                    </div>
+                                    <div className="catavor-about-showcase-body">
+                                      {mobileShowcaseContent}
+                                    </div>
+                                  </>
+                                ) : (
+                                  mobileShowcaseContent
+                                )}
+                              </div>
+                            );
+                          })()}
 
                           {/* Dynamic About Layout Grid (bento | editorial | showcase | compact) */}
                           <div className="catavor-about-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1rem', width: '100%', minWidth: 0 }}>
