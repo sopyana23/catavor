@@ -16,6 +16,8 @@ import {
   copyCatalogShareUrl,
   downloadInternalQrAsPng,
   getInternalStoreQRUrl,
+  probeVerifiedQrTarget,
+  type VerifiedQrDomainInfo,
 } from '../custom-domain/catalogShare';
 import {
   buildSocialShareBundle,
@@ -78,6 +80,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const [previewTab, setPreviewTab] = useState<PreviewTab>(isStoreMode ? 'qr' : 'story');
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [verifiedDomainInfo, setVerifiedDomainInfo] = useState<VerifiedQrDomainInfo | null>(null);
 
   // Build deterministic primitive fingerprint so parent re-renders NEVER trigger flicker
   const themeConfigKey = useMemo(() => {
@@ -99,6 +102,9 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     : '';
   const itemImg = target.kind === 'item' ? resolvePrimaryItemImage(target.item) : '';
 
+  const verifiedUrlKey = verifiedDomainInfo?.targetUrl || '';
+  const verifiedModeKey = verifiedDomainInfo?.mode || '';
+
   const renderKey = useMemo(
     () =>
       [
@@ -115,6 +121,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         store.plan || '',
         store.customDomain || '',
         store.customDomainStatus || '',
+        verifiedUrlKey,
+        verifiedModeKey,
         itemId,
         itemName,
         itemPrice,
@@ -136,6 +144,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       store.plan,
       store.customDomain,
       store.customDomainStatus,
+      verifiedUrlKey,
+      verifiedModeKey,
       itemId,
       itemName,
       itemPrice,
@@ -145,10 +155,26 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     ],
   );
 
+  // Reconcile store context with live server verification (if custom domain fell back to platform URL)
+  const effectiveStore = useMemo<ShareStoreContext>(() => {
+    if (!verifiedDomainInfo) return store;
+    const isFallback =
+      verifiedDomainInfo.mode === 'platform_fallback' ||
+      verifiedDomainInfo.mode === 'platform_default';
+    return {
+      ...store,
+      ...(verifiedDomainInfo.targetUrl
+        ? { verifiedCanonicalUrl: verifiedDomainInfo.targetUrl }
+        : {}),
+      ...(isFallback ? { customDomain: null, customDomainStatus: 'none' } : {}),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renderKey]);
+
   // Latest store/target refs so effect depends ONLY on primitive renderKey
-  const storeRef = useRef<ShareStoreContext>(store);
+  const storeRef = useRef<ShareStoreContext>(effectiveStore);
   const targetRef = useRef<ShareTarget>(target);
-  storeRef.current = store;
+  storeRef.current = effectiveStore;
   targetRef.current = target;
 
   const [storyPreviewUrl, setStoryPreviewUrl] = useState<string>(
@@ -167,8 +193,13 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   );
 
   const qrImageUrl = useMemo(
-    () => (isStoreMode ? getInternalStoreQRUrl(store.storeSlug) : ''),
-    [store.storeSlug, isStoreMode],
+    () =>
+      isStoreMode
+        ? getInternalStoreQRUrl(store.storeSlug, {
+            verifyDomain: verifiedDomainInfo?.mode === 'platform_fallback',
+          })
+        : '',
+    [store.storeSlug, isStoreMode, verifiedDomainInfo?.mode],
   );
 
   // Reset default tab only when opening or switching between store <-> item (or different item)
@@ -177,7 +208,32 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     if (!isOpen) return;
     setPreviewTab(target.kind === 'store' ? 'qr' : 'story');
     setCopiedLink(false);
-  }, [isOpen, targetIdentity, target.kind]);
+    setVerifiedDomainInfo(null);
+  }, [isOpen, targetIdentity, target.kind, store.storeSlug]);
+
+  // Reset mobile full-page scroll to top on open so user starts cleanly at the header
+  useEffect(() => {
+    if (!isOpen || !isMobile || embedded || typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [isOpen, isMobile, embedded, targetIdentity]);
+
+  // When a store claims an active custom domain, probe live backend verification once on open
+  const hasClaimedCustomDomain = Boolean(
+    String(store.customDomain || '').trim() &&
+      String(store.customDomainStatus || '').trim().toLowerCase() === 'active',
+  );
+  useEffect(() => {
+    if (!isOpen || !hasClaimedCustomDomain || !store.storeSlug) return;
+    let cancelled = false;
+    probeVerifiedQrTarget(store.storeSlug, target.kind === 'item' ? itemId : undefined).then((info) => {
+      if (!cancelled && info) {
+        setVerifiedDomainInfo(info);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, hasClaimedCustomDomain, store.storeSlug, target.kind, itemId]);
 
   // Flicker-free Story 9:16 renderer: runs strictly once per unique renderKey
   useEffect(() => {
@@ -263,19 +319,30 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     setBusyAction('story');
     try {
       const res = await shareStoryCardToSocial(storeRef.current, targetRef.current);
+      if (res.domainMode) {
+        setVerifiedDomainInfo({
+          targetUrl: res.verifiedTargetUrl,
+          mode: res.domainMode,
+          reason: res.domainReason,
+        });
+      }
       if (res.mode === 'native-file') {
         notify(
-          res.urlCopied
-            ? 'Kartu Story siap dibagikan. Tautan juga disalin untuk Stiker Link!'
-            : 'Kartu Story siap dibagikan.',
-          'success',
+          res.domainMode === 'platform_fallback'
+            ? 'Custom domain belum terhubung — kartu Story memakai tautan cadangan Catavor.'
+            : res.urlCopied
+              ? 'Kartu Story siap dibagikan. Tautan juga disalin untuk Stiker Link!'
+              : 'Kartu Story siap dibagikan.',
+          res.domainMode === 'platform_fallback' ? 'info' : 'success',
         );
       } else if (res.mode === 'downloaded') {
         notify(
-          res.urlCopied
-            ? 'Kartu Story 9:16 (PNG HD) diunduh & tautan disalin untuk Stiker Link!'
-            : 'Kartu Story 9:16 (PNG HD) berhasil diunduh!',
-          'success',
+          res.domainMode === 'platform_fallback'
+            ? 'Custom domain belum terhubung — kartu Story 9:16 diunduh dengan tautan cadangan Catavor.'
+            : res.urlCopied
+              ? 'Kartu Story 9:16 (PNG HD) diunduh & tautan disalin untuk Stiker Link!'
+              : 'Kartu Story 9:16 (PNG HD) berhasil diunduh!',
+          res.domainMode === 'platform_fallback' ? 'info' : 'success',
         );
       }
     } catch {
@@ -288,8 +355,22 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const handleDownloadStoryPng = async () => {
     setBusyAction('download-story');
     try {
-      await downloadStoryCardPng(storeRef.current, targetRef.current);
-      notify('Kartu Story 9:16 (PNG HD) berhasil diunduh', 'success');
+      const res = await downloadStoryCardPng(storeRef.current, targetRef.current);
+      if (res.domainMode) {
+        setVerifiedDomainInfo({
+          targetUrl: res.verifiedTargetUrl,
+          mode: res.domainMode,
+          reason: res.domainReason,
+        });
+      }
+      if (res.domainMode === 'platform_fallback') {
+        notify(
+          'Custom domain belum aktif/terhubung — kartu Story otomatis memakai tautan cadangan Catavor.',
+          'info',
+        );
+      } else {
+        notify('Kartu Story 9:16 (PNG HD) berhasil diunduh', 'success');
+      }
     } catch {
       notify('Gagal mengunduh kartu Story.', 'error');
     } finally {
@@ -300,19 +381,36 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const handleDownloadQrPoster = async () => {
     if (!qrImageUrl) return;
     setBusyAction('download-qr');
+    let resolvedInfo: VerifiedQrDomainInfo | null = null;
     try {
       const fmt = await downloadInternalQrAsPng(qrImageUrl, store.storeSlug, {
         storeTitle: store.storeTitle,
         storeSlogan: store.storeSlogan,
         storeLogoUrl: store.storeLogoUrl,
         shareUrl: bundle.canonicalUrl,
+        storeTheme: store.storeTheme,
+        themeConfig: store.themeConfig,
+        plan: store.plan,
+        customDomain: store.customDomain,
+        customDomainStatus: store.customDomainStatus,
+        onDomainResolved: (info) => {
+          resolvedInfo = info;
+          setVerifiedDomainInfo(info);
+        },
       });
-      notify(
-        fmt === 'png'
-          ? 'Poster QR Code profesional berhasil diunduh (PNG HD)'
-          : 'Gambar QR Code berhasil diunduh (SVG)',
-        'success',
-      );
+      if ((resolvedInfo as VerifiedQrDomainInfo | null)?.mode === 'platform_fallback') {
+        notify(
+          'Custom domain belum aktif/terhubung — poster QR otomatis memakai tautan cadangan Catavor agar tetap dapat dipindai.',
+          'info',
+        );
+      } else {
+        notify(
+          fmt === 'png'
+            ? 'Poster QR Code profesional berhasil diunduh (PNG HD)'
+            : 'Gambar QR Code berhasil diunduh (SVG)',
+          'success',
+        );
+      }
     } catch {
       window.open(qrImageUrl, '_blank', 'noopener,noreferrer');
       notify('Membuka QR Code di tab baru...', 'info');
@@ -741,6 +839,24 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           <span>{copiedLink ? 'Disalin' : 'Salin Link'}</span>
         </button>
       </div>
+
+      {/* Live domain fallback notice when merchant's custom domain is not connected */}
+      {verifiedDomainInfo?.mode === 'platform_fallback' && (
+        <div
+          data-share-domain-fallback="true"
+          style={{
+            padding: '0.72rem 0.9rem',
+            borderRadius: '0.75rem',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            border: '1px solid rgba(245, 158, 11, 0.35)',
+            fontSize: '0.74rem',
+            color: 'var(--text-primary)',
+            lineHeight: 1.5,
+          }}
+        >
+          {verifiedDomainInfo.reason || 'Custom domain belum terhubung. Tautan dan QR otomatis menggunakan domain cadangan Catavor agar tetap dapat dibuka.'}
+        </div>
+      )}
 
       {/* Subtle guidance note */}
       <div

@@ -10,6 +10,7 @@ import {
   hexToRgba,
   normalizeQrDownloadFilename,
   wrapTextByChars,
+  type VerifiedQrDomainMode,
 } from '../custom-domain/qrPosterTemplate.ts';
 import {
   buildSocialShareBundle,
@@ -45,10 +46,41 @@ async function copyUrlSilently(url: string): Promise<boolean> {
   }
 }
 
-function buildInternalStoreQrUrl(storeSlug: string): string {
+function buildInternalStoreQrUrl(
+  storeSlug: string,
+  opts?: { itemId?: string | number; verifyDomain?: boolean },
+): string {
   const cleanSlug = String(storeSlug || '').trim().toLowerCase();
   if (!cleanSlug) return '';
-  return `/api/u/${encodeURIComponent(cleanSlug)}/qr`;
+  const params: string[] = [];
+  if (opts?.itemId !== undefined && opts?.itemId !== null && String(opts.itemId).trim() !== '') {
+    params.push(`item=${encodeURIComponent(String(opts.itemId).trim())}`);
+  }
+  if (opts?.verifyDomain) {
+    params.push('verify_domain=1');
+  }
+  const base = `/api/u/${encodeURIComponent(cleanSlug)}/qr`;
+  return params.length > 0 ? `${base}?${params.join('&')}` : base;
+}
+
+interface LoadedStoreQrResult {
+  img: HTMLImageElement | null;
+  targetUrl: string;
+  domainMode: VerifiedQrDomainMode;
+  domainReason: string;
+}
+
+function normalizeQrDomainMode(raw?: string | null): VerifiedQrDomainMode {
+  const v = String(raw || '').trim().toLowerCase();
+  if (
+    v === 'custom_verified' ||
+    v === 'custom_active' ||
+    v === 'platform_default' ||
+    v === 'platform_fallback'
+  ) {
+    return v;
+  }
+  return '';
 }
 
 export const STORY_CARD_WIDTH = 1080;
@@ -198,12 +230,22 @@ async function loadImageSafe(src?: string | null, timeoutMs = 3200): Promise<HTM
   });
 }
 
-async function loadStoreQrImageSafe(storeSlug: string): Promise<HTMLImageElement | null> {
-  const qrUrl = buildInternalStoreQrUrl(storeSlug);
-  if (!qrUrl || typeof fetch === 'undefined') return null;
+async function loadStoreQrImageSafe(
+  storeSlug: string,
+  opts?: { itemId?: string | number; verifyDomain?: boolean },
+): Promise<LoadedStoreQrResult> {
+  const qrUrl = buildInternalStoreQrUrl(storeSlug, opts);
+  const empty: LoadedStoreQrResult = { img: null, targetUrl: '', domainMode: '', domainReason: '' };
+  if (!qrUrl || typeof fetch === 'undefined') return empty;
   try {
-    const res = await fetch(qrUrl, { headers: { Accept: 'image/svg+xml' } });
-    if (!res.ok) return null;
+    const res = await fetch(qrUrl, {
+      headers: { Accept: 'image/svg+xml' },
+      cache: opts?.verifyDomain ? 'no-store' : 'default',
+    });
+    if (!res.ok) return empty;
+    const targetUrl = String(res.headers.get('X-QR-Target-URL') || '').trim();
+    const domainMode = normalizeQrDomainMode(res.headers.get('X-QR-Domain-Mode'));
+    const domainReason = String(res.headers.get('X-QR-Domain-Reason') || '').trim();
     let svgText = await res.text();
     const tagMatch = svgText.match(/<svg\b[^>]*>/i);
     if (tagMatch && !(/\bwidth\s*=/i.test(tagMatch[0]) && /\bheight\s*=/i.test(tagMatch[0]))) {
@@ -213,12 +255,13 @@ async function loadStoreQrImageSafe(storeSlug: string): Promise<HTMLImageElement
     const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
     try {
-      return await loadImageSafe(blobUrl, 2500);
+      const img = await loadImageSafe(blobUrl, 2500);
+      return { img, targetUrl, domainMode, domainReason };
     } finally {
       URL.revokeObjectURL(blobUrl);
     }
   } catch {
-    return null;
+    return empty;
   }
 }
 
@@ -295,11 +338,15 @@ export interface RenderedStoryCard {
   dataUrl: string;
   blob: Blob | null;
   filename: string;
+  verifiedTargetUrl: string;
+  domainMode: VerifiedQrDomainMode;
+  domainReason: string;
 }
 
 export async function renderShareStoryCard(
   store: ShareStoreContext,
   target: ShareTarget,
+  opts?: { verifyDomain?: boolean },
 ): Promise<RenderedStoryCard> {
   if (typeof document !== 'undefined' && 'fonts' in document && document.fonts?.ready) {
     await Promise.race([
@@ -309,16 +356,28 @@ export async function renderShareStoryCard(
   }
 
   const theme = resolveShareCardTheme(store.storeTheme, store.themeConfig);
-  const bundle = buildSocialShareBundle(store, target);
-  const monogram = (bundle.storeTitle.charAt(0) || 'C').toUpperCase();
   const coverAlign = normalizeStoreCoverPosition(store.storeCoverPosition);
 
-  const [logoImg, coverImg, itemImg, qrImg] = await Promise.all([
+  const [logoImg, coverImg, itemImg, qrResult] = await Promise.all([
     loadImageSafe(store.storeLogoUrl),
     target.kind === 'store' ? loadImageSafe(store.storeCoverUrl) : Promise.resolve(null),
     target.kind === 'item' ? loadImageSafe(resolvePrimaryItemImage(target.item)) : Promise.resolve(null),
-    loadStoreQrImageSafe(store.storeSlug),
+    loadStoreQrImageSafe(store.storeSlug, {
+      itemId: target.kind === 'item' ? target.item?.id : undefined,
+      verifyDomain: opts?.verifyDomain,
+    }),
   ]);
+
+  const qrImg = qrResult.img;
+  const effectiveStore: ShareStoreContext = {
+    ...store,
+    ...(qrResult.targetUrl ? { verifiedCanonicalUrl: qrResult.targetUrl } : {}),
+    ...(qrResult.domainMode === 'platform_fallback' || qrResult.domainMode === 'platform_default'
+      ? { customDomain: null, customDomainStatus: 'none' }
+      : {}),
+  };
+  const bundle = buildSocialShareBundle(effectiveStore, target);
+  const monogram = (bundle.storeTitle.charAt(0) || 'C').toUpperCase();
 
   const canvas = document.createElement('canvas');
   canvas.width = STORY_CARD_WIDTH;
@@ -670,7 +729,15 @@ export async function renderShareStoryCard(
   });
   const dataUrl = canvas.toDataURL('image/png');
 
-  return { canvas, dataUrl, blob, filename };
+  return {
+    canvas,
+    dataUrl,
+    blob,
+    filename,
+    verifiedTargetUrl: qrResult.targetUrl || bundle.canonicalUrl,
+    domainMode: qrResult.domainMode,
+    domainReason: qrResult.domainReason,
+  };
 }
 
 function triggerDownloadBlob(blob: Blob, filename: string): void {
@@ -687,8 +754,13 @@ function triggerDownloadBlob(blob: Blob, filename: string): void {
 export async function downloadStoryCardPng(
   store: ShareStoreContext,
   target: ShareTarget,
-): Promise<{ filename: string }> {
-  const rendered = await renderShareStoryCard(store, target);
+): Promise<{
+  filename: string;
+  verifiedTargetUrl: string;
+  domainMode: VerifiedQrDomainMode;
+  domainReason: string;
+}> {
+  const rendered = await renderShareStoryCard(store, target, { verifyDomain: true });
   if (rendered.blob) {
     triggerDownloadBlob(rendered.blob, rendered.filename);
   } else {
@@ -699,16 +771,35 @@ export async function downloadStoryCardPng(
     a.click();
     document.body.removeChild(a);
   }
-  return { filename: rendered.filename };
+  return {
+    filename: rendered.filename,
+    verifiedTargetUrl: rendered.verifiedTargetUrl,
+    domainMode: rendered.domainMode,
+    domainReason: rendered.domainReason,
+  };
 }
 
 export async function shareStoryCardToSocial(
   store: ShareStoreContext,
   target: ShareTarget,
-): Promise<{ mode: 'native-file' | 'downloaded' | 'cancelled'; urlCopied: boolean; filename: string }> {
-  const bundle = buildSocialShareBundle(store, target);
+): Promise<{
+  mode: 'native-file' | 'downloaded' | 'cancelled';
+  urlCopied: boolean;
+  filename: string;
+  verifiedTargetUrl: string;
+  domainMode: VerifiedQrDomainMode;
+  domainReason: string;
+}> {
+  const rendered = await renderShareStoryCard(store, target, { verifyDomain: true });
+  const effectiveStore: ShareStoreContext = {
+    ...store,
+    ...(rendered.verifiedTargetUrl ? { verifiedCanonicalUrl: rendered.verifiedTargetUrl } : {}),
+    ...(rendered.domainMode === 'platform_fallback' || rendered.domainMode === 'platform_default'
+      ? { customDomain: null, customDomainStatus: 'none' }
+      : {}),
+  };
+  const bundle = buildSocialShareBundle(effectiveStore, target);
   const urlCopied = await copyUrlSilently(bundle.canonicalUrl);
-  const rendered = await renderShareStoryCard(store, target);
 
   if (
     rendered.blob &&
@@ -728,10 +819,24 @@ export async function shareStoryCardToSocial(
           title: bundle.nativeShareData.title,
           text: bundle.storyCaption,
         });
-        return { mode: 'native-file', urlCopied, filename: rendered.filename };
+        return {
+          mode: 'native-file',
+          urlCopied,
+          filename: rendered.filename,
+          verifiedTargetUrl: rendered.verifiedTargetUrl,
+          domainMode: rendered.domainMode,
+          domainReason: rendered.domainReason,
+        };
       } catch (err: any) {
         if (err?.name === 'AbortError') {
-          return { mode: 'cancelled', urlCopied, filename: rendered.filename };
+          return {
+            mode: 'cancelled',
+            urlCopied,
+            filename: rendered.filename,
+            verifiedTargetUrl: rendered.verifiedTargetUrl,
+            domainMode: rendered.domainMode,
+            domainReason: rendered.domainReason,
+          };
         }
         // Fall through to clean PNG download
       }
@@ -741,5 +846,12 @@ export async function shareStoryCardToSocial(
   if (rendered.blob) {
     triggerDownloadBlob(rendered.blob, rendered.filename);
   }
-  return { mode: 'downloaded', urlCopied, filename: rendered.filename };
+  return {
+    mode: 'downloaded',
+    urlCopied,
+    filename: rendered.filename,
+    verifiedTargetUrl: rendered.verifiedTargetUrl,
+    domainMode: rendered.domainMode,
+    domainReason: rendered.domainReason,
+  };
 }

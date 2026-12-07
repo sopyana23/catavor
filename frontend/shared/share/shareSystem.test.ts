@@ -54,10 +54,24 @@ test('share attribution follows tier branding policy across Free, Pro Starter, P
   assert.doesNotMatch(customDomainAttr.cardFooterLeft, /Catavor/i);
 });
 
-test('Store profile share templates generate distinct, emoji-free copy and honor white-label on Pro Business', () => {
-  const freeBundle = buildSocialShareBundle(BASE_STORE, { kind: 'store' });
+test('Store profile share templates match exact Dzik copy format with zero duplicate url and honor verifiedCanonicalUrl', () => {
+  const storeWithTagline: ShareStoreContext = {
+    ...BASE_STORE,
+    storeSlogan:
+      'Standar kurasi lintas kategori dengan transparansi spesifikasi, dokumentasi foto asli, dan proteksi transaksi aman.',
+  };
+  const freeBundle = buildSocialShareBundle(storeWithTagline, { kind: 'store' });
   assert.equal(freeBundle.kind, 'store');
   assert.equal(freeBundle.canonicalUrl, 'https://catavor.com/dfauna');
+  const expectedExact = [
+    'DFauna Studio & Kurasi',
+    'Standar kurasi lintas kategori dengan transparansi spesifikasi, dokumentasi foto asli, dan proteksi transaksi aman.',
+    '',
+    'Buka katalog resmi: https://catavor.com/dfauna',
+  ].join('\n');
+  assert.equal(freeBundle.copyMessageText, expectedExact);
+  assert.equal(freeBundle.nativeShareData.text, expectedExact);
+  assert.equal(freeBundle.nativeShareData.url, undefined);
   assert.match(freeBundle.whatsappText, /\*DFauna Studio & Kurasi\*/);
   assert.match(freeBundle.whatsappText, /Catavor/);
   assert.equal(EMOJI_REGEX.test(freeBundle.whatsappText), false);
@@ -65,12 +79,27 @@ test('Store profile share templates generate distinct, emoji-free copy and honor
   assert.equal(EMOJI_REGEX.test(freeBundle.telegramText), false);
 
   const bizBundle = buildSocialShareBundle(
-    { ...BASE_STORE, plan: 'pro_business', customDomain: 'dfauna.id', customDomainStatus: 'active' },
+    { ...storeWithTagline, plan: 'pro_business', customDomain: 'dfauna.id', customDomainStatus: 'active' },
     { kind: 'store' },
   );
   assert.equal(bizBundle.canonicalUrl, 'https://dfauna.id');
+  assert.match(bizBundle.nativeShareData.text, /Buka katalog resmi: https:\/\/dfauna\.id$/);
   assert.doesNotMatch(bizBundle.whatsappText, /Catavor/i);
   assert.doesNotMatch(bizBundle.copyMessageText, /Catavor/i);
+
+  // Server-verified fallback overrides stale custom domain URL
+  const fallbackBundle = buildSocialShareBundle(
+    {
+      ...storeWithTagline,
+      plan: 'pro_business',
+      customDomain: null,
+      customDomainStatus: 'none',
+      verifiedCanonicalUrl: 'https://catavor.com/dfauna',
+    },
+    { kind: 'store' },
+  );
+  assert.equal(fallbackBundle.canonicalUrl, 'https://catavor.com/dfauna');
+  assert.equal(fallbackBundle.displayHost, 'catavor.com/dfauna');
 });
 
 test('Item share templates include formatted price, category, item URL, and zero emojis', () => {

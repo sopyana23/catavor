@@ -14,6 +14,11 @@ export interface ShareStoreContext {
   plan?: string;
   customDomain?: string | null;
   customDomainStatus?: string;
+  /**
+   * Optional server-verified canonical store/item URL (e.g. from GET /api/u/:slug/qr?verify_domain=1).
+   * When present, takes precedence so printed QR cards, Story cards, and share links never mismatch.
+   */
+  verifiedCanonicalUrl?: string;
   totalItemsCount?: number;
 }
 
@@ -68,7 +73,7 @@ export interface SocialShareBundle {
   nativeShareData: {
     title: string;
     text: string;
-    url: string;
+    url?: string;
   };
   attribution: ShareTierAttribution;
 }
@@ -155,6 +160,18 @@ export function resolveShareTargetUrl(
   target: ShareTarget,
   fallbackOrigin = 'https://catavor.com',
 ): string {
+  const verifiedUrl = cleanSingleLine(store.verifiedCanonicalUrl);
+  if (verifiedUrl && /^https?:\/\//i.test(verifiedUrl)) {
+    if (target.kind === 'item') {
+      const itemId = cleanSingleLine(String(target.item?.id ?? ''));
+      if (itemId && !/[?&]item=/i.test(verifiedUrl)) {
+        const sep = verifiedUrl.includes('?') ? '&' : '?';
+        return `${verifiedUrl.replace(/\/+$/, '')}${sep}item=${encodeURIComponent(itemId)}`;
+      }
+    }
+    return verifiedUrl.replace(/\/+$/, '');
+  }
+
   const cleanSlug = cleanSingleLine(store.storeSlug).toLowerCase();
   const cleanDomain = cleanSingleLine(store.customDomain).toLowerCase();
   const domainActive = cleanDomain && cleanSingleLine(store.customDomainStatus).toLowerCase() === 'active';
@@ -213,7 +230,7 @@ export function buildSocialShareBundle(
 ): SocialShareBundle {
   const storeTitle = cleanSingleLine(store.storeTitle) || cleanSingleLine(store.storeSlug) || 'Katalog Digital';
   const storeSlogan = cleanSingleLine(store.storeSlogan);
-  const aboutExcerpt = truncateClean(store.aboutDescription || '', 130);
+  const aboutExcerpt = truncateClean(store.aboutDescription || '', 220);
   const canonicalUrl = resolveShareTargetUrl(store, target, fallbackOrigin);
   const displayHost = formatShareDisplayHost(canonicalUrl, store.storeSlug);
   const attribution = resolveShareAttribution(
@@ -228,7 +245,7 @@ export function buildSocialShareBundle(
     const itemName = cleanSingleLine(item?.name) || 'Item Katalog';
     const priceLabel = formatRupiahAmount(item?.price);
     const categoryLabel = resolveItemCategoryLabel(item);
-    const descExcerpt = truncateClean(item?.description || '', 120);
+    const descExcerpt = truncateClean(item?.description || '', 160);
 
     const waLines: string[] = [
       `*${itemName}*`,
@@ -247,15 +264,12 @@ export function buildSocialShareBundle(
 
     const copyLines: string[] = [
       `${itemName} — ${priceLabel}`,
-      `${categoryLabel} | ${storeTitle}`,
+      `${storeTitle}${categoryLabel ? ` · ${categoryLabel}` : ''}`,
     ];
     if (descExcerpt) {
-      copyLines.push('', descExcerpt);
+      copyLines.push(descExcerpt);
     }
-    copyLines.push('', `Detail lengkap: ${canonicalUrl}`);
-    if (attribution.chatFooter) {
-      copyLines.push(attribution.chatFooter);
-    }
+    copyLines.push('', `Lihat detail item: ${canonicalUrl}`);
     const copyMessageText = copyLines.join('\n');
 
     const telegramText = `${itemName} (${priceLabel}) — ${storeTitle}${descExcerpt ? `\n${descExcerpt}` : ''}${attribution.chatFooter ? `\n${attribution.chatFooter}` : ''}`;
@@ -265,15 +279,7 @@ export function buildSocialShareBundle(
       210,
     );
 
-    const nativeTextLines = [
-      `${itemName} (${priceLabel}) — ${storeTitle}`,
-      descExcerpt || 'Lihat detail lengkap dan informasi pemesanan melalui tautan berikut:',
-    ];
-    if (attribution.chatFooter) {
-      nativeTextLines.push(attribution.chatFooter);
-    }
-
-    const storyCaption = `${itemName} — ${priceLabel} | ${storeTitle}\n${canonicalUrl}`;
+    const storyCaption = copyMessageText;
 
     return {
       kind: 'item',
@@ -295,25 +301,22 @@ export function buildSocialShareBundle(
       storyCaption,
       nativeShareData: {
         title: `${itemName} — ${storeTitle}`,
-        text: nativeTextLines.join('\n'),
-        url: canonicalUrl,
+        text: copyMessageText,
       },
       attribution,
     };
   }
 
   // Store Profile share templates
-  const subtitle = storeSlogan || aboutExcerpt || 'Katalog digital resmi & informasi pemesanan.';
+  const descriptionLine = storeSlogan || aboutExcerpt;
+  const subtitle = descriptionLine || 'Katalog digital resmi & informasi pemesanan.';
   const waLines: string[] = [`*${storeTitle}*`];
-  if (storeSlogan) {
-    waLines.push(storeSlogan);
-  } else if (aboutExcerpt) {
-    waLines.push(aboutExcerpt);
+  if (descriptionLine) {
+    waLines.push(descriptionLine);
   }
   waLines.push(
     '',
-    'Jelajahi koleksi lengkap, spesifikasi, dan informasi pemesanan resmi di sini:',
-    canonicalUrl,
+    `Buka katalog resmi: ${canonicalUrl}`,
   );
   if (attribution.chatFooter) {
     waLines.push('', `_${attribution.chatFooter}_`);
@@ -321,31 +324,20 @@ export function buildSocialShareBundle(
   const whatsappText = waLines.join('\n');
 
   const copyLines: string[] = [storeTitle];
-  if (storeSlogan || aboutExcerpt) {
-    copyLines.push(storeSlogan || aboutExcerpt);
+  if (descriptionLine) {
+    copyLines.push(descriptionLine);
   }
   copyLines.push('', `Buka katalog resmi: ${canonicalUrl}`);
-  if (attribution.chatFooter) {
-    copyLines.push(attribution.chatFooter);
-  }
   const copyMessageText = copyLines.join('\n');
 
-  const telegramText = `${storeTitle}${storeSlogan ? ` — ${storeSlogan}` : ''}\nJelajahi katalog resmi kami.${attribution.chatFooter ? `\n${attribution.chatFooter}` : ''}`;
-  const xBase = `${storeTitle}${storeSlogan ? ` — ${storeSlogan}` : ' — Katalog Digital Resmi'}`;
+  const telegramText = `${storeTitle}${descriptionLine ? `\n${descriptionLine}` : ''}`;
+  const xBase = `${storeTitle}${descriptionLine ? ` — ${descriptionLine}` : ' — Katalog Digital Resmi'}`;
   const xText = truncateClean(
     attribution.chatFooter ? `${xBase} · ${attribution.chatFooter}` : xBase,
     210,
   );
 
-  const nativeTextLines = [
-    storeTitle,
-    storeSlogan || 'Jelajahi koleksi lengkap & informasi pemesanan resmi kami:',
-  ];
-  if (attribution.chatFooter) {
-    nativeTextLines.push(attribution.chatFooter);
-  }
-
-  const storyCaption = `${storeTitle}${storeSlogan ? ` — ${storeSlogan}` : ''}\n${canonicalUrl}`;
+  const storyCaption = copyMessageText;
 
   return {
     kind: 'store',
@@ -366,9 +358,8 @@ export function buildSocialShareBundle(
     copyMessageText,
     storyCaption,
     nativeShareData: {
-      title: `${storeTitle} — Katalog Digital`,
-      text: nativeTextLines.join('\n'),
-      url: canonicalUrl,
+      title: storeTitle,
+      text: copyMessageText,
     },
     attribution,
   };

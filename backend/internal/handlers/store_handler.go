@@ -29,9 +29,10 @@ import (
 )
 
 type StoreHandler struct {
-	cfg     *config.Config
-	db      *gorm.DB
-	storage storage.StorageService
+	cfg         *config.Config
+	db          *gorm.DB
+	storage     storage.StorageService
+	dnsResolver services.DomainDNSResolver
 }
 
 func NewStoreHandler(db *gorm.DB, args ...interface{}) *StoreHandler {
@@ -42,6 +43,8 @@ func NewStoreHandler(db *gorm.DB, args ...interface{}) *StoreHandler {
 			h.cfg = v
 		case storage.StorageService:
 			h.storage = v
+		case services.DomainDNSResolver:
+			h.dnsResolver = v
 		}
 	}
 	return h
@@ -1269,7 +1272,7 @@ func (h *StoreHandler) GetStoreQR(c *fiber.Ctx) error {
 	}
 
 	var store models.Store
-	if err := h.db.Select(storeSummarySelectColumns).Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
+	if err := h.db.Select(storeQRSelectColumns).Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Toko tidak ditemukan.",
@@ -1291,7 +1294,10 @@ func (h *StoreHandler) GetStoreQR(c *fiber.Ctx) error {
 		})
 	}
 
-	targetURL := buildCanonicalStoreQRURL(c, h.cfg, &store)
+	verifyRaw := strings.ToLower(strings.TrimSpace(c.Query("verify_domain")))
+	verifyDomain := verifyRaw == "1" || verifyRaw == "true"
+
+	targetURL, domainMode, domainReason := h.resolveCanonicalStoreQRTarget(c, &store, verifyDomain)
 	if itemStr := strings.TrimSpace(c.Query("item")); itemStr != "" {
 		if itemID, err := strconv.ParseUint(itemStr, 10, 64); err == nil && itemID > 0 {
 			var cnt int64
@@ -1313,18 +1319,94 @@ func (h *StoreHandler) GetStoreQR(c *fiber.Ctx) error {
 
 	c.Set("Content-Type", "image/svg+xml; charset=utf-8")
 	c.Set("X-Content-Type-Options", "nosniff")
-	c.Set("Cache-Control", "public, max-age=300")
+	if verifyDomain {
+		c.Set("Cache-Control", "no-store")
+	} else {
+		c.Set("Cache-Control", "public, max-age=300")
+	}
 	c.Set("X-QR-Target-URL", targetURL)
+	c.Set("X-QR-Domain-Mode", domainMode)
+	if domainReason != "" {
+		c.Set("X-QR-Domain-Reason", domainReason)
+	}
+	c.Set("Access-Control-Expose-Headers", "X-QR-Target-URL, X-QR-Domain-Mode, X-QR-Domain-Reason")
 	return c.SendString(svg)
 }
 
-func buildCanonicalStoreQRURL(c *fiber.Ctx, cfg *config.Config, store *models.Store) string {
-	if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(store.CustomDomainStatus), "active") {
-		return "https://" + strings.ToLower(strings.TrimSpace(*store.CustomDomain))
+const storeQRSelectColumns = "id, user_id, slug, store_title, store_theme, store_logo_url, plan, plan_status, grace_period_until, custom_domain, custom_domain_status, custom_domain_verification_token, dormancy_status, is_suspended, is_blacklisted"
+
+func (h *StoreHandler) isStorePlanEligibleForCustomDomain(store *models.Store) bool {
+	if store == nil {
+		return false
+	}
+	if strings.EqualFold(strings.TrimSpace(store.PlanStatus), "expired") {
+		return false
+	}
+	if store.GracePeriodUntil != nil && !store.GracePeriodUntil.After(time.Now().UTC()) {
+		return false
+	}
+	if h.db != nil {
+		if plan, err := services.GetPlanByCode(h.db, store.Plan); err == nil && plan != nil {
+			return plan.HasCustomDomain
+		}
+	}
+	normalized := strings.ToLower(strings.TrimSpace(store.Plan))
+	return normalized == "pro_business" || normalized == "business" || normalized == "enterprise"
+}
+
+func (h *StoreHandler) resolveCanonicalStoreQRTarget(c *fiber.Ctx, store *models.Store, verifyDomain bool) (targetURL string, domainMode string, domainReason string) {
+	origin := resolveSPAOrigin(c, h.cfg, nil)
+	platformFallback := origin + "/" + store.Slug
+
+	if store == nil || store.CustomDomain == nil || strings.TrimSpace(*store.CustomDomain) == "" {
+		return platformFallback, "platform_default", ""
 	}
 
-	origin := resolveSPAOrigin(c, cfg, nil)
-	return origin + "/" + store.Slug
+	cleanDomain := strings.ToLower(strings.TrimSpace(*store.CustomDomain))
+	status := strings.ToLower(strings.TrimSpace(store.CustomDomainStatus))
+	if status == "" || status == "none" {
+		return platformFallback, "platform_default", ""
+	}
+	if status != "active" {
+		return platformFallback, "platform_fallback", "Custom domain belum aktif atau masih menunggu verifikasi DNS."
+	}
+
+	if !h.isStorePlanEligibleForCustomDomain(store) {
+		return platformFallback, "platform_fallback", "Paket Pro Bisnis tidak aktif untuk custom domain; menggunakan tautan Catavor."
+	}
+
+	if !verifyDomain {
+		return "https://" + cleanDomain, "custom_active", ""
+	}
+
+	cnameTarget := "cname.catavor.com"
+	edgeIP := ""
+	if h.cfg != nil {
+		if t := strings.TrimSpace(h.cfg.CustomDomainCNAMETarget); t != "" {
+			cnameTarget = t
+		}
+		edgeIP = strings.TrimSpace(h.cfg.CustomDomainEdgeIP)
+	}
+
+	resolver := h.dnsResolver
+	if resolver == nil {
+		resolver = services.DefaultDomainDNSResolver{Timeout: 3 * time.Second}
+	}
+
+	probeCtx, cancel := context.WithTimeout(c.Context(), 3500*time.Millisecond)
+	defer cancel()
+
+	dnsRes := services.VerifyCustomDomainDNS(probeCtx, cleanDomain, store.CustomDomainVerificationToken, cnameTarget, edgeIP, resolver)
+	connected := dnsRes.RoutingVerified
+	if strings.TrimSpace(store.CustomDomainVerificationToken) != "" {
+		connected = dnsRes.Verified
+	}
+
+	if !connected {
+		return platformFallback, "platform_fallback", "Custom domain belum terhubung ke server Catavor; menggunakan tautan cadangan."
+	}
+
+	return "https://" + cleanDomain, "custom_verified", ""
 }
 
 func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {

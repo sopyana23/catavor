@@ -144,3 +144,43 @@ test('drawQrPosterOnCanvas renders QR crisply with monogram fallback and logo co
   drawQrPosterOnCanvas(m2.ctx, spec, qrMock, { width: 400, height: 200 });
   assert.equal(m2.ops.filter((o) => o.op === 'drawImage').length, 2);
 });
+
+test('buildQrPosterLayoutSpec adapts to storefront theme palette, surface style, and tier white-label policy', () => {
+  const freeSpec = buildQrPosterLayoutSpec({
+    storeSlug: 'dfauna',
+    storeTitle: 'DFauna Studio & Kurasi',
+    storeTheme: 'atelier',
+    themeConfig: { palette: 'atelier', accent_color: '#224228', surface_style: 'elevated', font_pairing: 'editorial' },
+    plan: 'free',
+    shareUrl: 'https://catavor.com/dfauna',
+  });
+  assert.equal(freeSpec.isDark, false);
+  assert.equal(freeSpec.canvasBg, '#faf6f0');
+  assert.equal(freeSpec.cardRadius, 46);
+  assert.equal(freeSpec.footerRightText, 'Dibuat dengan Catavor');
+  assert.equal(freeSpec.displayUrl, 'catavor.com/dfauna');
+
+  const starterSpec = buildQrPosterLayoutSpec({
+    storeSlug: 'dfauna',
+    storeTitle: 'DFauna Studio & Kurasi',
+    plan: 'pro_starter',
+    shareUrl: 'https://catavor.com/dfauna',
+  });
+  assert.equal(starterSpec.footerRightText, 'Didukung Catavor');
+
+  const bizSpec = buildQrPosterLayoutSpec({
+    storeSlug: 'dfauna',
+    storeTitle: 'DFauna Studio & Kurasi',
+    storeTheme: 'velvet',
+    themeConfig: { palette: 'velvet', surface_style: 'sharp', font_pairing: 'swiss' },
+    plan: 'pro_business',
+    customDomain: 'dfauna.id',
+    customDomainStatus: 'active',
+    shareUrl: 'https://dfauna.id',
+  });
+  assert.equal(bizSpec.isDark, true);
+  assert.equal(bizSpec.cardRadius, 14);
+  assert.equal(bizSpec.displayUrl, 'dfauna.id');
+  assert.equal(bizSpec.footerRightText, 'Katalog Resmi');
+  assert.doesNotMatch(bizSpec.footerRightText, /Catavor/i);
+});

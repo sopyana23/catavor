@@ -13,6 +13,7 @@ interface ModalEntry {
   onClose: () => void;
   stateKey: string;
   closedByPopstate?: boolean;
+  lockScroll?: boolean;
 }
 
 const modalStack: ModalEntry[] = [];
@@ -58,7 +59,8 @@ export function unlockBodyScroll(): void {
 function notifyModalStackChange() {
   if (typeof window === 'undefined') return;
   const isOpen = modalStack.length > 0;
-  if (isOpen) {
+  const shouldLockScroll = modalStack.some((m) => m.lockScroll !== false);
+  if (shouldLockScroll) {
     lockBodyScroll();
   } else {
     unlockBodyScroll();
@@ -259,6 +261,11 @@ export interface UseModalBackOptions {
   onClose: () => void;
   modalId?: string;
   disabled?: boolean;
+  /**
+   * Locks document/body scrolling while open (default `true` for modals/sheets).
+   * Set to `false` for dedicated full-page views that rely on native page scrolling.
+   */
+  lockScroll?: boolean;
 }
 
 export function useModalBackHandler({
@@ -266,6 +273,7 @@ export function useModalBackHandler({
   onClose,
   modalId = 'modal',
   disabled = false,
+  lockScroll = true,
 }: UseModalBackOptions): void {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -286,6 +294,7 @@ export function useModalBackHandler({
     const entry: ModalEntry = {
       id: modalId,
       stateKey: uniqueKey,
+      lockScroll,
       onClose: () => {
         onCloseRef.current();
       },
@@ -318,7 +327,7 @@ export function useModalBackHandler({
         }, 400);
       }
     };
-  }, [isOpen, modalId, disabled]);
+  }, [isOpen, modalId, disabled, lockScroll]);
 }
 
 /**

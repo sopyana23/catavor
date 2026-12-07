@@ -74,6 +74,19 @@ export const TabletShareCatalogView: React.FC<TabletShareCatalogViewProps> = ({
         storeSlogan,
         storeLogoUrl,
         shareUrl: fullUrl,
+        storeTheme,
+        themeConfig,
+        plan,
+        customDomain,
+        customDomainStatus,
+        onDomainResolved: (info) => {
+          if (info.mode === 'platform_fallback' && onToast) {
+            onToast(
+              info.reason || 'Custom domain belum terhubung; poster QR memakai tautan cadangan Catavor.',
+              'info'
+            );
+          }
+        },
       });
       if (onToast) {
         onToast(

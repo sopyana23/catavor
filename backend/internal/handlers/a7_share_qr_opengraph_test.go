@@ -19,26 +19,45 @@ import (
 
 func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T) {
 	db := newTestDB(t)
+	seedCustomDomainPlans(t, db)
 	cfg := testCfg()
 	cfg.AppURL = "https://catavor.com"
 	cfg.PlatformDomains = []string{"catavor.com"}
+	cfg.CustomDomainCNAMETarget = "cname.catavor.com"
 
 	activeDomain := "shop.a7example.com"
 	pendingDomain := "pending.a7example.com"
+	expiredDomain := "expired.a7example.com"
+	verifyToken := "catavor-verify=a7token123456"
 
 	storeNormal := models.Store{
 		UserID:             1,
 		Slug:               "toko-normal",
 		StoreTitle:         "Toko Normal",
+		Plan:               "free",
+		PlanStatus:         "active",
 		CustomDomain:       &pendingDomain,
 		CustomDomainStatus: "pending",
 		DormancyStatus:     "active",
 	}
 	storeCustom := models.Store{
-		UserID:             2,
-		Slug:               "toko-custom",
-		StoreTitle:         "Toko Custom Domain",
-		CustomDomain:       &activeDomain,
+		UserID:                        2,
+		Slug:                          "toko-custom",
+		StoreTitle:                    "Toko Custom Domain",
+		Plan:                          "pro_business",
+		PlanStatus:                    "active",
+		CustomDomain:                  &activeDomain,
+		CustomDomainStatus:            "active",
+		CustomDomainVerificationToken: verifyToken,
+		DormancyStatus:                "active",
+	}
+	storeExpiredBiz := models.Store{
+		UserID:             4,
+		Slug:               "toko-expired-biz",
+		StoreTitle:         "Toko Bisnis Expired",
+		Plan:               "pro_business",
+		PlanStatus:         "expired",
+		CustomDomain:       &expiredDomain,
 		CustomDomainStatus: "active",
 		DormancyStatus:     "active",
 	}
@@ -51,6 +70,7 @@ func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T)
 	}
 	mustCreate(t, db, &storeNormal)
 	mustCreate(t, db, &storeCustom)
+	mustCreate(t, db, &storeExpiredBiz)
 	mustCreate(t, db, &storeSuspended)
 	mustCreate(t, db, &models.BlacklistedSlug{Slug: "toko-banned", Reason: "Test ban"})
 
@@ -74,7 +94,15 @@ func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T)
 	mustCreate(t, db, &prodBanned)
 
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
-	h := NewStoreHandler(db, cfg)
+	okResolver := &stubHandlerDNSResolver{
+		txtByHost: map[string][]string{
+			"_catavor-verify.shop.a7example.com": {verifyToken},
+		},
+		cnameByHost: map[string]string{
+			"shop.a7example.com": "cname.catavor.com.",
+		},
+	}
+	h := NewStoreHandler(db, cfg, okResolver)
 	app.Get("/api/u/:slug/qr", h.GetStoreQR)
 
 	// 1. Toko normal dengan domain pending tidak memakai pending domain, fallback ke https://catavor.com/toko-normal
@@ -124,6 +152,62 @@ func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T)
 	_ = resSus.Body.Close()
 	if resSus.StatusCode != http.StatusForbidden {
 		t.Fatalf("suspended qr status = %d, want 403", resSus.StatusCode)
+	}
+
+	// 5. verify_domain=1 saat DNS sehat -> custom_verified + Cache-Control: no-store
+	resVerifyOK, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-custom/qr?verify_domain=1", nil), 10000)
+	if err != nil {
+		t.Fatalf("GET qr verify_domain ok: %v", err)
+	}
+	_ = resVerifyOK.Body.Close()
+	if resVerifyOK.StatusCode != http.StatusOK ||
+		resVerifyOK.Header.Get("X-QR-Target-URL") != "https://shop.a7example.com" ||
+		resVerifyOK.Header.Get("X-QR-Domain-Mode") != "custom_verified" ||
+		resVerifyOK.Header.Get("Cache-Control") != "no-store" {
+		t.Fatalf("verify_domain ok mismatch: status=%d target=%q mode=%q cc=%q",
+			resVerifyOK.StatusCode,
+			resVerifyOK.Header.Get("X-QR-Target-URL"),
+			resVerifyOK.Header.Get("X-QR-Domain-Mode"),
+			resVerifyOK.Header.Get("Cache-Control"))
+	}
+
+	// 6. verify_domain=1 saat DNS terputus -> fallback aman ke https://catavor.com/toko-custom
+	brokenApp := fiber.New(fiber.Config{DisableStartupMessage: true})
+	brokenResolver := &stubHandlerDNSResolver{
+		txtByHost:   map[string][]string{},
+		cnameByHost: map[string]string{},
+		ipsByHost:   map[string][]string{},
+	}
+	brokenApp.Get("/api/u/:slug/qr", NewStoreHandler(db, cfg, brokenResolver).GetStoreQR)
+	resVerifyFail, err := brokenApp.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-custom/qr?verify_domain=1", nil), 10000)
+	if err != nil {
+		t.Fatalf("GET qr verify_domain fail: %v", err)
+	}
+	_ = resVerifyFail.Body.Close()
+	if resVerifyFail.StatusCode != http.StatusOK ||
+		resVerifyFail.Header.Get("X-QR-Target-URL") != "https://catavor.com/toko-custom" ||
+		resVerifyFail.Header.Get("X-QR-Domain-Mode") != "platform_fallback" ||
+		strings.TrimSpace(resVerifyFail.Header.Get("X-QR-Domain-Reason")) == "" {
+		t.Fatalf("verify_domain fail fallback mismatch: status=%d target=%q mode=%q reason=%q",
+			resVerifyFail.StatusCode,
+			resVerifyFail.Header.Get("X-QR-Target-URL"),
+			resVerifyFail.Header.Get("X-QR-Domain-Mode"),
+			resVerifyFail.Header.Get("X-QR-Domain-Reason"))
+	}
+
+	// 7. Paket Pro Bisnis expired tidak boleh memakai custom domain -> fallback ke https://catavor.com/toko-expired-biz
+	resExp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-expired-biz/qr?verify_domain=1", nil), 10000)
+	if err != nil {
+		t.Fatalf("GET qr expired biz: %v", err)
+	}
+	_ = resExp.Body.Close()
+	if resExp.StatusCode != http.StatusOK ||
+		resExp.Header.Get("X-QR-Target-URL") != "https://catavor.com/toko-expired-biz" ||
+		resExp.Header.Get("X-QR-Domain-Mode") != "platform_fallback" {
+		t.Fatalf("expired biz fallback mismatch: status=%d target=%q mode=%q",
+			resExp.StatusCode,
+			resExp.Header.Get("X-QR-Target-URL"),
+			resExp.Header.Get("X-QR-Domain-Mode"))
 	}
 }
 

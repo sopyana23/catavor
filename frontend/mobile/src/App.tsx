@@ -2308,7 +2308,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   useModalBackHandler({ isOpen: Boolean(activeLightboxImage), onClose: () => setActiveLightboxImage(null), modalId: 'single-image-lightbox' });
   useModalBackHandler({ isOpen: Boolean(attachmentLightbox?.isOpen), onClose: closeAttachmentLightbox, modalId: 'support-attachment-lightbox' });
   useModalBackHandler({ isOpen: showPurchaseOptions, onClose: () => setShowPurchaseOptions(false), modalId: 'purchase-options' });
-  useModalBackHandler({ isOpen: Boolean(shareSheetTarget), onClose: () => setShareSheetTarget(null), modalId: 'mobile-unified-share-sheet' });
+  useModalBackHandler({ isOpen: Boolean(shareSheetTarget), onClose: () => setShareSheetTarget(null), modalId: 'mobile-unified-share-page', lockScroll: false });
   useModalBackHandler({ isOpen: Boolean(actionMenuData), onClose: () => setActionMenuData(null), modalId: 'action-menu' });
   useModalBackHandler({ isOpen: showStoreSwitcherModal, onClose: handleCloseStoreChooserModal, modalId: 'store-switcher' });
   useModalBackHandler({ isOpen: showCreateStoreModal, onClose: () => { if (!createStoreLoading) setShowCreateStoreModal(false); }, modalId: 'create-store' });

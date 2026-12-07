@@ -54,6 +54,16 @@ export function QRCodeModal({
         storeSlogan,
         storeLogoUrl,
         shareUrl: fullUrl,
+        customDomain,
+        customDomainStatus,
+        onDomainResolved: (info) => {
+          if (info.mode === 'platform_fallback' && onToast) {
+            onToast(
+              info.reason || 'Custom domain belum terhubung; poster QR memakai tautan cadangan Catavor.',
+              'info'
+            );
+          }
+        },
       });
       if (onToast) {
         onToast(

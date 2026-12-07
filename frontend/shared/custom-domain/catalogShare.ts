@@ -5,9 +5,11 @@ import {
   normalizeQrDownloadFilename,
   type BrandedQrPosterOptions,
   type QrPosterCanvas2DContext,
+  type VerifiedQrDomainInfo,
+  type VerifiedQrDomainMode,
 } from './qrPosterTemplate';
 
-export type { BrandedQrPosterOptions };
+export type { BrandedQrPosterOptions, VerifiedQrDomainInfo, VerifiedQrDomainMode };
 
 /**
  * Resolves the canonical public URL for a merchant catalog, prioritizing verified
@@ -39,10 +41,67 @@ export function resolveCatalogShareUrl(
  * Returns the backend-generated deterministic SVG QR URL for a public store slug
  * (no external third-party QR dependency).
  */
-export function getInternalStoreQRUrl(storeSlug: string): string {
+export function getInternalStoreQRUrl(
+  storeSlug: string,
+  opts?: { itemId?: string | number; verifyDomain?: boolean }
+): string {
   const cleanSlug = (storeSlug || '').trim().toLowerCase();
   if (!cleanSlug) return '';
-  return `/api/u/${encodeURIComponent(cleanSlug)}/qr`;
+  const params: string[] = [];
+  if (opts?.itemId !== undefined && opts?.itemId !== null && String(opts.itemId).trim() !== '') {
+    params.push(`item=${encodeURIComponent(String(opts.itemId).trim())}`);
+  }
+  if (opts?.verifyDomain) {
+    params.push('verify_domain=1');
+  }
+  const base = `/api/u/${encodeURIComponent(cleanSlug)}/qr`;
+  return params.length > 0 ? `${base}?${params.join('&')}` : base;
+}
+
+function appendQueryParam(url: string, key: string, value: string): string {
+  if (!url) return url;
+  if (new RegExp(`[?&]${key}=`, 'i').test(url)) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
+}
+
+function parseVerifiedDomainMode(raw?: string | null): VerifiedQrDomainMode {
+  const v = String(raw || '').trim().toLowerCase();
+  if (
+    v === 'custom_verified' ||
+    v === 'custom_active' ||
+    v === 'platform_default' ||
+    v === 'platform_fallback'
+  ) {
+    return v;
+  }
+  return '';
+}
+
+/**
+ * Probes the backend QR endpoint with `verify_domain=1` to confirm whether a store's
+ * custom domain is currently active, eligible, and connected before sharing/printing.
+ */
+export async function probeVerifiedQrTarget(
+  storeSlug: string,
+  itemId?: string | number
+): Promise<VerifiedQrDomainInfo | null> {
+  const url = getInternalStoreQRUrl(storeSlug, { itemId, verifyDomain: true });
+  if (!url || typeof fetch === 'undefined') return null;
+  try {
+    const res = await fetch(url, {
+      headers: { Accept: 'image/svg+xml' },
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const targetUrl = String(res.headers.get('X-QR-Target-URL') || '').trim();
+    const mode = parseVerifiedDomainMode(res.headers.get('X-QR-Domain-Mode'));
+    const reason = String(res.headers.get('X-QR-Domain-Reason') || '').trim();
+    if (!targetUrl && !mode) return null;
+    return { targetUrl, mode, reason };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -146,8 +205,10 @@ function withExplicitSvgDimensions(svgText: string, px = 640): string {
 }
 
 /**
- * Fetches internal SVG QR from `/api/u/:slug/qr`, composes an executive 1200x1600
- * branded store QR poster card onto an offscreen canvas, and downloads it as HD PNG.
+ * Fetches internal SVG QR from `/api/u/:slug/qr?verify_domain=1`, composes an editorial
+ * 1200x1600 theme-aware branded QR poster card onto an offscreen canvas using the
+ * server-verified canonical URL (custom domain if active & connected, otherwise fallback
+ * `catavor.com/<slug>`), and downloads it as HD PNG.
  */
 export async function downloadInternalQrAsPng(
   qrSvgUrl: string,
@@ -155,10 +216,36 @@ export async function downloadInternalQrAsPng(
   options?: BrandedQrPosterOptions
 ): Promise<'png' | 'svg'> {
   const filenameBase = normalizeQrDownloadFilename(storeSlug);
-  const res = await fetch(qrSvgUrl, { headers: { Accept: 'image/svg+xml' } });
+  const effectiveFetchUrl = options?.skipDomainVerify
+    ? qrSvgUrl
+    : appendQueryParam(qrSvgUrl, 'verify_domain', '1');
+  const res = await fetch(effectiveFetchUrl, {
+    headers: { Accept: 'image/svg+xml' },
+    cache: options?.skipDomainVerify ? 'default' : 'no-store',
+  });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
+  const verifiedTargetUrl = String(res.headers.get('X-QR-Target-URL') || '').trim();
+  const verifiedDomainMode = parseVerifiedDomainMode(res.headers.get('X-QR-Domain-Mode'));
+  const verifiedDomainReason = String(res.headers.get('X-QR-Domain-Reason') || '').trim();
+  const effectiveShareUrl = verifiedTargetUrl || options?.shareUrl;
+
+  if (options?.onDomainResolved && (verifiedTargetUrl || verifiedDomainMode)) {
+    options.onDomainResolved({
+      targetUrl: effectiveShareUrl || '',
+      mode: verifiedDomainMode,
+      reason: verifiedDomainReason,
+    });
+  }
+
+  const effectiveCustomDomainStatus =
+    verifiedDomainMode === 'platform_fallback' || verifiedDomainMode === 'platform_default'
+      ? 'none'
+      : verifiedDomainMode === 'custom_verified' || verifiedDomainMode === 'custom_active'
+        ? 'active'
+        : options?.customDomainStatus;
+
   const rawSvgText = await res.text();
   const svgText = withExplicitSvgDimensions(rawSvgText, 640);
   const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
@@ -181,9 +268,15 @@ export async function downloadInternalQrAsPng(
       storeTitle: options?.storeTitle,
       storeSlogan: options?.storeSlogan,
       storeLogoUrl: options?.storeLogoUrl,
-      shareUrl: options?.shareUrl,
+      shareUrl: effectiveShareUrl,
       accentColor: options?.accentColor || resolveActivePrimaryHex(),
       platformLabel: options?.platformLabel,
+      storeTheme: options?.storeTheme,
+      themeConfig: options?.themeConfig,
+      plan: options?.plan,
+      customDomain:
+        effectiveCustomDomainStatus === 'active' ? options?.customDomain : null,
+      customDomainStatus: effectiveCustomDomainStatus,
     });
 
     const canvas = document.createElement('canvas');
