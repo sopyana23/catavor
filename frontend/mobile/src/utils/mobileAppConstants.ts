@@ -275,7 +275,10 @@ export function cacheLogoAsBase64(slug: string, url: string) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(img, 0, 0);
-          const dataURL = canvas.toDataURL('image/png');
+          let dataURL = canvas.toDataURL('image/webp', 0.88);
+          if (!dataURL || !dataURL.startsWith('data:image/webp')) {
+            dataURL = canvas.toDataURL('image/png');
+          }
           localStorage.setItem(`catavor_logo_b64_${slug.toLowerCase()}`, dataURL);
         }
       } catch { }

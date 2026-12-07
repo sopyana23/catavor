@@ -26,6 +26,7 @@ import (
 	"catavor-backend/internal/services"
 	"catavor-backend/internal/storage"
 
+	"github.com/gen2brain/webp"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -81,7 +82,29 @@ func imageHasAlphaTransparency(img image.Image) bool {
 
 func encodeSanitizedImage(img image.Image, decodedFmt string, forcePNG bool) (*bytes.Buffer, string, string, error) {
 	buf := new(bytes.Buffer)
-	preferPNG := forcePNG || strings.EqualFold(decodedFmt, "png") || imageHasAlphaTransparency(img)
+	if forcePNG {
+		if err := png.Encode(buf, img); err != nil {
+			return nil, "", "", err
+		}
+		return buf, "image/png", ".png", nil
+	}
+
+	// Automatically convert all web/storefront/catalog uploads to WebP (EXIF stripped).
+	// Transparent assets use lossless WebP (VP8L) to preserve crisp alpha edges;
+	// opaque photos/covers use lossy WebP quality 84 for optimal transfer size.
+	useLossless := imageHasAlphaTransparency(img)
+	opts := webp.Options{
+		Quality:  84,
+		Lossless: useLossless,
+		Method:   4,
+	}
+	if err := webp.Encode(buf, img, opts); err == nil && buf.Len() > 0 {
+		return buf, "image/webp", ".webp", nil
+	}
+
+	// Defensive fallback only if WebP encoding fails unexpectedly
+	buf.Reset()
+	preferPNG := strings.EqualFold(decodedFmt, "png") || imageHasAlphaTransparency(img)
 	if preferPNG {
 		if err := png.Encode(buf, img); err != nil {
 			return nil, "", "", err
@@ -189,8 +212,8 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 	mimeType := http.DetectContentType(fileBytes[:sampleSize])
 
 	buf := new(bytes.Buffer)
-	contentType := "image/jpeg"
-	ext := ".jpg"
+	contentType := "image/webp"
+	ext := ".webp"
 
 	// Special handling: PDF documents are allowed for support tickets only
 	isPDF := bytes.HasPrefix(fileBytes, []byte("%PDF-")) || strings.EqualFold(filepath.Ext(file.Filename), ".pdf")
@@ -282,14 +305,10 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 			img = fitImageWithinBounds(img, maxW, maxH)
 		}
 
-		// 5. Re-encode cleanly tanpa EXIF/webshell sambil mempertahankan alpha transparency untuk PNG/platform_branding
-		forcePNG := category == "platform_branding" && (variant == "favicon" || strings.EqualFold(decodedFmt, "png") || imageHasAlphaTransparency(img))
-		encodeFmt := decodedFmt
-		if category == "branding" && variant == "store_cover" && !imageHasAlphaTransparency(img) {
-			// Cover banner tanpa alpha dikompresi ke JPEG quality 85 agar ringan dimuat di jaringan mobile
-			encodeFmt = "jpeg"
-		}
-		encodedBuf, encCT, encExt, encErr := encodeSanitizedImage(img, encodeFmt, forcePNG)
+		// 5. Re-encode otomatis ke WebP tanpa EXIF/webshell (lossless untuk gambar ber-alpha, lossy q84 untuk foto/sampul).
+		// Pengecualian khusus: platform_branding varian favicon & email tetap PNG demi kompatibilitas iOS apple-touch-icon & Outlook desktop.
+		forcePNG := category == "platform_branding" && (variant == "favicon" || variant == "email")
+		encodedBuf, encCT, encExt, encErr := encodeSanitizedImage(img, decodedFmt, forcePNG)
 		if encErr != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"success": false,

@@ -20,7 +20,7 @@ import {
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { DEFAULT_MASTER_CATEGORIES, type ItemCategoryType, type ShopSettings } from '../constants/catalogCoreDefaults';
 import apiClient, { API_BASE, onApiStoreBanned, onApiUnauthorized } from '../utils/apiClient';
-import { cacheLogoAsBase64, getFastStoreLogo, isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired } from '../utils/appRouteHelpers';
+import { cacheLogoAsBase64, isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired } from '../utils/appRouteHelpers';
 import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, clearUserActiveSlug, resolveAuthenticatedRedirect, subscribeAuthSync, trySilentCookieRefresh } from '../utils/authSync';
 import { smartBack } from '../utils/navigation';
 import { resolveProofImageUrl } from '../utils/proofImageUrl';
@@ -1152,7 +1152,7 @@ export function useAuthSession(ctx: {
               dormancy_suspended_at: store.dormancy_suspended_at || ''
             };
             
-            // Preload and convert custom store logo to Base64 in RAM/Storage FIRST
+            // Keep clean canonical /storage/... URL in settings & settingsForm while priming 0ms base64 cache for Loading Gate only
             if (fetchedSettings.store_logo_url) {
               try {
                 cacheLogoAsBase64(slug, fetchedSettings.store_logo_url);
@@ -1164,8 +1164,8 @@ export function useAuthSession(ctx: {
                   setTimeout(resolve, 300);
                 });
               } catch {}
-              // Use fast Base64 data URI if available
-              fetchedSettings.store_logo_url = getFastStoreLogo(slug, fetchedSettings.store_logo_url);
+            } else {
+              cacheLogoAsBase64(slug, '');
             }
             
             setSettings(fetchedSettings);

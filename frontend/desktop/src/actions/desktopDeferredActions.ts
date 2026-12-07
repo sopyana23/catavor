@@ -1,4 +1,4 @@
-import { isPlatformAdminPathname } from '../utils/appRouteHelpers';
+import { cacheLogoAsBase64, isPlatformAdminPathname } from '../utils/appRouteHelpers';
 import type { UserStoreSummary } from '../constants/catalogCoreDefaults';
 import { clearClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { isSuperAdmin } from '../utils/rbac';
@@ -546,8 +546,14 @@ export async function runHandleSettingsSave(
     ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {}),
   };
   try {
+    const rawLogoValue =
+      typeof ctx.settingsForm.store_logo_url === 'string' && /^data:image\//i.test(ctx.settingsForm.store_logo_url.trim()) && !ctx.pendingStoreLogo
+        ? (typeof ctx.settings?.store_logo_url === 'string' && !/^data:image\//i.test(ctx.settings.store_logo_url.trim())
+            ? ctx.settings.store_logo_url
+            : '')
+        : ctx.settingsForm.store_logo_url;
     const resolvedLogo = await resolveOrUploadDeferredImage({
-      currentValue: ctx.settingsForm.store_logo_url,
+      currentValue: rawLogoValue,
       staged: ctx.pendingStoreLogo,
       uploadOpts: {
         endpoint: `${API_BASE}/storage/upload?category=branding${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`,
@@ -623,6 +629,7 @@ export async function runHandleSettingsSave(
       try {
         const slug = store.slug || ctx.getStoreSlug();
         if (slug) {
+          cacheLogoAsBase64(slug, updated.store_logo_url);
           localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(updated));
           writeCachedPublicStoreTheme(slug, updated.store_theme, {
             store_title: updated.store_title,

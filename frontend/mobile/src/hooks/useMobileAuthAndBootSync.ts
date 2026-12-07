@@ -4,7 +4,7 @@ import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup'
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
 import { syncQuotaToLocalStorageCaches, mergeQuotaIntoStoreList, doesQuotaEventMatchActiveSlug, shouldTriggerQuotaRefreshOnFocus, FOCUS_QUOTA_SYNC_COOLDOWN_MS, FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS } from '../../../shared/subscription/quotaSync';
 import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned } from '../utils/apiClient';
-import { isCatalogChooserRoute, resolveActiveStoreSlug, checkIsStoreSuspended, isTokenExpired, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, cacheLogoAsBase64, getFastStoreLogo, type ShopSettings } from '../utils/mobileAppConstants';
+import { isCatalogChooserRoute, resolveActiveStoreSlug, checkIsStoreSuspended, isTokenExpired, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, cacheLogoAsBase64, type ShopSettings } from '../utils/mobileAppConstants';
 import React, { useEffect, useRef } from 'react';
 import { getCustomDomainMeta, getPublicStorePathPrefix } from '../../../shared/custom-domain/hostContext';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
@@ -1277,7 +1277,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
             default_verify_comment_email_domain: '0'
           };
 
-          // Preload and convert custom store logo to Base64 in RAM/Storage FIRST
+          // Keep canonical /storage/... URL in settings & settingsForm while priming 0ms base64 cache for Loading Gate only
           if (fetchedSettings.store_logo_url) {
             try {
               cacheLogoAsBase64(slug, fetchedSettings.store_logo_url);
@@ -1289,8 +1289,8 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                 setTimeout(resolve, 300);
               });
             } catch { }
-            // Use fast Base64 data URI if available
-            fetchedSettings.store_logo_url = getFastStoreLogo(slug, fetchedSettings.store_logo_url);
+          } else {
+            cacheLogoAsBase64(slug, '');
           }
 
           setSettings(fetchedSettings);

@@ -92,16 +92,20 @@ func TestPlatformBrandingUpload_PreservesPNGAlphaAndVariants(t *testing.T) {
 		if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 			t.Fatalf("decode response: %v", err)
 		}
-		if !out.Success || !strings.HasSuffix(out.Key, ".png") {
-			t.Fatalf("expected png output for %s, got %+v", variant, out)
+		wantExt, wantCT := ".webp", "image/webp"
+		if variant == "favicon" || variant == "email" {
+			wantExt, wantCT = ".png", "image/png"
+		}
+		if !out.Success || !strings.HasSuffix(out.Key, wantExt) {
+			t.Fatalf("expected %s output for %s, got %+v", wantExt, variant, out)
 		}
 		rc, ct, _, err := localStorage.Get(t.Context(), out.Key)
 		if err != nil {
 			t.Fatalf("localStorage.Get(%s): %v", out.Key, err)
 		}
 		defer rc.Close()
-		if ct != "image/png" {
-			t.Fatalf("content type=%s, want image/png", ct)
+		if ct != wantCT {
+			t.Fatalf("content type=%s, want %s", ct, wantCT)
 		}
 		decoded, _, err := image.Decode(rc)
 		if err != nil {

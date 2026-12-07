@@ -996,7 +996,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         if (storeCached) {
           const parsed = JSON.parse(storeCached);
           if (parsed && typeof parsed === 'object') {
-            parsed.store_logo_url = getFastStoreLogo(slug, parsed.store_logo_url);
+            if (typeof parsed.store_logo_url === 'string' && /^data:image\//i.test(parsed.store_logo_url.trim())) {
+              parsed.store_logo_url = '';
+            }
             if (ssrTheme) parsed.store_theme = ssrTheme;
             return parsed;
           }
@@ -1007,7 +1009,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         const parsed = JSON.parse(cached);
         const cachedSlug = typeof parsed?.slug === 'string' ? parsed.slug.toLowerCase() : '';
         if (parsed && typeof parsed === 'object' && (!slug || (cachedSlug && cachedSlug === slug.toLowerCase()))) {
-          parsed.store_logo_url = getFastStoreLogo(slug, parsed.store_logo_url);
+          if (typeof parsed.store_logo_url === 'string' && /^data:image\//i.test(parsed.store_logo_url.trim())) {
+            parsed.store_logo_url = '';
+          }
           if (ssrTheme) parsed.store_theme = ssrTheme;
           return parsed;
         }

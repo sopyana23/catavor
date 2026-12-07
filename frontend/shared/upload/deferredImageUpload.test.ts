@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  isInlineDataImageUrl,
   isPendingBlobUrl,
   resolveOrUploadDeferredImage,
   revokeAttachmentBlobUrls,
   revokeRemovedAttachmentBlobUrls,
   rollbackUploadedStorageObject,
+  sanitizePersistedImageUrl,
   stageDeferredImageFile,
   visibleImageUrlValue,
 } from './deferredImageUpload.ts';
@@ -38,6 +40,10 @@ test('stageDeferredImageFile creates blob preview without uploading and revokes 
   assert.equal(first.selection.previewUrl, created[0]);
   assert.equal(isPendingBlobUrl(first.selection.previewUrl), true);
   assert.equal(visibleImageUrlValue(first.selection.previewUrl), '');
+  assert.equal(isInlineDataImageUrl('data:image/png;base64,iVBORw0KGgo='), true);
+  assert.equal(visibleImageUrlValue('data:image/png;base64,iVBORw0KGgo='), '');
+  assert.equal(sanitizePersistedImageUrl('data:image/webp;base64,UklGR=='), '');
+  assert.equal(sanitizePersistedImageUrl(' /storage/stores/1/branding/logo.webp '), '/storage/stores/1/branding/logo.webp');
 
   const second = await stageDeferredImageFile(fileB, {
     prevPreviewUrl: first.selection.previewUrl,

@@ -1352,8 +1352,14 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
       ...(currentLogoSlug ? { 'X-Store-Slug': currentLogoSlug } : {}),
     };
     try {
+      const rawLogoValue =
+        typeof settingsForm.store_logo_url === 'string' && /^data:image\//i.test(settingsForm.store_logo_url.trim()) && !pendingStoreLogo
+          ? (typeof settings?.store_logo_url === 'string' && !/^data:image\//i.test(settings.store_logo_url.trim())
+              ? settings.store_logo_url
+              : '')
+          : settingsForm.store_logo_url;
       const resolvedLogo = await resolveOrUploadDeferredImage({
-        currentValue: settingsForm.store_logo_url,
+        currentValue: rawLogoValue,
         staged: pendingStoreLogo,
         uploadOpts: {
           endpoint: `${API_BASE}/storage/upload?category=branding${currentLogoSlug ? `&slug=${encodeURIComponent(currentLogoSlug)}` : ''}`,
@@ -1430,10 +1436,8 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
 
         try {
           const slug = store.slug || getStoreSlug();
-          if (slug && updated.store_logo_url) {
-            cacheLogoAsBase64(slug, updated.store_logo_url);
-          }
           if (slug) {
+            cacheLogoAsBase64(slug, updated.store_logo_url);
             localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(updated));
             writeCachedPublicStoreTheme(slug, updated.store_theme, {
               store_title: updated.store_title,

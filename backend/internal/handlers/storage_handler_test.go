@@ -4,6 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -207,5 +211,141 @@ func TestDeleteFileOwnershipTraversalAndCleanup(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(localRoot, storeKey)); !os.IsNotExist(err) {
 		t.Errorf("expected %q removed from storage after DeleteFile, stat err=%v", storeKey, err)
+	}
+}
+
+func TestImageUploadAutoConvertsToWebP(t *testing.T) {
+	db := newTestDB(t)
+	localRoot := t.TempDir()
+	privateRoot := t.TempDir()
+	cfg := &config.Config{
+		AppEnv:             "local",
+		StorageLocalRoot:   localRoot,
+		StoragePrivateRoot: privateRoot,
+		StoragePublicURL:   "http://localhost:8000/storage",
+	}
+
+	localStorage := storage.NewLocalStorageService(cfg)
+	h := NewStorageHandler(cfg, localStorage, db)
+
+	merchant := models.User{Name: "Merchant WebP", Email: "webp@test.local", PlatformRole: "merchant"}
+	if err := db.Create(&merchant).Error; err != nil {
+		t.Fatal(err)
+	}
+	store := models.Store{UserID: merchant.ID, Slug: "toko-webp", StoreTitle: "Toko WebP"}
+	if err := db.Create(&store).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(func(c *fiber.Ctx) error {
+		c.Locals("user", &merchant)
+		c.Locals("store", &store)
+		return c.Next()
+	})
+	app.Post("/upload", h.Upload)
+
+	uploadImg := func(query, filename string, raw []byte) (string, string, string) {
+		body := &bytes.Buffer{}
+		writer := multipart.NewWriter(body)
+		part, err := writer.CreateFormFile("image", filename)
+		if err != nil {
+			t.Fatalf("CreateFormFile: %v", err)
+		}
+		_, _ = part.Write(raw)
+		_ = writer.Close()
+
+		req := httptest.NewRequest(http.MethodPost, "/upload?"+query, body)
+		req.Header.Set("Content-Type", writer.FormDataContentType())
+		resp, err := app.Test(req, 15000)
+		if err != nil {
+			t.Fatalf("app.Test %s: %v", filename, err)
+		}
+		defer resp.Body.Close()
+		respBytes, _ := io.ReadAll(resp.Body)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("upload %s status=%d body=%s", filename, resp.StatusCode, string(respBytes))
+		}
+		var out struct {
+			Success  bool   `json:"success"`
+			Key      string `json:"key"`
+			URL      string `json:"url"`
+			FileType string `json:"file_type"`
+		}
+		if err := json.Unmarshal(respBytes, &out); err != nil || !out.Success {
+			t.Fatalf("decode upload %s resp=%s err=%v", filename, string(respBytes), err)
+		}
+		return out.Key, out.URL, out.FileType
+	}
+
+	// 1. JPEG photo -> automatically converted to .webp
+	jpgImg := image.NewRGBA(image.Rect(0, 0, 120, 80))
+	for y := 0; y < 80; y++ {
+		for x := 0; x < 120; x++ {
+			jpgImg.Set(x, y, color.RGBA{R: 180, G: 90, B: 45, A: 255})
+		}
+	}
+	var jpgBuf bytes.Buffer
+	if err := jpeg.Encode(&jpgBuf, jpgImg, &jpeg.Options{Quality: 90}); err != nil {
+		t.Fatal(err)
+	}
+	key1, url1, ft1 := uploadImg("category=branding", "photo.jpg", jpgBuf.Bytes())
+	if !strings.HasSuffix(key1, ".webp") || !strings.HasSuffix(url1, ".webp") || ft1 != "image/webp" {
+		t.Fatalf("JPEG upload not converted to webp: key=%q url=%q type=%q", key1, url1, ft1)
+	}
+	disk1, err := os.ReadFile(filepath.Join(localRoot, key1))
+	if err != nil || !bytes.HasPrefix(disk1, []byte("RIFF")) || !bytes.Contains(disk1[:16], []byte("WEBP")) {
+		t.Fatalf("saved JPEG->WebP missing RIFF/WEBP header: err=%v len=%d", err, len(disk1))
+	}
+
+	// 2. Transparent PNG logo -> lossless WebP preserving alpha transparency
+	alphaImg := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	alphaImg.SetNRGBA(10, 10, color.NRGBA{R: 37, G: 99, B: 235, A: 120})
+	var alphaBuf bytes.Buffer
+	if err := png.Encode(&alphaBuf, alphaImg); err != nil {
+		t.Fatal(err)
+	}
+	key2, _, ft2 := uploadImg("category=branding", "logo.png", alphaBuf.Bytes())
+	if !strings.HasSuffix(key2, ".webp") || ft2 != "image/webp" {
+		t.Fatalf("PNG logo upload not converted to webp: key=%q type=%q", key2, ft2)
+	}
+	disk2, err := os.ReadFile(filepath.Join(localRoot, key2))
+	if err != nil {
+		t.Fatalf("read saved logo webp: %v", err)
+	}
+	decodedLogo, decodedFmt, err := image.Decode(bytes.NewReader(disk2))
+	if err != nil || decodedFmt != "webp" {
+		t.Fatalf("decode saved logo webp failed: fmt=%q err=%v", decodedFmt, err)
+	}
+	_, _, _, gotA := decodedLogo.At(10, 10).RGBA()
+	if gotA == 0 || gotA == 0xffff {
+		t.Fatalf("expected semi-transparent alpha preserved in lossless WebP, got A=%d", gotA)
+	}
+
+	// 3. Oversized opaque PNG store_cover -> resized within 1600x640 AND converted to WebP
+	coverImg := image.NewRGBA(image.Rect(0, 0, 2400, 1200))
+	for y := 0; y < 1200; y += 20 {
+		for x := 0; x < 2400; x += 20 {
+			coverImg.Set(x, y, color.RGBA{R: 30, G: 41, B: 59, A: 255})
+		}
+	}
+	var coverBuf bytes.Buffer
+	if err := png.Encode(&coverBuf, coverImg); err != nil {
+		t.Fatal(err)
+	}
+	key3, _, ft3 := uploadImg("category=branding&variant=store_cover", "hero-cover.png", coverBuf.Bytes())
+	if !strings.HasSuffix(key3, ".webp") || ft3 != "image/webp" {
+		t.Fatalf("store_cover upload not converted to webp: key=%q type=%q", key3, ft3)
+	}
+	disk3, err := os.ReadFile(filepath.Join(localRoot, key3))
+	if err != nil {
+		t.Fatalf("read saved cover webp: %v", err)
+	}
+	cfg3, fmt3, err := image.DecodeConfig(bytes.NewReader(disk3))
+	if err != nil || fmt3 != "webp" {
+		t.Fatalf("decode cover webp config failed: fmt=%q err=%v", fmt3, err)
+	}
+	if cfg3.Width > 1600 || cfg3.Height > 640 {
+		t.Fatalf("cover webp exceeds 1600x640 bounds: got %dx%d", cfg3.Width, cfg3.Height)
 	}
 }

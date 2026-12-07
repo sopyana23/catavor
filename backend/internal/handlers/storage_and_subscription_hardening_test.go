@@ -77,17 +77,23 @@ func TestW4StorageHandler_ImageHelpersNilGuardsAndDIRBAC(t *testing.T) {
 		t.Fatalf("fitImageWithinBounds(2400x1200, 600, 600) = %dx%d, want 600x300", resized.Bounds().Dx(), resized.Bounds().Dy())
 	}
 
-	bufPNG, ctPNG, extPNG, err := encodeSanitizedImage(wide, "jpeg", false)
-	if err != nil || ctPNG != "image/png" || extPNG != ".png" || bufPNG.Len() == 0 {
-		t.Fatalf("alpha image encode got ct=%q ext=%q err=%v", ctPNG, extPNG, err)
+	bufAlpha, ctAlpha, extAlpha, err := encodeSanitizedImage(wide, "jpeg", false)
+	if err != nil || ctAlpha != "image/webp" || extAlpha != ".webp" || bufAlpha.Len() == 0 {
+		t.Fatalf("alpha image encode got ct=%q ext=%q err=%v", ctAlpha, extAlpha, err)
+	}
+	if !bytes.HasPrefix(bufAlpha.Bytes(), []byte("RIFF")) || !bytes.Contains(bufAlpha.Bytes()[:16], []byte("WEBP")) {
+		t.Fatalf("alpha image output missing RIFF/WEBP header")
 	}
 	opaque := image.NewYCbCr(image.Rect(0, 0, 16, 16), image.YCbCrSubsampleRatio420)
-	bufJPG, ctJPG, extJPG, err := encodeSanitizedImage(opaque, "jpeg", false)
-	if err != nil || ctJPG != "image/jpeg" || extJPG != ".jpg" || bufJPG.Len() == 0 {
-		t.Fatalf("opaque image encode got ct=%q ext=%q err=%v", ctJPG, extJPG, err)
+	bufOpaque, ctOpaque, extOpaque, err := encodeSanitizedImage(opaque, "jpeg", false)
+	if err != nil || ctOpaque != "image/webp" || extOpaque != ".webp" || bufOpaque.Len() == 0 {
+		t.Fatalf("opaque image encode got ct=%q ext=%q err=%v", ctOpaque, extOpaque, err)
 	}
-	_, ctForced, extForced, err := encodeSanitizedImage(opaque, "jpeg", true)
-	if err != nil || ctForced != "image/png" || extForced != ".png" {
+	if !bytes.HasPrefix(bufOpaque.Bytes(), []byte("RIFF")) || !bytes.Contains(bufOpaque.Bytes()[:16], []byte("WEBP")) {
+		t.Fatalf("opaque image output missing RIFF/WEBP header")
+	}
+	bufForced, ctForced, extForced, err := encodeSanitizedImage(opaque, "jpeg", true)
+	if err != nil || ctForced != "image/png" || extForced != ".png" || bufForced.Len() == 0 {
 		t.Fatalf("forcePNG encode got ct=%q ext=%q err=%v", ctForced, extForced, err)
 	}
 
@@ -109,7 +115,7 @@ func TestW4StorageHandler_ImageHelpersNilGuardsAndDIRBAC(t *testing.T) {
 		Code:              "tiny_quota",
 		Name:              "Tiny Quota",
 		PriceMonthly:      security.ZeroMoney(),
-		StorageLimitBytes: 100,
+		StorageLimitBytes: 10,
 		MaxItems:          15,
 		MaxImagesPerItem:  10,
 		IsActive:          true,

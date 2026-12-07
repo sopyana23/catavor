@@ -26,9 +26,18 @@ export function isPendingBlobUrl(value?: string | null): boolean {
   return typeof value === 'string' && value.startsWith('blob:');
 }
 
+export function isInlineDataImageUrl(value?: string | null): boolean {
+  return typeof value === 'string' && /^data:image\//i.test(value.trim());
+}
+
 export function visibleImageUrlValue(value?: string | null): string {
-  if (!value || isPendingBlobUrl(value)) return '';
+  if (!value || isPendingBlobUrl(value) || isInlineDataImageUrl(value)) return '';
   return value;
+}
+
+export function sanitizePersistedImageUrl(value?: string | null): string {
+  if (!value || isPendingBlobUrl(value) || isInlineDataImageUrl(value)) return '';
+  return value.trim();
 }
 
 export function revokePendingBlobUrl(url?: string | null): void {
