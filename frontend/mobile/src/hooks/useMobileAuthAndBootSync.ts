@@ -24,6 +24,7 @@ import {
 } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
+import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 
 export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
   const {
@@ -1294,6 +1295,11 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
           try {
             if (slug) {
               localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(fetchedSettings));
+              writeCachedPublicStoreTheme(slug, currentTheme, {
+                store_title: fetchedSettings.store_title,
+                store_logo_url: fetchedSettings.store_logo_url,
+                theme_config: fetchedSettings.theme_config,
+              });
             }
             localStorage.setItem('catavor_settings', JSON.stringify(fetchedSettings));
           } catch { }

@@ -1,4 +1,4 @@
-import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, Compass, Archive, MoreVertical, Tag, Info, MapPin, Share2 } from 'lucide-react';
+import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, Compass, Archive, MoreVertical, Tag, Info, MapPin, Share2, MessageCircle, CheckCircle2 } from 'lucide-react';
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import React from 'react';
@@ -68,9 +68,42 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
   } = ctx;
   return (
     <>
+      {/* Centered Boutique Storefront Intro Card on Mobile (revealed automatically when hero_layout === 'centered') */}
+      {activeTab === 'catalog' && !loading && !error && settings?.dormancy_status !== 'suspended' && !settings?.is_suspended && (
+        <div
+          className="mobile-storefront-hero-banner animate-fade-in"
+          style={{
+            display: 'none',
+            padding: '1.15rem 1rem',
+            marginBottom: '0.85rem',
+            borderRadius: '1rem',
+            backgroundColor: 'var(--bg-card)',
+            border: '1px solid var(--border-light)',
+            gap: '0.45rem',
+          }}
+        >
+          {settings.store_logo_url && (
+            <img
+              src={settings.store_logo_url}
+              alt={settings.store_title || 'Logo'}
+              className="catavor-about-logo"
+              style={{ width: '52px', height: '52px', objectFit: 'cover', borderRadius: '12px', border: '1px solid var(--border-light)' }}
+            />
+          )}
+          <div className="mobile-storefront-hero-title" style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.18 }}>
+            {settings.store_title || 'Catavor'}
+          </div>
+          {settings.store_slogan && (
+            <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.48, maxWidth: '30ch' }}>
+              {settings.store_slogan}
+            </p>
+          )}
+        </div>
+      )}
+
       {activeTab === 'catalog' && settings?.plan === 'free' && settings?.dormancy_status !== 'suspended' && (
                       <div
-                        className="glass-panel animate-fade-in"
+                        className="glass-panel mobile-promo-banner animate-fade-in"
                         style={{
                           padding: '0.65rem 0.85rem',
                           borderRadius: '0.75rem',
@@ -107,6 +140,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                         </div>
                         <button
                           type="button"
+                          className="mobile-promo-cta"
                           onClick={() => {
                             setStoreSlug(null);
                             setPortalTab('register');
@@ -300,7 +334,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                             ) : (
                               <>
                                 {/* Mobile Search & Filters (Clean Sticky Bar with Smart Auto-Hide - Zero Layout Shift) */}
-                                <section className={`mobile-search-section ${isStoreOwner ? 'has-preview-bar' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
+                                <section className={`mobile-search-section mobile-search-panel ${isStoreOwner ? 'has-preview-bar' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
                                   {/* Row 1: Search Input + Unified Advanced Filter Trigger Button */}
                                   <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%' }}>
                                     <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: 0 }}>
@@ -812,104 +846,195 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                       const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
 
                       return (
-                        <div className="glass-panel animate-fade-in" style={{ padding: '1.5rem', marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                          {/* Profile Hero Header */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                            <div style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '38px', height: '38px', display: 'flex', alignItems: 'center', flexShrink: 0, justifyContent: 'center', border: '1px solid var(--border-light)' }}>
-                              <Info size={20} />
+                        <div className="animate-fade-in catavor-about-page" style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                          {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
+                          <div className="catavor-about-showcase-banner">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%' }}>
+                              <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                                {settings.store_logo_url ? (
+                                  <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                ) : (
+                                  <Info size={22} />
+                                )}
+                              </div>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                  <h2 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                                    {hasTitle ? settings.about_title : (settings.store_title || 'Catavor')}
+                                  </h2>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.64rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
+                                    <CheckCircle2 size={10} /> Resmi
+                                  </span>
+                                </div>
+                                {hasSlogan && (
+                                  <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', lineHeight: 1.45 }}>
+                                    {settings.about_slogan}
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                            <div>
-                              <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                                {hasTitle ? settings.about_title : (settings.store_title || 'Catavor')}
-                              </h2>
-                              {hasSlogan && (
-                                <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, marginTop: '0.1rem' }}>
-                                  {settings.about_slogan}
-                                </p>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
+                              {hasWhatsapp && (
+                                <a
+                                  href={`https://wa.me/${storefrontWA.cleanNumber}?text=${encodeURIComponent(`Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="catavor-about-cta"
+                                  style={{
+                                    flex: 1,
+                                    minHeight: '44px',
+                                    textDecoration: 'none',
+                                    padding: '0.55rem 0.85rem',
+                                    borderRadius: '10px',
+                                    backgroundColor: 'var(--primary)',
+                                    color: 'var(--on-primary, #ffffff)',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '0.4rem',
+                                  }}
+                                >
+                                  <MessageCircle size={15} />
+                                  <span>Hubungi Penjual</span>
+                                </a>
                               )}
+                              <button
+                                type="button"
+                                onClick={handleShareStore}
+                                className="catavor-about-cta"
+                                style={{
+                                  minHeight: '44px',
+                                  padding: '0.55rem 0.9rem',
+                                  borderRadius: '10px',
+                                  backgroundColor: 'var(--bg-card)',
+                                  border: '1px solid var(--border-light)',
+                                  color: 'var(--text-primary)',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '0.35rem',
+                                  cursor: 'pointer',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <Share2 size={15} style={{ color: 'var(--primary)' }} />
+                                <span>Bagikan</span>
+                              </button>
                             </div>
                           </div>
 
-                          {/* Profile Description (100% Hidden if empty) */}
-                          {hasDescription && (
-                            <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}>
-                              <FormattedText text={settings.about_description || ''} />
-                            </div>
-                          )}
-
-                          {/* Value Cards (100% Hidden if empty) */}
-                          {hasCards && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.25rem' }}>
-                              {parsedCards.map((card: any, idx: number) => (
-                                <div key={idx} className="glass-panel" style={{ padding: '1rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)', display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-                                  <div style={{ backgroundColor: 'var(--primary-glow)', borderRadius: '0.5rem', width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', color: 'var(--primary)' }}>
-                                    {getPremiumIcon(card)}
-                                  </div>
-                                  <div style={{ flex: 1 }}>
-                                    <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.2rem', marginTop: '0.1rem' }}>{cleanEmoji(card.title)}</h4>
-                                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>{card.content}</p>
-                                  </div>
+                          {/* Dynamic About Layout Grid (bento | editorial | showcase | compact) */}
+                          <div className="catavor-about-grid" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
+                            {/* Narrative & Value Cards Column */}
+                            <div className="glass-panel mobile-about-shell catavor-about-narrative-col" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+                              {/* Profile Hero Header */}
+                              <div className="catavor-about-profile-header catavor-about-profile-header--duplicate" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <div className="catavor-about-logo" style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '42px', height: '42px', display: 'flex', alignItems: 'center', flexShrink: 0, justifyContent: 'center', border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                                  {settings.store_logo_url ? (
+                                    <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  ) : (
+                                    <Info size={20} />
+                                  )}
                                 </div>
-                              ))}
-                            </div>
-                          )}
+                                <div>
+                                  <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                    <h2 className="catavor-about-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                                      {hasTitle ? settings.about_title : (settings.store_title || 'Catavor')}
+                                    </h2>
+                                  </div>
+                                  {hasSlogan && (
+                                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, marginTop: '0.15rem' }}>
+                                      {settings.about_slogan}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
 
+                              {/* Profile Description (100% Hidden if empty) */}
+                              {hasDescription && (
+                                <div className="catavor-about-description" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}>
+                                  <FormattedText text={settings.about_description || ''} />
+                                </div>
+                              )}
 
-
-                          {/* Hubungi Kami Section (100% Hidden if all 5 contact channels are empty) */}
-                          {hasAnyContactChannel && (
-                            <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '1.5rem', marginTop: '0.5rem' }}>
-                              <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1rem', textAlign: 'center', letterSpacing: '0.02em', textTransform: 'uppercase', opacity: 0.9 }}>
-                                Hubungi Kami
-                              </h3>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                {/* Lokasi (100% Hidden if empty - no fallback) */}
-                                {hasLocation && (
-                                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', padding: '0.75rem 1rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, marginTop: '0.1rem' }}>
-                                      <MapPin size={16} />
-                                    </div>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, minWidth: 0 }}>
-                                      <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.02em' }}>Lokasi / Alamat Resmi</span>
-                                      <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.45' }}>
-                                        <FormattedText text={settings.about_location || ''} />
+                              {/* Value Cards (100% Hidden if empty) */}
+                              {hasCards && (
+                                <div className="catavor-about-values-grid" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.2rem' }}>
+                                  {parsedCards.map((card: any, idx: number) => (
+                                    <div key={idx} className="glass-panel mobile-about-value-card catavor-about-value-card" style={{ padding: '1rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)', display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
+                                      <div style={{ backgroundColor: 'var(--primary-glow)', borderRadius: '0.5rem', width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', color: 'var(--primary)' }}>
+                                        {getPremiumIcon(card)}
+                                      </div>
+                                      <div style={{ flex: 1 }}>
+                                        <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.2rem', marginTop: '0.1rem' }}>{cleanEmoji(card.title)}</h4>
+                                        <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>{card.content}</p>
                                       </div>
                                     </div>
-                                  </div>
-                                )}
-
-                                {/* Jam Operasional */}
-                                {hasHours && <OperationalHoursCard rawHours={settings.about_hours} />}
-
-                                {/* WhatsApp Contacts */}
-                                {hasWhatsapp && <WhatsAppContactsCard rawWhatsappNumber={settings.whatsapp_number} />}
-
-                                {/* Official Website */}
-                                {hasWebsite && <OfficialWebsiteCard url={settings.official_website} />}
-
-                                {/* Social Media Section */}
-                                {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} onSafeRedirect={handleSafeExternalRedirect} />}
-                              </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                          )}
+
+                            {/* Hubungi Kami Section (reorders to TOP automatically in 'compact' Contact-First layout!) */}
+                            {hasAnyContactChannel && (
+                              <div className="glass-panel mobile-about-shell catavor-about-contact-col" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                                <h3 className="catavor-about-section-heading" style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, textAlign: 'center', letterSpacing: '0.02em', textTransform: 'uppercase', opacity: 0.9 }}>
+                                  Hubungi Kami
+                                </h3>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                  {/* Lokasi (100% Hidden if empty - no fallback) */}
+                                  {hasLocation && (
+                                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', padding: '0.75rem 1rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, marginTop: '0.1rem' }}>
+                                        <MapPin size={16} />
+                                      </div>
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, minWidth: 0 }}>
+                                        <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.02em' }}>Lokasi / Alamat Resmi</span>
+                                        <div style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.45' }}>
+                                          <FormattedText text={settings.about_location || ''} />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Jam Operasional */}
+                                  {hasHours && <OperationalHoursCard rawHours={settings.about_hours} />}
+
+                                  {/* WhatsApp Contacts */}
+                                  {hasWhatsapp && <WhatsAppContactsCard rawWhatsappNumber={settings.whatsapp_number} />}
+
+                                  {/* Official Website */}
+                                  {hasWebsite && <OfficialWebsiteCard url={settings.official_website} />}
+
+                                  {/* Social Media Section */}
+                                  {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} onSafeRedirect={handleSafeExternalRedirect} />}
+                                </div>
+                              </div>
+                            )}
+                          </div>
 
                           {/* Share Store Action Button */}
-                          <div style={{ marginTop: '0.5rem', borderTop: '1px solid var(--border-light)', paddingTop: '1.25rem' }}>
+                          <div style={{ marginTop: '0.15rem' }}>
                             <button
                               type="button"
                               onClick={handleShareStore}
-                              className="btn-secondary btn-full"
+                              className="btn-secondary btn-full catavor-about-cta"
                               style={{
+                                minHeight: '44px',
                                 padding: '0.75rem',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 gap: '0.5rem',
-                                fontSize: '0.8rem',
+                                fontSize: '0.82rem',
                                 fontWeight: 700,
                                 width: '100%',
                                 cursor: 'pointer',
-                                borderRadius: '0.5rem',
+                                borderRadius: '0.65rem',
                                 background: 'var(--btn-secondary-bg)',
                                 color: 'var(--btn-secondary-text)',
                                 border: '1px solid var(--btn-secondary-border)'

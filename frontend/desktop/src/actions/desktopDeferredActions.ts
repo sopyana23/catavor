@@ -593,6 +593,7 @@ export async function runHandleSettingsSave(
         store_title: store.store_title || 'Catavor',
         store_logo_url: store.store_logo_url || '',
         store_theme: store.store_theme || ctx.settingsForm.store_theme || 'navy',
+        theme_config: store.theme_config || ctx.settingsForm.theme_config || null,
         timezone: store.timezone || ctx.settingsForm.timezone || DEFAULT_TIMEZONE,
       };
       ctx.setSettings(updated);
@@ -603,12 +604,17 @@ export async function runHandleSettingsSave(
         const slug = store.slug || ctx.getStoreSlug();
         if (slug) {
           localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(updated));
+          writeCachedPublicStoreTheme(slug, updated.store_theme, {
+            store_title: updated.store_title,
+            store_logo_url: updated.store_logo_url,
+            theme_config: updated.theme_config,
+          });
         }
         localStorage.setItem('catavor_settings', JSON.stringify(updated));
       } catch {}
 
       if (updated.store_theme) {
-        applyPublicStoreTheme(updated.store_theme);
+        applyPublicStoreTheme(updated.store_theme, { themeConfig: updated.theme_config });
       }
 
       if (data.authenticated || data.slug_changed) {

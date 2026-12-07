@@ -14,6 +14,7 @@ import {
   Type,
 } from 'lucide-react';
 import {
+  ABOUT_LAYOUTS,
   CARD_DENSITIES,
   CARD_RATIOS,
   CURATED_ACCENT_SWATCHES,
@@ -29,6 +30,7 @@ import {
   ensureFontPairingLoaded,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
+  type AboutLayoutId,
   type CardDensityId,
   type CardRatioId,
   type FontPairingId,
@@ -38,6 +40,7 @@ import {
   type SurfaceStyleId,
   type TemplateCategoryId,
 } from './storefrontThemeStudio';
+import { SharedAboutLayoutPicker } from './SharedAboutLayoutPicker';
 
 export type ThemeStudioFormFactor = 'desktop' | 'tablet' | 'mobile';
 type StudioAxisTab = 'templates' | 'color' | 'typography' | 'surface' | 'layout';
@@ -89,6 +92,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const [draft, setDraft] = useState<StorefrontThemeConfig>(persistedConfig);
   const [activeTab, setActiveTab] = useState<StudioAxisTab>('templates');
   const [templateCategory, setTemplateCategory] = useState<TemplateCategoryId>('all');
+  const [previewPage, setPreviewPage] = useState<'catalog' | 'about'>('catalog');
   const [localSaving, setLocalSaving] = useState(false);
 
   const visibleTemplates = useMemo(
@@ -243,13 +247,14 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
       {/* Preview Chrome Bar */}
       <div
         style={{
-          padding: '0.65rem 0.95rem',
+          padding: '0.6rem 0.85rem',
           borderBottom: '1px solid var(--border-light)',
           backgroundColor: 'var(--bg-deep)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '0.5rem',
+          flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
@@ -263,31 +268,60 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               whiteSpace: 'nowrap',
             }}
           >
-            Pratinjau Langsung Etalase
+            Pratinjau Langsung
           </span>
         </div>
-        <span
+        <div
+          role="group"
+          aria-label="Pilih halaman pratinjau"
           style={{
-            fontSize: '0.66rem',
-            fontWeight: 700,
-            color: 'var(--text-secondary)',
-            padding: '0.14rem 0.5rem',
+            display: 'inline-flex',
+            padding: '2px',
             borderRadius: '999px',
             backgroundColor: 'var(--bg-card)',
             border: '1px solid var(--border-light)',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            maxWidth: '170px',
+            gap: '2px',
           }}
         >
-          /{storeSlug || 'katalog-anda'}
-        </span>
+          {(
+            [
+              { id: 'catalog', label: 'Etalase' },
+              { id: 'about', label: 'Tentang Kami' },
+            ] as const
+          ).map((mode) => {
+            const activeMode = previewPage === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                aria-pressed={activeMode}
+                data-preview-page-toggle={mode.id}
+                onClick={() => setPreviewPage(mode.id)}
+                style={{
+                  minHeight: '26px',
+                  padding: '0.18rem 0.6rem',
+                  borderRadius: '999px',
+                  border: 'none',
+                  backgroundColor: activeMode ? 'var(--primary)' : 'transparent',
+                  color: activeMode ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                  fontSize: '0.66rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {mode.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Simulated Public Storefront Canvas (Strictly isolated inline tokens) */}
       <div
         data-studio-preview="true"
+        data-preview-mode={previewPage}
         style={{
           padding: isMobile ? '0.85rem' : '1rem',
           backgroundColor: palette.bgDeep,
@@ -299,6 +333,264 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           transition: 'background-color 0.25s ease, color 0.25s ease',
         }}
       >
+        {previewPage === 'about' ? (
+          /* MINI TENTANG KAMI LIVE PREVIEW (ALL 4 LAYOUTS) */
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            {draft.about_layout === 'showcase' && (
+              <div
+                style={{
+                  background: `linear-gradient(135deg, ${previewGlow} 0%, ${previewCardBg} 100%)`,
+                  border: previewCardBorder,
+                  borderRadius: previewRadius,
+                  boxShadow: previewShadow,
+                  padding: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.6rem',
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontFamily: fontDef.headingFamily,
+                      fontSize: isSerifHeading ? '1.05rem' : '0.9rem',
+                      fontWeight: 700,
+                      color: palette.textPrimary,
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    Tentang {displayTitle}
+                  </div>
+                  <div style={{ fontSize: '0.64rem', color: palette.textSecondary, marginTop: '0.2rem' }}>
+                    Profil resmi &amp; layanan pelanggan
+                  </div>
+                </div>
+                <span
+                  style={{
+                    fontSize: '0.62rem',
+                    fontWeight: 700,
+                    padding: '0.32rem 0.65rem',
+                    borderRadius: previewBtnRadius,
+                    backgroundColor: previewPrimary,
+                    color: previewOnPrimary,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Hubungi
+                </span>
+              </div>
+            )}
+
+            {draft.about_layout === 'editorial' ? (
+              <div
+                style={{
+                  backgroundColor: previewCardBg,
+                  border: previewCardBorder,
+                  borderRadius: previewRadius,
+                  boxShadow: previewShadow,
+                  padding: '1rem 0.9rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  gap: '0.45rem',
+                }}
+              >
+                <span
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: draft.surface_style === 'elevated' ? '999px' : '8px',
+                    backgroundColor: previewGlow,
+                    border: `1px solid ${palette.borderLight}`,
+                    color: previewPrimary,
+                    fontWeight: 800,
+                    fontSize: '0.85rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {displayInitial}
+                </span>
+                <div
+                  style={{
+                    fontFamily: fontDef.headingFamily,
+                    fontSize: isSerifHeading ? '1.12rem' : '0.95rem',
+                    fontWeight: 700,
+                    color: palette.textPrimary,
+                    lineHeight: 1.15,
+                  }}
+                >
+                  Tentang {displayTitle}
+                </div>
+                <div style={{ fontSize: '0.65rem', color: palette.textSecondary, maxWidth: '240px', lineHeight: 1.45 }}>
+                  {displaySlogan}
+                </div>
+                <div style={{ width: '48px', height: '1px', backgroundColor: previewPrimary, opacity: 0.6, margin: '0.15rem 0' }} />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.35rem', width: '100%' }}>
+                  {['Kualitas', 'Aman', 'Cepat'].map((item) => (
+                    <div
+                      key={item}
+                      style={{
+                        padding: '0.42rem 0.25rem',
+                        borderRadius: previewRadius,
+                        border: `1px solid ${palette.borderLight}`,
+                        backgroundColor: palette.bgDeep,
+                        fontSize: '0.6rem',
+                        fontWeight: 700,
+                        color: palette.textPrimary,
+                      }}
+                    >
+                      {item}
+                    </div>
+                  ))}
+                </div>
+                <div
+                  style={{
+                    width: '100%',
+                    padding: '0.45rem 0.65rem',
+                    borderRadius: previewRadius,
+                    backgroundColor: previewGlow,
+                    fontSize: '0.62rem',
+                    fontWeight: 700,
+                    color: previewPrimary,
+                  }}
+                >
+                  Lokasi · Jam Buka · WhatsApp Resmi
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns:
+                    draft.about_layout === 'compact' ? '0.95fr 1.15fr' : '1.25fr 0.9fr',
+                  gap: '0.55rem',
+                }}
+              >
+                {draft.about_layout === 'compact' && (
+                  <div
+                    style={{
+                      backgroundColor: previewCardBg,
+                      border: previewCardBorder,
+                      borderRadius: previewRadius,
+                      boxShadow: previewShadow,
+                      padding: '0.65rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.35rem',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.62rem', fontWeight: 800, color: previewPrimary, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Kontak Cepat
+                    </div>
+                    {['Lokasi Resmi', 'Jam Buka', 'WhatsApp'].map((row) => (
+                      <div
+                        key={row}
+                        style={{
+                          padding: '0.28rem 0.42rem',
+                          borderRadius: '6px',
+                          backgroundColor: palette.bgDeep,
+                          border: `1px solid ${palette.borderLight}`,
+                          fontSize: '0.6rem',
+                          fontWeight: 600,
+                          color: palette.textPrimary,
+                        }}
+                      >
+                        {row}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    backgroundColor: previewCardBg,
+                    border: previewCardBorder,
+                    borderRadius: previewRadius,
+                    boxShadow: previewShadow,
+                    padding: '0.7rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.38rem',
+                  }}
+                >
+                  {draft.about_layout !== 'showcase' && (
+                    <div
+                      style={{
+                        fontFamily: fontDef.headingFamily,
+                        fontSize: isSerifHeading ? '0.98rem' : '0.84rem',
+                        fontWeight: 700,
+                        color: palette.textPrimary,
+                        lineHeight: 1.15,
+                      }}
+                    >
+                      Tentang {displayTitle}
+                    </div>
+                  )}
+                  <div style={{ fontSize: '0.62rem', color: palette.textSecondary, lineHeight: 1.45 }}>
+                    {displaySlogan}
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginTop: '0.15rem' }}>
+                    {['Komitmen 1', 'Komitmen 2'].map((tag) => (
+                      <span
+                        key={tag}
+                        style={{
+                          fontSize: '0.57rem',
+                          fontWeight: 700,
+                          padding: '0.16rem 0.42rem',
+                          borderRadius: '6px',
+                          backgroundColor: previewGlow,
+                          color: previewPrimary,
+                        }}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {draft.about_layout !== 'compact' && (
+                  <div
+                    style={{
+                      backgroundColor: previewCardBg,
+                      border: previewCardBorder,
+                      borderRadius: previewRadius,
+                      boxShadow: previewShadow,
+                      padding: '0.65rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.35rem',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.62rem', fontWeight: 800, color: palette.textPrimary }}>
+                      Saluran Resmi
+                    </div>
+                    {['Lokasi', 'Jam Buka', 'WhatsApp'].map((row) => (
+                      <div
+                        key={row}
+                        style={{
+                          padding: '0.26rem 0.4rem',
+                          borderRadius: '6px',
+                          backgroundColor: palette.bgDeep,
+                          border: `1px solid ${palette.borderLight}`,
+                          fontSize: '0.59rem',
+                          fontWeight: 600,
+                          color: palette.textSecondary,
+                        }}
+                      >
+                        {row}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
         {/* Mini Hero Block */}
         <div
           style={{
@@ -586,6 +878,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             </div>
           ))}
         </div>
+          </>
+        )}
 
         {/* Active Configuration Pill Summary */}
         <div
@@ -600,8 +894,12 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             palette.name,
             fontDef.headingLabel,
             SURFACE_STYLES.find((s) => s.id === draft.surface_style)?.name || draft.surface_style,
-            HERO_LAYOUTS.find((h) => h.id === draft.hero_layout)?.name || draft.hero_layout,
-            CARD_RATIOS.find((r) => r.id === draft.card_ratio)?.ratioLabel || '1 : 1',
+            previewPage === 'about'
+              ? `Tentang Kami: ${ABOUT_LAYOUTS.find((a) => a.id === draft.about_layout)?.name || draft.about_layout}`
+              : HERO_LAYOUTS.find((h) => h.id === draft.hero_layout)?.name || draft.hero_layout,
+            ...(previewPage === 'catalog'
+              ? [CARD_RATIOS.find((r) => r.id === draft.card_ratio)?.ratioLabel || '1 : 1']
+              : []),
           ].map((chip, idx) => (
             <span
               key={idx}
@@ -1343,7 +1641,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       <button
                         key={hl.id}
                         type="button"
-                        onClick={() => updateAxis('hero_layout', hl.id as HeroLayoutId)}
+                        onClick={() => {
+                          setPreviewPage('catalog');
+                          updateAxis('hero_layout', hl.id as HeroLayoutId);
+                        }}
                         style={{
                           textAlign: 'left',
                           padding: '0.8rem 0.9rem',
@@ -1380,7 +1681,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       <button
                         key={cr.id}
                         type="button"
-                        onClick={() => updateAxis('card_ratio', cr.id as CardRatioId)}
+                        onClick={() => {
+                          setPreviewPage('catalog');
+                          updateAxis('card_ratio', cr.id as CardRatioId);
+                        }}
                         style={{
                           textAlign: 'left',
                           padding: '0.8rem 0.9rem',
@@ -1428,7 +1732,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       <button
                         key={cd.id}
                         type="button"
-                        onClick={() => updateAxis('card_density', cd.id as CardDensityId)}
+                        onClick={() => {
+                          setPreviewPage('catalog');
+                          updateAxis('card_density', cd.id as CardDensityId);
+                        }}
                         style={{
                           textAlign: 'left',
                           padding: '0.8rem 0.9rem',
@@ -1450,6 +1757,19 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     );
                   })}
                 </div>
+              </div>
+
+              {/* 5D. Dedicated Tentang Kami Page Layout */}
+              <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '1rem' }}>
+                <SharedAboutLayoutPicker
+                  value={draft.about_layout}
+                  formFactor={formFactor}
+                  helperText="Berlaku serentak untuk halaman Tentang Kami publik di Desktop, Tablet, dan Mobile."
+                  onChange={(nextAbout: AboutLayoutId) => {
+                    setPreviewPage('about');
+                    updateAxis('about_layout', nextAbout);
+                  }}
+                />
               </div>
             </div>
           )}

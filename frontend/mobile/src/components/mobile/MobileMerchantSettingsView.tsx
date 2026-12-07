@@ -1,5 +1,7 @@
 import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, CheckCircle2, Upload, Plus, Share2, Trash2, Edit3, Info, User, Smartphone, FolderMinus } from 'lucide-react';
 import { SharedThemeStudioPanel } from '../../../../shared/theme/SharedThemeStudioPanel';
+import { SharedAboutLayoutPicker } from '../../../../shared/theme/SharedAboutLayoutPicker';
+import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
 import { catalogInvalidInputStyle, CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { getClientSessionMarker, markClientSessionActive, COOKIE_SESSION_MARKER } from '../../../../shared/auth/cookieSession';
 import { exportAuditLogsFile, MERCHANT_AUDIT_CATEGORIES, formatAuditShortDateTimeWIB } from '../../../../shared/audit/auditHelpers';
@@ -1397,6 +1399,22 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                           {/* SUB-TAB 3: HALAMAN TENTANG KAMI */}
                                           {mobileSettingsTab === 'about' && (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                              {/* Dedicated Tentang Kami Page Layout Picker (synced with theme_config.about_layout) */}
+                                              <div style={{ padding: '0.85rem', borderRadius: '12px', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                                                <SharedAboutLayoutPicker
+                                                  formFactor="mobile"
+                                                  value={normalizeStorefrontThemeConfig(settingsForm.theme_config, settingsForm.store_theme || 'navy').about_layout}
+                                                  helperText="Berlaku serentak untuk halaman Tentang Kami publik di Mobile, Tablet, dan Desktop."
+                                                  onChange={(nextAboutLayout) => {
+                                                    const currentCfg = normalizeStorefrontThemeConfig(settingsForm.theme_config, settingsForm.store_theme || 'navy');
+                                                    setSettingsForm({
+                                                      ...settingsForm,
+                                                      theme_config: { ...currentCfg, about_layout: nextAboutLayout, template_id: '' },
+                                                    });
+                                                  }}
+                                                />
+                                              </div>
+
                                               <div className="form-group">
                                                 <label className="form-label">Judul Halaman Tentang Kami</label>
                                                 <input

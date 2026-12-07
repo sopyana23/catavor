@@ -19,6 +19,7 @@ type StoreThemeConfig struct {
 	HeroLayout   string `json:"hero_layout"`
 	CardRatio    string `json:"card_ratio"`
 	CardDensity  string `json:"card_density"`
+	AboutLayout  string `json:"about_layout,omitempty"`
 }
 
 var (
@@ -82,6 +83,15 @@ func sanitizeCardDensity(raw string, fallback string) string {
 	}
 }
 
+func sanitizeAboutLayout(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "bento", "editorial", "showcase", "compact":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return fallback
+	}
+}
+
 func sanitizeAccentHex(raw string) string {
 	clean := strings.TrimSpace(raw)
 	if clean == "" {
@@ -114,6 +124,7 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 			HeroLayout:   "split",
 			CardRatio:    "square",
 			CardDensity:  "standard",
+			AboutLayout:  "editorial",
 		}
 	}
 	return StoreThemeConfig{
@@ -125,6 +136,7 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 		HeroLayout:   "split",
 		CardRatio:    "square",
 		CardDensity:  "standard",
+		AboutLayout:  "bento",
 	}
 }
 
@@ -145,6 +157,7 @@ func SanitizeStoreThemeConfig(candidate StoreThemeConfig, fallbackPalette string
 		HeroLayout:   sanitizeHeroLayout(candidate.HeroLayout, defaults.HeroLayout),
 		CardRatio:    sanitizeCardRatio(candidate.CardRatio, defaults.CardRatio),
 		CardDensity:  sanitizeCardDensity(candidate.CardDensity, defaults.CardDensity),
+		AboutLayout:  sanitizeAboutLayout(candidate.AboutLayout, defaults.AboutLayout),
 	}
 }
 

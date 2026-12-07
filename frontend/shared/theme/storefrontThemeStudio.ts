@@ -28,6 +28,7 @@ export type SurfaceStyleId =
 export type HeroLayoutId = 'split' | 'centered' | 'compact';
 export type CardRatioId = 'square' | 'portrait' | 'landscape';
 export type CardDensityId = 'clean' | 'standard' | 'detailed';
+export type AboutLayoutId = 'bento' | 'editorial' | 'showcase' | 'compact';
 export type TemplateCategoryId = 'all' | 'editorial' | 'culinary' | 'minimal' | 'dark';
 
 export interface StorefrontThemeConfig {
@@ -39,6 +40,7 @@ export interface StorefrontThemeConfig {
   hero_layout: HeroLayoutId;
   card_ratio: CardRatioId;
   card_density: CardDensityId;
+  about_layout: AboutLayoutId;
 }
 
 export interface PaletteDefinition {
@@ -445,6 +447,33 @@ export const CARD_DENSITIES: ReadonlyArray<{ id: CardDensityId; name: string; de
   },
 ];
 
+export const ABOUT_LAYOUTS: ReadonlyArray<{ id: AboutLayoutId; name: string; tag: string; desc: string }> = [
+  {
+    id: 'bento',
+    name: 'Bento Seimbang',
+    tag: '2 Kolom',
+    desc: 'Cerita merek & keunggulan di kiri, saluran resmi & kontak terstruktur di kanan.',
+  },
+  {
+    id: 'editorial',
+    name: 'Editorial Majalah',
+    tag: 'Cerita Tengah',
+    desc: 'Judul & logo simetris di tengah, kolom baca tenang, dan grid komitmen simetris.',
+  },
+  {
+    id: 'showcase',
+    name: 'Hero Banner Merek',
+    tag: 'Fokus Identitas',
+    desc: 'Banner profil lebar dengan tombol aksi cepat di bagian atas, lalu cerita & kontak di bawah.',
+  },
+  {
+    id: 'compact',
+    name: 'Fokus Kontak Cepat',
+    tag: 'Contact-First',
+    desc: 'Alamat, jam buka, WhatsApp, dan tautan resmi tampil lebih dulu agar mudah dihubungi.',
+  },
+];
+
 export const CURATED_ACCENT_SWATCHES: ReadonlyArray<{ name: string; hex: string }> = [
   { name: 'Espresso', hex: '#6b4226' },
   { name: 'Terracotta', hex: '#b4532a' },
@@ -476,6 +505,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'centered',
       card_ratio: 'portrait',
       card_density: 'standard',
+      about_layout: 'editorial',
     },
   },
   {
@@ -493,6 +523,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'split',
       card_ratio: 'portrait',
       card_density: 'standard',
+      about_layout: 'editorial',
     },
   },
   {
@@ -510,6 +541,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'centered',
       card_ratio: 'portrait',
       card_density: 'clean',
+      about_layout: 'editorial',
     },
   },
   {
@@ -527,6 +559,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'centered',
       card_ratio: 'portrait',
       card_density: 'standard',
+      about_layout: 'editorial',
     },
   },
   {
@@ -544,6 +577,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'centered',
       card_ratio: 'portrait',
       card_density: 'clean',
+      about_layout: 'showcase',
     },
   },
   {
@@ -561,6 +595,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'split',
       card_ratio: 'square',
       card_density: 'detailed',
+      about_layout: 'showcase',
     },
   },
   {
@@ -578,6 +613,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'centered',
       card_ratio: 'portrait',
       card_density: 'standard',
+      about_layout: 'showcase',
     },
   },
   {
@@ -595,6 +631,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'split',
       card_ratio: 'square',
       card_density: 'detailed',
+      about_layout: 'bento',
     },
   },
   {
@@ -612,6 +649,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'compact',
       card_ratio: 'square',
       card_density: 'clean',
+      about_layout: 'compact',
     },
   },
   {
@@ -629,6 +667,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'compact',
       card_ratio: 'portrait',
       card_density: 'clean',
+      about_layout: 'showcase',
     },
   },
   {
@@ -646,6 +685,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'split',
       card_ratio: 'square',
       card_density: 'standard',
+      about_layout: 'bento',
     },
   },
   {
@@ -663,6 +703,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'compact',
       card_ratio: 'landscape',
       card_density: 'standard',
+      about_layout: 'compact',
     },
   },
   {
@@ -680,6 +721,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'centered',
       card_ratio: 'portrait',
       card_density: 'clean',
+      about_layout: 'editorial',
     },
   },
   {
@@ -697,6 +739,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       hero_layout: 'split',
       card_ratio: 'landscape',
       card_density: 'standard',
+      about_layout: 'showcase',
     },
   },
 ] as const;
@@ -707,6 +750,7 @@ const VALID_SURFACES = new Set<string>(SURFACE_STYLES.map((s) => s.id));
 const VALID_HEROES = new Set<string>(HERO_LAYOUTS.map((h) => h.id));
 const VALID_RATIOS = new Set<string>(CARD_RATIOS.map((r) => r.id));
 const VALID_DENSITIES = new Set<string>(CARD_DENSITIES.map((d) => d.id));
+const VALID_ABOUT_LAYOUTS = new Set<string>(ABOUT_LAYOUTS.map((a) => a.id));
 const STRICT_HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const TEMPLATE_ID_RE = /^[a-z0-9-]{1,40}$/;
 
@@ -729,6 +773,7 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
       hero_layout: 'split',
       card_ratio: 'square',
       card_density: 'standard',
+      about_layout: 'editorial',
     };
   }
   return {
@@ -740,6 +785,7 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
     hero_layout: 'split',
     card_ratio: 'square',
     card_density: 'standard',
+    about_layout: 'bento',
   };
 }
 
@@ -778,6 +824,7 @@ export function normalizeStorefrontThemeConfig(
   const rawHero = typeof obj.hero_layout === 'string' ? obj.hero_layout.trim().toLowerCase() : '';
   const rawRatio = typeof obj.card_ratio === 'string' ? obj.card_ratio.trim().toLowerCase() : '';
   const rawDensity = typeof obj.card_density === 'string' ? obj.card_density.trim().toLowerCase() : '';
+  const rawAboutLayout = typeof obj.about_layout === 'string' ? obj.about_layout.trim().toLowerCase() : '';
 
   return {
     template_id: TEMPLATE_ID_RE.test(rawTemplate) ? rawTemplate : '',
@@ -788,6 +835,7 @@ export function normalizeStorefrontThemeConfig(
     hero_layout: VALID_HEROES.has(rawHero) ? (rawHero as HeroLayoutId) : defaults.hero_layout,
     card_ratio: VALID_RATIOS.has(rawRatio) ? (rawRatio as CardRatioId) : defaults.card_ratio,
     card_density: VALID_DENSITIES.has(rawDensity) ? (rawDensity as CardDensityId) : defaults.card_density,
+    about_layout: VALID_ABOUT_LAYOUTS.has(rawAboutLayout) ? (rawAboutLayout as AboutLayoutId) : defaults.about_layout,
   };
 }
 
@@ -952,6 +1000,7 @@ const MODULAR_DATA_ATTRS = [
   'data-hero',
   'data-card-ratio',
   'data-card-density',
+  'data-about-layout',
 ] as const;
 
 export function clearStorefrontModularThemeFromDocument(): void {
@@ -986,6 +1035,7 @@ export function applyStorefrontModularThemeToDocument(
     el.setAttribute('data-hero', cfg.hero_layout);
     el.setAttribute('data-card-ratio', cfg.card_ratio);
     el.setAttribute('data-card-density', cfg.card_density);
+    el.setAttribute('data-about-layout', cfg.about_layout);
 
     if (resolvedAccent) {
       el.style.setProperty('--primary', resolvedAccent.primary);

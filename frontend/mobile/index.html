@@ -259,6 +259,10 @@
                 document.documentElement.setAttribute('data-card-density', String(modCfg.card_density));
                 document.body.setAttribute('data-card-density', String(modCfg.card_density));
               }
+              if (/^(bento|editorial|showcase|compact)$/.test(String(modCfg.about_layout || ''))) {
+                document.documentElement.setAttribute('data-about-layout', String(modCfg.about_layout));
+                document.body.setAttribute('data-about-layout', String(modCfg.about_layout));
+              }
             }
           }
           var isDark = /^(admin-dark|dark|emerald|cyberpunk|ocean|nordic|velvet)$/.test(theme);

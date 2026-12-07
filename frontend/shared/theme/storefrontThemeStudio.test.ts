@@ -35,6 +35,7 @@ test('all 14 Canva-style starter templates normalize cleanly, cover all 4 niche 
     assert.equal(normalized.hero_layout, tpl.config.hero_layout, `hero mismatch on ${tpl.id}`);
     assert.equal(normalized.card_ratio, tpl.config.card_ratio, `ratio mismatch on ${tpl.id}`);
     assert.equal(normalized.card_density, tpl.config.card_density, `density mismatch on ${tpl.id}`);
+    assert.equal(normalized.about_layout, tpl.config.about_layout, `about_layout mismatch on ${tpl.id}`);
 
     if (normalized.accent_color) {
       const resolved = resolveAccessibleAccent(normalized.accent_color, normalized.palette);
@@ -108,6 +109,7 @@ test('normalizeStorefrontThemeConfig rejects XSS, admin-only tokens, and invalid
       hero_layout: 'floating',
       card_ratio: '21:9',
       card_density: 'ultra',
+      about_layout: 'javascript:alert(1)',
     },
     'navy',
   );
@@ -120,18 +122,22 @@ test('normalizeStorefrontThemeConfig rejects XSS, admin-only tokens, and invalid
   assert.equal(cfg.hero_layout, 'split');
   assert.equal(cfg.card_ratio, 'square');
   assert.equal(cfg.card_density, 'standard');
+  assert.equal(cfg.about_layout, 'bento');
 });
 
 test('legacy stores without theme_config retain backward-compatible defaults', () => {
   const atelier = defaultStorefrontThemeConfig('atelier');
   assert.equal(atelier.font_pairing, 'editorial');
   assert.equal(atelier.surface_style, 'hairline');
+  assert.equal(atelier.about_layout, 'editorial');
 
   const velvet = defaultStorefrontThemeConfig('velvet');
   assert.equal(velvet.font_pairing, 'editorial');
   assert.equal(velvet.surface_style, 'hairline');
+  assert.equal(velvet.about_layout, 'editorial');
 
   const sage = defaultStorefrontThemeConfig('sage');
   assert.equal(sage.font_pairing, 'modern');
   assert.equal(sage.surface_style, 'default');
+  assert.equal(sage.about_layout, 'bento');
 });

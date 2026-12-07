@@ -602,7 +602,8 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       const titleText = settings.store_title || 'Catavor';
                       const scale = getMobileHeaderScale(titleText);
                       return (
-                        <div className="mobile-header-bar" style={{ gap: scale.gap }}>
+                        <div className="mobile-header-bar mobile-header-bar--public" style={{ gap: scale.gap }}>
+                          <div className="mobile-header-center-spacer" aria-hidden="true" style={{ display: 'none', width: '38px', flexShrink: 0 }} />
                           <div className="mobile-header-brand" style={{ gap: scale.gap }}>
                             {settings.store_logo_url ? (
                               <img
@@ -621,8 +622,8 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                               </h1>
                             </div>
                           </div>
-                          {settings.dormancy_status !== 'suspended' && !settings.is_suspended && settings.dormancy_status !== 'banned' && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          {settings.dormancy_status !== 'suspended' && !settings.is_suspended && settings.dormancy_status !== 'banned' ? (
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem' }}>
                               <button
                                 type="button"
                                 className="header-more-btn"
@@ -632,6 +633,8 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                 <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
                               </button>
                             </div>
+                          ) : (
+                            <div style={{ width: '38px', flexShrink: 0 }} />
                           )}
                         </div>
                       );

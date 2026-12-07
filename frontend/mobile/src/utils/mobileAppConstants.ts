@@ -1898,7 +1898,7 @@ export function getOperationalStatus(data: OperationalHoursData) {
     return {
       status: 'closed',
       badgeText: 'Tutup',
-      badgeColor: '#ef4444',
+      badgeColor: 'var(--status-closed-text, #b91c1c)',
       badgeBg: 'rgba(239, 68, 68, 0.15)',
       badgeBorder: 'rgba(239, 68, 68, 0.3)',
       summaryText,
@@ -1917,7 +1917,7 @@ export function getOperationalStatus(data: OperationalHoursData) {
     return {
       status: 'open',
       badgeText: 'Buka Sekarang',
-      badgeColor: '#10b981',
+      badgeColor: 'var(--status-open-text, #065f46)',
       badgeBg: 'rgba(16, 185, 129, 0.15)',
       badgeBorder: 'rgba(16, 185, 129, 0.3)',
       summaryText,
@@ -1928,7 +1928,7 @@ export function getOperationalStatus(data: OperationalHoursData) {
     return {
       status: 'closed',
       badgeText: 'Tutup',
-      badgeColor: '#ef4444',
+      badgeColor: 'var(--status-closed-text, #b91c1c)',
       badgeBg: 'rgba(239, 68, 68, 0.15)',
       badgeBorder: 'rgba(239, 68, 68, 0.3)',
       summaryText,

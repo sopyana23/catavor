@@ -86,9 +86,9 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
               const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
 
               return (
-                <div className="animate-fade-in" style={{ width: '100%', margin: '1.75rem 0 3rem 0', padding: 0 }}>
+                <div className="animate-fade-in catavor-about-page" style={{ width: '100%', margin: '1.75rem 0 3rem 0', padding: 0 }}>
                   {/* Top Navigation & Action Bar */}
-                  <div style={{
+                  <div className="catavor-about-topbar" style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -150,7 +150,7 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                           href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn-primary"
+                          className="btn-primary catavor-about-cta"
                           style={{
                             textDecoration: 'none',
                             padding: '0.5rem 1.1rem',
@@ -162,7 +162,7 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                             gap: '0.45rem',
                             backgroundColor: 'var(--primary)',
                             borderColor: 'var(--primary)',
-                            color: '#ffffff',
+                            color: 'var(--on-primary, #ffffff)',
                             boxShadow: '0 2px 8px var(--primary-glow)'
                           }}
                         >
@@ -192,23 +192,95 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                     </div>
                   </div>
 
-                  {/* 2-Column Bento Grid Layout */}
-                  <div className="desktop-about-bento">
+                  {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
+                  <div className="catavor-about-showcase-banner">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', flex: 1, minWidth: '240px' }}>
+                      <div className="catavor-about-logo" style={{ width: '64px', height: '64px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                        {settings.store_logo_url ? (
+                          <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          <Info size={28} />
+                        )}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <h2 className="catavor-about-title" style={{ fontSize: '1.55rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                            {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
+                          </h2>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.16rem 0.52rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
+                            <CheckCircle2 size={12} /> Resmi
+                          </span>
+                        </div>
+                        {hasSlogan && (
+                          <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0.3rem 0 0 0', lineHeight: 1.5 }}>
+                            {settings.about_slogan}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      {storefrontWA.cleanNumber && (
+                        <a
+                          href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-primary catavor-about-cta"
+                          style={{
+                            textDecoration: 'none',
+                            padding: '0.6rem 1.2rem',
+                            fontSize: '0.84rem',
+                            borderRadius: '10px',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.45rem',
+                            backgroundColor: 'var(--primary)',
+                            borderColor: 'var(--primary)',
+                            color: 'var(--on-primary, #ffffff)',
+                          }}
+                        >
+                          <MessageCircle size={15} />
+                          <span>Hubungi Penjual</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleShareStore}
+                        className="btn-secondary catavor-about-cta"
+                        style={{
+                          padding: '0.6rem 1.05rem',
+                          fontSize: '0.84rem',
+                          fontWeight: 700,
+                          borderRadius: '10px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <Share2 size={15} style={{ color: 'var(--primary)' }} />
+                        <span>Bagikan</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Dynamic About Layout Grid (bento | editorial | showcase | compact) */}
+                  <div className="desktop-about-bento catavor-about-grid">
                     {/* LEFT COLUMN: Narrative & Value Cards */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                    <div className="catavor-about-narrative-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                       {/* Card 1: Profil & Cerita Toko */}
-                      <div className="desktop-bento-card">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
-                          <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)' }}>
+                      <div className="desktop-bento-card catavor-about-card">
+                        <div className="catavor-about-profile-header catavor-about-profile-header--duplicate" style={{ display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
+                          <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
                             {settings.store_logo_url ? (
-                              <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px' }} />
+                              <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             ) : (
                               <Info size={24} />
                             )}
                           </div>
                           <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: "'Outfit', sans-serif" }}>
+                            <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <h2 className="catavor-about-title" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
                                 {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
                               </h2>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
@@ -225,11 +297,11 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
 
                         {/* Description */}
                         {hasDescription ? (
-                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}>
+                          <div className="catavor-about-description" style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}>
                             <FormattedText text={settings.about_description || ''} />
                           </div>
                         ) : (
-                          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}>
+                          <div className="catavor-about-description" style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}>
                             Selamat datang di katalog resmi {settings.store_title || 'kami'}. Jelajahi beragam produk berkualitas terbaik dengan pemesanan langsung melalui WhatsApp.
                           </div>
                         )}
@@ -237,8 +309,8 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
 
                       {/* Card 2: Value Cards (Why Choose Us) */}
                       {hasCards && (
-                        <div className="desktop-bento-card">
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+                        <div className="desktop-bento-card catavor-about-card">
+                          <div className="catavor-about-section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', gap: '0.75rem', flexWrap: 'wrap' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                               <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <ShieldCheck size={18} />
@@ -254,9 +326,9 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                             </span>
                           </div>
 
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                          <div className="catavor-about-values-grid" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                             {parsedCards.map((card: any, idx: number) => (
-                              <div key={idx} className="desktop-about-value-card">
+                              <div key={idx} className="desktop-about-value-card catavor-about-value-card">
                                 <div style={{ backgroundColor: 'var(--primary-glow)', borderRadius: '0.65rem', width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', color: 'var(--primary)' }}>
                                   {getPremiumIcon(card)}
                                 </div>
@@ -276,10 +348,10 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                     </div>
 
                     {/* RIGHT COLUMN: Official Channels & Quick Actions */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                    <div className="catavor-about-contact-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                       {/* Card: Saluran Resmi & Kontak */}
                       {hasAnyContactChannel && (
-                        <div className="desktop-bento-card">
+                        <div className="desktop-bento-card catavor-about-card">
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
                             <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               <MapPin size={18} />

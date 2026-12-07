@@ -11,6 +11,8 @@ import {
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 import { SharedThemeStudioPanel } from '../../../shared/theme/SharedThemeStudioPanel';
+import { SharedAboutLayoutPicker } from '../../../shared/theme/SharedAboutLayoutPicker';
+import { normalizeStorefrontThemeConfig } from '../../../shared/theme/storefrontThemeStudio';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
@@ -1203,11 +1205,20 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
         }
 
         const activeSlug = (cleanNewSlug || currentNormalized).toLowerCase();
+        const savedThemeConfig = data?.data?.theme_config || nextForm.theme_config || null;
+        if (savedThemeConfig) {
+          setSettingsForm((prev) => ({ ...prev, theme_config: savedThemeConfig }));
+        }
         try {
           if (activeSlug) {
-            localStorage.setItem(`catavor_store_${activeSlug}`, JSON.stringify(payload));
+            localStorage.setItem(`catavor_store_${activeSlug}`, JSON.stringify({ ...payload, theme_config: savedThemeConfig }));
+            writeCachedPublicStoreTheme(activeSlug, nextForm.store_theme || 'navy', {
+              store_title: nextForm.store_title,
+              store_logo_url: nextForm.store_logo_url,
+              theme_config: savedThemeConfig,
+            });
           }
-          localStorage.setItem('catavor_settings', JSON.stringify(payload));
+          localStorage.setItem('catavor_settings', JSON.stringify({ ...payload, theme_config: savedThemeConfig }));
         } catch {}
 
         if (onStoreUpdated) {
@@ -2169,6 +2180,22 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           {/* SUB-TAB 3: HALAMAN TENTANG KAMI */}
           {settingsSubTab === 'about' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {/* Dedicated Tentang Kami Page Layout Picker (synced with theme_config.about_layout) */}
+              <div style={{ padding: '1rem', borderRadius: '12px', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                <SharedAboutLayoutPicker
+                  formFactor="tablet"
+                  value={normalizeStorefrontThemeConfig(settingsForm.theme_config, settingsForm.store_theme || 'navy').about_layout}
+                  helperText="Pilih tata letak halaman Tentang Kami publik untuk Desktop, Tablet, dan Mobile. Klik Simpan Pengaturan untuk menerapkan."
+                  onChange={(nextAboutLayout) => {
+                    const currentCfg = normalizeStorefrontThemeConfig(settingsForm.theme_config, settingsForm.store_theme || 'navy');
+                    setSettingsForm({
+                      ...settingsForm,
+                      theme_config: { ...currentCfg, about_layout: nextAboutLayout, template_id: '' } as unknown as Record<string, unknown>,
+                    });
+                  }}
+                />
+              </div>
+
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
                   Judul Halaman Tentang Kami

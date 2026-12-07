@@ -558,11 +558,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Tab State: 'catalog' or 'about' (Synchronized with URL params)
+  // Tab State: 'catalog' or 'about' (Synchronized with URL params & /about path parity)
   const [activePublicTab, setActivePublicTab] = useState<'catalog' | 'about'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('tab') === 'about') {
+      const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      if (params.get('tab') === 'about' || cleanPath.endsWith('/about')) {
         return 'about';
       }
     }
@@ -852,7 +853,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         return;
       }
       const params = new URLSearchParams(window.location.search);
-      if (params.get('tab') === 'about') {
+      const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      if (params.get('tab') === 'about' || cleanPath.endsWith('/about')) {
         setActivePublicTab('about');
       } else {
         setActivePublicTab('catalog');
@@ -3861,9 +3863,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
 
         return (
-          <div className="animate-fade-in" style={{ maxWidth: '1024px', margin: '1.5rem auto 3rem auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
+          <div className="animate-fade-in catavor-about-page" style={{ maxWidth: '1024px', margin: '1.5rem auto 3rem auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
             {/* Top Navigation & Action Bar */}
-            <div style={{
+            <div className="catavor-about-topbar" style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -3976,23 +3978,99 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               </div>
             </div>
 
-            {/* 2-Column Bento Grid Layout with Tablet Mini Fallback */}
-            <div className="tablet-about-bento" style={isTabletMini ? { gridTemplateColumns: '1fr', gap: '1.25rem' } : undefined}>
+            {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
+            <div className="catavor-about-showcase-banner">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: 1, minWidth: '220px' }}>
+                <div className="catavor-about-logo" style={{ width: '58px', height: '58px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                  {settings.store_logo_url ? (
+                    <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    <Info size={26} />
+                  )}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <h2 className="catavor-about-title" style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                      {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
+                    </h2>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
+                      <CheckCircle2 size={12} /> Resmi
+                    </span>
+                  </div>
+                  {hasSlogan && (
+                    <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.28rem 0 0 0', lineHeight: 1.5 }}>
+                      {settings.about_slogan}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                {storefrontWA.cleanNumber && (
+                  <a
+                    href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="catavor-about-cta"
+                    style={{
+                      minHeight: '44px',
+                      textDecoration: 'none',
+                      padding: '0.55rem 1.15rem',
+                      fontSize: '0.84rem',
+                      borderRadius: '10px',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: 'var(--primary)',
+                      color: 'var(--on-primary, #ffffff)',
+                    }}
+                  >
+                    <MessageCircle size={16} />
+                    <span>Hubungi Penjual</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={handleShareStore}
+                  className="catavor-about-cta"
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.55rem 1.1rem',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    borderRadius: '10px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    cursor: 'pointer',
+                    backgroundColor: 'var(--bg-card)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <Share2 size={16} style={{ color: 'var(--primary)' }} />
+                  <span>Bagikan</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Dynamic About Layout Grid with Tablet Mini Fallback */}
+            <div className="tablet-about-bento catavor-about-grid" style={isTabletMini ? { gridTemplateColumns: '1fr', gap: '1.25rem' } : undefined}>
               {/* LEFT COLUMN: Narrative & Value Cards */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+              <div className="catavor-about-narrative-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
                 {/* Card 1: Profil & Cerita Toko */}
-                <div className="tablet-bento-card">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)' }}>
+                <div className="tablet-bento-card catavor-about-card">
+                  <div className="catavor-about-profile-header catavor-about-profile-header--duplicate" style={{ display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
+                    <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
                       {settings.store_logo_url ? (
-                        <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px' }} />
+                        <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       ) : (
                         <Info size={24} />
                       )}
                     </div>
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: "'Outfit', sans-serif" }}>
+                      <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <h2 className="catavor-about-title" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
                           {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
                         </h2>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
@@ -4009,11 +4087,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
                   {/* Description with FormattedText for Link Interactivity */}
                   {hasDescription ? (
-                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}>
+                    <div className="catavor-about-description" style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}>
                       <FormattedText text={settings.about_description || ''} />
                     </div>
                   ) : (
-                    <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}>
+                    <div className="catavor-about-description" style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}>
                       Selamat datang di katalog resmi {settings.store_title || 'kami'}. Jelajahi beragam produk berkualitas terbaik dengan pemesanan langsung melalui WhatsApp.
                     </div>
                   )}
@@ -4021,8 +4099,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
                 {/* Card 2: Value Cards (Why Choose Us) */}
                 {hasCards && (
-                  <div className="tablet-bento-card">
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div className="tablet-bento-card catavor-about-card">
+                    <div className="catavor-about-section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                         <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <ShieldCheck size={18} />
@@ -4038,9 +4116,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       </span>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: isTabletMini ? '1fr' : 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.9rem' }}>
+                    <div className="catavor-about-values-grid" style={{ display: 'grid', gridTemplateColumns: isTabletMini ? '1fr' : 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.9rem' }}>
                       {parsedCards.map((card: any, idx: number) => (
-                        <div key={idx} className="tablet-about-value-card">
+                        <div key={idx} className="tablet-about-value-card catavor-about-value-card">
                           <div style={{ backgroundColor: 'var(--primary-glow)', borderRadius: '0.65rem', width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', color: 'var(--primary)' }}>
                             {getPremiumIcon(card)}
                           </div>
@@ -4081,10 +4159,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               </div>
 
               {/* RIGHT COLUMN: Official Channels & Quick Actions */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+              <div className="catavor-about-contact-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
                 {/* Card: Saluran Resmi & Kontak */}
                 {hasAnyContactChannel && (
-                  <div className="tablet-bento-card">
+                  <div className="tablet-bento-card catavor-about-card">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
                       <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <MapPin size={18} />
@@ -4158,7 +4236,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           ) : (
             <>
               {/* Toolbar 2-Tier */}
-              <div ref={tabletInlineToolbarRef} style={{
+              <div ref={tabletInlineToolbarRef} className="tablet-storefront-toolbar" style={{
                 backgroundColor: 'var(--bg-card)',
                 borderRadius: '1rem',
                 border: '1px solid var(--border-light)',

@@ -26,6 +26,7 @@ import { smartBack } from '../utils/navigation';
 import { resolveProofImageUrl } from '../utils/proofImageUrl';
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
+import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 
 const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 
@@ -1168,6 +1169,11 @@ export function useAuthSession(ctx: {
             try {
               if (slug) {
                 localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(fetchedSettings));
+                writeCachedPublicStoreTheme(slug, currentTheme, {
+                  store_title: fetchedSettings.store_title,
+                  store_logo_url: fetchedSettings.store_logo_url,
+                  theme_config: fetchedSettings.theme_config,
+                });
               }
               localStorage.setItem('catavor_settings', JSON.stringify(fetchedSettings));
             } catch {}

@@ -1399,6 +1399,7 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
           store_title: store.store_title || 'Catavor',
           store_logo_url: store.store_logo_url || '',
           store_theme: store.store_theme || settingsForm.store_theme || 'navy',
+          theme_config: store.theme_config || settingsForm.theme_config || null,
           timezone: store.timezone || settingsForm.timezone || DEFAULT_TIMEZONE,
         }
         setSettings(updated)
@@ -1412,11 +1413,16 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
           }
           if (slug) {
             localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(updated));
+            writeCachedPublicStoreTheme(slug, updated.store_theme, {
+              store_title: updated.store_title,
+              store_logo_url: updated.store_logo_url,
+              theme_config: updated.theme_config,
+            });
           }
           localStorage.setItem('catavor_settings', JSON.stringify(updated));
         } catch { }
 
-        applyPublicStoreTheme(updated.store_theme);
+        applyPublicStoreTheme(updated.store_theme, { themeConfig: updated.theme_config });
 
         if (data.slug_changed && data.new_slug) {
           const newSlug = data.new_slug;

@@ -5,6 +5,8 @@ import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePic
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/upload/deferredImageUpload';
 import { SharedThemeStudioPanel } from '../../../shared/theme/SharedThemeStudioPanel';
+import { SharedAboutLayoutPicker } from '../../../shared/theme/SharedAboutLayoutPicker';
+import { normalizeStorefrontThemeConfig } from '../../../shared/theme/storefrontThemeStudio';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { DesktopCustomDomainGuidePanel } from '../components/DesktopCustomDomainGuidePanel';
 import { DesktopSettingsLivePreview } from '../components/DesktopSettingsLivePreview';
@@ -626,6 +628,22 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                       {/* SUB-TAB 3: HALAMAN TENTANG KAMI */}
                       {settingsSubTab === 'about' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                          {/* Dedicated Tentang Kami Page Layout Picker (synced with theme_config.about_layout) */}
+                          <div style={{ padding: '1rem', borderRadius: '12px', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                            <SharedAboutLayoutPicker
+                              formFactor="desktop"
+                              value={normalizeStorefrontThemeConfig(settingsForm.theme_config, settingsForm.store_theme || 'navy').about_layout}
+                              helperText="Pilih tata letak halaman Tentang Kami publik untuk Desktop, Tablet, dan Mobile. Klik Simpan Pengaturan di bawah untuk menerapkan."
+                              onChange={(nextAboutLayout) => {
+                                const currentCfg = normalizeStorefrontThemeConfig(settingsForm.theme_config, settingsForm.store_theme || 'navy');
+                                setSettingsForm({
+                                  ...settingsForm,
+                                  theme_config: { ...currentCfg, about_layout: nextAboutLayout, template_id: '' },
+                                });
+                              }}
+                            />
+                          </div>
+
                           <div className="form-group">
                             <label className="form-label">Judul Halaman Tentang Kami</label>
                             <input 
