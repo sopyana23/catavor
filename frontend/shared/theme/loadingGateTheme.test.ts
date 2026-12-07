@@ -377,7 +377,16 @@ test('Merchant loading gates strictly omit Catavor fallback when merchant has no
     envWithLogo.restore();
   }
 
-  // 4. Merchant admin without uploaded logo -> null (no platform fallback)
+  // 4. Merchant admin ALWAYS uses Catavor platform logo (never merchant logo, never affected by public dynamic themes)
+  const merchantAdminWithStoreLogo = resolveLoadingGateDisplayLogo({
+    kind: 'merchant-admin',
+    storeSlug: 'dfauna',
+    liveStoreLogoUrl: '/storage/stores/1/dfauna.webp',
+    hasLoadedStore: true,
+    platformLogo,
+  });
+  assert.deepEqual(merchantAdminWithStoreLogo, { src: platformLogo, source: 'platform' });
+
   const merchantAdminNoLogo = resolveLoadingGateDisplayLogo({
     kind: 'merchant-admin',
     storeSlug: 'toko-polos',
@@ -385,7 +394,28 @@ test('Merchant loading gates strictly omit Catavor fallback when merchant has no
     hasLoadedStore: true,
     platformLogo,
   });
-  assert.deepEqual(merchantAdminNoLogo, { src: null, source: 'none' });
+  assert.deepEqual(merchantAdminNoLogo, { src: platformLogo, source: 'platform' });
+
+  // 4B. Cold merchant admin without cached platformBranding still gets Catavor logo from SSR catavor-platform-logo meta
+  const envColdAdmin = createFakeBrowser(
+    {},
+    undefined,
+    {
+      'catavor-platform-logo': { content: '/storage/platform/catavor-light.webp' },
+    },
+  );
+  try {
+    const coldAdminLogo = resolveLoadingGateDisplayLogo({
+      kind: 'merchant-admin',
+      storeSlug: 'dfauna',
+      liveStoreLogoUrl: '/storage/stores/1/dfauna.webp',
+      hasLoadedStore: false,
+      platformLogo: '',
+    });
+    assert.deepEqual(coldAdminLogo, { src: '/storage/platform/catavor-light.webp', source: 'platform' });
+  } finally {
+    envColdAdmin.restore();
+  }
 
   // 5. Portal landing and Platform Admin keep Catavor platform logo
   assert.deepEqual(
@@ -426,8 +456,52 @@ test('Dynamic surface_style controls loading gate logo frame geometry and progre
   assert.equal(def.objectFit, 'cover');
 
   const platform = resolveLoadingGateLogoFrameStyle('elevated', styles, 'platform');
+  assert.equal(platform.borderRadius, '1.25rem');
   assert.equal(platform.objectFit, 'contain');
-  assert.equal(platform.padding, '0.7rem');
+  assert.equal(platform.padding, '0.75rem');
+  assert.equal(platform.progressRadius, '2px');
+});
+
+test('Merchant Admin loading gate is completely isolated from public storefront dynamic theme_config', () => {
+  const cfgJson = JSON.stringify({
+    palette: 'atelier',
+    accent_color: '#224228',
+    font_pairing: 'editorial',
+    surface_style: 'elevated',
+    hero_layout: 'centered',
+  });
+  const env = createFakeBrowser(
+    {
+      [MERCHANT_ADMIN_THEME_STORAGE_KEY]: 'dark',
+      catavor_store_dfauna: JSON.stringify({
+        store_theme: 'atelier',
+        store_logo_url: '/storage/stores/1/dfauna.webp',
+        theme_config: JSON.parse(cfgJson),
+      }),
+    },
+    { content: 'atelier', slug: 'dfauna' },
+    {
+      'catavor-store-theme-config': { content: cfgJson, slug: 'dfauna' },
+    },
+    'elevated',
+  );
+  try {
+    const resolved = resolveLoadingGateTheme({
+      pathname: '/dfauna/admin/items',
+      storeSlug: 'dfauna',
+      storeTheme: 'atelier',
+      storeThemeConfig: JSON.parse(cfgJson),
+      hasLoadedStoreTheme: true,
+    });
+    assert.equal(resolved.kind, 'merchant-admin');
+    assert.equal(resolved.themeId, 'admin-dark');
+    assert.equal(resolved.surfaceStyle, 'default');
+    assert.equal(resolved.themeConfig, null);
+    assert.equal(resolved.styles.accent, '#60a5fa');
+    assert.match(resolved.headingFontFamily, /Outfit/);
+  } finally {
+    env.restore();
+  }
 });
 
 test('resolveLoadingGateTheme reads SSR theme_config surface_style, font_pairing, and accent_color', () => {

@@ -129,6 +129,17 @@ export function sanitizeSurfaceStyle(raw?: string | null): SurfaceStyleId | null
   return VALID_SURFACE_STYLES.has(cleaned) ? cleaned : null;
 }
 
+export function readServerInjectedPlatformLogo(): string | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="catavor-platform-logo"]');
+    if (!meta) return null;
+    return sanitizeGateLogoUrl(meta.getAttribute('content'));
+  } catch {
+    return null;
+  }
+}
+
 export function readServerInjectedStoreLogo(
   slug?: string | null,
 ): { found: boolean; url: string | null } {
@@ -627,19 +638,24 @@ function resolveStoreThemeConfigForGate(
 export function resolveLoadingGateDisplayLogo(
   options: ResolveLoadingGateDisplayLogoOptions,
 ): ResolvedLoadingGateLogo {
-  if (options.kind === 'portal' || options.kind === 'platform-admin') {
-    const src = sanitizeGateLogoUrl(options.platformLogo);
+  // Portal, Platform Admin, and Merchant Admin ALWAYS use the default Catavor platform logo.
+  if (
+    options.kind === 'portal' ||
+    options.kind === 'platform-admin' ||
+    options.kind === 'merchant-admin'
+  ) {
+    const src = sanitizeGateLogoUrl(options.platformLogo) || readServerInjectedPlatformLogo();
     return { src, source: src ? 'platform' : 'none' };
   }
 
-  // Merchant catalogs & merchant admin NEVER fall back to the Catavor platform logo.
+  // Public storefront catalogs ONLY show the merchant's uploaded logo (NEVER fall back to Catavor).
   if (options.hasLoadedStore === true) {
     const liveSrc = sanitizeGateLogoUrl(options.liveStoreLogoUrl);
     return { src: liveSrc, source: liveSrc ? 'merchant' : 'none' };
   }
 
   const slug = String(options.storeSlug || '').trim().toLowerCase();
-  if (slug && options.kind === 'public-store') {
+  if (slug) {
     const ssrLogo = readServerInjectedStoreLogo(slug);
     if (ssrLogo.found) {
       return { src: ssrLogo.url, source: ssrLogo.url ? 'merchant' : 'none' };
@@ -684,15 +700,15 @@ export function resolveLoadingGateLogoFrameStyle(
 ): LoadingGateLogoFrameStyle {
   if (source === 'platform') {
     return {
-      borderRadius: '18px',
+      borderRadius: '1.25rem',
       border: themeStyles.logoBoxBorder,
       boxShadow: themeStyles.logoBoxShadow,
       backgroundColor: themeStyles.logoBoxBg,
-      padding: '0.7rem',
+      padding: '0.75rem',
       overflow: 'hidden',
       objectFit: 'contain',
-      imgBorderRadius: '4px',
-      progressRadius: '999px',
+      imgBorderRadius: '0.25rem',
+      progressRadius: '2px',
     };
   }
 
@@ -801,7 +817,7 @@ export function resolveLoadingGateTheme(
     };
   }
 
-  // 2. Merchant Admin Panel (/<slug>/admin...) strictly uses Merchant Admin Light/Dark preference
+  // 2. Merchant Admin Panel (/<slug>/admin...) strictly uses default Catavor admin shell (NEVER affected by public dynamic themes)
   const slug = String(options.storeSlug || '').trim().toLowerCase();
   const inMerchantAdmin =
     options.isMerchantAdmin === true || isMerchantAdminPathname(pathname);
@@ -810,19 +826,11 @@ export function resolveLoadingGateTheme(
       ? normalizeMerchantAdminThemeMode(options.merchantAdminMode)
       : readMerchantAdminTheme();
     const themeId = resolveMerchantAdminDataTheme(resolvedMode);
-    const merchantCfg = slug
-      ? resolveStoreThemeConfigForGate(
-          slug,
-          DEFAULT_PUBLIC_STORE_THEME,
-          options.storeThemeConfig,
-          Boolean(options.hasLoadedStoreTheme),
-        )
-      : null;
     return {
       kind: 'merchant-admin',
       themeId,
-      surfaceStyle: merchantCfg?.surface_style || 'default',
-      themeConfig: merchantCfg,
+      surfaceStyle: 'default',
+      themeConfig: null,
       headingFontFamily: DEFAULT_GATE_HEADING_FONT,
       bodyFontFamily: DEFAULT_GATE_BODY_FONT,
       styles: getThemeGateStyles(themeId, false),

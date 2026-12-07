@@ -54,10 +54,10 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
     storeThemeConfig: storeInfo?.theme_config,
     hasLoadedStoreTheme: Boolean(storeInfo?.is_hydrated && storeInfo?.theme),
   });
+  const isPublicStore = resolved.kind === 'public-store';
   const themeStyles = resolved.styles;
-  const platformGateLogo = themeStyles.isDark
-    ? dynamicPlatformDarkLogo || dynamicPlatformLightLogo
-    : dynamicPlatformLightLogo || dynamicPlatformDarkLogo;
+  // Admin and portal logo boxes use a white surface (#ffffff), so always prefer the light-surface platform logo.
+  const platformGateLogo = dynamicPlatformLightLogo || dynamicPlatformDarkLogo;
 
   const resolvedLogo = resolveLoadingGateDisplayLogo({
     kind: resolved.kind,
@@ -77,8 +77,9 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
   const frameStyle = resolveLoadingGateLogoFrameStyle(
     resolved.surfaceStyle,
     themeStyles,
-    hasVisibleLogo ? resolvedLogo.source : 'none',
+    isPublicStore ? (hasVisibleLogo ? resolvedLogo.source : 'none') : 'platform',
   );
+  const useLogoLessPublicLayout = isPublicStore && !hasVisibleLogo;
 
   const displayTitle = resolveLoadingGateDisplayTitle({
     kind: resolved.kind,
@@ -122,8 +123,8 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
         <div
           data-loading-logo-frame="true"
           style={{
-            width: resolvedLogo.source === 'merchant' ? '88px' : '84px',
-            height: resolvedLogo.source === 'merchant' ? '88px' : '84px',
+            width: isPublicStore ? '88px' : '84px',
+            height: isPublicStore ? '88px' : '84px',
             borderRadius: frameStyle.borderRadius,
             backgroundColor: frameStyle.backgroundColor,
             border: frameStyle.border,
@@ -132,10 +133,10 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: frameStyle.padding,
+            padding: isPublicStore ? frameStyle.padding : '0.7rem',
             overflow: frameStyle.overflow,
             boxShadow: frameStyle.boxShadow,
-            marginBottom: '1.3rem',
+            marginBottom: isPublicStore ? '1.3rem' : '1.35rem',
           }}
         >
           <img
@@ -151,7 +152,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
             }}
           />
         </div>
-      ) : (
+      ) : useLogoLessPublicLayout ? (
         <div
           aria-hidden="true"
           data-loading-accent-rule="true"
@@ -164,12 +165,12 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
             marginBottom: '0.95rem',
           }}
         />
-      )}
+      ) : null}
 
       <div
         style={{
-          margin: hasVisibleLogo ? '0 0 0.35rem 0' : '0 0 0.42rem 0',
-          fontSize: hasVisibleLogo ? '1.32rem' : '1.56rem',
+          margin: useLogoLessPublicLayout ? '0 0 0.42rem 0' : '0 0 0.35rem 0',
+          fontSize: useLogoLessPublicLayout ? '1.56rem' : '1.35rem',
           lineHeight: 1.25,
           fontWeight: 800,
           color: themeStyles.titleColor,
@@ -185,7 +186,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
       <p
         style={{
           margin: 0,
-          fontSize: hasVisibleLogo ? '0.84rem' : '0.86rem',
+          fontSize: useLogoLessPublicLayout ? '0.86rem' : '0.84rem',
           color: themeStyles.subtitleColor,
           fontWeight: 500,
           letterSpacing: '0.01em',
@@ -198,11 +199,11 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
 
       <div
         style={{
-          width: hasVisibleLogo ? '140px' : '156px',
+          width: useLogoLessPublicLayout ? '156px' : '140px',
           height: '3px',
           backgroundColor: themeStyles.trackBg,
           borderRadius: frameStyle.progressRadius,
-          marginTop: hasVisibleLogo ? '1.35rem' : '1.45rem',
+          marginTop: useLogoLessPublicLayout ? '1.45rem' : '1.35rem',
           overflow: 'hidden',
           position: 'relative',
         }}

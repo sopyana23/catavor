@@ -48,6 +48,7 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
     hasLoadedStoreTheme,
   });
   const isPortalLanding = resolved.kind === 'portal';
+  const isPublicStore = resolved.kind === 'public-store';
   const themeStyles = resolved.styles;
 
   const resolvedLogo = resolveLoadingGateDisplayLogo({
@@ -69,8 +70,9 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
   const frameStyle = resolveLoadingGateLogoFrameStyle(
     resolved.surfaceStyle,
     themeStyles,
-    hasVisibleLogo ? resolvedLogo.source : 'none',
+    isPublicStore ? (hasVisibleLogo ? resolvedLogo.source : 'none') : 'platform',
   );
+  const useLogoLessPublicLayout = isPublicStore && !hasVisibleLogo;
 
   const displayTitle = resolveLoadingGateDisplayTitle({
     kind: resolved.kind,
@@ -110,13 +112,13 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
         }
       `}</style>
 
-      {/* Dynamic Profile / Platform Logo Frame (rendered ONLY when merchant uploaded a logo, or on Platform routes) */}
+      {/* Dynamic Profile Logo Frame (public storefront) or default Catavor Logo Box (portal / admin) */}
       {hasVisibleLogo && activeLogoSrc ? (
         <div
           data-loading-logo-frame="true"
           style={{
-            width: resolvedLogo.source === 'merchant' ? '92px' : '88px',
-            height: resolvedLogo.source === 'merchant' ? '92px' : '88px',
+            width: isPublicStore ? '92px' : '88px',
+            height: isPublicStore ? '92px' : '88px',
             borderRadius: frameStyle.borderRadius,
             backgroundColor: frameStyle.backgroundColor,
             border: frameStyle.border,
@@ -125,10 +127,10 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: frameStyle.padding,
+            padding: isPublicStore ? frameStyle.padding : '0.75rem',
             overflow: frameStyle.overflow,
             boxShadow: frameStyle.boxShadow,
-            marginBottom: '1.35rem',
+            marginBottom: isPortalLanding ? '1.25rem' : '1.35rem',
           }}
         >
           <img
@@ -144,7 +146,7 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
             }}
           />
         </div>
-      ) : (
+      ) : useLogoLessPublicLayout ? (
         <div
           aria-hidden="true"
           data-loading-accent-rule="true"
@@ -157,13 +159,13 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
             marginBottom: '1rem',
           }}
         />
-      )}
+      ) : null}
 
       {/* Store / Platform Title */}
       <div
         style={{
-          margin: hasVisibleLogo ? '0 0 0.35rem 0' : '0 0 0.45rem 0',
-          fontSize: hasVisibleLogo ? '1.35rem' : '1.65rem',
+          margin: useLogoLessPublicLayout ? '0 0 0.45rem 0' : '0 0 0.35rem 0',
+          fontSize: useLogoLessPublicLayout ? '1.65rem' : '1.35rem',
           lineHeight: 1.25,
           fontWeight: 800,
           color: themeStyles.titleColor,
@@ -180,7 +182,7 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
       <p
         style={{
           margin: 0,
-          fontSize: hasVisibleLogo ? '0.84rem' : '0.88rem',
+          fontSize: useLogoLessPublicLayout ? '0.88rem' : '0.84rem',
           color: themeStyles.subtitleColor,
           fontWeight: 500,
           letterSpacing: '0.01em',
@@ -194,11 +196,11 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
       {/* Minimalist Progress Line */}
       <div
         style={{
-          width: hasVisibleLogo ? '144px' : '164px',
+          width: useLogoLessPublicLayout ? '164px' : '140px',
           height: '3px',
           backgroundColor: themeStyles.trackBg,
           borderRadius: frameStyle.progressRadius,
-          marginTop: hasVisibleLogo ? '1.35rem' : '1.5rem',
+          marginTop: useLogoLessPublicLayout ? '1.5rem' : '1.35rem',
           overflow: 'hidden',
           position: 'relative',
         }}

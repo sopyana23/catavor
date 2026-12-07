@@ -207,5 +207,8 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 		if strings.Contains(bodyEdAdmin, `catavor-store-theme`) || strings.Contains(bodyEdAdmin, `catavor-store-logo`) {
 			t.Fatalf("%s admin HTML MUST NOT contain catavor-store-theme, theme-config, or store-logo meta", tc.slug)
 		}
+		if !strings.Contains(bodyEdAdmin, `name="catavor-platform-logo"`) {
+			t.Fatalf("%s admin HTML should expose catavor-platform-logo meta for default Catavor admin loading gate", tc.slug)
+		}
 	}
 }

@@ -41,6 +41,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
     hasLoadedStoreTheme,
   });
   const isPortalLanding = resolved.kind === 'portal';
+  const isPublicStore = resolved.kind === 'public-store';
   const themeStyles = resolved.styles;
 
   const resolvedLogo = resolveLoadingGateDisplayLogo({
@@ -62,8 +63,9 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
   const frameStyle = resolveLoadingGateLogoFrameStyle(
     resolved.surfaceStyle,
     themeStyles,
-    hasVisibleLogo ? resolvedLogo.source : 'none',
+    isPublicStore ? (hasVisibleLogo ? resolvedLogo.source : 'none') : 'platform',
   );
+  const useLogoLessPublicLayout = isPublicStore && !hasVisibleLogo;
 
   const displayTitle = resolveLoadingGateDisplayTitle({
     kind: resolved.kind,
@@ -101,13 +103,13 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
         }
       `}</style>
 
-      {/* Dynamic Profile / Platform Logo Frame (rendered ONLY when merchant uploaded a logo, or on Platform routes) */}
+      {/* Dynamic Profile Logo Frame (public storefront) or default Catavor Logo Box (portal / admin) */}
       {hasVisibleLogo && activeLogoSrc ? (
         <div
           data-loading-logo-frame="true"
           style={{
-            width: resolvedLogo.source === 'merchant' ? '84px' : '80px',
-            height: resolvedLogo.source === 'merchant' ? '84px' : '80px',
+            width: isPublicStore ? '84px' : '80px',
+            height: isPublicStore ? '84px' : '80px',
             borderRadius: frameStyle.borderRadius,
             backgroundColor: frameStyle.backgroundColor,
             border: frameStyle.border,
@@ -116,10 +118,10 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: frameStyle.padding,
+            padding: isPublicStore ? frameStyle.padding : '0.65rem',
             overflow: frameStyle.overflow,
             boxShadow: frameStyle.boxShadow,
-            marginBottom: '1.2rem',
+            marginBottom: isPortalLanding ? '1.15rem' : '1.25rem',
           }}
         >
           <img
@@ -135,7 +137,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
             }}
           />
         </div>
-      ) : (
+      ) : useLogoLessPublicLayout ? (
         <div
           aria-hidden="true"
           data-loading-accent-rule="true"
@@ -148,15 +150,15 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
             marginBottom: '0.9rem',
           }}
         />
-      )}
+      ) : null}
 
       {/* Store / Platform Title */}
       <div
         role="status"
         aria-live="polite"
         style={{
-          margin: hasVisibleLogo ? '0 0 0.3rem 0' : '0 0 0.4rem 0',
-          fontSize: hasVisibleLogo ? '1.2rem' : '1.42rem',
+          margin: useLogoLessPublicLayout ? '0 0 0.4rem 0' : '0 0 0.3rem 0',
+          fontSize: useLogoLessPublicLayout ? '1.42rem' : '1.2rem',
           lineHeight: 1.25,
           fontWeight: 800,
           color: themeStyles.titleColor,
@@ -173,7 +175,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
       <p
         style={{
           margin: 0,
-          fontSize: hasVisibleLogo ? '0.78rem' : '0.82rem',
+          fontSize: useLogoLessPublicLayout ? '0.82rem' : '0.78rem',
           color: themeStyles.subtitleColor,
           fontWeight: 500,
           letterSpacing: '0.01em',
@@ -187,11 +189,11 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
       {/* Minimalist Progress Line */}
       <div
         style={{
-          width: hasVisibleLogo ? '124px' : '140px',
+          width: useLogoLessPublicLayout ? '140px' : '120px',
           height: '2.5px',
           backgroundColor: themeStyles.trackBg,
           borderRadius: frameStyle.progressRadius,
-          marginTop: hasVisibleLogo ? '1.25rem' : '1.4rem',
+          marginTop: useLogoLessPublicLayout ? '1.4rem' : '1.25rem',
           overflow: 'hidden',
           position: 'relative',
         }}

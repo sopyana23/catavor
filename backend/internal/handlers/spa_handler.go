@@ -425,6 +425,10 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 
 	brandTitle, brandLogoURL, brandFaviconURL := GetPlatformBrandAssets(h.db)
 	effectiveFavicon := firstNonEmptyTrimmed(brandFaviconURL, brandLogoURL, "/desktop/logo.png")
+	effectivePlatformLogo := firstNonEmptyTrimmed(brandLogoURL, "/desktop/logo.png")
+	if effectivePlatformLogo != "" && !strings.ContainsAny(effectivePlatformLogo, "\r\n<>\"'") {
+		headBuilder.WriteString(fmt.Sprintf("\n    <meta name=\"catavor-platform-logo\" content=\"%s\" />", html.EscapeString(effectivePlatformLogo)))
+	}
 	if !hasStoreOG && !isPrivateSPARoute(path) {
 		origin := resolveSPAOrigin(c, h.cfg, customResolved)
 		normalizedPublicPath := strings.ToLower(strings.TrimRight(strings.TrimSpace(path), "/"))
