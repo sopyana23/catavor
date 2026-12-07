@@ -28,7 +28,9 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     handleShareStore,
     isCatalogLoading,
     isCenteredBoutiqueCatalog,
+    isDeferredAboutHero,
     isDeferredCompactHeaderVisible,
+    isDeferredMobileTopHeader,
     isFetchingMore,
     isFilterHidden,
     isHybridStore,
@@ -37,12 +39,13 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     isStoreSuspended,
     loading,
     loadingMore,
-    onCenteredHeroPassedChange,
+    onDynamicHeroPassedChange,
     openCreateSheet,
     openDetailsSheet,
     platformSettings,
     productTypeCounts,
     productTypeFilter,
+    resolvedAboutLayout,
     search,
     serverCatalogItems,
     serverPagination,
@@ -72,17 +75,24 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
   } = ctx;
 
   const centeredHeroRef = React.useRef<HTMLElement | null>(null);
+  const aboutShowcaseHeroRef = React.useRef<HTMLDivElement | null>(null);
+  const aboutProfileHeroRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
-    if (typeof onCenteredHeroPassedChange !== 'function') return;
-    if (!isCenteredBoutiqueCatalog) {
-      onCenteredHeroPassedChange(false);
+    if (typeof onDynamicHeroPassedChange !== 'function') return;
+    if (!isDeferredMobileTopHeader) {
+      onDynamicHeroPassedChange(false);
       return;
     }
 
-    const heroEl = centeredHeroRef.current;
+    const heroEl = isCenteredBoutiqueCatalog
+      ? centeredHeroRef.current
+      : resolvedAboutLayout === 'showcase'
+        ? aboutShowcaseHeroRef.current
+        : aboutProfileHeroRef.current;
+
     if (!heroEl) {
-      onCenteredHeroPassedChange(false);
+      onDynamicHeroPassedChange(false);
       return;
     }
 
@@ -94,11 +104,11 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     const syncPassedState = () => {
       const topThreshold = getPreviewOffset() + 4;
       if ((window.scrollY || 0) <= 12) {
-        onCenteredHeroPassedChange(false);
+        onDynamicHeroPassedChange(false);
         return;
       }
       const rect = heroEl.getBoundingClientRect();
-      onCenteredHeroPassedChange(rect.bottom <= topThreshold);
+      onDynamicHeroPassedChange(rect.bottom <= topThreshold);
     };
 
     syncPassedState();
@@ -112,7 +122,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
           if (!entry) return;
           const topThreshold = getPreviewOffset() + 4;
           const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= topThreshold;
-          onCenteredHeroPassedChange(passed);
+          onDynamicHeroPassedChange(passed);
         },
         {
           rootMargin: `-${previewOffset}px 0px 0px 0px`,
@@ -127,7 +137,16 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
       observer?.disconnect();
       window.removeEventListener('scroll', syncPassedState);
     };
-  }, [isCenteredBoutiqueCatalog, isPublicPreviewMode, onCenteredHeroPassedChange]);
+  }, [
+    isDeferredMobileTopHeader,
+    isCenteredBoutiqueCatalog,
+    isDeferredAboutHero,
+    resolvedAboutLayout,
+    activeTab,
+    aboutSubView,
+    isPublicPreviewMode,
+    onDynamicHeroPassedChange,
+  ]);
 
   const storeDisplayTitle = settings?.store_title || 'Catavor';
   const storeDisplaySlogan = settings?.store_slogan || settings?.about_slogan || '';
@@ -976,23 +995,68 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                       const hasSocial = Array.isArray(parsedSocial) && parsedSocial.length > 0;
                       const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
 
+                      const aboutDisplayTitle = hasTitle ? settings.about_title : (settings.store_title || 'Catavor');
+                      const showAboutShowcaseHero = resolvedAboutLayout === 'showcase';
+                      const showAboutProfileMoreBtn = Boolean(isDeferredAboutHero && !showAboutShowcaseHero);
+                      const showAboutShowcaseMoreBtn = Boolean(isDeferredAboutHero && showAboutShowcaseHero);
+                      const showAboutNarrativeCard = !showAboutShowcaseHero || hasDescription || hasCards;
+
                       return (
-                        <div className="animate-fade-in catavor-about-page" style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        <div
+                          className="animate-fade-in catavor-about-page"
+                          style={{
+                            marginTop: isDeferredAboutHero ? '0.1rem' : '0.85rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '1rem',
+                          }}
+                        >
                           {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
-                          <div className="catavor-about-showcase-banner">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%' }}>
-                              <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                          <div
+                            ref={aboutShowcaseHeroRef}
+                            data-mobile-about-hero={showAboutShowcaseMoreBtn ? 'true' : undefined}
+                            className="catavor-about-showcase-banner"
+                            style={{ position: 'relative' }}
+                          >
+                            {showAboutShowcaseMoreBtn && canShowStoreActionMenu && (
+                              <button
+                                type="button"
+                                className="header-more-btn mobile-hero-more-btn"
+                                onClick={() => setActionMenuData({ type: 'store' })}
+                                aria-label="Menu & Opsi Katalog"
+                                title="Menu & Opsi Katalog"
+                              >
+                                <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
+                              </button>
+                            )}
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.75rem',
+                                width: '100%',
+                                paddingRight: showAboutShowcaseMoreBtn && canShowStoreActionMenu ? '3.15rem' : undefined,
+                                boxSizing: 'border-box',
+                              }}
+                            >
+                              <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.1rem', fontFamily: 'var(--font-heading)' }}>
                                 {settings.store_logo_url ? (
                                   <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 ) : (
-                                  <Info size={22} />
+                                  <span>{storeDisplayTitle.charAt(0).toUpperCase()}</span>
                                 )}
                               </div>
                               <div style={{ minWidth: 0, flex: 1 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                  <h2 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
-                                    {hasTitle ? settings.about_title : (settings.store_title || 'Catavor')}
-                                  </h2>
+                                  {showAboutShowcaseMoreBtn ? (
+                                    <h1 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                                      {aboutDisplayTitle}
+                                    </h1>
+                                  ) : (
+                                    <h2 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                                      {aboutDisplayTitle}
+                                    </h2>
+                                  )}
                                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.64rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
                                     <CheckCircle2 size={10} /> Resmi
                                   </span>
@@ -1059,23 +1123,50 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                           </div>
 
                           {/* Dynamic About Layout Grid (bento | editorial | showcase | compact) */}
-                          <div className="catavor-about-grid" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
+                          <div className="catavor-about-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1rem', width: '100%', minWidth: 0 }}>
                             {/* Narrative & Value Cards Column */}
-                            <div className="glass-panel mobile-about-shell catavor-about-narrative-col" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+                            {showAboutNarrativeCard && (
+                            <div
+                              className="glass-panel mobile-about-shell catavor-about-narrative-col"
+                              style={{ position: 'relative', padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '1.15rem', minWidth: 0, boxSizing: 'border-box', overflowWrap: 'break-word' }}
+                            >
+                              {showAboutProfileMoreBtn && canShowStoreActionMenu && (
+                                <button
+                                  type="button"
+                                  className="header-more-btn mobile-hero-more-btn"
+                                  onClick={() => setActionMenuData({ type: 'store' })}
+                                  aria-label="Menu & Opsi Katalog"
+                                  title="Menu & Opsi Katalog"
+                                >
+                                  <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
+                                </button>
+                              )}
+
                               {/* Profile Hero Header */}
-                              <div className="catavor-about-profile-header catavor-about-profile-header--duplicate" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                <div className="catavor-about-logo" style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '42px', height: '42px', display: 'flex', alignItems: 'center', flexShrink: 0, justifyContent: 'center', border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                              <div
+                                ref={aboutProfileHeroRef}
+                                data-mobile-about-hero={showAboutProfileMoreBtn ? 'true' : undefined}
+                                className={`catavor-about-profile-header catavor-about-profile-header--duplicate ${showAboutProfileMoreBtn && resolvedAboutLayout === 'bento' ? 'catavor-about-profile-header--has-more-btn' : ''}`}
+                                style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}
+                              >
+                                <div className="catavor-about-logo" style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '44px', height: '44px', display: 'flex', alignItems: 'center', flexShrink: 0, justifyContent: 'center', border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.08rem', fontFamily: 'var(--font-heading)' }}>
                                   {settings.store_logo_url ? (
                                     <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                   ) : (
-                                    <Info size={20} />
+                                    <span>{storeDisplayTitle.charAt(0).toUpperCase()}</span>
                                   )}
                                 </div>
-                                <div>
+                                <div style={{ minWidth: 0, flex: 1 }}>
                                   <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                    <h2 className="catavor-about-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
-                                      {hasTitle ? settings.about_title : (settings.store_title || 'Catavor')}
-                                    </h2>
+                                    {showAboutProfileMoreBtn ? (
+                                      <h1 className="catavor-about-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)', wordBreak: 'break-word' }}>
+                                        {aboutDisplayTitle}
+                                      </h1>
+                                    ) : (
+                                      <h2 className="catavor-about-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)', wordBreak: 'break-word' }}>
+                                        {aboutDisplayTitle}
+                                      </h2>
+                                    )}
                                   </div>
                                   {hasSlogan && (
                                     <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, marginTop: '0.15rem' }}>
@@ -1109,10 +1200,11 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                 </div>
                               )}
                             </div>
+                            )}
 
                             {/* Hubungi Kami Section (reorders to TOP automatically in 'compact' Contact-First layout!) */}
                             {hasAnyContactChannel && (
-                              <div className="glass-panel mobile-about-shell catavor-about-contact-col" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                              <div className="glass-panel mobile-about-shell catavor-about-contact-col" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '0.9rem', minWidth: 0, boxSizing: 'border-box' }}>
                                 <h3 className="catavor-about-section-heading" style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, textAlign: 'center', letterSpacing: '0.02em', textTransform: 'uppercase', opacity: 0.9 }}>
                                   Hubungi Kami
                                 </h3>

@@ -738,6 +738,19 @@ body[data-font] {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.85rem;
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 379px) {
+  [data-about-layout="showcase"] .catavor-about-showcase-banner {
+    padding: 0.95rem 0.85rem;
+  }
+
+  [data-about-layout="showcase"] .catavor-about-showcase-banner .catavor-about-title {
+    font-size: 1.06rem !important;
+    line-height: 1.2 !important;
   }
 }
 
@@ -756,7 +769,7 @@ body[data-font] {
 
 @media (max-width: 1024px) {
   [data-about-layout="compact"] .catavor-about-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 

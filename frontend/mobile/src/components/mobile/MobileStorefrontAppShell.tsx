@@ -69,12 +69,14 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     unreadTicketsCount,
   } = ctx;
 
-  const [hasScrolledPastCenteredHero, setHasScrolledPastCenteredHero] = React.useState(false);
+  const [hasScrolledPastDynamicHero, setHasScrolledPastDynamicHero] = React.useState(false);
 
-  const resolvedHeroLayout = React.useMemo(
-    () => normalizeStorefrontThemeConfig(settings?.theme_config, settings?.store_theme || 'navy').hero_layout,
+  const resolvedThemeConfig = React.useMemo(
+    () => normalizeStorefrontThemeConfig(settings?.theme_config, settings?.store_theme || 'navy'),
     [settings?.theme_config, settings?.store_theme],
   );
+  const resolvedHeroLayout = resolvedThemeConfig.hero_layout;
+  const resolvedAboutLayout = resolvedThemeConfig.about_layout;
 
   const isStoreSuspendedOrBanned =
     settings?.dormancy_status === 'suspended' ||
@@ -88,29 +90,48 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     !isStoreSuspendedOrBanned &&
     resolvedHeroLayout === 'centered';
 
-  React.useEffect(() => {
-    if (!isCenteredBoutiqueCatalog) {
-      setHasScrolledPastCenteredHero(false);
-    }
-  }, [isCenteredBoutiqueCatalog]);
+  const isDeferredAboutHero =
+    !error &&
+    !loading &&
+    activeTab === 'about' &&
+    aboutSubView !== 'qrcode' &&
+    !isStoreSuspendedOrBanned &&
+    resolvedAboutLayout !== 'compact';
 
-  // Keep the compact top bar hidden while the single Boutique Hero header is visible on screen,
-  // and reveal it smoothly only after scrolling past the hero + scrolling upward so the 3-dots menu
-  // stays reachable anywhere down the catalog without ever showing duplicate headers.
+  const isDeferredMobileTopHeader = isCenteredBoutiqueCatalog || isDeferredAboutHero;
+
+  React.useEffect(() => {
+    setHasScrolledPastDynamicHero(false);
+  }, [activeTab, aboutSubView, isDeferredMobileTopHeader, resolvedHeroLayout, resolvedAboutLayout]);
+
+  // Keep the compact top bar hidden while the single dynamic hero/profile header is visible on screen
+  // (Catalog Boutique Centered OR Tentang Kami bento/editorial/showcase), and reveal it smoothly only
+  // after scrolling past that hero + scrolling upward so the 3-dots menu stays reachable everywhere
+  // without ever showing duplicate headers.
   const isDeferredCompactHeaderVisible =
-    isCenteredBoutiqueCatalog && hasScrolledPastCenteredHero && !isFilterHidden;
-  const topStackVisibilityClass = isCenteredBoutiqueCatalog
+    isDeferredMobileTopHeader && hasScrolledPastDynamicHero && !isFilterHidden;
+  const topStackVisibilityClass = isDeferredMobileTopHeader
     ? (isDeferredCompactHeaderVisible ? 'scroll-visible' : 'scroll-hidden')
     : (isFilterHidden ? 'scroll-hidden' : 'scroll-visible');
 
   const catalogViewCtx = React.useMemo(
     () => ({
       ...ctx,
+      resolvedAboutLayout,
       isCenteredBoutiqueCatalog,
+      isDeferredAboutHero,
+      isDeferredMobileTopHeader,
       isDeferredCompactHeaderVisible,
-      onCenteredHeroPassedChange: setHasScrolledPastCenteredHero,
+      onDynamicHeroPassedChange: setHasScrolledPastDynamicHero,
     }),
-    [ctx, isCenteredBoutiqueCatalog, isDeferredCompactHeaderVisible],
+    [
+      ctx,
+      resolvedAboutLayout,
+      isCenteredBoutiqueCatalog,
+      isDeferredAboutHero,
+      isDeferredMobileTopHeader,
+      isDeferredCompactHeaderVisible,
+    ],
   );
 
   return (
@@ -123,8 +144,8 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
           {!(activeTab === 'admin' && !token) && (
             <div
               ref={mobileTopStackRef}
-              aria-hidden={isCenteredBoutiqueCatalog && !isDeferredCompactHeaderVisible ? true : undefined}
-              className={`mobile-sticky-top-stack ${isCenteredBoutiqueCatalog ? 'mobile-sticky-top-stack--deferred-hero' : ''} ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${topStackVisibilityClass}`}
+              aria-hidden={isDeferredMobileTopHeader && !isDeferredCompactHeaderVisible ? true : undefined}
+              className={`mobile-sticky-top-stack ${isDeferredMobileTopHeader ? 'mobile-sticky-top-stack--deferred-hero' : ''} ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${topStackVisibilityClass}`}
             >
 
               {/* Mobile Top Header (Shows Catavor brand header on 404 error pages, and store header on valid pages) */}
@@ -651,7 +672,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       // Standard Store Header (Shown on Store Catalog, About, Articles, etc.)
                       const titleText = settings.store_title || 'Catavor';
                       const scale = getMobileHeaderScale(titleText);
-                      const isCompactDeferredBar = isCenteredBoutiqueCatalog;
+                      const isCompactDeferredBar = isDeferredMobileTopHeader;
                       const isDeferredBarHidden = isCompactDeferredBar && !isDeferredCompactHeaderVisible;
                       return (
                         <div className="mobile-header-bar mobile-header-bar--public" style={{ gap: scale.gap }}>

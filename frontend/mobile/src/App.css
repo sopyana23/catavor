@@ -945,7 +945,7 @@
   color: var(--primary);
 }
 
-/* Three-dots menu pinned inside Single Dynamic Mobile Boutique Hero (44x44 touch target) */
+/* Three-dots menu pinned inside Single Dynamic Mobile Boutique / About Hero (44x44 touch target) */
 .mobile-hero-more-btn {
   position: absolute;
   top: 0.65rem;
@@ -958,6 +958,11 @@
   z-index: 2;
 }
 
+.catavor-about-profile-header--has-more-btn {
+  padding-right: 3.15rem;
+  box-sizing: border-box;
+}
+
 @media (max-width: 379px) {
   .mobile-storefront-hero-banner {
     padding: 1rem 0.85rem 0.95rem !important;
@@ -966,6 +971,10 @@
   .mobile-hero-more-btn {
     top: 0.5rem;
     right: 0.5rem;
+  }
+
+  .catavor-about-profile-header--has-more-btn {
+    padding-right: 3rem;
   }
 }
 
