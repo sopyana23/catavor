@@ -489,7 +489,7 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
               </div>
 
               <div style={{ fontSize: '0.73rem', color: theme.textSecondary }}>
-                {p.max_items === -1 ? 'Unlimited Item' : `${p.max_items} Item`} | {formatStorageQuota(p.storage_limit_bytes)}
+                {p.max_items === -1 ? 'Unlimited Item' : `${p.max_items} Item`} | FUP {formatStorageQuota(p.storage_limit_bytes)}
               </div>
             </button>
           );
@@ -865,7 +865,7 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: theme.textSecondary, marginBottom: '0.3rem' }}>
-                  Kapasitas Storage (MB) — tampil {formatStorageQuota(draft.storageMB * 1024 * 1024)}
+                  Batas Wajar Media FUP (MB) — internal {formatStorageQuota(draft.storageMB * 1024 * 1024)}
                 </label>
                 <input
                   type="number"

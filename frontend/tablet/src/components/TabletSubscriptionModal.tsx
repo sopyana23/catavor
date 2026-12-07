@@ -888,7 +888,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
               </h2>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>
                 {checkoutStep === 'plan_select'
-                  ? 'Tingkatkan kuota produk dan kapasitas penyimpanan media toko Anda'
+                  ? 'Tingkatkan kuota produk dan fitur profesional toko Anda'
                   : checkoutStep === 'downgrade_confirm'
                   ? 'Atur penyesuaian paket prabayar pada siklus jatuh tempo berikutnya'
                   : 'Selesaikan transaksi untuk mengaktifkan paket secara otomatis'}
@@ -2124,8 +2124,8 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           <strong>{selectedPlan?.max_items === -1 ? 'Unlimited' : `${selectedPlan?.max_items} Produk`}</strong>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ color: 'var(--text-muted)' }}>Kapasitas Cloud</span>
-                          <strong>{Math.round((selectedPlan?.storage_limit_bytes || 0) / (1024 * 1024))} MB</strong>
+                          <span style={{ color: 'var(--text-muted)' }}>Media Foto Produk</span>
+                          <strong>Hingga {selectedPlan?.max_images_per_item || 10} Foto HD/Item (WebP)</strong>
                         </div>
                       </div>
                     </div>

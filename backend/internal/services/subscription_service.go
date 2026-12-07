@@ -91,7 +91,7 @@ func defaultPlanFeaturesByCode(code string) []models.PlanFeatureItem {
 	case "free":
 		return []models.PlanFeatureItem{
 			{Label: "Maksimal 15 item produk aktif", Highlight: false, Included: true},
-			{Label: "100 MB Storage & 10 foto/item", Highlight: false, Included: true},
+			{Label: "Hingga 10 foto HD/item (WebP otomatis)", Highlight: false, Included: true},
 			{Label: "Halaman profil bisnis Tentang Kami", Highlight: false, Included: true},
 			{Label: "Tautan toko kustom & QR Code cetak", Highlight: false, Included: true},
 			{Label: "WhatsApp Direct Order", Highlight: false, Included: true},
@@ -100,7 +100,7 @@ func defaultPlanFeaturesByCode(code string) []models.PlanFeatureItem {
 	case "pro_starter":
 		return []models.PlanFeatureItem{
 			{Label: "150 item produk aktif", Highlight: true, Included: true},
-			{Label: "2 GB Storage & 10 foto/item", Highlight: true, Included: true},
+			{Label: "Hingga 10 foto HD/item (WebP otomatis)", Highlight: true, Included: true},
 			{Label: "Lencana Toko Terverifikasi", Highlight: false, Included: true},
 			{Label: "Prioritas Pencarian Platform", Highlight: false, Included: true},
 			{Label: "100% Bebas Watermark & Iklan", Highlight: true, Included: true},
@@ -108,7 +108,7 @@ func defaultPlanFeaturesByCode(code string) []models.PlanFeatureItem {
 	case "pro_business":
 		return []models.PlanFeatureItem{
 			{Label: "Unlimited Produk & Jasa", Highlight: true, Included: true},
-			{Label: "10 GB Storage & 10 foto/item", Highlight: true, Included: true},
+			{Label: "Hingga 10 foto HD/item (WebP otomatis)", Highlight: true, Included: true},
 			{Label: "Custom Domain (toko.com)", Highlight: true, Included: true},
 			{Label: "Lencana Toko Terverifikasi VIP", Highlight: false, Included: true},
 			{Label: "Prioritas VIP Support 24/7", Highlight: false, Included: true},
@@ -706,9 +706,7 @@ func CanUploadStorage(db *gorm.DB, storeID uint, incomingBytes int64) (bool, str
 	}
 
 	if quota.StorageLimitBytes > 0 && (quota.StorageUsedBytes+incomingBytes) > quota.StorageLimitBytes {
-		limitMB := quota.StorageLimitBytes / (1024 * 1024)
-		usedMB := quota.StorageUsedBytes / (1024 * 1024)
-		return false, fmt.Sprintf("Kapasitas penyimpanan toko Anda telah mencapai batas (%d MB / %d MB). Silakan upgrade paket atau hapus media yang tidak terpakai.", usedMB, limitMB)
+		return false, "Kapasitas penyimpanan wajar (Fair Usage) media toko Anda telah tercapai. Silakan hapus foto produk lama yang tidak terpakai atau tingkatkan paket Anda."
 	}
 
 	return true, ""

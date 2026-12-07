@@ -126,12 +126,8 @@ func EnsureStoreOnboardingNotifications(db *gorm.DB, store *models.Store, pendin
 	plan, _ := GetPlanByCode(db, planCode)
 	planName := resolveFriendlyPlanName(db, planCode)
 	maxItems := 15
-	var storageBytes int64 = 100 * 1024 * 1024
 	if plan != nil {
 		maxItems = plan.MaxItems
-		if plan.StorageLimitBytes > 0 {
-			storageBytes = plan.StorageLimitBytes
-		}
 	}
 
 	now := time.Now().UTC()
@@ -162,7 +158,7 @@ func EnsureStoreOnboardingNotifications(db *gorm.DB, store *models.Store, pendin
 			Title:          fmt.Sprintf("Status Pembayaran Paket %s: %s", targetName, statusLabel),
 			Category:       "TAGIHAN",
 			Message:        fmt.Sprintf("%s Selama proses berlangsung, katalog Anda aktif sementara di paket %s sehingga sudah bisa digunakan.", statusSummary, planName),
-			DetailContent:  fmt.Sprintf("Selamat datang di Catavor! Katalog \"%s\" telah aktif dan dapat langsung dikelola.\n\nStatus Transaksi Langganan:\n• Nomor Invoice: %s\n• Paket Tujuan: %s\n• Total Tagihan: %s\n• Status Saat Ini: %s\n\nAkses Sementara Selama Verifikasi:\nToko Anda sementara menggunakan kapasitas paket %s (%s, %s penyimpanan). Setelah Tim Finance menyetujui transaksi ini, paket akan langsung beralih otomatis ke %s dan pemberitahuan resmi akan dikirimkan ke email serta dashboard Anda.", store.StoreTitle, pendingOrder.OrderNumber, targetName, formatEmailRupiah(pendingOrder.FinalAmount), statusLabel, planName, formatEmailQuotaItems(maxItems), formatEmailStorageLimit(storageBytes), targetName),
+			DetailContent:  fmt.Sprintf("Selamat datang di Catavor! Katalog \"%s\" telah aktif dan dapat langsung dikelola.\n\nStatus Transaksi Langganan:\n• Nomor Invoice: %s\n• Paket Tujuan: %s\n• Total Tagihan: %s\n• Status Saat Ini: %s\n\nAkses Sementara Selama Verifikasi:\nToko Anda sementara menggunakan kapasitas paket %s (%s, hingga 10 foto HD/item dengan optimasi WebP otomatis). Setelah Tim Finance menyetujui transaksi ini, paket akan langsung beralih otomatis ke %s dan pemberitahuan resmi akan dikirimkan ke email serta dashboard Anda.", store.StoreTitle, pendingOrder.OrderNumber, targetName, formatEmailRupiah(pendingOrder.FinalAmount), statusLabel, planName, formatEmailQuotaItems(maxItems), targetName),
 			Type:           "warning",
 			ActionEnabled:  true,
 			ActionType:     "detail",
@@ -181,8 +177,8 @@ func EnsureStoreOnboardingNotifications(db *gorm.DB, store *models.Store, pendin
 				TargetID:              store.ID,
 				Title:                 "Selamat Datang di Paket Pro Bisnis Catavor",
 				Category:              "LANGGANAN",
-				Message:               "Katalog Anda aktif dengan kapasitas Tanpa Batas item, 10 GB media, 100% bebas iklan sponsor, Custom Domain, dan Dukungan Prioritas VIP.",
-				DetailContent:         fmt.Sprintf("Selamat datang di Catavor! Toko \"%s\" Anda telah aktif di tier tertinggi Pro Bisnis.\n\nFasilitas yang tersedia untuk Anda:\n• Kuota Produk: Tanpa Batas (Unlimited) dengan 10 foto HD per produk.\n• Penyimpanan Media: 10 GB untuk gambar dan materi katalog.\n• Etalase Bebas Iklan & Lencana Terverifikasi resmi.\n• Custom Domain pribadi dan jalur Dukungan Prioritas VIP.", store.StoreTitle),
+				Message:               "Katalog Anda aktif dengan kapasitas Tanpa Batas item, optimasi foto WebP HD otomatis, 100% bebas iklan sponsor, Custom Domain, dan Dukungan Prioritas VIP.",
+				DetailContent:         fmt.Sprintf("Selamat datang di Catavor! Toko \"%s\" Anda telah aktif di tier tertinggi Pro Bisnis.\n\nFasilitas yang tersedia untuk Anda:\n• Kuota Produk: Tanpa Batas (Unlimited) dengan 10 foto HD per produk (optimasi WebP otomatis).\n• Etalase Bebas Iklan & Lencana Terverifikasi resmi.\n• Custom Domain pribadi dan jalur Dukungan Prioritas VIP.", store.StoreTitle),
 				Type:                  "success",
 				ActionEnabled:         true,
 				ActionType:            "detail",
@@ -200,8 +196,8 @@ func EnsureStoreOnboardingNotifications(db *gorm.DB, store *models.Store, pendin
 				TargetID:       store.ID,
 				Title:          "Selamat Datang di Paket Pro Starter Catavor",
 				Category:       "LANGGANAN",
-				Message:        "Katalog Anda kini aktif di Pro Starter dengan kuota 150 produk, 2 GB penyimpanan, bebas iklan sponsor, dan Lencana Terverifikasi.",
-				DetailContent:  fmt.Sprintf("Selamat datang di Catavor! Toko \"%s\" Anda aktif pada paket Pro Starter.\n\nKeunggulan yang langsung terbuka:\n• Kuota Produk: 150 item aktif dengan hingga 10 foto HD per item.\n• Penyimpanan Media: 2 GB.\n• 100%% bebas iklan sponsor di seluruh etalase katalog toko.\n• Lencana Terverifikasi dan prioritas di direktori pencarian.", store.StoreTitle),
+				Message:        "Katalog Anda kini aktif di Pro Starter dengan kuota 150 produk, optimasi foto WebP HD otomatis, bebas iklan sponsor, dan Lencana Terverifikasi.",
+				DetailContent:  fmt.Sprintf("Selamat datang di Catavor! Toko \"%s\" Anda aktif pada paket Pro Starter.\n\nKeunggulan yang langsung terbuka:\n• Kuota Produk: 150 item aktif dengan hingga 10 foto HD per item (optimasi WebP otomatis).\n• 100%% bebas iklan sponsor di seluruh etalase katalog toko.\n• Lencana Terverifikasi dan prioritas di direktori pencarian.", store.StoreTitle),
 				Type:           "success",
 				ActionEnabled:  true,
 				ActionType:     "detail",
@@ -218,8 +214,8 @@ func EnsureStoreOnboardingNotifications(db *gorm.DB, store *models.Store, pendin
 				TargetID:       store.ID,
 				Title:          "Selamat Datang di Catavor (Paket Gratis Terbatas)",
 				Category:       "PANDUAN",
-				Message:        fmt.Sprintf("Katalog \"%s\" siap digunakan dengan kuota %s dan %s penyimpanan. Anda dapat upgrade ke Pro kapan saja tanpa kehilangan data.", store.StoreTitle, formatEmailQuotaItems(maxItems), formatEmailStorageLimit(storageBytes)),
-				DetailContent:  fmt.Sprintf("Selamat datang di platform katalog digital Catavor!\n\nRingkasan Paket Gratis Terbatas:\n• Kapasitas Katalog: Maksimal %s dengan hingga 10 foto HD per produk.\n• Penyimpanan Media: %s.\n• Etalase publik langsung aktif dan dapat menerima pesanan WhatsApp.\n\nTips Mulai Cepat:\n1. Lengkapi alamat dan jam operasional di menu Tentang Kami.\n2. Tambahkan produk pertama Anda di menu Daftar Item.\n3. Tingkatkan ke Pro Starter atau Pro Bisnis kapan saja dari menu Langganan untuk membuka kuota lebih besar dan etalase 100%% bebas iklan.", formatEmailQuotaItems(maxItems), formatEmailStorageLimit(storageBytes)),
+				Message:        fmt.Sprintf("Katalog \"%s\" siap digunakan dengan kuota %s dan optimasi foto WebP HD otomatis. Anda dapat upgrade ke Pro kapan saja tanpa kehilangan data.", store.StoreTitle, formatEmailQuotaItems(maxItems)),
+				DetailContent:  fmt.Sprintf("Selamat datang di platform katalog digital Catavor!\n\nRingkasan Paket Gratis Terbatas:\n• Kapasitas Katalog: Maksimal %s dengan hingga 10 foto HD per produk (kompresi WebP otomatis).\n• Etalase publik langsung aktif dan dapat menerima pesanan WhatsApp.\n\nTips Mulai Cepat:\n1. Lengkapi alamat dan jam operasional di menu Tentang Kami.\n2. Tambahkan produk pertama Anda di menu Daftar Item.\n3. Tingkatkan ke Pro Starter atau Pro Bisnis kapan saja dari menu Langganan untuk membuka kuota lebih besar dan etalase 100%% bebas iklan.", formatEmailQuotaItems(maxItems)),
 				Type:           "info",
 				ActionEnabled:  true,
 				ActionType:     "detail",
@@ -473,21 +469,17 @@ func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionO
 
 	channelLabel := FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
 	maxItems := 150
-	var storageBytes int64 = 2 * 1024 * 1024 * 1024
 	hasCustomDomain := strings.EqualFold(strings.TrimSpace(order.PlanCode), "pro_business")
 	hasPrioritySupport := hasCustomDomain
 	if plan != nil {
 		maxItems = plan.MaxItems
-		if plan.StorageLimitBytes > 0 {
-			storageBytes = plan.StorageLimitBytes
-		}
 		hasCustomDomain = plan.HasCustomDomain
 		hasPrioritySupport = plan.HasPrioritySupport
 	}
 
 	benefitsLines := []string{
 		fmt.Sprintf("- Kuota Katalog: %s", formatEmailQuotaItems(maxItems)),
-		fmt.Sprintf("- Penyimpanan Media: %s", formatEmailStorageLimit(storageBytes)),
+		"- Media Foto: Hingga 10 foto HD/item (kompresi WebP otomatis)",
 		"- Etalase 100% bebas iklan sponsor & Lencana Terverifikasi resmi",
 	}
 	if hasCustomDomain {

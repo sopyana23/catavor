@@ -96,20 +96,8 @@ export const MobileQuotaWidget: React.FC<{
   const planName = quota.plan?.name || 'Gratis Terbatas';
   const isFree = quota.plan?.code === 'free';
   const isUnlimited = quota.max_items === -1;
-
-  const formatStorage = (bytes: number): string => {
-    if (!bytes || bytes <= 0) return '0 KB';
-    if (bytes < 1024 * 1024) {
-      const kb = Math.round(bytes / 1024);
-      return `${kb} KB`;
-    }
-    const mb = bytes / (1024 * 1024);
-    if (mb < 1024) {
-      return mb >= 10 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
-    }
-    const gb = mb / 1024;
-    return gb % 1 === 0 ? `${gb.toFixed(0)} GB` : `${gb.toFixed(1)} GB`;
-  };
+  const maxImagesPerItem = Math.max(1, Number(quota.plan?.max_images_per_item || 10));
+  const showFupWarning = Boolean(quota.is_storage_over_limit || (quota.storage_usage_percent ?? 0) >= 90);
 
   return (
     <div style={{
@@ -192,18 +180,17 @@ export const MobileQuotaWidget: React.FC<{
         </button>
       </div>
 
-      {/* Metrics Row: 2 Clean Balanced Columns */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
-        {/* Metric 1: Item */}
+      {/* Focused Quota Metric: Active Items + Automatic WebP Optimization */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.74rem', gap: '0.35rem' }}>
-            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Item</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.75rem', gap: '0.35rem' }}>
+            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Kuota Item Aktif</span>
             <div style={{ display: 'inline-flex', alignItems: 'baseline', gap: '2px', flexShrink: 0 }}>
-              <strong style={{ color: 'var(--text-primary)', fontSize: '0.82rem', fontWeight: 800 }}>
+              <strong style={{ color: 'var(--text-primary)', fontSize: '0.84rem', fontWeight: 800 }}>
                 {quota.active_items_count.toLocaleString('id-ID')}
               </strong>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 600 }}>
-                / {isUnlimited ? '∞' : quota.max_items.toLocaleString('id-ID')}
+                / {isUnlimited ? '∞' : `${quota.max_items.toLocaleString('id-ID')} Item`}
               </span>
             </div>
           </div>
@@ -226,37 +213,32 @@ export const MobileQuotaWidget: React.FC<{
               }} />
             )}
           </div>
-          {quota.archived_items_count > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.66rem', color: '#f59e0b', fontWeight: 700, marginTop: '0.1rem' }}>
-              <Archive size={9} strokeWidth={2.4} />
-              <span>{quota.archived_items_count} Diarsipkan</span>
-            </div>
-          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.67rem', color: 'var(--text-secondary)', marginTop: '0.08rem' }}>
+            <span>Hingga {maxImagesPerItem} foto HD/item · WebP otomatis</span>
+            {quota.archived_items_count > 0 && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: '#f59e0b', fontWeight: 700 }}>
+                <Archive size={9} strokeWidth={2.4} />
+                <span>{quota.archived_items_count} Diarsipkan</span>
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Metric 2: Storage */}
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.74rem', gap: '0.35rem' }}>
-            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Storage</span>
-            <div style={{ display: 'inline-flex', alignItems: 'baseline', gap: '2px', flexShrink: 0 }}>
-              <strong style={{ color: quota.is_storage_over_limit ? '#ef4444' : 'var(--text-primary)', fontSize: '0.82rem', fontWeight: 800 }}>
-                {formatStorage(quota.storage_used_bytes)}
-              </strong>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 600 }}>
-                / {formatStorage(quota.storage_limit_bytes)}
-              </span>
-            </div>
+        {showFupWarning && (
+          <div style={{
+            padding: '0.4rem 0.6rem',
+            borderRadius: '0.5rem',
+            background: quota.is_storage_over_limit ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+            border: `1px solid ${quota.is_storage_over_limit ? 'rgba(239, 68, 68, 0.32)' : 'rgba(245, 158, 11, 0.32)'}`,
+            color: quota.is_storage_over_limit ? '#ef4444' : '#b45309',
+            fontSize: '0.68rem',
+            fontWeight: 700,
+          }}>
+            {quota.is_storage_over_limit
+              ? 'Batas wajar media tercapai. Hapus foto lama tidak terpakai atau upgrade paket.'
+              : 'Penggunaan media mendekati batas wajar. Hapus foto lama atau upgrade paket.'}
           </div>
-          <div style={{ height: '5px', borderRadius: '3px', background: 'var(--border-light, rgba(0,0,0,0.06))', overflow: 'hidden' }}>
-            <div style={{
-              height: '100%',
-              width: `${Math.min(quota.storage_usage_percent, 100)}%`,
-              background: quota.is_storage_over_limit ? '#ef4444' : quota.storage_usage_percent > 85 ? '#f59e0b' : 'var(--primary)',
-              borderRadius: '3px',
-              transition: 'width 0.3s ease'
-            }} />
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

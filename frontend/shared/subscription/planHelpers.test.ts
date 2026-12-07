@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   buildDefaultFeaturesFromQuotas,
   formatStorageQuota,
@@ -83,7 +86,8 @@ test('formatStorageQuota & getPlanFeaturesList fallback cleanly', () => {
     has_custom_domain: true,
   });
   assert.ok(fallback.some((f) => f.label.includes('Unlimited')));
-  assert.ok(fallback.some((f) => f.label.includes('10 GB')));
+  assert.ok(fallback.some((f) => f.label.includes('WebP otomatis')));
+  assert.ok(!fallback.some((f) => /\b(MB|GB)\s+Storage\b/i.test(f.label)));
 });
 
 test('validatePlanEditorDraft blocks anti-zero-price and invalid promo ranges', () => {
@@ -155,4 +159,31 @@ test('resolvePlanHighlight drives distinct highlighted card styling and badge te
   assert.equal(calmBiz.isHighlighted, false);
   assert.equal(calmBiz.badgeText, 'VIP');
   assert.ok(calmBiz.borderStyle.startsWith('1px solid'));
+});
+
+test('option 1 strategy contract: merchant-facing UI hides Cloud Storage marketing bars while Platform Admin keeps storage_used_bytes visibility', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  const read = (rel: string) => fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+
+  const merchantFiles = [
+    'frontend/desktop/src/components/SubscriptionModal.tsx',
+    'frontend/desktop/src/components/MerchantAdminShell.tsx',
+    'frontend/tablet/src/components/TabletQuotaWidget.tsx',
+    'frontend/tablet/src/views/merchant/TabletMerchantSubscriptionView.tsx',
+    'frontend/tablet/src/components/TabletSubscriptionModal.tsx',
+    'frontend/mobile/src/components/MobileQuotaWidget.tsx',
+    'frontend/mobile/src/components/mobile/MobileMerchantAdminShell.tsx',
+    'frontend/shared/finance/GatewayCheckoutExperience.tsx',
+  ];
+
+  for (const rel of merchantFiles) {
+    const src = read(rel);
+    assert.doesNotMatch(src, /Cloud Storage|Penyimpanan Media Cloud|Kapasitas Cloud|% Storage|Storage:\s*<strong|Penyimpanan media \d+ GB/, `${rel} should not display Cloud Storage marketing labels`);
+  }
+
+  // Platform Admin consoles MUST retain exact per-store byte visibility & FUP limit editor
+  assert.match(read('frontend/desktop/src/components/AdminStoresManagement.tsx'), /storage_used_bytes/);
+  assert.match(read('frontend/tablet/src/components/TabletPlatformStoresView.tsx'), /storage_used_bytes/);
+  assert.match(read('frontend/mobile/src/components/AdminStoresManagement.tsx'), /storage_used_bytes/);
+  assert.match(read('frontend/shared/subscription/AdminSubscriptionPlansConsole.tsx'), /Batas Wajar Media FUP/);
 });

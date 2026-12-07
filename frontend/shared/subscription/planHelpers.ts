@@ -205,7 +205,6 @@ export function formatRupiahPlain(amount?: number | null): string {
 export function buildDefaultFeaturesFromQuotas(plan: Partial<DynamicSubscriptionPlan>): PlanFeatureItem[] {
   const maxItems = Number(plan.max_items ?? 15);
   const maxImages = Math.max(1, Number(plan.max_images_per_item ?? 10));
-  const storageText = formatStorageQuota(plan.storage_limit_bytes);
   const code = String(plan.code || '').toLowerCase();
 
   const items: PlanFeatureItem[] = [
@@ -215,7 +214,7 @@ export function buildDefaultFeaturesFromQuotas(plan: Partial<DynamicSubscription
       included: true,
     },
     {
-      label: `${storageText} Storage & ${maxImages} foto/item`,
+      label: `Hingga ${maxImages} foto HD/item (WebP otomatis)`,
       highlight: code !== 'free',
       included: true,
     },

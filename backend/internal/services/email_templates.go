@@ -1450,7 +1450,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			<tr>
 				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #92400e;">
 					<strong style="display: block; margin-bottom: 4px; font-size: 13px;">Akses Sementara Selama Verifikasi:</strong>
-					• Selama pembayaran paket <strong>%s</strong> dalam proses konfirmasi, toko Anda berjalan sementara pada paket <strong>%s</strong> (%s, %s storage).<br>
+					• Selama pembayaran paket <strong>%s</strong> dalam proses konfirmasi, toko Anda berjalan sementara pada paket <strong>%s</strong> (%s, hingga 10 foto HD/item dengan optimasi WebP otomatis).<br>
 					• Anda sudah dapat melengkapi profil toko dan mengunggah produk pertama tanpa perlu menunggu.<br>
 					• Begitu pembayaran disetujui Tim Finance, paket toko otomatis ditingkatkan ke <strong>%s</strong> dan pemberitahuan lanjutan akan dikirim via email dan notifikasi dashboard.
 				</td>
@@ -1462,7 +1462,6 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			html.EscapeString(targetPlanName),
 			html.EscapeString(activePlanName),
 			html.EscapeString(formatEmailQuotaItems(maxItems)),
-			html.EscapeString(formatEmailStorageLimit(storageLimitBytes)),
 			html.EscapeString(targetPlanName),
 		)
 	} else if cleanActiveCode == "pro_business" {
@@ -1476,7 +1475,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			<tr>
 				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #115e59;">
 					<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Hak Akses Paket Pro Bisnis Anda:</strong>
-					• <strong>Kuota Katalog:</strong> %s dengan penyimpanan media %s (hingga 10 foto HD per item).<br>
+					• <strong>Kuota Katalog:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).<br>
 					• <strong>Pengalaman Pengunjung Premium:</strong> 100%% bebas iklan sponsor di seluruh halaman etalase toko Anda.<br>
 					• <strong>Custom Domain &amp; Identitas:</strong> Hubungkan domain pribadi toko Anda dan dapatkan Lencana Terverifikasi resmi.<br>
 					• <strong>Dukungan Prioritas VIP:</strong> Jalur penanganan prioritas melalui Pusat Bantuan dashboard.
@@ -1487,7 +1486,6 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			html.EscapeString(storeTitle),
 			html.EscapeString(activePlanName),
 			html.EscapeString(formatEmailQuotaItems(maxItems)),
-			html.EscapeString(formatEmailStorageLimit(storageLimitBytes)),
 		)
 	} else if cleanActiveCode == "pro_starter" {
 		subject = fmt.Sprintf("[Catavor] Selamat Datang Paket Pro Starter untuk Toko '%s'", storeTitle)
@@ -1500,7 +1498,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			<tr>
 				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #1e40af;">
 					<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Hak Akses Paket Pro Starter Anda:</strong>
-					• <strong>Kuota Katalog:</strong> %s dengan penyimpanan media %s (hingga 10 foto HD per item).<br>
+					• <strong>Kuota Katalog:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).<br>
 					• <strong>Etalase Bersih:</strong> 100%% bebas iklan sponsor dan dilengkapi Lencana Terverifikasi.<br>
 					• <strong>Visibilitas Lebih Baik:</strong> Prioritas kemunculan pada direktori pencarian platform Catavor.
 				</td>
@@ -1510,7 +1508,6 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			html.EscapeString(storeTitle),
 			html.EscapeString(activePlanName),
 			html.EscapeString(formatEmailQuotaItems(maxItems)),
-			html.EscapeString(formatEmailStorageLimit(storageLimitBytes)),
 		)
 	} else {
 		subject = fmt.Sprintf("[Catavor] Selamat Datang! Katalog '%s' Siap Digunakan", storeTitle)
@@ -1523,7 +1520,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			<tr>
 				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #334155;">
 					<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Ringkasan Paket &amp; Langkah Awal:</strong>
-					• <strong>Kapasitas Saat Ini:</strong> %s dan penyimpanan %s (hingga 10 foto HD per item).<br>
+					• <strong>Kapasitas Saat Ini:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).<br>
 					• <strong>Langkah 1:</strong> Lengkapi profil &amp; jam operasional di menu Pengaturan Tentang Kami.<br>
 					• <strong>Langkah 2:</strong> Tambahkan produk pertama Anda beserta kontak WhatsApp pemesanan.<br>
 					• <strong>Langkah 3:</strong> Bagikan tautan katalog atau poster QR Code bisnis Anda. Anda dapat meningkatkan paket ke Pro kapan saja tanpa kehilangan data.
@@ -1534,7 +1531,6 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			html.EscapeString(storeTitle),
 			html.EscapeString(activePlanName),
 			html.EscapeString(formatEmailQuotaItems(maxItems)),
-			html.EscapeString(formatEmailStorageLimit(storageLimitBytes)),
 		)
 	}
 
@@ -1600,7 +1596,6 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 	}
 	planName := "Paket Berbayar"
 	maxItems := 150
-	var storageBytes int64 = 2 * 1024 * 1024 * 1024
 	hasCustomDomain := false
 	hasPrioritySupport := false
 	if plan != nil {
@@ -1610,9 +1605,6 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 			planName = plan.Code
 		}
 		maxItems = plan.MaxItems
-		if plan.StorageLimitBytes > 0 {
-			storageBytes = plan.StorageLimitBytes
-		}
 		hasCustomDomain = plan.HasCustomDomain
 		hasPrioritySupport = plan.HasPrioritySupport
 	} else if order != nil && strings.TrimSpace(order.PlanCode) != "" {
@@ -1684,7 +1676,7 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 		<tr>
 			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #166534;">
 				<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Kapasitas &amp; Fitur Paket %s yang Terbuka:</strong>
-				&bull; Kuota katalog: %s | Penyimpanan media: %s.<br>
+				&bull; Kuota katalog: %s | Hingga 10 foto HD/item (optimasi WebP otomatis).<br>
 				%s
 			</td>
 		</tr>
@@ -1701,7 +1693,6 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 		html.EscapeString(validUntil),
 		html.EscapeString(planName),
 		html.EscapeString(formatEmailQuotaItems(maxItems)),
-		html.EscapeString(formatEmailStorageLimit(storageBytes)),
 		extraBenefits,
 	)
 

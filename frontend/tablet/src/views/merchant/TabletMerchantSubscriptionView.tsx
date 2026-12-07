@@ -93,7 +93,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                   Paket Berlangganan & Kuota Toko
                 </h2>
                 <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', margin: 0 }}>
-                  Pantau penggunaan kuota produk dan kapasitas penyimpanan media katalog Anda.
+                  Pantau penggunaan kuota produk dan status paket katalog Anda.
                 </p>
               </div>
               <button
@@ -271,20 +271,28 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                 </div>
 
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>Penyimpanan Media Cloud</span>
-                    <span style={{ fontWeight: 700 }}>
-                      {formatBytes(quota?.storage_used_bytes || 0)} / {formatBytes(quota?.storage_limit_bytes || 104857600)}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', marginBottom: '0.35rem', gap: '0.5rem' }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Optimasi Media</span>
+                    <span style={{ fontWeight: 700, color: 'var(--primary)', whiteSpace: 'nowrap' }}>
+                      WebP HD ({quota?.plan?.max_images_per_item || 10} foto/item)
                     </span>
                   </div>
-                  <div style={{ height: '8px', backgroundColor: 'var(--bg-deep)', borderRadius: '999px', overflow: 'hidden' }}>
+                  {(quota?.is_storage_over_limit || (quota?.storage_usage_percent ?? 0) >= 90) && (
                     <div style={{
-                      height: '100%',
-                      width: `${Math.min(100, quota?.storage_usage_percent ?? 0)}%`,
-                      backgroundColor: '#38bdf8',
-                      borderRadius: '999px'
-                    }} />
-                  </div>
+                      marginTop: '0.35rem',
+                      padding: '0.5rem 0.7rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: quota?.is_storage_over_limit ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+                      border: `1px solid ${quota?.is_storage_over_limit ? 'rgba(239, 68, 68, 0.32)' : 'rgba(245, 158, 11, 0.32)'}`,
+                      color: quota?.is_storage_over_limit ? '#ef4444' : '#b45309',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                    }}>
+                      {quota?.is_storage_over_limit
+                        ? 'Batas penggunaan wajar (Fair Usage) media toko tercapai. Hapus foto lama tidak terpakai atau upgrade paket.'
+                        : 'Penggunaan media mendekati batas wajar (Fair Usage). Hapus foto lama tidak terpakai atau upgrade paket.'}
+                    </div>
+                  )}
                 </div>
 
                 <div>

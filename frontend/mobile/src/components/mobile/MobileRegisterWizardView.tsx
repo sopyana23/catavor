@@ -729,7 +729,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                       {(() => {
                         const freeMeta: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find((p: any) => p.code === 'free') || {
-                          code: 'free', name: 'Gratis (Free)', badge_label: 'Gratis', price_monthly: 0, max_items: 15, storage_limit_bytes: 100 * 1024 * 1024, max_images_per_item: 5, has_custom_domain: false, has_verified_badge: false, has_priority_search: false, has_priority_support: false
+                          code: 'free', name: 'Gratis (Free)', badge_label: 'Gratis', price_monthly: 0, max_items: 15, storage_limit_bytes: 100 * 1024 * 1024, max_images_per_item: 10, has_custom_domain: false, has_verified_badge: false, has_priority_search: false, has_priority_support: false
                         };
                         const starterMeta: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find((p: any) => p.code === 'pro_starter') || {
                           code: 'pro_starter', name: 'Pro Starter', badge_label: 'POPULER', price_monthly: 30000, max_items: 150, storage_limit_bytes: 2 * 1024 * 1024 * 1024, max_images_per_item: 10, has_custom_domain: false, has_verified_badge: true, has_priority_search: true, has_priority_support: false

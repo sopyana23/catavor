@@ -510,7 +510,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                     {/* Free Card Mobile */}
                   {(() => {
                     const freePlan: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find((p: any) => p.code === 'free') || {
-                      code: 'free', name: 'Gratis (Free)', badge_label: 'Pemula', description: 'Cocok untuk usaha rintisan yang baru memulai digitalisasi produk.', price_monthly: 0, max_items: 15, storage_limit_bytes: 100 * 1024 * 1024, max_images_per_item: 5, has_custom_domain: false, has_verified_badge: false, has_priority_search: false, has_priority_support: false
+                      code: 'free', name: 'Gratis (Free)', badge_label: 'Pemula', description: 'Cocok untuk usaha rintisan yang baru memulai digitalisasi produk.', price_monthly: 0, max_items: 15, storage_limit_bytes: 100 * 1024 * 1024, max_images_per_item: 10, has_custom_domain: false, has_verified_badge: false, has_priority_search: false, has_priority_support: false
                     };
                     const starterPlan: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find((p: any) => p.code === 'pro_starter') || {
                       code: 'pro_starter', name: 'Pro Starter', badge_label: 'POPULER', description: 'Untuk toko aktif & UKM berkembang dengan kuota item besar.', price_monthly: 30000, max_items: 150, storage_limit_bytes: 2 * 1024 * 1024 * 1024, max_images_per_item: 10, has_custom_domain: false, has_verified_badge: true, has_priority_search: true, has_priority_support: false, is_highlighted: true

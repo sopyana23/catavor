@@ -242,8 +242,8 @@ func TestW6_SPAHandler_FullRoutingSEOGuardsAndNilConfig(t *testing.T) {
 		t.Fatalf("storefront OG expected canonical custom domain, got %d body=%s", resp.StatusCode, body)
 	}
 	resp, body = w6DoHostReq(t, app, "catavor.com", "GET", fmt.Sprintf("/toko-spa-w6?item=%d", prodPriced.ID), nil)
-	if resp.StatusCode != 200 || !strings.Contains(body, "Rp 50000") {
-		t.Fatalf("priced item OG expected Rp 50000, got %d body=%s", resp.StatusCode, body)
+	if resp.StatusCode != 200 || !strings.Contains(body, "Rp 50.000") {
+		t.Fatalf("priced item OG expected Rp 50.000, got %d body=%s", resp.StatusCode, body)
 	}
 	resp, body = w6DoHostReq(t, app, "catavor.com", "GET", fmt.Sprintf("/toko-spa-w6?item=%d", prodFree.ID), nil)
 	if resp.StatusCode != 200 || !strings.Contains(body, "Produk Gratis") {

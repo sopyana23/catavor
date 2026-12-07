@@ -97,6 +97,53 @@ func TestW4StorageHandler_ImageHelpersNilGuardsAndDIRBAC(t *testing.T) {
 		t.Fatalf("forcePNG encode got ct=%q ext=%q err=%v", ctForced, extForced, err)
 	}
 
+	// Verify WebP optimization rule:
+	// - Small transparent icons (<= 512px) use lossless VP8L for crisp vector-like edges.
+	// - Large transparent product cutouts (> 512px) use lossy WebP with alpha (VP8X/VP8 ), NOT bloated VP8L.
+	smallAlpha := image.NewNRGBA(image.Rect(0, 0, 128, 128))
+	for y := 0; y < 128; y++ {
+		for x := 0; x < 128; x++ {
+			smallAlpha.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 2), G: uint8(y * 2), B: 180, A: 200})
+		}
+	}
+	bufSmallAlpha, ctSmall, extSmall, err := encodeSanitizedImage(smallAlpha, "png", false)
+	if err != nil || ctSmall != "image/webp" || extSmall != ".webp" {
+		t.Fatalf("small alpha webp got ct=%q ext=%q err=%v", ctSmall, extSmall, err)
+	}
+	if !bytes.Contains(bufSmallAlpha.Bytes(), []byte("VP8L")) {
+		t.Fatalf("expected small transparent asset (<=512px) to encode as lossless VP8L")
+	}
+
+	largeAlpha := image.NewNRGBA(image.Rect(0, 0, 800, 800))
+	for y := 0; y < 800; y++ {
+		for x := 0; x < 800; x++ {
+			a := uint8(255)
+			if x < 60 && y < 60 {
+				a = 0
+			}
+			largeAlpha.SetNRGBA(x, y, color.NRGBA{
+				R: uint8((x*7 + y*3) % 255),
+				G: uint8((x*11 + y*5) % 255),
+				B: uint8((x*13 + y*17) % 255),
+				A: a,
+			})
+		}
+	}
+	bufLargeAlpha, ctLarge, extLarge, err := encodeSanitizedImage(largeAlpha, "png", false)
+	if err != nil || ctLarge != "image/webp" || extLarge != ".webp" {
+		t.Fatalf("large alpha webp got ct=%q ext=%q err=%v", ctLarge, extLarge, err)
+	}
+	if bytes.Contains(bufLargeAlpha.Bytes(), []byte("VP8L")) {
+		t.Fatalf("expected large transparent photo (>512px) to use lossy WebP with alpha, not bloated VP8L (size=%d)", bufLargeAlpha.Len())
+	}
+	decodedLarge, _, decErr := image.Decode(bytes.NewReader(bufLargeAlpha.Bytes()))
+	if decErr != nil {
+		t.Fatalf("decode large alpha webp failed: %v", decErr)
+	}
+	if _, _, _, cornerA := decodedLarge.At(5, 5).RGBA(); cornerA != 0 {
+		t.Fatalf("expected transparent corner to preserve alpha=0 after lossy WebP encode, got %d", cornerA)
+	}
+
 	// 2. Setup isolated DB + local storage + RBAC roles
 	db := w4SetupStorageAndSubDB(t, "w4_storage")
 	w3SeedRBACRole(t, db, "finance", "finance:settings:manage")

@@ -1113,9 +1113,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         </span>
                                       </div>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                        <Database size={13} style={{ color: 'var(--text-secondary)' }} />
+                                        <Sparkles size={13} style={{ color: 'var(--primary)' }} />
                                         <span>
-                                          Storage: <strong style={{ color: 'var(--text-primary)' }}>{formatStorageValue(storeQuota?.storage_used_bytes || 0)}</strong>
+                                          Foto: <strong style={{ color: 'var(--text-primary)' }}>{storeQuota?.plan?.max_images_per_item || 10}/item WebP</strong>
                                         </span>
                                       </div>
                                     </div>

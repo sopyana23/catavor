@@ -1166,8 +1166,8 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
 
               {/* Right: Quick Actions */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                {/* Cloud Storage Warning Pill if >= 80% */}
-                {storeQuota && storeQuota.storage_usage_percent >= 80 && (
+                {/* Emergency Fair-Usage Media Warning Pill (shown ONLY if >= 90% or over FUP limit) */}
+                {storeQuota && (storeQuota.is_storage_over_limit || storeQuota.storage_usage_percent >= 90) && (
                   <div
                     onClick={() => {
                       setAdminTab('subscription');
@@ -1187,10 +1187,10 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                       color: storeQuota.is_storage_over_limit ? '#ef4444' : '#f59e0b',
                       transition: 'all 0.15s ease'
                     }}
-                    title={`Penyimpanan Cloud hampir penuh (${Math.round(storeQuota.storage_usage_percent)}%). Klik untuk upgrade kuota.`}
+                    title="Penggunaan media toko mendekati batas wajar (Fair Usage). Klik untuk kelola paket."
                   >
                     <HardDrive size={13} />
-                    <span>{Math.round(storeQuota.storage_usage_percent)}% Storage</span>
+                    <span>{storeQuota.is_storage_over_limit ? 'Batas Media Penuh' : 'Media Hampir Penuh'}</span>
                   </div>
                 )}
 

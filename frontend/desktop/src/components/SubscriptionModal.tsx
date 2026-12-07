@@ -3799,20 +3799,8 @@ export const QuotaDashboardWidget: React.FC<{
   const isFree = quota.plan?.code === 'free';
   const hasPendingOrder = Boolean(quota.pending_order && ['pending', 'pending_verification'].includes(String(quota.pending_order.payment_status || '').toLowerCase()));
   const isUnlimited = quota.max_items === -1;
-
-  const formatStorageShort = (bytes: number): string => {
-    if (!bytes || bytes <= 0) return '0 KB';
-    if (bytes < 1024 * 1024) {
-      const kb = Math.round(bytes / 1024);
-      return `${kb} KB`;
-    }
-    const mb = bytes / (1024 * 1024);
-    if (mb < 1024) {
-      return mb >= 10 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
-    }
-    const gb = mb / 1024;
-    return gb % 1 === 0 ? `${gb.toFixed(0)} GB` : `${gb.toFixed(1)} GB`;
-  };
+  const maxImagesPerItem = Math.max(1, Number(quota.plan?.max_images_per_item || 10));
+  const showFupWarning = Boolean(quota.is_storage_over_limit || (quota.storage_usage_percent ?? 0) >= 90);
 
   return (
     <div style={{
@@ -3893,11 +3881,10 @@ export const QuotaDashboardWidget: React.FC<{
         </button>
       </div>
 
-      {/* Progress Bars (Items & Storage) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', paddingTop: '0.25rem' }}>
-        {/* Items Quota */}
+      {/* Focused Quota Bar: Active Items + Automatic WebP Optimization */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', paddingTop: '0.25rem' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.82rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.82rem', gap: '0.5rem', flexWrap: 'wrap' }}>
             <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
               <Package size={14} style={{ color: 'var(--primary)' }} /> Kuota Item Aktif
             </span>
@@ -3929,41 +3916,41 @@ export const QuotaDashboardWidget: React.FC<{
               }} />
             )}
           </div>
-          {quota.archived_items_count > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem', color: '#f59e0b', marginTop: '0.15rem' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                <Archive size={11} strokeWidth={2.2} /> Item Diarsipkan
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.1rem' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
+              <Sparkles size={11} style={{ color: 'var(--primary)' }} />
+              <span>Hingga {maxImagesPerItem} foto HD/item (kompresi WebP otomatis)</span>
+            </span>
+            {quota.archived_items_count > 0 && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700, color: '#f59e0b' }}>
+                <Archive size={11} strokeWidth={2.2} /> {quota.archived_items_count.toLocaleString('id-ID')} Diarsipkan
               </span>
-              <strong style={{ fontWeight: 800 }}>{quota.archived_items_count.toLocaleString('id-ID')} Item</strong>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Storage Quota */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.82rem' }}>
-            <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-              <HardDrive size={14} style={{ color: 'var(--primary)' }} /> Cloud Storage
+        {/* Fair-Usage Warning Banner: shown ONLY in rare emergency >= 90% or over FUP limit */}
+        {showFupWarning && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.5rem 0.7rem',
+            borderRadius: '0.55rem',
+            background: quota.is_storage_over_limit ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+            border: `1px solid ${quota.is_storage_over_limit ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+            color: quota.is_storage_over_limit ? '#ef4444' : '#b45309',
+            fontSize: '0.74rem',
+            fontWeight: 700,
+          }}>
+            <HardDrive size={13} style={{ flexShrink: 0 }} />
+            <span>
+              {quota.is_storage_over_limit
+                ? 'Batas penggunaan wajar (Fair Usage) media tercapai. Hapus foto tidak terpakai atau upgrade paket.'
+                : 'Penggunaan media mendekati batas wajar (Fair Usage). Hapus foto lama yang tidak terpakai atau upgrade paket.'}
             </span>
-            <div style={{ display: 'inline-flex', alignItems: 'baseline', gap: '3px' }}>
-              <strong style={{ color: quota.is_storage_over_limit ? '#ef4444' : 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 800 }}>
-                {formatStorageShort(quota.storage_used_bytes)}
-              </strong>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem', fontWeight: 600 }}>
-                / {formatStorageShort(quota.storage_limit_bytes)}
-              </span>
-            </div>
           </div>
-          <div style={{ height: '6px', borderRadius: '3px', background: 'var(--border-light, rgba(0,0,0,0.06))', overflow: 'hidden' }}>
-            <div style={{
-              height: '100%',
-              width: `${Math.min(quota.storage_usage_percent, 100)}%`,
-              background: quota.is_storage_over_limit ? '#ef4444' : quota.storage_usage_percent > 80 ? '#f59e0b' : 'var(--primary)',
-              borderRadius: '3px',
-              transition: 'width 0.3s ease'
-            }} />
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

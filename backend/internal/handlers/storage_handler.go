@@ -90,11 +90,14 @@ func encodeSanitizedImage(img image.Image, decodedFmt string, forcePNG bool) (*b
 	}
 
 	// Automatically convert all web/storefront/catalog uploads to WebP (EXIF stripped).
-	// Transparent assets use lossless WebP (VP8L) to preserve crisp alpha edges;
-	// opaque photos/covers use lossy WebP quality 84 for optimal transfer size.
-	useLossless := imageHasAlphaTransparency(img)
+	// Small transparent assets (<= 512px logos/icons) use lossless WebP (VP8L) for pixel-crisp edges;
+	// photos, covers, and large transparent product cutouts use lossy WebP quality 82 (which still
+	// preserves full alpha transparency at 5-15x smaller file size than lossless VP8L).
+	b := img.Bounds()
+	isSmallAsset := b.Dx() <= 512 && b.Dy() <= 512
+	useLossless := imageHasAlphaTransparency(img) && isSmallAsset
 	opts := webp.Options{
-		Quality:  84,
+		Quality:  82,
 		Lossless: useLossless,
 		Method:   4,
 	}
@@ -300,6 +303,9 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 		} else if category == "branding" && variant == "store_cover" {
 			// Hero cover banner: landscape ringan namun tajam di layar Retina (1600x640 max)
 			maxW, maxH = 1600, 640
+		} else if category == "products" {
+			// Foto item katalog: tajam di layar Retina mobile & lightbox desktop (1600x1600 max) dengan ukuran file hemat
+			maxW, maxH = 1600, 1600
 		}
 		if bounds.Dx() > maxW || bounds.Dy() > maxH {
 			img = fitImageWithinBounds(img, maxW, maxH)

@@ -530,7 +530,7 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                       price_monthly: 0,
                       max_items: 15,
                       storage_limit_bytes: 100 * 1024 * 1024,
-                      max_images_per_item: 5,
+                      max_images_per_item: 10,
                       has_custom_domain: false,
                       has_verified_badge: false,
                       has_priority_search: false,

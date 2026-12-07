@@ -26,20 +26,8 @@ export const TabletQuotaWidget: React.FC<{
 
   const isItemsOverLimit = Boolean(quota?.is_items_over_limit || (!isUnlimited && activeItems > maxItems));
   const isStorageOverLimit = Boolean(quota?.is_storage_over_limit || (storageLimit > 0 && storageUsed > storageLimit));
-
-  const formatStorageShort = (bytes: number): string => {
-    if (!bytes || bytes <= 0) return '0 KB';
-    if (bytes < 1024 * 1024) {
-      const kb = Math.round(bytes / 1024);
-      return `${kb} KB`;
-    }
-    const mb = bytes / (1024 * 1024);
-    if (mb < 1024) {
-      return mb >= 10 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
-    }
-    const gb = mb / 1024;
-    return gb % 1 === 0 ? `${gb.toFixed(0)} GB` : `${gb.toFixed(1)} GB`;
-  };
+  const showFupWarning = Boolean(isStorageOverLimit || storageUsagePercent >= 90);
+  const maxImagesPerItem = Math.max(1, Number(quota?.plan?.max_images_per_item || 10));
 
   return (
     <div style={{
@@ -176,16 +164,15 @@ export const TabletQuotaWidget: React.FC<{
         </div>
       )}
 
-      {/* Progress Indicators: Items Quota & Cloud Storage */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-        {/* Items Quota */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.72rem' }}>
-            <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}>
-              <Package size={12} style={{ color: 'var(--primary)', flexShrink: 0 }} /> Item
+      {/* Focused Progress Indicator: Active Items Quota + WebP Note */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.74rem' }}>
+            <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.28rem', fontWeight: 600 }}>
+              <Package size={12} style={{ color: 'var(--primary)', flexShrink: 0 }} /> Kuota Item Aktif
             </span>
-            <span style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.74rem' }}>
-              {activeItems.toLocaleString('id-ID')} / {isUnlimited ? '∞' : maxItems.toLocaleString('id-ID')}
+            <span style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.76rem' }}>
+              {activeItems.toLocaleString('id-ID')} / {isUnlimited ? '∞' : `${maxItems.toLocaleString('id-ID')} Item`}
             </span>
           </div>
           <div style={{ height: '5px', borderRadius: '3px', backgroundColor: 'var(--border-light)', overflow: 'hidden' }}>
@@ -197,34 +184,34 @@ export const TabletQuotaWidget: React.FC<{
               transition: 'width 0.3s ease'
             }} />
           </div>
-          {Boolean(quota?.archived_items_count && quota.archived_items_count > 0) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.65rem', color: '#f59e0b', marginTop: '0.05rem' }}>
-              <Archive size={10} />
-              <span>{quota?.archived_items_count} Diarsipkan</span>
-            </div>
-          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', fontSize: '0.67rem', color: 'var(--text-secondary)', marginTop: '0.08rem' }}>
+            <span>Hingga {maxImagesPerItem} foto HD/item · WebP otomatis</span>
+            {Boolean(quota?.archived_items_count && quota.archived_items_count > 0) && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: '#f59e0b', fontWeight: 700 }}>
+                <Archive size={10} />
+                <span>{quota?.archived_items_count} Diarsipkan</span>
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Cloud Storage */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.72rem' }}>
-            <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}>
-              <HardDrive size={12} style={{ color: 'var(--primary)', flexShrink: 0 }} /> Storage
-            </span>
-            <span style={{ fontWeight: 800, color: isStorageOverLimit ? '#ef4444' : 'var(--text-primary)', fontSize: '0.74rem' }}>
-              {formatStorageShort(storageUsed)} / {formatStorageShort(storageLimit)}
-            </span>
+        {showFupWarning && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            padding: '0.35rem 0.55rem',
+            borderRadius: '0.45rem',
+            backgroundColor: isStorageOverLimit ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+            border: `1px solid ${isStorageOverLimit ? 'rgba(239, 68, 68, 0.32)' : 'rgba(245, 158, 11, 0.32)'}`,
+            color: isStorageOverLimit ? '#ef4444' : '#b45309',
+            fontSize: '0.67rem',
+            fontWeight: 700,
+          }}>
+            <HardDrive size={11} style={{ flexShrink: 0 }} />
+            <span>{isStorageOverLimit ? 'Batas wajar media tercapai' : 'Media mendekati batas wajar'}</span>
           </div>
-          <div style={{ height: '5px', borderRadius: '3px', backgroundColor: 'var(--border-light)', overflow: 'hidden' }}>
-            <div style={{
-              height: '100%',
-              width: `${storageUsagePercent}%`,
-              backgroundColor: isStorageOverLimit ? '#ef4444' : storageUsagePercent > 80 ? '#f59e0b' : 'var(--primary)',
-              borderRadius: '3px',
-              transition: 'width 0.3s ease'
-            }} />
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -418,16 +418,16 @@ func GetDefaultPlatformPolicies() []PolicyDefinition {
 				Category: "Model Layanan Bisnis & Keberlanjutan Sistem",
 				Badge:    "Ketentuan Komersial Merchant",
 				IconKey:  "file-text",
-				Summary:  "Ketentuan paket berlangganan merchant, batas kapasitas kuota produk dan media penyimpanan, mekanisme pembayaran resmi, kebijakan non-refundable, serta prosedur Store Dormancy bagi toko tidak aktif.",
+				Summary:  "Ketentuan paket berlangganan merchant, batas kuota produk, optimasi media WebP & kebijakan penggunaan wajar (Fair Usage), mekanisme pembayaran resmi, kebijakan non-refundable, serta prosedur Store Dormancy bagi toko tidak aktif.",
 				Articles: []PolicyArticle{
 					{
 						Number:  "Pasal 1",
-						Heading: "Tingkatan Paket Langganan, Batas Produk, & Kuota Penyimpanan Media",
-						Content: "Catavor menyediakan pilihan tingkatan paket langganan bagi pengelola profil katalog merchant guna mengakomodasi skala bisnis yang beragam.",
+						Heading: "Tingkatan Paket Langganan, Batas Produk, & Optimasi Media",
+						Content: "Catavor menyediakan pilihan tingkatan paket langganan bagi pengelola profil katalog merchant guna mengakomodasi skala bisnis yang beragam. Seluruh foto produk yang diunggah otomatis dioptimalkan ke format WebP HD untuk kecepatan muat etalase yang maksimal.",
 						Highlights: []string{
-							"Paket Free (Starter): Ditujukan untuk bisnis perintis dengan batas hingga 10 produk aktif dan kuota penyimpanan media 50 MB.",
-							"Paket Pro (Bisnis Berkembang): Menyediakan kapasitas hingga 100 produk aktif, kuota penyimpanan 500 MB, fitur lencana Pro terverifikasi, analitik bisnis, dan prioritas dukungan.",
-							"Paket Enterprise (Skala Besar): Menawarkan kuota produk tanpa batas, kapasitas penyimpanan media multi-gigabyte, integrasi domain kustom, serta akses telemetri pasar B2B lanjutan.",
+							"Paket Gratis Terbatas (Free): Ditujukan untuk bisnis perintis dengan batas hingga 15 item aktif dan hingga 10 foto HD per item (kompresi WebP otomatis).",
+							"Paket Pro Starter (Bisnis Berkembang): Menyediakan kapasitas hingga 150 item aktif, 10 foto HD per item, lencana Pro terverifikasi, prioritas pencarian, dan 100% bebas iklan sponsor.",
+							"Paket Pro Bisnis (Skala Besar): Menawarkan kuota produk tanpa batas (Unlimited), integrasi Custom Domain pribadi, dukungan prioritas VIP, serta kebijakan penggunaan wajar media (Fair Usage Policy) demi menjaga stabilitas infrastruktur platform.",
 						},
 					},
 					{
@@ -446,7 +446,7 @@ func GetDefaultPlatformPolicies() []PolicyDefinition {
 						Content: "Apabila masa langganan paket berbayar berakhir dan tidak diperpanjang, status akun profil katalog akan otomatis disesuaikan ke Paket Free.",
 						Highlights: []string{
 							"Perlindungan Data: Produk yang telah diunggah sebelumnya tidak akan dihapus seketika dari database, namun produk yang melebihi batas kuota Free akan disembunyikan sementara (draft/hidden) dari etalase publik.",
-							"Pengelola tidak dapat menambah produk baru atau mengunggah media tambahan hingga kapasitas penyimpanan berada di bawah ambang batas paket aktif.",
+							"Pengelola tidak dapat menambah produk aktif baru hingga jumlah item berada di bawah ambang batas paket aktif.",
 							"Reaktivasi paket berbayar akan otomatis memulihkan kembali seluruh produk dan media yang tersembunyi.",
 						},
 					},

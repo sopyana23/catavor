@@ -683,12 +683,12 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
       : data.planCode === 'pro_business'
         ? [
             'Kuota produk Tanpa Batas dengan 10 foto HD per item',
-            'Penyimpanan media 10 GB & etalase 100% bebas iklan sponsor',
+            'Optimasi foto WebP HD otomatis & etalase 100% bebas iklan sponsor',
             'Custom Domain pribadi, Lencana Terverifikasi, & Dukungan Prioritas VIP',
           ]
         : [
             'Kuota katalog hingga 150 produk dengan 10 foto HD per item',
-            'Penyimpanan media 2 GB & etalase 100% bebas iklan sponsor',
+            'Optimasi foto WebP HD otomatis & etalase 100% bebas iklan sponsor',
             'Lencana Terverifikasi resmi & prioritas direktori pencarian',
           ];
 
