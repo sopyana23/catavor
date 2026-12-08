@@ -240,11 +240,21 @@ func TestRunMediaBackfillAndOptimization_DryRunAndApplyEndToEnd(t *testing.T) {
 		t.Fatalf("expected reconciled storage_used_bytes > 0, got %d", updatedStore.StorageUsedBytes)
 	}
 
-	// Verify bloated cover shrank significantly and preserved alpha
-	coverDiskPath := filepath.Join(cfg.StorageLocalRoot, filepath.FromSlash(brandKey))
+	// Verify bloated cover rotated to a fresh content-hashed key, old key deleted, DB rewritten, shrank >50%, and preserved alpha
+	if objectExistsInStorage(ctx, localStrg, brandKey) {
+		t.Fatalf("expected old bloated cover key %s to be deleted after key rotation", brandKey)
+	}
+	if updatedStore.StoreCoverURL == "https://catavor.com/storage/"+brandKey {
+		t.Fatalf("expected store_cover_url to rotate to new CDN-safe key, still %q", updatedStore.StoreCoverURL)
+	}
+	rotatedCoverKey := sanitizeRelativeStorageKey(ExtractStorageKey(updatedStore.StoreCoverURL))
+	if !strings.Contains(rotatedCoverKey, "-opt") || !strings.HasSuffix(rotatedCoverKey, ".webp") {
+		t.Fatalf("expected rotated cover key with -opt<hash>.webp, got %q", rotatedCoverKey)
+	}
+	coverDiskPath := filepath.Join(cfg.StorageLocalRoot, filepath.FromSlash(rotatedCoverKey))
 	afterCoverBytes, err := os.ReadFile(coverDiskPath)
 	if err != nil {
-		t.Fatalf("read optimized cover: %v", err)
+		t.Fatalf("read optimized cover at rotated key %s: %v", rotatedCoverKey, err)
 	}
 	if len(afterCoverBytes) >= bloatedWebpBuf.Len()/2 {
 		t.Fatalf("expected bloated cover to shrink >50%%: before=%d after=%d", bloatedWebpBuf.Len(), len(afterCoverBytes))
@@ -266,7 +276,266 @@ func TestRunMediaBackfillAndOptimization_DryRunAndApplyEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("idempotent rerun failed: %v", err)
 	}
-	if secondReport.NonWebPConverted != 0 || secondReport.WebPRecompressed != 0 || secondReport.ThumbsBackfilled != 0 || secondReport.ThumbsAlreadyPresent != 2 {
+	if secondReport.NonWebPConverted != 0 || secondReport.WebPRecompressed != 0 || secondReport.KeysRotated != 0 || secondReport.ThumbsBackfilled != 0 || secondReport.ThumbsAlreadyPresent != 2 {
 		t.Fatalf("expected idempotent 2nd run, got: %+v", secondReport)
+	}
+}
+
+func TestBuildRotatedWebPKey_DeterministicAndNeverChainsSuffix(t *testing.T) {
+	payloadA := []byte("webp-payload-v1")
+	payloadB := []byte("webp-payload-v2")
+
+	k1 := buildRotatedWebPKey("stores/1/branding/2026/12/e04081d1-cover.webp", payloadA)
+	if !strings.HasPrefix(k1, "stores/1/branding/2026/12/e04081d1-cover-opt") || !strings.HasSuffix(k1, ".webp") {
+		t.Fatalf("unexpected rotated key k1=%q", k1)
+	}
+	// Repeating with same payload is identical (idempotent)
+	if k1Again := buildRotatedWebPKey(k1, payloadA); k1Again != k1 {
+		t.Fatalf("expected idempotent key for same payload: got %q want %q", k1Again, k1)
+	}
+	// Rotating again with new payload replaces old -opt suffix instead of chaining
+	k2 := buildRotatedWebPKey(k1, payloadB)
+	if k2 == k1 {
+		t.Fatalf("expected different key for different payload")
+	}
+	if strings.Count(k2, "-opt") != 1 {
+		t.Fatalf("expected exactly one -opt suffix (no chaining), got %q", k2)
+	}
+}
+
+func TestRunMediaBackfillAndOptimization_BrandingOnlyRotateKeysAndIdempotency(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file::memory:"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&models.Store{}, &models.Product{}, &models.ProductImage{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	tmpDir := t.TempDir()
+	cfg := &config.Config{
+		AppEnv:             "local",
+		StorageDriver:      "local",
+		StorageLocalRoot:   filepath.Join(tmpDir, "public"),
+		StoragePrivateRoot: filepath.Join(tmpDir, "private"),
+		StoragePublicURL:   "https://catavor.com/storage",
+	}
+	config.AppConfig = cfg
+	t.Cleanup(func() { config.AppConfig = nil })
+
+	localStrg := storage.NewLocalStorageService(cfg)
+	ctx := context.Background()
+
+	// Seed an already-optimal WebP cover (simulating R2 file overwritten in place before key rotation existed)
+	optCoverBytes, _, _, err := EncodeOptimizedPrimaryWebP(makePatternImage(1200, 400, false), 1600, 640)
+	if err != nil {
+		t.Fatalf("encode optimal cover: %v", err)
+	}
+	oldCoverKey := "stores/1/branding/2026/12/stale-cdn-cover.webp"
+	if _, err := localStrg.Upload(ctx, oldCoverKey, bytes.NewReader(optCoverBytes), int64(len(optCoverBytes)), "image/webp"); err != nil {
+		t.Fatalf("upload cover: %v", err)
+	}
+
+	// Seed an already-optimal product WebP that MUST NOT be touched when BrandingOnly=true
+	optProdBytes, _, _, err := EncodeOptimizedPrimaryWebP(makePatternImage(800, 800, false), 1600, 1600)
+	if err != nil {
+		t.Fatalf("encode optimal product: %v", err)
+	}
+	prodKey := "stores/1/products/2026/12/untouched-prod.webp"
+	if _, err := localStrg.Upload(ctx, prodKey, bytes.NewReader(optProdBytes), int64(len(optProdBytes)), "image/webp"); err != nil {
+		t.Fatalf("upload prod: %v", err)
+	}
+
+	if err := db.Create(&models.Store{
+		ID:            1,
+		UserID:        1,
+		Slug:          "dfunny",
+		StoreTitle:    "DFunny",
+		StoreCoverURL: "https://catavor.com/storage/" + oldCoverKey,
+	}).Error; err != nil {
+		t.Fatalf("create store: %v", err)
+	}
+	if err := db.Create(&models.Product{
+		StoreID:  1,
+		Name:     "Untouched Product",
+		ImageURL: "https://catavor.com/storage/" + prodKey,
+	}).Error; err != nil {
+		t.Fatalf("create product: %v", err)
+	}
+
+	// 1. Apply BrandingOnly + RotateKeys -> rotates ONLY cover (exact bytes preserved), ignores product
+	rep1, err := RunMediaBackfillAndOptimization(ctx, db, localStrg, nil, MediaBackfillOptions{
+		Apply:        true,
+		StoreID:      1,
+		BrandingOnly: true,
+		RotateKeys:   true,
+		SyncQuota:    true,
+	})
+	if err != nil {
+		t.Fatalf("rotate apply failed: %v", err)
+	}
+	if rep1.ErrorsCount != 0 || rep1.ActiveProductImages != 0 || rep1.ActiveBrandingImages != 1 || rep1.KeysRotated != 1 {
+		t.Fatalf("unexpected branding-only rotate report: %+v", rep1)
+	}
+	if objectExistsInStorage(ctx, localStrg, oldCoverKey) {
+		t.Fatalf("expected old cover key removed after rotation")
+	}
+	if !objectExistsInStorage(ctx, localStrg, prodKey) {
+		t.Fatalf("expected product key untouched when BrandingOnly=true")
+	}
+
+	var st models.Store
+	db.First(&st, 1)
+	newCoverKey := sanitizeRelativeStorageKey(ExtractStorageKey(st.StoreCoverURL))
+	if newCoverKey == oldCoverKey || !strings.Contains(newCoverKey, "-opt") {
+		t.Fatalf("expected rotated store_cover_url, got %q", st.StoreCoverURL)
+	}
+	gotBytes, err := os.ReadFile(filepath.Join(cfg.StorageLocalRoot, filepath.FromSlash(newCoverKey)))
+	if err != nil {
+		t.Fatalf("read rotated cover: %v", err)
+	}
+	if !bytes.Equal(gotBytes, optCoverBytes) {
+		t.Fatalf("expected zero-loss byte-for-byte copy on rotate_key (before=%d after=%d)", len(optCoverBytes), len(gotBytes))
+	}
+
+	// 2. Rerunning BrandingOnly + RotateKeys MUST be 100% idempotent (0 rotated, 1 skipped)
+	rep2, err := RunMediaBackfillAndOptimization(ctx, db, localStrg, nil, MediaBackfillOptions{
+		Apply:        true,
+		StoreID:      1,
+		BrandingOnly: true,
+		RotateKeys:   true,
+		SyncQuota:    false,
+	})
+	if err != nil {
+		t.Fatalf("idempotent rotate rerun failed: %v", err)
+	}
+	if rep2.KeysRotated != 0 || rep2.WebPAlreadyOptimalSkipped != 1 || rep2.ErrorsCount != 0 {
+		t.Fatalf("expected 100%% idempotent rotate rerun, got: %+v", rep2)
+	}
+}
+
+func TestRunMediaBackfillAndOptimization_ProductRecompressRotatesKeyAndReplacesOldThumb(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file::memory:"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&models.Store{}, &models.Product{}, &models.ProductImage{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	tmpDir := t.TempDir()
+	cfg := &config.Config{
+		AppEnv:             "local",
+		StorageDriver:      "local",
+		StorageLocalRoot:   filepath.Join(tmpDir, "public"),
+		StoragePrivateRoot: filepath.Join(tmpDir, "private"),
+		StoragePublicURL:   "https://catavor.com/storage",
+	}
+	config.AppConfig = cfg
+	t.Cleanup(func() { config.AppConfig = nil })
+
+	localStrg := storage.NewLocalStorageService(cfg)
+	ctx := context.Background()
+
+	// Seed a bloated VP8L product WebP + existing companion _thumb.webp
+	var bloatedProd bytes.Buffer
+	if err := webp.Encode(&bloatedProd, makePatternImage(1000, 1000, true), webp.Options{Lossless: true, Method: 4}); err != nil {
+		t.Fatalf("encode bloated product webp: %v", err)
+	}
+	oldProdKey := "stores/1/products/2026/12/bloated-prod.webp"
+	oldThumbKey := ProductThumbnailKeyFor(oldProdKey)
+	if _, err := localStrg.Upload(ctx, oldProdKey, bytes.NewReader(bloatedProd.Bytes()), int64(bloatedProd.Len()), "image/webp"); err != nil {
+		t.Fatalf("upload bloated prod: %v", err)
+	}
+	if _, err := localStrg.Upload(ctx, oldThumbKey, bytes.NewReader([]byte("old-thumb")), 9, "image/webp"); err != nil {
+		t.Fatalf("upload old thumb: %v", err)
+	}
+
+	if err := db.Create(&models.Store{ID: 1, UserID: 1, Slug: "prod-rotate"}).Error; err != nil {
+		t.Fatalf("create store: %v", err)
+	}
+	prod := models.Product{
+		StoreID:  1,
+		Name:     "Bloated Product",
+		ImageURL: "https://catavor.com/storage/" + oldProdKey,
+	}
+	if err := db.Create(&prod).Error; err != nil {
+		t.Fatalf("create product: %v", err)
+	}
+
+	rep, err := RunMediaBackfillAndOptimization(ctx, db, localStrg, nil, MediaBackfillOptions{
+		Apply:           true,
+		IncludeBranding: false,
+		SyncQuota:       true,
+	})
+	if err != nil {
+		t.Fatalf("apply failed: %v", err)
+	}
+	if rep.ErrorsCount != 0 || rep.WebPRecompressed != 1 || rep.ThumbsBackfilled != 1 {
+		t.Fatalf("unexpected product recompress report: %+v", rep)
+	}
+
+	var updatedProd models.Product
+	db.First(&updatedProd, prod.ID)
+	newProdKey := sanitizeRelativeStorageKey(ExtractStorageKey(updatedProd.ImageURL))
+	if newProdKey == oldProdKey || !strings.Contains(newProdKey, "-opt") {
+		t.Fatalf("expected rotated product key, got %q", updatedProd.ImageURL)
+	}
+	if objectExistsInStorage(ctx, localStrg, oldProdKey) {
+		t.Fatalf("expected old product key deleted")
+	}
+	if objectExistsInStorage(ctx, localStrg, oldThumbKey) {
+		t.Fatalf("expected old orphan thumbnail %s deleted", oldThumbKey)
+	}
+	if !objectExistsInStorage(ctx, localStrg, newProdKey) {
+		t.Fatalf("expected new rotated product key %s to exist", newProdKey)
+	}
+	if !objectExistsInStorage(ctx, localStrg, ProductThumbnailKeyFor(newProdKey)) {
+		t.Fatalf("expected new companion thumbnail %s to exist", ProductThumbnailKeyFor(newProdKey))
+	}
+}
+
+func TestSwapStoreWebPObject_RollsBackNewKeyWhenDBRewriteFails(t *testing.T) {
+	// Open a DB WITHOUT migrating the products table so rewriteStoreMediaReferencesInDB fails mid-transaction
+	db, err := gorm.Open(sqlite.Open("file::memory:"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&models.Store{}); err != nil {
+		t.Fatalf("automigrate store only: %v", err)
+	}
+
+	tmpDir := t.TempDir()
+	cfg := &config.Config{
+		AppEnv:             "local",
+		StorageDriver:      "local",
+		StorageLocalRoot:   filepath.Join(tmpDir, "public"),
+		StoragePrivateRoot: filepath.Join(tmpDir, "private"),
+		StoragePublicURL:   "https://catavor.com/storage",
+	}
+	localStrg := storage.NewLocalStorageService(cfg)
+	ctx := context.Background()
+
+	oldKey := "stores/1/branding/2026/12/keep-me.webp"
+	newKey := "stores/1/branding/2026/12/keep-me-opt12345678.webp"
+	if _, err := localStrg.Upload(ctx, oldKey, bytes.NewReader([]byte("old-bytes")), 9, "image/webp"); err != nil {
+		t.Fatalf("upload old key: %v", err)
+	}
+
+	swapErr := swapStoreWebPObject(ctx, db, localStrg, nil, 1, mediaRoleStoreCover, oldKey, newKey, []byte("new-bytes"), true, false)
+	if swapErr == nil {
+		t.Fatalf("expected swapStoreWebPObject to fail when products table is missing")
+	}
+	if objectExistsInStorage(ctx, localStrg, newKey) {
+		t.Fatalf("expected newly uploaded key %s to be rolled back on DB failure", newKey)
+	}
+	if !objectExistsInStorage(ctx, localStrg, oldKey) {
+		t.Fatalf("expected original key %s to remain intact on DB failure", oldKey)
 	}
 }

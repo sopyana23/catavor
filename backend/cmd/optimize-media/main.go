@@ -32,6 +32,8 @@ func main() {
 	apply := flag.Bool("apply", false, "Apply optimizations and backfill thumbnails (default is safe read-only dry-run)")
 	storeID := flag.Uint("store-id", 0, "Target a single store ID (0 = all stores)")
 	includeBranding := flag.Bool("include-branding", true, "Also optimize oversized/non-WebP store branding assets")
+	brandingOnly := flag.Bool("branding-only", false, "Scan only store branding assets (cover, logo, promo banner)")
+	rotateKeys := flag.Bool("rotate-keys", false, "Rotate already-optimal WebP storage keys to content-hashed -opt<hash8>.webp to bust stale immutable CDN caches (idempotent)")
 	rebuildThumbs := flag.Bool("rebuild-thumbs", false, "Regenerate existing _thumb.webp companions")
 	syncQuota := flag.Bool("sync-quota", true, "Reconcile stores.storage_used_bytes after apply")
 	minSavingsPct := flag.Float64("min-savings-pct", 10.0, "Minimum percentage savings to recompress an already-WebP asset")
@@ -69,6 +71,8 @@ func main() {
 			Apply:           *apply,
 			StoreID:         *storeID,
 			IncludeBranding: *includeBranding,
+			BrandingOnly:    *brandingOnly,
+			RotateKeys:      *rotateKeys,
 			RebuildThumbs:   *rebuildThumbs,
 			SyncQuota:       *syncQuota,
 			MinSavingsPct:   *minSavingsPct,
@@ -95,6 +99,7 @@ func main() {
 			report.NonWebPConverted, formatKB(report.NonWebPBeforeBytes), formatKB(report.NonWebPAfterBytes))
 		fmt.Printf("WebP recompressed          : %d (%s -> %s)\n",
 			report.WebPRecompressed, formatKB(report.WebPRecompressedBefore), formatKB(report.WebPRecompressedAfter))
+		fmt.Printf("WebP keys rotated (CDN)    : %d\n", report.KeysRotated)
 		fmt.Printf("WebP already optimal (skip): %d\n", report.WebPAlreadyOptimalSkipped)
 		fmt.Printf("480px thumbs present       : %d\n", report.ThumbsAlreadyPresent)
 		fmt.Printf("480px thumbs backfilled    : %d (+%s)\n", report.ThumbsBackfilled, formatKB(report.ThumbsAddedBytes))
@@ -116,8 +121,11 @@ func main() {
 						act.StoreID, act.Key, act.NewKey, formatKB(act.BeforeBytes), formatKB(act.AfterBytes),
 						act.WidthBefore, act.HeightBefore, act.WidthAfter, act.HeightAfter)
 				case "recompress_webp":
-					fmt.Printf("  [RECOMPRESS] store=%d %s (%s -> %s, %s)\n",
-						act.StoreID, act.Key, formatKB(act.BeforeBytes), formatKB(act.AfterBytes), act.Reason)
+					fmt.Printf("  [RECOMPRESS] store=%d %s -> %s (%s -> %s, %s)\n",
+						act.StoreID, act.Key, act.NewKey, formatKB(act.BeforeBytes), formatKB(act.AfterBytes), act.Reason)
+				case "rotate_key":
+					fmt.Printf("  [ROTATE_KEY] store=%d %s -> %s (%s, %s)\n",
+						act.StoreID, act.Key, act.NewKey, formatKB(act.AfterBytes), act.Reason)
 				case "create_thumb":
 					fmt.Printf("  [THUMB]      store=%d %s (%s, %dx%d)\n",
 						act.StoreID, act.Key, formatKB(act.AfterBytes), act.WidthAfter, act.HeightAfter)

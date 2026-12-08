@@ -3,6 +3,8 @@ package services
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,16 +27,16 @@ import (
 )
 
 const (
-	maxBackfillImageBytes       = 25 * 1024 * 1024
-	maxBackfillImageDimension   = 8192
-	maxBackfillImagePixels      = 36_000_000
-	primaryProductMaxDimension  = 1600
-	storeCoverMaxWidth          = 1600
-	storeCoverMaxHeight         = 640
-	storeBrandingMaxDimension   = 1024
-	primaryWebPQuality          = 82
-	defaultMinSavingsBytes      = 8192
-	defaultMinSavingsPercent    = 10.0
+	maxBackfillImageBytes      = 25 * 1024 * 1024
+	maxBackfillImageDimension  = 8192
+	maxBackfillImagePixels     = 36_000_000
+	primaryProductMaxDimension = 1600
+	storeCoverMaxWidth         = 1600
+	storeCoverMaxHeight        = 640
+	storeBrandingMaxDimension  = 1024
+	primaryWebPQuality         = 82
+	defaultMinSavingsBytes     = 8192
+	defaultMinSavingsPercent   = 10.0
 )
 
 // MediaBackfillOptions configures batch optimization of store media and 480px thumbnail backfill.
@@ -42,6 +44,8 @@ type MediaBackfillOptions struct {
 	Apply           bool
 	StoreID         uint
 	IncludeBranding bool
+	BrandingOnly    bool
+	RotateKeys      bool
 	RebuildThumbs   bool
 	SyncQuota       bool
 	MinSavingsPct   float64
@@ -51,7 +55,7 @@ type MediaBackfillOptions struct {
 // MediaBackfillAction records a single planned or executed optimization action.
 type MediaBackfillAction struct {
 	StoreID      uint   `json:"store_id"`
-	Kind         string `json:"kind"` // convert_webp | recompress_webp | create_thumb | skip_optimal | error
+	Kind         string `json:"kind"` // convert_webp | recompress_webp | rotate_key | create_thumb | skip_optimal | error
 	Key          string `json:"key"`
 	NewKey       string `json:"new_key,omitempty"`
 	BeforeBytes  int64  `json:"before_bytes"`
@@ -76,30 +80,31 @@ type StoreQuotaDelta struct {
 
 // MediaBackfillReport summarizes a dry-run or apply run.
 type MediaBackfillReport struct {
-	Mode                       string                `json:"mode"`
-	StorageDriver              string                `json:"storage_driver"`
-	StoresScanned              int                   `json:"stores_scanned"`
-	ActiveProductImages        int                   `json:"active_product_images"`
-	ActiveBrandingImages       int                   `json:"active_branding_images"`
-	NonWebPConverted           int                   `json:"non_webp_converted"`
-	NonWebPBeforeBytes         int64                 `json:"non_webp_before_bytes"`
-	NonWebPAfterBytes          int64                 `json:"non_webp_after_bytes"`
-	WebPRecompressed           int                   `json:"webp_recompressed"`
-	WebPRecompressedBefore     int64                 `json:"webp_recompressed_before_bytes"`
-	WebPRecompressedAfter      int64                 `json:"webp_recompressed_after_bytes"`
-	WebPAlreadyOptimalSkipped  int                   `json:"webp_already_optimal_skipped"`
-	ThumbsAlreadyPresent       int                   `json:"thumbs_already_present"`
-	ThumbsBackfilled           int                   `json:"thumbs_backfilled"`
-	ThumbsAddedBytes           int64                 `json:"thumbs_added_bytes"`
-	PrimaryBytesBefore         int64                 `json:"primary_bytes_before"`
-	PrimaryBytesAfter          int64                 `json:"primary_bytes_after"`
-	NetBytesBefore             int64                 `json:"net_bytes_before"`
-	NetBytesAfter              int64                 `json:"net_bytes_after"`
-	NetDeltaBytes              int64                 `json:"net_delta_bytes"`
-	MissingObjectsSkipped      int                   `json:"missing_objects_skipped"`
-	ErrorsCount                int                   `json:"errors_count"`
-	Actions                    []MediaBackfillAction `json:"actions"`
-	QuotaDeltas                []StoreQuotaDelta     `json:"quota_deltas,omitempty"`
+	Mode                      string                `json:"mode"`
+	StorageDriver             string                `json:"storage_driver"`
+	StoresScanned             int                   `json:"stores_scanned"`
+	ActiveProductImages       int                   `json:"active_product_images"`
+	ActiveBrandingImages      int                   `json:"active_branding_images"`
+	NonWebPConverted          int                   `json:"non_webp_converted"`
+	NonWebPBeforeBytes        int64                 `json:"non_webp_before_bytes"`
+	NonWebPAfterBytes         int64                 `json:"non_webp_after_bytes"`
+	WebPRecompressed          int                   `json:"webp_recompressed"`
+	WebPRecompressedBefore    int64                 `json:"webp_recompressed_before_bytes"`
+	WebPRecompressedAfter     int64                 `json:"webp_recompressed_after_bytes"`
+	KeysRotated               int                   `json:"keys_rotated"`
+	WebPAlreadyOptimalSkipped int                   `json:"webp_already_optimal_skipped"`
+	ThumbsAlreadyPresent      int                   `json:"thumbs_already_present"`
+	ThumbsBackfilled          int                   `json:"thumbs_backfilled"`
+	ThumbsAddedBytes          int64                 `json:"thumbs_added_bytes"`
+	PrimaryBytesBefore        int64                 `json:"primary_bytes_before"`
+	PrimaryBytesAfter         int64                 `json:"primary_bytes_after"`
+	NetBytesBefore            int64                 `json:"net_bytes_before"`
+	NetBytesAfter             int64                 `json:"net_bytes_after"`
+	NetDeltaBytes             int64                 `json:"net_delta_bytes"`
+	MissingObjectsSkipped     int                   `json:"missing_objects_skipped"`
+	ErrorsCount               int                   `json:"errors_count"`
+	Actions                   []MediaBackfillAction `json:"actions"`
+	QuotaDeltas               []StoreQuotaDelta     `json:"quota_deltas,omitempty"`
 }
 
 type mediaTargetRole string
@@ -170,6 +175,146 @@ func EncodeOptimizedPrimaryWebP(img image.Image, maxW, maxH int) ([]byte, int, i
 		return nil, 0, 0, errors.New("empty webp output")
 	}
 	return out.Bytes(), w, h, nil
+}
+
+func isLowerHexString(s string) bool {
+	if len(s) == 0 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return false
+		}
+	}
+	return true
+}
+
+// stripOptHashSuffix removes a trailing "-opt<8-or-12-hex>" content-hash suffix from a key stem
+// so repeated key rotations never chain suffixes onto filenames.
+func stripOptHashSuffix(stem string) string {
+	for _, hexLen := range []int{8, 12} {
+		marker := "-opt"
+		suffixLen := len(marker) + hexLen
+		if len(stem) > suffixLen {
+			tail := stem[len(stem)-suffixLen:]
+			if strings.HasPrefix(strings.ToLower(tail), marker) && isLowerHexString(strings.ToLower(tail[len(marker):])) {
+				return stem[:len(stem)-suffixLen]
+			}
+		}
+	}
+	return stem
+}
+
+// buildRotatedWebPKey derives a deterministic content-addressed WebP storage key
+// ("<stem>-opt<hash8>.webp") so recompressed or rotated immutable-cached assets receive
+// a fresh CDN URL without chaining suffixes on repeat runs.
+func buildRotatedWebPKey(oldKey string, payload []byte) string {
+	clean := sanitizeRelativeStorageKey(oldKey)
+	if clean == "" {
+		return ""
+	}
+	ext := filepath.Ext(clean)
+	stem := clean
+	if strings.EqualFold(ext, ".webp") {
+		stem = clean[:len(clean)-len(ext)]
+	}
+	baseStem := stripOptHashSuffix(stem)
+	sum := sha256.Sum256(payload)
+	hash8 := hex.EncodeToString(sum[:4])
+	candidate := baseStem + "-opt" + hash8 + ".webp"
+	return candidate
+}
+
+// buildDistinctRotatedWebPKey guarantees the rotated key differs from oldKey even in the
+// astronomical event of an 8-hex-char SHA-256 prefix collision after recompression.
+func buildDistinctRotatedWebPKey(oldKey string, payload []byte) string {
+	candidate := buildRotatedWebPKey(oldKey, payload)
+	if candidate == "" || !strings.EqualFold(candidate, sanitizeRelativeStorageKey(oldKey)) {
+		return candidate
+	}
+	clean := sanitizeRelativeStorageKey(oldKey)
+	ext := filepath.Ext(clean)
+	stem := clean
+	if strings.EqualFold(ext, ".webp") {
+		stem = clean[:len(clean)-len(ext)]
+	}
+	baseStem := stripOptHashSuffix(stem)
+	sum := sha256.Sum256(payload)
+	return baseStem + "-opt" + hex.EncodeToString(sum[:6]) + ".webp"
+}
+
+// swapStoreWebPObject uploads payload to newKey, rewrites all store DB references atomically
+// (rolling back newKey if DB rewrite fails), and then removes oldKey (plus old companion thumbnail
+// for product images) from primary and local fallback storage.
+func swapStoreWebPObject(
+	ctx context.Context,
+	db *gorm.DB,
+	primary storage.StorageService,
+	localFallback storage.StorageService,
+	storeID uint,
+	role mediaTargetRole,
+	oldKey string,
+	newKey string,
+	payload []byte,
+	inPrimary bool,
+	inLocal bool,
+) error {
+	newSize := int64(len(payload))
+	upCtx, cancelUp := context.WithTimeout(ctx, 20*time.Second)
+	_, upErr := primary.Upload(upCtx, newKey, bytes.NewReader(payload), newSize, "image/webp")
+	cancelUp()
+	if upErr != nil {
+		return fmt.Errorf("upload rotated webp failed: %w", upErr)
+	}
+
+	uploadedLocal := false
+	if inLocal && localFallback != nil {
+		locCtx, cancelLoc := context.WithTimeout(ctx, 10*time.Second)
+		if _, locErr := localFallback.Upload(locCtx, newKey, bytes.NewReader(payload), newSize, "image/webp"); locErr == nil {
+			uploadedLocal = true
+		}
+		cancelLoc()
+	}
+
+	if dbErr := rewriteStoreMediaReferencesInDB(db, storeID, oldKey, newKey); dbErr != nil {
+		// Rollback newly uploaded objects so we never leave orphaned files on DB error
+		delCtx, cancelDel := context.WithTimeout(ctx, 10*time.Second)
+		_ = primary.Delete(delCtx, newKey)
+		if uploadedLocal && localFallback != nil {
+			_ = localFallback.Delete(delCtx, newKey)
+		}
+		cancelDel()
+		return fmt.Errorf("db reference rewrite failed (rolled back): %w", dbErr)
+	}
+
+	if !strings.EqualFold(oldKey, newKey) {
+		if inPrimary {
+			delCtx, cancelDel := context.WithTimeout(ctx, 10*time.Second)
+			_ = primary.Delete(delCtx, oldKey)
+			cancelDel()
+		}
+		if inLocal && localFallback != nil {
+			delCtx, cancelDel := context.WithTimeout(ctx, 10*time.Second)
+			_ = localFallback.Delete(delCtx, oldKey)
+			cancelDel()
+		}
+		if role == mediaRoleProduct {
+			oldThumb := ProductThumbnailKeyFor(oldKey)
+			newThumb := ProductThumbnailKeyFor(newKey)
+			if oldThumb != "" && !strings.EqualFold(oldThumb, newThumb) {
+				delCtx, cancelDel := context.WithTimeout(ctx, 10*time.Second)
+				if inPrimary {
+					_ = primary.Delete(delCtx, oldThumb)
+				}
+				if inLocal && localFallback != nil {
+					_ = localFallback.Delete(delCtx, oldThumb)
+				}
+				cancelDel()
+			}
+		}
+	}
+	return nil
 }
 
 func replaceStorageKeyInURL(rawURL, oldKey, newKey string) (string, bool) {
@@ -336,7 +481,7 @@ func objectExistsInStorage(ctx context.Context, s storage.StorageService, key st
 	return true
 }
 
-func collectActiveStoreMediaCandidates(db *gorm.DB, store models.Store, includeBranding bool) ([]mediaCandidate, error) {
+func collectActiveStoreMediaCandidates(db *gorm.DB, store models.Store, includeBranding bool, brandingOnly bool) ([]mediaCandidate, error) {
 	seen := make(map[string]mediaTargetRole)
 	expectedProdPrefix := fmt.Sprintf("stores/%d/products/", store.ID)
 	expectedBrandPrefix := fmt.Sprintf("stores/%d/branding/", store.ID)
@@ -364,37 +509,39 @@ func collectActiveStoreMediaCandidates(db *gorm.DB, store models.Store, includeB
 		}
 	}
 
-	var products []models.Product
-	if err := db.Select("id, image_url, detailed_info").Where("store_id = ? AND deleted_at IS NULL", store.ID).Find(&products).Error; err != nil {
-		return nil, err
-	}
-	prodIDs := make([]uint, 0, len(products))
-	for _, p := range products {
-		prodIDs = append(prodIDs, p.ID)
-		register(p.ImageURL, mediaRoleProduct)
-		if len(p.DetailedInfo) > 0 {
-			var dInfo map[string]interface{}
-			if err := json.Unmarshal(p.DetailedInfo, &dInfo); err == nil {
-				if rawImgs, ok := dInfo["images"].([]interface{}); ok {
-					for _, itm := range rawImgs {
-						if s, ok := itm.(string); ok {
-							register(s, mediaRoleProduct)
+	if !brandingOnly {
+		var products []models.Product
+		if err := db.Select("id, image_url, detailed_info").Where("store_id = ? AND deleted_at IS NULL", store.ID).Find(&products).Error; err != nil {
+			return nil, err
+		}
+		prodIDs := make([]uint, 0, len(products))
+		for _, p := range products {
+			prodIDs = append(prodIDs, p.ID)
+			register(p.ImageURL, mediaRoleProduct)
+			if len(p.DetailedInfo) > 0 {
+				var dInfo map[string]interface{}
+				if err := json.Unmarshal(p.DetailedInfo, &dInfo); err == nil {
+					if rawImgs, ok := dInfo["images"].([]interface{}); ok {
+						for _, itm := range rawImgs {
+							if s, ok := itm.(string); ok {
+								register(s, mediaRoleProduct)
+							}
 						}
 					}
 				}
 			}
 		}
-	}
-	if len(prodIDs) > 0 && db.Migrator().HasTable(&models.ProductImage{}) {
-		var pImgs []models.ProductImage
-		if err := db.Select("image_url").Where("product_id IN ?", prodIDs).Find(&pImgs).Error; err == nil {
-			for _, pi := range pImgs {
-				register(pi.ImageURL, mediaRoleProduct)
+		if len(prodIDs) > 0 && db.Migrator().HasTable(&models.ProductImage{}) {
+			var pImgs []models.ProductImage
+			if err := db.Select("image_url").Where("product_id IN ?", prodIDs).Find(&pImgs).Error; err == nil {
+				for _, pi := range pImgs {
+					register(pi.ImageURL, mediaRoleProduct)
+				}
 			}
 		}
 	}
 
-	if includeBranding {
+	if includeBranding || brandingOnly {
 		register(store.StoreCoverURL, mediaRoleStoreCover)
 		register(store.StoreLogoURL, mediaRoleStoreBranding)
 		register(store.PromoBanner, mediaRoleStoreBranding)
@@ -476,7 +623,7 @@ func RunMediaBackfillAndOptimization(
 	report.StoresScanned = len(stores)
 
 	for _, st := range stores {
-		candidates, err := collectActiveStoreMediaCandidates(db, st, opts.IncludeBranding)
+		candidates, err := collectActiveStoreMediaCandidates(db, st, opts.IncludeBranding, opts.BrandingOnly)
 		if err != nil {
 			report.ErrorsCount++
 			report.Actions = append(report.Actions, MediaBackfillAction{
@@ -668,11 +815,12 @@ func RunMediaBackfillAndOptimization(
 
 				if shouldReplace {
 					newSize := int64(len(encodedBytes))
+					newKey := buildDistinctRotatedWebPKey(cand.Key, encodedBytes)
 					if opts.Apply {
-						upCtx, cancelUp := context.WithTimeout(ctx, 20*time.Second)
-						_, upErr := primary.Upload(upCtx, cand.Key, bytes.NewReader(encodedBytes), newSize, "image/webp")
-						cancelUp()
-						if upErr != nil {
+						if swapErr := swapStoreWebPObject(
+							ctx, db, primary, localFallback, st.ID, cand.Role,
+							cand.Key, newKey, encodedBytes, inPrimary, inLocal,
+						); swapErr != nil {
 							report.PrimaryBytesAfter += origSize
 							report.NetBytesAfter += origSize
 							report.ErrorsCount++
@@ -680,22 +828,19 @@ func RunMediaBackfillAndOptimization(
 								StoreID:     st.ID,
 								Kind:        "error",
 								Key:         cand.Key,
+								NewKey:      newKey,
 								BeforeBytes: origSize,
 								AfterBytes:  origSize,
-								Error:       fmt.Sprintf("overwrite optimized webp failed: %v", upErr),
+								Error:       swapErr.Error(),
 							})
 							continue
-						}
-						if inLocal && localFallback != nil {
-							locCtx, cancelLoc := context.WithTimeout(ctx, 10*time.Second)
-							_, _ = localFallback.Upload(locCtx, cand.Key, bytes.NewReader(encodedBytes), newSize, "image/webp")
-							cancelLoc()
 						}
 						storeTouched = true
 					}
 					report.WebPRecompressed++
 					report.WebPRecompressedBefore += origSize
 					report.WebPRecompressedAfter += newSize
+					effectiveKey = newKey
 					effectiveSize = newSize
 					if reDec, _, err := image.Decode(bytes.NewReader(encodedBytes)); err == nil {
 						effectiveImg = reDec
@@ -704,6 +849,7 @@ func RunMediaBackfillAndOptimization(
 						StoreID:      st.ID,
 						Kind:         "recompress_webp",
 						Key:          cand.Key,
+						NewKey:       newKey,
 						BeforeBytes:  origSize,
 						AfterBytes:   newSize,
 						DeltaBytes:   newSize - origSize,
@@ -713,6 +859,51 @@ func RunMediaBackfillAndOptimization(
 						HeightAfter:  newH,
 						Reason:       reason,
 					})
+				} else if opts.RotateKeys {
+					// Zero-loss CDN cache-bust rotation for already-optimal WebP files whose
+					// key does not yet match their content-hashed "-opt<hash8>.webp" form.
+					rotatedKey := buildRotatedWebPKey(cand.Key, rawBytes)
+					if rotatedKey != "" && !strings.EqualFold(rotatedKey, cand.Key) {
+						if opts.Apply {
+							if swapErr := swapStoreWebPObject(
+								ctx, db, primary, localFallback, st.ID, cand.Role,
+								cand.Key, rotatedKey, rawBytes, inPrimary, inLocal,
+							); swapErr != nil {
+								report.PrimaryBytesAfter += origSize
+								report.NetBytesAfter += origSize
+								report.ErrorsCount++
+								report.Actions = append(report.Actions, MediaBackfillAction{
+									StoreID:     st.ID,
+									Kind:        "error",
+									Key:         cand.Key,
+									NewKey:      rotatedKey,
+									BeforeBytes: origSize,
+									AfterBytes:  origSize,
+									Error:       swapErr.Error(),
+								})
+								continue
+							}
+							storeTouched = true
+						}
+						report.KeysRotated++
+						effectiveKey = rotatedKey
+						report.Actions = append(report.Actions, MediaBackfillAction{
+							StoreID:      st.ID,
+							Kind:         "rotate_key",
+							Key:          cand.Key,
+							NewKey:       rotatedKey,
+							BeforeBytes:  origSize,
+							AfterBytes:   origSize,
+							DeltaBytes:   0,
+							WidthBefore:  cfgImg.Width,
+							HeightBefore: cfgImg.Height,
+							WidthAfter:   cfgImg.Width,
+							HeightAfter:  cfgImg.Height,
+							Reason:       "rotated immutable CDN key to content hash (zero re-encode)",
+						})
+					} else {
+						report.WebPAlreadyOptimalSkipped++
+					}
 				} else {
 					report.WebPAlreadyOptimalSkipped++
 				}
@@ -769,15 +960,15 @@ func RunMediaBackfillAndOptimization(
 				report.NetBytesAfter += thumbSize
 				tb := scaleImageWithinBounds(effectiveImg, ProductThumbnailMaxDimension, ProductThumbnailMaxDimension).Bounds()
 				report.Actions = append(report.Actions, MediaBackfillAction{
-					StoreID:      st.ID,
-					Kind:         "create_thumb",
-					Key:          thumbKey,
-					BeforeBytes:  0,
-					AfterBytes:   thumbSize,
-					DeltaBytes:   thumbSize,
-					WidthAfter:   tb.Dx(),
-					HeightAfter:  tb.Dy(),
-					Reason:       "backfill 480px card thumbnail",
+					StoreID:     st.ID,
+					Kind:        "create_thumb",
+					Key:         thumbKey,
+					BeforeBytes: 0,
+					AfterBytes:  thumbSize,
+					DeltaBytes:  thumbSize,
+					WidthAfter:  tb.Dx(),
+					HeightAfter: tb.Dy(),
+					Reason:      "backfill 480px card thumbnail",
 				})
 			}
 		}
