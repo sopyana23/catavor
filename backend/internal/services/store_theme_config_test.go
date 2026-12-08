@@ -79,16 +79,43 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 	}
 
 	migrations := map[string]string{
-		"obsidian":  "obsidian",
-		"cream":     "atelier",
-		"ocean":     "nordic",
-		"emerald":   "nordic",
-		"cyberpunk": "velvet",
-		"dark":      "obsidian",
+		"obsidian":   "obsidian",
+		"crayon":     "crayon",
+		"sketchbook": "sketchbook",
+		"chalkboard": "chalkboard",
+		"cream":      "atelier",
+		"ocean":      "nordic",
+		"emerald":    "nordic",
+		"cyberpunk":  "velvet",
+		"dark":       "obsidian",
 	}
 	for raw, want := range migrations {
 		if got := SanitizePublicStoreThemeToken(raw); got != want {
 			t.Fatalf("SanitizePublicStoreThemeToken(%q) = %q, want %q", raw, got, want)
 		}
+	}
+
+	crayon := ResolveStoreThemeConfig("crayon", nil)
+	if crayon.Palette != "crayon" || crayon.FontPairing != "playful" || crayon.SurfaceStyle != "crayon" || crayon.CanvasBg != "crayon-strokes" {
+		t.Fatalf("crayon default config mismatch: %+v", crayon)
+	}
+	sketch := ResolveStoreThemeConfig("sketchbook", nil)
+	if sketch.Palette != "sketchbook" || sketch.FontPairing != "sketch" || sketch.SurfaceStyle != "sketch" || sketch.CanvasBg != "doodle" {
+		t.Fatalf("sketchbook default config mismatch: %+v", sketch)
+	}
+	chalk := ResolveStoreThemeConfig("chalkboard", nil)
+	if chalk.Palette != "chalkboard" || chalk.FontPairing != "sketch" || chalk.SurfaceStyle != "sketch" || chalk.CanvasBg != "doodle" {
+		t.Fatalf("chalkboard default config mismatch: %+v", chalk)
+	}
+
+	// Mix-and-match pieces from artistic themes onto any other palette must sanitize cleanly
+	mixed, _, ok := SanitizeStoreThemeConfigFromAny(map[string]any{
+		"palette":       "navy",
+		"font_pairing":  "playful",
+		"surface_style": "sketch",
+		"canvas_bg":     "notebook",
+	}, "navy")
+	if !ok || mixed.Palette != "navy" || mixed.FontPairing != "playful" || mixed.SurfaceStyle != "sketch" || mixed.CanvasBg != "notebook" {
+		t.Fatalf("artistic mix-and-match sanitization failed: %+v", mixed)
 	}
 }

@@ -46,6 +46,8 @@ const VALID_SURFACES = new Set<SurfaceStyleId>([
   'elevated',
   'sharp',
   'glass',
+  'crayon',
+  'sketch',
 ]);
 
 export function sanitizeCookieSurfaceStyle(raw?: string | null): SurfaceStyleId {
@@ -213,6 +215,26 @@ export function resolveCookieBannerSurfaceTokens(options: {
         iconRadius: '0.65rem',
         secondaryBtnBg: 'color-mix(in srgb, var(--bg-deep, #f8fafc) 76%, transparent)',
         buttonRadius: '0.65rem',
+      };
+    case 'crayon':
+      return {
+        ...base,
+        border: '2.5px solid color-mix(in srgb, var(--text-primary, #1e1b2e) 86%, transparent)',
+        borderRadius: '20px 15px 22px 14px / 15px 22px 14px 20px',
+        boxShadow: '5px 5px 0px color-mix(in srgb, var(--primary, #c82337) 78%, transparent)',
+        iconRadius: '14px 10px 15px 11px',
+        secondaryBtnBorder: '2px solid color-mix(in srgb, var(--text-primary, #1e1b2e) 76%, transparent)',
+        buttonRadius: '14px 10px 15px 11px',
+      };
+    case 'sketch':
+      return {
+        ...base,
+        border: '2px solid color-mix(in srgb, var(--text-primary, #1a1916) 88%, transparent)',
+        borderRadius: '185px 12px 165px 13px / 12px 165px 13px 185px',
+        boxShadow: '5px 5px 0px color-mix(in srgb, var(--text-primary, #1a1916) 72%, transparent)',
+        iconRadius: '16px 5px 16px 5px',
+        secondaryBtnBorder: '1.5px dashed color-mix(in srgb, var(--text-primary, #1a1916) 72%, transparent)',
+        buttonRadius: '16px 4px 18px 5px / 5px 18px 4px 16px',
       };
     case 'default':
     default:

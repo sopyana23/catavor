@@ -33,7 +33,7 @@ var (
 // admin-only tokens (admin-light/admin-dark) or arbitrary strings from entering public HTML/CSS.
 func SanitizePublicStoreThemeToken(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "navy", "atelier", "sage", "pastel", "nordic", "velvet", "obsidian":
+	case "navy", "atelier", "sage", "pastel", "nordic", "velvet", "obsidian", "crayon", "sketchbook", "chalkboard":
 		return strings.ToLower(strings.TrimSpace(raw))
 	case "cream":
 		return "atelier"
@@ -50,7 +50,7 @@ func SanitizePublicStoreThemeToken(raw string) string {
 
 func sanitizeFontPairing(raw string, fallback string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "modern", "editorial", "swiss", "artisanal", "studio", "classic":
+	case "modern", "editorial", "swiss", "artisanal", "studio", "classic", "playful", "sketch":
 		return strings.ToLower(strings.TrimSpace(raw))
 	default:
 		return fallback
@@ -59,7 +59,7 @@ func sanitizeFontPairing(raw string, fallback string) string {
 
 func sanitizeSurfaceStyle(raw string, fallback string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "default", "hairline", "elevated", "sharp", "glass":
+	case "default", "hairline", "elevated", "sharp", "glass", "crayon", "sketch":
 		return strings.ToLower(strings.TrimSpace(raw))
 	default:
 		return fallback
@@ -104,7 +104,7 @@ func sanitizeAboutLayout(raw string, fallback string) string {
 
 func sanitizeCanvasBg(raw string, fallback string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "solid", "ambient", "grain", "dots", "grid", "organic":
+	case "solid", "ambient", "grain", "dots", "grid", "organic", "crayon-strokes", "doodle", "notebook":
 		return strings.ToLower(strings.TrimSpace(raw))
 	default:
 		return fallback
@@ -145,6 +145,34 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 			CardDensity:  "standard",
 			AboutLayout:  "editorial",
 			CanvasBg:     "ambient",
+		}
+	}
+	if p == "crayon" {
+		return StoreThemeConfig{
+			TemplateID:   "crayon-playhouse",
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "playful",
+			SurfaceStyle: "crayon",
+			HeroLayout:   "centered",
+			CardRatio:    "square",
+			CardDensity:  "standard",
+			AboutLayout:  "showcase",
+			CanvasBg:     "crayon-strokes",
+		}
+	}
+	if p == "sketchbook" || p == "chalkboard" {
+		return StoreThemeConfig{
+			TemplateID:   map[string]string{"sketchbook": "sketch-wireframe", "chalkboard": "chalkboard-doodle"}[p],
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "sketch",
+			SurfaceStyle: "sketch",
+			HeroLayout:   map[string]string{"sketchbook": "split", "chalkboard": "centered"}[p],
+			CardRatio:    map[string]string{"sketchbook": "portrait", "chalkboard": "square"}[p],
+			CardDensity:  "standard",
+			AboutLayout:  map[string]string{"sketchbook": "bento", "chalkboard": "editorial"}[p],
+			CanvasBg:     "doodle",
 		}
 	}
 	return StoreThemeConfig{

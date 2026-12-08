@@ -266,6 +266,92 @@
   --btn-secondary-border: rgba(212, 176, 140, 0.34);
 }
 
+/* Theme 11: Krayon Ceria (Warm Drawing Paper & Multi-Color Studio Wax Crayon Palette) */
+:root[data-theme="crayon"], html[data-theme="crayon"], body[data-theme="crayon"], [data-theme="crayon"] {
+  --bg-deep: #fffbf2;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fff4dc;
+  --border-light: rgba(30, 27, 46, 0.20);
+  --border-hover: rgba(30, 27, 46, 0.56);
+  --primary: #c82337;
+  --primary-glow: rgba(200, 35, 55, 0.11);
+  --primary-hover: #a81a2b;
+  --on-primary: #ffffff;
+  --secondary: #1e6091;
+  --accent-blue: #1d63b8;
+  --accent-purple: #e09f1f;
+  --crayon-coral: #e0314b;
+  --crayon-sky: #2563eb;
+  --crayon-sun: #eab308;
+  --crayon-leaf: #1f8a5b;
+  --text-primary: #1e1b2e;
+  --text-secondary: #48425e;
+  --text-muted: #5d5673;
+  --header-bg: #fffbf2;
+  --card-bg-gradient: linear-gradient(180deg, #ffffff 0%, #fffaf0 100%);
+  --hero-title-gradient: linear-gradient(135deg, #1e1b2e 0%, #c82337 56%, #1e6091 100%);
+  --emerald-title-gradient: linear-gradient(135deg, #c82337 0%, #e09f1f 55%, #1f8a5b 100%);
+  --btn-secondary-bg: rgba(30, 96, 145, 0.08);
+  --btn-secondary-text: #1e1b2e;
+  --btn-secondary-border: rgba(30, 27, 46, 0.34);
+}
+
+/* Theme 12: Sketsa Kertas (Cotton Sketchbook Paper, India Ink & Blueprint Cobalt) */
+:root[data-theme="sketchbook"], html[data-theme="sketchbook"], body[data-theme="sketchbook"], [data-theme="sketchbook"] {
+  --bg-deep: #f7f4ec;
+  --bg-card: #fffef9;
+  --bg-card-hover: #efeae0;
+  --border-light: rgba(26, 25, 22, 0.22);
+  --border-hover: rgba(26, 25, 22, 0.62);
+  --primary: #1f4b8f;
+  --primary-glow: rgba(31, 75, 143, 0.10);
+  --primary-hover: #17386d;
+  --on-primary: #ffffff;
+  --secondary: #b45309;
+  --accent-blue: #1f4b8f;
+  --accent-purple: #6d28d9;
+  --text-primary: #1a1916;
+  --text-secondary: #46443d;
+  --text-muted: #5b584f;
+  --header-bg: #f7f4ec;
+  --card-bg-gradient: linear-gradient(180deg, #fffef9 0%, #f7f3e8 100%);
+  --hero-title-gradient: linear-gradient(135deg, #1a1916 0%, #1f4b8f 65%, #46443d 100%);
+  --emerald-title-gradient: linear-gradient(135deg, #1f4b8f 0%, #3b6cb7 65%, #1a1916 100%);
+  --btn-secondary-bg: rgba(26, 25, 22, 0.06);
+  --btn-secondary-text: #1a1916;
+  --btn-secondary-border: rgba(26, 25, 22, 0.36);
+}
+
+/* Theme 13: Papan Tulis Kapur (Matte Slate Chalkboard & Golden Pastel Chalk) */
+:root[data-theme="chalkboard"], html[data-theme="chalkboard"], body[data-theme="chalkboard"], [data-theme="chalkboard"] {
+  --bg-deep: #111614;
+  --bg-card: #181f1c;
+  --bg-card-hover: #212a26;
+  --border-light: rgba(244, 241, 230, 0.18);
+  --border-hover: rgba(244, 201, 93, 0.50);
+  --primary: #f4c95d;
+  --primary-glow: rgba(244, 201, 93, 0.16);
+  --primary-hover: #fae08c;
+  --on-primary: #111614;
+  --secondary: #86d9b8;
+  --accent-blue: #93c5fd;
+  --accent-purple: #f497a9;
+  --crayon-coral: #f87171;
+  --crayon-sky: #7dd3fc;
+  --crayon-sun: #f4c95d;
+  --crayon-leaf: #86d9b8;
+  --text-primary: #f4f1e6;
+  --text-secondary: #cdd4cc;
+  --text-muted: #a6b2a7;
+  --header-bg: #111614;
+  --card-bg-gradient: linear-gradient(180deg, rgba(28, 36, 33, 0.98) 0%, rgba(20, 26, 23, 0.98) 100%);
+  --hero-title-gradient: linear-gradient(135deg, #f4f1e6 0%, #f4c95d 56%, #86d9b8 100%);
+  --emerald-title-gradient: linear-gradient(135deg, #f4c95d 0%, #86d9b8 58%, #f4f1e6 100%);
+  --btn-secondary-bg: rgba(244, 241, 230, 0.09);
+  --btn-secondary-text: #f4f1e6;
+  --btn-secondary-border: rgba(244, 241, 230, 0.34);
+}
+
 /* Derived design tokens (WCAG 2.1 AA calibrated >= 4.5:1) */
 :root,
 [data-theme] {
@@ -307,7 +393,8 @@
 [data-theme="dark"],
 [data-theme="nordic"],
 [data-theme="velvet"],
-[data-theme="obsidian"] {
+[data-theme="obsidian"],
+[data-theme="chalkboard"] {
   --status-success-text: #34d399;
   --status-warning-text: #fbbf24;
   --status-info-text: #38bdf8;
@@ -348,12 +435,22 @@
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.38);
 }
 
+[data-theme="chalkboard"] {
+  color-scheme: dark;
+  --on-primary: #111614;
+  --warning: #f59e0b;
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.58);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.36);
+}
+
 :root,
 [data-theme="navy"],
 [data-theme="admin-light"],
 [data-theme="pastel"],
 [data-theme="sage"],
-[data-theme="atelier"] {
+[data-theme="atelier"],
+[data-theme="crayon"],
+[data-theme="sketchbook"] {
   color-scheme: light;
   --on-primary: #ffffff;
 }
@@ -562,6 +659,8 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
 [data-theme="sage"] input::placeholder, [data-theme="sage"] textarea::placeholder, [data-theme="sage"] select::placeholder, [data-theme="sage"] .form-input::placeholder, [data-theme="sage"] .form-textarea::placeholder, [data-theme="sage"] .search-input::placeholder,
 [data-theme="navy"] input::placeholder, [data-theme="navy"] textarea::placeholder, [data-theme="navy"] select::placeholder, [data-theme="navy"] .form-input::placeholder, [data-theme="navy"] .form-textarea::placeholder, [data-theme="navy"] .search-input::placeholder,
 [data-theme="atelier"] input::placeholder, [data-theme="atelier"] textarea::placeholder, [data-theme="atelier"] select::placeholder, [data-theme="atelier"] .form-input::placeholder, [data-theme="atelier"] .form-textarea::placeholder, [data-theme="atelier"] .search-input::placeholder,
+[data-theme="crayon"] input::placeholder, [data-theme="crayon"] textarea::placeholder, [data-theme="crayon"] select::placeholder, [data-theme="crayon"] .form-input::placeholder, [data-theme="crayon"] .form-textarea::placeholder, [data-theme="crayon"] .search-input::placeholder,
+[data-theme="sketchbook"] input::placeholder, [data-theme="sketchbook"] textarea::placeholder, [data-theme="sketchbook"] select::placeholder, [data-theme="sketchbook"] .form-input::placeholder, [data-theme="sketchbook"] .form-textarea::placeholder, [data-theme="sketchbook"] .search-input::placeholder,
 .portal-light input::placeholder, .portal-light textarea::placeholder, .portal-light .search-input::placeholder, .portal-light .filter-search-input::placeholder,
 .light-mode input::placeholder, .light-input::placeholder, input.light-input::placeholder {
   color: #64748b !important;
@@ -570,7 +669,7 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
 }
 
 /* Dark Theme Mode Placeholders - Crisp Slate/Zinc */
-[data-theme="dark"] input::placeholder, [data-theme="nordic"] input::placeholder, [data-theme="velvet"] input::placeholder, [data-theme="obsidian"] input::placeholder,
+[data-theme="dark"] input::placeholder, [data-theme="nordic"] input::placeholder, [data-theme="velvet"] input::placeholder, [data-theme="obsidian"] input::placeholder, [data-theme="chalkboard"] input::placeholder,
 .portal-dark input::placeholder, .portal-dark textarea::placeholder, .portal-dark .search-input::placeholder, .portal-dark .filter-search-input::placeholder,
 .dark-mode input::placeholder, .dark-input::placeholder, input.dark-input::placeholder {
   color: #94a3b8 !important;

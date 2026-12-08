@@ -5,7 +5,10 @@ export type PublicPaletteId =
   | 'pastel'
   | 'nordic'
   | 'velvet'
-  | 'obsidian';
+  | 'obsidian'
+  | 'crayon'
+  | 'sketchbook'
+  | 'chalkboard';
 
 export type FontPairingId =
   | 'modern'
@@ -13,22 +16,35 @@ export type FontPairingId =
   | 'swiss'
   | 'artisanal'
   | 'studio'
-  | 'classic';
+  | 'classic'
+  | 'playful'
+  | 'sketch';
 
 export type SurfaceStyleId =
   | 'default'
   | 'hairline'
   | 'elevated'
   | 'sharp'
-  | 'glass';
+  | 'glass'
+  | 'crayon'
+  | 'sketch';
 
 export type HeroLayoutId = 'split' | 'centered' | 'compact';
 export type CardRatioId = 'square' | 'portrait' | 'landscape';
 export type CardDensityId = 'clean' | 'standard' | 'detailed';
 export type AboutLayoutId = 'bento' | 'editorial' | 'showcase' | 'compact';
-export type CanvasBgId = 'solid' | 'ambient' | 'grain' | 'dots' | 'grid' | 'organic';
+export type CanvasBgId =
+  | 'solid'
+  | 'ambient'
+  | 'grain'
+  | 'dots'
+  | 'grid'
+  | 'organic'
+  | 'crayon-strokes'
+  | 'doodle'
+  | 'notebook';
 export type StoreCoverPosition = 'top' | 'center' | 'bottom';
-export type TemplateCategoryId = 'all' | 'editorial' | 'culinary' | 'minimal' | 'dark';
+export type TemplateCategoryId = 'all' | 'editorial' | 'culinary' | 'minimal' | 'artistic' | 'dark';
 
 export interface StorefrontThemeConfig {
   template_id: string;
@@ -93,6 +109,7 @@ export const TEMPLATE_CATEGORIES: ReadonlyArray<{ id: TemplateCategoryId; label:
   { id: 'editorial', label: 'Editorial & Fesyen' },
   { id: 'culinary', label: 'Kuliner & Kafe' },
   { id: 'minimal', label: 'Minimalis & Studio' },
+  { id: 'artistic', label: 'Krayon & Sketsa' },
   { id: 'dark', label: 'Kreatif & Gelap' },
 ];
 
@@ -234,6 +251,54 @@ export const PUBLIC_PALETTES: readonly PaletteDefinition[] = [
     onPrimary: '#12100e',
     accent: '#a1a1aa',
   },
+  {
+    id: 'crayon',
+    name: 'Krayon Ceria',
+    desc: 'Kertas gambar hangat dengan tinta nila-arang dan krayon merah, biru, kuning, serta hijau yang hidup.',
+    isDark: false,
+    bgDeep: '#fffbf2',
+    bgCard: '#ffffff',
+    bgCardHover: '#fff4dc',
+    textPrimary: '#1e1b2e',
+    textSecondary: '#48425e',
+    borderLight: 'rgba(30, 27, 46, 0.20)',
+    primary: '#c82337',
+    primaryHover: '#a81a2b',
+    onPrimary: '#ffffff',
+    accent: '#1e6091',
+  },
+  {
+    id: 'sketchbook',
+    name: 'Sketsa Kertas',
+    desc: 'Kertas katun buku sketsa, tinta India hitam tajam, dan biru pena cetak biru ala studio ilustrator.',
+    isDark: false,
+    bgDeep: '#f7f4ec',
+    bgCard: '#fffef9',
+    bgCardHover: '#efeae0',
+    textPrimary: '#1a1916',
+    textSecondary: '#46443d',
+    borderLight: 'rgba(26, 25, 22, 0.22)',
+    primary: '#1f4b8f',
+    primaryHover: '#17386d',
+    onPrimary: '#ffffff',
+    accent: '#b45309',
+  },
+  {
+    id: 'chalkboard',
+    name: 'Papan Tulis Kapur',
+    desc: 'Papan tulis batu gelap matte dengan tulisan kapur putih hangat dan sorotan kapur emas cerah.',
+    isDark: true,
+    bgDeep: '#111614',
+    bgCard: '#181f1c',
+    bgCardHover: '#212a26',
+    textPrimary: '#f4f1e6',
+    textSecondary: '#cdd4cc',
+    borderLight: 'rgba(244, 241, 230, 0.18)',
+    primary: '#f4c95d',
+    primaryHover: '#fae08c',
+    onPrimary: '#111614',
+    accent: '#86d9b8',
+  },
 ] as const;
 
 export const PALETTE_MAP: Record<PublicPaletteId, PaletteDefinition> = PUBLIC_PALETTES.reduce(
@@ -309,6 +374,28 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
     googleFontsHref:
       'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap',
   },
+  {
+    id: 'playful',
+    name: 'Krayon Playful',
+    tagline: 'Huruf membulat hangat penuh karakter ceria untuk tema krayon, mainan, kue, dan brand kreatif.',
+    headingFamily: "'Fredoka', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif",
+    bodyFamily: "'Nunito', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    headingLabel: 'Fredoka',
+    bodyLabel: 'Nunito',
+    googleFontsHref:
+      'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap',
+  },
+  {
+    id: 'sketch',
+    name: 'Hand-Drawn Sketch',
+    tagline: 'Tipografi tulisan tangan sketsa autentik dipadu teks bersih untuk nuansa buku sketsa dan doodle.',
+    headingFamily: "'Patrick Hand', 'Architects Daughter', Georgia, cursive, sans-serif",
+    bodyFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    headingLabel: 'Patrick Hand',
+    bodyLabel: 'Plus Jakarta Sans',
+    googleFontsHref:
+      'https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap',
+  },
 ] as const;
 
 export const FONT_PAIRING_MAP: Record<FontPairingId, FontPairingDefinition> = FONT_PAIRINGS.reduce(
@@ -354,6 +441,20 @@ export const SURFACE_STYLES: readonly SurfaceStyleDefinition[] = [
     desc: 'Permukaan kaca buram transparan elegan dengan pantulan tepi halus.',
     previewRadius: '12px',
     previewBorderWidth: '1px',
+  },
+  {
+    id: 'crayon',
+    name: 'Krayon Ceria',
+    desc: 'Bingkai organik tegas dengan pita krayon 4 warna, bayangan cetak berwarna, dan animasi pantul interaktif.',
+    previewRadius: '18px 13px 20px 12px',
+    previewBorderWidth: '2.5px',
+  },
+  {
+    id: 'sketch',
+    name: 'Sketsa Garis Tangan',
+    desc: 'Garis tangan asimetris, pembatas wireframe putus-putus, coretan stabilo, dan animasi goyang sketsa interaktif.',
+    previewRadius: '255px 14px 225px 15px / 14px 225px 15px 255px',
+    previewBorderWidth: '2px',
   },
 ] as const;
 
@@ -477,6 +578,24 @@ export const CANVAS_BG_PRESETS: ReadonlyArray<{ id: CanvasBgId; name: string; ta
     name: 'Kontur Organik',
     tag: 'Botani & Craft',
     desc: 'Garis lengkung kontur tipis sangat samar untuk toko botani, tanaman, kuliner artisan, dan wellness.',
+  },
+  {
+    id: 'crayon-strokes',
+    name: 'Goresan Krayon',
+    tag: 'Penuh Warna',
+    desc: 'Coretan krayon warna-warni samar dengan pendar pastel lembut dan gerak lambat halus yang hidup.',
+  },
+  {
+    id: 'doodle',
+    name: 'Coretan Doodle',
+    tag: 'Hand-Drawn',
+    desc: 'Motif coretan pena sketsa (panah, bintang, kotak wireframe, garis bergelombang) adaptif terang & gelap.',
+  },
+  {
+    id: 'notebook',
+    name: 'Kertas Sketsa Grid',
+    tag: 'Wireframe',
+    desc: 'Grid milimeter kertas drafting berjenjang ala buku sketsa arsitek dan studio wireframe.',
   },
 ];
 
@@ -727,6 +846,82 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       canvas_bg: 'ambient',
     },
   },
+  {
+    id: 'crayon-playhouse',
+    name: 'Krayon Penuh Warna',
+    vibe: 'Ceria & Interaktif',
+    category: 'artistic',
+    desc: 'Kanvas kertas gambar hangat dengan bingkai krayon 4 warna, huruf Fredoka membulat, dan animasi pantul.',
+    config: {
+      template_id: 'crayon-playhouse',
+      palette: 'crayon',
+      accent_color: '',
+      font_pairing: 'playful',
+      surface_style: 'crayon',
+      hero_layout: 'centered',
+      card_ratio: 'square',
+      card_density: 'standard',
+      about_layout: 'showcase',
+      canvas_bg: 'crayon-strokes',
+    },
+  },
+  {
+    id: 'sketch-wireframe',
+    name: 'Sketsa Garis Tangan',
+    vibe: 'Hand-Drawn & Doodle',
+    category: 'artistic',
+    desc: 'Buku sketsa kertas katun dengan garis tangan organik, coretan doodle vektor, dan animasi goresan pena.',
+    config: {
+      template_id: 'sketch-wireframe',
+      palette: 'sketchbook',
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'sketch',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'standard',
+      about_layout: 'bento',
+      canvas_bg: 'doodle',
+    },
+  },
+  {
+    id: 'blueprint-wireframe',
+    name: 'Studio Wireframe',
+    vibe: 'Drafting & Arsitektur',
+    category: 'artistic',
+    desc: 'Kertas grafik milimeter dengan bingkai wireframe tinta hitam tegas, Space Grotesk, dan detail presisi.',
+    config: {
+      template_id: 'blueprint-wireframe',
+      palette: 'sketchbook',
+      accent_color: '#18181b',
+      font_pairing: 'studio',
+      surface_style: 'sketch',
+      hero_layout: 'compact',
+      card_ratio: 'landscape',
+      card_density: 'detailed',
+      about_layout: 'compact',
+      canvas_bg: 'notebook',
+    },
+  },
+  {
+    id: 'chalkboard-doodle',
+    name: 'Papan Tulis Kapur',
+    vibe: 'Dark Chalk & Doodle',
+    category: 'artistic',
+    desc: 'Papan tulis kapur gelap ala kedai kopi & studio kreatif dengan coretan doodle terang dan aksen kapur emas.',
+    config: {
+      template_id: 'chalkboard-doodle',
+      palette: 'chalkboard',
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'sketch',
+      hero_layout: 'centered',
+      card_ratio: 'square',
+      card_density: 'standard',
+      about_layout: 'editorial',
+      canvas_bg: 'doodle',
+    },
+  },
 ] as const;
 
 const LEGACY_PALETTE_MIGRATION: Record<string, PublicPaletteId> = {
@@ -769,6 +964,34 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
       card_density: 'standard',
       about_layout: 'editorial',
       canvas_bg: 'ambient',
+    };
+  }
+  if (palette === 'crayon') {
+    return {
+      template_id: 'crayon-playhouse',
+      palette,
+      accent_color: '',
+      font_pairing: 'playful',
+      surface_style: 'crayon',
+      hero_layout: 'centered',
+      card_ratio: 'square',
+      card_density: 'standard',
+      about_layout: 'showcase',
+      canvas_bg: 'crayon-strokes',
+    };
+  }
+  if (palette === 'sketchbook' || palette === 'chalkboard') {
+    return {
+      template_id: palette === 'sketchbook' ? 'sketch-wireframe' : 'chalkboard-doodle',
+      palette,
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'sketch',
+      hero_layout: palette === 'sketchbook' ? 'split' : 'centered',
+      card_ratio: palette === 'sketchbook' ? 'portrait' : 'square',
+      card_density: 'standard',
+      about_layout: palette === 'sketchbook' ? 'bento' : 'editorial',
+      canvas_bg: 'doodle',
     };
   }
   return {
@@ -1111,6 +1334,26 @@ const INSPIRATION_ARCHETYPES: readonly InspirationArchetype[] = [
     densities: ['standard', 'detailed'],
     abouts: ['bento', 'compact'],
     canvases: ['solid', 'ambient'],
+  },
+  {
+    styleName: 'Krayon Ceria',
+    fonts: ['playful', 'modern'],
+    surfaces: ['crayon', 'elevated'],
+    heroes: ['centered', 'split'],
+    ratios: ['square', 'portrait'],
+    densities: ['standard', 'clean'],
+    abouts: ['showcase', 'bento'],
+    canvases: ['crayon-strokes', 'dots', 'solid'],
+  },
+  {
+    styleName: 'Sketsa Doodle',
+    fonts: ['sketch', 'studio'],
+    surfaces: ['sketch', 'sharp'],
+    heroes: ['split', 'centered', 'compact'],
+    ratios: ['portrait', 'square', 'landscape'],
+    densities: ['standard', 'detailed'],
+    abouts: ['bento', 'editorial', 'compact'],
+    canvases: ['doodle', 'notebook', 'grain'],
   },
 ];
 

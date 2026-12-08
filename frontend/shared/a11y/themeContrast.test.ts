@@ -47,9 +47,9 @@ function parseThemeTokens(css: string, theme: string): Record<string, string> {
 }
 
 const SPA_FILES = [
-  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian'] },
-  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian'] },
-  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian'] },
+  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard'] },
+  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard'] },
+  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard'] },
 ];
 
 for (const spa of SPA_FILES) {
@@ -93,12 +93,12 @@ test('HTML lang="id" and Tablet zoom accessibility metadata are valid across all
   assert.ok(!tabletHtml.includes('maximum-scale=1.0'), 'tablet/index.html must not cap viewport scale at 1.0');
 });
 
-test('modularStorefrontEngine.css defines WCAG AA --primary-strong and semantic --status-*-text tokens for all 7 curated palettes', () => {
+test('modularStorefrontEngine.css defines WCAG AA --primary-strong and semantic --status-*-text tokens for all 10 curated palettes', () => {
   const engineCss = readFileSync(resolve(currentDir, '../theme/modularStorefrontEngine.css'), 'utf8');
   const desktopCss = readFileSync(resolve(currentDir, '../../desktop/src/index.css'), 'utf8');
 
-  const curatedThemes = ['navy', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian'];
-  const darkSet = new Set(['nordic', 'velvet', 'obsidian']);
+  const curatedThemes = ['navy', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard'];
+  const darkSet = new Set(['nordic', 'velvet', 'obsidian', 'chalkboard']);
 
   for (const theme of curatedThemes) {
     const base = parseThemeTokens(desktopCss, theme);

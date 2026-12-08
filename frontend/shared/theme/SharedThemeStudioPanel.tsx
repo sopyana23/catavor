@@ -214,28 +214,44 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         ? '16px'
         : draft.surface_style === 'hairline'
           ? '10px'
-          : '12px';
+          : draft.surface_style === 'crayon'
+            ? '18px 13px 20px 12px / 13px 20px 12px 18px'
+            : draft.surface_style === 'sketch'
+              ? '185px 10px 165px 11px / 10px 165px 11px 185px'
+              : '12px';
 
   const previewBtnRadius =
     draft.surface_style === 'sharp'
       ? '4px'
       : draft.surface_style === 'elevated'
         ? '999px'
-        : '8px';
+        : draft.surface_style === 'crayon'
+          ? '14px 10px 15px 11px'
+          : draft.surface_style === 'sketch'
+            ? '16px 4px 18px 5px / 5px 18px 4px 16px'
+            : '8px';
 
   const previewCardBorder =
     draft.surface_style === 'sharp'
       ? `1.5px solid ${palette.isDark ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.26)'}`
-      : `1px solid ${palette.borderLight}`;
+      : draft.surface_style === 'crayon'
+        ? `2px solid ${palette.textPrimary}`
+        : draft.surface_style === 'sketch'
+          ? `2px solid ${palette.textPrimary}`
+          : `1px solid ${palette.borderLight}`;
 
   const previewShadow =
     draft.surface_style === 'elevated'
       ? palette.isDark
         ? '0 14px 30px rgba(0,0,0,0.45)'
         : '0 12px 28px -8px rgba(15,23,42,0.14)'
-      : draft.surface_style === 'hairline' || draft.surface_style === 'sharp'
-        ? 'none'
-        : '0 4px 12px rgba(0,0,0,0.06)';
+      : draft.surface_style === 'crayon'
+        ? `4px 4px 0px ${previewPrimary}`
+        : draft.surface_style === 'sketch'
+          ? `3px 3px 0px ${palette.isDark ? 'rgba(244,241,230,0.45)' : 'rgba(26,25,22,0.72)'}`
+          : draft.surface_style === 'hairline' || draft.surface_style === 'sharp'
+            ? 'none'
+            : '0 4px 12px rgba(0,0,0,0.06)';
 
   const previewCardBg =
     draft.surface_style === 'glass'
@@ -500,6 +516,31 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             overflow: 'hidden',
           }}
         >
+          {draft.surface_style === 'crayon' && (
+            <div
+              aria-hidden="true"
+              style={{
+                height: '5px',
+                width: '100%',
+                background: 'linear-gradient(90deg, #e0314b 0% 25%, #eab308 25% 50%, #2563eb 50% 75%, #1f8a5b 75% 100%)',
+              }}
+            />
+          )}
+          {draft.surface_style === 'sketch' && (
+            <div
+              aria-hidden="true"
+              style={{
+                height: '6px',
+                margin: '3px 10px 0',
+                backgroundColor: previewPrimary,
+                opacity: 0.72,
+                WebkitMaskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='6' viewBox='0 0 48 6'%3E%3Cpath d='M0 3 Q 6 0.5, 12 3 T 24 3 T 36 3 T 48 3' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")`,
+                maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='6' viewBox='0 0 48 6'%3E%3Cpath d='M0 3 Q 6 0.5, 12 3 T 24 3 T 36 3 T 48 3' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")`,
+                WebkitMaskRepeat: 'repeat-x',
+                maskRepeat: 'repeat-x',
+              }}
+            />
+          )}
           {(storeCoverUrl || '').trim() && (
             <div
               style={{
@@ -565,7 +606,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     ? '999px'
                     : draft.surface_style === 'sharp'
                       ? '4px'
-                      : '10px',
+                      : draft.surface_style === 'sketch'
+                        ? '56% 44% 52% 48% / 48% 54% 46% 52%'
+                        : draft.surface_style === 'crayon'
+                          ? '14px 10px 15px 11px'
+                          : '10px',
                 backgroundColor: (storeCoverUrl || '').trim() ? palette.bgCard : previewGlow,
                 border: (storeCoverUrl || '').trim()
                   ? `3px solid ${palette.bgCard}`
@@ -672,7 +717,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 backgroundColor: previewCardBg,
                 border: previewCardBorder,
                 borderRadius: previewRadius,
-                boxShadow: previewShadow,
+                boxShadow:
+                  draft.surface_style === 'crayon'
+                    ? `4px 4px 0px ${idx % 2 === 0 ? '#e0314b' : '#2563eb'}`
+                    : previewShadow,
                 overflow: 'hidden',
                 display: 'flex',
                 flexDirection: 'column',
@@ -734,11 +782,18 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     textTransform: 'uppercase',
                     color: previewPrimary,
                     backgroundColor: previewGlow,
-                    border: `1px solid ${palette.borderLight}`,
+                    border:
+                      draft.surface_style === 'sketch'
+                        ? `1px dashed ${previewPrimary}`
+                        : draft.surface_style === 'crayon'
+                          ? `1.5px solid ${palette.textPrimary}`
+                          : `1px solid ${palette.borderLight}`,
                     borderRadius:
                       draft.surface_style === 'hairline' || draft.surface_style === 'sharp'
                         ? '3px'
-                        : '999px',
+                        : draft.surface_style === 'sketch'
+                          ? '12px 3px 14px 4px'
+                          : '999px',
                     padding: '0.1rem 0.36rem',
                   }}
                 >
@@ -1191,6 +1246,27 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     SURFACE_STYLES.find((s) => s.id === tpl.config.surface_style)?.name ||
                     tpl.config.surface_style;
 
+                  const tplBorderRadius =
+                    tpl.config.surface_style === 'crayon'
+                      ? '18px 13px 20px 12px / 13px 20px 12px 18px'
+                      : tpl.config.surface_style === 'sketch'
+                        ? '185px 10px 165px 11px / 10px 165px 11px 185px'
+                        : tpl.config.surface_style === 'sharp'
+                          ? '4px'
+                          : '12px';
+                  const tplBorder = isSelected
+                    ? `2px solid ${tplAccent}`
+                    : tpl.config.surface_style === 'crayon' || tpl.config.surface_style === 'sketch'
+                      ? `2px solid ${tplPal.textPrimary}`
+                      : '1px solid var(--border-light)';
+                  const tplShadow = isSelected
+                    ? `0 0 0 3px ${tplAccent}22`
+                    : tpl.config.surface_style === 'crayon'
+                      ? `4px 4px 0px ${tplAccent}`
+                      : tpl.config.surface_style === 'sketch'
+                        ? `3px 3px 0px ${tplPal.isDark ? 'rgba(244,241,230,0.38)' : 'rgba(26,25,22,0.58)'}`
+                        : '0 2px 10px rgba(0,0,0,0.06)';
+
                   return (
                     <button
                       key={tpl.id}
@@ -1200,14 +1276,14 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       style={{
                         textAlign: 'left',
                         padding: '0.9rem 1rem',
-                        borderRadius: '12px',
-                        border: isSelected ? `2px solid ${tplAccent}` : '1px solid var(--border-light)',
+                        borderRadius: tplBorderRadius,
+                        border: tplBorder,
                         backgroundColor: tplPal.bgCard,
                         cursor: 'pointer',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.5rem',
-                        boxShadow: isSelected ? `0 0 0 3px ${tplAccent}22` : '0 2px 10px rgba(0,0,0,0.06)',
+                        boxShadow: tplShadow,
                         transition: 'all 0.18s ease',
                       }}
                     >
@@ -1738,11 +1814,17 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                                 width: '28px',
                                 height: '28px',
                                 borderRadius: st.previewRadius,
-                                border: `${st.previewBorderWidth} solid var(--primary)`,
+                                border: `${st.previewBorderWidth} solid ${st.id === 'sketch' || st.id === 'crayon' ? 'var(--text-primary)' : 'var(--primary)'}`,
                                 backgroundColor:
                                   st.id === 'glass' ? 'var(--primary-glow)' : 'var(--bg-deep)',
                                 boxShadow:
-                                  st.id === 'elevated' ? '0 4px 10px rgba(0,0,0,0.14)' : 'none',
+                                  st.id === 'elevated'
+                                    ? '0 4px 10px rgba(0,0,0,0.14)'
+                                    : st.id === 'crayon'
+                                      ? '3px 3px 0px #e0314b'
+                                      : st.id === 'sketch'
+                                        ? '3px 3px 0px var(--text-primary)'
+                                        : 'none',
                                 flexShrink: 0,
                               }}
                             />

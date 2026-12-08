@@ -4,10 +4,12 @@ import {
   CANVAS_BG_PRESETS,
   CURATED_ACCENT_SWATCHES,
   DARK_ACCENT_SWATCHES,
+  FONT_PAIRINGS,
   LIGHT_ACCENT_SWATCHES,
   PALETTE_MAP,
   PUBLIC_PALETTES,
   STORE_COVER_POSITIONS,
+  SURFACE_STYLES,
   TEMPLATE_CATEGORIES,
   THEME_STUDIO_TEMPLATES,
   defaultStorefrontThemeConfig,
@@ -21,9 +23,11 @@ import {
   sanitizePaletteId,
 } from './storefrontThemeStudio.ts';
 
-test('all 7 curated palettes and 11 starter templates normalize cleanly, cover all 4 niche categories, and meet WCAG AA with zero silent color shift', () => {
-  assert.equal(PUBLIC_PALETTES.length, 7);
-  assert.equal(THEME_STUDIO_TEMPLATES.length, 11);
+test('all 10 curated palettes and 15 starter templates normalize cleanly, cover all 5 niche categories, and meet WCAG AA with zero silent color shift', () => {
+  assert.equal(PUBLIC_PALETTES.length, 10);
+  assert.equal(THEME_STUDIO_TEMPLATES.length, 15);
+  assert.equal(FONT_PAIRINGS.length, 8);
+  assert.equal(SURFACE_STYLES.length, 7);
   const seenIds = new Set<string>();
   const seenSignatures = new Set<string>();
   const seenCategories = new Set<string>();
@@ -72,11 +76,34 @@ test('all 7 curated palettes and 11 starter templates normalize cleanly, cover a
       assert.ok(seenCategories.has(cat.id), `missing templates for category ${cat.id}`);
     }
   }
-  assert.equal(CANVAS_BG_PRESETS.length, 6);
+  assert.equal(CANVAS_BG_PRESETS.length, 9);
   for (const preset of CANVAS_BG_PRESETS) {
     const check = normalizeStorefrontThemeConfig({ palette: 'navy', canvas_bg: preset.id });
     assert.equal(check.canvas_bg, preset.id, `canvas_bg preset ${preset.id} did not round-trip`);
   }
+
+  // Mix-and-match artistic modular pieces onto existing palettes round-trip cleanly
+  const mixCrayonOnNavy = normalizeStorefrontThemeConfig({
+    palette: 'navy',
+    font_pairing: 'playful',
+    surface_style: 'crayon',
+    canvas_bg: 'crayon-strokes',
+  });
+  assert.equal(mixCrayonOnNavy.palette, 'navy');
+  assert.equal(mixCrayonOnNavy.font_pairing, 'playful');
+  assert.equal(mixCrayonOnNavy.surface_style, 'crayon');
+  assert.equal(mixCrayonOnNavy.canvas_bg, 'crayon-strokes');
+
+  const mixSketchOnObsidian = normalizeStorefrontThemeConfig({
+    palette: 'obsidian',
+    font_pairing: 'sketch',
+    surface_style: 'sketch',
+    canvas_bg: 'notebook',
+  });
+  assert.equal(mixSketchOnObsidian.palette, 'obsidian');
+  assert.equal(mixSketchOnObsidian.font_pairing, 'sketch');
+  assert.equal(mixSketchOnObsidian.surface_style, 'sketch');
+  assert.equal(mixSketchOnObsidian.canvas_bg, 'notebook');
 });
 
 test('resolveAccessibleAccent auto-calibrates adversarial & curated colors to WCAG 2.1 AA (>= 4.5:1) including tinted badges', () => {
@@ -210,6 +237,24 @@ test('legacy stores without theme_config retain backward-compatible defaults', (
   assert.equal(sage.surface_style, 'default');
   assert.equal(sage.about_layout, 'bento');
   assert.equal(sage.canvas_bg, 'solid');
+
+  const crayon = defaultStorefrontThemeConfig('crayon');
+  assert.equal(crayon.template_id, 'crayon-playhouse');
+  assert.equal(crayon.font_pairing, 'playful');
+  assert.equal(crayon.surface_style, 'crayon');
+  assert.equal(crayon.canvas_bg, 'crayon-strokes');
+
+  const sketchbook = defaultStorefrontThemeConfig('sketchbook');
+  assert.equal(sketchbook.template_id, 'sketch-wireframe');
+  assert.equal(sketchbook.font_pairing, 'sketch');
+  assert.equal(sketchbook.surface_style, 'sketch');
+  assert.equal(sketchbook.canvas_bg, 'doodle');
+
+  const chalkboard = defaultStorefrontThemeConfig('chalkboard');
+  assert.equal(chalkboard.template_id, 'chalkboard-doodle');
+  assert.equal(chalkboard.font_pairing, 'sketch');
+  assert.equal(chalkboard.surface_style, 'sketch');
+  assert.equal(chalkboard.canvas_bg, 'doodle');
 });
 
 test('store cover focal point sanitizer only accepts top, center, or bottom with safe fallback', () => {

@@ -128,21 +128,31 @@ export const SharedAboutPagePreviewCanvas: React.FC<SharedAboutPagePreviewCanvas
         ? '14px'
         : cfg.surface_style === 'hairline'
           ? '8px'
-          : '10px';
+          : cfg.surface_style === 'crayon'
+            ? '16px 12px 18px 11px / 12px 18px 11px 16px'
+            : cfg.surface_style === 'sketch'
+              ? '165px 10px 145px 10px / 10px 145px 10px 165px'
+              : '10px';
 
   const previewBtnRadius =
     cfg.surface_style === 'elevated'
       ? '999px'
       : cfg.surface_style === 'sharp'
         ? '4px'
-        : '8px';
+        : cfg.surface_style === 'crayon'
+          ? '12px 9px 14px 10px'
+          : cfg.surface_style === 'sketch'
+            ? '14px 4px 16px 4px'
+            : '8px';
 
   const previewCardBorder =
     cfg.surface_style === 'sharp'
       ? `1.5px solid ${palette.isDark ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.26)'}`
-      : cfg.surface_style === 'glass'
-        ? `1px solid ${palette.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.16)'}`
-        : `1px solid ${palette.borderLight}`;
+      : cfg.surface_style === 'crayon' || cfg.surface_style === 'sketch'
+        ? `2px solid ${palette.textPrimary}`
+        : cfg.surface_style === 'glass'
+          ? `1px solid ${palette.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.16)'}`
+          : `1px solid ${palette.borderLight}`;
 
   const previewCardBg =
     cfg.surface_style === 'glass'
@@ -156,9 +166,13 @@ export const SharedAboutPagePreviewCanvas: React.FC<SharedAboutPagePreviewCanvas
       ? palette.isDark
         ? '0 10px 24px rgba(0, 0, 0, 0.35)'
         : '0 8px 20px rgba(15, 23, 42, 0.08)'
-      : cfg.surface_style === 'glass'
-        ? 'inset 0 1px 0 rgba(255, 255, 255, 0.14)'
-        : 'none';
+      : cfg.surface_style === 'crayon'
+        ? `3px 3px 0px ${previewPrimary}`
+        : cfg.surface_style === 'sketch'
+          ? `3px 3px 0px ${palette.isDark ? 'rgba(244,241,230,0.45)' : 'rgba(26,25,22,0.68)'}`
+          : cfg.surface_style === 'glass'
+            ? 'inset 0 1px 0 rgba(255, 255, 255, 0.14)'
+            : 'none';
 
   const displayBrand = (storeTitle || '').trim() || 'Nama Katalog Anda';
   const displayInitial = displayBrand.charAt(0).toUpperCase();

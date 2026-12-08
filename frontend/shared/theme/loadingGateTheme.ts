@@ -102,6 +102,8 @@ const VALID_SURFACE_STYLES = new Set<SurfaceStyleId>([
   'elevated',
   'sharp',
   'glass',
+  'crayon',
+  'sketch',
 ]);
 
 const VALID_PUBLIC_STORE_THEMES = new Set([
@@ -117,6 +119,9 @@ const VALID_PUBLIC_STORE_THEMES = new Set([
   'atelier',
   'velvet',
   'obsidian',
+  'crayon',
+  'sketchbook',
+  'chalkboard',
 ]);
 
 export function sanitizeGateLogoUrl(raw?: string | null): string | null {
@@ -523,6 +528,51 @@ export function getThemeGateStyles(
         trackBg: 'rgba(224, 134, 154, 0.20)',
         accent: '#e0869a',
       };
+    case 'crayon':
+      return {
+        themeId: 'crayon',
+        isDark: false,
+        bg: '#fffbf2',
+        bgGradient: 'radial-gradient(circle at 22% 24%, rgba(224, 49, 75, 0.11) 0%, transparent 45%), radial-gradient(circle at 78% 72%, rgba(37, 99, 235, 0.10) 0%, #fffbf2 68%)',
+        cardBg: '#ffffff',
+        logoBoxBg: '#ffffff',
+        logoBoxBorder: '2.5px solid #1e1b2e',
+        logoBoxShadow: '4px 4px 0px #eab308',
+        titleColor: '#1e1b2e',
+        subtitleColor: '#48425e',
+        trackBg: 'rgba(200, 35, 55, 0.16)',
+        accent: '#c82337',
+      };
+    case 'sketchbook':
+      return {
+        themeId: 'sketchbook',
+        isDark: false,
+        bg: '#f7f4ec',
+        bgGradient: 'radial-gradient(circle at 50% 35%, rgba(31, 75, 143, 0.08) 0%, #f7f4ec 72%)',
+        cardBg: '#fffef9',
+        logoBoxBg: '#fffef9',
+        logoBoxBorder: '2px solid #1a1916',
+        logoBoxShadow: '4px 4px 0px rgba(26, 25, 22, 0.72)',
+        titleColor: '#1a1916',
+        subtitleColor: '#46443d',
+        trackBg: 'rgba(31, 75, 143, 0.16)',
+        accent: '#1f4b8f',
+      };
+    case 'chalkboard':
+      return {
+        themeId: 'chalkboard',
+        isDark: true,
+        bg: '#111614',
+        bgGradient: 'radial-gradient(circle at 50% 32%, rgba(244, 201, 93, 0.14) 0%, #111614 74%)',
+        cardBg: '#181f1c',
+        logoBoxBg: '#181f1c',
+        logoBoxBorder: '2px solid rgba(244, 241, 230, 0.78)',
+        logoBoxShadow: '4px 4px 0px rgba(244, 201, 93, 0.65)',
+        titleColor: '#f4f1e6',
+        subtitleColor: '#cdd4cc',
+        trackBg: 'rgba(244, 201, 93, 0.22)',
+        accent: '#f4c95d',
+      };
     case 'navy':
     default:
       return {
@@ -725,6 +775,32 @@ export function resolveLoadingGateLogoFrameStyle(
         objectFit: 'cover',
         imgBorderRadius: '17px',
         progressRadius: '999px',
+      };
+    case 'crayon':
+      return {
+        borderRadius: '20px 14px 22px 16px / 16px 22px 14px 20px',
+        border: themeStyles.isDark ? '2.5px solid #f4f1e6' : '2.5px solid #1e1b2e',
+        boxShadow: `4px 4px 0px ${themeStyles.accent}`,
+        backgroundColor: themeStyles.cardBg,
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '16px',
+        progressRadius: '999px',
+      };
+    case 'sketch':
+      return {
+        borderRadius: '56% 44% 52% 48% / 48% 54% 46% 52%',
+        border: themeStyles.isDark ? '2px solid #f4f1e6' : '2px solid #1a1916',
+        boxShadow: themeStyles.isDark
+          ? '4px 4px 0px rgba(244, 241, 230, 0.45)'
+          : '4px 4px 0px rgba(26, 25, 22, 0.72)',
+        backgroundColor: themeStyles.cardBg,
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '50%',
+        progressRadius: '6px',
       };
     case 'default':
     default:
