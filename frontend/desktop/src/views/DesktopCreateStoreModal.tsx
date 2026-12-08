@@ -50,6 +50,9 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
         <div
           data-theme={adminTheme.themeId}
           data-create-store-theme={adminTheme.themeId}
+          onClick={() => {
+            if (!createStoreLoading) setShowCreateStoreModal(false);
+          }}
           style={{
             ...(adminTheme.cssVars as React.CSSProperties),
             position: 'fixed',
@@ -59,6 +62,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
             bottom: 0,
             backgroundColor: adminTheme.isLight ? 'rgba(15, 23, 42, 0.52)' : 'rgba(5, 10, 24, 0.78)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             zIndex: 100005,
             display: 'flex',
             alignItems: 'center',

@@ -139,12 +139,14 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
         <div
           role="dialog"
           aria-modal="true"
+          aria-label="Ubah nama kategori master"
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 10000,
             backgroundColor: 'rgba(0, 0, 0, 0.7)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -354,12 +356,14 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="tablet-delete-master-title"
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 10000,
             backgroundColor: 'rgba(0, 0, 0, 0.7)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -405,7 +409,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   <Trash2 size={18} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#ef4444' }}>
+                  <h3 id="tablet-delete-master-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#ef4444' }}>
                     Konfirmasi Hapus Kategori
                   </h3>
                   <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
@@ -415,6 +419,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
               </div>
               <button
                 type="button"
+                aria-label="Tutup konfirmasi hapus kategori"
                 onClick={() => setDeleteMasterModalData(null)}
                 style={{
                   width: '36px',
@@ -586,6 +591,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
             inset: 0,
             backgroundColor: createAdminTheme.isLight ? 'rgba(15, 23, 42, 0.52)' : 'rgba(5, 10, 24, 0.78)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             fontFamily: createAdminTheme.fontFamily,
             zIndex: 9999,
             display: 'flex',
@@ -909,6 +915,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.65)',
             backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
@@ -918,6 +925,9 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
           onClick={() => setShowExportModal(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-export-modal-title"
             style={{
               width: '100%',
               maxWidth: '520px',
@@ -953,7 +963,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   <HardDriveDownload size={19} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  <h3 id="tablet-export-modal-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                     Ekspor Data Item Katalog
                   </h3>
                   <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -1164,6 +1174,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.72)',
             backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             zIndex: 10050,
             display: 'flex',
             alignItems: 'center',
@@ -1172,6 +1183,9 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-delete-product-title"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -1205,7 +1219,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 }}>
                   <Trash2 size={19} />
                 </div>
-                <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                <h3 id="tablet-delete-product-title" style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Hapus Item Katalog?
                 </h3>
               </div>

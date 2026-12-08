@@ -1565,6 +1565,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             inset: 0,
             backgroundColor: pt.modalOverlay,
             backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             zIndex: 99999,
             display: 'flex',
             alignItems: 'center',
@@ -1573,6 +1574,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-policy-reset-title"
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: pt.modalBg,
@@ -1590,7 +1594,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               <AlertTriangle size={22} strokeWidth={1.75} style={{ color: '#ef4444' }} />
               <div>
-                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: pt.textPrimary }}>
+                <h3 id="tablet-policy-reset-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: pt.textPrimary }}>
                   Reset Standar Resmi Catavor
                 </h3>
                 <span style={{ fontSize: '0.74rem', color: pt.textMuted }}>

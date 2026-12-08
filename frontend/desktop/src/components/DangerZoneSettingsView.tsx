@@ -644,6 +644,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
             bottom: 0, 
             backgroundColor: 'rgba(0,0,0,0.65)', 
             backdropFilter: 'blur(6px)', 
+            WebkitBackdropFilter: 'blur(6px)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
@@ -655,6 +656,9 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
           }}
         >
           <div 
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi hapus katalog permanen"
             style={{
               width: '100%',
               maxWidth: '520px',
@@ -899,6 +903,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
             bottom: 0, 
             backgroundColor: 'rgba(0,0,0,0.7)', 
             backdropFilter: 'blur(7px)', 
+            WebkitBackdropFilter: 'blur(7px)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
@@ -910,6 +915,9 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
           }}
         >
           <div 
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi hapus akun permanen"
             style={{
               width: '100%',
               maxWidth: '540px',

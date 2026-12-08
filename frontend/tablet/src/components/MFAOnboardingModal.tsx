@@ -121,6 +121,7 @@ export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCom
         padding: '1.5rem',
         background: 'rgba(2, 6, 23, 0.82)',
         backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
       }}
     >
       <div

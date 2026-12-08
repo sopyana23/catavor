@@ -510,29 +510,38 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
 
       {/* Confirmation Modal: Revoke Single Session */}
       {confirmRevokeTarget && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.7)',
-          backdropFilter: 'blur(4px)',
-          zIndex: 10000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem'
-        }}>
-          <div style={{
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '1rem',
-            border: '1px solid var(--border-light)',
-            padding: '1.5rem',
-            maxWidth: '440px',
-            width: '100%',
-            boxShadow: 'var(--shadow-premium)'
-          }}>
+        <div
+          onClick={() => {
+            if (revokingId === null) setConfirmRevokeTarget(null);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
+            zIndex: 10000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-revoke-single-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              padding: '1.5rem',
+              maxWidth: '440px',
+              width: '100%',
+              boxShadow: 'var(--shadow-premium)'
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
               <div style={{
                 width: '40px',
@@ -546,7 +555,7 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
               }}>
                 <AlertTriangle size={20} />
               </div>
-              <h4 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>
+              <h4 id="tablet-revoke-single-title" style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>
                 Cabut Sesi Perangkat?
               </h4>
             </div>
@@ -596,29 +605,38 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
 
       {/* Confirmation Modal: Revoke All Other Sessions */}
       {confirmRevokeOthers && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.7)',
-          backdropFilter: 'blur(4px)',
-          zIndex: 10000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem'
-        }}>
-          <div style={{
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '1rem',
-            border: '1px solid var(--border-light)',
-            padding: '1.5rem',
-            maxWidth: '440px',
-            width: '100%',
-            boxShadow: 'var(--shadow-premium)'
-          }}>
+        <div
+          onClick={() => {
+            if (!revokingAll) setConfirmRevokeOthers(false);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
+            zIndex: 10000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-revoke-others-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              padding: '1.5rem',
+              maxWidth: '440px',
+              width: '100%',
+              boxShadow: 'var(--shadow-premium)'
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
               <div style={{
                 width: '40px',
@@ -632,7 +650,7 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
               }}>
                 <LogOut size={20} />
               </div>
-              <h4 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>
+              <h4 id="tablet-revoke-others-title" style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>
                 Cabut Seluruh Sesi Lain?
               </h4>
             </div>

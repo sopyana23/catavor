@@ -2591,26 +2591,36 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
       {/* Modal Konfirmasi Penggantian Tautan / Slug Katalog */}
       {showSlugConfirmModal && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 9999,
-          backgroundColor: 'rgba(0, 0, 0, 0.78)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem'
-        }}>
-          <div style={{
-            maxWidth: '520px',
-            width: '100%',
-            padding: '1.75rem',
-            borderRadius: '1.1rem',
-            border: '1px solid rgba(239, 68, 68, 0.4)',
-            backgroundColor: 'var(--bg-card)',
-            boxShadow: '0 25px 60px rgba(0, 0, 0, 0.85)'
-          }}>
+        <div
+          onClick={() => setShowSlugConfirmModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            backgroundColor: 'rgba(0, 0, 0, 0.78)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-slug-confirm-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '520px',
+              width: '100%',
+              padding: '1.75rem',
+              borderRadius: '1.1rem',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+              backgroundColor: 'var(--bg-card)',
+              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.85)'
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.15rem' }}>
               <div style={{
                 width: '44px',
@@ -2627,7 +2637,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                 <AlertTriangle size={24} />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                <h3 id="tablet-slug-confirm-title" style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Konfirmasi Penggantian Tautan Katalog
                 </h3>
                 <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>

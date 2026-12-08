@@ -409,6 +409,12 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   const [showSuccessModal, setShowSuccessModal] = useState<boolean>(false);
   const [createdUserData, setCreatedUserData] = useState<any>(null);
 
+  useModalBackHandler({
+    isOpen: showSuccessModal,
+    onClose: () => setShowSuccessModal(false),
+    modalId: 'desktop-checkout-success-modal'
+  });
+
   // Dynamic Monthly Price Calculations (hydrated from /api/subscription/plans)
   const starterPlanMeta = availablePlans.find((p) => p.code === 'pro_starter');
   const businessPlanMeta = availablePlans.find((p) => p.code === 'pro_business');
@@ -2219,13 +2225,18 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
           bottom: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.75)',
           backdropFilter: 'blur(4px)',
+          WebkitBackdropFilter: 'blur(4px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 99999,
           padding: '1.5rem'
         }}>
-          <div style={{
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="desktop-checkout-success-title"
+            style={{
             backgroundColor: '#ffffff',
             borderRadius: '1.25rem',
             padding: '2.5rem 2rem',
@@ -2252,7 +2263,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
             </div>
 
             <div>
-              <h3 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.45rem 0' }}>
+              <h3 id="desktop-checkout-success-title" style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.45rem 0' }}>
                 Pendaftaran Berhasil!
               </h3>
               <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
@@ -2368,21 +2379,30 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
 
       {/* Confirmation Modal Batalkan Pendaftaran */}
       {showCancelModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.7)',
-          backdropFilter: 'blur(6px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 99999,
-          padding: '1.5rem'
-        }}>
-          <div style={{
+        <div
+          onClick={() => setShowCancelModal(false)}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 99999,
+            padding: '1.5rem'
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="desktop-checkout-cancel-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{
             backgroundColor: '#ffffff',
             borderRadius: '1.25rem',
             padding: '2rem 1.75rem',
@@ -2410,7 +2430,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
             </div>
 
             <div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.45rem 0' }}>
+              <h3 id="desktop-checkout-cancel-title" style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.45rem 0' }}>
                 Batalkan Checkout Pendaftaran?
               </h3>
               <p style={{ fontSize: '0.86rem', color: '#64748b', margin: 0, lineHeight: 1.55 }}>

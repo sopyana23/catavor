@@ -49,7 +49,8 @@ export const SharedRegistrationOtpModal: React.FC<SharedRegistrationOtpModalProp
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) {
+      if (e.key === 'Escape' && !e.defaultPrevented && !busy) {
+        e.preventDefault();
         onClose();
       }
     };

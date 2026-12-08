@@ -393,6 +393,11 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   const [showSuccessModal, setShowSuccessModal] = useState<boolean>(false);
   const [createdUserData, setCreatedUserData] = useState<any>(null);
 
+  useEffect(() => {
+    if (!showSuccessModal) return;
+    return setupModalBackInterceptor(() => setShowSuccessModal(false));
+  }, [showSuccessModal]);
+
   // Dynamic Monthly Price Calculations (hydrated from /api/subscription/plans)
   const starterPlanMeta = availablePlans.find((p) => p.code === 'pro_starter');
   const businessPlanMeta = availablePlans.find((p) => p.code === 'pro_business');
@@ -2165,19 +2170,21 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
         {showSuccessModal && (
           <div style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
+            inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.65)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: '1.5rem'
           }}>
-            <div style={{
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="tablet-checkout-success-title"
+              style={{
               width: '100%',
               maxWidth: '460px',
               backgroundColor: '#ffffff',
@@ -2204,7 +2211,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
               </div>
 
               <div>
-                <h3 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.45rem 0' }}>
+                <h3 id="tablet-checkout-success-title" style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.45rem 0' }}>
                   Konfirmasi Pembayaran Berhasil!
                 </h3>
                 <p style={{ fontSize: '0.84rem', color: '#64748b', lineHeight: 1.55, margin: 0 }}>
@@ -2294,21 +2301,27 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
 
         {/* Custom Confirmation Modal Batalkan Pendaftaran */}
         {showCancelModal && (
-          <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(8px)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem'
-          }}>
-            <div style={{
+          <div
+            onClick={() => setShowCancelModal(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(15, 23, 42, 0.65)',
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+              zIndex: 9999,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1.5rem'
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="tablet-checkout-cancel-title"
+              onClick={(e) => e.stopPropagation()}
+              style={{
               width: '100%',
               maxWidth: '440px',
               backgroundColor: '#ffffff',
@@ -2336,7 +2349,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
               </div>
 
               <div>
-                <h3 style={{ fontSize: '1.18rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem 0' }}>
+                <h3 id="tablet-checkout-cancel-title" style={{ fontSize: '1.18rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem 0' }}>
                   Batalkan Checkout Pendaftaran?
                 </h3>
                 <p style={{ fontSize: '0.82rem', color: '#64748b', lineHeight: 1.5, margin: 0 }}>

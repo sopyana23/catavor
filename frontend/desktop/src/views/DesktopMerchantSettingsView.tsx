@@ -919,26 +919,37 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
 
                   {/* Modal Konfirmasi Penggantian Tautan / Slug Katalog */}
                   {showSlugConfirmModal && (
-                    <div style={{
-                      position: 'fixed',
-                      inset: 0,
-                      zIndex: 9999,
-                      backgroundColor: 'rgba(0, 0, 0, 0.78)',
-                      backdropFilter: 'blur(8px)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: '1.25rem'
-                    }}>
-                      <div className="glass-panel animate-scale-up" style={{
-                        maxWidth: '520px',
-                        width: '100%',
-                        padding: '1.75rem',
-                        borderRadius: '1.1rem',
-                        border: '1px solid rgba(239, 68, 68, 0.4)',
-                        background: 'linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(9, 9, 11, 0.99) 100%)',
-                        boxShadow: '0 25px 60px rgba(0, 0, 0, 0.85)'
-                      }}>
+                    <div
+                      onClick={() => setShowSlugConfirmModal(false)}
+                      style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 9999,
+                        backgroundColor: 'rgba(0, 0, 0, 0.78)',
+                        backdropFilter: 'blur(8px)',
+                        WebkitBackdropFilter: 'blur(8px)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '1.25rem'
+                      }}
+                    >
+                      <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="desktop-slug-confirm-title"
+                        onClick={(e) => e.stopPropagation()}
+                        className="glass-panel animate-scale-up"
+                        style={{
+                          maxWidth: '520px',
+                          width: '100%',
+                          padding: '1.75rem',
+                          borderRadius: '1.1rem',
+                          border: '1px solid rgba(239, 68, 68, 0.4)',
+                          background: 'linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(9, 9, 11, 0.99) 100%)',
+                          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.85)'
+                        }}
+                      >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.15rem' }}>
                           <div style={{
                             width: '44px',
@@ -955,7 +966,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                             <AlertTriangle size={24} />
                           </div>
                           <div>
-                            <h3 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: '#ffffff' }}>
+                            <h3 id="desktop-slug-confirm-title" style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: '#ffffff' }}>
                               Konfirmasi Penggantian Tautan Katalog
                             </h3>
                             <p style={{ margin: 0, fontSize: '0.78rem', color: '#94a3b8' }}>

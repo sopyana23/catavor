@@ -1665,6 +1665,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.75)',
             backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             zIndex: 99999,
             display: 'flex',
             alignItems: 'center',
@@ -1673,6 +1674,9 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="desktop-policy-reset-title"
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: theme.surface,
@@ -1704,7 +1708,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                 <AlertTriangle size={20} strokeWidth={1.75} />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: theme.textPrimary }}>
+                <h3 id="desktop-policy-reset-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: theme.textPrimary }}>
                   Konfirmasi Reset ke Standar Resmi
                 </h3>
                 <span style={{ fontSize: '0.74rem', color: theme.textSecondary }}>

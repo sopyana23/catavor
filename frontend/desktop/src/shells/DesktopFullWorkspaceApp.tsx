@@ -2337,6 +2337,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const isAnyAdminPath = currentPath.includes('/admin') || currentPath.includes('/platform') || currentPath.includes('/ops');
   if (!storeSlug && !error && !isAnyAdminPath) {
     return (
+      <>
       <React.Suspense fallback={<main style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.92rem' }}>Memuat Catavor...</main>}>
         <DesktopPublicPortalShell
           POLICY_TAB_LABELS={POLICY_TAB_LABELS}
@@ -2456,6 +2457,83 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           verificationToken={verificationToken}
         />
       </React.Suspense>
+      {Boolean((activePolicyModal && policies[activePolicyModal]) || showQuickPolicyModal) && (
+        <React.Suspense fallback={null}>
+          <DesktopPublicOverlayModals
+            actionMenuData={actionMenuData}
+            activePolicyModal={activePolicyModal}
+            adminUser={adminUser}
+            formatPolicyEffectiveDate={formatPolicyEffectiveDate}
+            formatRupiah={formatRupiah}
+            getCatalogItemUnit={getCatalogItemUnit}
+            getCleanDomain={getCleanDomain}
+            getStoreSlug={getStoreSlug}
+            handleLogout={handleLogout}
+            handleSafeExternalRedirect={handleSafeExternalRedirect}
+            handleShareItem={handleShareItem}
+            handleShareStore={handleShareStore}
+            isStoreOwner={isStoreOwner}
+            isSubmittingReport={isSubmittingReport}
+            platformSettings={platformSettings}
+            policies={policies}
+            reportEmail={reportEmail}
+            reportFormError={reportFormError}
+            reportModalData={reportModalData}
+            reportNotes={reportNotes}
+            reportReason={reportReason}
+            selectedFauna={selectedFauna}
+            setActionMenuData={setActionMenuData}
+            setActivePolicyModal={setActivePolicyModal}
+            setIsSubmittingReport={setIsSubmittingReport}
+            setReportEmail={setReportEmail}
+            setReportFormError={setReportFormError}
+            setReportModalData={setReportModalData}
+            setReportNotes={setReportNotes}
+            setReportReason={setReportReason}
+            setShowMarketplacesSubMenu={setShowMarketplacesSubMenu}
+            setShowPurchaseOptions={setShowPurchaseOptions}
+            setShowQuickPolicyModal={setShowQuickPolicyModal}
+            setShowRekberExplainerModal={setShowRekberExplainerModal}
+            setView={setView}
+            settings={settings}
+            showMarketplacesSubMenu={showMarketplacesSubMenu}
+            showPurchaseOptions={showPurchaseOptions}
+            showQuickPolicyModal={showQuickPolicyModal}
+            showRekberExplainerModal={showRekberExplainerModal}
+            showToast={showToast}
+            storeSlug={storeSlug}
+            storeWAContacts={storeWAContacts}
+            trackAnalytics={trackAnalytics}
+          />
+        </React.Suspense>
+      )}
+      {mfaChallenge && (
+        <React.Suspense fallback={null}>
+          <MFAChallengeView
+            challenge={mfaChallenge.challenge}
+            email={mfaChallenge.email}
+            apiBase={API_BASE}
+            onCancel={() => { setMfaChallenge(null); setLoginError(null); }}
+            onVerified={handleMFAVerified}
+          />
+        </React.Suspense>
+      )}
+      {mfaSetupPending && (
+        <React.Suspense fallback={null}>
+          <MFAOnboardingModal
+            setupToken={mfaSetupPending.setupToken}
+            email={mfaSetupPending.email}
+            apiBase={API_BASE}
+            onCancel={() => { setMfaSetupPending(null); setLoginError(null); }}
+            onCompleted={(verifiedData) => {
+              const pending = mfaSetupPending;
+              setMfaSetupPending(null);
+              finalizeLogin(verifiedData, pending?.slug || null);
+            }}
+          />
+        </React.Suspense>
+      )}
+      </>
     );
   }
 

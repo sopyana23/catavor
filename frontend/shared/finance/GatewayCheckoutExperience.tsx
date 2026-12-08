@@ -668,7 +668,10 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
   useEffect(() => {
     if (!data) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -707,6 +710,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
         zIndex: 999999,
         backgroundColor: 'rgba(15, 23, 42, 0.62)',
         backdropFilter: 'blur(4px)',
+        WebkitBackdropFilter: 'blur(4px)',
         display: 'flex',
         alignItems: isMobile ? 'flex-end' : 'center',
         justifyContent: 'center',
@@ -990,7 +994,10 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
   useEffect(() => {
     if (!data) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

@@ -93,6 +93,7 @@ export function MFAChallengeView({
         padding: '1.5rem',
         background: 'rgba(2, 6, 23, 0.8)',
         backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
       }}
     >
       <form

@@ -121,6 +121,7 @@ export const SharedNotificationDeleteDialog: React.FC<SharedNotificationDeleteDi
           overscroll-behavior: contain;
           background: rgba(2, 6, 23, 0.62);
           backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
         }
       `}</style>
       <dialog

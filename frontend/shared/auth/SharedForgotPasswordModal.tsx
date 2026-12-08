@@ -89,7 +89,10 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loading) onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented && !loading) {
+        e.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
