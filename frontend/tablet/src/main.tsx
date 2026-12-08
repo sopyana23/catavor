@@ -10,7 +10,7 @@ export const TABLET_BUILD_VERSION = '2.1.0';
 if (!(window as any).__IS_OAUTH_POPUP_CALLBACK__) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <ErrorBoundary sectionName="Aplikasi Catavor Tablet">
+      <ErrorBoundary sectionName="Aplikasi Catavor Tablet" isRoot>
         <App />
       </ErrorBoundary>
     </StrictMode>,

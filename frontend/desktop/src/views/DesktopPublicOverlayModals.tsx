@@ -772,10 +772,11 @@ Terima kasih.`;
               </div>
               <button 
                 type="button" 
+                aria-label="Tutup menu"
                 onClick={() => setActionMenuData(null)}
-                style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '1.2rem', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '4px', borderRadius: '6px' }}
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
 
@@ -1747,23 +1748,30 @@ Terima kasih.`;
               backgroundColor: 'var(--bg-card)',
               flexShrink: 0
             }}>
-              <a 
-                href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  fontSize: '0.78rem',
-                  color: 'var(--primary-strong, var(--primary))',
-                  fontWeight: 600,
-                  textDecoration: 'none'
-                }}
-              >
-                <span>Kunjungi {getCleanDomain(platformSettings.rekber_website_url)}</span>
-                <ExternalLink size={13} />
-              </a>
+              {(() => {
+                const rekberSec = checkUrlSecurity(platformSettings.rekber_website_url || 'https://rekbersyariah.com');
+                const safeRekberHref = rekberSec.isSafe && rekberSec.sanitizedUrl !== '#' ? rekberSec.sanitizedUrl : 'https://rekbersyariah.com';
+                return (
+                  <a 
+                    href={safeRekberHref}
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    onClick={(e) => handleSafeExternalRedirect(safeRekberHref, e)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      fontSize: '0.78rem',
+                      color: 'var(--primary-strong, var(--primary))',
+                      fontWeight: 600,
+                      textDecoration: 'none'
+                    }}
+                  >
+                    <span>Kunjungi {getCleanDomain(platformSettings.rekber_website_url)}</span>
+                    <ExternalLink size={13} />
+                  </a>
+                );
+              })()}
 
               <button 
                 type="button" 

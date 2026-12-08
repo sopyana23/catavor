@@ -3,6 +3,7 @@ import { isDarkThemeName } from '../../../../shared/theme/merchantAdminTheme';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { MobileSheetStack, MobileCustomSelect } from '../MobileCustomSelect';
 import apiClient, { API_BASE } from '../../utils/apiClient';
+import { checkUrlSecurity } from '../../utils/urlSecurity';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { getClientSessionMarker } from '../../../../shared/auth/cookieSession';
 import { FormattedText, ExternalLinkWarningModal } from '../FormattedText';
@@ -215,6 +216,27 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     totalCatalogItemsCount,
     userStores,
   } = ctx;
+
+  // Defensive fallbacks so partial/lightweight storefront shells never crash an overlay sheet
+  const safeAvailableCategories: any[] = Array.isArray(availableCategories) ? availableCategories : [];
+  const safePublicCategoryCounts: Record<string, number> = publicCategoryCounts || ctx.categoryCounts || {};
+  const safeProductTypeCounts: Record<string, number> = productTypeCounts || {};
+  const safePlatformSettings: Record<string, any> = platformSettings || {};
+  const safeServerPagination = serverPagination || { totalItems: 0 };
+  const safeFilteredFaunas: any[] = Array.isArray(filteredFaunas) ? filteredFaunas : [];
+  const safeCategorySearch = typeof categorySearch === 'string' ? categorySearch : '';
+  const safeGetCleanDomain =
+    typeof getCleanDomain === 'function'
+      ? getCleanDomain
+      : (rawUrl?: string) => String(rawUrl || 'rekbersyariah.com').replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  const safeResolveRekberHref =
+    typeof resolveSafeRekberHref === 'function'
+      ? resolveSafeRekberHref
+      : (rawUrl?: string) => {
+          const sec = checkUrlSecurity(rawUrl || 'https://rekbersyariah.com');
+          return sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : 'https://rekbersyariah.com';
+        };
+
   return (
     <>
 {activeTab === 'admin' && !isDetailActive && faunaToDelete && (
@@ -884,7 +906,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', flexShrink: 0 }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Kategori Item ({availableCategories.length})
+                    Kategori Item ({safeAvailableCategories.length})
                   </span>
                   {classFilter !== 'all' && (
                     <button
@@ -898,23 +920,24 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 </div>
 
                 {/* Quick Category Search */}
-                {availableCategories.length > 6 && (
+                {safeAvailableCategories.length > 6 && (
                   <div className="category-search-input-box" style={{ flexShrink: 0, marginBottom: '0.5rem' }}>
                     <Search size={13} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                     <input
                       type="text"
                       className="category-search-input catavor-filter-input"
                       placeholder="Cari kategori cepat..."
-                      value={categorySearch}
+                      value={safeCategorySearch}
                       onChange={(e) => setCategorySearch(e.target.value)}
                     />
-                    {categorySearch && (
+                    {safeCategorySearch && (
                       <button
                         type="button"
+                        aria-label="Hapus pencarian kategori"
                         onClick={() => setCategorySearch('')}
-                        style={{ position: 'absolute', right: '0.55rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.7rem' }}
+                        style={{ position: 'absolute', right: '0.55rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                       >
-                        ✕
+                        <X size={13} />
                       </button>
                     )}
                   </div>
@@ -932,7 +955,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     </div>
                     <div className="unified-category-right">
                       <span className="unified-category-badge">
-                        {productTypeFilter === 'all' ? totalCatalogItemsCount : (productTypeCounts[productTypeFilter] ?? 0)} item
+                        {productTypeFilter === 'all' ? (totalCatalogItemsCount ?? 0) : (safeProductTypeCounts[productTypeFilter] ?? 0)} item
                       </span>
                       <div className={`unified-category-radio ${classFilter === 'all' ? 'selected' : ''}`}>
                         {classFilter === 'all' && <Check size={12} strokeWidth={3.5} />}
@@ -940,10 +963,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     </div>
                   </button>
 
-                  {availableCategories
-                    .filter((cat: any) => !categorySearch.trim() || cat.toLowerCase().includes(categorySearch.toLowerCase()))
+                  {safeAvailableCategories
+                    .filter((cat: any) => !safeCategorySearch.trim() || String(cat).toLowerCase().includes(safeCategorySearch.toLowerCase()))
                     .map((cat: any) => {
-                      const count = publicCategoryCounts[cat] ?? 0;
+                      const count = safePublicCategoryCounts[cat] ?? 0;
                       const isSelected = classFilter === cat;
                       return (
                         <button
@@ -987,7 +1010,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 onClick={() => closeSheetWithAnimation('filter')}
                 style={{ flex: 2, padding: '0.75rem', fontSize: '0.84rem', fontWeight: 800, borderRadius: '0.75rem' }}
               >
-                Terapkan ({serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length} Item)
+                Terapkan ({safeServerPagination.totalItems > 0 ? safeServerPagination.totalItems : safeFilteredFaunas.length} Item)
               </button>
             </div>
           </div>
@@ -2000,8 +2023,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 </div>
               </button>
 
-              {availableCategories.map((cat: any) => {
-                const count = publicCategoryCounts[cat] ?? 0;
+              {safeAvailableCategories.map((cat: any) => {
+                const count = safePublicCategoryCounts[cat] ?? 0;
                 const isSelected = classFilter === cat;
                 return (
                   <button
@@ -2236,7 +2259,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 {showRekberExplainerModal && (
         <div
           className="bottom-sheet-backdrop"
-          style={{ zIndex: 10000 }}
+          style={{ zIndex: 10020 }}
           onClick={() => setShowRekberExplainerModal(false)}
         >
           <div
@@ -2287,10 +2310,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 </div>
                 <div>
                   <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-                    {platformSettings.rekber_partner_name || 'Rekber Syariah'}
+                    {safePlatformSettings.rekber_partner_name || 'Rekber Syariah'}
                   </h3>
                   <span style={{ fontSize: '0.7rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700 }}>
-                    Amanah • Transparan • {getCleanDomain(platformSettings.rekber_website_url)}
+                    Amanah • Transparan • {safeGetCleanDomain(safePlatformSettings.rekber_website_url)}
                   </span>
                 </div>
               </div>
@@ -2355,8 +2378,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   Alur Transaksi:
                 </h4>
                 <ol style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.72rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', color: 'var(--text-secondary)' }}>
-                  <li><strong style={{ color: 'var(--text-primary)' }}>Hubungi Penjual:</strong> Pembeli mengontak WhatsApp penjual dengan pesan resmi permohonan transaksi via Rekber Syariah ({getCleanDomain(platformSettings.rekber_website_url)}).</li>
-                  <li><strong style={{ color: 'var(--text-primary)' }}>Pendaftaran Transaksi:</strong> Penjual / Pembeli mendaftarkan detail transaksi ke website {getCleanDomain(platformSettings.rekber_website_url)} atau langsung menghubungi admin resmi Rekber Syariah.</li>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>Hubungi Penjual:</strong> Pembeli mengontak WhatsApp penjual dengan pesan resmi permohonan transaksi via Rekber Syariah ({safeGetCleanDomain(safePlatformSettings.rekber_website_url)}).</li>
+                  <li><strong style={{ color: 'var(--text-primary)' }}>Pendaftaran Transaksi:</strong> Penjual / Pembeli mendaftarkan detail transaksi ke website {safeGetCleanDomain(safePlatformSettings.rekber_website_url)} atau langsung menghubungi admin resmi Rekber Syariah.</li>
                   <li><strong style={{ color: 'var(--text-primary)' }}>Pembuatan Grup WA Resmi:</strong> Admin Rekber Syariah membuat grup WhatsApp khusus yang beranggotakan Admin Rekber, Pembeli, dan Penjual untuk memandu transaksi.</li>
                   <li><strong style={{ color: 'var(--text-primary)' }}>Penyetoran Dana &amp; Pengiriman:</strong> Pembeli menyetorkan dana aman ke Rekening Bersama Syariah, lalu penjual mengirimkan barang / memulai jasa.</li>
                   <li><strong style={{ color: 'var(--text-primary)' }}>Verifikasi &amp; Pencairan Dana:</strong> Barang diterima dan diperiksa pembeli. Setelah sesuai kesepakatan, dana di Rekber Syariah langsung dicairkan ke rekening penjual.</li>
@@ -2368,10 +2391,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             <div style={{ marginTop: '0.75rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexShrink: 0 }}>
               <a
                 className="catavor-public-modal-control"
-                href={resolveSafeRekberHref(platformSettings.rekber_website_url)}
+                href={safeResolveRekberHref(safePlatformSettings.rekber_website_url)}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={(e) => handleSafeExternalRedirect(resolveSafeRekberHref(platformSettings.rekber_website_url), e)}
+                onClick={(e) => handleSafeExternalRedirect(safeResolveRekberHref(safePlatformSettings.rekber_website_url), e)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -2387,7 +2410,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   backgroundColor: 'var(--primary-glow)'
                 }}
               >
-                <span>Kunjungi {getCleanDomain(platformSettings.rekber_website_url)}</span>
+                <span>Kunjungi {safeGetCleanDomain(safePlatformSettings.rekber_website_url)}</span>
                 <ExternalLink size={13} />
               </a>
 

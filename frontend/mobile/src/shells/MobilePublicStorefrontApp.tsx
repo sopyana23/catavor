@@ -3,6 +3,7 @@ import '../App.css';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
+import { sanitizePublicRekberHref } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import {
   buildPublicRekberMessage,
@@ -11,6 +12,7 @@ import {
   usePublicStorefrontController,
 } from '../../../shared/storefront/usePublicStorefrontController';
 import { readServerInjectedStoreLogo } from '../../../shared/theme/loadingGateTheme';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { MobileSplashGate } from '../components/mobile/MobileSplashGate';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
@@ -261,11 +263,17 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   useModalBackHandler({ isOpen: Boolean(ctrl.actionMenuData), onClose: () => closeSheetWithAnimation('action_menu'), modalId: 'mobile_pub_action' });
   useModalBackHandler({ isOpen: Boolean(ctrl.reportModalData), onClose: () => closeSheetWithAnimation('report'), modalId: 'mobile_pub_report' });
   useModalBackHandler({ isOpen: ctrl.showPurchaseOptions, onClose: () => closeSheetWithAnimation('purchase_options'), modalId: 'mobile_pub_purchase' });
+  useModalBackHandler({
+    isOpen: ctrl.showPurchaseOptions && ctrl.showMarketplacesSubMenu,
+    onClose: () => ctrl.setShowMarketplacesSubMenu(false),
+    modalId: 'mobile_pub_purchase_marketplaces',
+  });
   useModalBackHandler({ isOpen: ctrl.showRekberExplainerModal, onClose: () => closeSheetWithAnimation('rekber_explainer'), modalId: 'mobile_pub_rekber' });
   useModalBackHandler({ isOpen: ctrl.showLightbox, onClose: () => ctrl.setShowLightbox(false), modalId: 'mobile_pub_lightbox' });
   useModalBackHandler({ isOpen: Boolean(activeLightboxImage), onClose: () => setActiveLightboxImage(null), modalId: 'mobile_pub_img_lb' });
-  useModalBackHandler({ isOpen: Boolean(shareSheetTarget), onClose: () => setShareSheetTarget(null), modalId: 'mobile_pub_share' });
-  useModalBackHandler({ isOpen: Boolean(ctrl.externalUrlWarning), onClose: () => ctrl.setExternalUrlWarning(null), modalId: 'mobile_pub_ext_warn' });
+  // Mobile share view renders its own full-viewport scroll container; keep body scroll unlocked
+  useModalBackHandler({ isOpen: Boolean(shareSheetTarget), onClose: () => setShareSheetTarget(null), modalId: 'mobile_pub_share', lockScroll: false });
+  // Note: ExternalLinkWarningModal manages its own internal useModalBackHandler (no duplicate push here)
 
   const handleSafeExternalRedirect = useCallback(
     async (rawUrl?: string, e?: React.MouseEvent) => {
@@ -430,6 +438,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     platformSettings: ctrl.platformSettings,
     productTypeCounts: ctrl.facets.productTypeCounts,
     productTypeFilter: ctrl.productTypeFilter,
+    publicCategoryCounts: ctrl.facets.categoryCounts,
     purchaseQty: ctrl.purchaseQty,
     renderMobilePreviewBar: NOOP_PREVIEW_BAR,
     reportEmail: ctrl.reportEmail,
@@ -437,6 +446,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     reportModalData: ctrl.reportModalData,
     reportNotes: ctrl.reportNotes,
     reportReason: ctrl.reportReason,
+    resolveSafeRekberHref: sanitizePublicRekberHref,
     search: ctrl.search,
     selectedFauna: ctrl.selectedFauna,
     serverCatalogItems: ctrl.serverCatalogItems,
@@ -507,29 +517,31 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   return (
     <>
       {shareSheetTarget ? (
-        <React.Suspense fallback={<MobileSplashGate ctx={splashCtx} />}>
-          <UnifiedShareModal
-            isOpen={true}
-            formFactor="mobile"
-            onClose={() => setShareSheetTarget(null)}
-            store={{
-              storeSlug: ctrl.storeSlug || '',
-              storeTitle: ctrl.settings?.store_title,
-              storeLogoUrl: ctrl.settings?.store_logo_url,
-              storeCoverUrl: ctrl.settings?.store_cover_url,
-              storeCoverPosition: ctrl.settings?.store_cover_position,
-              storeSlogan: ctrl.settings?.about_slogan || ctrl.settings?.store_slogan,
-              aboutDescription: ctrl.settings?.about_description,
-              storeTheme: ctrl.settings?.store_theme,
-              themeConfig: ctrl.settings?.theme_config,
-              plan: ctrl.settings?.plan,
-              customDomain: (ctrl.settings as any)?.custom_domain,
-              customDomainStatus: (ctrl.settings as any)?.custom_domain_status,
-            }}
-            target={shareSheetTarget}
-            onToast={ctrl.showToast}
-          />
-        </React.Suspense>
+        <ErrorBoundary sectionName="Bagikan Katalog" onReset={() => setShareSheetTarget(null)}>
+          <React.Suspense fallback={<MobileSplashGate ctx={splashCtx} />}>
+            <UnifiedShareModal
+              isOpen={true}
+              formFactor="mobile"
+              onClose={() => setShareSheetTarget(null)}
+              store={{
+                storeSlug: ctrl.storeSlug || '',
+                storeTitle: ctrl.settings?.store_title,
+                storeLogoUrl: ctrl.settings?.store_logo_url,
+                storeCoverUrl: ctrl.settings?.store_cover_url,
+                storeCoverPosition: ctrl.settings?.store_cover_position,
+                storeSlogan: ctrl.settings?.about_slogan || ctrl.settings?.store_slogan,
+                aboutDescription: ctrl.settings?.about_description,
+                storeTheme: ctrl.settings?.store_theme,
+                themeConfig: ctrl.settings?.theme_config,
+                plan: ctrl.settings?.plan,
+                customDomain: (ctrl.settings as any)?.custom_domain,
+                customDomainStatus: (ctrl.settings as any)?.custom_domain_status,
+              }}
+              target={shareSheetTarget}
+              onToast={ctrl.showToast}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
       ) : ctrl.isDetailActive ? (
         <React.Suspense fallback={<MobileSplashGate ctx={splashCtx} />}>
           <MobileProductDetailView ctx={appViewCtx} />
@@ -541,9 +553,11 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
       )}
 
       {hasAnyMobileOverlayOpen && (
-        <React.Suspense fallback={null}>
-          <MobileOverlaySheets ctx={appViewCtx} />
-        </React.Suspense>
+        <ErrorBoundary sectionName="Panel Aksi" onReset={closeAllTransientOverlays}>
+          <React.Suspense fallback={null}>
+            <MobileOverlaySheets ctx={appViewCtx} />
+          </React.Suspense>
+        </ErrorBoundary>
       )}
 
       <SwipeableToast toast={ctrl.toast} onClose={() => ctrl.setToast(null)} position="top" />

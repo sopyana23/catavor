@@ -183,6 +183,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     () => !storyPreviewCache.has(renderKey),
   );
   const activeKeyRef = useRef<string>('');
+  const mobileScrollRef = useRef<HTMLDivElement | null>(null);
 
   // Stable share bundle keyed by primitive renderKey
   const bundle = useMemo(
@@ -213,6 +214,9 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   // Reset mobile full-page scroll to top on open so user starts cleanly at the header
   useEffect(() => {
     if (!isOpen || !isMobile || embedded || typeof window === 'undefined') return;
+    if (mobileScrollRef.current) {
+      mobileScrollRef.current.scrollTop = 0;
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [isOpen, isMobile, embedded, targetIdentity]);
 
@@ -630,8 +634,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
               width: isMobile
                 ? '228px'
                 : isTablet
-                  ? 'clamp(232px, calc((90vh - 280px) * 9 / 16), 288px)'
-                  : 'clamp(240px, calc((90vh - 280px) * 9 / 16), 316px)',
+                  ? 'clamp(220px, calc((90dvh - 280px) * 9 / 16), 288px)'
+                  : 'clamp(228px, calc((90dvh - 280px) * 9 / 16), 316px)',
               maxWidth: '100%',
               aspectRatio: '9 / 16',
               borderRadius: '1.1rem',
@@ -936,16 +940,25 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   }
 
   // ===========================================================================
-  // MOBILE: DEDICATED FULL-PAGE VIEW (NOT A POPUP MODAL / BOTTOM SHEET)
+  // MOBILE: DEDICATED FULL-PAGE SCROLLABLE VIEWPORT (IMMUNE TO BODY SCROLL LOCK)
   // ===========================================================================
   if (isMobile) {
     return (
       <div
+        ref={mobileScrollRef}
         data-unified-share-page="mobile"
         data-share-kind={target.kind}
         style={{
-          minHeight: '100dvh',
+          position: 'fixed',
+          inset: 0,
+          zIndex: 100020,
+          height: '100dvh',
           width: '100%',
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain',
+          touchAction: 'pan-y',
           backgroundColor: 'var(--bg-deep)',
           color: 'var(--text-primary)',
           display: 'flex',
@@ -959,6 +972,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             position: 'sticky',
             top: 0,
             zIndex: 40,
+            flexShrink: 0,
             backgroundColor: 'var(--header-bg, var(--bg-card))',
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
@@ -1025,11 +1039,11 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         {/* Full-Page Scrollable Content */}
         <main
           style={{
-            flex: 1,
+            flex: '1 0 auto',
             width: '100%',
             maxWidth: '520px',
             margin: '0 auto',
-            padding: '1rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px))',
+            padding: '1rem 1rem calc(2.25rem + env(safe-area-inset-bottom, 0px))',
             boxSizing: 'border-box',
           }}
         >
@@ -1075,7 +1089,9 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: isTablet ? '1.25rem' : '1.5rem',
+        padding: isTablet ? '0.9rem 1rem' : '1.25rem',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
         animation: 'fadeIn 0.2s ease-out',
       }}
     >
@@ -1085,7 +1101,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         style={{
           width: '100%',
           maxWidth: isTablet ? '780px' : '880px',
-          maxHeight: '92vh',
+          maxHeight: 'min(92dvh, 880px)',
           backgroundColor: 'var(--bg-card)',
           border: '1px solid var(--border-light)',
           borderRadius: '1.25rem',
@@ -1093,6 +1109,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
+          boxSizing: 'border-box',
         }}
       >
         {/* Header */}
@@ -1175,23 +1192,34 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           </button>
         </div>
 
-        {/* 2-Column Adaptive Content */}
+        {/* Dedicated Scrollable Body wrapping Adaptive 2-Col / 1-Col Grid */}
         <div
+          data-unified-share-scroll-body="true"
           style={{
             flex: 1,
             minHeight: 0,
             overflowY: 'auto',
-            padding: isTablet ? '1rem 1.2rem 1.1rem' : '1.05rem 1.45rem 1.15rem',
-            display: 'grid',
-            gridTemplateColumns: isTablet
-              ? 'minmax(300px, 1.06fr) minmax(260px, 0.94fr)'
-              : 'minmax(360px, 1.1fr) minmax(300px, 0.9fr)',
-            gap: isTablet ? '1.15rem' : '1.45rem',
-            alignItems: 'start',
+            overflowX: 'hidden',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            touchAction: 'pan-y',
+            padding: isTablet ? '1rem 1.15rem 1.25rem' : '1.05rem 1.45rem 1.35rem',
+            boxSizing: 'border-box',
           }}
         >
-          {previewStage}
-          {actionsPanel}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+              gap: isTablet ? '1.15rem' : '1.45rem',
+              alignItems: 'start',
+              width: '100%',
+              boxSizing: 'border-box',
+            }}
+          >
+            {previewStage}
+            {actionsPanel}
+          </div>
         </div>
       </div>
     </div>

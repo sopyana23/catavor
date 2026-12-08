@@ -13,6 +13,7 @@ import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publ
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import type { PolicyKey } from '../components/MobilePoliciesView';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { useModalBackHandler } from '../utils/navigation';
 
 const MobileLandingHomeView = React.lazy(() =>
   import('../components/mobile/MobileLandingHomeView').then((m) => ({
@@ -46,6 +47,12 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
   onSwitchToFullWorkspace,
 }) => {
   const [showMobilePortalMenu, setShowMobilePortalMenu] = useState(false);
+
+  useModalBackHandler({
+    isOpen: showMobilePortalMenu,
+    onClose: () => setShowMobilePortalMenu(false),
+    modalId: 'mobile_public_landing_drawer',
+  });
 
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);

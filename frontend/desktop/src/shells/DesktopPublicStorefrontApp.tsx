@@ -500,86 +500,105 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
       )}
 
       {hasAnyPublicOverlayOpen && (
-        <React.Suspense fallback={null}>
-          <DesktopPublicOverlayModals
-            actionMenuData={ctrl.actionMenuData}
-            activePolicyModal={null}
-            adminUser={null}
-            formatPolicyEffectiveDate={() => '1 Januari 2025'}
-            formatRupiah={formatPublicRupiah}
-            getCatalogItemUnit={getCatalogItemUnit}
-            getCleanDomain={getPublicCleanDomain}
-            getStoreSlug={ctrl.getStoreSlug}
-            handleLogout={NOOP}
-            handleSafeExternalRedirect={handleSafeExternalRedirect}
-            handleShareItem={ctrl.handleShareItem}
-            handleShareStore={ctrl.handleShareStore}
-            isStoreOwner={false}
-            isSubmittingReport={ctrl.isSubmittingReport}
-            platformSettings={ctrl.platformSettings}
-            policies={{}}
-            reportEmail={ctrl.reportEmail}
-            reportFormError={ctrl.reportFormError}
-            reportModalData={ctrl.reportModalData}
-            reportNotes={ctrl.reportNotes}
-            reportReason={ctrl.reportReason}
-            selectedFauna={ctrl.selectedFauna}
-            setActionMenuData={ctrl.setActionMenuData}
-            setActivePolicyModal={NOOP}
-            setIsSubmittingReport={ctrl.setIsSubmittingReport}
-            setReportEmail={ctrl.setReportEmail}
-            setReportFormError={ctrl.setReportFormError}
-            setReportModalData={ctrl.setReportModalData}
-            setReportNotes={ctrl.setReportNotes}
-            setReportReason={ctrl.setReportReason}
-            setShowMarketplacesSubMenu={ctrl.setShowMarketplacesSubMenu}
-            setShowPurchaseOptions={ctrl.setShowPurchaseOptions}
-            setShowQuickPolicyModal={NOOP}
-            setShowRekberExplainerModal={ctrl.setShowRekberExplainerModal}
-            setView={() => handlePortalHandoff('login')}
-            settings={ctrl.settings}
-            showMarketplacesSubMenu={ctrl.showMarketplacesSubMenu}
-            showPurchaseOptions={ctrl.showPurchaseOptions}
-            showQuickPolicyModal={false}
-            showRekberExplainerModal={ctrl.showRekberExplainerModal}
-            showToast={ctrl.showToast}
-            storeSlug={ctrl.storeSlug}
-            storeWAContacts={ctrl.storeWAContacts}
-            trackAnalytics={ctrl.trackAnalytics}
-          />
-        </React.Suspense>
+        <ErrorBoundary
+          sectionName="Panel Aksi"
+          onReset={() => {
+            ctrl.setActionMenuData(null);
+            ctrl.setReportModalData(null);
+            ctrl.setShowPurchaseOptions(false);
+            ctrl.setShowMarketplacesSubMenu(false);
+            ctrl.setShowRekberExplainerModal(false);
+          }}
+        >
+          <React.Suspense fallback={null}>
+            <DesktopPublicOverlayModals
+              actionMenuData={ctrl.actionMenuData}
+              activePolicyModal={null}
+              adminUser={null}
+              formatPolicyEffectiveDate={() => '1 Januari 2025'}
+              formatRupiah={formatPublicRupiah}
+              getCatalogItemUnit={getCatalogItemUnit}
+              getCleanDomain={getPublicCleanDomain}
+              getStoreSlug={ctrl.getStoreSlug}
+              handleLogout={NOOP}
+              handleSafeExternalRedirect={handleSafeExternalRedirect}
+              handleShareItem={ctrl.handleShareItem}
+              handleShareStore={ctrl.handleShareStore}
+              isStoreOwner={false}
+              isSubmittingReport={ctrl.isSubmittingReport}
+              platformSettings={ctrl.platformSettings}
+              policies={{}}
+              reportEmail={ctrl.reportEmail}
+              reportFormError={ctrl.reportFormError}
+              reportModalData={ctrl.reportModalData}
+              reportNotes={ctrl.reportNotes}
+              reportReason={ctrl.reportReason}
+              selectedFauna={ctrl.selectedFauna}
+              setActionMenuData={ctrl.setActionMenuData}
+              setActivePolicyModal={NOOP}
+              setIsSubmittingReport={ctrl.setIsSubmittingReport}
+              setReportEmail={ctrl.setReportEmail}
+              setReportFormError={ctrl.setReportFormError}
+              setReportModalData={ctrl.setReportModalData}
+              setReportNotes={ctrl.setReportNotes}
+              setReportReason={ctrl.setReportReason}
+              setShowMarketplacesSubMenu={ctrl.setShowMarketplacesSubMenu}
+              setShowPurchaseOptions={ctrl.setShowPurchaseOptions}
+              setShowQuickPolicyModal={NOOP}
+              setShowRekberExplainerModal={ctrl.setShowRekberExplainerModal}
+              setView={() => handlePortalHandoff('login')}
+              settings={ctrl.settings}
+              showMarketplacesSubMenu={ctrl.showMarketplacesSubMenu}
+              showPurchaseOptions={ctrl.showPurchaseOptions}
+              showQuickPolicyModal={false}
+              showRekberExplainerModal={ctrl.showRekberExplainerModal}
+              showToast={ctrl.showToast}
+              storeSlug={ctrl.storeSlug}
+              storeWAContacts={ctrl.storeWAContacts}
+              trackAnalytics={ctrl.trackAnalytics}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
       )}
 
       {(ctrl.showShareStoreModal || Boolean(ctrl.shareItemTarget)) && (
-        <React.Suspense fallback={null}>
-          <UnifiedShareModal
-            isOpen={ctrl.showShareStoreModal || Boolean(ctrl.shareItemTarget)}
-            formFactor="desktop"
-            onClose={() => {
-              if (ctrl.shareItemTarget) {
-                ctrl.setShareItemTarget(null);
-                return;
-              }
-              ctrl.setShowShareStoreModal(false);
-            }}
-            store={{
-              storeSlug: ctrl.storeSlug || '',
-              storeTitle: ctrl.settings.store_title,
-              storeLogoUrl: ctrl.settings.store_logo_url,
-              storeCoverUrl: ctrl.settings.store_cover_url,
-              storeCoverPosition: ctrl.settings.store_cover_position,
-              storeSlogan: ctrl.settings.about_slogan || ctrl.settings.store_slogan,
-              aboutDescription: ctrl.settings.about_description,
-              storeTheme: ctrl.settings.store_theme,
-              themeConfig: ctrl.settings.theme_config,
-              plan: ctrl.settings.plan,
-              customDomain: (ctrl.settings as any).custom_domain,
-              customDomainStatus: (ctrl.settings as any).custom_domain_status,
-            }}
-            target={ctrl.shareItemTarget ? { kind: 'item', item: ctrl.shareItemTarget } : { kind: 'store' }}
-            onToast={ctrl.showToast}
-          />
-        </React.Suspense>
+        <ErrorBoundary
+          sectionName="Bagikan Katalog"
+          onReset={() => {
+            ctrl.setShareItemTarget(null);
+            ctrl.setShowShareStoreModal(false);
+          }}
+        >
+          <React.Suspense fallback={null}>
+            <UnifiedShareModal
+              isOpen={ctrl.showShareStoreModal || Boolean(ctrl.shareItemTarget)}
+              formFactor="desktop"
+              onClose={() => {
+                if (ctrl.shareItemTarget) {
+                  ctrl.setShareItemTarget(null);
+                  return;
+                }
+                ctrl.setShowShareStoreModal(false);
+              }}
+              store={{
+                storeSlug: ctrl.storeSlug || '',
+                storeTitle: ctrl.settings.store_title,
+                storeLogoUrl: ctrl.settings.store_logo_url,
+                storeCoverUrl: ctrl.settings.store_cover_url,
+                storeCoverPosition: ctrl.settings.store_cover_position,
+                storeSlogan: ctrl.settings.about_slogan || ctrl.settings.store_slogan,
+                aboutDescription: ctrl.settings.about_description,
+                storeTheme: ctrl.settings.store_theme,
+                themeConfig: ctrl.settings.theme_config,
+                plan: ctrl.settings.plan,
+                customDomain: (ctrl.settings as any).custom_domain,
+                customDomainStatus: (ctrl.settings as any).custom_domain_status,
+              }}
+              target={ctrl.shareItemTarget ? { kind: 'item', item: ctrl.shareItemTarget } : { kind: 'store' }}
+              onToast={ctrl.showToast}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
       )}
 
       {ctrl.showLightbox && detailImages.length > 0 && (

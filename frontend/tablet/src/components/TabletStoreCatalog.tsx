@@ -65,6 +65,7 @@ import {
   type ItemDetailHistoryMode,
 } from '../../../shared/navigation/itemDetailHistory';
 import { AdSenseUnit } from './AdSenseUnit';
+import { ErrorBoundary } from './ErrorBoundary';
 import {
   buildWALink,
   getCatalogItemUnit,
@@ -2806,10 +2807,19 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       </main>
 
       {/* 6. Unified Share Modal (Profil Katalog & Detail Item) */}
-      {unifiedShareModalNode}
+      <ErrorBoundary
+        sectionName="Bagikan Katalog"
+        onReset={() => {
+          setShowShareModal(false);
+          setShareItemTarget(null);
+        }}
+      >
+        {unifiedShareModalNode}
+      </ErrorBoundary>
 
       {/* Tablet Detailed Filter Side Sheet */}
       {showTabletFilterSheet && (
+        <ErrorBoundary sectionName="Filter Katalog" onReset={() => setShowTabletFilterSheet(false)}>
         <div
           role="dialog"
           aria-modal="true"
@@ -2866,6 +2876,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             </React.Suspense>
           </div>
         </div>
+        </ErrorBoundary>
       )}
 
       {/* Tablet Bottom-Right Back-to-Top Button */}

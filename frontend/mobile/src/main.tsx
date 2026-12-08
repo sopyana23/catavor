@@ -10,7 +10,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 if (!(window as any).__IS_OAUTH_POPUP_CALLBACK__) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <ErrorBoundary sectionName="Aplikasi Catavor Mobile">
+      <ErrorBoundary sectionName="Aplikasi Catavor Mobile" isRoot>
         <App />
       </ErrorBoundary>
     </StrictMode>,

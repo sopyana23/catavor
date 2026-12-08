@@ -176,11 +176,11 @@ export const DesktopShareCatalogView: React.FC<DesktopShareCatalogViewProps> = (
         </div>
       </div>
 
-      {/* Main 2-Column Grid */}
+      {/* Main 2-Column Grid (gracefully wraps on narrow screens) */}
       <div 
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(360px, 420px) 1fr',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
           gap: '1.75rem',
           alignItems: 'start'
         }}
