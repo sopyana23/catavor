@@ -348,4 +348,31 @@ func TestImageUploadAutoConvertsToWebP(t *testing.T) {
 	if cfg3.Width > 1600 || cfg3.Height > 640 {
 		t.Fatalf("cover webp exceeds 1600x640 bounds: got %dx%d", cfg3.Width, cfg3.Height)
 	}
+
+	// 4. Oversized square store_logo -> resized within 224x224 AND converted to WebP
+	logoBig := image.NewRGBA(image.Rect(0, 0, 1024, 1024))
+	for y := 0; y < 1024; y += 16 {
+		for x := 0; x < 1024; x += 16 {
+			logoBig.Set(x, y, color.RGBA{R: 37, G: 99, B: 235, A: 255})
+		}
+	}
+	var logoBigBuf bytes.Buffer
+	if err := png.Encode(&logoBigBuf, logoBig); err != nil {
+		t.Fatal(err)
+	}
+	key4, _, ft4 := uploadImg("category=branding&variant=store_logo", "store-avatar.png", logoBigBuf.Bytes())
+	if !strings.HasSuffix(key4, ".webp") || ft4 != "image/webp" {
+		t.Fatalf("store_logo upload not converted to webp: key=%q type=%q", key4, ft4)
+	}
+	disk4, err := os.ReadFile(filepath.Join(localRoot, key4))
+	if err != nil {
+		t.Fatalf("read saved store_logo webp: %v", err)
+	}
+	cfg4, fmt4, err := image.DecodeConfig(bytes.NewReader(disk4))
+	if err != nil || fmt4 != "webp" {
+		t.Fatalf("decode store_logo webp config failed: fmt=%q err=%v", fmt4, err)
+	}
+	if cfg4.Width > 224 || cfg4.Height > 224 {
+		t.Fatalf("store_logo webp exceeds 224x224 bounds: got %dx%d", cfg4.Width, cfg4.Height)
+	}
 }

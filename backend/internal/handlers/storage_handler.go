@@ -91,18 +91,33 @@ func encodeSanitizedImage(img image.Image, decodedFmt string, forcePNG bool) (*b
 	}
 
 	// Automatically convert all web/storefront/catalog uploads to WebP (EXIF stripped).
-	// Small transparent assets (<= 512px logos/icons) use lossless WebP (VP8L) for pixel-crisp edges;
-	// photos, covers, and large transparent product cutouts use lossy WebP quality 82 (which still
-	// preserves full alpha transparency at 5-15x smaller file size than lossless VP8L).
+	// Encode lossy WebP quality 82 first (preserves full alpha transparency cleanly); for small
+	// transparent graphics (<= 512px icons/logos), also compare lossless VP8L and pick whichever
+	// yields the smaller payload so flat vector logos stay pixel-crisp without bloating photos.
 	b := img.Bounds()
-	isSmallAsset := b.Dx() <= 512 && b.Dy() <= 512
-	useLossless := imageHasAlphaTransparency(img) && isSmallAsset
-	opts := webp.Options{
+	isSmallAlpha := imageHasAlphaTransparency(img) && b.Dx() <= 512 && b.Dy() <= 512
+	var bestBytes []byte
+	var lossyBuf bytes.Buffer
+	if err := webp.Encode(&lossyBuf, img, webp.Options{
 		Quality:  82,
-		Lossless: useLossless,
+		Lossless: false,
 		Method:   4,
+	}); err == nil && lossyBuf.Len() > 0 {
+		bestBytes = lossyBuf.Bytes()
 	}
-	if err := webp.Encode(buf, img, opts); err == nil && buf.Len() > 0 {
+	if isSmallAlpha {
+		var losslessBuf bytes.Buffer
+		if err := webp.Encode(&losslessBuf, img, webp.Options{
+			Lossless: true,
+			Method:   4,
+		}); err == nil && losslessBuf.Len() > 0 {
+			if len(bestBytes) == 0 || losslessBuf.Len() < len(bestBytes) {
+				bestBytes = losslessBuf.Bytes()
+			}
+		}
+	}
+	if len(bestBytes) > 0 {
+		buf.Write(bestBytes)
 		return buf, "image/webp", ".webp", nil
 	}
 
@@ -296,15 +311,24 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 			case "landing_mobile":
 				maxW, maxH = 512, 256
 			case "landing_tablet":
-				maxW, maxH = 768, 384
+				maxW, maxH = 480, 192
 			case "landing_desktop":
-				maxW, maxH = 1024, 512
+				maxW, maxH = 360, 144
 			default:
 				maxW, maxH = 1024, 512
 			}
-		} else if category == "branding" && variant == "store_cover" {
-			// Hero cover banner: landscape ringan namun tajam di layar Retina (1600x640 max)
-			maxW, maxH = 1600, 640
+		} else if category == "branding" {
+			switch variant {
+			case "store_cover":
+				// Hero cover banner: landscape ringan namun tajam di layar Retina (1600x640 max)
+				maxW, maxH = 1600, 640
+			case "store_logo", "logo":
+				// Avatar/logo toko: tampil maksimal 106x106 (2x Retina = 212x212) dan >= 200px untuk fallback OG
+				maxW, maxH = 224, 224
+			default:
+				// Promo banner & aset branding toko lainnya
+				maxW, maxH = 1024, 1024
+			}
 		} else if category == "products" {
 			// Foto item katalog: tajam di layar Retina mobile & lightbox desktop (1600x1600 max) dengan ukuran file hemat
 			maxW, maxH = 1600, 1600

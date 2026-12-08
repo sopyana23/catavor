@@ -556,7 +556,7 @@ export async function runHandleSettingsSave(
       currentValue: rawLogoValue,
       staged: ctx.pendingStoreLogo,
       uploadOpts: {
-        endpoint: `${API_BASE}/storage/upload?category=branding${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`,
+        endpoint: `${API_BASE}/storage/upload?category=branding&variant=store_logo${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`,
         headers: logoUploadHeaders,
       },
     });

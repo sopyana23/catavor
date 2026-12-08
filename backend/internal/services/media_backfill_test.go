@@ -648,6 +648,15 @@ func TestRunMediaBackfillAndOptimization_PlatformBrandingFaviconAndLogos(t *test
 	if !strings.HasSuffix(deskRow.Value, ".webp") {
 		t.Fatalf("expected desktop landing logo converted to .webp, got %q", deskRow.Value)
 	}
+	newDeskKey := sanitizeRelativeStorageKey(ExtractStorageKey(deskRow.Value))
+	deskOutBytes, err := os.ReadFile(filepath.Join(cfg.StorageLocalRoot, filepath.FromSlash(newDeskKey)))
+	if err != nil {
+		t.Fatalf("read optimized desktop landing logo: %v", err)
+	}
+	deskCfg, deskFmt, err := image.DecodeConfig(bytes.NewReader(deskOutBytes))
+	if err != nil || deskFmt != "webp" || deskCfg.Width > 360 || deskCfg.Height > 144 {
+		t.Fatalf("unexpected desktop landing logo format/dims: fmt=%s %dx%d err=%v", deskFmt, deskCfg.Width, deskCfg.Height, err)
+	}
 	if objectExistsInStorage(ctx, localStrg, favKey) || objectExistsInStorage(ctx, localStrg, sharedLogoKey) || objectExistsInStorage(ctx, localStrg, deskKey) {
 		t.Fatalf("expected legacy platform PNG keys deleted after optimization")
 	}
@@ -662,5 +671,97 @@ func TestRunMediaBackfillAndOptimization_PlatformBrandingFaviconAndLogos(t *test
 	}
 	if rep2.PlatformBrandingOptimized != 0 || rep2.ErrorsCount != 0 || rep2.WebPAlreadyOptimalSkipped != 3 {
 		t.Fatalf("expected idempotent 2nd platform run, got: %+v", rep2)
+	}
+}
+
+func TestRunMediaBackfillAndOptimization_StoreLogoDownscalesWhilePromoBannerPreserved(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file::memory:"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&models.Store{}, &models.Product{}, &models.ProductImage{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	tmpDir := t.TempDir()
+	cfg := &config.Config{
+		AppEnv:             "local",
+		StorageDriver:      "local",
+		StorageLocalRoot:   filepath.Join(tmpDir, "public"),
+		StoragePrivateRoot: filepath.Join(tmpDir, "private"),
+		StoragePublicURL:   "https://catavor.com/storage",
+	}
+	config.AppConfig = cfg
+	t.Cleanup(func() { config.AppConfig = nil })
+
+	localStrg := storage.NewLocalStorageService(cfg)
+	ctx := context.Background()
+
+	// 1. Oversized 1024x1024 WebP store logo -> must downscale to <= 224x224 and rotate key
+	var bigLogoBuf bytes.Buffer
+	if err := webp.Encode(&bigLogoBuf, makePatternImage(1024, 1024, false), webp.Options{Quality: 82, Method: 4}); err != nil {
+		t.Fatalf("encode 1024 logo webp: %v", err)
+	}
+	oldLogoKey := "stores/1/branding/2026/12/avatar-big.webp"
+	if _, err := localStrg.Upload(ctx, oldLogoKey, bytes.NewReader(bigLogoBuf.Bytes()), int64(bigLogoBuf.Len()), "image/webp"); err != nil {
+		t.Fatalf("upload big logo: %v", err)
+	}
+
+	// 2. Optimal 1024x512 WebP promo banner -> must NOT be shrunk to 224x224
+	promoBytes, _, _, err := EncodeOptimizedPrimaryWebP(makePatternImage(1024, 512, false), 1024, 1024)
+	if err != nil {
+		t.Fatalf("encode promo banner: %v", err)
+	}
+	promoKey := "stores/1/branding/2026/12/promo-banner.webp"
+	if _, err := localStrg.Upload(ctx, promoKey, bytes.NewReader(promoBytes), int64(len(promoBytes)), "image/webp"); err != nil {
+		t.Fatalf("upload promo banner: %v", err)
+	}
+
+	st := models.Store{
+		ID:            1,
+		Slug:          "avatar-store",
+		StoreTitle:    "Avatar Store",
+		StoreLogoURL:  "https://catavor.com/storage/" + oldLogoKey,
+		PromoBanner:   "https://catavor.com/storage/" + promoKey,
+		DormancyStatus: "active",
+	}
+	if err := db.Create(&st).Error; err != nil {
+		t.Fatalf("create store: %v", err)
+	}
+
+	rep, err := RunMediaBackfillAndOptimization(ctx, db, localStrg, nil, MediaBackfillOptions{
+		Apply:        true,
+		BrandingOnly: true,
+	})
+	if err != nil {
+		t.Fatalf("apply branding-only failed: %v", err)
+	}
+	if rep.ErrorsCount != 0 || rep.WebPRecompressed != 1 || rep.WebPAlreadyOptimalSkipped != 1 {
+		t.Fatalf("expected 1 logo downscaled and 1 promo banner skipped, got: %+v", rep)
+	}
+
+	var updated models.Store
+	if err := db.First(&updated, 1).Error; err != nil {
+		t.Fatalf("reload store: %v", err)
+	}
+	if !strings.Contains(updated.StoreLogoURL, "-opt") || updated.StoreLogoURL == st.StoreLogoURL {
+		t.Fatalf("expected rotated store_logo_url, got %q", updated.StoreLogoURL)
+	}
+	if updated.PromoBanner != st.PromoBanner {
+		t.Fatalf("expected promo_banner untouched, got %q", updated.PromoBanner)
+	}
+	newLogoKey := sanitizeRelativeStorageKey(ExtractStorageKey(updated.StoreLogoURL))
+	newLogoBytes, err := os.ReadFile(filepath.Join(cfg.StorageLocalRoot, filepath.FromSlash(newLogoKey)))
+	if err != nil {
+		t.Fatalf("read resized logo: %v", err)
+	}
+	logoCfg, logoFmt, err := image.DecodeConfig(bytes.NewReader(newLogoBytes))
+	if err != nil || logoFmt != "webp" || logoCfg.Width > 224 || logoCfg.Height > 224 {
+		t.Fatalf("expected <=224x224 webp logo, got fmt=%s %dx%d err=%v", logoFmt, logoCfg.Width, logoCfg.Height, err)
+	}
+	if len(newLogoBytes) >= bigLogoBuf.Len() {
+		t.Fatalf("expected resized logo smaller than original: before=%d after=%d", bigLogoBuf.Len(), len(newLogoBytes))
 	}
 }

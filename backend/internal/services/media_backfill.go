@@ -33,6 +33,7 @@ const (
 	primaryProductMaxDimension = 1600
 	storeCoverMaxWidth         = 1600
 	storeCoverMaxHeight        = 640
+	storeLogoMaxDimension      = 224
 	storeBrandingMaxDimension  = 1024
 	primaryWebPQuality         = 82
 	defaultMinSavingsBytes     = 8192
@@ -118,6 +119,7 @@ type mediaTargetRole string
 const (
 	mediaRoleProduct       mediaTargetRole = "product"
 	mediaRoleStoreCover    mediaTargetRole = "store_cover"
+	mediaRoleStoreLogo     mediaTargetRole = "store_logo"
 	mediaRoleStoreBranding mediaTargetRole = "store_branding"
 )
 
@@ -158,8 +160,8 @@ func isBloatedLosslessWebP(raw []byte, w, h int) bool {
 }
 
 // EncodeOptimizedPrimaryWebP scales an image to fit within maxW x maxH and encodes
-// it using Catavor's standard WebP profile (lossless VP8L only for <= 512px alpha icons,
-// lossy q82 with alpha preservation for photos, covers, and large cutouts).
+// it using Catavor's standard WebP profile (lossy q82 with alpha preservation, comparing
+// lossless VP8L for <= 512px alpha graphics and picking whichever produces the smaller payload).
 func EncodeOptimizedPrimaryWebP(img image.Image, maxW, maxH int) ([]byte, int, int, error) {
 	if img == nil {
 		return nil, 0, 0, errors.New("nil image")
@@ -167,20 +169,35 @@ func EncodeOptimizedPrimaryWebP(img image.Image, maxW, maxH int) ([]byte, int, i
 	scaled := scaleImageWithinBounds(img, maxW, maxH)
 	b := scaled.Bounds()
 	w, h := b.Dx(), b.Dy()
-	useLossless := hasAlphaTransparency(scaled) && w <= 512 && h <= 512
 
-	var out bytes.Buffer
-	if err := webp.Encode(&out, scaled, webp.Options{
+	var lossyBuf bytes.Buffer
+	lossyErr := webp.Encode(&lossyBuf, scaled, webp.Options{
 		Quality:  primaryWebPQuality,
-		Lossless: useLossless,
+		Lossless: false,
 		Method:   4,
-	}); err != nil {
-		return nil, 0, 0, err
+	})
+	var best []byte
+	if lossyErr == nil && lossyBuf.Len() > 0 {
+		best = lossyBuf.Bytes()
 	}
-	if out.Len() == 0 {
+	if hasAlphaTransparency(scaled) && w <= 512 && h <= 512 {
+		var losslessBuf bytes.Buffer
+		if err := webp.Encode(&losslessBuf, scaled, webp.Options{
+			Lossless: true,
+			Method:   4,
+		}); err == nil && losslessBuf.Len() > 0 {
+			if len(best) == 0 || losslessBuf.Len() < len(best) {
+				best = losslessBuf.Bytes()
+			}
+		}
+	}
+	if len(best) == 0 {
+		if lossyErr != nil {
+			return nil, 0, 0, lossyErr
+		}
 		return nil, 0, 0, errors.New("empty webp output")
 	}
-	return out.Bytes(), w, h, nil
+	return best, w, h, nil
 }
 
 func isLowerHexString(s string) bool {
@@ -549,8 +566,8 @@ func collectActiveStoreMediaCandidates(db *gorm.DB, store models.Store, includeB
 
 	if includeBranding || brandingOnly {
 		register(store.StoreCoverURL, mediaRoleStoreCover)
-		register(store.StoreLogoURL, mediaRoleStoreBranding)
 		register(store.PromoBanner, mediaRoleStoreBranding)
+		register(store.StoreLogoURL, mediaRoleStoreLogo)
 	}
 
 	out := make([]mediaCandidate, 0, len(seen))
@@ -569,6 +586,8 @@ func boundsForMediaRole(role mediaTargetRole) (int, int) {
 	switch role {
 	case mediaRoleStoreCover:
 		return storeCoverMaxWidth, storeCoverMaxHeight
+	case mediaRoleStoreLogo:
+		return storeLogoMaxDimension, storeLogoMaxDimension
 	case mediaRoleStoreBranding:
 		return storeBrandingMaxDimension, storeBrandingMaxDimension
 	default:
@@ -1014,8 +1033,8 @@ var platformBrandingSpecs = []platformBrandingSpec{
 	{settingKey: "platform_logo_email_url", maxW: 600, maxH: 240, forcePNG: true},
 	{settingKey: "platform_logo_primary_url", maxW: 1024, maxH: 512, forcePNG: false},
 	{settingKey: "platform_logo_dark_url", maxW: 1024, maxH: 512, forcePNG: false},
-	{settingKey: "platform_logo_landing_desktop_url", maxW: 1024, maxH: 512, forcePNG: false},
-	{settingKey: "platform_logo_landing_tablet_url", maxW: 768, maxH: 384, forcePNG: false},
+	{settingKey: "platform_logo_landing_desktop_url", maxW: 360, maxH: 144, forcePNG: false},
+	{settingKey: "platform_logo_landing_tablet_url", maxW: 480, maxH: 192, forcePNG: false},
 	{settingKey: "platform_logo_landing_mobile_url", maxW: 512, maxH: 256, forcePNG: false},
 }
 

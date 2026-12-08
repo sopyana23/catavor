@@ -1178,7 +1178,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
         currentValue: settingsForm.store_logo_url,
         staged: pendingLogoSelection,
         uploadOpts: {
-          endpoint: `/api/storage/upload?category=branding${slugQuery}`,
+          endpoint: `/api/storage/upload?category=branding&variant=store_logo${slugQuery}`,
           headers: uploadHeaders,
         },
       });
