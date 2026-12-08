@@ -21,12 +21,22 @@ import {
   SlidersHorizontal,
   Check,
   RotateCcw,
-  Filter
+  Filter,
+  AlertTriangle,
+  Layers
 } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
 import { SafeImage } from './SafeImage';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import {
+  formatStorageBytes,
+  formatStoragePercent,
+  getStorageFilterLabel,
+  getStorageSortLabel,
+  resolveStoreFupMetrics,
+  STORAGE_FUP_FILTER_OPTIONS
+} from '../../../shared/admin/storeStorageFup';
 
 export interface AdminStoreItem {
   id: number;
@@ -44,6 +54,9 @@ export interface AdminStoreItem {
   plan_status: string;
   plan_expires_at?: string;
   storage_used_bytes: number;
+  storage_limit_bytes?: number;
+  storage_usage_percent?: number;
+  storage_fup_status?: 'normal' | 'warning' | 'critical' | string;
   dormancy_status: string;
   is_suspended: boolean;
   is_blacklisted: boolean;
@@ -62,6 +75,11 @@ export interface AdminStoresStats {
   total_free: number;
   total_pro_starter: number;
   total_pro_business: number;
+  total_storage_used_bytes?: number;
+  total_fup_warning?: number;
+  total_fup_critical?: number;
+  total_fup_alert?: number;
+  total_heavy_storage?: number;
 }
 
 interface AdminStoresManagementProps {
@@ -71,13 +89,7 @@ interface AdminStoresManagementProps {
   onLogout?: () => void;
 }
 
-const formatBytes = (bytes: number): string => {
-  if (!bytes || bytes <= 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-};
+const formatBytes = formatStorageBytes;
 
 const formatDate = (dateStr?: string): string => {
   if (!dateStr) return '-';
@@ -118,6 +130,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   const [dormancyLevelFilter, setDormancyLevelFilter] = useState('all');
   const [productFilter, setProductFilter] = useState('all');
   const [customDomainFilter, setCustomDomainFilter] = useState('all');
+  const [storageFilter, setStorageFilter] = useState('all');
   const [violationTypeFilter, setViolationTypeFilter] = useState('all');
   const [sortFilter, setSortFilter] = useState('created_at_desc');
 
@@ -128,6 +141,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   const [tempDormancyLevel, setTempDormancyLevel] = useState('all');
   const [tempProductFilter, setTempProductFilter] = useState('all');
   const [tempCustomDomain, setTempCustomDomain] = useState('all');
+  const [tempStorageFilter, setTempStorageFilter] = useState('all');
   const [tempViolationType, setTempViolationType] = useState('all');
   const [tempSort, setTempSort] = useState('created_at_desc');
 
@@ -148,7 +162,12 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     total_banned: 0,
     total_free: 0,
     total_pro_starter: 0,
-    total_pro_business: 0
+    total_pro_business: 0,
+    total_storage_used_bytes: 0,
+    total_fup_warning: 0,
+    total_fup_critical: 0,
+    total_fup_alert: 0,
+    total_heavy_storage: 0
   });
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -274,6 +293,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
         dormancy_level: dormancyLevelFilter,
         product_filter: productFilter,
         custom_domain: customDomainFilter,
+        storage_filter: storageFilter,
         violation_type: violationTypeFilter
       });
       if (debouncedSearch) {
@@ -330,6 +350,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     dormancyLevelFilter,
     productFilter,
     customDomainFilter,
+    storageFilter,
     violationTypeFilter,
     debouncedSearch
   ]);
@@ -351,6 +372,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
       dormancyLevelFilter,
       productFilter,
       customDomainFilter,
+      storageFilter,
       violationTypeFilter,
       debouncedSearch,
     ].join('|');
@@ -371,6 +393,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     dormancyLevelFilter,
     productFilter,
     customDomainFilter,
+    storageFilter,
     violationTypeFilter,
     debouncedSearch,
     fetchStores
@@ -428,6 +451,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setDormancyLevelFilter('all');
     setProductFilter('all');
     setCustomDomainFilter('all');
+    setStorageFilter('all');
     setViolationTypeFilter('all');
     setSortFilter('created_at_desc');
   };
@@ -438,6 +462,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setTempDormancyLevel(dormancyLevelFilter);
     setTempProductFilter(productFilter);
     setTempCustomDomain(customDomainFilter);
+    setTempStorageFilter(storageFilter);
     setTempViolationType(violationTypeFilter);
     setTempSort(sortFilter);
     setIsFilterSheetOpen(true);
@@ -449,6 +474,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setDormancyLevelFilter(tempDormancyLevel);
     setProductFilter(tempProductFilter);
     setCustomDomainFilter(tempCustomDomain);
+    setStorageFilter(tempStorageFilter);
     setViolationTypeFilter(tempViolationType);
     setSortFilter(tempSort);
     setPage(1);
@@ -461,6 +487,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setTempDormancyLevel('all');
     setTempProductFilter('all');
     setTempCustomDomain('all');
+    setTempStorageFilter('all');
     setTempViolationType('all');
     setTempSort('created_at_desc');
   };
@@ -471,6 +498,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setDormancyLevelFilter('all');
     setProductFilter('all');
     setCustomDomainFilter('all');
+    setStorageFilter('all');
     setViolationTypeFilter('all');
     setSortFilter('created_at_desc');
     setPage(1);
@@ -484,6 +512,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
       if (dormancyLevelFilter !== 'all') count++;
       if (productFilter !== 'all') count++;
       if (customDomainFilter !== 'all') count++;
+      if (storageFilter !== 'all') count++;
       if (sortFilter !== 'created_at_desc') count++;
     } else {
       if (violationTypeFilter !== 'all') count++;
@@ -491,6 +520,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
       if (planStatusFilter !== 'all') count++;
       if (productFilter !== 'all') count++;
       if (customDomainFilter !== 'all') count++;
+      if (storageFilter !== 'all') count++;
       if (sortFilter !== 'created_at_desc') count++;
     }
     return count;
@@ -498,15 +528,19 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
 
   const activeFilterCount = getActiveFilterCount();
 
-  const getStorageQuota = (plan: string): number => {
-    switch (plan) {
-      case 'pro_business':
-        return 5 * 1024 * 1024 * 1024;
-      case 'pro_starter':
-        return 1 * 1024 * 1024 * 1024;
-      default:
-        return 100 * 1024 * 1024;
+  const toggleStorageQuickFilter = (nextFilter: string, preferSort?: string) => {
+    if (storageFilter === nextFilter) {
+      setStorageFilter('all');
+      if (preferSort && sortFilter === preferSort) {
+        setSortFilter('created_at_desc');
+      }
+    } else {
+      setStorageFilter(nextFilter);
+      if (preferSort) {
+        setSortFilter(preferSort);
+      }
     }
+    setPage(1);
   };
 
   return (
@@ -614,6 +648,134 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
           Pelanggaran ({stats.total_banned})
         </button>
       </div>
+
+      {/* 2B. Mobile Internal Storage & FUP Monitoring Strip (Touch-Friendly >=44px) */}
+      {subTab === 'active' && (
+        <div
+          data-fup-monitor-strip="true"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '0.5rem'
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setStorageFilter('all');
+              setSortFilter(sortFilter === 'storage_desc' ? 'created_at_desc' : 'storage_desc');
+              setPage(1);
+            }}
+            style={{
+              minHeight: '48px',
+              padding: '0.55rem 0.7rem',
+              borderRadius: '0.7rem',
+              backgroundColor: sortFilter === 'storage_desc' && storageFilter === 'all'
+                ? (isDark ? 'rgba(59, 130, 246, 0.16)' : '#eff6ff')
+                : (isDark ? 'rgba(255,255,255,0.03)' : '#ffffff'),
+              border: sortFilter === 'storage_desc' && storageFilter === 'all'
+                ? '1.5px solid #3b82f6'
+                : `1px solid ${isDark ? 'rgba(255,255,255,0.09)' : '#e5e7eb'}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.4rem',
+              cursor: 'pointer',
+              textAlign: 'left'
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>Total Storage</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: isDark ? '#f3f4f6' : '#0f172a' }}>{formatBytes(stats.total_storage_used_bytes || 0)}</div>
+            </div>
+            <HardDrive size={15} color="#3b82f6" style={{ flexShrink: 0 }} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleStorageQuickFilter('alert', 'storage_pct_desc')}
+            style={{
+              minHeight: '48px',
+              padding: '0.55rem 0.7rem',
+              borderRadius: '0.7rem',
+              backgroundColor: storageFilter === 'alert'
+                ? (isDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb')
+                : (isDark ? 'rgba(255,255,255,0.03)' : '#ffffff'),
+              border: storageFilter === 'alert'
+                ? '1.5px solid #f59e0b'
+                : `1px solid ${isDark ? 'rgba(255,255,255,0.09)' : '#e5e7eb'}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.4rem',
+              cursor: 'pointer',
+              textAlign: 'left'
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>Alert FUP &ge;70%</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: (stats.total_fup_alert || 0) > 0 ? '#d97706' : (isDark ? '#f3f4f6' : '#0f172a') }}>{stats.total_fup_alert || 0} Toko</div>
+            </div>
+            <AlertTriangle size={15} color="#f59e0b" style={{ flexShrink: 0 }} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleStorageQuickFilter('critical', 'storage_pct_desc')}
+            style={{
+              minHeight: '48px',
+              padding: '0.55rem 0.7rem',
+              borderRadius: '0.7rem',
+              backgroundColor: storageFilter === 'critical'
+                ? (isDark ? 'rgba(239, 68, 68, 0.16)' : '#fef2f2')
+                : (isDark ? 'rgba(255,255,255,0.03)' : '#ffffff'),
+              border: storageFilter === 'critical'
+                ? '1.5px solid #ef4444'
+                : `1px solid ${isDark ? 'rgba(255,255,255,0.09)' : '#e5e7eb'}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.4rem',
+              cursor: 'pointer',
+              textAlign: 'left'
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>Kritis &ge;90%</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: (stats.total_fup_critical || 0) > 0 ? '#ef4444' : (isDark ? '#f3f4f6' : '#0f172a') }}>{stats.total_fup_critical || 0} Toko</div>
+            </div>
+            <ShieldAlert size={15} color="#ef4444" style={{ flexShrink: 0 }} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleStorageQuickFilter('heavy', 'storage_desc')}
+            style={{
+              minHeight: '48px',
+              padding: '0.55rem 0.7rem',
+              borderRadius: '0.7rem',
+              backgroundColor: storageFilter === 'heavy'
+                ? (isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5')
+                : (isDark ? 'rgba(255,255,255,0.03)' : '#ffffff'),
+              border: storageFilter === 'heavy'
+                ? '1.5px solid #10b981'
+                : `1px solid ${isDark ? 'rgba(255,255,255,0.09)' : '#e5e7eb'}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.4rem',
+              cursor: 'pointer',
+              textAlign: 'left'
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>Besar &ge;50 MB</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: isDark ? '#f3f4f6' : '#0f172a' }}>{stats.total_heavy_storage || 0} Toko</div>
+            </div>
+            <Layers size={15} color="#10b981" style={{ flexShrink: 0 }} />
+          </button>
+        </div>
+      )}
 
       {/* 3. Mobile Search Box */}
       <div
@@ -909,6 +1071,34 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             </span>
           )}
 
+          {storageFilter !== 'all' && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.25rem',
+                padding: '0.3rem 0.6rem',
+                borderRadius: '9999px',
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                backgroundColor: storageFilter === 'critical'
+                  ? (isDark ? 'rgba(239, 68, 68, 0.16)' : '#fef2f2')
+                  : (isDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb'),
+                color: storageFilter === 'critical' ? '#ef4444' : '#d97706',
+                flexShrink: 0
+              }}
+            >
+              FUP: {getStorageFilterLabel(storageFilter)}
+              <button
+                type="button"
+                onClick={() => { setStorageFilter('all'); setPage(1); }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          )}
+
           {sortFilter !== 'created_at_desc' && (
             <span
               style={{
@@ -924,7 +1114,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                 flexShrink: 0
               }}
             >
-              Urut: {sortFilter === 'products_desc' ? 'Item Terbanyak' : sortFilter === 'title_asc' ? 'Nama A-Z' : sortFilter === 'title_desc' ? 'Nama Z-A' : sortFilter === 'activity_desc' ? 'Terakhir Aktif' : 'Terlama'}
+              Urut: {getStorageSortLabel(sortFilter) || (sortFilter === 'products_desc' ? 'Item Terbanyak' : sortFilter === 'title_asc' ? 'Nama A-Z' : sortFilter === 'title_desc' ? 'Nama Z-A' : sortFilter === 'activity_desc' ? 'Terakhir Aktif' : 'Terlama')}
               <button
                 type="button"
                 onClick={() => { setSortFilter('created_at_desc'); setPage(1); }}
@@ -1119,6 +1309,46 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                     </span>
                   )}
                 </div>
+                {(() => {
+                  const fup = resolveStoreFupMetrics(item);
+                  return (
+                    <div style={{ marginTop: '0.25rem', paddingTop: '0.35rem', borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#e5e7eb'}` }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', marginBottom: '0.25rem' }}>
+                        <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>Storage FUP:</span>
+                        <span style={{ fontWeight: 700, color: fup.status === 'normal' ? (isDark ? '#e5e7eb' : '#111827') : fup.barColor }}>
+                          {formatBytes(fup.usedBytes)} / {formatBytes(fup.limitBytes)} ({formatStoragePercent(fup.usagePercent)})
+                        </span>
+                      </div>
+                      <div
+                        role="progressbar"
+                        aria-label={`Pemakaian storage FUP ${item.store_title}`}
+                        aria-valuenow={Math.round(fup.usagePercent)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        style={{ height: '5px', borderRadius: '9999px', backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0', overflow: 'hidden' }}
+                      >
+                        <div style={{ height: '100%', width: `${fup.clampedPercent}%`, backgroundColor: fup.barColor }} />
+                      </div>
+                      {fup.status !== 'normal' && (
+                        <div style={{ marginTop: '0.25rem', display: 'flex', justifyContent: 'flex-end' }}>
+                          <span
+                            style={{
+                              padding: '0.08rem 0.42rem',
+                              borderRadius: '0.35rem',
+                              fontSize: '0.66rem',
+                              fontWeight: 800,
+                              backgroundColor: isDark ? fup.badgeBgDark : fup.badgeBgLight,
+                              color: isDark ? fup.badgeTextDark : fup.badgeTextLight,
+                              border: `1px solid ${fup.badgeBorder}`
+                            }}
+                          >
+                            {fup.statusLabel}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Action Button (Min touch target 44px) */}
@@ -1328,6 +1558,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   {(subTab === 'active'
                     ? [
                         { key: 'created_at_desc', label: 'Terbaru Terdaftar' },
+                        { key: 'storage_desc', label: 'Storage Terbesar' },
+                        { key: 'storage_pct_desc', label: 'Rasio FUP Tertinggi' },
                         { key: 'products_desc', label: 'Item Terbanyak' },
                         { key: 'activity_desc', label: 'Terakhir Aktif' },
                         { key: 'created_at_asc', label: 'Terlama Terdaftar' },
@@ -1336,6 +1568,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                       ]
                     : [
                         { key: 'created_at_desc', label: 'Terbaru Disanksi' },
+                        { key: 'storage_desc', label: 'Storage Terbesar' },
                         { key: 'created_at_asc', label: 'Terlama Disanksi' },
                         { key: 'title_asc', label: 'Nama (A - Z)' },
                         { key: 'title_desc', label: 'Nama (Z - A)' }
@@ -1372,6 +1605,57 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                         }}
                       >
                         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{opt.label}</span>
+                        {isSelected && <Check size={14} strokeWidth={3} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* SECTION: PEMAKAIAN STORAGE & AMBANG FUP */}
+              <div>
+                <span
+                  style={{
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    color: isDark ? '#9ca3af' : '#4b5563',
+                    display: 'block',
+                    marginBottom: '0.5rem',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em'
+                  }}
+                >
+                  Storage &amp; Ambang FUP
+                </span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem' }}>
+                  {STORAGE_FUP_FILTER_OPTIONS.map((opt) => {
+                    const isSelected = tempStorageFilter === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setTempStorageFilter(opt.value)}
+                        style={{
+                          padding: '0.5rem 0.65rem',
+                          borderRadius: '0.65rem',
+                          fontSize: '0.78rem',
+                          fontWeight: isSelected ? 800 : 500,
+                          minHeight: '44px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          textAlign: 'left',
+                          border: isSelected
+                            ? '1.5px solid #10b981'
+                            : `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'}`,
+                          backgroundColor: isSelected
+                            ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)')
+                            : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
+                          color: isSelected ? '#10b981' : (isDark ? '#e5e7eb' : '#374151'),
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{opt.shortLabel}</span>
                         {isSelected && <Check size={14} strokeWidth={3} />}
                       </button>
                     );
@@ -2195,7 +2479,45 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                         </div>
                         <div>Total Item: <strong style={{ color: '#10b981' }}>{storeDetail.products_count} Item</strong></div>
                         <div>Total Kategori: <strong>{storeDetail.categories_count}</strong></div>
-                        <div>Storage: <strong>{formatBytes(s.storage_used_bytes)}</strong></div>
+                        {(() => {
+                          const detailFup = resolveStoreFupMetrics({
+                            plan: s.plan,
+                            storage_used_bytes: s.storage_used_bytes,
+                            storage_limit_bytes: storeDetail.storage_limit_bytes,
+                            storage_usage_percent: storeDetail.storage_usage_percent,
+                            storage_fup_status: storeDetail.storage_fup_status
+                          });
+                          return (
+                            <div style={{ marginTop: '0.15rem' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
+                                <span>Storage FUP: <strong>{formatBytes(detailFup.usedBytes)} / {formatBytes(detailFup.limitBytes)}</strong></span>
+                                <span
+                                  style={{
+                                    padding: '0.1rem 0.42rem',
+                                    borderRadius: '0.4rem',
+                                    fontSize: '0.68rem',
+                                    fontWeight: 800,
+                                    backgroundColor: isDark ? detailFup.badgeBgDark : detailFup.badgeBgLight,
+                                    color: isDark ? detailFup.badgeTextDark : detailFup.badgeTextLight,
+                                    border: `1px solid ${detailFup.badgeBorder}`
+                                  }}
+                                >
+                                  {formatStoragePercent(detailFup.usagePercent)} &middot; {detailFup.statusLabel}
+                                </span>
+                              </div>
+                              <div
+                                role="progressbar"
+                                aria-label="Kapasitas storage FUP toko"
+                                aria-valuenow={Math.round(detailFup.usagePercent)}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                style={{ height: '6px', borderRadius: '9999px', backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0', overflow: 'hidden' }}
+                              >
+                                <div style={{ height: '100%', width: `${detailFup.clampedPercent}%`, backgroundColor: detailFup.barColor }} />
+                              </div>
+                            </div>
+                          );
+                        })()}
                         <div>Terdaftar: {formatDate(s.created_at)}</div>
                       </div>
 

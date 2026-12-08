@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -3196,33 +3196,70 @@ func (h *StoreHandler) rotateStoreContextSession(c *fiber.Ctx, user *models.User
 	return newToken, nil
 }
 
+const (
+	adminStorageFupWarningPct  = 70.0
+	adminStorageFupCriticalPct = 90.0
+	adminHeavyStorageBytes     = 50 * 1024 * 1024 // 50 MB
+)
+
+func defaultStorageFupLimitBytes(plan string) int64 {
+	switch strings.ToLower(strings.TrimSpace(plan)) {
+	case "pro_business":
+		return 10 * 1024 * 1024 * 1024 // 10 GB
+	case "pro_starter":
+		return 2 * 1024 * 1024 * 1024 // 2 GB
+	default:
+		return 100 * 1024 * 1024 // 100 MB
+	}
+}
+
+func computeStorageFupMetrics(usedBytes, limitBytes int64) (float64, string) {
+	if limitBytes <= 0 {
+		limitBytes = 100 * 1024 * 1024
+	}
+	if usedBytes < 0 {
+		usedBytes = 0
+	}
+	pct := math.Round((float64(usedBytes)*100.0/float64(limitBytes))*10.0) / 10.0
+	status := "normal"
+	if pct >= adminStorageFupCriticalPct {
+		status = "critical"
+	} else if pct >= adminStorageFupWarningPct {
+		status = "warning"
+	}
+	return pct, status
+}
+
 // AdminStoreListItem represents a registered store catalog for platform management
 type AdminStoreListItem struct {
-	ID                 uint       `json:"id"`
-	UserID             uint       `json:"user_id"`
-	Slug               string     `json:"slug"`
-	StoreTitle         string     `json:"store_title"`
-	StoreSlogan        string     `json:"store_slogan"`
-	StoreLogoURL       string     `json:"store_logo_url"`
-	StoreTheme         string     `json:"store_theme"`
-	WhatsappNumber     string     `json:"whatsapp_number"`
-	OfficialWebsite    string     `json:"official_website"`
-	CustomDomain       *string    `json:"custom_domain,omitempty"`
-	CustomDomainStatus string     `json:"custom_domain_status"`
-	Plan               string     `json:"plan"`
-	PlanStatus         string     `json:"plan_status"`
-	PlanExpiresAt      *time.Time `json:"plan_expires_at,omitempty"`
-	StorageUsedBytes   int64      `json:"storage_used_bytes"`
-	DormancyStatus     string     `json:"dormancy_status"`
-	IsSuspended        bool       `json:"is_suspended"`
-	IsBlacklisted      bool       `json:"is_blacklisted"`
-	SuspensionReason   string     `json:"suspension_reason"`
-	LastActivityAt     time.Time  `json:"last_activity_at"`
-	CreatedAt          time.Time  `json:"created_at"`
-	UpdatedAt          time.Time  `json:"updated_at"`
-	UserName           string     `json:"user_name"`
-	UserEmail          string     `json:"user_email"`
-	ProductsCount      int64      `json:"products_count"`
+	ID                  uint       `json:"id"`
+	UserID              uint       `json:"user_id"`
+	Slug                string     `json:"slug"`
+	StoreTitle          string     `json:"store_title"`
+	StoreSlogan         string     `json:"store_slogan"`
+	StoreLogoURL        string     `json:"store_logo_url"`
+	StoreTheme          string     `json:"store_theme"`
+	WhatsappNumber      string     `json:"whatsapp_number"`
+	OfficialWebsite     string     `json:"official_website"`
+	CustomDomain        *string    `json:"custom_domain,omitempty"`
+	CustomDomainStatus  string     `json:"custom_domain_status"`
+	Plan                string     `json:"plan"`
+	PlanStatus          string     `json:"plan_status"`
+	PlanExpiresAt       *time.Time `json:"plan_expires_at,omitempty"`
+	StorageUsedBytes    int64      `json:"storage_used_bytes"`
+	StorageLimitBytes   int64      `json:"storage_limit_bytes"`
+	StorageUsagePercent float64    `json:"storage_usage_percent"`
+	StorageFUPStatus    string     `json:"storage_fup_status"`
+	DormancyStatus      string     `json:"dormancy_status"`
+	IsSuspended         bool       `json:"is_suspended"`
+	IsBlacklisted       bool       `json:"is_blacklisted"`
+	SuspensionReason    string     `json:"suspension_reason"`
+	LastActivityAt      time.Time  `json:"last_activity_at"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
+	UserName            string     `json:"user_name"`
+	UserEmail           string     `json:"user_email"`
+	ProductsCount       int64      `json:"products_count"`
 }
 
 // AdminListStores provides server-side paginated, cached, filtered and searchable store catalogs.
@@ -3254,12 +3291,21 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 	productFilter := strings.ToLower(strings.TrimSpace(c.Query("product_filter", "all")))
 	customDomainFilter := strings.ToLower(strings.TrimSpace(c.Query("custom_domain", "all")))
 	violationTypeFilter := strings.ToLower(strings.TrimSpace(c.Query("violation_type", "all")))
+	storageFilter := strings.ToLower(strings.TrimSpace(c.Query("storage_filter", "all")))
 	sortFilter := strings.ToLower(strings.TrimSpace(c.Query("sort", "created_at_desc")))
 	searchQuery := strings.TrimSpace(c.Query("q", ""))
 
-	// 3. Base Query with JOIN on users table
+	hasPlansTable := h.db.Migrator().HasTable(&models.SubscriptionPlan{})
+	fallbackLimitCase := "CASE LOWER(COALESCE(stores.plan, 'free')) WHEN 'pro_business' THEN 10737418240 WHEN 'pro_starter' THEN 2147483648 ELSE 104857600 END"
+	effectiveLimitExpr := fallbackLimitCase
+	if hasPlansTable {
+		effectiveLimitExpr = fmt.Sprintf("COALESCE(NULLIF(subscription_plans.storage_limit_bytes, 0), %s)", fallbackLimitCase)
+	}
+	usagePctExpr := fmt.Sprintf("(COALESCE(stores.storage_used_bytes, 0) * 100.0 / (%s))", effectiveLimitExpr)
+
+	// 3. Base Query with JOIN on users (+ subscription_plans when present)
 	query := h.db.Table("stores").
-		Select(`
+		Select(fmt.Sprintf(`
 			stores.id,
 			stores.user_id,
 			stores.slug,
@@ -3275,6 +3321,7 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 			stores.plan_status,
 			stores.plan_expires_at,
 			stores.storage_used_bytes,
+			(%s) as storage_limit_bytes,
 			stores.dormancy_status,
 			stores.is_suspended,
 			stores.is_blacklisted,
@@ -3285,8 +3332,11 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 			COALESCE(users.name, '') as user_name,
 			COALESCE(users.email, '') as user_email,
 			COALESCE((SELECT COUNT(*) FROM products WHERE products.store_id = stores.id AND products.deleted_at IS NULL), 0) as products_count
-		`).
+		`, effectiveLimitExpr)).
 		Joins("LEFT JOIN users ON users.id = stores.user_id")
+	if hasPlansTable {
+		query = query.Joins("LEFT JOIN subscription_plans ON LOWER(subscription_plans.code) = LOWER(stores.plan)")
+	}
 
 	// Helper to apply filter conditions consistently to both query and countQuery
 	applyStoreFilters := func(tx *gorm.DB) *gorm.DB {
@@ -3336,6 +3386,20 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 			tx = tx.Where("stores.plan = ?", planFilter)
 		}
 
+		// Apply Internal Storage & FUP Threshold Filter:
+		switch storageFilter {
+		case "alert":
+			tx = tx.Where(fmt.Sprintf("%s >= ?", usagePctExpr), adminStorageFupWarningPct)
+		case "warning":
+			tx = tx.Where(fmt.Sprintf("%s >= ? AND %s < ?", usagePctExpr, usagePctExpr), adminStorageFupWarningPct, adminStorageFupCriticalPct)
+		case "critical":
+			tx = tx.Where(fmt.Sprintf("%s >= ?", usagePctExpr), adminStorageFupCriticalPct)
+		case "heavy":
+			tx = tx.Where("COALESCE(stores.storage_used_bytes, 0) >= ?", adminHeavyStorageBytes)
+		case "normal":
+			tx = tx.Where(fmt.Sprintf("%s < ?", usagePctExpr), adminStorageFupWarningPct)
+		}
+
 		// Apply Search Query:
 		if searchQuery != "" {
 			likeOp := "ILIKE"
@@ -3355,6 +3419,9 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 	// 4. Calculate Total Count for this filtered query
 	var total int64
 	countQuery := h.db.Table("stores").Joins("LEFT JOIN users ON users.id = stores.user_id")
+	if hasPlansTable {
+		countQuery = countQuery.Joins("LEFT JOIN subscription_plans ON LOWER(subscription_plans.code) = LOWER(stores.plan)")
+	}
 	countQuery = applyStoreFilters(countQuery)
 	countQuery.Count(&total)
 
@@ -3364,6 +3431,10 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 		query = query.Order("stores.created_at ASC")
 	case "products_desc":
 		query = query.Order("products_count DESC, stores.created_at DESC")
+	case "storage_desc":
+		query = query.Order("COALESCE(stores.storage_used_bytes, 0) DESC, stores.created_at DESC")
+	case "storage_pct_desc":
+		query = query.Order(fmt.Sprintf("%s DESC, COALESCE(stores.storage_used_bytes, 0) DESC", usagePctExpr))
 	case "title_asc":
 		query = query.Order("stores.store_title ASC")
 	case "title_desc":
@@ -3386,23 +3457,58 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 	if items == nil {
 		items = []AdminStoreListItem{}
 	}
-
-	// 7. Calculate Global Statistics for Status Badges
-	var stats struct {
-		TotalActive      int64 `json:"total_active"`
-		TotalBanned      int64 `json:"total_banned"`
-		TotalSuspended   int64 `json:"total_suspended"`
-		TotalFree        int64 `json:"total_free"`
-		TotalProStarter  int64 `json:"total_pro_starter"`
-		TotalProBusiness int64 `json:"total_pro_business"`
+	for i := range items {
+		if items[i].StorageLimitBytes <= 0 {
+			items[i].StorageLimitBytes = defaultStorageFupLimitBytes(items[i].Plan)
+		}
+		items[i].StorageUsagePercent, items[i].StorageFUPStatus = computeStorageFupMetrics(items[i].StorageUsedBytes, items[i].StorageLimitBytes)
 	}
-	activeCond := "COALESCE(NULLIF(dormancy_status, ''), 'active') NOT IN ('banned', 'suspended', 'purged') AND is_suspended = false AND is_blacklisted = false"
+
+	// 7. Calculate Global Statistics for Status Badges & Internal FUP Storage Monitoring
+	var stats struct {
+		TotalActive           int64 `json:"total_active"`
+		TotalBanned           int64 `json:"total_banned"`
+		TotalSuspended        int64 `json:"total_suspended"`
+		TotalFree             int64 `json:"total_free"`
+		TotalProStarter       int64 `json:"total_pro_starter"`
+		TotalProBusiness      int64 `json:"total_pro_business"`
+		TotalStorageUsedBytes int64 `json:"total_storage_used_bytes"`
+		TotalFUPWarning       int64 `json:"total_fup_warning"`
+		TotalFUPCritical      int64 `json:"total_fup_critical"`
+		TotalFUPAlert         int64 `json:"total_fup_alert"`
+		TotalHeavyStorage     int64 `json:"total_heavy_storage"`
+	}
+	activeCond := "COALESCE(NULLIF(stores.dormancy_status, ''), 'active') NOT IN ('banned', 'suspended', 'purged') AND stores.is_suspended = false AND stores.is_blacklisted = false"
 	h.db.Table("stores").Where(activeCond).Count(&stats.TotalActive)
-	h.db.Table("stores").Where("COALESCE(dormancy_status, '') IN ('banned', 'suspended', 'purged') OR is_suspended = true OR is_blacklisted = true").Count(&stats.TotalBanned)
-	h.db.Table("stores").Where("COALESCE(dormancy_status, '') = 'suspended' OR (is_suspended = true AND is_blacklisted = false AND COALESCE(dormancy_status, '') != 'banned')").Count(&stats.TotalSuspended)
-	h.db.Table("stores").Where("plan = 'free' AND " + activeCond).Count(&stats.TotalFree)
-	h.db.Table("stores").Where("plan = 'pro_starter' AND " + activeCond).Count(&stats.TotalProStarter)
-	h.db.Table("stores").Where("plan = 'pro_business' AND " + activeCond).Count(&stats.TotalProBusiness)
+	h.db.Table("stores").Where("COALESCE(stores.dormancy_status, '') IN ('banned', 'suspended', 'purged') OR stores.is_suspended = true OR stores.is_blacklisted = true").Count(&stats.TotalBanned)
+	h.db.Table("stores").Where("COALESCE(stores.dormancy_status, '') = 'suspended' OR (stores.is_suspended = true AND stores.is_blacklisted = false AND COALESCE(stores.dormancy_status, '') != 'banned')").Count(&stats.TotalSuspended)
+	h.db.Table("stores").Where("stores.plan = 'free' AND " + activeCond).Count(&stats.TotalFree)
+	h.db.Table("stores").Where("stores.plan = 'pro_starter' AND " + activeCond).Count(&stats.TotalProStarter)
+	h.db.Table("stores").Where("stores.plan = 'pro_business' AND " + activeCond).Count(&stats.TotalProBusiness)
+
+	fupSummaryQuery := h.db.Table("stores").Where(activeCond)
+	if hasPlansTable {
+		fupSummaryQuery = fupSummaryQuery.Joins("LEFT JOIN subscription_plans ON LOWER(subscription_plans.code) = LOWER(stores.plan)")
+	}
+	var fupAgg struct {
+		TotalBytes    int64 `gorm:"column:total_bytes"`
+		WarningCount  int64 `gorm:"column:warning_count"`
+		CriticalCount int64 `gorm:"column:critical_count"`
+		HeavyCount    int64 `gorm:"column:heavy_count"`
+	}
+	fupSelect := fmt.Sprintf(`
+		COALESCE(SUM(COALESCE(stores.storage_used_bytes, 0)), 0) as total_bytes,
+		COALESCE(SUM(CASE WHEN %s >= %.1f AND %s < %.1f THEN 1 ELSE 0 END), 0) as warning_count,
+		COALESCE(SUM(CASE WHEN %s >= %.1f THEN 1 ELSE 0 END), 0) as critical_count,
+		COALESCE(SUM(CASE WHEN COALESCE(stores.storage_used_bytes, 0) >= %d THEN 1 ELSE 0 END), 0) as heavy_count
+	`, usagePctExpr, adminStorageFupWarningPct, usagePctExpr, adminStorageFupCriticalPct, usagePctExpr, adminStorageFupCriticalPct, adminHeavyStorageBytes)
+	if err := fupSummaryQuery.Select(fupSelect).Scan(&fupAgg).Error; err == nil {
+		stats.TotalStorageUsedBytes = fupAgg.TotalBytes
+		stats.TotalFUPWarning = fupAgg.WarningCount
+		stats.TotalFUPCritical = fupAgg.CriticalCount
+		stats.TotalFUPAlert = fupAgg.WarningCount + fupAgg.CriticalCount
+		stats.TotalHeavyStorage = fupAgg.HeavyCount
+	}
 
 	totalPages := int((total + int64(limit) - 1) / int64(limit))
 	if totalPages < 1 {
@@ -3458,6 +3564,15 @@ func (h *StoreHandler) AdminGetStoreDetail(c *fiber.Ctx) error {
 	var categoriesCount int64
 	h.db.Model(&models.Category{}).Where("store_id = ?", store.ID).Count(&categoriesCount)
 
+	storageLimitBytes := defaultStorageFupLimitBytes(store.Plan)
+	if h.db.Migrator().HasTable(&models.SubscriptionPlan{}) {
+		var planRec models.SubscriptionPlan
+		if err := h.db.Select("storage_limit_bytes").Where("LOWER(code) = ?", strings.ToLower(strings.TrimSpace(store.Plan))).First(&planRec).Error; err == nil && planRec.StorageLimitBytes > 0 {
+			storageLimitBytes = planRec.StorageLimitBytes
+		}
+	}
+	storageUsagePercent, storageFupStatus := computeStorageFupMetrics(store.StorageUsedBytes, storageLimitBytes)
+
 	// Top products in this store
 	var topProducts []models.Product
 	h.db.Where("store_id = ? AND deleted_at IS NULL", store.ID).
@@ -3467,10 +3582,13 @@ func (h *StoreHandler) AdminGetStoreDetail(c *fiber.Ctx) error {
 	c.Set("Cache-Control", "private, no-cache, must-revalidate")
 
 	return c.JSON(fiber.Map{
-		"success":          true,
-		"data":             store,
-		"products_count":   productsCount,
-		"categories_count": categoriesCount,
-		"top_products":     topProducts,
+		"success":               true,
+		"data":                  store,
+		"products_count":        productsCount,
+		"categories_count":      categoriesCount,
+		"storage_limit_bytes":   storageLimitBytes,
+		"storage_usage_percent": storageUsagePercent,
+		"storage_fup_status":    storageFupStatus,
+		"top_products":          topProducts,
 	})
 }
