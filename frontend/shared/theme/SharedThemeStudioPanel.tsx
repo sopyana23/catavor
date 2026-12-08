@@ -1604,6 +1604,18 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   const surfaceShort =
                     SURFACE_STYLES.find((s) => s.id === tpl.config.surface_style)?.name ||
                     tpl.config.surface_style;
+                  const tplLayoutHighlight =
+                    tpl.config.card_orientation === 'horizontal'
+                      ? 'Horizontal'
+                      : tpl.config.card_size && tpl.config.card_size !== 'standard'
+                        ? CARD_SIZES.find((s) => s.id === tpl.config.card_size)?.name || ''
+                        : tpl.config.card_image_fit === 'framed'
+                          ? 'Bingkai'
+                          : tpl.config.card_image_fit === 'contain'
+                            ? 'Foto Utuh'
+                            : tpl.config.card_text_align === 'center'
+                              ? 'Rata Tengah'
+                              : '';
 
                   const tplBorderRadius =
                     tpl.config.surface_style === 'crayon'
@@ -1731,6 +1743,12 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         <span>{ratioShort}</span>
                         <span aria-hidden="true">/</span>
                         <span>{surfaceShort}</span>
+                        {tplLayoutHighlight && (
+                          <>
+                            <span aria-hidden="true">/</span>
+                            <span style={{ color: tplAccent, fontWeight: 700 }}>{tplLayoutHighlight}</span>
+                          </>
+                        )}
                       </div>
                     </button>
                   );

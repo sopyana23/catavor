@@ -78,6 +78,14 @@ test('all 17 curated palettes and 24 starter templates normalize cleanly, cover 
     assert.equal(normalized.hero_layout, tpl.config.hero_layout, `hero mismatch on ${tpl.id}`);
     assert.equal(normalized.card_ratio, tpl.config.card_ratio, `ratio mismatch on ${tpl.id}`);
     assert.equal(normalized.card_density, tpl.config.card_density, `density mismatch on ${tpl.id}`);
+    if (tpl.config.card_size) assert.equal(normalized.card_size, tpl.config.card_size, `card_size mismatch on ${tpl.id}`);
+    if (tpl.config.card_orientation) assert.equal(normalized.card_orientation, tpl.config.card_orientation, `card_orientation mismatch on ${tpl.id}`);
+    if (tpl.config.card_image_fit) assert.equal(normalized.card_image_fit, tpl.config.card_image_fit, `card_image_fit mismatch on ${tpl.id}`);
+    if (tpl.config.card_text_align) assert.equal(normalized.card_text_align, tpl.config.card_text_align, `card_text_align mismatch on ${tpl.id}`);
+    if (tpl.config.card_motion) assert.equal(normalized.card_motion, tpl.config.card_motion, `card_motion mismatch on ${tpl.id}`);
+    if (tpl.config.badge_style) assert.equal(normalized.badge_style, tpl.config.badge_style, `badge_style mismatch on ${tpl.id}`);
+    if (tpl.config.card_cta_style) assert.equal(normalized.card_cta_style, tpl.config.card_cta_style, `card_cta_style mismatch on ${tpl.id}`);
+    if (tpl.config.cover_ratio) assert.equal(normalized.cover_ratio, tpl.config.cover_ratio, `cover_ratio mismatch on ${tpl.id}`);
     assert.equal(normalized.about_layout, tpl.config.about_layout, `about_layout mismatch on ${tpl.id}`);
     assert.equal(normalized.canvas_bg, tpl.config.canvas_bg, `canvas_bg mismatch on ${tpl.id}`);
 
@@ -105,6 +113,26 @@ test('all 17 curated palettes and 24 starter templates normalize cleanly, cover 
       assert.ok(seenCategories.has(cat.id), `missing templates for category ${cat.id}`);
     }
   }
+
+  // Starter templates collectively showcase all 5 ratios, all 4 sizes, both orientations, framing, CTA styles, and cover ratios
+  const tplNormalized = THEME_STUDIO_TEMPLATES.map((t) => normalizeStorefrontThemeConfig(t.config));
+  const seenTplRatios = new Set(tplNormalized.map((c) => c.card_ratio));
+  for (const r of ['wide', 'landscape', 'square', 'portrait', 'tall'] as const) {
+    assert.ok(seenTplRatios.has(r), `starter templates missing card_ratio=${r}`);
+  }
+  const seenTplSizes = new Set(tplNormalized.map((c) => c.card_size));
+  for (const s of ['compact', 'standard', 'large', 'showcase'] as const) {
+    assert.ok(seenTplSizes.has(s), `starter templates missing card_size=${s}`);
+  }
+  assert.ok(tplNormalized.some((c) => c.card_orientation === 'horizontal'), 'expected horizontal starter template');
+  assert.ok(tplNormalized.some((c) => c.card_image_fit === 'framed'), 'expected framed starter template');
+  assert.ok(tplNormalized.some((c) => c.card_image_fit === 'contain'), 'expected contain starter template');
+  assert.ok(tplNormalized.some((c) => c.card_text_align === 'center'), 'expected centered starter template');
+  assert.ok(tplNormalized.some((c) => c.card_cta_style === 'full'), 'expected full CTA starter template');
+  assert.ok(tplNormalized.some((c) => c.card_cta_style === 'icon'), 'expected icon CTA starter template');
+  assert.ok(tplNormalized.some((c) => c.card_cta_style === 'hidden'), 'expected hidden CTA starter template');
+  assert.ok(tplNormalized.some((c) => c.cover_ratio === 'slim'), 'expected slim cover starter template');
+  assert.ok(tplNormalized.some((c) => c.cover_ratio === 'tall'), 'expected tall cover starter template');
   assert.equal(CANVAS_BG_PRESETS.length, 9);
   for (const preset of CANVAS_BG_PRESETS) {
     const check = normalizeStorefrontThemeConfig({ palette: 'navy', canvas_bg: preset.id });
@@ -225,19 +253,38 @@ test('retired legacy palettes migrate gracefully and Inspirasi Acak produces har
     return seed / 4294967296;
   };
   let prev = defaultStorefrontThemeConfig('navy');
-  for (let i = 0; i < 40; i++) {
+  const seenInspRatios = new Set<string>();
+  const seenInspOrientations = new Set<string>();
+  const seenInspFits = new Set<string>();
+  const seenInspCtas = new Set<string>();
+  const seenInspMotions = new Set<string>();
+  for (let i = 0; i < 80; i++) {
     const roll = generateRandomThemeInspiration(prev, detRng);
     assert.notEqual(roll.config.palette, prev.palette, 'Inspirasi Acak should vary palette between consecutive clicks');
     assert.ok(roll.styleName.length > 0 && roll.summary.length > 0);
     if (roll.config.surface_style === 'glass') {
       assert.notEqual(roll.config.canvas_bg, 'solid', 'glass surface must never pair with plain solid canvas');
     }
+    if (roll.config.card_orientation === 'horizontal') {
+      assert.equal(roll.config.mobile_columns, '1', 'horizontal inspiration must pair with 1 mobile column');
+      assert.equal(roll.config.card_text_align, 'left', 'horizontal inspiration must stay left-aligned');
+    }
     if (roll.config.accent_color) {
       const res = resolveAccessibleAccent(roll.config.accent_color, roll.config.palette);
       assert.ok(res && res.adjusted === false && res.contrastOnCard >= 4.5 && res.contrastOnPrimary >= 4.5);
     }
+    seenInspRatios.add(roll.config.card_ratio);
+    if (roll.config.card_orientation) seenInspOrientations.add(roll.config.card_orientation);
+    if (roll.config.card_image_fit) seenInspFits.add(roll.config.card_image_fit);
+    if (roll.config.card_cta_style) seenInspCtas.add(roll.config.card_cta_style);
+    if (roll.config.card_motion) seenInspMotions.add(roll.config.card_motion);
     prev = roll.config;
   }
+  assert.ok(seenInspRatios.has('wide') && seenInspRatios.has('tall'), `Inspirasi Acak should exercise wide & tall ratios, got ${[...seenInspRatios].join(',')}`);
+  assert.ok(seenInspOrientations.has('horizontal') && seenInspOrientations.has('vertical'), 'Inspirasi Acak should exercise both card orientations');
+  assert.ok(seenInspFits.has('framed'), 'Inspirasi Acak should exercise framed image fit');
+  assert.ok(seenInspCtas.size >= 3, 'Inspirasi Acak should exercise multiple CTA styles');
+  assert.ok(seenInspMotions.size >= 3, 'Inspirasi Acak should exercise multiple card motions');
 });
 
 test('normalizeStorefrontThemeConfig rejects XSS, admin-only tokens, and invalid axes', () => {
