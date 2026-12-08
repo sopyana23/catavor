@@ -113,9 +113,14 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
   }, [searchQuery]);
 
   // Reset page to 1 when search or category changes
-  useEffect(() => {
+  const [prevFilterKey, setPrevFilterKey] = useState({ debouncedSearch, selectedCategory });
+  if (
+    prevFilterKey.debouncedSearch !== debouncedSearch ||
+    prevFilterKey.selectedCategory !== selectedCategory
+  ) {
+    setPrevFilterKey({ debouncedSearch, selectedCategory });
     setPage(1);
-  }, [debouncedSearch, selectedCategory]);
+  }
 
   // Modal State
   const [showFormModal, setShowFormModal] = useState(false);
@@ -257,7 +262,13 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
   };
 
   useEffect(() => {
-    fetchDomains(page, debouncedSearch, selectedCategory, limit);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchDomains(page, debouncedSearch, selectedCategory, limit);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, page, debouncedSearch, selectedCategory, limit]);
 
   // Dynamic Category Options: strictly contains only categories that have actual data (count > 0)
@@ -288,14 +299,19 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
   }, [categoryCounts, pagination.total, domains.length]);
 
   // Safety auto-reset: if selected category no longer has data, fallback safely to 'Semua'
-  useEffect(() => {
+  const [prevCategoryValidation, setPrevCategoryValidation] = useState({ categoryOptions, selectedCategory });
+  if (
+    prevCategoryValidation.categoryOptions !== categoryOptions ||
+    prevCategoryValidation.selectedCategory !== selectedCategory
+  ) {
+    setPrevCategoryValidation({ categoryOptions, selectedCategory });
     if (selectedCategory !== 'Semua' && categoryOptions.length > 1) {
       const exists = categoryOptions.some(opt => opt.value === selectedCategory);
       if (!exists) {
         setSelectedCategory('Semua');
       }
     }
-  }, [categoryOptions, selectedCategory]);
+  }
 
   const stats = useMemo(() => {
     if (globalStats) return globalStats;

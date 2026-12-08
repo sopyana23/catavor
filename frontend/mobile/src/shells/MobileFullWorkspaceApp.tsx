@@ -704,12 +704,25 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Reset top alert error & field errors when switching steps or tabs (Mobile)
-  useEffect(() => {
+  const [prevRegisterNav, setPrevRegisterNav] = useState({ registerStep, portalTab });
+  if (
+    prevRegisterNav.registerStep !== registerStep ||
+    prevRegisterNav.portalTab !== portalTab
+  ) {
+    setPrevRegisterNav({ registerStep, portalTab });
     setRegisterError(null);
     setFieldErrors({});
-    if (portalTab === 'checkout') {
-      fetchPlatformSettings();
-    }
+  }
+
+  useEffect(() => {
+    if (portalTab !== 'checkout') return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchPlatformSettings();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [registerStep, portalTab]);
 
   const [couponInput, setCouponInput] = useState<string>('');
@@ -1126,7 +1139,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }, [storeSlug, activeTab, syncMobileAulaaReadiness]);
 
   useEffect(() => {
-    fetchPlatformSettings(false);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchPlatformSettings(false);
+    });
 
     const handleSyncPlatformSettings = () => {
       fetchPlatformSettings(true);
@@ -1143,6 +1159,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
     window.addEventListener('storage', handleStorage);
     return () => {
+      cancelled = true;
       window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
       window.removeEventListener('catavor_settings_updated', handleSyncPlatformSettings);
       window.removeEventListener('storage', handleStorage);
@@ -1370,33 +1387,46 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     const notifId = urlParams.get('id') || (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_active_notification_id') : null);
     const path = window.location.pathname.toLowerCase();
 
-    if ((path.includes('/admin/notifications') || adminSubTab === 'notifications') && notifId) {
-      if (!selectedNotification || String(selectedNotification.id) !== String(notifId)) {
-        const found = notifications.find(n => String(n.id) === String(notifId));
-        if (found) {
-          setSelectedNotification(found);
-        } else {
-          // If not in first batch of state, attempt to fetch directly from backend API
-          const token = getClientSessionMarker();
-          if (!token) return;
-          const slug = storeSlug || getStoreSlug() || '';
-          fetch(`/api/notifications/${encodeURIComponent(notifId)}`, {
-            credentials: 'include',
-            headers: {
-              'Accept': 'application/json',
-              ...(slug ? { 'X-Store-Slug': slug } : {})
-            }
-          })
-            .then(res => res.ok ? res.json() : null)
-            .then(resData => {
-              if (resData && (resData.data || resData.notification)) {
-                setSelectedNotification(resData.data || resData.notification);
-              }
-            })
-            .catch(() => { });
-        }
-      }
+    if (!((path.includes('/admin/notifications') || adminSubTab === 'notifications') && notifId)) {
+      return;
     }
+    if (selectedNotification && String(selectedNotification.id) === String(notifId)) {
+      return;
+    }
+
+    let cancelled = false;
+    const found = notifications.find(n => String(n.id) === String(notifId));
+    if (found) {
+      void Promise.resolve().then(() => {
+        if (!cancelled) setSelectedNotification(found);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    // If not in first batch of state, attempt to fetch directly from backend API
+    const token = getClientSessionMarker();
+    if (!token) return;
+    const slug = storeSlug || getStoreSlug() || '';
+    fetch(`/api/notifications/${encodeURIComponent(notifId)}`, {
+      credentials: 'include',
+      headers: {
+        'Accept': 'application/json',
+        ...(slug ? { 'X-Store-Slug': slug } : {})
+      }
+    })
+      .then(res => res.ok ? res.json() : null)
+      .then(resData => {
+        if (!cancelled && resData && (resData.data || resData.notification)) {
+          setSelectedNotification(resData.data || resData.notification);
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      cancelled = true;
+    };
   }, [adminSubTab, notifications, storeSlug]);
 
   // Handle browser Back/Forward navigation for notification details
@@ -1472,17 +1502,22 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }, [adminSubTab, fetchNotificationsFromBackend, notifDebouncedSearch, isSuspendedAccountState]);
 
   // Strict lockdown guard: When suspended, prevent any access to sub-tabs other than 'menu' (hub) and 'help' (appeal room)
-  useEffect(() => {
-    if (isSuspendedAccountState && activeTab === 'admin') {
-      if (adminSubTab !== 'menu' && adminSubTab !== 'help') {
-        setAdminSubTab('menu');
-        const slug = storeSlug || getStoreSlug();
-        if (slug && typeof window !== 'undefined') {
-          window.history.replaceState({}, '', `/${slug}/admin`);
-        }
-      }
+  const [prevSuspendedGuard, setPrevSuspendedGuard] = useState<{
+    isSuspendedAccountState: boolean;
+    activeTab: string;
+    adminSubTab: string;
+  } | null>(null);
+  if (
+    !prevSuspendedGuard ||
+    prevSuspendedGuard.isSuspendedAccountState !== isSuspendedAccountState ||
+    prevSuspendedGuard.activeTab !== activeTab ||
+    prevSuspendedGuard.adminSubTab !== adminSubTab
+  ) {
+    setPrevSuspendedGuard({ isSuspendedAccountState, activeTab, adminSubTab });
+    if (isSuspendedAccountState && activeTab === 'admin' && adminSubTab !== 'menu' && adminSubTab !== 'help') {
+      setAdminSubTab('menu');
     }
-  }, [isSuspendedAccountState, activeTab, adminSubTab, storeSlug]);
+  }
   const [agreeTerms, setAgreeTerms] = useState<boolean>(false)
   const [, setPreviousPortalTab] = useState<'login' | 'register' | 'home' | 'terms' | 'privacy' | 'acceptable_use' | 'checkout'>('home')
   const [agreeTermsError, setAgreeTermsError] = useState<boolean>(false)
@@ -1497,7 +1532,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     quickPolicyDragYRef.current = quickPolicyDragY
   }, [quickPolicyDragY])
 
-  const closeQuickPolicySheet = useCallback(() => {
+  const closeQuickPolicySheet = () => {
     setIsClosingQuickPolicy(true)
     setIsQuickPolicyDragging(false)
     setTimeout(() => {
@@ -1505,7 +1540,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       setIsClosingQuickPolicy(false)
       setQuickPolicyDragY(0)
     }, 280)
-  }, [])
+  }
 
   useModalBackHandler({
     isOpen: Boolean(showQuickPolicyModal),
@@ -1601,7 +1636,28 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   });
 
   // Auto-populate appeal draft template whenever create ticket form is opened for a suspended store
-  useEffect(() => {
+  const [prevAppealTemplateKey, setPrevAppealTemplateKey] = useState<{
+    isCreatingTicket: boolean;
+    dormancyStatus: any;
+    isSuspended: any;
+    storeTitle: any;
+    storeSlug: any;
+  } | null>(null);
+  if (
+    !prevAppealTemplateKey ||
+    prevAppealTemplateKey.isCreatingTicket !== isCreatingTicket ||
+    prevAppealTemplateKey.dormancyStatus !== settings.dormancy_status ||
+    prevAppealTemplateKey.isSuspended !== settings.is_suspended ||
+    prevAppealTemplateKey.storeTitle !== settings.store_title ||
+    prevAppealTemplateKey.storeSlug !== storeSlug
+  ) {
+    setPrevAppealTemplateKey({
+      isCreatingTicket,
+      dormancyStatus: settings.dormancy_status,
+      isSuspended: settings.is_suspended,
+      storeTitle: settings.store_title,
+      storeSlug,
+    });
     if (isCreatingTicket && (settings.dormancy_status === 'suspended' || settings.is_suspended)) {
       const appealSub = `Banding Kepatuhan: Peninjauan Pembekuan Profil Katalog (${settings.store_title || storeSlug || 'Profil Katalog'})`;
       const appealMsg = `Halo Tim Kepatuhan & Bantuan Platform Catavor,\n\nSaya selaku pengelola profil katalog mengajukan permohonan peninjauan kembali atas penangguhan/pembekuan pada profil katalog kami:\n- Nama Profil Katalog: ${settings.store_title || '-'}\n- Status Terdeteksi: ${settings.dormancy_status || 'suspended'}\n\nKami siap memberikan bukti kepatuhan atau melakukan perbaikan katalog yang diperlukan sesuai panduan komunitas platform.\n\nTerima kasih atas perhatian dan dukungannya.`;
@@ -1613,7 +1669,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         message: (!prev.message || !prev.message.trim()) ? appealMsg : prev.message
       }));
     }
-  }, [isCreatingTicket, settings.dormancy_status, settings.is_suspended, settings.store_title, storeSlug]);
+  }
 
   const prevTicketMessagesRef = useRef<Record<string, number>>({});
   const isFirstTicketLoadRef = useRef<boolean>(true);
@@ -1751,12 +1807,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   useEffect(() => {
     if (!isSuspendedAccountState || activeTab !== 'admin') return;
 
-    if (adminSubTab !== 'menu' && adminSubTab !== 'help') {
-      setAdminSubTab('menu');
-    }
-
+    let cancelled = false;
     const enforceSuspendedMobileRoute = () => {
-      if (typeof window === 'undefined') return;
+      if (cancelled || typeof window === 'undefined') return;
       const path = window.location.pathname.toLowerCase();
       if (isCatalogChooserRoute(path)) return;
 
@@ -1777,9 +1830,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       }
     };
 
-    enforceSuspendedMobileRoute();
+    void Promise.resolve().then(() => {
+      if (!cancelled) enforceSuspendedMobileRoute();
+    });
     window.addEventListener('popstate', enforceSuspendedMobileRoute);
-    return () => window.removeEventListener('popstate', enforceSuspendedMobileRoute);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('popstate', enforceSuspendedMobileRoute);
+    };
   }, [isSuspendedAccountState, activeTab, adminSubTab, storeSlug]);
 
   // Polling santai fallback (45 detik saat tab bantuan aktif, data utama di-push secara instan via SSE)
@@ -2223,7 +2281,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }, []);
 
   // Form dirty check: protects user input from accidental dismissal or automatic route resets
-  const isFormDirty = useCallback((): boolean => {
+  const isFormDirty = (): boolean => {
     if (!crudForm) return false;
     if (crudForm.name && crudForm.name.trim() !== '') return true;
     if (isFreePrice) return true;
@@ -2234,7 +2292,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     if (crudForm.video_url && crudForm.video_url.trim() !== '') return true;
     if (crudForm.scientific_name && crudForm.scientific_name.trim() !== '') return true;
     return false;
-  }, [crudForm, crudImages, crudImageFiles, isFreePrice]);
+  };
 
   // Settings Form State
   const [settingsForm, setSettingsForm] = useState<ShopSettings>(() => ({
@@ -2541,14 +2599,16 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
   };
 
-  const [customDomainInput, setCustomDomainInput] = useState<string>('');
+  const [customDomainInput, setCustomDomainInput] = useState<string>(() => storeQuota?.custom_domain || '');
   const [, setCustomDomainLoading] = useState<boolean>(false);
 
-  useEffect(() => {
+  const [prevQuotaCustomDomain, setPrevQuotaCustomDomain] = useState(storeQuota?.custom_domain);
+  if (prevQuotaCustomDomain !== storeQuota?.custom_domain) {
+    setPrevQuotaCustomDomain(storeQuota?.custom_domain);
     if (storeQuota?.custom_domain) {
       setCustomDomainInput(storeQuota.custom_domain);
     }
-  }, [storeQuota?.custom_domain]);
+  }
 
   // Multi-Tenant Store Theme Syncing Engine (Strictly scoped to Unique Store Routes)
   useEffect(() => {
@@ -2588,7 +2648,15 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const [prevAdminProfileKey, setPrevAdminProfileKey] = useState({
+    name: adminUser?.name,
+    email: adminUser?.email,
+  });
+  if (
+    prevAdminProfileKey.name !== adminUser?.name ||
+    prevAdminProfileKey.email !== adminUser?.email
+  ) {
+    setPrevAdminProfileKey({ name: adminUser?.name, email: adminUser?.email });
     if (adminUser?.name) {
       setProfileForm(prev => ({
         ...prev,
@@ -2596,57 +2664,69 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         email: adminUser.email || prev.email
       }));
     }
-  }, [adminUser?.name, adminUser?.email]);
+  }
 
   // Store Slug Management & Validation State (Mobile)
-  const [settingsSlug, setSettingsSlug] = useState<string>('');
+  const [settingsSlug, setSettingsSlug] = useState<string>(() => (settings as any)?.slug || storeSlug || '');
   const [slugCheckStatus, setSlugCheckStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current'>('idle');
   const [slugCheckMessage, setSlugCheckMessage] = useState<string>('');
   const [showSlugConfirmModal, setShowSlugConfirmModal] = useState<boolean>(false);
 
   useModalBackHandler({ isOpen: showSlugConfirmModal, onClose: () => setShowSlugConfirmModal(false), modalId: 'mobile-slug-confirm-sheet' });
 
-  useEffect(() => {
+  const [prevSlugSeed, setPrevSlugSeed] = useState({ settings, storeSlug });
+  if (prevSlugSeed.settings !== settings || prevSlugSeed.storeSlug !== storeSlug) {
+    setPrevSlugSeed({ settings, storeSlug });
     const initialSlug = (settings as any)?.slug || storeSlug || '';
     if (initialSlug && !settingsSlug) {
       setSettingsSlug(initialSlug);
     }
-  }, [settings, storeSlug]);
+  }
 
-  useEffect(() => {
-    const raw = settingsSlug.trim().toLowerCase();
-    const currentSlug = ((settings as any)?.slug || storeSlug || '').toLowerCase();
+  const rawSettingsSlug = settingsSlug.trim().toLowerCase();
+  const currentNormalizedSlug = ((settings as any)?.slug || storeSlug || '').toLowerCase();
+  const isSlugLocallyValidForCheck =
+    Boolean(rawSettingsSlug) &&
+    rawSettingsSlug !== currentNormalizedSlug &&
+    rawSettingsSlug.length >= 3 &&
+    /^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(rawSettingsSlug);
 
-    if (!raw) {
+  const [prevSlugValidation, setPrevSlugValidation] = useState<{
+    raw: string;
+    currentSlug: string;
+  } | null>(null);
+  if (
+    !prevSlugValidation ||
+    prevSlugValidation.raw !== rawSettingsSlug ||
+    prevSlugValidation.currentSlug !== currentNormalizedSlug
+  ) {
+    setPrevSlugValidation({ raw: rawSettingsSlug, currentSlug: currentNormalizedSlug });
+    if (!rawSettingsSlug) {
       setSlugCheckStatus('idle');
       setSlugCheckMessage('');
-      return;
-    }
-
-    if (raw === currentSlug) {
+    } else if (rawSettingsSlug === currentNormalizedSlug) {
       setSlugCheckStatus('current');
       setSlugCheckMessage('Tautan saat ini');
-      return;
-    }
-
-    if (raw.length < 3) {
+    } else if (rawSettingsSlug.length < 3) {
       setSlugCheckStatus('invalid');
       setSlugCheckMessage('Minimal 3 karakter');
-      return;
-    }
-
-    if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(raw)) {
+    } else if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(rawSettingsSlug)) {
       setSlugCheckStatus('invalid');
       setSlugCheckMessage('Hanya huruf kecil, angka, & tanda hubung');
-      return;
     }
+  }
 
+  useEffect(() => {
+    if (!isSlugLocallyValidForCheck) return;
+    let cancelled = false;
     const timer = setTimeout(async () => {
+      if (cancelled) return;
       setSlugCheckStatus('checking');
       setSlugCheckMessage('Memeriksa ketersediaan...');
       try {
-        const res = await fetch(`${API_BASE}/stores/check-slug/${encodeURIComponent(raw)}`);
+        const res = await fetch(`${API_BASE}/stores/check-slug/${encodeURIComponent(rawSettingsSlug)}`);
         const data = await res.json();
+        if (cancelled) return;
         if (data.available) {
           setSlugCheckStatus('available');
           setSlugCheckMessage('Tersedia!');
@@ -2655,13 +2735,18 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
           setSlugCheckMessage(data.message || 'Tautan sudah digunakan');
         }
       } catch {
-        setSlugCheckStatus('idle');
-        setSlugCheckMessage('');
+        if (!cancelled) {
+          setSlugCheckStatus('idle');
+          setSlugCheckMessage('');
+        }
       }
     }, 450);
 
-    return () => clearTimeout(timer);
-  }, [settingsSlug, (settings as any)?.slug, storeSlug]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isSlugLocallyValidForCheck, rawSettingsSlug]);
 
   const [crudLoading, setCrudLoading] = useState<boolean>(false)
   const [crudError, setCrudError] = useState<string | null>(null)

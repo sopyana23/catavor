@@ -1,5 +1,5 @@
 import { ShieldCheck, Lock, MessageCircle, Heart, Truck, Globe, ExternalLink, ChevronUp, ChevronDown, MapPin, Calendar, Download, Package, FileCheck, Sprout, ChevronLeft, ChevronRight, Trash2, Smartphone, CheckCircle2, Plus, Share2, Check, Copy, QrCode, Clock, AlertCircle } from 'lucide-react';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { isNonEmptyValue, extractSocialHandle, type PaginationProps, parseWAContacts, formatPhoneNumber, type WAContactItem, parseOperationalHours, getOperationalStatus, type DaySchedule, INDO_DAYS_LIST, DEFAULT_OPERATIONAL_HOURS, type OperationalHoursData } from '../../utils/mobileAppConstants';
 import { renderSocialIcon } from '../../utils/mobileStoreIcons';
 import { FormattedText } from '../FormattedText';
@@ -294,12 +294,6 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
   }, [item, pType]);
 
   const [activeTabId, setActiveTabId] = useState<string>('');
-
-  useEffect(() => {
-    if (infoItems.length > 0 && !infoItems.some(it => it.id === activeTabId)) {
-      setActiveTabId(infoItems[0].id);
-    }
-  }, [infoItems, activeTabId]);
 
   const currentItem = infoItems.find(it => it.id === activeTabId) || infoItems[0];
   const hasMultiple = infoItems.length > 1;
@@ -883,13 +877,14 @@ export function WhatsAppContactsManager({
   onChange: (newVal: string) => void;
 }) {
   const [localContacts, setLocalContacts] = useState<WAContactItem[]>(() => parseWAContacts(value));
-
-  useEffect(() => {
+  const [prevValue, setPrevValue] = useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
     const parsed = parseWAContacts(value);
     if (JSON.stringify(parsed) !== JSON.stringify(localContacts)) {
       setLocalContacts(parsed);
     }
-  }, [value]);
+  }
 
   const updateAll = (newList: WAContactItem[]) => {
     setLocalContacts(newList);

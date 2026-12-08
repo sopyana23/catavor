@@ -89,17 +89,41 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
     setIsDraggingPan(false);
   }, []);
 
-  // Reset saat dibuka atau pindah gambar
+  // Reset transform & kontrol saat dibuka atau pindah gambar
+  const [prevLightboxView, setPrevLightboxView] = useState({ isOpen, safeIndex, autoHideOnOpenMs });
+  if (
+    prevLightboxView.isOpen !== isOpen ||
+    prevLightboxView.safeIndex !== safeIndex ||
+    prevLightboxView.autoHideOnOpenMs !== autoHideOnOpenMs
+  ) {
+    const reopenedOrAutoHideChanged =
+      isOpen && (!prevLightboxView.isOpen || prevLightboxView.autoHideOnOpenMs !== autoHideOnOpenMs);
+    const indexChangedWhileOpen = isOpen && prevLightboxView.safeIndex !== safeIndex;
+    setPrevLightboxView({ isOpen, safeIndex, autoHideOnOpenMs });
+    if (reopenedOrAutoHideChanged) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setSwipeOffsetX(0);
+      setDismissOffsetY(0);
+      setIsSwiping(false);
+      setIsDraggingPan(false);
+      setControlsVisible(true);
+    } else if (indexChangedWhileOpen) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setSwipeOffsetX(0);
+      setDismissOffsetY(0);
+    }
+  }
+
   useEffect(() => {
     if (!isOpen) {
       clearAutoHide();
       clearSingleTapTimer();
       return;
     }
-    resetTransform();
     lastTapRef.current = null;
     openedAtRef.current = Date.now();
-    setControlsVisible(true);
     clearAutoHide();
     if (autoHideOnOpenMs > 0) {
       autoHideTimerRef.current = window.setTimeout(() => {
@@ -110,16 +134,7 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
       clearAutoHide();
       clearSingleTapTimer();
     };
-  }, [isOpen, autoHideOnOpenMs, clearAutoHide, clearSingleTapTimer, resetTransform]);
-
-  useEffect(() => {
-    if (isOpen) {
-      setZoom(1);
-      setPan({ x: 0, y: 0 });
-      setSwipeOffsetX(0);
-      setDismissOffsetY(0);
-    }
-  }, [safeIndex, isOpen]);
+  }, [isOpen, autoHideOnOpenMs, clearAutoHide, clearSingleTapTimer]);
 
   // Keyboard support (Escape, ArrowLeft/Right, 0 untuk reset)
   useEffect(() => {

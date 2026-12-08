@@ -355,9 +355,21 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }, [isSortDropdownOpen]);
 
   // Reset page to 1 when filters or sort change
-  useEffect(() => {
+  const [prevPageResetKey, setPrevPageResetKey] = useState({
+    selectedProductType,
+    debouncedSearch,
+    productSort,
+    pageSize
+  });
+  if (
+    prevPageResetKey.selectedProductType !== selectedProductType ||
+    prevPageResetKey.debouncedSearch !== debouncedSearch ||
+    prevPageResetKey.productSort !== productSort ||
+    prevPageResetKey.pageSize !== pageSize
+  ) {
+    setPrevPageResetKey({ selectedProductType, debouncedSearch, productSort, pageSize });
     setCurrentPage(1);
-  }, [selectedProductType, debouncedSearch, productSort, pageSize]);
+  }
 
   // Server-side paginated products fetch with AbortController
   useEffect(() => {
@@ -795,11 +807,9 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }, [productTypeCounts]);
 
   // Auto-reset filter if only 1 or 0 distinct types exist
-  useEffect(() => {
-    if (distinctTypesCount <= 1 && selectedProductType !== 'all') {
-      setSelectedProductType('all');
-    }
-  }, [distinctTypesCount, selectedProductType]);
+  if (distinctTypesCount <= 1 && selectedProductType !== 'all') {
+    setSelectedProductType('all');
+  }
 
   // Helper for product type badge styling
   const getProductTypeBadge = (type?: string) => {

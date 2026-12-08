@@ -60,11 +60,13 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  useEffect(() => {
+  const [prevInitialKey, setPrevInitialKey] = useState(initialKey);
+  if (prevInitialKey !== initialKey) {
+    setPrevInitialKey(initialKey);
     if (initialKey) {
       setActiveKey(initialKey);
     }
-  }, [initialKey]);
+  }
 
   const loadData = async () => {
     setIsLoading(true);
@@ -88,7 +90,10 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
   };
 
   useEffect(() => {
-    loadData();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadData();
+    });
 
     const handleUpdate = () => {
       loadData();
@@ -98,6 +103,7 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
     window.addEventListener('catavor_settings_updated', handleUpdate);
     window.addEventListener('catavor:refresh-branding', handleUpdate);
     return () => {
+      cancelled = true;
       window.removeEventListener('catavor_policies_updated', handleUpdate);
       window.removeEventListener('catavor_settings_updated', handleUpdate);
       window.removeEventListener('catavor:refresh-branding', handleUpdate);
@@ -115,11 +121,10 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
     [policyDocs]
   );
 
-  useEffect(() => {
-    if (availableDocs.length > 0 && !availableDocs.some(d => d.key === activeKey)) {
-      setActiveKey(availableDocs[0].key);
-    }
-  }, [availableDocs, activeKey]);
+  const effectiveActiveKey: PolicyKey =
+    availableDocs.length > 0 && !availableDocs.some(d => d.key === activeKey)
+      ? availableDocs[0].key
+      : activeKey;
 
   const selectOptions: MobileSelectOption[] = useMemo(
     () =>
@@ -137,7 +142,7 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
     [availableDocs]
   );
 
-  const currentDoc = availableDocs.find(doc => doc.key === activeKey) || policyDocs[0];
+  const currentDoc = availableDocs.find(doc => doc.key === effectiveActiveKey) || policyDocs[0];
   const ActiveIcon = currentDoc.icon;
 
   const identity = resolvePlatformIdentity(legalSettings);
@@ -341,7 +346,7 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
 
       {/* Mobile Native Option Picker Bottom Sheet (AGENTS.md Rule 7.A.3 & Rule 11: Replaces 6-Pill Horizontal Overflow Row) */}
       <MobileCustomSelect
-        value={activeKey}
+        value={effectiveActiveKey}
         onChange={(val) => {
           setActiveKey(val as PolicyKey);
           setSearchQuery('');

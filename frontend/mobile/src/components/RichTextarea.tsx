@@ -36,11 +36,18 @@ function useMobileBottomSheetDrag(isOpen: boolean, onClose: () => void) {
   const touchStartY = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setDragY(0);
       setIsDragging(false);
       setIsClosing(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isOpen) {
       touchStartY.current = null;
     }
     return () => {
@@ -142,13 +149,19 @@ export const LinkInsertModal: React.FC<{
     modalId: 'rich-link-insert-modal-mobile'
   });
 
-  useEffect(() => {
+  const [prevLinkOpenProps, setPrevLinkOpenProps] = useState({ isOpen, initialText, initialUrl });
+  if (
+    prevLinkOpenProps.isOpen !== isOpen ||
+    prevLinkOpenProps.initialText !== initialText ||
+    prevLinkOpenProps.initialUrl !== initialUrl
+  ) {
+    setPrevLinkOpenProps({ isOpen, initialText, initialUrl });
     if (isOpen) {
       setText(initialText || '');
       setUrl(initialUrl || '');
       setPreviewExternalUrl(null);
     }
-  }, [isOpen, initialText, initialUrl]);
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -640,7 +653,21 @@ export const ButtonInsertModal: React.FC<{
     modalId: 'rich-button-insert-modal-mobile'
   });
 
-  useEffect(() => {
+  const [prevBtnOpenProps, setPrevBtnOpenProps] = useState({
+    isOpen,
+    initialLabel,
+    initialUrl,
+    initialVariant,
+    initialSize,
+  });
+  if (
+    prevBtnOpenProps.isOpen !== isOpen ||
+    prevBtnOpenProps.initialLabel !== initialLabel ||
+    prevBtnOpenProps.initialUrl !== initialUrl ||
+    prevBtnOpenProps.initialVariant !== initialVariant ||
+    prevBtnOpenProps.initialSize !== initialSize
+  ) {
+    setPrevBtnOpenProps({ isOpen, initialLabel, initialUrl, initialVariant, initialSize });
     if (isOpen) {
       setLabel(initialLabel || '');
       setUrl(initialUrl || '');
@@ -648,7 +675,7 @@ export const ButtonInsertModal: React.FC<{
       setSize(initialSize || 'md');
       setPreviewExternalUrl(null);
     }
-  }, [isOpen, initialLabel, initialUrl, initialVariant, initialSize]);
+  }
 
   useEffect(() => {
     if (!isOpen) return;

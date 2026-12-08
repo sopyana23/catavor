@@ -385,11 +385,13 @@ export function useMerchantNotifications(ctx: {
       const hasUserSession = Boolean(token || localStorage.getItem('catavor_user'));
       if (!hasUserSession) return;
   
-      fetchNotificationsFromBackend(1, false);
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) void fetchNotificationsFromBackend(1, false);
+      });
   
       const slug = storeSlug || getStoreSlug() || '';
   
-      let cancelled = false;
       let unsubscribeStream: () => void = () => {};
       void import('../../../shared/realtime/sharedNotificationStream').then(({ subscribeSharedNotificationStream }) => {
         if (cancelled) return;

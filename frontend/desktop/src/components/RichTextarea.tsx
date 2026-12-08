@@ -52,8 +52,8 @@ export const LinkInsertModal: React.FC<{
   theme,
   isDark = false
 }) => {
-    const [text, setText] = useState(initialText);
-    const [url, setUrl] = useState(initialUrl);
+    const [text, setText] = useState(initialText || '');
+    const [url, setUrl] = useState(initialUrl || '');
     const [previewExternalUrl, setPreviewExternalUrl] = useState<string | null>(null);
 
     useModalBackHandler({
@@ -62,13 +62,19 @@ export const LinkInsertModal: React.FC<{
       modalId: 'rich-link-insert-modal-desktop'
     });
 
-    useEffect(() => {
+    const [prevLinkModalSync, setPrevLinkModalSync] = useState({ isOpen, initialText, initialUrl });
+    if (
+      prevLinkModalSync.isOpen !== isOpen ||
+      prevLinkModalSync.initialText !== initialText ||
+      prevLinkModalSync.initialUrl !== initialUrl
+    ) {
+      setPrevLinkModalSync({ isOpen, initialText, initialUrl });
       if (isOpen) {
         setText(initialText || '');
         setUrl(initialUrl || '');
         setPreviewExternalUrl(null);
       }
-    }, [isOpen, initialText, initialUrl]);
+    }
 
     useEffect(() => {
       if (!isOpen) return;
@@ -472,10 +478,10 @@ export const ButtonInsertModal: React.FC<{
   theme,
   isDark = false
 }) => {
-    const [label, setLabel] = useState(initialLabel);
-    const [url, setUrl] = useState(initialUrl);
-    const [variant, setVariant] = useState<'primary' | 'amber' | 'emerald' | 'outline'>(initialVariant);
-    const [size, setSize] = useState<'sm' | 'md' | 'lg' | 'xl'>(initialSize);
+    const [label, setLabel] = useState(initialLabel || '');
+    const [url, setUrl] = useState(initialUrl || '');
+    const [variant, setVariant] = useState<'primary' | 'amber' | 'emerald' | 'outline'>(initialVariant || 'primary');
+    const [size, setSize] = useState<'sm' | 'md' | 'lg' | 'xl'>(initialSize || 'md');
     const [previewExternalUrl, setPreviewExternalUrl] = useState<string | null>(null);
 
     useModalBackHandler({
@@ -484,7 +490,21 @@ export const ButtonInsertModal: React.FC<{
       modalId: 'rich-button-insert-modal-desktop'
     });
 
-    useEffect(() => {
+    const [prevButtonModalSync, setPrevButtonModalSync] = useState({
+      isOpen,
+      initialLabel,
+      initialUrl,
+      initialVariant,
+      initialSize
+    });
+    if (
+      prevButtonModalSync.isOpen !== isOpen ||
+      prevButtonModalSync.initialLabel !== initialLabel ||
+      prevButtonModalSync.initialUrl !== initialUrl ||
+      prevButtonModalSync.initialVariant !== initialVariant ||
+      prevButtonModalSync.initialSize !== initialSize
+    ) {
+      setPrevButtonModalSync({ isOpen, initialLabel, initialUrl, initialVariant, initialSize });
       if (isOpen) {
         setLabel(initialLabel || '');
         setUrl(initialUrl || '');
@@ -492,7 +512,7 @@ export const ButtonInsertModal: React.FC<{
         setSize(initialSize || 'md');
         setPreviewExternalUrl(null);
       }
-    }, [isOpen, initialLabel, initialUrl, initialVariant, initialSize]);
+    }
 
     useEffect(() => {
       if (!isOpen) return;

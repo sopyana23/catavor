@@ -287,9 +287,14 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
   }, [token, auditPage, auditPerPage]);
 
   useEffect(() => {
-    if (activeTab === 'audit') {
-      fetchAuditLogs();
-    }
+    if (activeTab !== 'audit') return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchAuditLogs();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeTab, fetchAuditLogs]);
 
   const draftOverride: DraftPolicyOverride = useMemo(

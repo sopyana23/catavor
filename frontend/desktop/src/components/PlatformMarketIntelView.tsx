@@ -128,10 +128,17 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
   }, [token]);
 
   useEffect(() => {
+    let cancelled = false;
     const controller = new AbortController();
-    loadMarketIntel(controller.signal);
-    loadGlobalTelemetry(telemetryPeriod, controller.signal);
-    return () => controller.abort();
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      void loadMarketIntel(controller.signal);
+      void loadGlobalTelemetry(telemetryPeriod, controller.signal);
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [loadMarketIntel, loadGlobalTelemetry, telemetryPeriod, revision]);
 
   const handleDownloadExport = async (format: 'csv' | 'json') => {

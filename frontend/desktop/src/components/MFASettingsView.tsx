@@ -132,12 +132,13 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     onTokenUpdateRef.current = onTokenUpdate;
   });
 
-  useEffect(() => {
+  const [prevToken, setPrevToken] = useState(token);
+  if (prevToken !== token) {
+    setPrevToken(token);
     if (token) {
-      activeTokenRef.current = token;
       setActiveToken(token);
     }
-  }, [token]);
+  }
 
   const syncRotatedToken = useCallback(() => {
     activeTokenRef.current = COOKIE_SESSION_MARKER;
@@ -196,7 +197,13 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   );
 
   useEffect(() => {
-    void refresh();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void refresh();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [refresh]);
 
   const start = async (overridePassword?: string) => {

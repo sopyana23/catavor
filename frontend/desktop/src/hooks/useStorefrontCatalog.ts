@@ -100,11 +100,17 @@ export function useStorefrontCatalog(ctx: {
   const [showStickyQuickSearch, setShowStickyQuickSearch] = useState<boolean>(false);
   const desktopToolbarRef = useRef<HTMLElement | null>(null);
   const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
+  const canShowStickyQuickSearch = !error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna;
+  const [prevCanShowStickyQuickSearch, setPrevCanShowStickyQuickSearch] = useState(canShowStickyQuickSearch);
+  if (prevCanShowStickyQuickSearch !== canShowStickyQuickSearch) {
+    setPrevCanShowStickyQuickSearch(canShowStickyQuickSearch);
+    if (!canShowStickyQuickSearch) {
+      setShowStickyQuickSearch(false);
+    }
+  }
   useEffect(() => {
-      const canShow = !error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna;
-      if (!canShow) {
+      if (!canShowStickyQuickSearch) {
         desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
-        setShowStickyQuickSearch(false);
       }
   
       const handleSmartScroll = () => {
@@ -118,7 +124,7 @@ export function useStorefrontCatalog(ctx: {
         const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
           currentScrollY,
           maxScroll,
-          canShowFloatingBar: canShow,
+          canShowFloatingBar: canShowStickyQuickSearch,
           hasScrolledPastTrigger: hasScrolledPastToolbar,
           hideDeltaPx: 10,
           revealDeltaPx: 6,
@@ -129,7 +135,7 @@ export function useStorefrontCatalog(ctx: {
   
       window.addEventListener('scroll', handleSmartScroll, { passive: true });
       return () => window.removeEventListener('scroll', handleSmartScroll);
-    }, [error, view, activePublicTab, selectedFauna]);
+    }, [canShowStickyQuickSearch]);
   const getSubtypeLabel = (prodType: string) => {
       switch (prodType) {
         case 'food': return 'Semua Menu / Saji';
@@ -284,9 +290,14 @@ export function useStorefrontCatalog(ctx: {
       }
     }, [storeSlug, view, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy]);
   useEffect(() => {
-      if (view === 'catalog' && activePublicTab === 'catalog') {
-        fetchServerCatalog(1, false);
-      }
+      if (view !== 'catalog' || activePublicTab !== 'catalog') return;
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) void fetchServerCatalog(1, false);
+      });
+      return () => {
+        cancelled = true;
+      };
     }, [fetchServerCatalog, view, activePublicTab]);
   const filteredFaunas = useMemo(() => {
       if (view === 'catalog') {
@@ -597,8 +608,14 @@ export function useStorefrontCatalog(ctx: {
         }
       }, 250);
   
-      fetchCatalogMetrics(slug);
-      return () => clearTimeout(timer);
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) void fetchCatalogMetrics(slug);
+      });
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
     }, [view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, fetchCatalogMetrics]);
   const [adminUser, setAdminUser] = useState<{id?: number, name: string, email: string, payment_status?: string, store_slug?: string, store_title?: string, store_theme?: string, store_plan?: string, platform_role?: string, is_superadmin?: boolean, is_admin?: boolean, permissions?: string[], has_custom_password?: boolean, is_password_changed?: boolean} | null>(
       localStorage.getItem('catavor_user') ? JSON.parse(localStorage.getItem('catavor_user')!) : null
@@ -681,9 +698,15 @@ export function useStorefrontCatalog(ctx: {
       }
     };
   }, []);
-  useEffect(() => {
+  const [prevShowCreateStoreModal, setPrevShowCreateStoreModal] = useState(showCreateStoreModal);
+  if (prevShowCreateStoreModal !== showCreateStoreModal) {
+    setPrevShowCreateStoreModal(showCreateStoreModal);
     if (showCreateStoreModal) {
       setCreateStoreError(null);
+    }
+  }
+  useEffect(() => {
+    if (showCreateStoreModal) {
       fwdRef.current?.setCreateStoreFieldErrors?.({});
     }
   }, [showCreateStoreModal]);
@@ -923,12 +946,18 @@ export function useStorefrontCatalog(ctx: {
   useEffect(() => {
       if (isSuspendedAccount) return;
       const currentToken = token || getClientSessionMarker();
-      if (view === 'admin' && currentToken) {
-        fetchAnalytics(analyticsPeriod);
+      if (view !== 'admin' || !currentToken) return;
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (cancelled) return;
+        void fetchAnalytics(analyticsPeriod);
         if (adminTab === 'items') {
-          fetchCatalogMetrics();
+          void fetchCatalogMetrics();
         }
-      }
+      });
+      return () => {
+        cancelled = true;
+      };
     }, [view, adminTab, storeSlug, token, analyticsPeriod, fetchCatalogMetrics, isSuspendedAccount]);
   useEffect(() => {
       if (view === 'catalog' && storeSlug && !isStoreOwner) {

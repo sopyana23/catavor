@@ -481,9 +481,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     return () => clearTimeout(handler);
   }, [templateSearchQuery]);
 
-  useEffect(() => {
+  const [prevTemplateFilterKey, setPrevTemplateFilterKey] = useState({
+    debouncedTemplateSearch,
+    templateCategoryFilter,
+  });
+  if (
+    prevTemplateFilterKey.debouncedTemplateSearch !== debouncedTemplateSearch ||
+    prevTemplateFilterKey.templateCategoryFilter !== templateCategoryFilter
+  ) {
+    setPrevTemplateFilterKey({ debouncedTemplateSearch, templateCategoryFilter });
     setTemplatePage(1);
-  }, [debouncedTemplateSearch, templateCategoryFilter]);
+  }
 
   // Master Template CRUD Modal State
   const [showTemplateFormModal, setShowTemplateFormModal] = useState(false);
@@ -527,12 +535,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setTemplateSheetDragY(0);
   };
 
-  useEffect(() => {
+  const [prevShowTemplateModal, setPrevShowTemplateModal] = useState(showTemplateModal);
+  if (prevShowTemplateModal !== showTemplateModal) {
+    setPrevShowTemplateModal(showTemplateModal);
     if (!showTemplateModal) {
       setTemplateSheetDragY(0);
       setIsTemplateSheetDragging(false);
     }
-  }, [showTemplateModal]);
+  }
 
   // Swipe & Drag Bottom Sheet State for Ticket Status Modal
   const [statusSheetDragY, setStatusSheetDragY] = useState(0);
@@ -563,12 +573,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setStatusSheetDragY(0);
   };
 
-  useEffect(() => {
+  const [prevShowFooterStatusMenu, setPrevShowFooterStatusMenu] = useState(showFooterStatusMenu);
+  if (prevShowFooterStatusMenu !== showFooterStatusMenu) {
+    setPrevShowFooterStatusMenu(showFooterStatusMenu);
     if (!showFooterStatusMenu) {
       setStatusSheetDragY(0);
       setIsStatusSheetDragging(false);
     }
-  }, [showFooterStatusMenu]);
+  }
 
   // Swipe & Drag Bottom Sheet State for Template Form Modal (Tambah / Edit)
   const [templateFormDragY, setTemplateFormDragY] = useState(0);
@@ -599,12 +611,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setTemplateFormDragY(0);
   };
 
-  useEffect(() => {
+  const [prevShowTemplateFormModal, setPrevShowTemplateFormModal] = useState(showTemplateFormModal);
+  if (prevShowTemplateFormModal !== showTemplateFormModal) {
+    setPrevShowTemplateFormModal(showTemplateFormModal);
     if (!showTemplateFormModal) {
       setTemplateFormDragY(0);
       setIsTemplateFormDragging(false);
     }
-  }, [showTemplateFormModal]);
+  }
 
   // Floating Scroll to Top button: Intent-Based Directional Detection (Only shows on scroll UP intent)
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -694,14 +708,22 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [templateCategoryCounts, templatePagination.total, cannedTemplates.length, templateCategoryLabels]);
 
   // Safety auto-reset: if selected template category filter no longer has data, fallback safely to 'all'
-  useEffect(() => {
+  const [prevTemplateCatCheck, setPrevTemplateCatCheck] = useState({
+    mobileTemplateCategoryOptions,
+    templateCategoryFilter,
+  });
+  if (
+    prevTemplateCatCheck.mobileTemplateCategoryOptions !== mobileTemplateCategoryOptions ||
+    prevTemplateCatCheck.templateCategoryFilter !== templateCategoryFilter
+  ) {
+    setPrevTemplateCatCheck({ mobileTemplateCategoryOptions, templateCategoryFilter });
     if (templateCategoryFilter !== 'all' && mobileTemplateCategoryOptions.length > 1) {
       const exists = mobileTemplateCategoryOptions.some(opt => opt.value === templateCategoryFilter);
       if (!exists) {
         setTemplateCategoryFilter('all');
       }
     }
-  }, [mobileTemplateCategoryOptions, templateCategoryFilter]);
+  }
 
   useEffect(() => {
     if (activeView === 'master_data' && masterSubView === 'templates') {
@@ -838,12 +860,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setSheetDragY(0);
   };
 
-  useEffect(() => {
+  const [prevShowOptionsMenu, setPrevShowOptionsMenu] = useState(showOptionsMenu);
+  if (prevShowOptionsMenu !== showOptionsMenu) {
+    setPrevShowOptionsMenu(showOptionsMenu);
     if (!showOptionsMenu) {
       setSheetDragY(0);
       setIsDraggingSheet(false);
     }
-  }, [showOptionsMenu]);
+  }
 
   // Scroll listener with hysteresis and requestAnimationFrame to prevent header jitter/vibration
   useEffect(() => {
@@ -936,12 +960,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  useEffect(() => {
+  const [prevShowModerationConfirmModal, setPrevShowModerationConfirmModal] = useState(showModerationConfirmModal);
+  if (prevShowModerationConfirmModal !== showModerationConfirmModal) {
+    setPrevShowModerationConfirmModal(showModerationConfirmModal);
     if (!showModerationConfirmModal) {
       setBannedConfirmDragY(0);
       setIsBannedConfirmDragging(false);
     }
-  }, [showModerationConfirmModal]);
+  }
   const [reportsPagination, setReportsPagination] = useState<{ page: number; limit: number; total: number; total_pages: number }>({ page: 1, limit: 20, total: 0, total_pages: 1 });
   const [reportMetrics, setReportMetrics] = useState<any | null>(null);
   const [reportActiveEvidence, setReportActiveEvidence] = useState<any[]>([]);
@@ -1125,21 +1151,37 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [availablePriorities, tickets.length]);
 
   // Safety auto-reset for mobile support
-  useEffect(() => {
+  const [prevTicketCatCheck, setPrevTicketCatCheck] = useState({
+    mobileTicketCategoryOptions,
+    ticketCategoryFilter,
+  });
+  if (
+    prevTicketCatCheck.mobileTicketCategoryOptions !== mobileTicketCategoryOptions ||
+    prevTicketCatCheck.ticketCategoryFilter !== ticketCategoryFilter
+  ) {
+    setPrevTicketCatCheck({ mobileTicketCategoryOptions, ticketCategoryFilter });
     if (ticketCategoryFilter !== 'all' && mobileTicketCategoryOptions.length > 1) {
       if (!mobileTicketCategoryOptions.some(c => c.value === ticketCategoryFilter)) {
         setTicketCategoryFilter('all');
       }
     }
-  }, [mobileTicketCategoryOptions, ticketCategoryFilter]);
+  }
 
-  useEffect(() => {
+  const [prevTicketPriorityCheck, setPrevTicketPriorityCheck] = useState({
+    mobileTicketPriorityOptions,
+    ticketPriorityFilter,
+  });
+  if (
+    prevTicketPriorityCheck.mobileTicketPriorityOptions !== mobileTicketPriorityOptions ||
+    prevTicketPriorityCheck.ticketPriorityFilter !== ticketPriorityFilter
+  ) {
+    setPrevTicketPriorityCheck({ mobileTicketPriorityOptions, ticketPriorityFilter });
     if (ticketPriorityFilter !== 'all' && mobileTicketPriorityOptions.length > 1) {
       if (!mobileTicketPriorityOptions.some(p => p.value === ticketPriorityFilter)) {
         setTicketPriorityFilter('all');
       }
     }
-  }, [mobileTicketPriorityOptions, ticketPriorityFilter]);
+  }
 
   // Global target counts for compliance reports in mobile (prefer server metrics over current page slice)
   const mobileReportTargetCounts = useMemo(() => {
@@ -1178,21 +1220,37 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [mobileReportTargetCounts]);
 
   // Safety auto-resets for mobile compliance reports
-  useEffect(() => {
+  const [prevReportsFilterCheck, setPrevReportsFilterCheck] = useState({
+    mobileReportStatusOptions,
+    reportsFilter,
+  });
+  if (
+    prevReportsFilterCheck.mobileReportStatusOptions !== mobileReportStatusOptions ||
+    prevReportsFilterCheck.reportsFilter !== reportsFilter
+  ) {
+    setPrevReportsFilterCheck({ mobileReportStatusOptions, reportsFilter });
     if (reportsFilter !== 'all' && mobileReportStatusOptions.length > 1) {
       if (!mobileReportStatusOptions.some(opt => opt.value === reportsFilter)) {
         setReportsFilter('all');
       }
     }
-  }, [mobileReportStatusOptions, reportsFilter]);
+  }
 
-  useEffect(() => {
+  const [prevReportsTargetCheck, setPrevReportsTargetCheck] = useState({
+    mobileReportTargetOptions,
+    reportsTargetFilter,
+  });
+  if (
+    prevReportsTargetCheck.mobileReportTargetOptions !== mobileReportTargetOptions ||
+    prevReportsTargetCheck.reportsTargetFilter !== reportsTargetFilter
+  ) {
+    setPrevReportsTargetCheck({ mobileReportTargetOptions, reportsTargetFilter });
     if (reportsTargetFilter !== 'all' && mobileReportTargetOptions.length > 1) {
       if (!mobileReportTargetOptions.some(opt => opt.value === reportsTargetFilter)) {
         setReportsTargetFilter('all');
       }
     }
-  }, [mobileReportTargetOptions, reportsTargetFilter]);
+  }
 
   const fetchReportsListRef = useRef<(page?: number, status?: typeof reportsFilter, target?: typeof reportsTargetFilter, search?: string, limit?: number) => Promise<void> | void>(() => {});
   const handleOpenTicketChatRef = useRef<(ticket: any, pushToHistory?: boolean) => Promise<void> | void>(() => {});
@@ -1215,12 +1273,27 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const { data: coupons, loading: loadingCoupons, input: couponSearchFilter, setKeyword: setCouponSearchFilter, refresh: fetchCoupons } = couponPage;
   const [financeSummary, setFinanceSummary] = useState({ total: 0, pending: 0 });
   const orderPageProvidesTotals = activeView === 'finance' && financeSubTab === 'orders' && !orderPage.keyword;
-  useEffect(() => {
+  const [prevOrderSummarySync, setPrevOrderSummarySync] = useState<{
+    orderPageProvidesTotals: boolean;
+    ready: boolean;
+    summary: typeof orderPage.summary;
+  } | null>(null);
+  if (
+    !prevOrderSummarySync ||
+    prevOrderSummarySync.orderPageProvidesTotals !== orderPageProvidesTotals ||
+    prevOrderSummarySync.ready !== orderPage.ready ||
+    prevOrderSummarySync.summary !== orderPage.summary
+  ) {
+    setPrevOrderSummarySync({
+      orderPageProvidesTotals,
+      ready: orderPage.ready,
+      summary: orderPage.summary,
+    });
     if (orderPageProvidesTotals && orderPage.ready) {
       const { total = 0, pending = 0 } = orderPage.summary;
       setFinanceSummary({ total, pending });
     }
-  }, [orderPageProvidesTotals, orderPage.ready, orderPage.summary]);
+  }
   const [showAulaaSecrets, setShowAulaaSecrets] = useState(false);
   const [isTestingAulaa, setIsTestingAulaa] = useState(false);
   const [aulaaTestResult, setAulaaTestResult] = useState<{ success: boolean; message: string; methods?: any[] } | null>(null);
@@ -1268,9 +1341,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   }, [token]);
   useEffect(() => {
-    if (token) {
-      void refreshCouponPlanOptions();
-    }
+    if (!token) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void refreshCouponPlanOptions();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, refreshCouponPlanOptions]);
 
   const [broadcastActiveCount, setBroadcastActiveCount] = useState<number>(0);
@@ -1454,12 +1532,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setProofSheetDragY(0);
   };
 
-  useEffect(() => {
+  const [prevSelectedProofOrder, setPrevSelectedProofOrder] = useState(selectedProofOrder);
+  if (prevSelectedProofOrder !== selectedProofOrder) {
+    setPrevSelectedProofOrder(selectedProofOrder);
     if (!selectedProofOrder) {
       setProofSheetDragY(0);
       setIsProofSheetDragging(false);
     }
-  }, [selectedProofOrder]);
+  }
   const [replyText, setReplyText] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const mobileTicketTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -1481,10 +1561,18 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const isTypingDebounceTimerRef = useRef<any>(null);
   const prevTypingSentRef = useRef<boolean>(false);
 
+  const isPresenceActive = Boolean(selectedTicket && activeView === 'support' && token && canAccessSupport);
+  const [prevPresenceActive, setPrevPresenceActive] = useState(isPresenceActive);
+  if (prevPresenceActive !== isPresenceActive) {
+    setPrevPresenceActive(isPresenceActive);
+    if (!isPresenceActive) {
+      setActivePresences([]);
+    }
+  }
+
   // Send periodic presence heartbeat (12s interval < 35s Redis TTL, respects document.visibilityState)
   useEffect(() => {
     if (!selectedTicket || activeView !== 'support' || !token || !canAccessSupport) {
-      setActivePresences([]);
       prevTypingSentRef.current = false;
       return;
     }
@@ -1615,12 +1703,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setDropdownDragY(0);
   };
 
-  useEffect(() => {
+  const [prevCrudDropdownPicker, setPrevCrudDropdownPicker] = useState(crudDropdownPicker);
+  if (prevCrudDropdownPicker !== crudDropdownPicker) {
+    setPrevCrudDropdownPicker(crudDropdownPicker);
     if (!crudDropdownPicker) {
       setDropdownDragY(0);
       setIsDropdownDragging(false);
     }
-  }, [crudDropdownPicker]);
+  }
 
   useModalBackHandler({
     isOpen: Boolean(crudDropdownPicker),
@@ -1829,9 +1919,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   // Re-fetch tickets server-side whenever active filters or debounced search query change (HANYA saat tab support aktif)
   useEffect(() => {
-    if (canAccessSupport && token && activeView === 'support') {
-      fetchTickets(1, false);
-    }
+    if (!(canAccessSupport && token && activeView === 'support')) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchTickets(1, false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, canAccessSupport, activeView, ticketsFilter, ticketCategoryFilter, ticketPriorityFilter, ticketSlaFilter, ticketAssignedFilter, resolvedTimeRangeFilter, debouncedTicketSearch]);
 
   // Polling santai fallback (45 detik saat aktif, data utama di-push secara instan via SSE)
@@ -2116,9 +2211,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   // Lazy-load audit logs only when activeView === 'audit' or query filters change
   useEffect(() => {
-    if (activeView === 'audit' && canAccessAudit) {
-      fetchAuditLogs(1, false);
-    }
+    if (!(activeView === 'audit' && canAccessAudit)) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchAuditLogs(1, false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeView, canAccessAudit, auditCategoryFilter, auditRoleFilter, debouncedAuditSearch, fetchAuditLogs]);
 
   useModalBackHandler({
@@ -2322,43 +2422,51 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     const subtabParam = (urlParams.get('subtab') || urlParams.get('subview') || urlParams.get('action') || '').toLowerCase();
     const broadcastId = urlParams.get('broadcast_id') || urlParams.get('broadcast') || urlParams.get('notif_id');
 
-    if (ticketParam) {
-      if (activeView !== 'support') setActiveView('support');
-    } else if (broadcastId || tabParam === 'broadcast' || ['siaran', 'notifikasi'].includes(tabParam)) {
-      if (activeView !== 'broadcast') setActiveView('broadcast');
-      if (['create', 'new', 'tambah', 'buat'].includes(subtabParam)) {
-        setBroadcastSubViewState('create');
-      } else if (broadcastId || subtabParam === 'detail') {
-        setBroadcastSubViewState('detail');
-      } else {
-        setBroadcastSubViewState('list');
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (ticketParam) {
+        if (activeView !== 'support') setActiveView('support');
+      } else if (broadcastId || tabParam === 'broadcast' || ['siaran', 'notifikasi'].includes(tabParam)) {
+        if (activeView !== 'broadcast') setActiveView('broadcast');
+        if (['create', 'new', 'tambah', 'buat'].includes(subtabParam)) {
+          setBroadcastSubViewState('create');
+        } else if (broadcastId || subtabParam === 'detail') {
+          setBroadcastSubViewState('detail');
+        } else {
+          setBroadcastSubViewState('list');
+        }
       }
-    }
 
-    if (ticketParam && !selectedTicket && canAccessSupport && token) {
-      const existingInList = tickets.find(t => t.ticket_number === ticketParam || String(t.id) === String(ticketParam));
-      if (existingInList) {
-        handleOpenTicketChatRef.current(existingInList, false);
-      } else {
-        fetch(`/api/admin/support/tickets/${ticketParam}`, {
-          credentials: 'include'
-        })
-          .then(res => res.json())
-          .then(d => {
-            if (d.success && d.data) {
-              const ticketObj = d.data.ticket || d.data;
-              const messagesList = d.data.messages || ticketObj.messages || [];
-              setSelectedTicket({
-                ...ticketObj,
-                unread_count: 0,
-                has_unread: false,
-                messages: messagesList
-              });
-            }
+      if (ticketParam && !selectedTicket && canAccessSupport && token) {
+        const existingInList = tickets.find(t => t.ticket_number === ticketParam || String(t.id) === String(ticketParam));
+        if (existingInList) {
+          handleOpenTicketChatRef.current(existingInList, false);
+        } else {
+          fetch(`/api/admin/support/tickets/${ticketParam}`, {
+            credentials: 'include'
           })
-          .catch(() => { });
+            .then(res => res.json())
+            .then(d => {
+              if (!cancelled && d.success && d.data) {
+                const ticketObj = d.data.ticket || d.data;
+                const messagesList = d.data.messages || ticketObj.messages || [];
+                setSelectedTicket({
+                  ...ticketObj,
+                  unread_count: 0,
+                  has_unread: false,
+                  messages: messagesList
+                });
+              }
+            })
+            .catch(() => { });
+        }
       }
-    }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [tickets, token, canAccessBroadcast, canAccessSupport]);
 
   // Open ticket and fetch full conversation stream with URL state update
@@ -2886,14 +2994,27 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  useEffect(() => {
+  const [prevTriageCheck, setPrevTriageCheck] = useState({
+    mobileTriageStatusOptions,
+    ticketsFilter,
+    ticketPriorityFilter,
+  });
+  if (
+    prevTriageCheck.mobileTriageStatusOptions !== mobileTriageStatusOptions ||
+    prevTriageCheck.ticketsFilter !== ticketsFilter ||
+    prevTriageCheck.ticketPriorityFilter !== ticketPriorityFilter
+  ) {
+    setPrevTriageCheck({ mobileTriageStatusOptions, ticketsFilter, ticketPriorityFilter });
     const current = ticketPriorityFilter === 'urgent' ? 'urgent' : ticketsFilter;
     if (current !== 'all' && mobileTriageStatusOptions.length > 1) {
       if (!mobileTriageStatusOptions.some(o => o.value === current)) {
-        handleMobileTriageFilterChange('all');
+        if (ticketPriorityFilter === 'urgent') {
+          setTicketPriorityFilter('all');
+        }
+        setTicketsFilter('all');
       }
     }
-  }, [mobileTriageStatusOptions, ticketsFilter, ticketPriorityFilter]);
+  }
 
   // Auto-scroll chat stream to bottom when ticket is opened or new messages arrive
   useEffect(() => {

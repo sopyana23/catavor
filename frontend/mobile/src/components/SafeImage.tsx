@@ -150,7 +150,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   }, []);
 
   // Sinkronisasi status saat prop `src` atau `fallbackSrc` berubah
-  useEffect(() => {
+  const [prevSrcPair, setPrevSrcPair] = useState({ src, fallbackSrc });
+  if (prevSrcPair.src !== src || prevSrcPair.fallbackSrc !== fallbackSrc) {
+    setPrevSrcPair({ src, fallbackSrc });
     setHasTriedFallback(false);
     const validSrc = cleanImageSrc(src);
     const validFallback = cleanImageSrc(fallbackSrc);
@@ -164,7 +166,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       setCurrentSrc(null);
       setStatus('empty');
     }
-  }, [src, fallbackSrc]);
+  }
 
   const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     setStatus('loaded');

@@ -71,9 +71,11 @@ export function useSupportTickets(ctx: {
   const [ticketLimit, setTicketLimit] = useState<number>(15);
   const [ticketJumpPage, setTicketJumpPage] = useState<string>('');
   const [ticketMetrics, setTicketMetrics] = useState<{ total: number; active: number; resolved: number }>({ total: 0, active: 0, resolved: 0 });
-  useEffect(() => {
-      setTicketPage(1);
-    }, [ticketFilter]);
+  const [prevTicketFilter, setPrevTicketFilter] = useState(ticketFilter);
+  if (prevTicketFilter !== ticketFilter) {
+    setPrevTicketFilter(ticketFilter);
+    setTicketPage(1);
+  }
   useEffect(() => {
       const timer = setTimeout(() => {
         const nextQ = ticketSearch.trim();
@@ -155,17 +157,20 @@ export function useSupportTickets(ctx: {
   const [isUploadingAttachment, setIsUploadingAttachment] = useState<boolean>(false);
   const [isSubmittingTicket, setIsSubmittingTicket] = useState<boolean>(false);
   const [isSubmittingReply, setIsSubmittingReply] = useState<boolean>(false);
-  const [csatRating, setCsatRating] = useState<number>(5);
-  const [csatComment, setCsatComment] = useState<string>('');
+  const [csatRating, setCsatRating] = useState<number>(() => selectedTicket?.rating || 5);
+  const [csatComment, setCsatComment] = useState<string>(() => selectedTicket?.rating_comment || '');
   const [isSubmittingCSAT, setIsSubmittingCSAT] = useState<boolean>(false);
   const [csatHoverRating, setCsatHoverRating] = useState<number>(0);
-  useEffect(() => {
-      if (selectedTicket) {
-        setCsatRating(selectedTicket.rating || 5);
-        setCsatComment(selectedTicket.rating_comment || '');
-        setCsatHoverRating(0);
-      }
-    }, [selectedTicket?.id]);
+  const selectedTicketId = selectedTicket?.id;
+  const [prevCsatTicketId, setPrevCsatTicketId] = useState(selectedTicketId);
+  if (prevCsatTicketId !== selectedTicketId) {
+    setPrevCsatTicketId(selectedTicketId);
+    if (selectedTicket) {
+      setCsatRating(selectedTicket.rating || 5);
+      setCsatComment(selectedTicket.rating_comment || '');
+      setCsatHoverRating(0);
+    }
+  }
   const handleSubmitCSAT = async (ticketId: string | number) => {
       const { runHandleSubmitCSAT } = await import('../actions/desktopDeferredActions');
       return runHandleSubmitCSAT(ticketId, { csatComment, csatRating, getAuthHeaders, setIsSubmittingCSAT, setSelectedTicket, setTickets, showToast, token });
@@ -236,19 +241,39 @@ export function useSupportTickets(ctx: {
       priority: 'medium',
       message: ''
     });
-  useEffect(() => {
-      if (showCreateTicketModal && (settings.dormancy_status === 'suspended' || settings.is_suspended)) {
-        const appealSub = `Banding Kepatuhan: Peninjauan Pembekuan Profil Katalog (${settings.store_title || storeSlug || 'Katalog'})`;
-        const appealMsg = `Halo Tim Kepatuhan & Bantuan Platform Catavor,\n\nSaya selaku pengelola profil katalog mengajukan permohonan peninjauan kembali atas penangguhan/pembekuan pada profil katalog kami:\n- Nama Profil Katalog: ${settings.store_title || '-'}\n- Status Terdeteksi: ${settings.dormancy_status || 'suspended'}\n\nKami siap memberikan bukti kepatuhan atau melakukan perbaikan katalog yang diperlukan sesuai panduan komunitas platform.\n\nTerima kasih atas perhatian dan dukungannya.`;
-  
-        setNewTicketForm(prev => ({
-          subject: (!prev.subject || !prev.subject.trim() || prev.subject.includes('Banding Kepatuhan')) ? appealSub : prev.subject,
-          category: 'compliance',
-          priority: 'high',
-          message: (!prev.message || !prev.message.trim()) ? appealMsg : prev.message
-        }));
-      }
-    }, [showCreateTicketModal, settings.dormancy_status, settings.is_suspended, settings.store_title, storeSlug]);
+  const [prevAppealFormSync, setPrevAppealFormSync] = useState({
+    showCreateTicketModal,
+    dormancyStatus: settings.dormancy_status,
+    isSuspended: settings.is_suspended,
+    storeTitle: settings.store_title,
+    storeSlug
+  });
+  if (
+    prevAppealFormSync.showCreateTicketModal !== showCreateTicketModal ||
+    prevAppealFormSync.dormancyStatus !== settings.dormancy_status ||
+    prevAppealFormSync.isSuspended !== settings.is_suspended ||
+    prevAppealFormSync.storeTitle !== settings.store_title ||
+    prevAppealFormSync.storeSlug !== storeSlug
+  ) {
+    setPrevAppealFormSync({
+      showCreateTicketModal,
+      dormancyStatus: settings.dormancy_status,
+      isSuspended: settings.is_suspended,
+      storeTitle: settings.store_title,
+      storeSlug
+    });
+    if (showCreateTicketModal && (settings.dormancy_status === 'suspended' || settings.is_suspended)) {
+      const appealSub = `Banding Kepatuhan: Peninjauan Pembekuan Profil Katalog (${settings.store_title || storeSlug || 'Katalog'})`;
+      const appealMsg = `Halo Tim Kepatuhan & Bantuan Platform Catavor,\n\nSaya selaku pengelola profil katalog mengajukan permohonan peninjauan kembali atas penangguhan/pembekuan pada profil katalog kami:\n- Nama Profil Katalog: ${settings.store_title || '-'}\n- Status Terdeteksi: ${settings.dormancy_status || 'suspended'}\n\nKami siap memberikan bukti kepatuhan atau melakukan perbaikan katalog yang diperlukan sesuai panduan komunitas platform.\n\nTerima kasih atas perhatian dan dukungannya.`;
+
+      setNewTicketForm(prev => ({
+        subject: (!prev.subject || !prev.subject.trim() || prev.subject.includes('Banding Kepatuhan')) ? appealSub : prev.subject,
+        category: 'compliance',
+        priority: 'high',
+        message: (!prev.message || !prev.message.trim()) ? appealMsg : prev.message
+      }));
+    }
+  }
         const prevTicketMessagesRef = useRef<Record<string, number>>({});
   const isFirstTicketLoadRef = useRef<boolean>(true);
   const readTicketIdsRef = useRef<Set<string | number>>(new Set());

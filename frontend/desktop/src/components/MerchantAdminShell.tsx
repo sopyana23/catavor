@@ -107,11 +107,9 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
   const [storeSearchQuery, setStoreSearchQuery] = useState('');
   const [showNotifPopover, setShowNotifPopover] = useState(false);
   const isOnNotificationsTab = adminTab === 'notifications';
-  React.useEffect(() => {
-    if (isOnNotificationsTab && showNotifPopover) {
-      setShowNotifPopover(false);
-    }
-  }, [isOnNotificationsTab, showNotifPopover]);
+  if (isOnNotificationsTab && showNotifPopover) {
+    setShowNotifPopover(false);
+  }
   useModalBackHandler({
     isOpen: showNotifPopover,
     onClose: () => setShowNotifPopover(false),
@@ -126,12 +124,17 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
   const [showExportDropdown, setShowExportDropdown] = useState(false);
   const exportDropdownRef = React.useRef<HTMLDivElement>(null);
 
-  // Close dropdown on click outside
-  React.useEffect(() => {
+  const [prevShowStoreDropdown, setPrevShowStoreDropdown] = useState(showStoreDropdown);
+  if (prevShowStoreDropdown !== showStoreDropdown) {
+    setPrevShowStoreDropdown(showStoreDropdown);
     if (!showStoreDropdown) {
       setStoreSearchQuery('');
-      return;
     }
+  }
+
+  // Close dropdown on click outside
+  React.useEffect(() => {
+    if (!showStoreDropdown) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (storeDropdownRef.current && !storeDropdownRef.current.contains(e.target as Node)) {
         setShowStoreDropdown(false);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import {
   resolveLoadingGateDisplayLogo,
@@ -61,9 +61,11 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
   });
 
   const [logoLoadError, setLogoLoadError] = useState(false);
-  useEffect(() => {
+  const [prevLogoSrc, setPrevLogoSrc] = useState(resolvedLogo.src);
+  if (prevLogoSrc !== resolvedLogo.src) {
+    setPrevLogoSrc(resolvedLogo.src);
     setLogoLoadError(false);
-  }, [resolvedLogo.src]);
+  }
 
   const activeLogoSrc = !logoLoadError ? resolvedLogo.src : null;
   const hasVisibleLogo = Boolean(activeLogoSrc);

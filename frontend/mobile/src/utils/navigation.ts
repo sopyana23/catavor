@@ -3,7 +3,7 @@
  * Conforms to Catavor Platform Navigation Guidelines (AGENTS.md)
  */
 
-import { useEffect, useLayoutEffect, useRef, useCallback, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 
 /**
  * Global registry for active modals/drawers/bottom-sheets in LIFO order.
@@ -396,22 +396,20 @@ export function hasActiveModalOverlay(): boolean {
  * Reactive React Hook to track whether any modal, bottom sheet, or drawer is currently open.
  * Use this to conditionally hide page-level floating elements (e.g. Scroll to Top button).
  */
+function subscribeModalStack(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('catavor:modal-stack-change', callback);
+  return () => {
+    window.removeEventListener('catavor:modal-stack-change', callback);
+  };
+}
+
+function getModalStackSnapshot(): boolean {
+  return typeof window !== 'undefined' ? modalStack.length > 0 : false;
+}
+
 export function useIsAnyModalOpen(): boolean {
-  const [isOpen, setIsOpen] = useState(() => (typeof window !== 'undefined' ? modalStack.length > 0 : false));
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handler = (e: any) => {
-      setIsOpen(e.detail?.isOpen ?? (modalStack.length > 0));
-    };
-    window.addEventListener('catavor:modal-stack-change', handler);
-    setIsOpen(modalStack.length > 0);
-    return () => {
-      window.removeEventListener('catavor:modal-stack-change', handler);
-    };
-  }, []);
-
-  return isOpen;
+  return useSyncExternalStore(subscribeModalStack, getModalStackSnapshot, () => false);
 }
 
 

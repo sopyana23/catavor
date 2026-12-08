@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, Download, FileCheck, Heart, MapPin, Package, ShieldCheck, Sprout, Truck } from 'lucide-react';
 import { FormattedText } from './FormattedText';
 import { isNonEmptyValue } from '../constants/catalogDomainConstants';
@@ -195,12 +195,6 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
   }, [item, pType]);
 
   const [activeTabId, setActiveTabId] = useState<string>('');
-
-  useEffect(() => {
-    if (infoItems.length > 0 && !infoItems.some(it => it.id === activeTabId)) {
-      setActiveTabId(infoItems[0].id);
-    }
-  }, [infoItems, activeTabId]);
 
   const currentItem = infoItems.find(it => it.id === activeTabId) || infoItems[0];
   const hasMultiple = infoItems.length > 1;

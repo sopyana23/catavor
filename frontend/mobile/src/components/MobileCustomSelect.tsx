@@ -520,13 +520,18 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
     setDragY(0);
   };
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (!isOpen) {
       setDragY(0);
       setIsDragging(false);
       setSearchQuery('');
-      return;
     }
+  }
+
+  useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsOpen(false);

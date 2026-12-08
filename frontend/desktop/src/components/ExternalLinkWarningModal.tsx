@@ -29,10 +29,12 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
   const [dontRemind, setDontRemind] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
+  const [prevUrl, setPrevUrl] = useState(url);
+  if (prevUrl !== url) {
+    setPrevUrl(url);
     setDontRemind(false);
     setCopied(false);
-  }, [url]);
+  }
 
   useModalBackHandler({
     isOpen: Boolean(url),

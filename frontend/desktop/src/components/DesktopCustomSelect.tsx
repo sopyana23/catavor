@@ -52,11 +52,22 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
   maxHeight = 260,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [dropdownDir, setDropdownDir] = useState<'down' | 'up'>('down');
-  const [dropdownAlign, setDropdownAlign] = useState<'left' | 'right'>('left');
+  const [autoDropdownDir, setAutoDropdownDir] = useState<'down' | 'up'>('down');
+  const [autoDropdownAlign, setAutoDropdownAlign] = useState<'left' | 'right'>('left');
   const [searchQuery, setSearchQuery] = useState('');
   const [canScrollUp, setCanScrollUp] = useState(false);
   const [canScrollDown, setCanScrollDown] = useState(false);
+
+  const dropdownDir: 'down' | 'up' = direction === 'up' || direction === 'down' ? direction : autoDropdownDir;
+  const dropdownAlign: 'left' | 'right' = align === 'left' || align === 'right' ? align : autoDropdownAlign;
+
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) {
+      setSearchQuery('');
+    }
+  }
 
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -90,56 +101,45 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
     setCanScrollDown(hasBottom);
   };
 
-  // Auto-detect direction (up or down) and alignment (left or right) to ensure it stays in viewport
+  const handleToggleOpen = () => {
+    if (disabled) return;
+    if (!isOpen && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      if (direction === 'auto') {
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setAutoDropdownDir(spaceBelow < 260 && spaceAbove > 200 ? 'up' : 'down');
+      }
+      if (align === 'auto') {
+        setAutoDropdownAlign(window.innerWidth - rect.right < 80 && rect.left > 120 ? 'right' : 'left');
+      }
+    }
+    setIsOpen((prev) => !prev);
+  };
+
+  // Focus search input and scroll selected item into view when opened
   useEffect(() => {
-    if (!isOpen) {
-      setSearchQuery('');
-      return;
-    }
+    if (!isOpen) return;
 
-    if (direction === 'up') {
-      setDropdownDir('up');
-    } else if (direction === 'down') {
-      setDropdownDir('down');
-    } else if (containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      if (spaceBelow < 260 && spaceAbove > 200) {
-        setDropdownDir('up');
-      } else {
-        setDropdownDir('down');
-      }
-    }
-
-    if (align === 'right') {
-      setDropdownAlign('right');
-    } else if (align === 'left') {
-      setDropdownAlign('left');
-    } else if (containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      if (window.innerWidth - rect.right < 80 && rect.left > 120) {
-        setDropdownAlign('right');
-      } else {
-        setDropdownAlign('left');
-      }
-    }
-
-    // Auto-focus search input if search is active
+    let focusTimer: ReturnType<typeof setTimeout> | undefined;
     if (isSearchEnabled) {
-      setTimeout(() => {
+      focusTimer = setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
     }
 
-    // Auto-scroll selected item into view
-    setTimeout(() => {
+    const scrollTimer = setTimeout(() => {
       if (selectedItemRef.current) {
         selectedItemRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
       checkScrollState();
     }, 60);
-  }, [isOpen, direction, align, isSearchEnabled]);
+
+    return () => {
+      if (focusTimer) clearTimeout(focusTimer);
+      clearTimeout(scrollTimer);
+    };
+  }, [isOpen, isSearchEnabled]);
 
   // Close when clicking outside or pressing Escape
   useEffect(() => {
@@ -198,7 +198,7 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel || (label ? `${label}: ${selectedOption?.label || placeholder}` : placeholder)}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={handleToggleOpen}
         className="desktop-select-trigger"
         style={{
           display: 'flex',

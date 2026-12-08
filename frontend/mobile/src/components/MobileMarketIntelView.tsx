@@ -131,16 +131,28 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
   }, [token]);
 
   useEffect(() => {
+    let cancelled = false;
     const controller = new AbortController();
-    loadMarketIntel(controller.signal);
-    return () => controller.abort();
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadMarketIntel(controller.signal);
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [loadMarketIntel, revision]);
 
   useEffect(() => {
     if (activeTab !== 'telemetry') return;
+    let cancelled = false;
     const controller = new AbortController();
-    loadGlobalTelemetry(telemetryPeriod, controller.signal);
-    return () => controller.abort();
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadGlobalTelemetry(telemetryPeriod, controller.signal);
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [activeTab, telemetryPeriod, revision, loadGlobalTelemetry]);
 
   const handleDownloadExport = async (format: 'csv' | 'json') => {

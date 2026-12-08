@@ -641,7 +641,10 @@ const {
   const policiesFetchedRef = useRef(false);
 
   useEffect(() => {
-    fetchPlatformSettings(false);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchPlatformSettings(false);
+    });
 
     let lastFocusSettingsSync = 0;
     const handleSyncPlatformSettings = () => {
@@ -663,6 +666,7 @@ const {
     window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
     window.addEventListener('storage', handleStorage);
     return () => {
+      cancelled = true;
       window.removeEventListener('focus', handleFocusSyncPlatformSettings);
       window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
       window.removeEventListener('catavor_settings_updated', handleSyncPlatformSettings);
@@ -689,10 +693,12 @@ const {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Reset top alert error & field errors when switching steps or tabs
-  useEffect(() => {
+  const [prevRegErrorResetKey, setPrevRegErrorResetKey] = useState({ registerStep, portalTab });
+  if (prevRegErrorResetKey.registerStep !== registerStep || prevRegErrorResetKey.portalTab !== portalTab) {
+    setPrevRegErrorResetKey({ registerStep, portalTab });
     setRegisterError(null);
     setFieldErrors({});
-  }, [registerStep, portalTab]);
+  }
 
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string, type: 'free' | 'discount', discount: number, label: string } | null>(null);
 

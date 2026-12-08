@@ -654,9 +654,14 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
 
   // Trigger server-side fetch on filter, search, or tab change
   useEffect(() => {
-    if (view === 'tabs' && activeTab === 'catalog') {
-      fetchServerCatalog(1, false);
-    }
+    if (view !== 'tabs' || activeTab !== 'catalog') return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchServerCatalog(1, false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchServerCatalog, view, activeTab]);
 
   const filteredFaunas = useMemo(() => {
@@ -906,9 +911,15 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       }
     };
   }, []);
-  useEffect(() => {
+  const [prevShowCreateStoreModal, setPrevShowCreateStoreModal] = useState(showCreateStoreModal);
+  if (prevShowCreateStoreModal !== showCreateStoreModal) {
+    setPrevShowCreateStoreModal(showCreateStoreModal);
     if (showCreateStoreModal) {
       setCreateStoreError(null);
+    }
+  }
+  useEffect(() => {
+    if (showCreateStoreModal) {
       actionCtxRef.current?.setCreateStoreFieldErrors?.({});
     }
   }, [showCreateStoreModal]);
@@ -1210,9 +1221,14 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   };
 
   useEffect(() => {
-    if (token) {
-      fetchMyStores();
-    }
+    if (!token) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchMyStores();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, showStoreSwitcherModal]);
 
   // Analytics triggers & telemetry
@@ -1352,9 +1368,11 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   }, [ticketSearch]);
 
   // Reset to page 1 on filter tab change
-  useEffect(() => {
+  const [prevTicketFilter, setPrevTicketFilter] = useState(ticketFilter);
+  if (prevTicketFilter !== ticketFilter) {
+    setPrevTicketFilter(ticketFilter);
     setTicketPage(1);
-  }, [ticketFilter]);
+  }
   const [ticketReplyText, setTicketReplyText] = useState<string>('');
 
   // Screenshot Attachment Upload States (Mobile)
@@ -1379,18 +1397,20 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [isSubmittingReply, setIsSubmittingReply] = useState<boolean>(false);
 
   // CSAT 1-Click Rating States (Fase 2)
-  const [csatRating, setCsatRating] = useState<number>(5);
-  const [csatComment, setCsatComment] = useState<string>('');
+  const [csatRating, setCsatRating] = useState<number>(() => selectedTicket?.rating || 5);
+  const [csatComment, setCsatComment] = useState<string>(() => selectedTicket?.rating_comment || '');
   const [isSubmittingCSAT, setIsSubmittingCSAT] = useState<boolean>(false);
   const [csatHoverRating, setCsatHoverRating] = useState<number>(0);
 
-  useEffect(() => {
+  const [prevSelectedTicketId, setPrevSelectedTicketId] = useState(selectedTicket?.id);
+  if (prevSelectedTicketId !== selectedTicket?.id) {
+    setPrevSelectedTicketId(selectedTicket?.id);
     if (selectedTicket) {
       setCsatRating(selectedTicket.rating || 5);
       setCsatComment(selectedTicket.rating_comment || '');
       setCsatHoverRating(0);
     }
-  }, [selectedTicket?.id]);
+  }
 
   const handleSubmitCSAT = async (ticketId: string | number) => {
     const { runHandleSubmitCSAT } = await import('../actions/mobileDeferredActions');

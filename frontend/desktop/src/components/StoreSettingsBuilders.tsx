@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Calendar, CheckCircle2, Clock, Lock, Plus, Smartphone, Trash2 } from 'lucide-react';
 import {
   DEFAULT_OPERATIONAL_HOURS,
@@ -19,13 +19,14 @@ export function WhatsAppContactsManager({
   onChange: (newVal: string) => void;
 }) {
   const [localContacts, setLocalContacts] = useState<WAContactItem[]>(() => parseWAContacts(value));
-
-  useEffect(() => {
+  const [prevValue, setPrevValue] = useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
     const parsed = parseWAContacts(value);
     if (JSON.stringify(parsed) !== JSON.stringify(localContacts)) {
       setLocalContacts(parsed);
     }
-  }, [value]);
+  }
 
   const updateAll = (newList: WAContactItem[]) => {
     setLocalContacts(newList);

@@ -483,9 +483,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     return () => clearTimeout(handler);
   }, [templateSearchQuery]);
 
-  useEffect(() => {
+  const [prevTemplatePageResetKey, setPrevTemplatePageResetKey] = useState({
+    debouncedTemplateSearch,
+    templateCategoryFilter
+  });
+  if (
+    prevTemplatePageResetKey.debouncedTemplateSearch !== debouncedTemplateSearch ||
+    prevTemplatePageResetKey.templateCategoryFilter !== templateCategoryFilter
+  ) {
+    setPrevTemplatePageResetKey({ debouncedTemplateSearch, templateCategoryFilter });
     setTemplatePage(1);
-  }, [debouncedTemplateSearch, templateCategoryFilter]);
+  }
 
   // Master Template CRUD Modal State
   const [showTemplateFormModal, setShowTemplateFormModal] = useState(false);
@@ -529,12 +537,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setTemplateSheetDragY(0);
   };
 
-  useEffect(() => {
+  const [prevShowTemplateModal, setPrevShowTemplateModal] = useState(showTemplateModal);
+  if (prevShowTemplateModal !== showTemplateModal) {
+    setPrevShowTemplateModal(showTemplateModal);
     if (!showTemplateModal) {
       setTemplateSheetDragY(0);
       setIsTemplateSheetDragging(false);
     }
-  }, [showTemplateModal]);
+  }
 
   useModalBackHandler({
     isOpen: showTemplateModal,
@@ -550,25 +560,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   // Swipe & Drag Bottom Sheet State for Ticket Status Modal
   const [, setStatusSheetDragY] = useState(0);
-  const [, setIsStatusSheetDragging] = useState(false);
-
-  useEffect(() => {
+  const [prevShowFooterStatusMenu, setPrevShowFooterStatusMenu] = useState(showFooterStatusMenu);
+  if (prevShowFooterStatusMenu !== showFooterStatusMenu) {
+    setPrevShowFooterStatusMenu(showFooterStatusMenu);
     if (!showFooterStatusMenu) {
       setStatusSheetDragY(0);
-      setIsStatusSheetDragging(false);
     }
-  }, [showFooterStatusMenu]);
-
-  // Swipe & Drag Bottom Sheet State for Template Form Modal (Tambah / Edit)
-  const [, setTemplateFormDragY] = useState(0);
-  const [, setIsTemplateFormDragging] = useState(false);
-
-  useEffect(() => {
-    if (!showTemplateFormModal) {
-      setTemplateFormDragY(0);
-      setIsTemplateFormDragging(false);
-    }
-  }, [showTemplateFormModal]);
+  }
 
   // Floating Scroll to Top button state & listener
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -677,14 +675,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [templateCategoryCounts, templatePagination.total, cannedTemplates.length, templateCategoryLabels]);
 
   // Safety auto-reset: if selected template category filter no longer has data, fallback safely to 'all'
-  useEffect(() => {
-    if (templateCategoryFilter !== 'all' && desktopTemplateCategoryOptions.length > 1) {
-      const exists = desktopTemplateCategoryOptions.some(opt => opt.value === templateCategoryFilter);
-      if (!exists) {
-        setTemplateCategoryFilter('all');
-      }
+  if (templateCategoryFilter !== 'all' && desktopTemplateCategoryOptions.length > 1) {
+    const exists = desktopTemplateCategoryOptions.some(opt => opt.value === templateCategoryFilter);
+    if (!exists) {
+      setTemplateCategoryFilter('all');
     }
-  }, [desktopTemplateCategoryOptions, templateCategoryFilter]);
+  }
 
   useEffect(() => {
     if (activeView === 'master_data' && masterSubView === 'templates') {
@@ -877,12 +873,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setSheetDragY(0);
   };
 
-  useEffect(() => {
+  const [prevShowOptionsMenu, setPrevShowOptionsMenu] = useState(showOptionsMenu);
+  if (prevShowOptionsMenu !== showOptionsMenu) {
+    setPrevShowOptionsMenu(showOptionsMenu);
     if (!showOptionsMenu) {
       setSheetDragY(0);
       setIsDraggingSheet(false);
     }
-  }, [showOptionsMenu]);
+  }
 
   // Scroll listener with hysteresis and requestAnimationFrame to prevent header jitter/vibration
   useEffect(() => {
@@ -1145,21 +1143,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [availablePriorities, ticketsMetrics.total, tickets.length]);
 
   // Safety auto-reset for ticket category & priority filters
-  useEffect(() => {
-    if (ticketCategoryFilter !== 'all' && desktopTicketCategoryOptions.length > 1) {
-      if (!desktopTicketCategoryOptions.some(c => c.value === ticketCategoryFilter)) {
-        setTicketCategoryFilter('all');
-      }
+  if (ticketCategoryFilter !== 'all' && desktopTicketCategoryOptions.length > 1) {
+    if (!desktopTicketCategoryOptions.some(c => c.value === ticketCategoryFilter)) {
+      setTicketCategoryFilter('all');
     }
-  }, [desktopTicketCategoryOptions, ticketCategoryFilter]);
+  }
 
-  useEffect(() => {
-    if (ticketPriorityFilter !== 'all' && desktopTicketPriorityOptions.length > 1) {
-      if (!desktopTicketPriorityOptions.some(p => p.value === ticketPriorityFilter)) {
-        setTicketPriorityFilter('all');
-      }
+  if (ticketPriorityFilter !== 'all' && desktopTicketPriorityOptions.length > 1) {
+    if (!desktopTicketPriorityOptions.some(p => p.value === ticketPriorityFilter)) {
+      setTicketPriorityFilter('all');
     }
-  }, [desktopTicketPriorityOptions, ticketPriorityFilter]);
+  }
 
   // Global target counts for compliance reports (prefer server metrics over current page slice)
   const reportTargetCounts = useMemo(() => {
@@ -1198,21 +1192,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [reportTargetCounts]);
 
   // Safety auto-resets for compliance reports
-  useEffect(() => {
-    if (reportsFilter !== 'all' && reportStatusOptions.length > 1) {
-      if (!reportStatusOptions.some(opt => opt.value === reportsFilter)) {
-        setReportsFilter('all');
-      }
+  if (reportsFilter !== 'all' && reportStatusOptions.length > 1) {
+    if (!reportStatusOptions.some(opt => opt.value === reportsFilter)) {
+      setReportsFilter('all');
     }
-  }, [reportStatusOptions, reportsFilter]);
+  }
 
-  useEffect(() => {
-    if (reportsTargetFilter !== 'all' && reportTargetOptions.length > 1) {
-      if (!reportTargetOptions.some(opt => opt.value === reportsTargetFilter)) {
-        setReportsTargetFilter('all');
-      }
+  if (reportsTargetFilter !== 'all' && reportTargetOptions.length > 1) {
+    if (!reportTargetOptions.some(opt => opt.value === reportsTargetFilter)) {
+      setReportsTargetFilter('all');
     }
-  }, [reportTargetOptions, reportsTargetFilter]);
+  }
 
   const fetchReportsListRef = useRef<(page?: number, status?: typeof reportsFilter, target?: typeof reportsTargetFilter, search?: string, limit?: number) => Promise<void> | void>(() => {});
   const handleOpenTicketChatRef = useRef<(ticket: any, pushToHistory?: boolean) => Promise<void> | void>(() => {});
@@ -1233,14 +1223,34 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const couponPage = useFinancePage('coupons', activeView === 'finance' && financeSubTab === 'coupons' && canManageCoupons, token);
   const { data: orders, input: ordersSearchQuery, setKeyword: setOrdersSearchQuery } = orderPage;
   const { data: coupons, loading: loadingCoupons, input: couponSearchQuery, setKeyword: setCouponSearchQuery, refresh: fetchCoupons } = couponPage;
-  const [financeSummary, setFinanceSummary] = useState({ total: 0, pending: 0 });
   const orderPageProvidesTotals = activeView === 'finance' && financeSubTab === 'orders' && !orderPage.keyword;
-  useEffect(() => {
+  const [financeSummary, setFinanceSummary] = useState(() => {
+    if (orderPageProvidesTotals && orderPage.ready) {
+      const { total = 0, pending = 0 } = orderPage.summary;
+      return { total, pending };
+    }
+    return { total: 0, pending: 0 };
+  });
+  const [prevOrderSummarySync, setPrevOrderSummarySync] = useState({
+    providesTotals: orderPageProvidesTotals,
+    ready: orderPage.ready,
+    summary: orderPage.summary
+  });
+  if (
+    prevOrderSummarySync.providesTotals !== orderPageProvidesTotals ||
+    prevOrderSummarySync.ready !== orderPage.ready ||
+    prevOrderSummarySync.summary !== orderPage.summary
+  ) {
+    setPrevOrderSummarySync({
+      providesTotals: orderPageProvidesTotals,
+      ready: orderPage.ready,
+      summary: orderPage.summary
+    });
     if (orderPageProvidesTotals && orderPage.ready) {
       const { total = 0, pending = 0 } = orderPage.summary;
       setFinanceSummary({ total, pending });
     }
-  }, [orderPageProvidesTotals, orderPage.ready, orderPage.summary]);
+  }
   const [showCouponModal, setShowCouponModal] = useState<boolean>(false);
   useModalBackHandler({ isOpen: showCouponModal, onClose: () => setShowCouponModal(false), modalId: 'desktop-finance-coupon' });
   const [showResetRekberConfirmModal, setShowResetRekberConfirmModal] = useState<boolean>(false);
@@ -1281,9 +1291,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   }, [token]);
   useEffect(() => {
-    if (token) {
-      void refreshCouponPlanOptions();
-    }
+    if (!token) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void refreshCouponPlanOptions();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, refreshCouponPlanOptions]);
   const [savingCoupon, setSavingCoupon] = useState<boolean>(false);
   const [deletingCouponCode, setDeletingCouponCode] = useState<string | null>(null);
@@ -1511,10 +1526,18 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const isTypingDebounceTimerRef = useRef<any>(null);
   const prevTypingSentRef = useRef<boolean>(false);
 
+  const canPollTicketPresence = Boolean(selectedTicket && activeView === 'support' && token && canAccessSupport);
+  const [prevCanPollTicketPresence, setPrevCanPollTicketPresence] = useState(canPollTicketPresence);
+  if (prevCanPollTicketPresence !== canPollTicketPresence) {
+    setPrevCanPollTicketPresence(canPollTicketPresence);
+    if (!canPollTicketPresence) {
+      setActivePresences([]);
+    }
+  }
+
   // Send periodic presence heartbeat (12s interval < 35s Redis TTL, only when Support view is active)
   useEffect(() => {
-    if (!selectedTicket || activeView !== 'support' || !token || !canAccessSupport) {
-      setActivePresences([]);
+    if (!canPollTicketPresence || !selectedTicket) {
       prevTypingSentRef.current = false;
       return;
     }
@@ -1620,16 +1643,16 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   const [expandedDropdownInfoValue, setExpandedDropdownInfoValue] = useState<any | null>(null);
 
-  const [, setDropdownDragY] = useState(0);
-  const [, setIsDropdownDragging] = useState(false);
+  const [prevCrudDropdownPicker, setPrevCrudDropdownPicker] = useState(crudDropdownPicker);
+  if (prevCrudDropdownPicker !== crudDropdownPicker) {
+    setPrevCrudDropdownPicker(crudDropdownPicker);
+    if (!crudDropdownPicker) {
+      setExpandedDropdownInfoValue(null);
+    }
+  }
 
   useEffect(() => {
-    if (!crudDropdownPicker) {
-      setDropdownDragY(0);
-      setIsDropdownDragging(false);
-      setExpandedDropdownInfoValue(null);
-      return;
-    }
+    if (!crudDropdownPicker) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault();
@@ -1850,9 +1873,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   // Re-fetch tickets server-side whenever active filters or debounced search query change (HANYA saat tab support aktif)
   useEffect(() => {
-    if (canAccessSupport && token && activeView === 'support') {
-      fetchTickets(1, false);
-    }
+    if (!canAccessSupport || !token || activeView !== 'support') return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchTickets(1, false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token, canAccessSupport, activeView, ticketsFilter, ticketCategoryFilter, ticketPriorityFilter, ticketSlaFilter, ticketAssignedFilter, resolvedTimeRangeFilter, debouncedTicketSearch]);
 
   // Polling santai fallback (45 detik saat aktif, data utama di-push secara instan via SSE)
@@ -2138,9 +2166,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   // Lazy-load audit logs only when activeView === 'audit' or query filters change
   useEffect(() => {
-    if (activeView === 'audit' && canAccessAudit) {
-      fetchAuditLogs(auditPage);
-    }
+    if (activeView !== 'audit' || !canAccessAudit) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchAuditLogs(auditPage);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeView, canAccessAudit, auditPage, auditLimit, auditCategoryFilter, auditRoleFilter, debouncedAuditSearch, fetchAuditLogs]);
 
   useModalBackHandler({
@@ -2300,49 +2333,57 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   // Deep-link direct ticket chat & broadcast detail synchronization
   useEffect(() => {
+    let cancelled = false;
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = (urlParams.get('tab') || urlParams.get('view') || '').toLowerCase();
     const ticketParam = urlParams.get('ticket') || urlParams.get('ticket_id');
     const subtabParam = (urlParams.get('subtab') || urlParams.get('subview') || urlParams.get('action') || '').toLowerCase();
     const broadcastId = urlParams.get('broadcast_id') || urlParams.get('broadcast') || urlParams.get('notif_id');
-    
-    if (ticketParam) {
-      if (activeView !== 'support') setActiveView('support');
-    } else if (broadcastId || tabParam === 'broadcast' || ['siaran', 'notifikasi'].includes(tabParam)) {
-      if (activeView !== 'broadcast') setActiveView('broadcast');
-      if (['create', 'new', 'tambah', 'buat'].includes(subtabParam)) {
-        setBroadcastSubViewState('create');
-      } else if (broadcastId || subtabParam === 'detail') {
-        setBroadcastSubViewState('detail');
-      } else {
-        setBroadcastSubViewState('list');
-      }
-    }
 
-    if (ticketParam && !selectedTicket && canAccessSupport && token) {
-      const existingInList = tickets.find(t => t.ticket_number === ticketParam || String(t.id) === String(ticketParam));
-      if (existingInList) {
-        handleOpenTicketChatRef.current(existingInList, false);
-      } else {
-        fetch(`/api/admin/support/tickets/${ticketParam}`, {
-          credentials: 'include'
-        })
-          .then(res => res.json())
-          .then(d => {
-            if (d.success && d.data) {
-              const ticketObj = d.data.ticket || d.data;
-              const messagesList = d.data.messages || ticketObj.messages || [];
-              setSelectedTicket({
-                ...ticketObj,
-                unread_count: 0,
-                has_unread: false,
-                messages: messagesList
-              });
-            }
-          })
-          .catch(() => {});
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (ticketParam) {
+        if (activeView !== 'support') setActiveView('support');
+      } else if (broadcastId || tabParam === 'broadcast' || ['siaran', 'notifikasi'].includes(tabParam)) {
+        if (activeView !== 'broadcast') setActiveView('broadcast');
+        if (['create', 'new', 'tambah', 'buat'].includes(subtabParam)) {
+          setBroadcastSubViewState('create');
+        } else if (broadcastId || subtabParam === 'detail') {
+          setBroadcastSubViewState('detail');
+        } else {
+          setBroadcastSubViewState('list');
+        }
       }
-    }
+
+      if (ticketParam && !selectedTicket && canAccessSupport && token) {
+        const existingInList = tickets.find(t => t.ticket_number === ticketParam || String(t.id) === String(ticketParam));
+        if (existingInList) {
+          handleOpenTicketChatRef.current(existingInList, false);
+        } else {
+          fetch(`/api/admin/support/tickets/${ticketParam}`, {
+            credentials: 'include'
+          })
+            .then(res => res.json())
+            .then(d => {
+              if (!cancelled && d.success && d.data) {
+                const ticketObj = d.data.ticket || d.data;
+                const messagesList = d.data.messages || ticketObj.messages || [];
+                setSelectedTicket({
+                  ...ticketObj,
+                  unread_count: 0,
+                  has_unread: false,
+                  messages: messagesList
+                });
+              }
+            })
+            .catch(() => {});
+        }
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [tickets, token, canAccessBroadcast, canAccessSupport]);
 
   // Open ticket and fetch full conversation stream with URL state update
@@ -3411,14 +3452,16 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  useEffect(() => {
-    const current = ticketPriorityFilter === 'urgent' ? 'urgent' : ticketsFilter;
-    if (current !== 'all' && supportTriageStatusOptions.length > 0) {
-      if (!supportTriageStatusOptions.some(opt => opt.value === current)) {
-        handleTriageFilterChange('all');
+  if (activeTriageFilter !== 'all' && supportTriageStatusOptions.length > 0) {
+    if (!supportTriageStatusOptions.some(opt => opt.value === activeTriageFilter)) {
+      if (ticketPriorityFilter === 'urgent') {
+        setTicketPriorityFilter('all');
+      }
+      if (ticketsFilter !== 'all') {
+        setTicketsFilter('all');
       }
     }
-  }, [supportTriageStatusOptions, ticketsFilter, ticketPriorityFilter]);
+  }
 
   // Auto-scroll chat stream to bottom when ticket is opened or new messages arrive
   useEffect(() => {

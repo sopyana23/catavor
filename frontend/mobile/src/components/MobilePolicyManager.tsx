@@ -344,9 +344,14 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
   }, [token, auditPage]);
 
   useEffect(() => {
-    if (activeTab === 'audit') {
-      fetchAuditLogs();
-    }
+    if (activeTab !== 'audit') return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchAuditLogs();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeTab, fetchAuditLogs]);
 
   const draftOverride: DraftPolicyOverride = useMemo(

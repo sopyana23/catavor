@@ -48,10 +48,17 @@ export const MobileCancelRegistrationModal: React.FC<MobileCancelRegistrationMod
     modalId: 'mobile-cancel-registration'
   });
 
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (isOpen) {
+      setIsClosing(false);
+    }
+  }
+
   // Entrance animation on mount / isOpen
   useEffect(() => {
     if (isOpen) {
-      setIsClosing(false);
       isDraggingRef.current = false;
       currentDragYRef.current = 0;
 

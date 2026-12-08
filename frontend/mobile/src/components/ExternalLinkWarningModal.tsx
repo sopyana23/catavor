@@ -34,12 +34,14 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
   const dragStartY = React.useRef(0);
   const closeTimerRef = React.useRef<number | null>(null);
 
-  useEffect(() => {
+  const [prevUrl, setPrevUrl] = useState(url);
+  if (prevUrl !== url) {
+    setPrevUrl(url);
     setDontRemind(false);
     setCopied(false);
     setIsClosing(false);
     setDragY(0);
-  }, [url]);
+  }
 
   useEffect(() => {
     return () => {

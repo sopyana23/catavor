@@ -351,9 +351,21 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   };
 
   // Reset page when filter or sort changes
-  useEffect(() => {
+  const [prevProductFilterKey, setPrevProductFilterKey] = useState({
+    selectedProductType,
+    debouncedSearch,
+    productSort,
+    pageSize,
+  });
+  if (
+    prevProductFilterKey.selectedProductType !== selectedProductType ||
+    prevProductFilterKey.debouncedSearch !== debouncedSearch ||
+    prevProductFilterKey.productSort !== productSort ||
+    prevProductFilterKey.pageSize !== pageSize
+  ) {
+    setPrevProductFilterKey({ selectedProductType, debouncedSearch, productSort, pageSize });
     setCurrentPage(1);
-  }, [selectedProductType, debouncedSearch, productSort, pageSize]);
+  }
 
   // Server-side paginated products fetch with AbortController
   useEffect(() => {
@@ -779,11 +791,16 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }, [productTypeCounts]);
 
   // Auto-reset filter if only 1 or 0 distinct types exist
-  useEffect(() => {
+  const [prevDistinctTypeCheck, setPrevDistinctTypeCheck] = useState({ distinctTypesCount, selectedProductType });
+  if (
+    prevDistinctTypeCheck.distinctTypesCount !== distinctTypesCount ||
+    prevDistinctTypeCheck.selectedProductType !== selectedProductType
+  ) {
+    setPrevDistinctTypeCheck({ distinctTypesCount, selectedProductType });
     if (distinctTypesCount <= 1 && selectedProductType !== 'all') {
       setSelectedProductType('all');
     }
-  }, [distinctTypesCount, selectedProductType]);
+  }
 
   // Filtered and sorted products (used for local fallback when server-side data is loading or offline)
   const filteredProducts = useMemo(() => {

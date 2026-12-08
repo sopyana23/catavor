@@ -55,9 +55,16 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
     modalId: 'mobile-notification-delete-confirm',
   });
 
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (isOpen) {
+      setIsClosing(false);
+    }
+  }
+
   useEffect(() => {
     if (!isOpen) return;
-    setIsClosing(false);
     isDraggingRef.current = false;
     currentDragYRef.current = 0;
 

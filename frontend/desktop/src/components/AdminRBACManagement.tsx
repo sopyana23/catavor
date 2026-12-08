@@ -220,7 +220,13 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
   };
 
   useEffect(() => {
-    fetchRBACData();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchRBACData();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   const handleCopyEmail = (email: string) => {

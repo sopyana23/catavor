@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { Search, X, Globe, Smartphone, Compass, ShieldCheck } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
 import type { DimensionalMetric } from '../utils/telemetryHelpers';
@@ -41,7 +41,9 @@ export const MobileDimensionSheet: React.FC<MobileDimensionSheetProps> = ({
     modalId: `mobile-sheet-${dimensionType}`
   });
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setSearchTerm('');
       setSortBy('views_desc');
@@ -49,7 +51,7 @@ export const MobileDimensionSheet: React.FC<MobileDimensionSheetProps> = ({
       setIsDragging(false);
       setIsClosing(false);
     }
-  }, [isOpen]);
+  }
 
   const totalViews = useMemo(() => {
     if (typeof propTotalViews === 'number' && propTotalViews > 0) return propTotalViews;

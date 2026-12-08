@@ -126,12 +126,19 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   });
   const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
 
+  const canShowStickyQuickSearch = !ctrl.error && ctrl.activeTab === 'catalog' && !ctrl.selectedFauna && !ctrl.isDetailActive;
+  const [prevCanShowStickyQuickSearch, setPrevCanShowStickyQuickSearch] = useState(canShowStickyQuickSearch);
+  if (prevCanShowStickyQuickSearch !== canShowStickyQuickSearch) {
+    setPrevCanShowStickyQuickSearch(canShowStickyQuickSearch);
+    if (!canShowStickyQuickSearch) {
+      setShowStickyQuickSearch(false);
+    }
+  }
+
   // Smart scroll reveal for compact sticky quick-search bar
   useEffect(() => {
-    const canShow = !ctrl.error && ctrl.activeTab === 'catalog' && !ctrl.selectedFauna && !ctrl.isDetailActive;
-    if (!canShow) {
+    if (!canShowStickyQuickSearch) {
       desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
-      setShowStickyQuickSearch(false);
     }
     const handleSmartScroll = () => {
       const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
@@ -143,7 +150,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
       const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
         currentScrollY,
         maxScroll,
-        canShowFloatingBar: canShow,
+        canShowFloatingBar: canShowStickyQuickSearch,
         hasScrolledPastTrigger: hasScrolledPastToolbar,
         hideDeltaPx: 10,
         revealDeltaPx: 6,
@@ -153,7 +160,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     };
     window.addEventListener('scroll', handleSmartScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleSmartScroll);
-  }, [ctrl.error, ctrl.activeTab, ctrl.selectedFauna, ctrl.isDetailActive]);
+  }, [canShowStickyQuickSearch]);
 
   // Close open card action menu on outside click or Escape
   useEffect(() => {

@@ -42,17 +42,18 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
   draftOverride
 }) => {
   const [activeKey, setActiveKey] = useState<PolicyKey>(initialKey || 'terms');
+  const [prevInitialKey, setPrevInitialKey] = useState(initialKey);
+  if (prevInitialKey !== initialKey) {
+    setPrevInitialKey(initialKey);
+    if (initialKey) {
+      setActiveKey(initialKey);
+    }
+  }
   const [searchQuery, setSearchQuery] = useState('');
   const [dynamicPolicies, setDynamicPolicies] = useState<Record<string, ApiPolicyRecord | undefined>>({});
   const [legalSettings, setLegalSettings] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [pendingExternalUrl, setPendingExternalUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (initialKey) {
-      setActiveKey(initialKey);
-    }
-  }, [initialKey]);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -76,16 +77,20 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
   };
 
   useEffect(() => {
-    loadData();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadData();
+    });
 
     const handleUpdate = () => {
-      loadData();
+      void loadData();
     };
 
     window.addEventListener('catavor_policies_updated', handleUpdate);
     window.addEventListener('catavor_settings_updated', handleUpdate);
     window.addEventListener('catavor:refresh-branding', handleUpdate);
     return () => {
+      cancelled = true;
       window.removeEventListener('catavor_policies_updated', handleUpdate);
       window.removeEventListener('catavor_settings_updated', handleUpdate);
       window.removeEventListener('catavor:refresh-branding', handleUpdate);

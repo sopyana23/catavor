@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import '../../../../shared/theme/storefrontAboutLayouts.css';
 import { CheckCircle2, ChevronDown, ChevronUp, MapPin, MessageCircle, MoreVertical, ShieldCheck } from 'lucide-react';
 import type { BrandMediaKind } from '../../../../shared/media/brandMediaLightbox';
@@ -64,9 +64,17 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
     respectHashOnInitial: false,
   });
 
-  useEffect(() => {
+  const [prevDescKey, setPrevDescKey] = useState({
+    storeSlug,
+    aboutDescription: settings.about_description,
+  });
+  if (
+    prevDescKey.storeSlug !== storeSlug ||
+    prevDescKey.aboutDescription !== settings.about_description
+  ) {
+    setPrevDescKey({ storeSlug, aboutDescription: settings.about_description });
     setIsDescriptionExpanded(false);
-  }, [storeSlug, settings.about_description]);
+  }
 
   if (aboutSubView === 'qrcode') {
     return (

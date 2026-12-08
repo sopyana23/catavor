@@ -108,9 +108,32 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
   const isDeferredMobileTopHeader = hasMobileCatalogHero || isDeferredAboutHero;
 
-  React.useEffect(() => {
+  const [prevDynamicHeroKey, setPrevDynamicHeroKey] = React.useState({
+    activeTab,
+    aboutSubView,
+    isDeferredMobileTopHeader,
+    resolvedHeroLayout,
+    resolvedAboutLayout,
+    hasMobileCatalogCover,
+  });
+  if (
+    prevDynamicHeroKey.activeTab !== activeTab ||
+    prevDynamicHeroKey.aboutSubView !== aboutSubView ||
+    prevDynamicHeroKey.isDeferredMobileTopHeader !== isDeferredMobileTopHeader ||
+    prevDynamicHeroKey.resolvedHeroLayout !== resolvedHeroLayout ||
+    prevDynamicHeroKey.resolvedAboutLayout !== resolvedAboutLayout ||
+    prevDynamicHeroKey.hasMobileCatalogCover !== hasMobileCatalogCover
+  ) {
+    setPrevDynamicHeroKey({
+      activeTab,
+      aboutSubView,
+      isDeferredMobileTopHeader,
+      resolvedHeroLayout,
+      resolvedAboutLayout,
+      hasMobileCatalogCover,
+    });
     setHasScrolledPastDynamicHero(false);
-  }, [activeTab, aboutSubView, isDeferredMobileTopHeader, resolvedHeroLayout, resolvedAboutLayout, hasMobileCatalogCover]);
+  }
 
   // Keep the compact top bar hidden while the single dynamic hero/profile header is visible on screen
   // (Catalog Boutique Centered, Catalog Overlap Cover, OR Tentang Kami bento/editorial/showcase), and reveal

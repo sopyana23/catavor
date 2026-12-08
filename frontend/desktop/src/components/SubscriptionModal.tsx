@@ -182,14 +182,14 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
   const [aulaaGatewayReady, setAulaaGatewayReady] = useState<boolean | undefined>(undefined);
   const [aulaaGatewayStatus, setAulaaGatewayStatus] = useState<AulaaGatewayReadinessStatus>('loading');
-  const userPickedFamilyRef = useRef(false);
+  const [userPickedFamily, setUserPickedFamily] = useState(false);
   const [gatewayPhase, setGatewayPhase] = useState<GatewayFlowPhase>('idle');
   const [gatewayRedirectUrl, setGatewayRedirectUrl] = useState<string | null>(null);
   const [gatewayDisruption, setGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
   const [syncFeedback, setSyncFeedback] = useState<GatewaySyncFeedback | null>(null);
 
   const handleSelectPaymentFamily = (next: ActiveCheckoutFamily) => {
-    userPickedFamilyRef.current = true;
+    setUserPickedFamily(true);
     setSelectedPaymentFamily(next);
     setGatewayDisruption(null);
     setGatewayPhase('idle');
@@ -197,7 +197,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   };
 
   const handleSelectAulaaChannel = (next: string) => {
-    userPickedFamilyRef.current = true;
+    setUserPickedFamily(true);
     setAulaaChannel(next);
     setGatewayDisruption(null);
     setGatewayPhase('idle');
@@ -297,19 +297,27 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   };
 
   useEffect(() => {
-    if (isOpen || isPage) {
-      fetchFreshPlatformSettings();
-    }
+    if (!isOpen && !isPage) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchFreshPlatformSettings();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, isPage, modalView]);
 
-  useEffect(() => {
-    if (userPickedFamilyRef.current) return;
-    const merged = { ...(settings || {}), ...(livePlatformSettings || {}) };
-    const fam = resolveEnabledPaymentFamilies(merged);
-    if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
-      setSelectedPaymentFamily('manual');
-    }
-  }, [aulaaGatewayReady, livePlatformSettings, settings]);
+  const mergedPaymentSettings = { ...(settings || {}), ...(livePlatformSettings || {}) };
+  const enabledPaymentFamilies = resolveEnabledPaymentFamilies(mergedPaymentSettings);
+  if (
+    !userPickedFamily &&
+    enabledPaymentFamilies.isCombined &&
+    enabledPaymentFamilies.manualEnabled &&
+    aulaaGatewayReady === false &&
+    selectedPaymentFamily !== 'manual'
+  ) {
+    setSelectedPaymentFamily('manual');
+  }
 
   useEffect(() => {
     if (!isOpen && !isPage) return;
@@ -340,30 +348,19 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
   const effectiveSettings = { ...settings, ...livePlatformSettings };
 
-  useEffect(() => {
-    const availableManual = resolveAvailableManualMethods(effectiveSettings);
-    if (!availableManual.includes(paymentMethod)) {
-      setPaymentMethod(availableManual[0]);
-    }
-    const availability = resolveAvailableAulaaCategories(effectiveSettings, liveAulaaMethods);
-    const nextChannel = pickFallbackAulaaChannel(aulaaChannel, availability, liveAulaaMethods);
-    if (nextChannel !== aulaaChannel) {
-      setAulaaChannel(nextChannel);
-    }
-  }, [
-    effectiveSettings?.payment_manual_qris_enabled,
-    effectiveSettings?.payment_manual_bank_enabled,
-    effectiveSettings?.payment_manual_ewallet_enabled,
-    effectiveSettings?.payment_aulaa_channel_qris,
-    effectiveSettings?.payment_aulaa_channel_va,
-    effectiveSettings?.payment_aulaa_channel_ewallet,
-    effectiveSettings?.payment_aulaa_channel_cc,
-    liveAulaaMethods,
-    paymentMethod,
-    aulaaChannel
-  ]);
+  const availableManual = resolveAvailableManualMethods(effectiveSettings);
+  if (availableManual.length > 0 && !availableManual.includes(paymentMethod)) {
+    setPaymentMethod(availableManual[0]);
+  }
+  const availability = resolveAvailableAulaaCategories(effectiveSettings, liveAulaaMethods);
+  const nextChannel = pickFallbackAulaaChannel(aulaaChannel, availability, liveAulaaMethods);
+  if (nextChannel !== aulaaChannel) {
+    setAulaaChannel(nextChannel);
+  }
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
       const v = (params?.get('view') || params?.get('sub') || '').toLowerCase();
@@ -382,7 +379,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       setSenderPhone('');
       setAulaaChannel('qris');
     }
-  }, [isOpen]);
+  }
 
   // Hook rules-of-hooks compliance:
   // useModalBackHandler dan useEffect di bawah ini wajib dieksekusi tanpa syarat
@@ -504,19 +501,24 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
   useEffect(() => {
     // Detect ?plan= query param to auto-open checkout
-    if (typeof window !== 'undefined' && plans && plans.length > 0) {
-      const params = new URLSearchParams(window.location.search);
-      const planParam = params.get('plan');
-      if (planParam) {
-        const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
-        if (matched && matched.code !== 'free') {
-          openCheckout(matched, 'upgrade');
-          const url = new URL(window.location.href);
-          url.searchParams.delete('plan');
-          window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
-        }
-      }
-    }
+    if (typeof window === 'undefined' || !plans || plans.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const planParam = params.get('plan');
+    if (!planParam) return;
+    const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
+    if (!matched || matched.code === 'free') return;
+
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      openCheckout(matched, 'upgrade');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('plan');
+      window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [plans]);
 
   const openDowngradeConfirm = (targetPlan: SubscriptionPlanData) => {

@@ -34,12 +34,14 @@ export const AnalyticsDimensionModal: React.FC<AnalyticsDimensionModalProps> = (
   });
 
   // Reset search when modal opens
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setSearchTerm('');
       setSortBy('views_desc');
     }
-  }, [isOpen]);
+  }
 
   // Handle ESC key
   useEffect(() => {

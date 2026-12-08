@@ -414,7 +414,10 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
     const token = getClientSessionMarker();
     if (!token) return;
 
-    fetchNotificationsFromBackend(1, false);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchNotificationsFromBackend(1, false);
+    });
 
     const slug = storeSlug || getStoreSlug() || '';
     if (!token) return;
@@ -628,6 +631,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
     });
 
     return () => {
+      cancelled = true;
       unsubscribeStream();
     };
   }, [storeSlug, sseAuthEpoch]);

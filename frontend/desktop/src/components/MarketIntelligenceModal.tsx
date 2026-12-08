@@ -138,9 +138,14 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
   };
 
   useEffect(() => {
-    if (isOpen) {
-      fetchMarketIntel();
-    }
+    if (!isOpen) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchMarketIntel();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen]);
 
   const handleDownloadCsv = async () => {

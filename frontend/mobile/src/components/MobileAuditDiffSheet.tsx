@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { History, Copy, Check } from 'lucide-react';
 import { formatAuditDateTimeWIB } from '../../../shared/audit/auditHelpers';
 
@@ -19,14 +19,16 @@ export const MobileAuditDiffSheet: React.FC<MobileAuditDiffSheetProps> = ({
   const [copied, setCopied] = useState(false);
   const startYRef = useRef<number | null>(null);
 
-  useEffect(() => {
+  const [prevLogItem, setPrevLogItem] = useState(logItem);
+  if (prevLogItem !== logItem) {
+    setPrevLogItem(logItem);
     if (logItem) {
       setDragY(0);
       setIsDragging(false);
       setIsClosing(false);
       setCopied(false);
     }
-  }, [logItem]);
+  }
 
   if (!logItem) return null;
 

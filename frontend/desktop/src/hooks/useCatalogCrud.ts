@@ -405,54 +405,56 @@ export function useCatalogCrudState(ctx: {
   const [settingsLoading, setSettingsLoading] = useState<boolean>(false)
   const [settingsSuccess, setSettingsSuccess] = useState<string | null>(null)
   const [settingsSubTab, setSettingsSubTabState] = useState<'general' | 'contact' | 'about' | 'theme' | 'domain'>('general')
-  const [settingsSlug, setSettingsSlug] = useState<string>(() => ((settings as any)?.slug || storeSlug || '').toLowerCase());
-  const [slugCheckStatus, setSlugCheckStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current'>('idle');
-  const [slugCheckMessage, setSlugCheckMessage] = useState<string>('');
+  const effectiveSettingsSlug = ((settings as any)?.slug || storeSlug || '').toLowerCase();
+  const [settingsSlug, setSettingsSlug] = useState<string>(() => effectiveSettingsSlug);
+  const cleanSettingsSlug = settingsSlug.trim().toLowerCase();
+  const slugSyncValidation = (() => {
+    if (!cleanSettingsSlug || cleanSettingsSlug === effectiveSettingsSlug) {
+      return { status: 'current' as const, message: 'Tautan saat ini', needsCheck: false };
+    }
+    if (cleanSettingsSlug.length < 3) {
+      return { status: 'invalid' as const, message: 'Minimal 3 karakter.', needsCheck: false };
+    }
+    if (!/^[a-z0-9-]+$/.test(cleanSettingsSlug)) {
+      return { status: 'invalid' as const, message: 'Hanya huruf kecil, angka, dan tanda hubung (-).', needsCheck: false };
+    }
+    if (cleanSettingsSlug.startsWith('-') || cleanSettingsSlug.endsWith('-')) {
+      return { status: 'invalid' as const, message: 'Tidak boleh diawali atau diakhiri tanda hubung.', needsCheck: false };
+    }
+    return { status: 'checking' as const, message: '', needsCheck: true };
+  })();
+  const [slugCheckStatus, setSlugCheckStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current'>(() => slugSyncValidation.status);
+  const [slugCheckMessage, setSlugCheckMessage] = useState<string>(() => slugSyncValidation.message);
   const [showSlugConfirmModal, setShowSlugConfirmModal] = useState<boolean>(false);
   useModalBackHandler({
       isOpen: showSlugConfirmModal,
       onClose: () => setShowSlugConfirmModal(false),
       modalId: 'slug-confirm-desktop'
     });
+  const [prevEffectiveSlug, setPrevEffectiveSlug] = useState(effectiveSettingsSlug);
+  if (prevEffectiveSlug !== effectiveSettingsSlug) {
+    setPrevEffectiveSlug(effectiveSettingsSlug);
+    if (effectiveSettingsSlug && (!settingsSlug || slugCheckStatus === 'current')) {
+      setSettingsSlug(effectiveSettingsSlug);
+    }
+  }
+  const slugValidationKey = `${cleanSettingsSlug}::${effectiveSettingsSlug}`;
+  const [prevSlugValidationKey, setPrevSlugValidationKey] = useState(slugValidationKey);
+  if (prevSlugValidationKey !== slugValidationKey) {
+    setPrevSlugValidationKey(slugValidationKey);
+    setSlugCheckStatus(slugSyncValidation.status);
+    if (!slugSyncValidation.needsCheck) {
+      setSlugCheckMessage(slugSyncValidation.message);
+    }
+  }
   useEffect(() => {
-      const effective = ((settings as any)?.slug || storeSlug || '').toLowerCase();
-      if (effective && (!settingsSlug || slugCheckStatus === 'current')) {
-        setSettingsSlug(effective);
-      }
-    }, [(settings as any)?.slug, storeSlug]);
-  useEffect(() => {
-      const currentNormalized = ((settings as any)?.slug || storeSlug || '').toLowerCase();
-      const clean = settingsSlug.trim().toLowerCase();
-  
-      if (!clean || clean === currentNormalized) {
-        setSlugCheckStatus('current');
-        setSlugCheckMessage('Tautan saat ini');
-        return;
-      }
-  
-      if (clean.length < 3) {
-        setSlugCheckStatus('invalid');
-        setSlugCheckMessage('Minimal 3 karakter.');
-        return;
-      }
-  
-      if (!/^[a-z0-9-]+$/.test(clean)) {
-        setSlugCheckStatus('invalid');
-        setSlugCheckMessage('Hanya huruf kecil, angka, dan tanda hubung (-).');
-        return;
-      }
-  
-      if (clean.startsWith('-') || clean.endsWith('-')) {
-        setSlugCheckStatus('invalid');
-        setSlugCheckMessage('Tidak boleh diawali atau diakhiri tanda hubung.');
-        return;
-      }
-  
-      setSlugCheckStatus('checking');
+      if (!slugSyncValidation.needsCheck) return;
+      let cancelled = false;
       const timer = setTimeout(async () => {
         try {
-          const res = await fetch(`${API_BASE}/check-slug/${encodeURIComponent(clean)}`);
+          const res = await fetch(`${API_BASE}/check-slug/${encodeURIComponent(cleanSettingsSlug)}`);
           const data = await res.json();
+          if (cancelled) return;
           if (data.available) {
             setSlugCheckStatus('available');
             setSlugCheckMessage('Tautan tersedia!');
@@ -461,22 +463,27 @@ export function useCatalogCrudState(ctx: {
             setSlugCheckMessage(data.message || 'Tautan sudah digunakan oleh katalog lain.');
           }
         } catch {
-          setSlugCheckStatus('idle');
+          if (!cancelled) setSlugCheckStatus('idle');
         }
       }, 350);
   
-      return () => clearTimeout(timer);
-    }, [settingsSlug, storeSlug, (settings as any)?.slug]);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }, [cleanSettingsSlug, slugSyncValidation.needsCheck]);
   const setSettingsSubTab = (sub: 'general' | 'contact' | 'about' | 'theme' | 'domain') => {
       setSettingsSubTabState(sub);
       try { sessionStorage.setItem('catavor_last_settings_subtab', sub); } catch {}
     };
-  const [, setCustomDomainInput] = useState<string>('');
-  useEffect(() => {
-      if (storeQuota?.custom_domain) {
-        setCustomDomainInput(storeQuota.custom_domain);
-      }
-    }, [storeQuota?.custom_domain]);
+  const [, setCustomDomainInput] = useState<string>(() => storeQuota?.custom_domain || '');
+  const [prevCustomDomain, setPrevCustomDomain] = useState(storeQuota?.custom_domain);
+  if (prevCustomDomain !== storeQuota?.custom_domain) {
+    setPrevCustomDomain(storeQuota?.custom_domain);
+    if (storeQuota?.custom_domain) {
+      setCustomDomainInput(storeQuota.custom_domain);
+    }
+  }
   const [dismissedAboutOnboarding, setDismissedAboutOnboarding] = useState<boolean>(() => {
       try {
         const slug = getStoreSlug() || 'default';
@@ -565,26 +572,37 @@ export function useCatalogCrudState(ctx: {
   const [profileLoading, setProfileLoading] = useState(false)
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
-  useEffect(() => {
-      if (adminUser?.name) {
-        setProfileForm(prev => ({
-          ...prev,
-          name: adminUser.name,
-          email: adminUser.email || prev.email
-        }));
-      }
-    }, [adminUser?.name, adminUser?.email]);
+  const [prevAdminIdentity, setPrevAdminIdentity] = useState({
+    name: adminUser?.name,
+    email: adminUser?.email
+  });
+  if (prevAdminIdentity.name !== adminUser?.name || prevAdminIdentity.email !== adminUser?.email) {
+    setPrevAdminIdentity({ name: adminUser?.name, email: adminUser?.email });
+    if (adminUser?.name) {
+      setProfileForm(prev => ({
+        ...prev,
+        name: adminUser.name,
+        email: adminUser.email || prev.email
+      }));
+    }
+  }
   const [crudLoading, setCrudLoading] = useState<boolean>(false)
   const [crudError, setCrudError] = useState<string | null>(null)
   const [inlineStoreWaNumber, setInlineStoreWaNumber] = useState<string>('')
   const [inlineStoreWaError, setInlineStoreWaError] = useState<string | null>(null)
   const inlineStoreWaInputRef = useRef<HTMLInputElement | null>(null)
-  useEffect(() => {
-      setInlineStoreWaError(null)
-      if (!showCrudModal) {
-        setInlineStoreWaNumber('')
-      }
-    }, [showCrudModal, editId, crudMode])
+  const [prevInlineWaResetKey, setPrevInlineWaResetKey] = useState({ showCrudModal, editId, crudMode });
+  if (
+    prevInlineWaResetKey.showCrudModal !== showCrudModal ||
+    prevInlineWaResetKey.editId !== editId ||
+    prevInlineWaResetKey.crudMode !== crudMode
+  ) {
+    setPrevInlineWaResetKey({ showCrudModal, editId, crudMode });
+    setInlineStoreWaError(null);
+    if (!showCrudModal) {
+      setInlineStoreWaNumber('');
+    }
+  }
 
   return {
     activeImageIndex,

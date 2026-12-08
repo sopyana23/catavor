@@ -103,10 +103,16 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   platformSettings: propSettings
 }) => {
   const [availablePlans, setAvailablePlans] = useState<Array<Partial<DynamicSubscriptionPlan> & { code: string }>>(propPlans || []);
+  const [prevPropPlans, setPrevPropPlans] = useState(propPlans);
+  if (prevPropPlans !== propPlans) {
+    setPrevPropPlans(propPlans);
+    if (propPlans && propPlans.length > 0) {
+      setAvailablePlans(propPlans);
+    }
+  }
 
   useEffect(() => {
     if (propPlans && propPlans.length > 0) {
-      setAvailablePlans(propPlans);
       return;
     }
     const loadPlans = () => {
@@ -251,13 +257,13 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   const [aulaaGatewayReady, setAulaaGatewayReady] = useState<boolean | undefined>(undefined);
   const [aulaaGatewayStatus, setAulaaGatewayStatus] = useState<AulaaGatewayReadinessStatus>('loading');
   const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
-  const userPickedFamilyRef = useRef(false);
+  const [userPickedFamily, setUserPickedFamily] = useState(false);
   const [gatewayPhase, setGatewayPhase] = useState<GatewayFlowPhase>('idle');
   const [gatewayRedirectUrl, setGatewayRedirectUrl] = useState<string | null>(null);
   const [gatewayDisruption, setGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
 
   const handleSelectPaymentFamily = (next: ActiveCheckoutFamily) => {
-    userPickedFamilyRef.current = true;
+    setUserPickedFamily(true);
     setSelectedPaymentFamily(next);
     setGatewayDisruption(null);
     setGatewayPhase('idle');
@@ -265,7 +271,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   };
 
   const handleSelectAulaaChannel = (channel: string) => {
-    userPickedFamilyRef.current = true;
+    setUserPickedFamily(true);
     setAulaaChannel(channel);
     setGatewayDisruption(null);
     setGatewayPhase('idle');
@@ -332,13 +338,16 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
     };
   }, []);
 
-  useEffect(() => {
-    if (userPickedFamilyRef.current) return;
-    const fam = resolveEnabledPaymentFamilies(platformSettings);
-    if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
-      setSelectedPaymentFamily('manual');
-    }
-  }, [aulaaGatewayReady, platformSettings]);
+  const enabledFamiliesForFallback = resolveEnabledPaymentFamilies(platformSettings);
+  if (
+    !userPickedFamily &&
+    enabledFamiliesForFallback.isCombined &&
+    enabledFamiliesForFallback.manualEnabled &&
+    aulaaGatewayReady === false &&
+    selectedPaymentFamily !== 'manual'
+  ) {
+    setSelectedPaymentFamily('manual');
+  }
 
   const isCancelledRef = useRef<boolean>(false);
 
@@ -381,16 +390,19 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   });
   const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  useEffect(() => {
-    if (!appliedCoupon) return;
-    if (isCouponCompatibleWithPlan(appliedCoupon, registerPlan)) return;
+  if (appliedCoupon && !isCouponCompatibleWithPlan(appliedCoupon, registerPlan)) {
     const notice = formatCouponPlanMismatchNotice(appliedCoupon, availablePlans as CouponPlanOption[]);
     setAppliedCoupon(null);
     setCouponMsg(registerPlan === 'free' ? null : { type: 'error', text: notice });
-    try {
-      sessionStorage.removeItem('catavor_applied_coupon');
-    } catch {}
-  }, [registerPlan, appliedCoupon, availablePlans]);
+  }
+
+  useEffect(() => {
+    if (!appliedCoupon) {
+      try {
+        sessionStorage.removeItem('catavor_applied_coupon');
+      } catch {}
+    }
+  }, [appliedCoupon]);
 
   // 5. Upload Proof of Payment State
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);
@@ -773,17 +785,15 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   const activeCheckoutFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, platformSettings);
   const isAulaa = !isMaintenance && activeCheckoutFamily === 'gateway_aulaa';
 
-  useEffect(() => {
-    const allowedManual = resolveAvailableManualMethods(platformSettings);
-    if (!allowedManual.includes(paymentMethod)) {
-      setPaymentMethod(allowedManual[0]);
-    }
-    const aulaaCats = resolveAvailableAulaaCategories(platformSettings, liveAulaaMethods);
-    const nextChannel = pickFallbackAulaaChannel(aulaaChannel, aulaaCats, liveAulaaMethods);
-    if (nextChannel !== aulaaChannel) {
-      setAulaaChannel(nextChannel);
-    }
-  }, [platformSettings, liveAulaaMethods, paymentMethod, aulaaChannel]);
+  const allowedManual = resolveAvailableManualMethods(platformSettings);
+  if (allowedManual.length > 0 && !allowedManual.includes(paymentMethod)) {
+    setPaymentMethod(allowedManual[0]);
+  }
+  const aulaaCats = resolveAvailableAulaaCategories(platformSettings, liveAulaaMethods);
+  const nextChannel = pickFallbackAulaaChannel(aulaaChannel, aulaaCats, liveAulaaMethods);
+  if (nextChannel !== aulaaChannel) {
+    setAulaaChannel(nextChannel);
+  }
 
   return (
     <div style={{
