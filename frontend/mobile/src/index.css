@@ -468,6 +468,96 @@
   --btn-secondary-border: rgba(255, 255, 255, 0.34);
 }
 
+/* Theme 18: Kertas Kraft Kardus (Unbleached Artisan Kraft Paper & Burnt Sienna Stamp Ink) */
+:root[data-theme="kraft"], html[data-theme="kraft"], body[data-theme="kraft"], [data-theme="kraft"] {
+  --bg-deep: #f7efdf;
+  --bg-card: #fdf9f0;
+  --bg-card-hover: #ede0c6;
+  --border-light: rgba(92, 61, 30, 0.24);
+  --border-hover: rgba(92, 61, 30, 0.62);
+  --primary: #7a3314;
+  --primary-glow: rgba(122, 51, 20, 0.11);
+  --primary-hover: #5d250d;
+  --on-primary: #ffffff;
+  --secondary: #b88852;
+  --accent-blue: #3d5a45;
+  --accent-purple: #9a431d;
+  --crayon-coral: #b93822;
+  --crayon-sky: #2c5270;
+  --crayon-sun: #c6881a;
+  --crayon-leaf: #2e6045;
+  --text-primary: #221911;
+  --text-secondary: #4d3b2b;
+  --text-muted: #5c4836;
+  --header-bg: #f7efdf;
+  --card-bg-gradient: linear-gradient(180deg, #fdf9f0 0%, #f5ebd7 100%);
+  --hero-title-gradient: linear-gradient(135deg, #221911 0%, #7a3314 60%, #5c3d1e 100%);
+  --emerald-title-gradient: linear-gradient(135deg, #7a3314 0%, #9a431d 58%, #3d5a45 100%);
+  --btn-secondary-bg: rgba(92, 61, 30, 0.08);
+  --btn-secondary-text: #221911;
+  --btn-secondary-border: rgba(92, 61, 30, 0.38);
+}
+
+/* Theme 19: Risograph Pink-Biru (Two-Drum Japanese Risograph Cobalt & Fluorescent-Deep Berry) */
+:root[data-theme="risograph"], html[data-theme="risograph"], body[data-theme="risograph"], [data-theme="risograph"] {
+  --bg-deep: #f2f5fb;
+  --bg-card: #ffffff;
+  --bg-card-hover: #e7eef9;
+  --border-light: rgba(16, 24, 48, 0.19);
+  --border-hover: rgba(21, 69, 168, 0.56);
+  --primary: #1545a8;
+  --primary-glow: rgba(21, 69, 168, 0.11);
+  --primary-hover: #0f3382;
+  --on-primary: #ffffff;
+  --secondary: #a81054;
+  --accent-blue: #1545a8;
+  --accent-purple: #a81054;
+  --crayon-coral: #d91c63;
+  --crayon-sky: #1545a8;
+  --crayon-sun: #eab308;
+  --crayon-leaf: #0f766e;
+  --text-primary: #101830;
+  --text-secondary: #394666;
+  --text-muted: #4f5d7e;
+  --header-bg: #f2f5fb;
+  --card-bg-gradient: linear-gradient(180deg, #ffffff 0%, #f7f9fe 100%);
+  --hero-title-gradient: linear-gradient(135deg, #101830 0%, #1545a8 56%, #a81054 100%);
+  --emerald-title-gradient: linear-gradient(135deg, #1545a8 0%, #a81054 62%, #101830 100%);
+  --btn-secondary-bg: rgba(168, 16, 84, 0.08);
+  --btn-secondary-text: #101830;
+  --btn-secondary-border: rgba(16, 24, 48, 0.34);
+}
+
+/* Theme 20: Sepia Arsip (Darkroom Espresso Archive & Warm Parchment Amber Ink) */
+:root[data-theme="sepia"], html[data-theme="sepia"], body[data-theme="sepia"], [data-theme="sepia"] {
+  --bg-deep: #140f0b;
+  --bg-card: #1e1711;
+  --bg-card-hover: #292018;
+  --border-light: rgba(230, 185, 122, 0.20);
+  --border-hover: rgba(230, 185, 122, 0.54);
+  --primary: #e6b97a;
+  --primary-glow: rgba(230, 185, 122, 0.16);
+  --primary-hover: #f2ce9c;
+  --on-primary: #140f0b;
+  --secondary: #d4a373;
+  --accent-blue: #c8b6a6;
+  --accent-purple: #e6b97a;
+  --crayon-coral: #f09c82;
+  --crayon-sky: #a5c4d4;
+  --crayon-sun: #e6b97a;
+  --crayon-leaf: #9dc5a8;
+  --text-primary: #f6ecde;
+  --text-secondary: #d9c8b4;
+  --text-muted: #b39d84;
+  --header-bg: #140f0b;
+  --card-bg-gradient: linear-gradient(180deg, rgba(35, 27, 20, 0.98) 0%, rgba(22, 16, 12, 0.98) 100%);
+  --hero-title-gradient: linear-gradient(135deg, #f6ecde 0%, #e6b97a 58%, #d4a373 100%);
+  --emerald-title-gradient: linear-gradient(135deg, #e6b97a 0%, #f2ce9c 60%, #f6ecde 100%);
+  --btn-secondary-bg: rgba(230, 185, 122, 0.11);
+  --btn-secondary-text: #f6ecde;
+  --btn-secondary-border: rgba(230, 185, 122, 0.36);
+}
+
 /* Derived design tokens (WCAG 2.1 AA calibrated >= 4.5:1) */
 :root,
 [data-theme] {
@@ -512,7 +602,8 @@
 [data-theme="obsidian"],
 [data-theme="chalkboard"],
 [data-theme="blueprint"],
-[data-theme="noir-ink"] {
+[data-theme="noir-ink"],
+[data-theme="sepia"] {
   --status-success-text: #34d399;
   --status-warning-text: #fbbf24;
   --status-info-text: #38bdf8;
@@ -577,6 +668,14 @@
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.44);
 }
 
+[data-theme="sepia"] {
+  color-scheme: dark;
+  --on-primary: #140f0b;
+  --warning: #f59e0b;
+  --shadow-lg: 0 18px 44px rgba(10, 6, 3, 0.68);
+  --shadow-md: 0 4px 16px rgba(10, 6, 3, 0.40);
+}
+
 :root,
 [data-theme="navy"],
 [data-theme="admin-light"],
@@ -586,7 +685,9 @@
 [data-theme="crayon"],
 [data-theme="sketchbook"],
 [data-theme="monochrome"],
-[data-theme="sunny"] {
+[data-theme="sunny"],
+[data-theme="kraft"],
+[data-theme="risograph"] {
   color-scheme: light;
   --on-primary: #ffffff;
 }
@@ -799,6 +900,8 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
 [data-theme="sketchbook"] input::placeholder, [data-theme="sketchbook"] textarea::placeholder, [data-theme="sketchbook"] select::placeholder, [data-theme="sketchbook"] .form-input::placeholder, [data-theme="sketchbook"] .form-textarea::placeholder, [data-theme="sketchbook"] .search-input::placeholder,
 [data-theme="monochrome"] input::placeholder, [data-theme="monochrome"] textarea::placeholder, [data-theme="monochrome"] select::placeholder, [data-theme="monochrome"] .form-input::placeholder, [data-theme="monochrome"] .form-textarea::placeholder, [data-theme="monochrome"] .search-input::placeholder,
 [data-theme="sunny"] input::placeholder, [data-theme="sunny"] textarea::placeholder, [data-theme="sunny"] select::placeholder, [data-theme="sunny"] .form-input::placeholder, [data-theme="sunny"] .form-textarea::placeholder, [data-theme="sunny"] .search-input::placeholder,
+[data-theme="kraft"] input::placeholder, [data-theme="kraft"] textarea::placeholder, [data-theme="kraft"] select::placeholder, [data-theme="kraft"] .form-input::placeholder, [data-theme="kraft"] .form-textarea::placeholder, [data-theme="kraft"] .search-input::placeholder,
+[data-theme="risograph"] input::placeholder, [data-theme="risograph"] textarea::placeholder, [data-theme="risograph"] select::placeholder, [data-theme="risograph"] .form-input::placeholder, [data-theme="risograph"] .form-textarea::placeholder, [data-theme="risograph"] .search-input::placeholder,
 .portal-light input::placeholder, .portal-light textarea::placeholder, .portal-light .search-input::placeholder, .portal-light .filter-search-input::placeholder,
 .light-mode input::placeholder, .light-input::placeholder, input.light-input::placeholder {
   color: #64748b !important;
@@ -807,7 +910,7 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
 }
 
 /* Dark Theme Mode Placeholders - Crisp Slate/Zinc */
-[data-theme="dark"] input::placeholder, [data-theme="nordic"] input::placeholder, [data-theme="velvet"] input::placeholder, [data-theme="obsidian"] input::placeholder, [data-theme="chalkboard"] input::placeholder, [data-theme="blueprint"] input::placeholder, [data-theme="noir-ink"] input::placeholder,
+[data-theme="dark"] input::placeholder, [data-theme="nordic"] input::placeholder, [data-theme="velvet"] input::placeholder, [data-theme="obsidian"] input::placeholder, [data-theme="chalkboard"] input::placeholder, [data-theme="blueprint"] input::placeholder, [data-theme="noir-ink"] input::placeholder, [data-theme="sepia"] input::placeholder,
 .portal-dark input::placeholder, .portal-dark textarea::placeholder, .portal-dark .search-input::placeholder, .portal-dark .filter-search-input::placeholder,
 .dark-mode input::placeholder, .dark-input::placeholder, input.dark-input::placeholder {
   color: #94a3b8 !important;

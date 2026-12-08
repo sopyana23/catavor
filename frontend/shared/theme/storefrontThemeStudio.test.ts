@@ -23,9 +23,9 @@ import {
   sanitizePaletteId,
 } from './storefrontThemeStudio.ts';
 
-test('all 14 curated palettes and 21 starter templates normalize cleanly, cover all 5 niche categories, and meet WCAG AA with zero silent color shift', () => {
-  assert.equal(PUBLIC_PALETTES.length, 14);
-  assert.equal(THEME_STUDIO_TEMPLATES.length, 21);
+test('all 17 curated palettes and 24 starter templates normalize cleanly, cover all 5 niche categories, and meet WCAG AA with zero silent color shift', () => {
+  assert.equal(PUBLIC_PALETTES.length, 17);
+  assert.equal(THEME_STUDIO_TEMPLATES.length, 24);
   assert.equal(FONT_PAIRINGS.length, 8);
   assert.equal(SURFACE_STYLES.length, 9);
   const seenIds = new Set<string>();
@@ -176,10 +176,10 @@ test('resolveAccessibleAccent auto-calibrates adversarial & curated colors to WC
       );
     }
   }
-  assert.equal(LIGHT_ACCENT_SWATCHES.length, 16);
-  assert.equal(DARK_ACCENT_SWATCHES.length, 16);
-  assert.equal(new Set(LIGHT_ACCENT_SWATCHES.map((s) => s.hex.toLowerCase())).size, 16);
-  assert.equal(new Set(DARK_ACCENT_SWATCHES.map((s) => s.hex.toLowerCase())).size, 16);
+  assert.equal(LIGHT_ACCENT_SWATCHES.length, 18);
+  assert.equal(DARK_ACCENT_SWATCHES.length, 18);
+  assert.equal(new Set(LIGHT_ACCENT_SWATCHES.map((s) => s.hex.toLowerCase())).size, 18);
+  assert.equal(new Set(DARK_ACCENT_SWATCHES.map((s) => s.hex.toLowerCase())).size, 18);
 });
 
 test('retired legacy palettes migrate gracefully and Inspirasi Acak produces harmonious WCAG-safe combos', () => {
@@ -300,6 +300,21 @@ test('legacy stores without theme_config retain backward-compatible defaults', (
   assert.equal(sunny.font_pairing, 'playful');
   assert.equal(sunny.surface_style, 'crayon');
   assert.equal(sunny.canvas_bg, 'crayon-strokes');
+
+  const kraft = defaultStorefrontThemeConfig('kraft');
+  assert.equal(kraft.template_id, 'kraft-archive-parcel');
+  assert.equal(kraft.surface_style, 'notebook-tab');
+  assert.equal(kraft.canvas_bg, 'grain');
+
+  const risoPal = defaultStorefrontThemeConfig('risograph');
+  assert.equal(risoPal.template_id, 'risograph-pink-blue');
+  assert.equal(risoPal.accent_color, '#a81054');
+  assert.equal(risoPal.surface_style, 'risograph');
+
+  const sepia = defaultStorefrontThemeConfig('sepia');
+  assert.equal(sepia.template_id, 'sepia-darkroom-archive');
+  assert.equal(sepia.font_pairing, 'editorial');
+  assert.equal(sepia.surface_style, 'risograph');
 });
 
 test('store cover focal point sanitizer only accepts top, center, or bottom with safe fallback', () => {

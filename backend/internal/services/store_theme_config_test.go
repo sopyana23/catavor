@@ -87,6 +87,9 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 		"sunny":      "sunny",
 		"blueprint":  "blueprint",
 		"noir-ink":   "noir-ink",
+		"kraft":      "kraft",
+		"risograph":  "risograph",
+		"sepia":      "sepia",
 		"cream":      "atelier",
 		"ocean":      "nordic",
 		"emerald":    "nordic",
@@ -126,6 +129,18 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 	sunny := ResolveStoreThemeConfig("sunny", nil)
 	if sunny.Palette != "sunny" || sunny.TemplateID != "butter-crayon-studio" || sunny.FontPairing != "playful" || sunny.SurfaceStyle != "crayon" || sunny.CanvasBg != "crayon-strokes" {
 		t.Fatalf("sunny default config mismatch: %+v", sunny)
+	}
+	kraft := ResolveStoreThemeConfig("kraft", nil)
+	if kraft.Palette != "kraft" || kraft.TemplateID != "kraft-archive-parcel" || kraft.SurfaceStyle != "notebook-tab" || kraft.CanvasBg != "grain" {
+		t.Fatalf("kraft default config mismatch: %+v", kraft)
+	}
+	risoPal := ResolveStoreThemeConfig("risograph", nil)
+	if risoPal.Palette != "risograph" || risoPal.TemplateID != "risograph-pink-blue" || risoPal.SurfaceStyle != "risograph" || risoPal.AccentColor != "#a81054" {
+		t.Fatalf("risograph palette default config mismatch: %+v", risoPal)
+	}
+	sepia := ResolveStoreThemeConfig("sepia", nil)
+	if sepia.Palette != "sepia" || sepia.TemplateID != "sepia-darkroom-archive" || sepia.FontPairing != "editorial" || sepia.SurfaceStyle != "risograph" {
+		t.Fatalf("sepia default config mismatch: %+v", sepia)
 	}
 
 	// Mix-and-match pieces from artistic themes onto any other palette must sanitize cleanly

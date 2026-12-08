@@ -128,6 +128,9 @@ const VALID_PUBLIC_STORE_THEMES = new Set([
   'sunny',
   'blueprint',
   'noir-ink',
+  'kraft',
+  'risograph',
+  'sepia',
 ]);
 
 export function sanitizeGateLogoUrl(raw?: string | null): string | null {
@@ -638,6 +641,51 @@ export function getThemeGateStyles(
         subtitleColor: '#d4d4d4',
         trackBg: 'rgba(255, 255, 255, 0.18)',
         accent: '#f5f5f5',
+      };
+    case 'kraft':
+      return {
+        themeId: 'kraft',
+        isDark: false,
+        bg: '#f7efdf',
+        bgGradient: 'radial-gradient(circle at 50% 34%, rgba(122, 51, 20, 0.09) 0%, #f7efdf 72%)',
+        cardBg: '#fdf9f0',
+        logoBoxBg: '#fdf9f0',
+        logoBoxBorder: '1.5px solid rgba(92, 61, 30, 0.72)',
+        logoBoxShadow: '0 4px 0 rgba(122, 51, 20, 0.35)',
+        titleColor: '#221911',
+        subtitleColor: '#4d3b2b',
+        trackBg: 'rgba(122, 51, 20, 0.16)',
+        accent: '#7a3314',
+      };
+    case 'risograph':
+      return {
+        themeId: 'risograph',
+        isDark: false,
+        bg: '#f2f5fb',
+        bgGradient: 'radial-gradient(circle at 26% 24%, rgba(21, 69, 168, 0.11) 0%, transparent 48%), radial-gradient(circle at 76% 74%, rgba(168, 16, 84, 0.10) 0%, #f2f5fb 68%)',
+        cardBg: '#ffffff',
+        logoBoxBg: '#ffffff',
+        logoBoxBorder: '2px solid #101830',
+        logoBoxShadow: '4px 4px 0px #1545a8',
+        titleColor: '#101830',
+        subtitleColor: '#394666',
+        trackBg: 'rgba(21, 69, 168, 0.16)',
+        accent: '#1545a8',
+      };
+    case 'sepia':
+      return {
+        themeId: 'sepia',
+        isDark: true,
+        bg: '#140f0b',
+        bgGradient: 'radial-gradient(circle at 50% 32%, rgba(230, 185, 122, 0.15) 0%, #140f0b 74%)',
+        cardBg: '#1e1711',
+        logoBoxBg: '#1e1711',
+        logoBoxBorder: '2px solid rgba(230, 185, 122, 0.72)',
+        logoBoxShadow: '4px 4px 0px rgba(230, 185, 122, 0.42)',
+        titleColor: '#f6ecde',
+        subtitleColor: '#d9c8b4',
+        trackBg: 'rgba(230, 185, 122, 0.22)',
+        accent: '#e6b97a',
       };
     case 'navy':
     default:

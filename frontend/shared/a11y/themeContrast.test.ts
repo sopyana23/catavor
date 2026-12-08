@@ -47,9 +47,9 @@ function parseThemeTokens(css: string, theme: string): Record<string, string> {
 }
 
 const SPA_FILES = [
-  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard', 'monochrome', 'sunny', 'blueprint', 'noir-ink'] },
-  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard', 'monochrome', 'sunny', 'blueprint', 'noir-ink'] },
-  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard', 'monochrome', 'sunny', 'blueprint', 'noir-ink'] },
+  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard', 'monochrome', 'sunny', 'blueprint', 'noir-ink', 'kraft', 'risograph', 'sepia'] },
+  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard', 'monochrome', 'sunny', 'blueprint', 'noir-ink', 'kraft', 'risograph', 'sepia'] },
+  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard', 'monochrome', 'sunny', 'blueprint', 'noir-ink', 'kraft', 'risograph', 'sepia'] },
 ];
 
 for (const spa of SPA_FILES) {
@@ -93,12 +93,12 @@ test('HTML lang="id" and Tablet zoom accessibility metadata are valid across all
   assert.ok(!tabletHtml.includes('maximum-scale=1.0'), 'tablet/index.html must not cap viewport scale at 1.0');
 });
 
-test('modularStorefrontEngine.css defines WCAG AA --primary-strong and semantic --status-*-text tokens for all 14 curated palettes', () => {
+test('modularStorefrontEngine.css defines WCAG AA --primary-strong and semantic --status-*-text tokens for all 17 curated palettes', () => {
   const engineCss = readFileSync(resolve(currentDir, '../theme/modularStorefrontEngine.css'), 'utf8');
   const desktopCss = readFileSync(resolve(currentDir, '../../desktop/src/index.css'), 'utf8');
 
-  const curatedThemes = ['navy', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard', 'monochrome', 'sunny', 'blueprint', 'noir-ink'];
-  const darkSet = new Set(['nordic', 'velvet', 'obsidian', 'chalkboard', 'blueprint', 'noir-ink']);
+  const curatedThemes = ['navy', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian', 'crayon', 'sketchbook', 'chalkboard', 'monochrome', 'sunny', 'blueprint', 'noir-ink', 'kraft', 'risograph', 'sepia'];
+  const darkSet = new Set(['nordic', 'velvet', 'obsidian', 'chalkboard', 'blueprint', 'noir-ink', 'sepia']);
 
   for (const theme of curatedThemes) {
     const base = parseThemeTokens(desktopCss, theme);

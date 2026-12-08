@@ -33,7 +33,7 @@ var (
 // admin-only tokens (admin-light/admin-dark) or arbitrary strings from entering public HTML/CSS.
 func SanitizePublicStoreThemeToken(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "navy", "atelier", "sage", "pastel", "nordic", "velvet", "obsidian", "crayon", "sketchbook", "chalkboard", "monochrome", "sunny", "blueprint", "noir-ink":
+	case "navy", "atelier", "sage", "pastel", "nordic", "velvet", "obsidian", "crayon", "sketchbook", "chalkboard", "monochrome", "sunny", "blueprint", "noir-ink", "kraft", "risograph", "sepia":
 		return strings.ToLower(strings.TrimSpace(raw))
 	case "cream":
 		return "atelier"
@@ -229,6 +229,48 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 			CardDensity:  "standard",
 			AboutLayout:  "bento",
 			CanvasBg:     "crayon-strokes",
+		}
+	}
+	if p == "kraft" {
+		return StoreThemeConfig{
+			TemplateID:   "kraft-archive-parcel",
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "sketch",
+			SurfaceStyle: "notebook-tab",
+			HeroLayout:   "split",
+			CardRatio:    "square",
+			CardDensity:  "standard",
+			AboutLayout:  "bento",
+			CanvasBg:     "grain",
+		}
+	}
+	if p == "risograph" {
+		return StoreThemeConfig{
+			TemplateID:   "risograph-pink-blue",
+			Palette:      p,
+			AccentColor:  "#a81054",
+			FontPairing:  "studio",
+			SurfaceStyle: "risograph",
+			HeroLayout:   "centered",
+			CardRatio:    "portrait",
+			CardDensity:  "standard",
+			AboutLayout:  "editorial",
+			CanvasBg:     "dots",
+		}
+	}
+	if p == "sepia" {
+		return StoreThemeConfig{
+			TemplateID:   "sepia-darkroom-archive",
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "editorial",
+			SurfaceStyle: "risograph",
+			HeroLayout:   "split",
+			CardRatio:    "portrait",
+			CardDensity:  "clean",
+			AboutLayout:  "editorial",
+			CanvasBg:     "grain",
 		}
 	}
 	return StoreThemeConfig{

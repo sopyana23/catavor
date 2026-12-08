@@ -88,6 +88,18 @@
   --primary-strong: #ffffff;
 }
 
+[data-theme="kraft"] {
+  --primary-strong: #5d250d;
+}
+
+[data-theme="risograph"] {
+  --primary-strong: #0e307a;
+}
+
+[data-theme="sepia"] {
+  --primary-strong: #f5d9b0;
+}
+
 :is([data-theme="dark"], [data-theme="admin-dark"]) {
   --primary-strong: #93c5fd;
 }
@@ -100,6 +112,7 @@
   [data-theme="chalkboard"],
   [data-theme="blueprint"],
   [data-theme="noir-ink"],
+  [data-theme="sepia"],
   [data-theme="admin-dark"]
 ) {
   --status-open-text: #6ee7b7;
@@ -1226,6 +1239,11 @@ body[data-font] {
   --riso-paper-shadow: color-mix(in srgb, var(--text-primary) 20%, transparent);
 }
 
+/* Two-Drum Japanese Risograph Palette + Surface Duotone Shadow Synergy (Pink + Cobalt) */
+[data-theme="risograph"][data-surface="risograph"] {
+  --riso-paper-shadow: rgba(21, 69, 168, 0.34);
+}
+
 [data-surface="risograph"] .desktop-store-showcase,
 [data-surface="risograph"] .tablet-storefront-hero,
 [data-surface="risograph"] .mobile-storefront-hero-banner,
@@ -1974,8 +1992,8 @@ body[data-canvas="ambient"]::before {
     radial-gradient(circle at 88% 72%, color-mix(in srgb, var(--accent-blue, var(--primary)) 8%, transparent) 0%, transparent 48%);
 }
 
-:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"]) body[data-canvas="ambient"]::before,
-body[data-canvas="ambient"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"])::before {
+:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="ambient"]::before,
+body[data-canvas="ambient"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
     radial-gradient(ellipse 84% 46% at 50% -10%, color-mix(in srgb, var(--primary) 20%, transparent) 0%, transparent 64%),
     radial-gradient(circle at 12% 38%, color-mix(in srgb, var(--primary) 11%, transparent) 0%, transparent 46%),
@@ -1991,8 +2009,8 @@ body[data-canvas="grain"]::before {
   background-size: 100% 100%, 160px 160px;
 }
 
-:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"]) body[data-canvas="grain"]::before,
-body[data-canvas="grain"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"])::before {
+:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="grain"]::before,
+body[data-canvas="grain"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
     radial-gradient(ellipse 90% 50% at 50% -12%, color-mix(in srgb, var(--primary) 11%, transparent) 0%, transparent 62%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.085'/%3E%3C/svg%3E");
@@ -2008,8 +2026,8 @@ body[data-canvas="dots"]::before {
   background-position: center top;
 }
 
-:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"]) body[data-canvas="dots"]::before,
-body[data-canvas="dots"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"])::before {
+:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="dots"]::before,
+body[data-canvas="dots"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
     radial-gradient(circle, color-mix(in srgb, var(--text-primary) 16%, transparent) 1.1px, transparent 1.1px);
 }
@@ -2023,8 +2041,8 @@ body[data-canvas="grid"]::before {
   background-position: center top;
 }
 
-:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"]) body[data-canvas="grid"]::before,
-body[data-canvas="grid"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"])::before {
+:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="grid"]::before,
+body[data-canvas="grid"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--text-primary) 9%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 9%, transparent) 1px, transparent 1px);
@@ -2041,8 +2059,8 @@ body[data-canvas="organic"]::before {
   mask-size: 160px 160px;
 }
 
-:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"]) body[data-canvas="organic"]::before,
-body[data-canvas="organic"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"])::before {
+:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="organic"]::before,
+body[data-canvas="organic"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-color: color-mix(in srgb, var(--primary) 19%, transparent);
 }
 
@@ -2067,8 +2085,8 @@ body[data-canvas="crayon-strokes"]::before {
   animation: catavor-crayon-drift 28s ease-in-out infinite;
 }
 
-:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"]) body[data-canvas="crayon-strokes"]::before,
-body[data-canvas="crayon-strokes"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"])::before {
+:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="crayon-strokes"]::before,
+body[data-canvas="crayon-strokes"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
     radial-gradient(circle at 12% 18%, rgba(248, 113, 113, 0.12) 0%, transparent 36%),
     radial-gradient(circle at 88% 24%, rgba(125, 211, 252, 0.11) 0%, transparent 38%),
@@ -2087,8 +2105,8 @@ body[data-canvas="doodle"]::before {
   mask-size: 220px 220px;
 }
 
-:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"]) body[data-canvas="doodle"]::before,
-body[data-canvas="doodle"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"])::before {
+:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="doodle"]::before,
+body[data-canvas="doodle"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-color: color-mix(in srgb, var(--text-primary) 17%, transparent);
 }
 
@@ -2103,8 +2121,8 @@ body[data-canvas="notebook"]::before {
   background-position: center top;
 }
 
-:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"]) body[data-canvas="notebook"]::before,
-body[data-canvas="notebook"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"])::before {
+:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="notebook"]::before,
+body[data-canvas="notebook"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--primary) 20%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--primary) 20%, transparent) 1px, transparent 1px),

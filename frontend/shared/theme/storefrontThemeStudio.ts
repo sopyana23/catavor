@@ -12,7 +12,10 @@ export type PublicPaletteId =
   | 'monochrome'
   | 'sunny'
   | 'blueprint'
-  | 'noir-ink';
+  | 'noir-ink'
+  | 'kraft'
+  | 'risograph'
+  | 'sepia';
 
 export type FontPairingId =
   | 'modern'
@@ -369,6 +372,54 @@ export const PUBLIC_PALETTES: readonly PaletteDefinition[] = [
     onPrimary: '#0a0a0a',
     accent: '#a3a3a3',
   },
+  {
+    id: 'kraft',
+    name: 'Kertas Kraft Kardus',
+    desc: 'Kertas kraft cokelat kemasan hangat tanpa pemutih dipadu tinta stempel karat — cocok untuk kriya, kopi, dan kemasan artisan.',
+    isDark: false,
+    bgDeep: '#f7efdf',
+    bgCard: '#fdf9f0',
+    bgCardHover: '#ede0c6',
+    textPrimary: '#221911',
+    textSecondary: '#4d3b2b',
+    borderLight: 'rgba(92, 61, 30, 0.24)',
+    primary: '#7a3314',
+    primaryHover: '#5d250d',
+    onPrimary: '#ffffff',
+    accent: '#b88852',
+  },
+  {
+    id: 'risograph',
+    name: 'Risograph Pink-Biru',
+    desc: 'Estetika percetakan risograph Jepang 2-drum warna biru kobalt dan merah muda berry di atas kertas cetak bersih.',
+    isDark: false,
+    bgDeep: '#f2f5fb',
+    bgCard: '#ffffff',
+    bgCardHover: '#e7eef9',
+    textPrimary: '#101830',
+    textSecondary: '#394666',
+    borderLight: 'rgba(16, 24, 48, 0.19)',
+    primary: '#1545a8',
+    primaryHover: '#0f3382',
+    onPrimary: '#ffffff',
+    accent: '#a81054',
+  },
+  {
+    id: 'sepia',
+    name: 'Sepia Arsip',
+    desc: 'Kamar gelap arsip cokelat espresso pekat dengan teks perkamen hangat dan tinta amber sepia klasik.',
+    isDark: true,
+    bgDeep: '#140f0b',
+    bgCard: '#1e1711',
+    bgCardHover: '#292018',
+    textPrimary: '#f6ecde',
+    textSecondary: '#d9c8b4',
+    borderLight: 'rgba(230, 185, 122, 0.20)',
+    primary: '#e6b97a',
+    primaryHover: '#f2ce9c',
+    onPrimary: '#140f0b',
+    accent: '#d4a373',
+  },
 ] as const;
 
 export const PALETTE_MAP: Record<PublicPaletteId, PaletteDefinition> = PUBLIC_PALETTES.reduce(
@@ -698,10 +749,12 @@ export const LIGHT_ACCENT_SWATCHES: readonly AccentSwatchDefinition[] = [
   { name: 'Botanical Pine', hex: '#224228' },
   { name: 'Matcha Pine', hex: '#375845' },
   { name: 'Ochre Mustard', hex: '#854d0e' },
+  { name: 'Sepia Ink', hex: '#5c3d1e' },
   { name: 'Espresso', hex: '#6b4226' },
   { name: 'Terracotta', hex: '#9a431d' },
   { name: 'Crayon Crimson', hex: '#9f152a' },
   { name: 'Coral Crimson', hex: '#b01038' },
+  { name: 'Riso Magenta', hex: '#a81054' },
   { name: 'Velvet Rose', hex: '#a61d4c' },
   { name: 'Plum Berry', hex: '#7e224b' },
 ];
@@ -717,10 +770,12 @@ export const DARK_ACCENT_SWATCHES: readonly AccentSwatchDefinition[] = [
   { name: 'Mint Emerald', hex: '#5cd6a5' },
   { name: 'Soft Sage', hex: '#86c5a3' },
   { name: 'Chalk Lemon', hex: '#f4d05c' },
+  { name: 'Parchment Gold', hex: '#edd19b' },
   { name: 'Sand Amber', hex: '#e2b56c' },
   { name: 'Champagne Gold', hex: '#d4b08c' },
   { name: 'Crayon Peach', hex: '#f7a072' },
   { name: 'Warm Terracotta', hex: '#e2906b' },
+  { name: 'Riso Bubblegum', hex: '#f794be' },
   { name: 'Coral Blush', hex: '#f28b9c' },
   { name: 'Dusty Rose', hex: '#e0869a' },
 ];
@@ -1132,6 +1187,63 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       canvas_bg: 'notebook',
     },
   },
+  {
+    id: 'kraft-archive-parcel',
+    name: 'Paket Kertas Kraft',
+    vibe: 'Kertas Kardus & Tab',
+    category: 'artistic',
+    desc: 'Kertas kraft cokelat kemasan dengan serat grain halus, label tab buku catatan, dan tinta stempel karat hangat.',
+    config: {
+      template_id: 'kraft-archive-parcel',
+      palette: 'kraft',
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'notebook-tab',
+      hero_layout: 'split',
+      card_ratio: 'square',
+      card_density: 'standard',
+      about_layout: 'bento',
+      canvas_bg: 'grain',
+    },
+  },
+  {
+    id: 'risograph-pink-blue',
+    name: 'Cetak Riso Pink-Biru',
+    vibe: 'Duotone Riso Jepang',
+    category: 'artistic',
+    desc: 'Cetak risograph 2-drum warna merah muda magenta & biru kobalt dengan stempel karet miring dan titik halftone.',
+    config: {
+      template_id: 'risograph-pink-blue',
+      palette: 'risograph',
+      accent_color: '#a81054',
+      font_pairing: 'studio',
+      surface_style: 'risograph',
+      hero_layout: 'centered',
+      card_ratio: 'portrait',
+      card_density: 'standard',
+      about_layout: 'editorial',
+      canvas_bg: 'dots',
+    },
+  },
+  {
+    id: 'sepia-darkroom-archive',
+    name: 'Arsip Sepia Antik',
+    vibe: 'Dark Sepia & Stempel',
+    category: 'artistic',
+    desc: 'Kamar gelap arsip cokelat espresso dengan tinta perkamen emas, serif editorial, dan bingkai stempel cetak.',
+    config: {
+      template_id: 'sepia-darkroom-archive',
+      palette: 'sepia',
+      accent_color: '',
+      font_pairing: 'editorial',
+      surface_style: 'risograph',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'clean',
+      about_layout: 'editorial',
+      canvas_bg: 'grain',
+    },
+  },
 ] as const;
 
 const LEGACY_PALETTE_MIGRATION: Record<string, PublicPaletteId> = {
@@ -1258,6 +1370,48 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
       card_density: 'standard',
       about_layout: 'bento',
       canvas_bg: 'crayon-strokes',
+    };
+  }
+  if (palette === 'kraft') {
+    return {
+      template_id: 'kraft-archive-parcel',
+      palette,
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'notebook-tab',
+      hero_layout: 'split',
+      card_ratio: 'square',
+      card_density: 'standard',
+      about_layout: 'bento',
+      canvas_bg: 'grain',
+    };
+  }
+  if (palette === 'risograph') {
+    return {
+      template_id: 'risograph-pink-blue',
+      palette,
+      accent_color: '#a81054',
+      font_pairing: 'studio',
+      surface_style: 'risograph',
+      hero_layout: 'centered',
+      card_ratio: 'portrait',
+      card_density: 'standard',
+      about_layout: 'editorial',
+      canvas_bg: 'dots',
+    };
+  }
+  if (palette === 'sepia') {
+    return {
+      template_id: 'sepia-darkroom-archive',
+      palette,
+      accent_color: '',
+      font_pairing: 'editorial',
+      surface_style: 'risograph',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'clean',
+      about_layout: 'editorial',
+      canvas_bg: 'grain',
     };
   }
   return {
