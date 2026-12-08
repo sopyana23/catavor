@@ -1,5 +1,6 @@
 import { RESERVED_SLUGS, isCatalogChooserRoute } from '../utils/tabletRouteHelpers';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
+import { ensureGoogleIdentityClient } from '../../../shared/auth/googleIdentityLoader';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { purgeOAuthBroadcastStorage, validateStrictOAuthState } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
@@ -173,8 +174,25 @@ export function useTabletAuthSession(ctx: any) {
     processGoogleUserPayload({ token: accessToken });
   };
 
+  useEffect(() => {
+    if (token) return;
+    const lowPath = (currentPath || '/').toLowerCase();
+    const isAuthRoute = !activeSlug && (
+      lowPath === '/login' || lowPath.startsWith('/login/') ||
+      lowPath === '/register' || lowPath.startsWith('/register/') ||
+      isPlatformAdminPath
+    );
+    if (isAuthRoute || lowPath.endsWith('/login')) {
+      void ensureGoogleIdentityClient();
+    }
+  }, [token, activeSlug, currentPath, isPlatformAdminPath]);
+
   const handleGoogleSSO = () => {
     const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || String(platformSettings?.google_client_id || '').trim() || (window as any).GOOGLE_CLIENT_ID || '580067295416-0lh89i8pug3kju8smc3vasg3g34auenb.apps.googleusercontent.com';
+
+    if (!(window as any).google?.accounts?.oauth2) {
+      void ensureGoogleIdentityClient();
+    }
 
     // 1. Google Identity Services GSI SDK
     if ((window as any).google?.accounts?.oauth2) {

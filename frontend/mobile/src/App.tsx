@@ -11,34 +11,30 @@ import './App.css'
 
 import { SharedBackToTopButton } from '../../shared/navigation/SharedBackToTopButton'
 
-import { fetchPublicAulaaMethods, resolveEnabledPaymentFamilies, type ActiveCheckoutFamily, type AulaaGatewayReadinessStatus, type AulaaMethodOption, type ManualMethodId } from '../../shared/finance/checkoutPaymentUtils'
+import type { ActiveCheckoutFamily, AulaaGatewayReadinessStatus, AulaaMethodOption, ManualMethodId } from '../../shared/finance/checkoutPaymentUtils'
 import type { GatewayActivationSuccessData, GatewayDisruptionState, GatewayFlowPhase, GatewayOrderTerminalData } from '../../shared/finance/GatewayCheckoutExperience'
-
-import { getCatalogReportReasons } from '../../shared/reporting/reportReasons'
-export { getCatalogReportReasons }
 
 import { focusFieldByKey, validateRegistrationStep2Fields, type FieldErrors } from '../../shared/validation/commonFormValidation'
 
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
-import { usePlatformBranding, resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding } from '../../shared/branding/platformBranding'
+import { usePlatformBranding, fetchPublicPlatformSettings, resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding } from '../../shared/branding/platformBranding'
 import { applyMerchantAdminTheme, applyPublicStoreTheme, useMerchantAdminTheme } from '../../shared/theme/merchantAdminTheme'
 import { readServerInjectedStoreLogo, readServerInjectedStoreTheme, readServerInjectedStoreTitle } from '../../shared/theme/loadingGateTheme'
 import { revokePendingBlobUrl, type StagedImageSelection } from '../../shared/upload/deferredImageUpload'
 
 import { SwipeableToast } from './components/SwipeableToast'
 
-import { FormattedText, ExternalLinkWarningModal } from './components/FormattedText'
+const ExternalLinkWarningModal = React.lazy(() => import('./components/FormattedText').then((m) => ({ default: m.ExternalLinkWarningModal })))
 import type { RichTextareaProps } from './components/LazyRichTextarea'
-export { FormattedText }
 export type { RichTextareaProps }
 
 import { checkUrlSecurity } from './utils/urlSecurity'
 import { isPlatformAdmin } from './utils/rbac'
 import { initGoogleAnalytics, trackPageView } from './utils/googleAnalytics'
 
-import { CookieConsentBanner } from '../../shared/monetization/CookieConsentBanner'
+const CookieConsentBanner = React.lazy(() => import('../../shared/monetization/CookieConsentBanner').then((m) => ({ default: m.CookieConsentBanner })))
 
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetization/featureFlags'
 
@@ -51,11 +47,12 @@ import { invalidateStoreProfileCache } from '../../shared/store/storeProfileFetc
 
 import { ErrorBoundary } from './components/ErrorBoundary'
 
-import { generateSupportIdempotencyKey } from '../../shared/support/SharedHelpKnowledgeBase'
+import { generateSupportIdempotencyKey } from '../../shared/support/supportHelpers'
 
 import { clearStoredRegistrationToken, getStoredRegistrationToken, setStoredRegistrationToken } from '../../shared/auth/registrationOtp'
 
-import { MobilePoliciesView, type PolicyKey } from './components/MobilePoliciesView'
+import type { PolicyKey } from './components/MobilePoliciesView'
+const MobilePoliciesView = React.lazy(() => import('./components/MobilePoliciesView').then((m) => ({ default: m.MobilePoliciesView })))
 
 import { appendViewParam, clearRegistrationDrafts, resolveAuthenticatedRedirect } from './utils/authSync'
 import {
@@ -110,8 +107,13 @@ if (typeof window !== 'undefined') {
     void import('./components/mobile/MobileStorefrontAppShell');
     void import('./components/mobile/MobileMerchantAdminShell');
   } else {
-    void import('./components/mobile/MobileStorefrontAppShell');
-    void import('./components/mobile/MobileStorefrontCatalogView');
+    const hasDetailItem = /[?&]item=\d+/.test(window.location.search || '');
+    if (hasDetailItem) {
+      void import('./components/mobile/MobileProductDetailView');
+    } else {
+      void import('./components/mobile/MobileStorefrontAppShell');
+      void import('./components/mobile/MobileStorefrontCatalogView');
+    }
   }
 }
 
@@ -625,26 +627,22 @@ Terima kasih.`;
       .replace(/{rekber_wa_section}/g, waSection);
   };
 
-  const fetchPlatformSettings = async () => {
+  const fetchPlatformSettings = async (force = false) => {
     try {
-      const res = await fetch('/api/settings');
-      if (res.ok) {
-        const data = await res.json();
-        const settingsData = data.data || data;
-        if (settingsData) {
-          setPlatformSettings(prev => ({
-            ...prev,
-            ...settingsData,
-          }));
-          seedPlatformBrandingCache(settingsData);
-          if (!storeSlug) {
-            syncDocumentBranding(settingsData, { isStorefront: false });
-          }
-          if (settingsData.ga_measurement_id) {
-            const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';
-            initGoogleAnalytics(settingsData.ga_measurement_id, isGaEnabled);
-            trackPageView(window.location.pathname + window.location.search);
-          }
+      const settingsData = await fetchPublicPlatformSettings(force);
+      if (settingsData) {
+        setPlatformSettings(prev => ({
+          ...prev,
+          ...settingsData,
+        }));
+        seedPlatformBrandingCache(settingsData);
+        if (!storeSlug) {
+          syncDocumentBranding(settingsData, { isStorefront: false });
+        }
+        if (settingsData.ga_measurement_id) {
+          const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';
+          initGoogleAnalytics(settingsData.ga_measurement_id, isGaEnabled);
+          trackPageView(window.location.pathname + window.location.search);
         }
       }
     } catch (err) {
@@ -652,11 +650,10 @@ Terima kasih.`;
     }
   };
 
-  useEffect(() => {
-    fetchPolicies();
-    fetchPlatformSettings();
-    const syncMobileAulaaReadiness = () => {
-      fetchPublicAulaaMethods().then((res) => {
+  const syncMobileAulaaReadiness = useCallback(() => {
+    void import('../../shared/finance/checkoutPaymentUtils')
+      .then(({ fetchPublicAulaaMethods }) => fetchPublicAulaaMethods())
+      .then((res) => {
         if (!res) return;
         if (res.methods) setLiveAulaaMethods(res.methods);
         if (typeof res.gateway_ready === 'boolean') setAulaaGatewayReady(res.gateway_ready);
@@ -665,36 +662,12 @@ Terima kasih.`;
         } else if (typeof res.gateway_ready === 'boolean') {
           setAulaaGatewayStatus(res.gateway_ready ? 'ready' : 'unconfigured');
         }
-      });
-    };
-    syncMobileAulaaReadiness();
-
-    const handleSyncPlatformSettings = () => {
-      fetchPlatformSettings();
-      syncMobileAulaaReadiness();
-    };
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'catavor_platform_settings_updated') {
-        handleSyncPlatformSettings();
-      }
-    };
-    window.addEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
-    window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
-    window.addEventListener('storage', handleStorage);
-    return () => {
-      window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
-      window.removeEventListener('catavor_settings_updated', handleSyncPlatformSettings);
-      window.removeEventListener('storage', handleStorage);
-    };
+      })
+      .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (mobilePickedFamilyRef.current) return;
-    const fam = resolveEnabledPaymentFamilies(platformSettings);
-    if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
-      setSelectedPaymentFamily('manual');
-    }
-  }, [aulaaGatewayReady, platformSettings]);
+  const policiesFetchedRef = useRef(false);
+  const aulaaFetchedRef = useRef(false);
 
   // Guarantee auto-scroll to top on page/tab navigation (Mobile & Tablet)
   useEffect(() => {
@@ -702,12 +675,6 @@ Terima kasih.`;
     document.body.scrollTop = 0;
     document.documentElement.scrollTop = 0;
   }, [portalTab, storeSlug, registerStep]);
-
-  // Helper to cleanly format Markdown policy content into React Elements
-  const renderFormattedPolicyContent = (text: string) => {
-    if (!text) return null;
-    return <FormattedText text={text} />;
-  };
 
   // Universal Mobile Footer with Clean Modern Commerce Styling
   
@@ -749,18 +716,20 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     return (
       <div style={{ maxWidth: '850px', margin: '0 auto', padding: '1rem 0.75rem 4rem 0.75rem' }}>
         <ErrorBoundary sectionName="Kebijakan Platform">
-          <MobilePoliciesView
-            initialKey={targetKey}
-            onBack={() => {
-              smartBack(() => {
-                setPortalTab('home');
-                window.history.replaceState({}, '', '/');
-              });
-            }}
-            onOpenHelpdesk={() => {
-              setPortalTab('login');
-            }}
-          />
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Memuat dokumen kebijakan...</div>}>
+            <MobilePoliciesView
+              initialKey={targetKey}
+              onBack={() => {
+                smartBack(() => {
+                  setPortalTab('home');
+                  window.history.replaceState({}, '', '/');
+                });
+              }}
+              onOpenHelpdesk={() => {
+                setPortalTab('login');
+              }}
+            />
+          </React.Suspense>
         </ErrorBoundary>
       </div>
     );
@@ -1170,6 +1139,58 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     return 'catalog';
   })
   const [aboutSubView, setAboutSubView] = useState<'main' | 'qrcode'>('main')
+
+  useEffect(() => {
+    const needsPlatformPolicies = !storeSlug || activeTab === 'admin';
+    if (needsPlatformPolicies && !policiesFetchedRef.current) {
+      policiesFetchedRef.current = true;
+      fetchPolicies();
+    }
+    if (needsPlatformPolicies && !aulaaFetchedRef.current) {
+      aulaaFetchedRef.current = true;
+      syncMobileAulaaReadiness();
+    }
+  }, [storeSlug, activeTab, syncMobileAulaaReadiness]);
+
+  useEffect(() => {
+    fetchPlatformSettings(false);
+
+    const handleSyncPlatformSettings = () => {
+      fetchPlatformSettings(true);
+      if (!storeSlug || activeTab === 'admin') {
+        syncMobileAulaaReadiness();
+      }
+    };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'catavor_platform_settings_updated') {
+        handleSyncPlatformSettings();
+      }
+    };
+    window.addEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
+    window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
+      window.removeEventListener('catavor_settings_updated', handleSyncPlatformSettings);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [syncMobileAulaaReadiness, storeSlug, activeTab]);
+
+  useEffect(() => {
+    if (mobilePickedFamilyRef.current || aulaaGatewayReady !== false) return;
+    if (storeSlug && activeTab !== 'admin') return;
+    let active = true;
+    void import('../../shared/finance/checkoutPaymentUtils')
+      .then(({ resolveEnabledPaymentFamilies }) => {
+        if (!active || mobilePickedFamilyRef.current) return;
+        const fam = resolveEnabledPaymentFamilies(platformSettings);
+        if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
+          setSelectedPaymentFamily('manual');
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [aulaaGatewayReady, platformSettings, storeSlug, activeTab]);
 
   // Authentication & Multi-Store State (Declared early for suspended guards)
   const [token, setToken] = useState<string | null>(() => {
@@ -3023,10 +3044,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         />
         </React.Suspense>
         {externalUrlWarning && (
-          <ExternalLinkWarningModal
-            url={externalUrlWarning}
-            onClose={() => setExternalUrlWarning(null)}
-          />
+          <React.Suspense fallback={null}>
+            <ExternalLinkWarningModal
+              url={externalUrlWarning}
+              onClose={() => setExternalUrlWarning(null)}
+            />
+          </React.Suspense>
         )}
       </div>
     );
@@ -3397,19 +3420,21 @@ return (
           !shareSheetTarget
         )}
       />
-      <CookieConsentBanner
-        settings={{ ...platformSettings, ...settings }}
-        storeTitle={settings?.store_title}
-        storePlan={settings?.plan}
-        surfaceStyle={(settings as any)?.theme_config?.surface_style}
-        isAdminView={activeTab === 'admin'}
-        isPublicCatalog={view === 'tabs' && activeTab !== 'admin' && Boolean(storeSlug)}
-        isPublicStorefront={activeTab !== 'admin' && Boolean(storeSlug)}
-        itemCount={mobileAdItemCount}
-        isSuspended={isStoreSuspended}
-        dormancyStatus={settings?.dormancy_status}
-        isBlacklisted={Boolean(settings?.is_blacklisted)}
-      />
+      <React.Suspense fallback={null}>
+        <CookieConsentBanner
+          settings={{ ...platformSettings, ...settings }}
+          storeTitle={settings?.store_title}
+          storePlan={settings?.plan}
+          surfaceStyle={(settings as any)?.theme_config?.surface_style}
+          isAdminView={activeTab === 'admin'}
+          isPublicCatalog={view === 'tabs' && activeTab !== 'admin' && Boolean(storeSlug)}
+          isPublicStorefront={activeTab !== 'admin' && Boolean(storeSlug)}
+          itemCount={mobileAdItemCount}
+          isSuspended={isStoreSuspended}
+          dormancyStatus={settings?.dormancy_status}
+          isBlacklisted={Boolean(settings?.is_blacklisted)}
+        />
+      </React.Suspense>
     </>
   )
 }

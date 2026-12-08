@@ -46,6 +46,10 @@ export const DEFAULT_BRANDING_CONFIG: PlatformBrandingConfig = {
 
 let cachedBrandingConfig: PlatformBrandingConfig | null = null;
 let inflightBrandingFetch: Promise<PlatformBrandingConfig> | null = null;
+let cachedRawSettings: Record<string, any> | null = null;
+let cachedRawSettingsAt = 0;
+let inflightRawSettingsFetch: Promise<Record<string, any> | null> | null = null;
+const RAW_SETTINGS_TTL_MS = 5000;
 
 export function getCachedPlatformBranding(): PlatformBrandingConfig | null {
   return cachedBrandingConfig;
@@ -256,6 +260,38 @@ function getApiBaseUrl(): string {
   return viteEnv?.VITE_API_URL || '/api';
 }
 
+export async function fetchPublicPlatformSettings(force = false): Promise<Record<string, any> | null> {
+  if (!force && cachedRawSettings && Date.now() - cachedRawSettingsAt < RAW_SETTINGS_TTL_MS) {
+    return cachedRawSettings;
+  }
+  if (!force && inflightRawSettingsFetch) {
+    return inflightRawSettingsFetch;
+  }
+  const run = (async () => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/settings`, force ? { cache: 'no-store' } : undefined);
+      if (!res.ok) {
+        return cachedRawSettings;
+      }
+      const json = await res.json();
+      const data = json?.data || json || null;
+      if (data && typeof data === 'object') {
+        cachedRawSettings = data;
+        cachedRawSettingsAt = Date.now();
+        seedPlatformBrandingCache(data);
+        return data;
+      }
+      return cachedRawSettings;
+    } catch {
+      return cachedRawSettings;
+    } finally {
+      inflightRawSettingsFetch = null;
+    }
+  })();
+  inflightRawSettingsFetch = run;
+  return run;
+}
+
 export async function fetchPublicPlatformBranding(force = false): Promise<PlatformBrandingConfig> {
   if (!force && cachedBrandingConfig) {
     return cachedBrandingConfig;
@@ -265,14 +301,11 @@ export async function fetchPublicPlatformBranding(force = false): Promise<Platfo
   }
   const run = (async () => {
     try {
-      const res = await fetch(`${getApiBaseUrl()}/settings`);
-      if (!res.ok) {
-        return cachedBrandingConfig || { ...DEFAULT_BRANDING_CONFIG };
+      const data = await fetchPublicPlatformSettings(force);
+      if (data) {
+        return seedPlatformBrandingCache(data);
       }
-      const json = await res.json();
-      const data = json?.data || {};
-      const resolved = seedPlatformBrandingCache(data);
-      return resolved;
+      return cachedBrandingConfig || { ...DEFAULT_BRANDING_CONFIG };
     } catch {
       return cachedBrandingConfig || { ...DEFAULT_BRANDING_CONFIG };
     } finally {

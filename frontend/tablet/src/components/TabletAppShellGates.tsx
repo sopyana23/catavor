@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
+const ExternalLinkWarningModal = React.lazy(() =>
+  import('./ExternalLinkWarningModal').then((m) => ({ default: m.ExternalLinkWarningModal })),
+);
 import {
   resolveLoadingGateDisplayLogo,
   resolveLoadingGateDisplayTitle,
@@ -21,7 +23,11 @@ export const TabletGlobalSecurityModal: React.FC = () => {
   }, []);
 
   if (!url) return null;
-  return <ExternalLinkWarningModal url={url} onClose={() => setUrl(null)} />;
+  return (
+    <React.Suspense fallback={null}>
+      <ExternalLinkWarningModal url={url} onClose={() => setUrl(null)} />
+    </React.Suspense>
+  );
 };
 
 export interface TabletAppInitializingGateProps {

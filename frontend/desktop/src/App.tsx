@@ -14,6 +14,7 @@ const ResponsiveImageLightbox = React.lazy(() => import('../../shared/media/Resp
 import { buildPublicStorePath, getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
 import {
   usePlatformBranding,
+  fetchPublicPlatformSettings,
   resolveBrandingAssetSrc,
   seedPlatformBrandingCache,
   syncDocumentBranding
@@ -61,15 +62,13 @@ const DesktopAdminConfirmModals = React.lazy(() => import('./views/DesktopAdminC
 const DesktopPublicOverlayModals = React.lazy(() => import('./views/DesktopPublicOverlayModals').then(m => ({ default: m.DesktopPublicOverlayModals })))
 import { isPlatformAdmin } from './utils/rbac';
 import { initGoogleAnalytics, trackPageView } from './utils/googleAnalytics'
-import { CookieConsentBanner } from '../../shared/monetization/CookieConsentBanner'
+const CookieConsentBanner = React.lazy(() => import('../../shared/monetization/CookieConsentBanner').then(m => ({ default: m.CookieConsentBanner })))
 
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetization/featureFlags'
 const GatewayActivationSuccessModal = React.lazy(() => import('../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayActivationSuccessModal })))
 const GatewayOrderTerminalModal = React.lazy(() => import('../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayOrderTerminalModal })))
 import { SwipeableToast } from './components/SwipeableToast'
 const ExternalLinkWarningModal = React.lazy(() => import('./components/FormattedText').then(m => ({ default: m.ExternalLinkWarningModal })));
-import { LazyRichTextarea as RichTextarea, type RichTextareaProps } from './components/LazyRichTextarea';
-export { RichTextarea, type RichTextareaProps };
 
 import apiClient, { API_BASE } from './utils/apiClient';
 import { purgeDeletedCatalogClientState } from '../../shared/store/catalogLifecycleSync';
@@ -117,6 +116,32 @@ import { useSupportTickets } from './hooks/useSupportTickets';
 import { useCatalogCrudState, useCatalogCrudActions } from './hooks/useCatalogCrud';
 import { useDesktopRouteSync } from './hooks/useDesktopRouteSync';
 import { useAuthSession } from './hooks/useAuthSession';
+
+// Preload initial route chunk in parallel with app boot to eliminate Suspense waterfall on first paint
+if (typeof window !== 'undefined') {
+  const bootPath = window.location.pathname.toLowerCase();
+  const bootSlug = getStoreSlug();
+  const isBootPlatformAdmin = !isCatalogChooserRoute(bootPath) && (
+    bootPath === '/admin' || bootPath.startsWith('/admin/') ||
+    bootPath === '/platform' || bootPath.startsWith('/platform/') ||
+    bootPath === '/ops' || bootPath.startsWith('/ops/')
+  );
+  if (isBootPlatformAdmin) {
+    void import('./components/PlatformRolePortal');
+    void import('./views/DesktopPlatformLoginGate');
+  } else if (!bootSlug) {
+    void import('./views/DesktopPublicPortalShell');
+  } else if (bootPath.includes('/admin')) {
+    void import('./views/DesktopMerchantAdminView');
+  } else {
+    const hasDetailItem = /[?&]item=\d+/.test(window.location.search || '');
+    if (hasDetailItem) {
+      void import('./views/DesktopProductDetailView');
+    } else {
+      void import('./views/DesktopStorefrontCatalogView');
+    }
+  }
+}
 
 function App() {
   // Parse path for store slug: /{slug}, /u/{slug}, or verified custom domain host
@@ -647,26 +672,22 @@ const {
     }
   };
 
-  const fetchPlatformSettings = async () => {
+  const fetchPlatformSettings = async (force = false) => {
     try {
-      const res = await fetch('/api/settings', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        const settingsData = data.data || data;
-        if (settingsData) {
-          setPlatformSettings(prev => ({
-            ...prev,
-            ...settingsData,
-          }));
-          seedPlatformBrandingCache(settingsData);
-          if (!storeSlug) {
-            syncDocumentBranding(settingsData, { isStorefront: false });
-          }
-          if (settingsData.ga_measurement_id) {
-            const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';
-            initGoogleAnalytics(settingsData.ga_measurement_id, isGaEnabled);
-            trackPageView(window.location.pathname + window.location.search);
-          }
+      const settingsData = await fetchPublicPlatformSettings(force);
+      if (settingsData) {
+        setPlatformSettings(prev => ({
+          ...prev,
+          ...settingsData,
+        }));
+        seedPlatformBrandingCache(settingsData);
+        if (!storeSlug) {
+          syncDocumentBranding(settingsData, { isStorefront: false });
+        }
+        if (settingsData.ga_measurement_id) {
+          const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';
+          initGoogleAnalytics(settingsData.ga_measurement_id, isGaEnabled);
+          trackPageView(window.location.pathname + window.location.search);
         }
       }
     } catch (err) {
@@ -674,23 +695,24 @@ const {
     }
   };
 
+  const policiesFetchedRef = useRef(false);
+
   useEffect(() => {
-    fetchPolicies();
-    fetchPlatformSettings();
+    fetchPlatformSettings(false);
 
     let lastFocusSettingsSync = 0;
     const handleSyncPlatformSettings = () => {
-      fetchPlatformSettings();
+      fetchPlatformSettings(true);
     };
     const handleFocusSyncPlatformSettings = () => {
       const now = Date.now();
       if (now - lastFocusSettingsSync < 60000) return;
       lastFocusSettingsSync = now;
-      fetchPlatformSettings();
+      fetchPlatformSettings(true);
     };
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'catavor_platform_settings_updated') {
-        fetchPlatformSettings();
+        fetchPlatformSettings(true);
       }
     };
     window.addEventListener('focus', handleFocusSyncPlatformSettings);
@@ -1086,6 +1108,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     }
     return 'catalog';
   });
+
+  useEffect(() => {
+    if (!policiesFetchedRef.current && (!storeSlug || Boolean(activePolicyModal) || view === 'admin')) {
+      policiesFetchedRef.current = true;
+      fetchPolicies();
+    }
+  }, [storeSlug, activePolicyModal, view]);
 
   const [adminTab, setAdminTab] = useState<'items' | 'categories' | 'analytics' | 'ads' | 'notifications' | 'settings' | 'profile' | 'policies' | 'help' | 'subscription' | 'audit_logs' | 'rbac' | 'portal' | 'share'>(() => {
     if (typeof window !== 'undefined') {
@@ -3472,6 +3501,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         />
         </React.Suspense>
       )}
+      <React.Suspense fallback={null}>
       <CookieConsentBanner
         settings={{ ...platformSettings, ...settings }}
         storeTitle={settings?.store_title}
@@ -3484,6 +3514,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         dormancyStatus={settings?.dormancy_status}
         isBlacklisted={Boolean(settings?.is_blacklisted)}
       />
+      </React.Suspense>
       {pendingNotifDelete && (
       <React.Suspense fallback={null}>
       <SharedNotificationDeleteDialog

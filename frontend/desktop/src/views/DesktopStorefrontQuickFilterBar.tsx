@@ -1,7 +1,7 @@
 import React from 'react';
 import { CATALOG_PRODUCT_TYPE_DEFS, type CatalogProductTypeKey, countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
-import { buildWALink } from '../constants/catalogDomainConstants';
+import { buildWALink } from '../constants/catalogCoreDefaults';
 import { Building2, FileCode, Layers, MessageCircle, Package, PawPrint, RotateCcw, Search, Sprout, Utensils, Wrench, X } from 'lucide-react';
 
 interface FlexibleSetter {

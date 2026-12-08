@@ -11,10 +11,12 @@ import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import { buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
+import { fetchPublicPlatformSettings } from '../../../shared/branding/platformBranding';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import {
   Store as StoreIcon,
   Search,
@@ -88,9 +90,9 @@ import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogF
 import apiClient, { API_BASE } from '../utils/apiClient';
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
 const UnifiedShareModal = React.lazy(() => import('../../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })));
-import { TabletReportModal, getCatalogReportReasons } from './TabletReportModal';
-import { TabletImageLightbox } from './TabletImageLightbox';
-import { VideoPlayerEmbed } from './VideoEmbed';
+const TabletReportModal = React.lazy(() => import('./TabletReportModal').then((m) => ({ default: m.TabletReportModal })));
+const TabletImageLightbox = React.lazy(() => import('./TabletImageLightbox').then((m) => ({ default: m.TabletImageLightbox })));
+const VideoPlayerEmbed = React.lazy(() => import('./VideoEmbed').then((m) => ({ default: m.VideoPlayerEmbed })));
 import { useModalBackHandler, smartBack, hasActiveModalOverlay } from '../utils/navigation';
 import {
   parseDetailItemIdFromSearch,
@@ -99,8 +101,8 @@ import {
   shouldDeferCatalogPopstateToModal,
   type ItemDetailHistoryMode,
 } from '../../../shared/navigation/itemDetailHistory';
-import { FormattedText } from './FormattedText';
-import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
+const FormattedText = React.lazy(() => import('./FormattedText').then((m) => ({ default: m.FormattedText })));
+const ExternalLinkWarningModal = React.lazy(() => import('./ExternalLinkWarningModal').then((m) => ({ default: m.ExternalLinkWarningModal })));
 import { checkUrlSecurity, safeOpenUrl } from '../utils/urlSecurity';
 import {
   OperationalHoursCard,
@@ -552,7 +554,6 @@ export const renderAboutIcon = (key: string, size = 20, color = 'var(--primary)'
   }
 };
 
-export { getCatalogReportReasons };
 
 export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   slug,
@@ -593,10 +594,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   }, []);
 
   useEffect(() => {
-    fetch('/api/settings')
-      .then(res => res.json())
-      .then(d => {
-        if (d && (d.data || d)) setPlatformSettings(d.data || d);
+    fetchPublicPlatformSettings(false)
+      .then((d) => {
+        if (d) setPlatformSettings(d);
       })
       .catch(() => {});
   }, []);
@@ -897,44 +897,25 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     setError(null);
 
     try {
-      // 1A. SWR fetch store settings
-      const { data: storeRes } = await apiClient.swr<any>(`/u/${slug}`, {
-        ttlMs: 0,
-        forceFresh: true,
-        slug,
-        onFresh: (freshData) => {
-          if (freshData?.success && freshData.data) {
-            const store = freshData.data;
-            const isSuspended = Boolean(store.is_suspended || freshData.is_suspended || store.dormancy_status === 'suspended');
-            const fetched = {
-              ...store,
-              plan: store.plan || 'free',
-              store_title: store.store_title || store.name || 'Katalog Resmi',
-              store_logo_url: store.store_logo_url || store.logo_url || '',
-              store_cover_url: store.store_cover_url || '',
-              store_cover_position: store.store_cover_position || 'center',
-              store_slogan: store.store_slogan || store.slogan || 'Memudahkan pelanggan menjelajahi produk dan informasi bisnis.',
-              store_theme: store.store_theme || 'navy',
-              whatsapp_number: store.whatsapp_number || store.phone || '',
-              dormancy_status: store.dormancy_status || (isSuspended ? 'suspended' : 'active'),
-              is_suspended: isSuspended,
-              suspension_reason: store.suspension_reason || 'none'
-            };
-            setSettings(fetched);
-            const theme = fetched.store_theme || 'navy';
-            applyPublicStoreTheme(theme, { isAdminActive: false, forcePublic: true, themeConfig: fetched.theme_config });
-            writeCachedPublicStoreTheme(slug, theme, {
-              store_title: fetched.store_title,
-              store_logo_url: fetched.store_logo_url,
-              theme_config: fetched.theme_config,
-            });
-          }
+      // 1A. Reuse in-flight / short-TTL deduped store profile fetch shared with App lifecycle
+      // to avoid a duplicate serial GET /api/u/:slug round-trip on first paint.
+      let store: any = await fetchStoreProfileDeduped(slug);
+      if (!store) {
+        const { data: storeRes } = await apiClient.swr<any>(`/u/${slug}`, {
+          ttlMs: 0,
+          forceFresh: true,
+          slug,
+        });
+        if (storeRes && storeRes.success && storeRes.data) {
+          store = storeRes.data;
+        } else {
+          setError(storeRes?.message || 'Katalog toko tidak ditemukan atau sedang dinonaktifkan.');
+          return;
         }
-      });
+      }
 
-      if (storeRes && storeRes.success && storeRes.data) {
-        const store = storeRes.data;
-        const isSuspended = Boolean(store.is_suspended || storeRes.is_suspended || store.dormancy_status === 'suspended');
+      if (store) {
+        const isSuspended = Boolean(store.is_suspended || store.dormancy_status === 'suspended');
         const fetched = {
           ...store,
           plan: store.plan || 'free',
@@ -958,11 +939,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           theme_config: fetched.theme_config,
         });
 
-        // 1B. Fetch lightweight SQL catalog metrics/facets (instead of 500 raw products)
+        // Release loading gate immediately so LCP cover hero & cards paint without waiting for facet metrics
+        setLoading(false);
+
+        // 1B. Fetch lightweight SQL catalog metrics/facets asynchronously (non-blocking)
         if (isSuspended) {
           setCatalogMetrics({ total_items: 0, by_type: {}, by_category: {}, by_subtype: {} });
         } else {
-          const { data: metricsRes } = await apiClient.swr<any>(`/u/${slug}/catalog-metrics`, {
+          void apiClient.swr<any>(`/u/${slug}/catalog-metrics`, {
             ttlMs: 30 * 1000,
             slug,
             onFresh: (freshMetrics) => {
@@ -970,13 +954,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 setCatalogMetrics(freshMetrics.data);
               }
             }
-          });
-          if (metricsRes && metricsRes.success && metricsRes.data) {
-            setCatalogMetrics(metricsRes.data);
-          }
+          }).then(({ data: metricsRes }) => {
+            if (metricsRes && metricsRes.success && metricsRes.data) {
+              setCatalogMetrics(metricsRes.data);
+            }
+          }).catch(() => {});
         }
       } else {
-        setError(storeRes?.message || 'Katalog toko tidak ditemukan atau sedang dinonaktifkan.');
+        setError('Katalog toko tidak ditemukan atau sedang dinonaktifkan.');
       }
     } catch (err: any) {
       setError(err?.message || 'Gagal memuat katalog toko.');
@@ -1909,10 +1894,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   ) : null;
 
   const externalWarningModalNode = externalUrlWarning ? (
-    <ExternalLinkWarningModal
-      url={externalUrlWarning}
-      onClose={() => setExternalUrlWarning(null)}
-    />
+    <React.Suspense fallback={null}>
+      <ExternalLinkWarningModal
+        url={externalUrlWarning}
+        onClose={() => setExternalUrlWarning(null)}
+      />
+    </React.Suspense>
   ) : null;
 
   const unifiedShareModalNode = (showShareModal || Boolean(shareItemTarget)) ? (
@@ -1947,16 +1934,18 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     </React.Suspense>
   ) : null;
 
-  const reportModalNode = (
-    <TabletReportModal
-      isOpen={Boolean(reportModalData)}
-      onClose={() => setReportModalData(null)}
-      reportData={reportModalData}
-      storeSettings={settings}
-      storeSlug={slug || settings?.store_slug || ''}
-      onToast={showToast}
-    />
-  );
+  const reportModalNode = reportModalData ? (
+    <React.Suspense fallback={null}>
+      <TabletReportModal
+        isOpen={Boolean(reportModalData)}
+        onClose={() => setReportModalData(null)}
+        reportData={reportModalData}
+        storeSettings={settings}
+        storeSlug={slug || settings?.store_slug || ''}
+        onToast={showToast}
+      />
+    </React.Suspense>
+  ) : null;
 
   // =============================================================
   // RENDER: FULL-PAGE DETAIL VIEW (PARITY WITH DESKTOP)
@@ -2572,7 +2561,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   Deskripsi Lengkap
                 </h3>
                 <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-                  <FormattedText text={selectedFauna.description || 'Tidak ada deskripsi rinci untuk produk ini.'} />
+                  <React.Suspense fallback={<span>{selectedFauna.description || 'Tidak ada deskripsi rinci untuk produk ini.'}</span>}>
+                    <FormattedText text={selectedFauna.description || 'Tidak ada deskripsi rinci untuk produk ini.'} />
+                  </React.Suspense>
                 </div>
               </div>
 
@@ -2597,11 +2588,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
                     Video Preview Produk
                   </h3>
-                  <VideoPlayerEmbed
-                    url={selectedFauna.video_url}
-                    title={`Video ${selectedFauna.name}`}
-                    onVideoInteract={() => trackAnalytics('video_view', selectedFauna.id, selectedFauna.product_type, selectedFauna.name)}
-                  />
+                  <React.Suspense fallback={null}>
+                    <VideoPlayerEmbed
+                      url={selectedFauna.video_url}
+                      title={`Video ${selectedFauna.name}`}
+                      onVideoInteract={() => trackAnalytics('video_view', selectedFauna.id, selectedFauna.product_type, selectedFauna.name)}
+                    />
+                  </React.Suspense>
                 </div>
               )}
             </div>
@@ -3347,13 +3340,17 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         })()}
 
         {/* Lightbox for zooming photos */}
-        <TabletImageLightbox
-          isOpen={showLightbox}
-          images={galleryImages}
-          initialIndex={lightboxIndex}
-          productName={selectedFauna.name}
-          onClose={() => setShowLightbox(false)}
-        />
+        {showLightbox && (
+          <React.Suspense fallback={null}>
+            <TabletImageLightbox
+              isOpen={showLightbox}
+              images={galleryImages}
+              initialIndex={lightboxIndex}
+              productName={selectedFauna.name}
+              onClose={() => setShowLightbox(false)}
+            />
+          </React.Suspense>
+        )}
         {toastBannerNode}
         {rekberExplainerModalNode}
         {externalWarningModalNode}
@@ -4288,7 +4285,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   {/* Description with FormattedText for Link Interactivity */}
                   {hasDescription ? (
                     <div className="catavor-about-description" style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}>
-                      <FormattedText text={settings.about_description || ''} />
+                      <React.Suspense fallback={<span>{settings.about_description || ''}</span>}>
+                        <FormattedText text={settings.about_description || ''} />
+                      </React.Suspense>
                     </div>
                   ) : (
                     <div className="catavor-about-description" style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}>
@@ -4352,7 +4351,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.2rem' }}>
                         Ketentuan &amp; Penafian Resmi
                       </strong>
-                      <FormattedText text={settings.about_disclaimer} />
+                      <React.Suspense fallback={<span>{settings.about_disclaimer}</span>}>
+                        <FormattedText text={settings.about_disclaimer} />
+                      </React.Suspense>
                     </div>
                   </div>
                 )}
@@ -4389,7 +4390,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                               Lokasi / Alamat Resmi
                             </span>
                             <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.5' }}>
-                              <FormattedText text={settings.about_location || ''} />
+                              <React.Suspense fallback={<span>{settings.about_location || ''}</span>}>
+                                <FormattedText text={settings.about_location || ''} />
+                              </React.Suspense>
                             </div>
                           </div>
                         </div>
@@ -5269,14 +5272,18 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       />
 
       {/* Brand Cover & Profile Logo Detail Lightbox */}
-      <TabletImageLightbox
-        isOpen={Boolean(brandMediaPreview)}
-        images={brandMediaPreview ? [brandMediaPreview.src] : []}
-        initialIndex={0}
-        productName={brandMediaPreview?.title}
-        showCounter={false}
-        onClose={() => setBrandMediaPreview(null)}
-      />
+      {Boolean(brandMediaPreview) && (
+        <React.Suspense fallback={null}>
+          <TabletImageLightbox
+            isOpen={Boolean(brandMediaPreview)}
+            images={brandMediaPreview ? [brandMediaPreview.src] : []}
+            initialIndex={0}
+            productName={brandMediaPreview?.title}
+            showCounter={false}
+            onClose={() => setBrandMediaPreview(null)}
+          />
+        </React.Suspense>
+      )}
 
       {/* 7. Report Modal (Desktop Parity with Tablet Ergonomics) */}
       {reportModalNode}

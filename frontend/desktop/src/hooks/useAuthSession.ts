@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
+import { ensureGoogleIdentityClient } from '../../../shared/auth/googleIdentityLoader';
 import { COOKIE_SESSION_MARKER, getClientSessionEpoch, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import {
   REGISTER_FORM_STORAGE_KEY,
@@ -414,10 +415,19 @@ export function useAuthSession(ctx: {
       };
     }, []);
   useEffect(() => {
-      fetchSubscriptionPlans();
-      fetchPlatformFaqs();
       const currentPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       const isPlatformAdminPath = currentPath === '/admin' || (currentPath.startsWith('/admin/') && !isCatalogChooserRoute(currentPath)) || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
+      const isPublicStorefrontOnly = Boolean(storeSlug) && !isReservedStoreSlug(storeSlug) && view !== 'admin' && !isPlatformAdminPath;
+      if (!isPublicStorefrontOnly) {
+        fetchSubscriptionPlans();
+        if (!storeSlug) {
+          fetchPlatformFaqs();
+        }
+        // Preload Google Identity SDK only on platform/login/register/admin routes, never on public storefronts
+        if (!token && (currentPath === '/login' || currentPath.startsWith('/register') || isPlatformAdminPath || currentPath === '/')) {
+          void ensureGoogleIdentityClient();
+        }
+      }
       if (token && isStoreOwner && view === 'admin' && !isSuspendedAccount && !isPlatformAdminPath && storeSlug && !isReservedStoreSlug(storeSlug)) {
         fetchMyQuota(true);
         fetchMyStores();
@@ -1709,7 +1719,12 @@ export function useAuthSession(ctx: {
     };
   const handleGoogleSSO = () => {
       const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || String(platformSettings?.google_client_id || '').trim() || (window as any).GOOGLE_CLIENT_ID || '580067295416-0lh89i8pug3kju8smc3vasg3g34auenb.apps.googleusercontent.com';
-  
+
+      // Kick off lazy GSI SDK load in background for subsequent clicks if not yet loaded
+      if (!(window as any).google?.accounts?.oauth2) {
+        void ensureGoogleIdentityClient();
+      }
+
       // 1. Try Google Identity Services GSI Token Client SDK
       if ((window as any).google?.accounts?.oauth2) {
         try {

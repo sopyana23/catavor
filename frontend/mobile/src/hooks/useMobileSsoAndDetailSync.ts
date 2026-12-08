@@ -1,5 +1,6 @@
 import React, { useEffect, useCallback, useRef } from 'react';
 import { hasGoogleRegistrationState, validateStrictOAuthState, purgeOAuthBroadcastStorage } from '../../../shared/auth/ephemeralRegistrationCredentials';
+import { ensureGoogleIdentityClient } from '../../../shared/auth/googleIdentityLoader';
 import { smartBack } from '../utils/navigation';
 import { clearStoredRegistrationToken } from '../../../shared/auth/registrationOtp';
 import { clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, appendViewParam, broadcastAuthEvent, saveUserActiveSlug, getSavedUserSlug } from '../utils/authSync';
@@ -257,8 +258,21 @@ useEffect(() => {
     return runProcessGoogleUserPayload(actionCtxRef.current, googleUser);
   };
 
+  useEffect(() => {
+    if (ctx.token) return;
+    const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+    const isAuthRoute = (!ctx.storeSlug && (curPath === '/login' || curPath.startsWith('/login/') || curPath.startsWith('/register') || curPath === '/admin' || curPath.startsWith('/platform') || curPath.startsWith('/ops'))) || curPath.endsWith('/login');
+    if (isAuthRoute) {
+      void ensureGoogleIdentityClient();
+    }
+  }, [ctx.token, ctx.storeSlug, ctx.portalTab]);
+
   const handleGoogleSSO = () => {
     const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || String(platformSettings?.google_client_id || '').trim() || (window as any).GOOGLE_CLIENT_ID || '580067295416-0lh89i8pug3kju8smc3vasg3g34auenb.apps.googleusercontent.com';
+
+    if (!(window as any).google?.accounts?.oauth2) {
+      void ensureGoogleIdentityClient();
+    }
 
     // 1. Try Google Identity Services GSI Token Client SDK
     if ((window as any).google?.accounts?.oauth2) {

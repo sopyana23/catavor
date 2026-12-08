@@ -9,7 +9,7 @@ import {
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { clearStoredRegistrationToken } from '../../../shared/auth/registrationOtp';
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
-import { resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding, usePlatformBranding } from '../../../shared/branding/platformBranding';
+import { fetchPublicPlatformSettings, resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import type { TabletCatalogAdContext } from '../components/TabletStoreCatalog';
 import { isTokenExpired } from '../utils/auth';
@@ -30,7 +30,7 @@ import {
   readServerInjectedStoreTheme,
   writeCachedPublicStoreTheme,
 } from '../../../shared/theme/loadingGateTheme';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface UseTabletLifecycleAndRoutingCtx {
   token: string | null;
@@ -289,73 +289,72 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     applyPublicStoreTheme(storeTheme || 'navy', { isAdminActive: false, forcePublic: true });
   }, [storeTheme, currentPath]);
 
+  const plansFetchedRef = useRef(false);
+  const faqsFetchedRef = useRef(false);
+
+  const fetchPlans = useCallback(async () => {
+    try {
+      const res = await fetch('/api/subscription/plans', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && Array.isArray(json.data)) {
+          setSubscriptionPlans(json.data);
+        }
+      }
+    } catch (err) {
+      console.warn('Failed to fetch tablet subscription plans:', err);
+    }
+  }, []);
+
+  const fetchFaqs = useCallback(async () => {
+    try {
+      const res = await fetch('/api/faqs', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && Array.isArray(json.data)) {
+          setPlatformFaqs(json.data);
+        }
+      }
+    } catch {
+      // Graceful fallback
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchPlatformSettings = async () => {
+    const fetchPlatformSettings = async (force = false) => {
       try {
-        const res = await fetch('/api/settings');
-        if (res.ok) {
-          const data = await res.json();
-          const s = data.data || data;
-          if (s) {
-            setPlatformSettings(s);
-            seedPlatformBrandingCache(s);
-            if (!activeSlug) {
-              syncDocumentBranding(s, { isStorefront: false });
-            }
-            // Identitas mitra escrow dipakai landing publik (kartu Rekber).
-            // Desktop & mobile sudah memakainya; tablet belum, sehingga
-            // landing tablet menampilkan ikon generik alih-alih logo mitra.
-            setRekberSettings({
-              logoUrl: (s.rekber_logo_url || '').trim(),
-              partnerName: (s.rekber_partner_name || 'Rekber Syariah').trim(),
-              websiteUrl: (s.rekber_website_url || 'https://rekbersyariah.com').trim(),
-              waNumber: ((s.rekber_wa_number || '62811220227').trim().replace(/\D/g, '') || '62811220227')
-            });
-            if (s.ga_measurement_id) {
-              const isGaEnabled = s.ga_enabled === '1' || s.ga_enabled === 'true';
-              initGoogleAnalytics(s.ga_measurement_id, isGaEnabled);
-              trackPageView(window.location.pathname + window.location.search);
-            }
+        const s = await fetchPublicPlatformSettings(force);
+        if (s) {
+          setPlatformSettings(s);
+          seedPlatformBrandingCache(s);
+          if (!activeSlug) {
+            syncDocumentBranding(s, { isStorefront: false });
+          }
+          // Identitas mitra escrow dipakai landing publik (kartu Rekber).
+          // Desktop & mobile sudah memakainya; tablet belum, sehingga
+          // landing tablet menampilkan ikon generik alih-alih logo mitra.
+          setRekberSettings({
+            logoUrl: (s.rekber_logo_url || '').trim(),
+            partnerName: (s.rekber_partner_name || 'Rekber Syariah').trim(),
+            websiteUrl: (s.rekber_website_url || 'https://rekbersyariah.com').trim(),
+            waNumber: ((s.rekber_wa_number || '62811220227').trim().replace(/\D/g, '') || '62811220227')
+          });
+          if (s.ga_measurement_id) {
+            const isGaEnabled = s.ga_enabled === '1' || s.ga_enabled === 'true';
+            initGoogleAnalytics(s.ga_measurement_id, isGaEnabled);
+            trackPageView(window.location.pathname + window.location.search);
           }
         }
       } catch (err) {
         console.warn('Failed to fetch platform settings for GA4 / AdSense:', err);
       }
     };
-    fetchPlatformSettings();
-    const fetchPlans = async () => {
-      try {
-        const res = await fetch('/api/subscription/plans', {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store'
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json?.success && Array.isArray(json.data)) {
-            setSubscriptionPlans(json.data);
-          }
-        }
-      } catch (err) {
-        console.warn('Failed to fetch tablet subscription plans:', err);
-      }
-    };
-    const fetchFaqs = async () => {
-      try {
-        const res = await fetch('/api/faqs', { cache: 'no-store' });
-        if (res.ok) {
-          const json = await res.json();
-          if (json?.success && Array.isArray(json.data)) {
-            setPlatformFaqs(json.data);
-          }
-        }
-      } catch {
-        // Graceful fallback
-      }
-    };
-    fetchPlans();
-    fetchFaqs();
+    fetchPlatformSettings(false);
     const handleSyncSettings = () => {
-      fetchPlatformSettings();
+      fetchPlatformSettings(true);
     };
     const handleSyncPlans = () => {
       fetchPlans();
@@ -373,7 +372,20 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
       window.removeEventListener('catavor_plans_updated', handleSyncPlans);
       window.removeEventListener('catavor_faqs_updated', handleSyncFaqs);
     };
-  }, []);
+  }, [fetchPlans, fetchFaqs]);
+
+  useEffect(() => {
+    const lowPath = (currentPath || '/').toLowerCase();
+    const isAdminOrPlatform = !activeSlug || lowPath.includes('/admin') || lowPath.startsWith('/platform') || lowPath.startsWith('/ops');
+    if (isAdminOrPlatform && !plansFetchedRef.current) {
+      plansFetchedRef.current = true;
+      fetchPlans();
+    }
+    if (!activeSlug && !faqsFetchedRef.current) {
+      faqsFetchedRef.current = true;
+      fetchFaqs();
+    }
+  }, [activeSlug, currentPath, fetchPlans, fetchFaqs]);
 
   useEffect(() => {
     const isAdminRoute =

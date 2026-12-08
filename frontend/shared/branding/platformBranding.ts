@@ -21,6 +21,7 @@ export {
   PLATFORM_BRANDING_UPDATED_EVENT,
   dispatchPlatformBrandingUpdated,
   fetchPublicPlatformBranding,
+  fetchPublicPlatformSettings,
   resolveBrandingAssetSrc,
   resolvePlatformBranding,
   sanitizeClientBrandUrl,

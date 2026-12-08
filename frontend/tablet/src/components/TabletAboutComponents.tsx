@@ -18,7 +18,7 @@ import {
   Sprout,
   FileCheck
 } from 'lucide-react';
-import { FormattedText } from './FormattedText';
+const FormattedText = React.lazy(() => import('./FormattedText').then((m) => ({ default: m.FormattedText })));
 import { checkUrlSecurity, safeOpenUrl } from '../utils/urlSecurity';
 import { parseWAContacts } from './TabletStoreCatalog';
 
@@ -1084,14 +1084,16 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
             overflow: (!isExpanded && isLong) ? 'hidden' : 'visible',
             textOverflow: 'ellipsis'
           }}>
-            <FormattedText 
-              text={cleanContent} 
-              style={{
-                fontSize: 'inherit',
-                color: 'inherit',
-                lineHeight: 'inherit'
-              }} 
-            />
+            <React.Suspense fallback={<span>{cleanContent}</span>}>
+              <FormattedText 
+                text={cleanContent} 
+                style={{
+                  fontSize: 'inherit',
+                  color: 'inherit',
+                  lineHeight: 'inherit'
+                }} 
+              />
+            </React.Suspense>
           </div>
         </div>
 

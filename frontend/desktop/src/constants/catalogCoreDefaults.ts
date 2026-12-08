@@ -416,3 +416,9 @@ export function getStorefrontDefaultWA(contacts: WAContactItem[], fallbackRaw?: 
     isDefault: true
   };
 }
+
+export function buildWALink(phoneNumber: string, messageText: string): string {
+  const cleanNumber = phoneNumber.replace(/\D/g, '');
+  if (!cleanNumber) return '#';
+  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(messageText)}`;
+}

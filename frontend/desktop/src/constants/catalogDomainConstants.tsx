@@ -36,6 +36,7 @@ import {
   parseWAContacts,
   type ResolvedWAContact,
   getStorefrontDefaultWA,
+  buildWALink,
 } from './catalogCoreDefaults';
 
 export {
@@ -54,6 +55,7 @@ export {
   parseWAContacts,
   type ResolvedWAContact,
   getStorefrontDefaultWA,
+  buildWALink,
 };
 
 export function isNonEmptyValue(val: any): boolean {
@@ -858,10 +860,4 @@ export function resolveProductWAContact(
   }
 
   return getStorefrontDefaultWA(list, fallbackRaw);
-}
-
-export function buildWALink(phoneNumber: string, messageText: string): string {
-  const cleanNumber = phoneNumber.replace(/\D/g, '');
-  if (!cleanNumber) return '#';
-  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(messageText)}`;
 }

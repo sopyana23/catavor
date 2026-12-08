@@ -6,11 +6,10 @@ import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEm
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
-import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
-import { buildWALink } from '../constants/catalogDomainConstants';
+import { buildWALink } from '../constants/catalogCoreDefaults';
 import { useModalBackHandler } from '../utils/navigation';
 import { Archive, ArrowRight, Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sparkles, Sprout, Tag, Utensils, Wrench, X } from 'lucide-react';
 
@@ -986,11 +985,16 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                         {/* Opsi 2: Laporkan Item */}
                                         <button
                                           type="button"
-                                          onClick={(e) => {
+                                          onClick={async (e) => {
                                             e.stopPropagation();
                                             setOpenCardActionMenuId(null);
-                                            const initialReasons = getCatalogReportReasons('item', fauna);
-                                            setReportReason(initialReasons[0]?.id || 'other');
+                                            let defaultReason = 'other';
+                                            try {
+                                              const { getCatalogReportReasons } = await import('../../../shared/reporting/reportReasons');
+                                              const initialReasons = getCatalogReportReasons('item', fauna);
+                                              defaultReason = initialReasons[0]?.id || 'other';
+                                            } catch {}
+                                            setReportReason(defaultReason);
                                             setReportNotes('');
                                             setReportEmail('');
                                             setReportModalData({ type: 'item', item: fauna });

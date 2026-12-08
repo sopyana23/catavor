@@ -436,10 +436,15 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   }, []);
 
   useEffect(() => {
-    fetchSubscriptionPlans();
-    fetchPlatformFaqs();
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
+    const isPublicStorefrontOnly = Boolean(storeSlug) && activeTab !== 'admin' && !isPlatformAdminPath;
+    if (!isPublicStorefrontOnly) {
+      fetchSubscriptionPlans();
+      if (!storeSlug) {
+        fetchPlatformFaqs();
+      }
+    }
     if (token && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState) {
       fetchMyQuota(true);
       if (activeTab === 'admin') {

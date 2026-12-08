@@ -31,6 +31,34 @@ const TabletRegisterView = React.lazy(() => import('./components/TabletRegisterV
 const TabletStoreCatalog = React.lazy(() => import('./components/TabletStoreCatalog').then(m => ({ default: m.TabletStoreCatalog })));
 const TabletAuthGatesView = React.lazy(() => import('./views/TabletAuthGatesView').then(m => ({ default: m.TabletAuthGatesView })));
 
+// Preload initial route chunk in parallel with app boot to eliminate Suspense waterfall on first paint
+if (typeof window !== 'undefined') {
+  const bootPath = window.location.pathname.toLowerCase();
+  const bootSlug = extractSlugFromPath(bootPath);
+  const isBootPlatformAdmin = !isCatalogChooserRoute(bootPath) && (
+    bootPath === '/admin' || bootPath.startsWith('/admin/') ||
+    bootPath === '/platform' || bootPath.startsWith('/platform/') ||
+    bootPath === '/ops' || bootPath.startsWith('/ops/')
+  );
+  if (isBootPlatformAdmin) {
+    void import('./components/TabletPlatformConsole');
+  } else if (!bootSlug) {
+    if (bootPath.includes('/checkout')) {
+      void import('./components/TabletCheckoutView');
+    } else if (bootPath.includes('/register')) {
+      void import('./components/TabletRegisterView');
+    } else if (bootPath === '/login' || bootPath.startsWith('/login/')) {
+      void import('./views/TabletAuthGatesView');
+    } else {
+      void import('./components/TabletPublicLanding');
+    }
+  } else if (bootPath.includes('/admin')) {
+    void import('./components/TabletMerchantAdmin');
+  } else if (!bootPath.endsWith('/login')) {
+    void import('./components/TabletStoreCatalog');
+  }
+}
+
 export { isCatalogChooserRoute, extractSlugFromPath, TabletGlobalSecurityModal };
 
 export const App: React.FC = () => {
