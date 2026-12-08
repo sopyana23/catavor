@@ -1,7 +1,7 @@
 /**
  * Unified Public Product Specification Builder (Single Source of Truth)
  *
- * Powers DesktopProductDetailView, MobileProductDetailView, TabletProductDetailSheet,
+ * Powers DesktopProductDetailView, MobileProductDetailView, TabletProductDetailView,
  * and TabletStoreCatalog so buyers always see 100% consistent, clean, unambiguous
  * specifications with zero missing attributes and zero duplicate units.
  */
