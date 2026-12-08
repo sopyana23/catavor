@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import './App.css';
 import { hasClientSessionMarker } from '../../shared/auth/cookieSession';
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
 import {

@@ -1,0 +1,145 @@
+.video-container {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%;
+  /* 16:9 Aspect Ratio */
+  height: 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  margin-top: 0.75rem;
+  border: 1px solid var(--border-light);
+  background: #0b0e0c;
+}
+
+.video-container iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+
+/* ==========================================================
+   DESKTOP PRODUCT DETAIL PAGE LAYOUT
+   ========================================================== */
+.desktop-detail-page {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 3rem;
+  align-items: start;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem 4rem 2rem;
+}
+
+@media (max-width: 1100px) {
+  .desktop-detail-page {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+
+/* Catavor Rich Social Video Showcase Card */
+.catavor-video-card {
+  position: relative;
+  display: block;
+  text-decoration: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.12));
+  background: var(--card-bg-gradient, var(--bg-card, #0f172a));
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-sizing: border-box;
+}
+
+.catavor-video-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35), 0 0 24px var(--primary-glow) !important;
+}
+
+.catavor-video-card:hover .catavor-play-btn {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 8px var(--primary-glow), 0 12px 28px var(--primary-glow) !important;
+}
+
+.catavor-video-card:hover .catavor-video-cta {
+  filter: brightness(1.1);
+  box-shadow: 0 6px 18px var(--primary-glow) !important;
+}
+
+.catavor-play-btn {
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.24s ease,
+    background 0.24s ease;
+}
+
+.catavor-video-cta {
+  transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* ========================================================
+   Desktop Product Gallery Thumbnails Custom Horizontal Scrollbar
+   ======================================================== */
+.gallery-thumbnails-track {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary, #10b981) rgba(148, 163, 184, 0.18);
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* Chrome, Edge, Safari WebKit Scrollbar Styling */
+.gallery-thumbnails-track::-webkit-scrollbar {
+  height: 6px !important;
+  background: transparent;
+}
+
+.gallery-thumbnails-track::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.16) !important;
+  border-radius: 9999px !important;
+  margin: 0 4px !important;
+}
+
+:root[data-theme="light"] .gallery-thumbnails-track::-webkit-scrollbar-track,
+:root[data-theme="minimalist"] .gallery-thumbnails-track::-webkit-scrollbar-track,
+:root[data-theme="navy"] .gallery-thumbnails-track::-webkit-scrollbar-track,
+[data-theme="light"] .gallery-thumbnails-track::-webkit-scrollbar-track,
+[data-theme="minimalist"] .gallery-thumbnails-track::-webkit-scrollbar-track,
+[data-theme="navy"] .gallery-thumbnails-track::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.08) !important;
+}
+
+.gallery-thumbnails-track::-webkit-scrollbar-thumb {
+  background: var(--primary, #10b981) !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 8px var(--primary-glow, rgba(16, 185, 129, 0.35)) !important;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gallery-thumbnails-track::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-hover, #059669) !important;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35), 0 0 12px var(--primary-glow, rgba(16, 185, 129, 0.6)) !important;
+}
+
+.gallery-thumbnails-track::-webkit-scrollbar-thumb:active {
+  background: var(--primary-hover, #047857) !important;
+}
+
+/* Remove Windows native scrollbar arrow buttons (< >) */
+.gallery-thumbnails-track::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.gallery-thumbnails-track::-webkit-scrollbar-corner {
+  background: transparent !important;
+}
+

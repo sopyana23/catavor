@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import '../styles/tabletPublicStorefront.css';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 import { TabletAppInitializingGate } from './TabletAppShellGates';

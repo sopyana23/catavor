@@ -1,4 +1,6 @@
 import React from 'react';
+import '../styles/tabletAbout.css';
+import '../../../shared/theme/storefrontAboutLayouts.css';
 import {
   ArrowLeft,
   CheckCircle2,

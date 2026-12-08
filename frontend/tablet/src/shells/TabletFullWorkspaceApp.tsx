@@ -1,3 +1,6 @@
+import '../styles/tabletWorkspace.css';
+import '../styles/tabletAbout.css';
+import '../../../shared/theme/storefrontAboutLayouts.css';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { readSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';

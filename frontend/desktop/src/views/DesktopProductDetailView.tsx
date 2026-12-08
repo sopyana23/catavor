@@ -1,4 +1,5 @@
 import React from 'react';
+import '../styles/storefrontDetail.css';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';

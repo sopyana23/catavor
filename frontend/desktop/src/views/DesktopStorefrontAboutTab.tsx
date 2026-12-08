@@ -1,4 +1,6 @@
 import React from 'react';
+import '../styles/storefrontAbout.css';
+import '../../../shared/theme/storefrontAboutLayouts.css';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { FormattedText } from '../components/FormattedText';

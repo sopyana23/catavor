@@ -1,4 +1,5 @@
 import React from 'react';
+import '../../../../shared/theme/storefrontAboutLayouts.css';
 import { CheckCircle2, MapPin, MessageCircle, MoreVertical } from 'lucide-react';
 import type { BrandMediaKind } from '../../../../shared/media/brandMediaLightbox';
 import {

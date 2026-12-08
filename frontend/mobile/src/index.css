@@ -549,49 +549,6 @@ div[style*="gridTemplateColumns"] > .form-group > .form-label,
   box-shadow: 0 0 0 3px var(--primary-glow), 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-/* Portal Dynamic Theme Inputs (Light / Dark) */
-.portal-light .search-input,
-.portal-light .form-input,
-.portal-light .filter-search-input,
-.light-input,
-input.light-input {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border: 1.5px solid rgba(0, 0, 0, 0.12) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
-}
-
-.portal-dark .search-input,
-.portal-dark .form-input,
-.portal-dark .filter-search-input,
-.dark-input,
-input.dark-input {
-  background-color: #0f172a !important;
-  color: #f8fafc !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
-}
-
-.portal-light .search-input:focus,
-.portal-light .form-input:focus,
-.portal-light .filter-search-input:focus,
-.light-input:focus,
-input.light-input:focus {
-  border-color: #0284c7 !important;
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2) !important;
-  background-color: #ffffff !important;
-}
-
-.portal-dark .search-input:focus,
-.portal-dark .form-input:focus,
-.portal-dark .filter-search-input:focus,
-.dark-input:focus,
-input.dark-input:focus {
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25) !important;
-  background-color: #0f172a !important;
-}
-
 /* Crisp & High-Contrast Placeholders System */
 input::placeholder, textarea::placeholder, select::placeholder, .form-input::placeholder, .form-textarea::placeholder, .search-input::placeholder, .filter-search-input::placeholder {
   color: var(--text-muted, #94a3b8) !important;
@@ -851,6 +808,7 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
+
 
 
 

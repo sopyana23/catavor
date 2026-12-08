@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import '../App.css';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';

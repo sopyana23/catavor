@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import '../styles/publicStorefront.css';
 import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';

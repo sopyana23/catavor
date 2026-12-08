@@ -8,6 +8,8 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 
 import { Eye, LayoutDashboard } from 'lucide-react'
 import '../App.css'
+import '../styles/mobileWorkspace.css'
+import '../../../shared/theme/storefrontAboutLayouts.css'
 
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton'
 

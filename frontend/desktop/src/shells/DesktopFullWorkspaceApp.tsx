@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 
 import { Download, ExternalLink } from 'lucide-react';
+import '../styles/publicStorefront.css';
+import '../styles/storefrontAbout.css';
+import '../../../shared/theme/storefrontAboutLayouts.css';
 import '../App.css'
 const SharedForgotPasswordModal = React.lazy(() => import('../../../shared/auth/SharedForgotPasswordModal').then(m => ({ default: m.SharedForgotPasswordModal })))
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword'
