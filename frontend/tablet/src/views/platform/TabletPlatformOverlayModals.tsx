@@ -126,17 +126,26 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
         const targetOrd = selectedOrder || orders.find((o: any) => o.id === selectedOrderId);
         const rDesc = targetOrd ? describeSubscriptionOrder(targetOrd) : null;
         return (
-          <div style={{
+          <div
+            onClick={() => { if (!actionLoadingOrder) setShowRejectModal(false); }}
+            style={{
             position: 'fixed',
             inset: 0,
             backgroundColor: 'rgba(0,0,0,0.65)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             zIndex: 99999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: '1rem'
           }}>
-            <div style={{
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Tolak atau Batalkan Pesanan"
+              onClick={(e) => e.stopPropagation()}
+              style={{
               width: '100%',
               maxWidth: '500px',
               backgroundColor: 'var(--bg-card)',
@@ -253,17 +262,26 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
       {selectedReceiptOrder && (() => {
         const recDesc = describeSubscriptionOrder(selectedReceiptOrder);
         return (
-          <div style={{
+          <div
+            onClick={() => setSelectedReceiptOrder(null)}
+            style={{
             position: 'fixed',
             inset: 0,
             backgroundColor: 'rgba(0,0,0,0.65)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             zIndex: 99999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: '1.5rem'
           }}>
-            <div style={{
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Tanda Terima Resmi Pesanan"
+              onClick={(e) => e.stopPropagation()}
+              style={{
               width: '100%',
               maxWidth: '580px',
               backgroundColor: 'var(--bg-card)',
@@ -387,17 +405,26 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
         );
       })()}
       {showCannedModal && (
-        <div style={{
+        <div
+          onClick={() => setShowCannedModal(false)}
+          style={{
           position: 'fixed',
           inset: 0,
           backgroundColor: 'rgba(0,0,0,0.65)',
+          backdropFilter: 'blur(6px)',
+          WebkitBackdropFilter: 'blur(6px)',
           zIndex: 99999,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           padding: '1.5rem'
         }}>
-          <div style={{
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pilih Template Balasan Cepat"
+            onClick={(e) => e.stopPropagation()}
+            style={{
             width: '100%',
             maxWidth: '600px',
             maxHeight: '80vh',
@@ -495,6 +522,9 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Moderasi Laporan"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -819,12 +849,10 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
             <div
               style={{
                 position: 'fixed',
-                top: 0,
-                left: 0,
-                width: '100vw',
-                height: '100vh',
+                inset: 0,
                 backgroundColor: 'rgba(0, 0, 0, 0.7)',
                 backdropFilter: 'blur(6px)',
+                WebkitBackdropFilter: 'blur(6px)',
                 zIndex: 10000,
                 display: 'flex',
                 alignItems: 'center',
@@ -835,6 +863,9 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
               onClick={() => setShowCouponModal(false)}
             >
               <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Kelola Kupon Promo"
                 style={{
                   width: '100%',
                   maxWidth: '520px',
@@ -1169,6 +1200,9 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Formulir Template Balasan"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -1452,6 +1486,7 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.72)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             zIndex: 10050,
             display: 'flex',
             alignItems: 'center',
@@ -1460,6 +1495,9 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Reset Konfigurasi Rekber Syariah"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -1541,6 +1579,7 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.72)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             zIndex: 10060,
             display: 'flex',
             alignItems: 'center',
@@ -1549,6 +1588,9 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Aksi Portal"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',

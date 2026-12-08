@@ -123,11 +123,12 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
     <div style={{
       position: 'fixed',
       inset: 0,
-      zIndex: 1000,
+      zIndex: 9999,
       display: 'flex',
       justifyContent: 'flex-end',
       backgroundColor: 'rgba(0, 0, 0, 0.65)',
       backdropFilter: 'blur(4px)',
+      WebkitBackdropFilter: 'blur(4px)',
       animation: 'fadeIn 0.2s ease'
     }}>
       {/* Backdrop click to close */}
@@ -137,7 +138,11 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
       />
 
       {/* Side Sheet Panel (Width 540px - optimal for tablet screen) */}
-      <div style={{
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Detail Produk Katalog"
+        style={{
         width: '540px',
         maxWidth: '85vw',
         height: '100%',

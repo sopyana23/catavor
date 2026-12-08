@@ -261,6 +261,12 @@ const BUNDLE_ENTRY_SCRIPT_RE = /\/(desktop|tablet|mobile)\/assets\/(index-[A-Za-
 const RELOAD_LOOP_BREAKER_KEY = 'catavor_build_reload_target';
 const PRELOAD_RELOAD_AT_KEY = 'catavor_preload_reload_at';
 const STALE_BANNER_ID = 'catavor-stale-build-banner';
+/**
+ * Layered above all page headers/sticky bars (<= 1000) across Desktop, Tablet, and Mobile,
+ * while staying cleanly beneath CookieConsentBanner (9990) and all modals/bottom sheets (>= 9500)
+ * so the non-intrusive update prompt never obscures active modal CTA buttons.
+ */
+export const STALE_BANNER_Z_INDEX = 9400;
 const PEER_VERIFY_THROTTLE_MS = 10_000;
 const PRELOAD_RELOAD_COOLDOWN_MS = 30_000;
 
@@ -456,6 +462,7 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
   banner.id = STALE_BANNER_ID;
   banner.setAttribute('role', 'status');
   banner.setAttribute('aria-live', 'polite');
+  banner.setAttribute('data-non-modal-banner', 'true');
   banner.setAttribute('data-target-build', effectiveAsset);
   banner.setAttribute('data-update-context', bannerContext);
 
@@ -501,7 +508,7 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
       isCompactViewport
         ? `left:12px;right:12px;bottom:${bottomPx}px`
         : `right:20px;bottom:${bottomPx}px;max-width:420px`,
-      'z-index:2147483000',
+      `z-index:${STALE_BANNER_Z_INDEX}`,
       `background-color:${activeTokens.containerBg}`,
       'color:var(--text-primary, #0f172a)',
       `border:${activeTokens.border}`,

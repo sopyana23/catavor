@@ -2270,15 +2270,19 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 1000,
+            zIndex: 9999,
             display: 'flex',
             justifyContent: 'flex-end',
             backgroundColor: 'rgba(0, 0, 0, 0.65)',
-            backdropFilter: 'blur(4px)'
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)'
           }}
           onClick={() => setIsFilterSheetOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-stores-filter-title"
             style={{
               width: '100%',
               maxWidth: '480px',
@@ -2306,7 +2310,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <SlidersHorizontal size={20} color={subTab === 'active' ? '#10b981' : '#ef4444'} />
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  <h3 id="tablet-stores-filter-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                     {subTab === 'active' ? 'Filter Detail Katalog' : 'Filter Detail Pelanggaran'}
                   </h3>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -3045,15 +3049,19 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 1000,
+            zIndex: 9999,
             display: 'flex',
             justifyContent: 'flex-end',
             backgroundColor: 'rgba(0, 0, 0, 0.65)',
-            backdropFilter: 'blur(4px)'
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)'
           }}
           onClick={() => setSelectedStoreID(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-store-detail-title"
             style={{
               width: '100%',
               maxWidth: '540px',
@@ -3080,11 +3088,13 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <Store size={22} color="#10b981" />
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                <h3 id="tablet-store-detail-title" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Detail Profil Katalog
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="Tutup detail profil katalog"
                 onClick={() => setSelectedStoreID(null)}
                 style={{
                   minWidth: '44px',

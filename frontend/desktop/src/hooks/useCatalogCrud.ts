@@ -261,16 +261,6 @@ export function useCatalogCrudState(ctx: {
       modalId: 'desktop-rename-master-modal'
     });
   useModalBackHandler({
-      isOpen: Boolean(docPreview?.isOpen),
-      onClose: () => setDocPreview(null),
-      modalId: 'desktop-doc-preview-modal'
-    });
-  useModalBackHandler({
-      isOpen: Boolean(externalUrlWarning),
-      onClose: () => setExternalUrlWarning(null),
-      modalId: 'desktop-external-url-warning'
-    });
-  useModalBackHandler({
       isOpen: Boolean(mfaStepUpAction),
       onClose: () => setMfaStepUpAction(null),
       modalId: 'desktop-mfa-step-up-modal'
@@ -932,7 +922,10 @@ export function useCatalogCrudActions(ctx: {
         }
       };
       const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') setShowDetailActionDropdown(false);
+        if (e.key === 'Escape' && !e.defaultPrevented) {
+          e.preventDefault();
+          setShowDetailActionDropdown(false);
+        }
       };
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown);
@@ -950,7 +943,10 @@ export function useCatalogCrudActions(ctx: {
         }
       };
       const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') setOpenCardActionMenuId(null);
+        if (e.key === 'Escape' && !e.defaultPrevented) {
+          e.preventDefault();
+          setOpenCardActionMenuId(null);
+        }
       };
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown);

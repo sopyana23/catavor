@@ -2560,6 +2560,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.65)',
             backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2569,6 +2570,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
           onClick={() => setSelectedStoreID(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="desktop-store-inspect-title"
             style={{
               width: '100%',
               maxWidth: '720px',
@@ -2598,6 +2602,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                 <Store size={22} color="#10b981" />
                 <div>
                   <h3
+                    id="desktop-store-inspect-title"
                     style={{
                       margin: 0,
                       fontSize: '1.1rem',
@@ -2613,6 +2618,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Tutup inspeksi profil merchant"
                 onClick={() => setSelectedStoreID(null)}
                 style={{
                   width: '32px',
@@ -3040,17 +3047,21 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 1000,
+            zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: 'rgba(0, 0, 0, 0.65)',
             backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             padding: '1.5rem'
           }}
           onClick={() => setIsFilterModalOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="desktop-stores-filter-title"
             style={{
               width: '100%',
               maxWidth: '740px',
@@ -3093,7 +3104,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   <SlidersHorizontal size={20} color={subTab === 'active' ? '#10b981' : '#ef4444'} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: isDark ? '#f3f4f6' : '#111827' }}>
+                  <h3 id="desktop-stores-filter-title" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: isDark ? '#f3f4f6' : '#111827' }}>
                     {subTab === 'active' ? 'Filter Detail Katalog Merchant' : 'Filter Detail Pelanggaran & Sanksi'}
                   </h3>
                   <div style={{ fontSize: '0.8rem', color: isDark ? '#9ca3af' : '#6b7280' }}>

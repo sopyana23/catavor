@@ -830,6 +830,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         bottom: 0,
         backgroundColor: 'rgba(15, 23, 42, 0.75)',
         backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
         zIndex: 9999,
         display: 'flex',
         alignItems: 'center',
@@ -839,6 +840,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Paket Langganan dan Pembayaran"
         onClick={(e) => e.stopPropagation()}
         style={{
           backgroundColor: 'var(--bg-card)',

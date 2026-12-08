@@ -649,13 +649,11 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
         <div
           style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
+            inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.75)',
             backdropFilter: 'blur(8px)',
-            zIndex: 1000,
+            WebkitBackdropFilter: 'blur(8px)',
+            zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -668,6 +666,9 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail Rekaman dan Diff Audit"
             className="glass-panel animate-scale-up"
             style={{
               width: '100%',

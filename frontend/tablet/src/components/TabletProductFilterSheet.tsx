@@ -107,15 +107,19 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 1000,
+        zIndex: 9999,
         display: 'flex',
         justifyContent: 'flex-end',
         backgroundColor: 'rgba(0, 0, 0, 0.65)',
-        backdropFilter: 'blur(4px)'
+        backdropFilter: 'blur(4px)',
+        WebkitBackdropFilter: 'blur(4px)'
       }}
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tablet-merchant-filter-title"
         style={{
           width: '100%',
           maxWidth: '480px',
@@ -143,7 +147,7 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <SlidersHorizontal size={20} color="var(--primary)" />
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+              <h3 id="tablet-merchant-filter-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                 Filter &amp; Urutkan Produk
               </h3>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>

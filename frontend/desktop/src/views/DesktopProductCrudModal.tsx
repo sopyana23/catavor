@@ -145,7 +145,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
             className="modal-overlay" 
             onClick={handleOverlayClick}
             style={{ 
-              zIndex: 1100, 
+              zIndex: 9998, 
               padding: '1.5rem',
               display: 'flex',
               alignItems: 'center',
@@ -153,6 +153,9 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
             }}
           >
             <div 
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="desktop-product-crud-modal-title"
               className={`glass-panel ${isModalShaking ? 'modal-shake' : ''}`}
               onClick={(e) => e.stopPropagation()} 
               style={{ 
@@ -195,7 +198,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       <IconComponent size={22} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <h2 id="desktop-product-crud-modal-title" style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {typeConfig.modalTitle(crudMode)}
                       </h2>
                       <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', margin: '0.15rem 0 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -207,6 +210,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   {/* Clean Close Button (Never overlaps category tabs) */}
                   <button 
                     type="button"
+                    aria-label="Tutup formulir item katalog"
                     onClick={handleCloseModal}
                     style={{
                       width: '36px',

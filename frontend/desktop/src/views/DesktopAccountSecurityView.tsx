@@ -1603,16 +1603,16 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                       {/* Inspect Diff & Audit Detail Modal */}
                       {activitySelectedLog && (
                         <div
-                          style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}
+                          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}
                           onClick={(e) => { if (e.target === e.currentTarget) setActivitySelectedLog(null); }}
                         >
-                          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '640px', borderRadius: '1.15rem', border: '1px solid var(--border-light)', background: 'var(--card-bg-gradient)', boxShadow: 'var(--shadow-premium)', overflow: 'hidden' }}>
+                          <div role="dialog" aria-modal="true" aria-labelledby="desktop-audit-diff-title" className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '640px', borderRadius: '1.15rem', border: '1px solid var(--border-light)', background: 'var(--card-bg-gradient)', boxShadow: 'var(--shadow-premium)', overflow: 'hidden' }}>
                             <div style={{ padding: '1.15rem 1.4rem', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--bg-deep)' }}>
                               <div>
                                 <span style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--primary)' }}>
                                   Detail Rekaman &amp; Diff Audit
                                 </span>
-                                <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0.15rem 0 0 0', fontFamily: 'monospace' }}>
+                                <h3 id="desktop-audit-diff-title" style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0.15rem 0 0 0', fontFamily: 'monospace' }}>
                                   {activitySelectedLog.action}
                                 </h3>
                               </div>

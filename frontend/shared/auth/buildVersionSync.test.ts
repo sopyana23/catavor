@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  STALE_BANNER_Z_INDEX,
   resolveStaleBannerContext,
   resolveStaleBannerCopy,
   resolveStaleBannerSurfaceTokens,
@@ -55,4 +56,9 @@ test('resolveStaleBannerSurfaceTokens adapts to storefront surface_style and gua
   assert.equal(adminLocked.surfaceStyle, 'default');
   assert.equal(adminLocked.borderRadius, '12px');
   assert.equal(adminLocked.buttonRadius, '8px');
+});
+
+test('STALE_BANNER_Z_INDEX layers above sticky headers but safely beneath modals and cookie banner', () => {
+  assert.ok(STALE_BANNER_Z_INDEX > 1000, 'banner must stay above sticky headers/navbars');
+  assert.ok(STALE_BANNER_Z_INDEX < 9500, 'banner must stay below modals and bottom sheets (>= 9500)');
 });

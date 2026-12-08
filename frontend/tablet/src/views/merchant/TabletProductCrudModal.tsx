@@ -140,6 +140,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                   zIndex: 9998,
                   backgroundColor: 'rgba(0, 0, 0, 0.75)',
                   backdropFilter: 'blur(4px)',
+                  WebkitBackdropFilter: 'blur(4px)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -147,6 +148,9 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                 }}
               >
                 <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Formulir Item Katalog"
                   onClick={(e) => e.stopPropagation()}
                   style={{
                     maxWidth: '860px',

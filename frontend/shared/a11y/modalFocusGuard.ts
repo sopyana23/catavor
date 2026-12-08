@@ -117,6 +117,10 @@ function isNonModalBanner(el: FocusableElementLike): boolean {
   const cookieAttr = el.getAttribute?.('data-cookie-anchor');
   if (cookieAttr !== null && cookieAttr !== undefined) return true;
   if (el.hasAttribute?.('data-cookie-anchor')) return true;
+  if (el.getAttribute?.('data-non-modal-banner') === 'true') return true;
+  if (el.getAttribute?.('id') === 'catavor-stale-build-banner') return true;
+  const role = el.getAttribute?.('role');
+  if (role === 'status' || role === 'alert') return true;
   return false;
 }
 
@@ -153,9 +157,12 @@ function pickHighestLayerElement(elements: FocusableElementLike[]): FocusableEle
   return best;
 }
 
-function findTopmostVisibleDialog(doc: DocumentLike): FocusableElementLike | null {
+function findTopmostVisibleDialog(
+  doc: DocumentLike,
+  exclude?: ReadonlySet<FocusableElementLike>
+): FocusableElementLike | null {
   const allDialogs = toArray(doc.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]')).filter(
-    (el) => isElementVisible(el) && !isNonModalBanner(el)
+    (el) => isElementVisible(el) && !isNonModalBanner(el) && !(exclude && exclude.has(el))
   );
   if (allDialogs.length > 0) {
     const modalDialogs = allDialogs.filter(
@@ -176,6 +183,16 @@ function findTopmostVisibleDialog(doc: DocumentLike): FocusableElementLike | nul
     for (const node of bodyChildren) {
       if (!(node instanceof HTMLElement)) continue;
       if (isNonModalBanner(node)) continue;
+      if (
+        exclude &&
+        Array.from(exclude).some(
+          (owned) =>
+            node === (owned as unknown) ||
+            (owned instanceof Node && node.contains(owned))
+        )
+      ) {
+        continue;
+      }
       const style = window.getComputedStyle(node);
       if (style.position !== 'fixed') continue;
       const z = parseInt(style.zIndex, 10);
@@ -201,11 +218,28 @@ function findTopmostVisibleDialog(doc: DocumentLike): FocusableElementLike | nul
   return null;
 }
 
-function resolveDialogContainer(entry: A11yModalEntry): FocusableElementLike | null {
+function getOwnedContainers(entry: A11yModalEntry): Set<FocusableElementLike> {
+  const owned = new Set<FocusableElementLike>();
+  for (const item of getStack(entry.doc)) {
+    if (item !== entry && item.dialogEl) {
+      owned.add(item.dialogEl);
+    }
+  }
+  return owned;
+}
+
+function resolveDialogContainer(
+  entry: A11yModalEntry,
+  preferUnowned = false
+): FocusableElementLike | null {
   if (entry.dialogEl && entry.dialogEl.isConnected !== false) {
     return entry.dialogEl;
   }
-  const found = findTopmostVisibleDialog(entry.doc);
+  const owned = getOwnedContainers(entry);
+  let found = owned.size > 0 ? findTopmostVisibleDialog(entry.doc, owned) : findTopmostVisibleDialog(entry.doc);
+  if (!found && !preferUnowned && owned.size > 0) {
+    found = findTopmostVisibleDialog(entry.doc);
+  }
   if (found) {
     entry.dialogEl = found;
   }
@@ -225,8 +259,8 @@ function focusSafely(el: FocusableElementLike | null | undefined): void {
   }
 }
 
-function moveInitialFocusIntoDialog(entry: A11yModalEntry): boolean {
-  const container = resolveDialogContainer(entry);
+function moveInitialFocusIntoDialog(entry: A11yModalEntry, preferUnowned = false): boolean {
+  const container = resolveDialogContainer(entry, preferUnowned);
   if (!container) return false;
 
   if (container.getAttribute && !container.getAttribute('role')) {
@@ -396,7 +430,7 @@ export function activateModalA11yGuard(
   const cancelInitialFocus = schedule(() => {
     const currentStack = getStack(doc);
     if (currentStack[currentStack.length - 1] !== entry) return;
-    if (moveInitialFocusIntoDialog(entry)) return;
+    if (moveInitialFocusIntoDialog(entry, true)) return;
 
     // Handle React.lazy / Suspense dialogs that mount one or more frames after activation.
     if (
@@ -411,12 +445,20 @@ export function activateModalA11yGuard(
           stopMountObserver();
           return;
         }
-        if (moveInitialFocusIntoDialog(entry)) {
+        if (moveInitialFocusIntoDialog(entry, true)) {
           stopMountObserver();
         }
       });
       mountObserver.observe(doc.body as unknown as Node, { childList: true, subtree: true });
-      mountObserverTimer = setTimeout(stopMountObserver, 2500);
+      mountObserverTimer = setTimeout(() => {
+        stopMountObserver();
+        const liveStack = getStack(doc);
+        if (liveStack[liveStack.length - 1] === entry && !entry.dialogEl) {
+          moveInitialFocusIntoDialog(entry, false);
+        }
+      }, 2500);
+    } else {
+      moveInitialFocusIntoDialog(entry, false);
     }
   });
 

@@ -42,7 +42,8 @@ export const TabletOfficialContactModal: React.FC<TabletOfficialContactModalProp
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
         onClose();
       }
     };
@@ -128,6 +129,9 @@ export const TabletOfficialContactModal: React.FC<TabletOfficialContactModalProp
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tablet-official-contact-title"
         className="glass-panel"
         style={{
           width: '100%',
@@ -179,6 +183,7 @@ export const TabletOfficialContactModal: React.FC<TabletOfficialContactModalProp
             </div>
             <div>
               <h3
+                id="tablet-official-contact-title"
                 style={{
                   margin: 0,
                   fontSize: '1.15rem',
@@ -203,6 +208,7 @@ export const TabletOfficialContactModal: React.FC<TabletOfficialContactModalProp
           </div>
           <button
             type="button"
+            aria-label="Tutup dialog kontak resmi"
             onClick={onClose}
             style={{
               minWidth: '44px',
@@ -522,6 +528,7 @@ export const TabletOfficialContactModal: React.FC<TabletOfficialContactModalProp
         >
           <button
             type="button"
+            aria-label="Tutup dialog kontak resmi"
             onClick={onClose}
             style={{
               minHeight: '44px',

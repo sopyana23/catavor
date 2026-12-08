@@ -124,6 +124,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
         zIndex: 99999,
         backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.45)' : 'rgba(5, 10, 24, 0.88)',
         backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -133,6 +134,9 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
       }}
     >
       <div 
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pilih Katalog Toko"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',

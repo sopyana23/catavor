@@ -117,6 +117,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
               zIndex: 9998,
               backgroundColor: 'rgba(0, 0, 0, 0.75)',
               backdropFilter: 'blur(4px)',
+              WebkitBackdropFilter: 'blur(4px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -124,6 +125,9 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Pratinjau Detail Item Katalog"
               data-detail-context="admin"
               onClick={(e) => e.stopPropagation()}
               style={{
@@ -901,6 +905,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
               zIndex: 9999,
               backgroundColor: 'rgba(0, 0, 0, 0.75)',
               backdropFilter: 'blur(4px)',
+              WebkitBackdropFilter: 'blur(4px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -908,6 +913,9 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Konfirmasi Arsip Item Katalog"
               data-detail-context="admin"
               onClick={(e) => e.stopPropagation()}
               style={{
@@ -923,6 +931,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
             >
               <button
                 type="button"
+                aria-label="Tutup dialog arsip item"
                 onClick={() => setArchiveConfirmModal(null)}
                 style={{
                   position: 'absolute',

@@ -35,7 +35,8 @@ export const OfficialContactModal: React.FC<OfficialContactModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
         onClose();
       }
     };
@@ -120,6 +121,9 @@ export const OfficialContactModal: React.FC<OfficialContactModalProps> = ({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="desktop-official-contact-title"
         className="glass-panel animate-scale-up"
         style={{
           width: '100%',
@@ -171,6 +175,7 @@ export const OfficialContactModal: React.FC<OfficialContactModalProps> = ({
             </div>
             <div>
               <h3
+                id="desktop-official-contact-title"
                 style={{
                   margin: 0,
                   fontSize: '1.2rem',
@@ -195,6 +200,7 @@ export const OfficialContactModal: React.FC<OfficialContactModalProps> = ({
           </div>
           <button
             type="button"
+            aria-label="Tutup dialog kontak resmi"
             onClick={onClose}
             style={{
               width: '36px',
@@ -514,6 +520,7 @@ export const OfficialContactModal: React.FC<OfficialContactModalProps> = ({
         >
           <button
             type="button"
+            aria-label="Tutup dialog kontak resmi"
             onClick={onClose}
             style={{
               minHeight: '44px',

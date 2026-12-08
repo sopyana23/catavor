@@ -1710,7 +1710,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       return;
     }
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
         setCrudDropdownPicker(null);
       }
     };

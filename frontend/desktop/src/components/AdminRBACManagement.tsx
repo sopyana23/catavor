@@ -1959,6 +1959,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.75)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1969,6 +1970,9 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           onClick={() => { setShowAssignModal(false); setErrorMsg(''); }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ubah Role Staf"
             style={{
               width: '100%',
               maxWidth: '480px',
@@ -2156,6 +2160,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.75)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2166,6 +2171,9 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           onClick={() => { setShowCreateStaffModal(false); setErrorMsg(''); }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tambah Petugas Baru"
             style={{
               width: '100%',
               maxWidth: '520px',
@@ -2409,6 +2417,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.75)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2419,6 +2428,9 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           onClick={() => { setEditingRole(null); setErrorMsg(''); }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit Role Kustom"
             style={{
               width: '100%',
               maxWidth: '640px',
@@ -2599,6 +2611,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.75)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2609,6 +2622,9 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           onClick={() => { if (!confirmLoading) setConfirmDialog(null); }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Aksi Kritis"
             style={{
               width: '100%',
               maxWidth: '440px',

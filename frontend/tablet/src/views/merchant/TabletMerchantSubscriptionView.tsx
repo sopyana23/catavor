@@ -904,6 +904,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                   inset: 0,
                   backgroundColor: 'rgba(0, 0, 0, 0.75)',
                   backdropFilter: 'blur(4px)',
+                  WebkitBackdropFilter: 'blur(4px)',
                   zIndex: 9998,
                   display: 'flex',
                   alignItems: 'center',
@@ -914,6 +915,9 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                 onClick={handleCloseTabletOrder}
               >
                 <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Detail Pesanan Langganan"
                   style={{
                     width: '100%',
                     maxWidth: isNarrowScreen ? '620px' : '720px',

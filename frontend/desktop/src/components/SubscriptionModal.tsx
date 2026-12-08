@@ -3129,12 +3129,10 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               <div
                 style={{
                   position: 'fixed',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
+                  inset: 0,
                   backgroundColor: 'rgba(0, 0, 0, 0.75)',
                   backdropFilter: 'blur(5px)',
+                  WebkitBackdropFilter: 'blur(5px)',
                   zIndex: 999999,
                   display: 'flex',
                   alignItems: 'center',
@@ -3145,6 +3143,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                 onClick={handleCloseDesktopOrder}
               >
                 <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Detail Pesanan Langganan"
                   style={{
                     width: '100%',
                     maxWidth: '680px',
@@ -3766,14 +3767,16 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   }
 
   return (
-    <div style={{
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Paket Langganan dan Pembayaran"
+      style={{
       position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
+      inset: 0,
       backgroundColor: 'rgba(0, 0, 0, 0.82)',
       backdropFilter: 'blur(8px)',
+      WebkitBackdropFilter: 'blur(8px)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',

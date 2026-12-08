@@ -1433,10 +1433,11 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                   {filterSearchQuery && (
                     <button
                       type="button"
+                      aria-label="Hapus pencarian filter"
                       onClick={() => setFilterSearchQuery('')}
-                      style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', fontSize: '0.75rem' }}
+                      style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.15rem' }}
                     >
-                      ✕
+                      <X size={14} />
                     </button>
                   )}
                 </div>
@@ -1856,6 +1857,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Tutup menu ubah status tiket"
                 onClick={() => setShowFooterStatusMenu(false)}
                 style={{
                   width: '32px',
@@ -1870,7 +1872,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                   cursor: 'pointer'
                 }}
               >
-                ✕
+                <X size={16} />
               </button>
             </div>
 
@@ -2109,10 +2111,11 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                 {templateSearchQuery && (
                   <button
                     type="button"
+                    aria-label="Hapus pencarian templat"
                     onClick={() => setTemplateSearchQuery('')}
-                    style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', fontSize: '0.75rem' }}
+                    style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.15rem' }}
                   >
-                    ✕
+                    <X size={14} />
                   </button>
                 )}
               </div>

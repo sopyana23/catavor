@@ -83,6 +83,9 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
         return (
           <div className="modal-overlay" onClick={() => setArchiveConfirmModal(null)} style={{ zIndex: 9999 }}>
             <div 
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="desktop-archive-confirm-title"
               className="glass-panel animate-scale-up" 
               onClick={(e) => e.stopPropagation()} 
               style={{ 
@@ -99,6 +102,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
               <button 
                 type="button" 
                 className="modal-close-btn" 
+                aria-label="Tutup dialog arsip item"
                 onClick={() => setArchiveConfirmModal(null)}
                 style={{ position: 'absolute', top: '1rem', right: '1rem' }}
               >
@@ -120,7 +124,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                   {isQuotaExceeded ? <AlertTriangle size={24} /> : (targetActive ? <CheckCircle2 size={24} /> : <Archive size={24} />)}
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                  <h3 id="desktop-archive-confirm-title" style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                     {isQuotaExceeded 
                       ? 'Kuota Item Aktif Penuh'
                       : (targetActive ? 'Aktifkan Item ke Katalog?' : 'Arsipkan Item Ini?')}
@@ -224,6 +228,9 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
 {itemToDelete && (
         <div className="modal-overlay" onClick={() => !isDeletingItem && setItemToDelete(null)} style={{ zIndex: 9999 }}>
           <div 
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="desktop-delete-item-title"
             className="glass-panel animate-scale-up" 
             onClick={(e) => e.stopPropagation()} 
             style={{ 
@@ -240,6 +247,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
             <button 
               type="button" 
               className="modal-close-btn" 
+              aria-label="Tutup dialog hapus item"
               disabled={isDeletingItem}
               onClick={() => setItemToDelete(null)}
               style={{ position: 'absolute', top: '1rem', right: '1rem' }}
@@ -262,7 +270,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                 <Trash2 size={24} />
               </div>
               <div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                <h3 id="desktop-delete-item-title" style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                   Hapus Item Permanen
                 </h3>
                 <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
@@ -327,12 +335,12 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
         </div>
       )}
 {deleteMasterModalData && (
-        <div className="modal-overlay" onClick={() => setDeleteMasterModalData(null)}>
-          <div className="glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px', width: '90%', padding: '2rem', borderRadius: '1rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', position: 'relative', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.9)' }}>
-            <button className="modal-close-btn" onClick={() => setDeleteMasterModalData(null)}>
+        <div className="modal-overlay" onClick={() => setDeleteMasterModalData(null)} style={{ zIndex: 9999 }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="desktop-delete-master-title" className="glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px', width: '90%', padding: '2rem', borderRadius: '1rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', position: 'relative', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.9)' }}>
+            <button type="button" aria-label="Tutup dialog hapus opsi master" className="modal-close-btn" onClick={() => setDeleteMasterModalData(null)}>
               <X size={18} />
             </button>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--danger)' }}>
+            <h3 id="desktop-delete-master-title" style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--danger)' }}>
               Konfirmasi Hapus Opsi Master
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem', lineHeight: '1.4' }}>
@@ -409,7 +417,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
           className="modal-overlay"
           onClick={() => setShowDiscardConfirmModal(false)}
           style={{
-            zIndex: 1300,
+            zIndex: 10050,
             padding: '1.5rem',
             display: 'flex',
             alignItems: 'center',
@@ -420,6 +428,9 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi batalkan perubahan formulir"
             className="discard-modal-content"
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -567,16 +578,16 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
         </div>
       )}
 {renameMasterModalData && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setRenameMasterModalData(null)}>
-          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '480px', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setRenameMasterModalData(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="desktop-rename-master-title" className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '480px', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Edit3 size={20} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
+                <span id="desktop-rename-master-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
                   Ubah Nama {renameMasterModalData.fieldLabel}
                 </span>
               </div>
-              <button type="button" onClick={() => setRenameMasterModalData(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+              <button type="button" aria-label="Tutup dialog ubah nama" onClick={() => setRenameMasterModalData(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={18} /></button>
             </div>
 
             <div style={{ marginBottom: '1.25rem' }}>

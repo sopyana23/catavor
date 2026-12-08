@@ -182,7 +182,7 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
         backgroundColor: 'rgba(0, 0, 0, 0.75)',
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
-        zIndex: 1100,
+        zIndex: 9999,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -192,6 +192,9 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Wawasan Riset Pasar"
         className="glass-panel animate-fade-in"
         style={{
           width: '100%',

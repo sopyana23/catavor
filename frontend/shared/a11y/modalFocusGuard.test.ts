@@ -271,3 +271,58 @@ test('activateModalA11yGuard prefers aria-modal="true" dialog over non-modal rol
   assert.equal(doc.activeElement, realBtn);
   cleanup();
 });
+
+test('activateModalA11yGuard ignores stale build update banner and role="status" live banners', () => {
+  const doc = new FakeDocument();
+  const realModal = new FakeElement(doc, 'div', { role: 'dialog', 'aria-modal': 'true' });
+  const realBtn = realModal.append(new FakeElement(doc, 'button'));
+  const staleBanner = new FakeElement(doc, 'div', {
+    id: 'catavor-stale-build-banner',
+    role: 'status',
+    'data-non-modal-banner': 'true',
+  });
+  const staleBtn = staleBanner.append(new FakeElement(doc, 'button'));
+
+  doc.dialogs.push(realModal, staleBanner);
+
+  const cleanup = activateModalA11yGuard('crud-modal', () => {}, {
+    doc,
+    schedule: syncSchedule,
+  });
+
+  assert.equal(doc.activeElement, realBtn);
+  assert.notEqual(doc.activeElement, staleBtn);
+  cleanup();
+});
+
+test('activateModalA11yGuard focuses newly-mounted child modal instead of re-binding to parent modal', () => {
+  const doc = new FakeDocument();
+  const parentDialog = new FakeElement(doc, 'div', { role: 'dialog', 'aria-modal': 'true' });
+  const parentBtn = parentDialog.append(new FakeElement(doc, 'button'));
+  doc.dialogs.push(parentDialog);
+
+  const cleanupParent = activateModalA11yGuard('parent-crud', () => {}, {
+    doc,
+    schedule: syncSchedule,
+  });
+  assert.equal(doc.activeElement, parentBtn);
+
+  // Child modal mounts synchronously alongside parent
+  const childDialog = new FakeElement(doc, 'div', { role: 'dialog', 'aria-modal': 'true' });
+  const childBtn = childDialog.append(new FakeElement(doc, 'button'));
+  doc.dialogs.push(childDialog);
+
+  const cleanupChild = activateModalA11yGuard('child-confirm', () => {}, {
+    doc,
+    schedule: syncSchedule,
+  });
+  assert.equal(doc.activeElement, childBtn);
+
+  // Tab traps strictly inside child dialog, never falling back to parent
+  doc.dispatchKey('Tab', false);
+  assert.equal(doc.activeElement, childBtn);
+
+  cleanupChild();
+  assert.equal(doc.activeElement, parentBtn);
+  cleanupParent();
+});
