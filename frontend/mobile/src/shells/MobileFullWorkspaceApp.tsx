@@ -447,6 +447,7 @@ function App() {
   const platformBranding = usePlatformBranding({
     syncHead: !storeSlug,
     isStorefront: Boolean(storeSlug),
+    preloadUsage: !storeSlug ? 'landing_mobile' : 'none',
     initialSettings: platformSettings,
   });
   const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
@@ -604,7 +605,7 @@ Terima kasih.`;
         }));
         seedPlatformBrandingCache(settingsData);
         if (!storeSlug) {
-          syncDocumentBranding(settingsData, { isStorefront: false });
+          syncDocumentBranding(settingsData, { isStorefront: false, preloadUsage: 'landing_mobile' });
         }
         if (settingsData.ga_measurement_id) {
           const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';

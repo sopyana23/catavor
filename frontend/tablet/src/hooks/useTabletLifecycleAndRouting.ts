@@ -70,6 +70,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
   const platformBranding = usePlatformBranding({
     syncHead: !activeSlug,
     isStorefront: Boolean(activeSlug),
+    preloadUsage: !activeSlug ? 'landing_tablet' : 'none',
     initialSettings: platformSettings,
   });
 
@@ -331,7 +332,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
           setPlatformSettings(s);
           seedPlatformBrandingCache(s);
           if (!activeSlug) {
-            syncDocumentBranding(s, { isStorefront: false });
+            syncDocumentBranding(s, { isStorefront: false, preloadUsage: 'landing_tablet' });
           }
           // Identitas mitra escrow dipakai landing publik (kartu Rekber).
           // Desktop & mobile sudah memakainya; tablet belum, sehingga

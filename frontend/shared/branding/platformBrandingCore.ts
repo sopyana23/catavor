@@ -88,28 +88,18 @@ export function writeBrandingToStorage(cfg: PlatformBrandingConfig): void {
   } catch {}
 }
 
-export function preloadBrandingImages(cfg: PlatformBrandingConfig): void {
-  if (typeof window === 'undefined' || typeof Image === 'undefined') return;
-  const urls = Array.from(
-    new Set(
-      [
-        cfg.primaryLogoUrl,
-        cfg.darkLogoUrl,
-        cfg.faviconUrl,
-        cfg.emailLogoUrl,
-        cfg.landingDesktopLogoUrl,
-        cfg.landingTabletLogoUrl,
-        cfg.landingMobileLogoUrl,
-      ].filter(Boolean),
-    ),
-  );
-  urls.forEach((src) => {
-    try {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = src;
-    } catch {}
-  });
+export function preloadBrandingImages(
+  cfg: PlatformBrandingConfig,
+  usage?: 'light' | 'dark' | 'favicon' | 'email' | 'landing_desktop' | 'landing_tablet' | 'landing_mobile',
+): void {
+  if (typeof window === 'undefined' || typeof Image === 'undefined' || !usage) return;
+  const src = resolveBrandingAssetSrc(cfg, usage);
+  if (!src) return;
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  } catch {}
 }
 
 export function sanitizeClientBrandUrl(raw?: string | null): string {
@@ -185,13 +175,15 @@ export function seedPlatformBrandingCache(settings?: Record<string, any> | null)
   const resolved = resolvePlatformBranding(settings);
   cachedBrandingConfig = resolved;
   writeBrandingToStorage(resolved);
-  preloadBrandingImages(resolved);
   return resolved;
 }
 
 export function syncDocumentBranding(
   settingsOrConfig?: Record<string, any> | PlatformBrandingConfig | null,
-  options?: { isStorefront?: boolean },
+  options?: {
+    isStorefront?: boolean;
+    preloadUsage?: 'light' | 'dark' | 'landing_desktop' | 'landing_tablet' | 'landing_mobile' | 'none';
+  },
 ): void {
   if (typeof document === 'undefined' || options?.isStorefront) return;
   const cfg =
@@ -221,7 +213,14 @@ export function syncDocumentBranding(
   });
 
   const existingPreload = document.querySelector<HTMLLinkElement>('link[data-catavor-brand-preload="primary"]');
-  const safePreloadHref = sanitizeClientBrandUrl(cfg.primaryLogoUrl);
+  const preloadUsage = options?.preloadUsage;
+  const rawPreloadHref =
+    preloadUsage === 'none'
+      ? ''
+      : preloadUsage
+        ? resolveBrandingAssetSrc(cfg, preloadUsage)
+        : cfg.primaryLogoUrl;
+  const safePreloadHref = sanitizeClientBrandUrl(rawPreloadHref);
   if (safePreloadHref) {
     if (existingPreload) {
       if (existingPreload.getAttribute('href') !== safePreloadHref) {

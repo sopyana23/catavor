@@ -178,7 +178,10 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                         <img
                           src={dynamicPlatformLandingMobileLogo}
                           alt={mobileIdentity.brandName}
-                          style={{ height: '30px', maxWidth: '148px', objectFit: 'contain', display: 'block' }}
+                          width={148}
+                          height={30}
+                          decoding="async"
+                          style={{ height: '30px', width: 'auto', maxWidth: '148px', objectFit: 'contain', display: 'block' }}
                         />
                       ) : (
                         <span style={{ fontSize: '1.22rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
@@ -529,7 +532,10 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                       <img
                         src={dynamicPlatformLightLogo}
                         alt={platformBranding.siteTitle || 'Catavor'}
-                        style={{ height: '42px', maxWidth: '190px', objectFit: 'contain', display: 'block', margin: '0 auto 0.75rem auto' }}
+                        width={190}
+                        height={42}
+                        decoding="async"
+                        style={{ height: '42px', width: 'auto', maxWidth: '190px', objectFit: 'contain', display: 'block', margin: '0 auto 0.75rem auto' }}
                       />
                     ) : (
                       <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem auto', border: '1px solid #dbeafe', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)' }}>

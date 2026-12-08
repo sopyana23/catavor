@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  preloadBrandingImages,
   resolveBrandingAssetSrc,
   resolvePlatformBranding,
   sanitizeClientBrandUrl,
+  seedPlatformBrandingCache,
   syncDocumentBranding,
 } from './platformBrandingCore.ts';
 
@@ -115,4 +117,70 @@ test('resolveBrandingAssetSrc resolves separate landing header logos per device 
   assert.equal(resolveBrandingAssetSrc(fallbackOnly, 'landing_desktop'), '/storage/platform/admin-primary.png');
   assert.equal(resolveBrandingAssetSrc(fallbackOnly, 'landing_tablet'), '/storage/platform/admin-primary.png');
   assert.equal(resolveBrandingAssetSrc(fallbackOnly, 'landing_mobile'), '/storage/platform/admin-primary.png');
+});
+
+test('seedPlatformBrandingCache does not eagerly preload all 7 platform branding variants', () => {
+  const createdSrcs: string[] = [];
+  const origWindow = (globalThis as any).window;
+  const origImage = (globalThis as any).Image;
+  (globalThis as any).window = {};
+  (globalThis as any).Image = class MockImage {
+    decoding = '';
+    set src(val: string) {
+      createdSrcs.push(val);
+    }
+  };
+  try {
+    const resolved = seedPlatformBrandingCache({
+      platform_logo_primary_url: '/storage/platform/primary.png',
+      platform_logo_dark_url: '/storage/platform/dark.png',
+      platform_favicon_url: '/storage/platform/favicon.png',
+      platform_logo_email_url: '/storage/platform/email.png',
+      platform_logo_landing_desktop_url: '/storage/platform/landing-desktop.png',
+      platform_logo_landing_tablet_url: '/storage/platform/landing-tablet.png',
+      platform_logo_landing_mobile_url: '/storage/platform/landing-mobile.png',
+    });
+    assert.equal(createdSrcs.length, 0, 'seedPlatformBrandingCache must not trigger eager multi-variant Image downloads');
+
+    preloadBrandingImages(resolved);
+    assert.equal(createdSrcs.length, 0, 'preloadBrandingImages without explicit usage must be a no-op');
+
+    preloadBrandingImages(resolved, 'landing_desktop');
+    assert.deepEqual(createdSrcs, ['/storage/platform/landing-desktop.png']);
+  } finally {
+    if (origWindow === undefined) delete (globalThis as any).window;
+    else (globalThis as any).window = origWindow;
+    if (origImage === undefined) delete (globalThis as any).Image;
+    else (globalThis as any).Image = origImage;
+  }
+});
+
+test('syncDocumentBranding honors preloadUsage to avoid preloading unused primary logo on landing', () => {
+  const { mockDoc, appended } = setupMockDocument();
+  (globalThis as any).document = mockDoc;
+  try {
+    syncDocumentBranding(
+      {
+        platform_logo_primary_url: '/storage/platform/primary.png',
+        platform_logo_landing_desktop_url: '/storage/platform/landing-desktop.png',
+        platform_favicon_url: '/storage/platform/favicon.png',
+      },
+      { preloadUsage: 'landing_desktop' },
+    );
+    const preloadEntry = appended.find((e) => e.rel === 'preload');
+    assert.ok(preloadEntry);
+    assert.equal(preloadEntry.hrefAtInsert, '/storage/platform/landing-desktop.png');
+
+    appended.length = 0;
+    syncDocumentBranding(
+      {
+        platform_logo_primary_url: '/storage/platform/primary.png',
+        platform_favicon_url: '/storage/platform/favicon.png',
+      },
+      { preloadUsage: 'none' },
+    );
+    assert.equal(appended.find((e) => e.rel === 'preload'), undefined);
+  } finally {
+    delete (globalThis as any).document;
+  }
 });

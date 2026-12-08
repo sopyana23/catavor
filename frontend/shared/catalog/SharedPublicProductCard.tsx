@@ -88,6 +88,8 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
           <img
             src={imgSrc}
             alt={item.name || 'Item Katalog'}
+            width={480}
+            height={480}
             loading={imagePriority === 'lazy' ? 'lazy' : 'eager'}
             decoding="async"
             fetchPriority={imagePriority === 'high' ? 'high' : undefined}

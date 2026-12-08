@@ -5,7 +5,6 @@ import {
   PLATFORM_BRANDING_UPDATED_EVENT,
   fetchPublicPlatformBranding,
   getCachedPlatformBranding,
-  preloadBrandingImages,
   readBrandingFromStorage,
   resolvePlatformBranding,
   seedPlatformBrandingCache,
@@ -35,13 +34,13 @@ export {
 export function usePlatformBranding(options?: {
   syncHead?: boolean;
   isStorefront?: boolean;
+  preloadUsage?: 'light' | 'dark' | 'landing_desktop' | 'landing_tablet' | 'landing_mobile' | 'none';
   initialSettings?: Record<string, any> | null;
 }): PlatformBrandingConfig {
   const [branding, setBranding] = useState<PlatformBrandingConfig>(() => {
     const stored = getCachedPlatformBranding() || readBrandingFromStorage();
     if (stored) {
       setCachedPlatformBranding(stored);
-      preloadBrandingImages(stored);
       return stored;
     }
     if (options?.initialSettings) {
@@ -64,7 +63,10 @@ export function usePlatformBranding(options?: {
         const next = seedPlatformBrandingCache(options.initialSettings);
         setBranding(next);
         if (options?.syncHead) {
-          syncDocumentBranding(next, { isStorefront: options.isStorefront });
+          syncDocumentBranding(next, {
+            isStorefront: options.isStorefront,
+            preloadUsage: options.preloadUsage,
+          });
         }
       }
     }
@@ -79,6 +81,7 @@ export function usePlatformBranding(options?: {
     options?.initialSettings?.store_title,
     options?.syncHead,
     options?.isStorefront,
+    options?.preloadUsage,
   ]);
 
   useEffect(() => {
@@ -87,7 +90,10 @@ export function usePlatformBranding(options?: {
       if (!active) return;
       setBranding(cfg);
       if (options?.syncHead) {
-        syncDocumentBranding(cfg, { isStorefront: options.isStorefront });
+        syncDocumentBranding(cfg, {
+          isStorefront: options.isStorefront,
+          preloadUsage: options.preloadUsage,
+        });
       }
     });
 
@@ -100,10 +106,12 @@ export function usePlatformBranding(options?: {
             : resolvePlatformBranding(customEvent.detail as Record<string, any>);
         setCachedPlatformBranding(next);
         writeBrandingToStorage(next);
-        preloadBrandingImages(next);
         setBranding(next);
         if (options?.syncHead) {
-          syncDocumentBranding(next, { isStorefront: options.isStorefront });
+          syncDocumentBranding(next, {
+            isStorefront: options.isStorefront,
+            preloadUsage: options.preloadUsage,
+          });
         }
         return;
       }
@@ -111,7 +119,10 @@ export function usePlatformBranding(options?: {
         if (!active) return;
         setBranding(cfg);
         if (options?.syncHead) {
-          syncDocumentBranding(cfg, { isStorefront: options.isStorefront });
+          syncDocumentBranding(cfg, {
+            isStorefront: options.isStorefront,
+            preloadUsage: options.preloadUsage,
+          });
         }
       });
     };
@@ -123,7 +134,7 @@ export function usePlatformBranding(options?: {
       window.removeEventListener(PLATFORM_BRANDING_UPDATED_EVENT, handleUpdated);
       window.removeEventListener('catavor_platform_settings_updated', handleUpdated);
     };
-  }, [options?.syncHead, options?.isStorefront]);
+  }, [options?.syncHead, options?.isStorefront, options?.preloadUsage]);
 
   return branding;
 }

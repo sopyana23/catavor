@@ -356,6 +356,10 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                             <img
                               src={platformSettings.rekber_logo_url}
                               alt={platformSettings.rekber_partner_name || 'Mitra Rekber'}
+                              width={32}
+                              height={32}
+                              loading="lazy"
+                              decoding="async"
                               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                               onError={(e) => {
                                 (e.target as HTMLElement).style.display = 'none';

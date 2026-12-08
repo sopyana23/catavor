@@ -696,6 +696,9 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                               <img
                                 src={settings.store_logo_url}
                                 alt="Logo"
+                                width={scale.iconSize}
+                                height={scale.iconSize}
+                                decoding="async"
                                 style={{ height: `${scale.iconSize}px`, width: 'auto', maxWidth: '100px', objectFit: 'contain', borderRadius: '4px', flexShrink: 0 }}
                               />
                             ) : null}
@@ -747,7 +750,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
           <div className="animate-fade-in" style={{ paddingBottom: (isBottomNavVisible && !isSuspendedAccountState) ? '80px' : (activeTab === 'admin' && adminSubTab === 'help' && selectedTicket ? '0px' : '24px') }}>
             {/* Tabs Content */}
             <ErrorBoundary sectionName="Konten Utama (Mobile)">
-              <main className="container" style={{ marginTop: '0.65rem' }}>
+              <main className="container" style={{ paddingTop: '0.65rem' }}>
                 {error ? (
                   <div
                     className="animate-fade-in"

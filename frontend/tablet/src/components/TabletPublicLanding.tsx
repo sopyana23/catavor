@@ -192,6 +192,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
 }) => {
   const platformBranding = usePlatformBranding({
     syncHead: true,
+    preloadUsage: 'landing_tablet',
     initialSettings: platformSettings || null,
   });
   const identity = resolvePlatformIdentity(platformSettings || {});
@@ -452,8 +453,12 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             <img
               src={dynamicLandingTabletLogo}
               alt={identity.brandName}
+              width={isMiniTablet ? 160 : 195}
+              height={isMiniTablet ? 34 : 38}
+              decoding="async"
               style={{
                 height: isMiniTablet ? '34px' : '38px',
+                width: 'auto',
                 maxWidth: isMiniTablet ? '160px' : '195px',
                 objectFit: 'contain',
                 display: 'block',
@@ -1677,6 +1682,10 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   <img
                     src={rekberLogoUrl}
                     alt={rekberPartnerName || 'Rekber Syariah'}
+                    width={36}
+                    height={36}
+                    loading="lazy"
+                    decoding="async"
                     style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                   />
                 ) : (
@@ -2495,7 +2504,11 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               <img
                 src={dynamicLightLogo}
                 alt={identity.brandName}
-                style={{ height: '28px', maxWidth: '135px', objectFit: 'contain', display: 'block' }}
+                width={135}
+                height={28}
+                loading="lazy"
+                decoding="async"
+                style={{ height: '28px', width: 'auto', maxWidth: '135px', objectFit: 'contain', display: 'block' }}
               />
             ) : (
               <>

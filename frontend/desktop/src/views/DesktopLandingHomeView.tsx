@@ -336,6 +336,10 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                             <img
                               src={platformSettings.rekber_logo_url}
                               alt={platformSettings.rekber_partner_name || 'Mitra Rekber'}
+                              width={36}
+                              height={36}
+                              loading="lazy"
+                              decoding="async"
                               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                               onError={(e) => {
                                 (e.target as HTMLElement).style.display = 'none';
@@ -773,7 +777,11 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                     <img
                       src={dynamicPlatformLightLogo}
                       alt={desktopIdentity.brandName}
-                      style={{ height: '28px', maxWidth: '140px', objectFit: 'contain', display: 'block' }}
+                      width={140}
+                      height={28}
+                      loading="lazy"
+                      decoding="async"
+                      style={{ height: '28px', width: 'auto', maxWidth: '140px', objectFit: 'contain', display: 'block' }}
                     />
                   ) : (
                     <>

@@ -187,6 +187,8 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             <img
               src={storeLogoUrl}
               alt={settings.store_title}
+              width={116}
+              height={116}
               loading="eager"
               decoding="async"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -309,6 +311,8 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                         <img
                           src={storeCoverUrl}
                           alt={`Sampul ${settings.store_title || 'Katalog Resmi'}`}
+                          width={1600}
+                          height={533}
                           loading="eager"
                           decoding="async"
                           fetchPriority="high"

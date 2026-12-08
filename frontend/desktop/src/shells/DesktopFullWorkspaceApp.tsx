@@ -633,6 +633,7 @@ const {
   const platformBranding = usePlatformBranding({
     syncHead: !storeSlug,
     isStorefront: Boolean(storeSlug),
+    preloadUsage: !storeSlug ? 'landing_desktop' : 'none',
     initialSettings: platformSettings,
   });
   const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
@@ -659,7 +660,7 @@ const {
         }));
         seedPlatformBrandingCache(settingsData);
         if (!storeSlug) {
-          syncDocumentBranding(settingsData, { isStorefront: false });
+          syncDocumentBranding(settingsData, { isStorefront: false, preloadUsage: 'landing_desktop' });
         }
         if (settingsData.ga_measurement_id) {
           const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';

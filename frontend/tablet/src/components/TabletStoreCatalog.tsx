@@ -1747,7 +1747,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 }}
               >
                 {hasTabletLogo ? (
-                  <img src={tabletLogoUrl} alt={settings.store_title} loading="eager" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={tabletLogoUrl} alt={settings.store_title} width={76} height={76} loading="eager" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   (settings.store_title || slug || 'C').charAt(0).toUpperCase()
                 )}
@@ -1918,6 +1918,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <img
                     src={tabletCoverUrl}
                     alt={`Sampul ${settings.store_title || 'Katalog Resmi'}`}
+                    width={1600}
+                    height={533}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"

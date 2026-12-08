@@ -255,6 +255,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
               <img
                 src={storeCoverUrl}
                 alt={`Sampul ${storeDisplayTitle}`}
+                width={1600}
+                height={533}
                 loading="eager"
                 decoding="async"
                 fetchPriority="high"
@@ -311,6 +313,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                 <img
                   src={settings.store_logo_url}
                   alt={storeDisplayTitle}
+                  width={54}
+                  height={54}
                   loading="eager"
                   decoding="async"
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -906,7 +910,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             item={item}
                                             variant="catalog"
                                             className="mobile-grid-card"
-                                            imagePriority={!hasMobileCatalogCover && itemIdx < 2 ? 'high' : itemIdx < 2 ? 'eager' : 'lazy'}
+                                            imagePriority={!hasMobileCatalogCover && itemIdx < 2 ? 'high' : itemIdx < 4 ? 'eager' : 'lazy'}
                                             formatPrice={formatPrice}
                                             onSelect={(it) => openDetailsSheet(it.id)}
                                             actionSlot={

@@ -369,7 +369,10 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
                       <img
                         src={dynamicPlatformLandingDesktopLogo}
                         alt={desktopIdentity.brandName}
-                        style={{ height: '42px', maxWidth: '210px', objectFit: 'contain', display: 'block' }}
+                        width={210}
+                        height={42}
+                        decoding="async"
+                        style={{ height: '42px', width: 'auto', maxWidth: '210px', objectFit: 'contain', display: 'block' }}
                       />
                     ) : (
                       <span style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
@@ -567,7 +570,10 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
                   <img
                     src={dynamicPlatformLightLogo}
                     alt={platformBranding.siteTitle || 'Catavor'}
-                    style={{ height: '46px', maxWidth: '200px', objectFit: 'contain', display: 'block', margin: '0 auto 0.85rem auto' }}
+                    width={200}
+                    height={46}
+                    decoding="async"
+                    style={{ height: '46px', width: 'auto', maxWidth: '200px', objectFit: 'contain', display: 'block', margin: '0 auto 0.85rem auto' }}
                   />
                 ) : (
                   <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#eff6ff', color: '#2563eb', border: '1px solid #dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.85rem auto', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)' }}>
