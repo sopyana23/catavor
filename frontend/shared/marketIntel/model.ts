@@ -218,7 +218,7 @@ function toArray<T>(val: unknown): T[] {
 function buildAuthHeaders(_token: string, extra?: Record<string, string>): Record<string, string> {
   return {
     Accept: 'application/json',
-    ...(extra ?? {}),
+    ...extra,
   };
 }
 

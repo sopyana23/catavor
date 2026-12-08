@@ -42,7 +42,13 @@ function buildParsedVideoInfo(
 
 export function parseVideoUrl(url: string | null | undefined): ParsedVideoInfo | null {
   if (!url || typeof url !== 'string') return null;
-  const cleaned = url.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  const cleaned = Array.from(url)
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code > 0x1f && code !== 0x7f;
+    })
+    .join('')
+    .trim();
   if (!cleaned) return null;
 
   try {

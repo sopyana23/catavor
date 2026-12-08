@@ -93,7 +93,7 @@ export function buildCookieSessionHeaders(
   extra?: Record<string, string>,
   explicitOverrideToken?: string | null
 ): Record<string, string> {
-  const headers: Record<string, string> = { ...(extra || {}) };
+  const headers: Record<string, string> = { ...extra };
   if (isEphemeralJwtToken(explicitOverrideToken)) {
     headers.Authorization = `Bearer ${(explicitOverrideToken || '').trim()}`;
   }

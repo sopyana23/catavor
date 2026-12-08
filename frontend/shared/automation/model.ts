@@ -39,7 +39,7 @@ export async function automationAPI<T>(path: string, _token: string, init: Reque
   const response = await fetch('/api/admin/automation/' + path, {
     ...init,
     credentials: 'include',
-    headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}) }
+    headers: init.body ? { 'Content-Type': 'application/json' } : {}
   })
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))

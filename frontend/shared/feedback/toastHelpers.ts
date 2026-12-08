@@ -184,28 +184,28 @@ function finalizeTruncatedText(text: string, maxChars: number): string {
   const rawSlice = clean.slice(0, budget);
   const lastSpace = rawSlice.lastIndexOf(' ');
   let cut = lastSpace >= Math.floor(budget * 0.52) ? rawSlice.slice(0, lastSpace) : rawSlice;
-  cut = cut.replace(/[,:;\-]+$/, '').trim();
+  cut = cut.replace(/[,:;-]+$/, '').trim();
 
   // Avoid orphan prepositions/conjunctions like "... disalin ke..."
   const words = cut.split(' ');
   while (words.length > 2 && DANGLING_SUFFIX_WORDS.has(words[words.length - 1].toLowerCase())) {
     words.pop();
   }
-  const normalizedCut = words.join(' ').replace(/[,:;\-]+$/, '').trim();
+  const normalizedCut = words.join(' ').replace(/[,:;-]+$/, '').trim();
   return `${normalizedCut || cut}...`;
 }
 
 export function compactToastMessage(msg: string, maxChars: number = 60): string {
   if (!msg || typeof msg !== 'string') return '';
   let text = msg
-    .replace(/[\u26a0\ufe0f]/gu, '')
+    .replace(/\u26a0\ufe0f?|\ufe0f/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
 
   const exactReplacements: [RegExp, string][] = [
     [/^Item ini berstatus DIARSIPKAN\. Kuota aktif katalog Anda \((\d+\/\d+)\) sudah penuh\..*$/i, 'Kuota penuh ($1). Arsipkan item lain'],
     [/^Batas katalog aktif.*?(\d+\s*item).*telah tercapai\..*$/i, 'Kuota penuh ($1). Upgrade paket'],
-    [/^Terima kasih\. Laporan #([A-Za-z0-9\-]+).*ke tim kepatuhan\.*$/i, 'Laporan #$1 terkirim'],
+    [/^Terima kasih\. Laporan #([A-Za-z0-9-]+).*ke tim kepatuhan\.*$/i, 'Laporan #$1 terkirim'],
     [/^Terima kasih! Ulasan kepuasan Anda berhasil disimpan\.*$/i, 'Ulasan kepuasan tersimpan'],
     [/^Selamat! Katalog Anda berhasil diaktifkan kembali\..*$/i, 'Katalog aktif kembali (45 hari)'],
     [/^Selamat! (?:Katalog|Toko) Anda telah berhasil di-upgrade ke (.*?)[!.]?$/i, 'Upgrade ke $1 berhasil'],
@@ -248,7 +248,7 @@ export function compactToastMessage(msg: string, maxChars: number = 60): string 
     [/^Tautan (?:toko|katalog) berhasil diperbarui ke (\S+?)!?$/i, 'Tautan diperbarui: $1'],
     [/^Slug katalog belum tersedia, (?:link|tautan) tidak dapat disalin\.?$/i, 'Tautan katalog belum tersedia'],
     [/^Slug katalog belum tersedia, QR tidak dapat dibuat\.?$/i, 'QR gagal dibuat: slug belum siap'],
-    [/^Nomor (?:kasus|berkas) #([A-Za-z0-9\-]+) disalin.*$/i, 'Nomor kasus #$1 disalin'],
+    [/^Nomor (?:kasus|berkas) #([A-Za-z0-9-]+) disalin.*$/i, 'Nomor kasus #$1 disalin'],
     [/^Baris ads\.txt disalin.*$/i, 'ads.txt disalin'],
     [/^Pengaturan (?:profil & etalase katalog|katalog) berhasil disimpan!?$/i, 'Pengaturan katalog disimpan'],
     [/^Pengaturan Google AdSense & Analytics berhasil disimpan!?$/i, 'Pengaturan Google disimpan'],

@@ -89,7 +89,7 @@ export const SharedRegistrationOtpPanel: React.FC<SharedRegistrationOtpPanelProp
     let ignoringProgrammaticPop = false;
 
     const currentUrl = window.location.pathname + window.location.search + window.location.hash;
-    window.history.pushState({ ...(window.history.state || {}), __catavor_inline_otp: true, otpKey }, '', currentUrl);
+    window.history.pushState({ ...window.history.state, __catavor_inline_otp: true, otpKey }, '', currentUrl);
 
     const handlePopState = (event: PopStateEvent) => {
       if (ignoringProgrammaticPop) {

@@ -8,7 +8,6 @@ import {
   ChevronRight,
   ChevronLeft,
   ExternalLink,
-  Info,
   Flag,
   CheckCircle2,
   MoreVertical,
@@ -416,71 +415,6 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
     const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
     const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
     const itemUnit = getCatalogItemUnit(selectedFauna);
-
-    const renderSpecRow = (label: string, value: React.ReactNode, isHighlight = false) => {
-      if (!isNonEmptyValue(value)) return null;
-
-      let renderedValue = value;
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        if (/^(https?:\/\/|www\.)[^\s]+$/i.test(trimmed)) {
-          const fullUrl = trimmed.startsWith('http://') || trimmed.startsWith('https://')
-            ? trimmed
-            : `https://${trimmed}`;
-          renderedValue = (
-            <a
-              href={fullUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => handleSafeExternalRedirect(fullUrl, e)}
-              style={{
-                color: 'var(--primary)',
-                textDecoration: 'underline',
-                textUnderlineOffset: '3px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                cursor: 'pointer',
-                fontWeight: 700
-              }}
-              title={`Buka tautan ${trimmed}`}
-            >
-              <span>{trimmed}</span>
-              <ExternalLink size={12} style={{ flexShrink: 0 }} />
-            </a>
-          );
-        }
-      }
-
-      return (
-        <div
-          key={label}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(120px, 150px) 1fr',
-            gap: '0.85rem',
-            alignItems: 'baseline',
-            padding: '0.55rem 0',
-            borderBottom: '1px solid var(--border-light)',
-            fontSize: '0.86rem',
-            lineHeight: 1.45
-          }}
-        >
-          <span style={{ color: 'var(--text-secondary)', fontWeight: 600, flexShrink: 0 }}>
-            {label}
-          </span>
-          <span style={{
-            fontWeight: 700,
-            color: isHighlight ? 'var(--primary)' : 'var(--text-primary)',
-            textAlign: 'right',
-            wordBreak: 'break-word',
-            letterSpacing: '0.01em'
-          }}>
-            {renderedValue}
-          </span>
-        </div>
-      );
-    };
 
     return (
       <div

@@ -170,7 +170,7 @@ export function finalizeMeasuredValue(raw: unknown): string {
   if (raw === null || raw === undefined) return '';
   const str = String(raw).trim();
   if (!str) return '';
-  return str.replace(/(\d+)[.,\-]+\s+([a-zA-Z]+)$/, '$1 $2').replace(/[.,\-]+$/, '').trim();
+  return str.replace(/(\d+)[.,-]+\s+([a-zA-Z]+)$/, '$1 $2').replace(/[.,-]+$/, '').trim();
 }
 
 /**
@@ -374,7 +374,7 @@ export function hydrateLegacyPlantSize(attrs: Record<string, any> | null | undef
       plant_height = `${amt} ${unit}`;
     }
     if (potMatch) {
-      pot_size = potMatch[1].replace(/[\/,;]+$/, '').trim();
+      pot_size = potMatch[1].replace(/[/,;]+$/, '').trim();
     }
     if (!heightMatch && !potMatch) {
       legacyPlantSize = rawLegacy;

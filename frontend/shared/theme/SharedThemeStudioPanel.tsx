@@ -159,7 +159,6 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   storeLogoUrl,
   storeCoverUrl,
   storeCoverPosition,
-  storeSlug,
   aboutTitle,
   aboutSlogan,
   aboutDescription,

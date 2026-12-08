@@ -3,7 +3,7 @@ import { smartBack } from '../../utils/navigation';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
-import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard } from 'lucide-react';
+import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ZoomIn, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../../shared/media/productThumbnailUrl';
 import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';

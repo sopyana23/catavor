@@ -219,7 +219,7 @@ export function syncGoogleAdSenseHead(
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (settings && typeof settings === 'object') {
     const win = window as unknown as Record<string, any>;
-    win.__catavorPlatformSettings = { ...(win.__catavorPlatformSettings || {}), ...settings };
+    win.__catavorPlatformSettings = { ...win.__catavorPlatformSettings, ...settings };
   }
   const adsEnabled = settings?.ads_enabled === '1' || settings?.ads_enabled === 'true';
   const testMode = settings?.ads_test_mode === '1' || settings?.ads_test_mode === 'true';

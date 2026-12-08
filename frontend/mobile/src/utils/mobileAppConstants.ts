@@ -1338,7 +1338,7 @@ export const extractSocialHandle = (url: string, platform: string, customLabel?:
       let handle = parts[0].split('?')[0].split('#')[0];
       if (handle.startsWith('@')) return handle;
     }
-  } catch (e) {
+  } catch {
     // fallback
   }
   return platform;
@@ -1486,13 +1486,13 @@ export function parseOperationalHours(raw?: string): OperationalHoursData {
           days: { ...DEFAULT_OPERATIONAL_HOURS.days, ...(parsed.days || {}) }
         };
       }
-    } catch (e) {
+    } catch {
       // ignore & fallback
     }
   }
 
   // Regex string fallback
-  const timeMatch = str.match(/(\d{1,2}[:.]\d{2})\s*[-–s\/d]+\s*(\d{1,2}[:.]\d{2})/);
+  const timeMatch = str.match(/(\d{1,2}[:.]\d{2})\s*[-–s/d]+\s*(\d{1,2}[:.]\d{2})/);
   const tzMatch = str.match(/(WIB|WITA|WIT)/i);
   const timezone = tzMatch ? tzMatch[1].toUpperCase() : 'WIB';
 

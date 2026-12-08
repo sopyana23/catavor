@@ -439,7 +439,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   };
 
   const effectiveSettings = useMemo(
-    () => ({ ...(settings || {}), ...livePlatformSettings }),
+    () => ({ ...settings, ...livePlatformSettings }),
     [settings, livePlatformSettings]
   );
   const { isMaintenance } = resolveEnabledPaymentFamilies(effectiveSettings);
