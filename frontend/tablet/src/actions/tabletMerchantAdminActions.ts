@@ -92,9 +92,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
 
     setSaving(true);
     const uploadedKeysToRollback: string[] = [];
-    const uploadHeaders: Record<string, string> = {
-      ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
-    };
+    const uploadHeaders: Record<string, string> = storeSlug ? { 'X-Store-Slug': storeSlug } : {};
     const slugQuery = storeSlug ? `&slug=${encodeURIComponent(storeSlug)}` : '';
     try {
       if (!hasConfiguredStoreWA && itemNeedsWA) {
@@ -235,7 +233,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
         max_order: maxOrderNum,
         gallery_images: resolvedPhotos,
         attributes: {
-          ...(productForm.attributes || {}),
+          ...productForm.attributes,
           stock: normalizedStock,
           conservation_status: effectiveAvailabilityStatus,
           ...(isFauna ? {
@@ -585,7 +583,7 @@ export async function runHandleChangePassword(e: React.FormEvent | undefined, ct
         try {
           const saved = localStorage.getItem('catavor_user');
           const userObj = saved ? JSON.parse(saved) : {};
-          const merged = { ...userObj, ...(data.user || {}), has_custom_password: true, is_password_changed: true };
+          const merged = { ...userObj, ...data.user, has_custom_password: true, is_password_changed: true };
           localStorage.setItem('catavor_user', JSON.stringify(merged));
           setAdminUser(merged);
         } catch {
@@ -838,7 +836,7 @@ export async function runHandleSyncOrder(orderId: number | string, ctx: any) {
 }
 
 export async function runHandleOpenFixItemFromNotif(item: any, ctx: any) {
-  const { fetch, getHeaders, handleMarkNotifRead, handleSelectProduct, products, setActiveTab, setProductSearch, showToast, storeSlug } = ctx;
+  const { fetch, getHeaders, handleMarkNotifRead, products, setActiveTab, setProductSearch, showToast, storeSlug } = ctx;
 
     try {
       handleMarkNotifRead(item.id);
@@ -907,7 +905,7 @@ export async function runHandleOpenFixItemFromNotif(item: any, ctx: any) {
 }
 
 export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
-  const { createStoreForm, createStoreSlugStatus, currentUser, fetch, onTokenUpdate, setCreateStoreError, setCreateStoreFieldErrors, setCreateStoreLoading, setShowCreateStoreModal, setShowStoreChooserModal, setUserStores, showToast, token } = ctx;
+  const { createStoreForm, createStoreSlugStatus, currentUser, fetch, onTokenUpdate, setCreateStoreError, setCreateStoreFieldErrors, setCreateStoreLoading, setShowCreateStoreModal, setShowStoreChooserModal, setUserStores, showToast } = ctx;
 
     e.preventDefault();
     const validation = validateCreateStoreFields({
@@ -929,7 +927,6 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
     setCreateStoreLoading(true);
     setCreateStoreError(null);
     try {
-      const liveToken = (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token;
       const normalizedWA = normalizeQuickWANumber(createStoreForm.whatsapp_number || '');
       const res = await fetch('/api/user/stores/create', {
         method: 'POST',
@@ -1173,9 +1170,7 @@ export async function runHandleExportCatalog(format: 'csv' | 'json' | undefined,
       if (activeSlug) queryParams.set('slug', activeSlug);
 
       const res = await fetch(`/api/products/export?${queryParams.toString()}`, {
-        headers: {
-          ...(activeSlug ? { 'X-Store-Slug': activeSlug } : {})
-        }
+        headers: activeSlug ? { 'X-Store-Slug': activeSlug } : {}
       });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
@@ -1627,7 +1622,7 @@ export async function runHandleUpdateProfileName(e: React.FormEvent, ctx: any) {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        const updated = { ...(adminUser || {}), name: trimmed, ...(data.user || {}) };
+        const updated = { ...adminUser, name: trimmed, ...data.user };
         setAdminUser(updated);
         try {
           localStorage.setItem('catavor_user', JSON.stringify(updated));

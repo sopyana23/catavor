@@ -7,19 +7,14 @@ import {
   Users,
   Eye,
   MessageCircle,
-  Calendar,
   ArrowUpRight,
   Star,
   Search,
   RefreshCw,
   Layers,
-  HelpCircle,
-  CheckCircle,
-  ExternalLink,
   ShoppingBag,
   Zap,
   Target,
-  Shield,
   Briefcase,
   Download,
   UtensilsCrossed,
@@ -32,9 +27,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Activity,
-  SlidersHorizontal,
-  Sparkles,
-  Filter,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -46,8 +38,6 @@ import {
   ArrowUpDown,
   Globe,
   Smartphone,
-  Monitor,
-  Tablet as TabletIcon,
   Clock,
   Compass,
   Radio
@@ -326,7 +316,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   const [serverTotal, setServerTotal] = useState<number | null>(null);
   const [serverTotalPages, setServerTotalPages] = useState<number>(1);
   const [serverTypeCounts, setServerTypeCounts] = useState<Record<string, number> | null>(null);
-  const [productsLoading, setProductsLoading] = useState<boolean>(false);
+  const [, setProductsLoading] = useState<boolean>(false);
 
   // Debounce search input (300ms)
   useEffect(() => {
@@ -468,9 +458,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
       }
 
       const res = await fetch(url, {
-        headers: {
-          ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
-        }
+        headers: storeSlug ? { 'X-Store-Slug': storeSlug } : {}
       });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
@@ -759,7 +747,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
       deltas.push(dx === 0 ? 0 : dy / dx);
     }
 
-    const m: number[] = new Array(n).fill(0);
+    const m: number[] = Array.from({ length: n }, () => 0);
     m[0] = deltas[0];
     m[n - 1] = deltas[n - 2];
     for (let i = 1; i < n - 1; i++) {
@@ -2230,7 +2218,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
           const browsersResult = aggregateTopNDimensions(analyticsData?.browsers || [], 5, 'Peramban Lainnya');
           const devicesResult = aggregateTopNDimensions(analyticsData?.devices || [], 4, 'Perangkat Lainnya');
           const hourlyHeatmap = analyticsData?.hourly_heatmap || [];
-          const hasHourlyData = hourlyHeatmap.length > 0 && hourlyHeatmap.some(p => (p.views || 0) > 0);
+          const hasHourlyData = hourlyHeatmap.some(p => (p.views || 0) > 0);
 
           const allOs = analyticsData?.operating_systems || [];
           const visibleOs = isOsExpanded ? allOs : allOs.slice(0, 4);

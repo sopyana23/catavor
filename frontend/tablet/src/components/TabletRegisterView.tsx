@@ -4,11 +4,9 @@ import {
   User,
   Mail,
   Lock,
-  Tag,
   ArrowRight,
   ChevronRight,
   ChevronLeft,
-  Check,
   CheckCircle,
   AlertTriangle,
   AlertCircle,
@@ -1424,7 +1422,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                   style={{ marginTop: '0.15rem', accentColor: '#2563eb', cursor: 'pointer', flexShrink: 0, width: '18px', height: '18px' }}
                 />
                 <label htmlFor="tablet-register-agree" style={{ cursor: 'pointer', userSelect: 'none' }}>
-                  Saya menyetujui <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpenPolicy ? onOpenPolicy('terms') : (window.location.href = '/terms'); }}>Syarat &amp; Ketentuan</span> serta <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpenPolicy ? onOpenPolicy('privacy') : (window.location.href = '/privacy'); }}>Kebijakan Privasi</span> platform Catavor.
+                  Saya menyetujui <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (onOpenPolicy) { onOpenPolicy('terms'); } else { window.location.href = '/terms'; } }}>Syarat &amp; Ketentuan</span> serta <span style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (onOpenPolicy) { onOpenPolicy('privacy'); } else { window.location.href = '/privacy'; } }}>Kebijakan Privasi</span> platform Catavor.
                 </label>
               </div>
 

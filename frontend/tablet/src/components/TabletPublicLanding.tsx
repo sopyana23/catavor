@@ -33,7 +33,6 @@ import {
   Calendar
 } from 'lucide-react';
 
-import { ErrorBoundary } from './ErrorBoundary';
 import { PublicFeaturedShowcase } from '../../../shared/monetization/PublicFeaturedShowcase';
 import { sanitizePublicRekberHref } from '../../../shared/platform/usePublicLandingData';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
@@ -209,7 +208,6 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
   })();
   const effectiveRekberWA = ((rekberWaNumber || '62811220227').trim().replace(/\D/g, '') || '62811220227');
   const [selectedCatalogFormat, setSelectedCatalogFormat] = useState<string>('physical');
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [selectedPlanTab, setSelectedPlanTab] = useState<'free' | 'pro_starter' | 'pro_business'>('pro_starter');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [showFloatingMenu, setShowFloatingMenu] = useState(false);

@@ -1152,7 +1152,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                   token={token}
                   apiBase="/api"
                   showToast={(type, message) => showToast(message, type as 'success' | 'error')}
-                  onTokenUpdate={(newTok) => {
+                  onTokenUpdate={() => {
                     markClientSessionActive();
                     onTokenUpdate?.(COOKIE_SESSION_MARKER);
                   }}

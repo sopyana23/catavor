@@ -10,16 +10,13 @@ import {
   Phone,
   Calendar,
   Package,
-  Sparkles,
   X,
   Clock,
-  ArrowUpDown,
   User,
   HardDrive,
   RotateCcw,
   SlidersHorizontal,
   Check,
-  Globe,
   ArrowRightLeft,
   LayoutGrid,
   List,
@@ -197,7 +194,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
 
   // Server-Side Numbered Pagination state
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [limit] = useState(10);
 
   // Data states
   const [stores, setStores] = useState<AdminStoreItem[]>([]);
@@ -220,7 +217,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     total_heavy_storage: 0
   });
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [, setErrorMsg] = useState('');
   const tokenRef = useRef(token);
   tokenRef.current = token;
   const onLogoutRef = useRef(onLogout);

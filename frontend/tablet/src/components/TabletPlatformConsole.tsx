@@ -173,7 +173,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     canManageCoupons,
   } = caps;
   const canManageReports = canAccessCompliance && (caps.isSuperAdmin || hasPermission(currentUser, 'compliance:reports:manage'));
-  const canSendBroadcast = canAccessBroadcast;
 
   const [activeView, setActiveView] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -206,7 +205,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     return () => window.removeEventListener('popstate', handlePopState);
   }, [normalizeTabletTab]);
 
-  const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
   const [broadcastSubView, setBroadcastSubView] = useState<string>('list');
 
@@ -500,7 +498,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') ||
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
 
     try {
       if (att.blob_url || att.blobUrl) {
@@ -897,7 +894,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       { value: 'all', label: 'Semua Kategori', count: total }
     ];
     Object.entries(map)
-      .filter(([_, count]) => count > 0)
+      .filter(([, count]) => count > 0)
       .forEach(([cat, count]) => {
         const matching = TICKET_CATEGORY_OPTIONS.find(o => o.value === cat);
         options.push({
@@ -2062,7 +2059,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const [automationRevision, setAutomationRevision] = useState(0);
   // SUB-VIEW: MONETIZATION (AdSense & GA4)
   // =========================================================================
-  const [monetizationSubTab, setMonetizationSubTab] = useState<'adsense' | 'analytics'>('adsense');
 
   useEffect(() => {
     if ((activeView === 'monetization' && canAccessMonetization) || (activeView === 'master-data' && canAccessMasterData && canManageSystemSettings)) {
@@ -3546,7 +3542,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     token={token}
                     apiBase="/api"
                     showToast={(type, message) => showToast(message, type as 'success' | 'error')}
-                    onTokenUpdate={(newTok) => {
+                    onTokenUpdate={() => {
                       try {
                         markClientSessionActive();
                         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });

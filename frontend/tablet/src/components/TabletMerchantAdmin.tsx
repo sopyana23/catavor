@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Store as StoreIcon, Package, FolderTree, BarChart3, SlidersHorizontal, Bell, HelpCircle, Share2, LogOut, ExternalLink, Plus, Search, RefreshCw, Tag, Clock, ChevronLeft, ChevronRight, ShieldCheck, Lock, Layers, ShieldAlert, Check, Archive, Eye, Receipt, Crown, RotateCcw, Edit3, X, Scale, CheckCircle2, HardDriveDownload, Loader, Megaphone, Sun, Moon } from 'lucide-react';
+import { Store as StoreIcon, Package, FolderTree, BarChart3, SlidersHorizontal, Bell, HelpCircle, LogOut, Plus, Search, RefreshCw, Clock, ChevronLeft, ChevronRight, ShieldCheck, Lock, Layers, ShieldAlert, Check, Archive, Eye, Receipt, Crown, RotateCcw, Edit3, X, Scale, CheckCircle2, HardDriveDownload, Loader, Megaphone } from 'lucide-react';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { MerchantSidebarUtilityDock } from '../../../shared/theme/MerchantSidebarUtilityDock';
 import { setupModalBackInterceptor } from '../utils/navigation';
@@ -31,7 +31,6 @@ const TabletPoliciesView = React.lazy(() => import('./TabletPoliciesView').then(
 import { ErrorBoundary } from './ErrorBoundary';
 import type { TabletProductFilterValues } from './TabletProductFilterSheet';
 const TabletProductFilterSheet = React.lazy(() => import('./TabletProductFilterSheet').then(m => ({ default: m.TabletProductFilterSheet })));
-import type { FilterTagItem } from './TabletScrollableFilterTags';
 import { TabletCustomSelect } from './TabletCustomSelect';
 import { PendingPaymentBanner } from '../../../shared/finance/PendingPaymentBanner';
 import { describeActiveManualChannels, describeAulaaChannelLabel, resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';
@@ -41,7 +40,7 @@ import { isPendingBlobUrl, revokePendingBlobUrl, stageDeferredImageFile } from '
 const TabletStoreSettingsView = React.lazy(() => import('./TabletStoreSettingsView').then(m => ({ default: m.TabletStoreSettingsView })));
 const TabletShareCatalogView = React.lazy(() => import('./TabletShareCatalogView').then(m => ({ default: m.TabletShareCatalogView })));
 import type { CatalogStoreItem } from './StoreChooserModal';
-import { broadcastAuthEvent, appendViewParam, trySilentCookieRefresh } from '../utils/authSync';
+import { appendViewParam, trySilentCookieRefresh } from '../utils/authSync';
 import { useModalBackHandler } from '../utils/navigation';
 import { createAuthFetch, isTokenExpired } from '../utils/auth';
 import { isPlatformAdmin } from '../utils/rbac';
@@ -785,7 +784,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // =========================================================================
   // 1. STORE SETTINGS STATE
   // =========================================================================
-  const [settingsTab, setSettingsTab] = useState<'general' | 'contact' | 'about' | 'domain' | 'danger'>('general');
+  const [, setSettingsTab] = useState<'general' | 'contact' | 'about' | 'domain' | 'danger'>('general');
   const [storeSettings, setStoreSettings] = useState(() => {
     let cachedLogo = '';
     let cachedName = '';
@@ -904,7 +903,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           is_paused: Boolean(data.is_suspended || data.dormancy_status === 'suspended' || data.is_dormant)
         });
         if (data.master_categories) {
-          setMasterCategories(prev => {
+          setMasterCategories(() => {
             const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
             (Object.keys(DEFAULT_MASTER_CATEGORIES) as ItemCategoryType[]).forEach(type => {
               const storeList = data.master_categories[type];
@@ -953,36 +952,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       }
     } catch {}
   }, [showToast]);
-
-  const handleSaveSettings = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const { runHandleSaveSettings } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleSaveSettings(e, { fetch, getHeaders, onThemeChange, setSaving, showToast, storeSettings });
-  };
-
-  // Custom Domain Update
-  const handleSaveCustomDomain = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const res = await fetch('/api/subscription/custom-domain', {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify({ custom_domain: storeSettings.custom_domain })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast('Custom domain berhasil diperbarui!');
-        fetchQuota(true);
-      } else {
-        showToast(data.message || 'Gagal memperbarui custom domain', 'error');
-      }
-    } catch {
-      showToast('Terjadi kesalahan jaringan', 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   // Export Catalog Data (CSV Excel or JSON Lossless Backup)
   const [isExportingCatalog, setIsExportingCatalog] = useState<boolean>(false);
@@ -1211,74 +1180,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setProductPage(1);
   }, []);
 
-  // Tag mode switcher for horizontal scrollable filter bar: Format Katalog vs Kategori
-  const [filterTagMode, setFilterTagMode] = useState<'types' | 'categories'>('types');
-
-  // Effective tag mode: defaults to filterTagMode ('types')
-  const effectiveFilterTagMode = filterTagMode;
-
-  // Format Katalog tag items with Lucide vector icons, badges, and distinct theme colors
-  // Only populated if isHybridStore is true (more than 1 catalog type exists)
-  const catalogTypeTagItems: FilterTagItem[] = useMemo(() => {
-    if (!isHybridStore) return [];
-
-    const availableOptions = CATALOG_TYPE_OPTIONS.filter(opt =>
-      availableCatalogTypes.includes(opt.id)
-    );
-
-    return [
-      {
-        id: 'all',
-        label: 'Semua Format',
-        count: catalogMetrics?.total_items ?? productTotalRecords
-      },
-      ...availableOptions.map((opt) => ({
-        id: opt.id,
-        label: opt.name,
-        icon: opt.icon,
-        color: opt.color,
-        bgColor: opt.bgColor,
-        borderColor: opt.borderColor,
-        count: catalogMetrics?.by_type?.[opt.id]
-      }))
-    ];
-  }, [isHybridStore, availableCatalogTypes, catalogMetrics?.total_items, catalogMetrics?.by_type, productTotalRecords]);
-
-  // Category tag items for the horizontal scrollable track (combines relational categories & master classes)
-  const categoryTagItems: FilterTagItem[] = useMemo(() => {
-    const list: FilterTagItem[] = [
-      {
-        id: 'all',
-        label: 'Semua Kategori'
-      }
-    ];
-
-    const seen = new Set<string>();
-    categories.forEach((cat) => {
-      if (cat.name && !seen.has(cat.name.toLowerCase())) {
-        seen.add(cat.name.toLowerCase());
-        list.push({
-          id: String(cat.id),
-          label: cat.name,
-          icon: Tag
-        });
-      }
-    });
-
-    products.forEach((p) => {
-      if (p.class && !seen.has(p.class.toLowerCase())) {
-        seen.add(p.class.toLowerCase());
-        list.push({
-          id: p.class,
-          label: p.class,
-          icon: Tag
-        });
-      }
-    });
-
-    return list;
-  }, [categories, products]);
-
   const [productPhotos, setProductPhotos] = useState<string[]>(['']);
   const [pendingProductPhotoFiles, setPendingProductPhotoFiles] = useState<Record<string, File>>({});
   const pendingProductPhotoFilesRef = useRef<Record<string, File>>({});
@@ -1490,16 +1391,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       return next;
     });
   };
-
-  const mainImageInputRef = useRef<HTMLInputElement | null>(null);
-  const galleryImageInputRef = useRef<HTMLInputElement | null>(null);
-  const logoInputRef = useRef<HTMLInputElement | null>(null);
-  const bannerInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleStartNewProduct = useCallback(async (presetType?: string) => {
-    const { runHandleStartNewProduct } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleStartNewProduct(presetType, { categoriesRef, clearAllPendingProductPhotos, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput, typeDraftsRef });
-  }, [getDefaultCategoryForType]);
 
   const handleCancelToProductTypeSelection = useCallback(async () => {
     const { runHandleCancelToProductTypeSelection } = await import('../actions/tabletMerchantAdminActions');
@@ -1874,7 +1765,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setProductForm(prev => ({
       ...prev,
       attributes: {
-        ...(prev.attributes || {}),
+        ...prev.attributes,
         [field]: value
       }
     }));
@@ -2004,24 +1895,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       })();
     }
   }, [products]);
-
-
-  // Add Gallery Image URL
-  const handleAddGalleryImage = (url: string) => {
-    if (!url) return;
-    setProductForm(prev => ({
-      ...prev,
-      gallery_images: [...prev.gallery_images, url]
-    }));
-  };
-
-  // Remove Gallery Image
-  const handleRemoveGalleryImage = (index: number) => {
-    setProductForm(prev => ({
-      ...prev,
-      gallery_images: prev.gallery_images.filter((_, idx) => idx !== index)
-    }));
-  };
 
   // =========================================================================
   // 3. MASTER CATEGORIES ACTIONS (Two-Tier Data Architecture)
@@ -2866,10 +2739,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // =========================================================================
   const [tickets, setTickets] = useState<any[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<number | 'new' | null>(null);
-  const [ticketForm, setTicketForm] = useState({ subject: '', category: 'technical', message: '', priority: 'medium' });
-  const [replyMessage, setReplyMessage] = useState<string>('');
-  const [ticketDetails, setTicketDetails] = useState<any | null>(null);
-  const [loadingTicketDetail, setLoadingTicketDetail] = useState<boolean>(false);
+  const [, setTicketForm] = useState({ subject: '', category: 'technical', message: '', priority: 'medium' });
+  const [, setTicketDetails] = useState<any | null>(null);
+  const [, setLoadingTicketDetail] = useState<boolean>(false);
 
   const fetchTickets = useCallback(async () => {
     try {
@@ -2966,67 +2838,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   tabletFetchStoreProfileRef.current = fetchStoreProfile;
   tabletFetchUserStoresRef.current = fetchUserStores;
   tabletActiveTicketIdRef.current = selectedTicketId;
-
-  const handleCreateTicket = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ticketForm.subject.trim() || !ticketForm.message.trim()) {
-      showToast('Subjek dan pesan tiket wajib diisi', 'error');
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await fetch('/api/support/tickets', {
-        method: 'POST',
-        headers: {
-          'X-Store-Slug': storeSlug,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          ...ticketForm,
-          store_slug: storeSlug
-        })
-      });
-      if (res.ok) {
-        showToast('Tiket bantuan berhasil diajukan!');
-        setTicketForm({ subject: '', category: 'technical', message: '', priority: 'medium' });
-        await fetchTickets();
-      } else {
-        showToast('Gagal mengajukan tiket bantuan', 'error');
-      }
-    } catch {
-      showToast('Terjadi kesalahan jaringan', 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSendTicketReply = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedTicketId || selectedTicketId === 'new' || !replyMessage.trim()) return;
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/support/tickets/${selectedTicketId}/reply`, {
-        method: 'POST',
-        headers: {
-          'X-Store-Slug': storeSlug,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ message: replyMessage.trim() })
-      });
-      if (res.ok) {
-        showToast('Balasan tiket berhasil dikirim');
-        setReplyMessage('');
-        fetchTicketDetails(Number(selectedTicketId));
-        fetchTickets();
-      } else {
-        showToast('Gagal mengirim balasan tiket', 'error');
-      }
-    } catch {
-      showToast('Terjadi kesalahan jaringan', 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   // =========================================================================
   // 7. USER PROFILE & PASSWORD (Dual-Mode: SSO Backup vs Standard Change)
@@ -3299,12 +3110,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, [token, fetch, fetchTicketsPing, fetchNotifications, fetchQuota, fetchUserStores]);
-
-  // Selected Ticket Reference
-  const selectedTicket = useMemo(() => {
-    if (selectedTicketId === 'new' || selectedTicketId === null) return null;
-    return tickets.find(t => t.id === selectedTicketId) || null;
-  }, [tickets, selectedTicketId]);
 
   // Real-time unread notifications count combining server unread_count and local items
   const totalNotifUnread = useMemo(() => {

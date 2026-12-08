@@ -28,7 +28,6 @@ import {
   Package,
   ChevronRight,
   ChevronLeft,
-  Filter,
   Info,
   LayoutGrid,
   Layers,
@@ -43,20 +42,19 @@ import {
   Building2,
   X,
   Compass,
-  Plus,
   SlidersHorizontal,
   RotateCcw,
 } from 'lucide-react';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
-import { CATALOG_PRODUCT_TYPE_DEFS, countActiveCatalogFilters, type CatalogProductTypeKey } from '../../../shared/catalog/productTypePills';
+import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import {
   deriveCatalogFacets,
   resolveRecommendationsList,
   type CatalogMetricsFacetsPayload,
 } from '../../../shared/catalog/catalogMetricsFacets';
 import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
-import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
+import { TabletCustomSelect } from './TabletCustomSelect';
 import { useModalBackHandler, hasActiveModalOverlay } from '../utils/navigation';
 import {
   parseDetailItemIdFromSearch,
@@ -2541,7 +2539,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         item={fauna}
                         variant="catalog"
                         className="tablet-catalog-card"
-                        imagePriority={!Boolean((settings?.store_cover_url || '').trim()) && faunaIdx < 2 ? 'high' : faunaIdx < 4 ? 'eager' : 'lazy'}
+                        imagePriority={!(settings?.store_cover_url || '').trim() && faunaIdx < 2 ? 'high' : faunaIdx < 4 ? 'eager' : 'lazy'}
                         formatPrice={(p) => formatRupiah(Number(p || 0))}
                         fallbackImageUrl="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
                         onSelect={(it) => fetchDetails(it.id)}

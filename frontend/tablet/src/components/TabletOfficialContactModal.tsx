@@ -79,7 +79,7 @@ export const TabletOfficialContactModal: React.FC<TabletOfficialContactModalProp
 
   if (!isOpen) return null;
 
-  const activeSettings = { ...internalSettings, ...(platformSettings || {}) };
+  const activeSettings = { ...internalSettings, ...platformSettings };
   const identity = resolvePlatformIdentity(activeSettings);
 
   const WA_CLEAN = identity.officialWhatsappDigits;

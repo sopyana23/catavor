@@ -73,7 +73,7 @@ export function parseOperationalHours(raw?: string): OperationalHoursData {
         return {
           ...DEFAULT_OPERATIONAL_HOURS,
           ...parsed,
-          days: { ...DEFAULT_OPERATIONAL_HOURS.days, ...(parsed.days || {}) }
+          days: { ...DEFAULT_OPERATIONAL_HOURS.days, ...parsed.days }
         };
       }
     } catch {

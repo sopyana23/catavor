@@ -181,7 +181,7 @@ export function snapshotTypeDraft(
     shipping_coverage: currentCoverage || DEFAULT_TYPE_SHIPPING[currentType],
     conservation_status: currentStatus || DEFAULT_TYPE_STATUS[currentType],
     customClass: currentCustomClass,
-    attributes: { ...(currentAttributes || {}) }
+    attributes: { ...currentAttributes }
   };
 
   return baseBuffer;

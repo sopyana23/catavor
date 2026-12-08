@@ -43,7 +43,6 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
   currentStore,
   currentUser,
   userStores,
-  token,
   apiBase = '/api',
   onStoreDeleted,
   onAccountDeleted,
@@ -93,9 +92,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       if (targetSlug) queryParams.set('slug', targetSlug);
 
       const res = await fetch(`${apiBase}/catalog/export?${queryParams.toString()}`, {
-        headers: {
-          ...(targetSlug ? { 'X-Store-Slug': targetSlug } : {})
-        }
+        headers: targetSlug ? { 'X-Store-Slug': targetSlug } : {}
       });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));

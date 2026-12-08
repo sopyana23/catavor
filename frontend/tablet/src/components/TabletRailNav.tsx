@@ -8,10 +8,8 @@ import {
   CreditCard,
   Radio,
   Cpu,
-  Flame,
   DollarSign,
   Layers,
-  Scale,
   History,
   TrendingUp,
   Sun,
@@ -20,8 +18,7 @@ import {
   ChevronRight,
   ChevronLeft,
   ChevronDown,
-  KeyRound,
-  Image as ImageIcon
+  KeyRound
 } from 'lucide-react';
 
 import { derivePortalCapabilities } from '../utils/rbac';
@@ -45,7 +42,6 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
   activeView,
   onSwitchView,
   currentUser,
-  roleBadge,
   isDark = false,
   toggleTheme,
   onLogout,

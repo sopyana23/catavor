@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   HelpCircle,
   Scale,
@@ -8,8 +8,6 @@ import {
   Paperclip,
   Send,
   Star,
-  Phone,
-  ArrowLeft,
   Clock,
   ShieldCheck,
   Eye,
@@ -31,7 +29,6 @@ import type { DocumentPreviewData } from './DocumentPreviewModal';
 const DocumentPreviewModal = React.lazy(() => import('./DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })));
 import { TabletOfficialContactModal } from './TabletOfficialContactModal';
 import { TabletCustomSelect } from './TabletCustomSelect';
-import { useModalBackHandler } from '../utils/navigation';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import { revokeAttachmentBlobUrls, revokeRemovedAttachmentBlobUrls } from '../../../shared/upload/deferredImageUpload';
 import {
@@ -127,7 +124,6 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   storeSlug,
   settings = {},
   currentUser,
-  userStores = [],
   showToast,
   onUpdateUnreadCount,
   isNavExpanded = false,
@@ -162,7 +158,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   const [debouncedTicketSearch, setDebouncedTicketSearch] = useState<string>('');
   const [ticketPage, setTicketPage] = useState<number>(1);
   const [ticketTotalPages, setTicketTotalPages] = useState<number>(1);
-  const [ticketTotalItems, setTicketTotalItems] = useState<number>(0);
+  const [, setTicketTotalItems] = useState<number>(0);
   const [ticketLimit] = useState<number>(15);
   const [ticketMetrics, setTicketMetrics] = useState<{ total: number; active: number; resolved: number }>({
     total: 0,
@@ -633,9 +629,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
         const res = await fetch('/api/storage/upload?category=support', {
           method: 'POST',
           credentials: 'include',
-          headers: {
-            ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
-          },
+          headers: storeSlug ? { 'X-Store-Slug': storeSlug } : {},
           body: formData
         });
 

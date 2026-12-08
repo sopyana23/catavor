@@ -100,7 +100,7 @@ export async function runProcessGoogleUserPayload(
   googleUser: { email?: string; name?: string; google_id?: string; avatar?: string; token?: string; credential?: string },
   ctx: any
 ) {
-  const { activeSlug, currentPath, isPlatformAdminPath, navigateTo, setCurrentUser, setLoginError, setLoginLoading, setMfaChallenge, setMfaSetupPending, setStoreTheme, setToken, token } = ctx;
+  const { activeSlug, currentPath, isPlatformAdminPath, navigateTo, setCurrentUser, setLoginError, setLoginLoading, setMfaChallenge, setMfaSetupPending, setStoreTheme, setToken } = ctx;
 
     setLoginLoading(true);
     setLoginError(null);

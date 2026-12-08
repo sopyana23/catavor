@@ -1058,7 +1058,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                     setProductForm((p: any) => ({
                                       ...p,
                                       attributes: {
-                                        ...(p.attributes || {}),
+                                        ...p.attributes,
                                         weight_input: nextVal,
                                         weight: grams,
                                         weight_unit: parsed.unit,
@@ -1389,7 +1389,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               value={productForm.scientific_name || productForm.attributes.scientific_name || ''}
                               onChange={(e) => {
                                 const v = e.target.value;
-                                setProductForm((p: any) => ({ ...p, scientific_name: v, attributes: { ...(p.attributes || {}), scientific_name: v } }));
+                                setProductForm((p: any) => ({ ...p, scientific_name: v, attributes: { ...p.attributes, scientific_name: v } }));
                               }}
                               placeholder="Contoh: Monstera deliciosa / Ficus microcarpa"
                               style={{ ...tabletInputStyle, fontStyle: 'italic' }}
@@ -1548,7 +1548,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                   value={productForm.scientific_name || productForm.attributes.scientific_name || ''}
                                   onChange={(e) => {
                                     const v = e.target.value;
-                                    setProductForm((p: any) => ({ ...p, scientific_name: v, attributes: { ...(p.attributes || {}), scientific_name: v } }));
+                                    setProductForm((p: any) => ({ ...p, scientific_name: v, attributes: { ...p.attributes, scientific_name: v } }));
                                   }}
                                   placeholder="Contoh: Scleropages formosus"
                                   style={{ ...tabletInputStyle, fontStyle: 'italic' }}

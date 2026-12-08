@@ -47,7 +47,6 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
   copiedTabletRefToast,
   fetchQuota,
   fetchSubscriptionOrders,
-  formatBytes,
   handleCancelPendingOrder,
   handleCloseTabletOrder,
   handleCloseTabletProof,
@@ -1142,9 +1141,6 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
 
                           const st = selectedTabletOrder.payment_status || selectedTabletOrder.status;
                           const isPending = st === 'pending';
-                          const isPaid = st === 'paid';
-                          const isPendingVerif = st === 'pending_verification';
-                          const isRejected = st === 'rejected';
 
                           if (isGateway) {
                             return (

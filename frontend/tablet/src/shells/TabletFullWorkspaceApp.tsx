@@ -59,7 +59,6 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     forgotPasswordStep,
     handleThemeChange,
     initialProofUrl,
-    initialRecoveryEntry,
     initialSubscriptionOrders,
     isAppInitializing,
     isPlatformAdminPath,
@@ -70,20 +69,8 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     platformSettings,
     rekberSettings,
     setActiveSlug,
-    setCurrentPath,
-    setForgotEmail,
-    setForgotOtpPrefill,
-    setForgotPasswordStep,
-    setInitialProofUrl,
-    setInitialSubscriptionOrders,
-    setIsAppInitializing,
-    setPlatformFaqs,
-    setPlatformSettings,
-    setRekberSettings,
     setShowForgotPasswordModal,
-    setStoreInfo,
     setStoreTheme,
-    setSubscriptionPlans,
     setTabletCatalogAdCtx,
     showForgotPasswordModal,
     storeInfo,
@@ -103,9 +90,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     handleGoogleSSO,
     handleLoginSubmit,
     handleLogout,
-    handleLogoutRef,
     handleMFAVerified,
-    handleOAuthToken,
     handleUnauthorized,
     isAboutRoute,
     isCatalogChooser,
@@ -125,13 +110,10 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     merchantSlug,
     mfaChallenge,
     mfaSetupPending,
-    processGoogleUserPayload,
     setLoginEmail,
     setLoginError,
     setLoginFieldErrors,
-    setLoginLoading,
     setLoginPassword,
-    setLoginRedirectPortal,
     setMfaChallenge,
     setMfaSetupPending,
   } = useTabletAuthSession({
@@ -290,7 +272,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
           initialOpenStoreChooser={isCatalogChooser}
           onLogout={() => handleLogout('/login')}
           onUnauthorized={(msg) => handleUnauthorized(msg, '/login')}
-          onTokenUpdate={(newTok) => {
+          onTokenUpdate={() => {
             markClientSessionActive();
             setToken(COOKIE_SESSION_MARKER);
           }}

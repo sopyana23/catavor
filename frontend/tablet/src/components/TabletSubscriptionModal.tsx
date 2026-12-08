@@ -3,16 +3,10 @@ import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
   X,
   Sparkles,
-  ShieldCheck,
-  Crown,
-  HardDrive,
-  Package,
   CheckCircle2,
   ArrowRight,
   ChevronLeft,
   CreditCard,
-  QrCode,
-  Copy,
   Calendar,
   Zap,
   Check,
@@ -21,10 +15,8 @@ import {
   Archive,
   ShieldAlert,
   Upload,
-  Download,
   ExternalLink,
   Tag,
-  Settings2,
   Clock,
   RotateCcw,
   Info,
@@ -32,8 +24,6 @@ import {
 } from 'lucide-react';
 import { createAuthFetch } from '../utils/auth';
 import { useModalBackHandler } from '../utils/navigation';
-import { SafeImage } from './SafeImage';
-import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
@@ -152,8 +142,8 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
 
   const [plans, setPlans] = useState<SubscriptionPlanData[]>([]);
   const [platformSettings, setPlatformSettings] = useState<any>(settings || {});
-  const [loading, setLoading] = useState<boolean>(false);
-  const billingCycle: 'monthly' = 'monthly';
+  const [, setLoading] = useState<boolean>(false);
+  const billingCycle = 'monthly' as const;
   const [selectedPlanCode, setSelectedPlanCode] = useState<string>(() => {
     const cur = currentQuota?.plan?.code || 'free';
     if (cur === 'pro_business') return 'pro_business';
@@ -204,7 +194,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     setGatewayPhase('idle');
   };
   const [orderInvoice, setOrderInvoice] = useState<any | null>(null);
-  const [copiedAccount, setCopiedAccount] = useState<boolean>(false);
 
   // Manual payment inputs
   const [senderAccountName, setSenderAccountName] = useState<string>('');
@@ -658,9 +647,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
 
       const res = await fetch('/api/storage/upload?category=billing', {
         method: 'POST',
-        headers: {
-          ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
-        },
+        headers: storeSlug ? { 'X-Store-Slug': storeSlug } : {},
         body: formData
       });
 
@@ -806,13 +793,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     } finally {
       setSubmittingOrder(false);
     }
-  };
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedAccount(true);
-    setTimeout(() => setCopiedAccount(false), 2000);
-    showToast('Nomor rekening/nominal disalin ke clipboard');
   };
 
   return (

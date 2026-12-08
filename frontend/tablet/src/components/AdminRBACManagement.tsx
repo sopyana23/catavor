@@ -21,16 +21,7 @@ import {
   User,
   Copy,
   CheckCheck,
-  Sparkles,
-  Layers,
-  ArrowRight,
-  ShieldCheck,
-  Info,
-  Sliders,
-  ShieldAlert,
-  HelpCircle,
-  CreditCard,
-  Activity
+  Layers
 } from 'lucide-react';
 import {
   type PlatformRole,

@@ -3,13 +3,9 @@ import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
   Sparkles,
   ShieldAlert,
-  CreditCard,
-  QrCode,
-  Copy,
   Check,
   CheckCircle,
   Upload,
-  Download,
   Send,
   ArrowLeft,
   ArrowRight,
@@ -19,19 +15,15 @@ import {
   Zap,
   AlertTriangle,
   Loader2,
-  Building,
   User,
-  Tag,
   Calendar,
   CheckCircle2,
-  ExternalLink,
   HelpCircle,
   MessageCircle,
-  Trash2,
   LogIn
 } from 'lucide-react';
 import { smartBack, setupModalBackInterceptor } from '../utils/navigation';
-import { hasValidSessionToken, clearRegistrationDrafts, resolveAuthenticatedRedirect, appendViewParam } from '../utils/authSync';
+import { hasValidSessionToken, clearRegistrationDrafts, resolveAuthenticatedRedirect } from '../utils/authSync';
 import {
   clearStoredRegistrationToken,
   getStoredRegistrationToken,
@@ -387,7 +379,6 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   // Upload Proof of Payment State
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);
   const [paymentProofNote, setPaymentProofNote] = useState<string>('');
-  const [copiedAccountToast, setCopiedAccountToast] = useState<boolean>(false);
   const [registerLoading, setRegisterLoading] = useState<boolean>(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState<boolean>(false);
@@ -485,16 +476,6 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
     try {
       sessionStorage.removeItem('catavor_applied_coupon');
     } catch {}
-  };
-
-  // Copy Account Number
-  const handleCopyAccount = () => {
-    const rawAcc = (platformSettings.payment_bank_account || '8830-1928-3920').replace(/[^0-9]/g, '');
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(rawAcc);
-      setCopiedAccountToast(true);
-      setTimeout(() => setCopiedAccountToast(false), 2500);
-    }
   };
 
   // File Upload Handler

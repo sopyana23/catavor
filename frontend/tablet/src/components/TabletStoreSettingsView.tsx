@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  isPendingBlobUrl,
   resolveOrUploadDeferredImage,
   revokePendingBlobUrl,
   rollbackUploadedStorageObject,
@@ -30,12 +29,9 @@ import {
   Plus,
   Clock,
   Calendar,
-  AlertCircle,
   Smartphone,
-  ExternalLink,
   Loader,
   Compass,
-  FileCode,
   ShieldCheck,
   Lock,
   Heart,
@@ -116,7 +112,7 @@ export function parseOperationalHours(raw?: string): OperationalHoursData {
         return {
           ...DEFAULT_OPERATIONAL_HOURS,
           ...parsed,
-          days: { ...DEFAULT_OPERATIONAL_HOURS.days, ...(parsed.days || {}) }
+          days: { ...DEFAULT_OPERATIONAL_HOURS.days, ...parsed.days }
         };
       }
     } catch {
@@ -124,7 +120,7 @@ export function parseOperationalHours(raw?: string): OperationalHoursData {
     }
   }
 
-  const timeMatch = str.match(/(\d{1,2}[:.]\d{2})\s*[-–s\/d]+\s*(\d{1,2}[:.]\d{2})/);
+  const timeMatch = str.match(/(\d{1,2}[:.]\d{2})\s*[-–s/d]+\s*(\d{1,2}[:.]\d{2})/);
   const tzMatch = str.match(/(WIB|WITA|WIT)/i);
   const timezone = tzMatch ? tzMatch[1].toUpperCase() : 'WIB';
 
@@ -846,7 +842,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   onSlugChanged,
   onTokenUpdate,
   onStoreUpdated,
-  handleUploadImage,
   isNavExpanded = false
 }) => {
   const [settingsSubTab, setSettingsSubTab] = useState<TabletSettingsSubTab>(() => {
@@ -996,8 +991,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   const [showSlugConfirmModal, setShowSlugConfirmModal] = useState<boolean>(false);
 
   // Custom domain state
-  const [customDomainInput, setCustomDomainInput] = useState<string>('');
-  const [customDomainLoading, setCustomDomainLoading] = useState<boolean>(false);
+  const [, setCustomDomainInput] = useState<string>('');
 
   const logoFileRef = useRef<HTMLInputElement>(null);
   const bannerFileRef = useRef<HTMLInputElement>(null);
@@ -1169,9 +1163,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
     setSaving(true);
     const uploadedKeysToRollback: string[] = [];
-    const uploadHeaders: Record<string, string> = {
-      ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
-    };
+    const uploadHeaders: Record<string, string> = storeSlug ? { 'X-Store-Slug': storeSlug } : {};
     const slugQuery = storeSlug ? `&slug=${encodeURIComponent(storeSlug)}` : '';
     try {
       const resolvedLogo = await resolveOrUploadDeferredImage({
@@ -1340,30 +1332,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
       }
     } else {
       showToast(`Gaya "${themeName}" diterapkan!`);
-    }
-  };
-
-  // Custom Domain Save
-  const handleCustomDomainSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCustomDomainLoading(true);
-    try {
-      const res = await fetch('/api/subscription/custom-domain', {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ custom_domain: customDomainInput.trim().toLowerCase() })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast('Konfigurasi Custom Domain berhasil diperbarui!');
-        setSettingsForm(prev => ({ ...prev, custom_domain: customDomainInput.trim().toLowerCase() }));
-      } else {
-        showToast(data.message || 'Gagal menyimpan custom domain.', 'error');
-      }
-    } catch {
-      showToast('Terjadi kesalahan jaringan saat menyimpan custom domain.', 'error');
-    } finally {
-      setCustomDomainLoading(false);
     }
   };
 
@@ -1612,7 +1580,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
               ...init,
               headers: {
                 'X-Store-Slug': storeSlug,
-                ...(init?.headers || {}),
+                ...init?.headers,
               },
             })
           }

@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import {
   Globe,
-  TrendingUp,
-  Download,
   ShieldCheck,
   Zap,
   MessageCircle,
   ShoppingBag,
   CreditCard,
   Layers,
-  Sparkles,
   RefreshCw,
   X,
   FileSpreadsheet,

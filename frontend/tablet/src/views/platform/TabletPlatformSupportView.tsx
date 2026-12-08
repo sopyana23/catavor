@@ -1275,9 +1275,6 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                                 const isPdf = (att.file_type || '').includes('pdf') ||
                                                   (att.file_name || '').toLowerCase().endsWith('.pdf') ||
                                                   (att.file_url || '').toLowerCase().endsWith('.pdf');
-                                                const isImage = (att.file_type && att.file_type.startsWith('image/')) ||
-                                                  /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') ||
-                                                  /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
 
                                                 return (
                                                   <div

@@ -170,7 +170,7 @@ export function useTabletAuthSession(ctx: any) {
           return;
         }
       }
-    } catch (_) { }
+    } catch { }
     processGoogleUserPayload({ token: accessToken });
   };
 
@@ -217,7 +217,7 @@ export function useTabletAuthSession(ctx: any) {
     const redirectUri = encodeURIComponent(window.location.origin);
     const scope = encodeURIComponent('email profile openid');
     const oauthState = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
-    try { sessionStorage.setItem('catavor_oauth_state', oauthState); } catch (_) {}
+    try { sessionStorage.setItem('catavor_oauth_state', oauthState); } catch {}
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${googleClientId}&redirect_uri=${redirectUri}&response_type=token&scope=${scope}&state=${oauthState}`;
     const width = 520;
     const height = 640;
@@ -233,13 +233,13 @@ export function useTabletAuthSession(ctx: any) {
             return;
           }
           let currentHref = '';
-          try { currentHref = popup.location?.href || ''; } catch (_) { }
+          try { currentHref = popup.location?.href || ''; } catch { }
           if (currentHref && currentHref.includes('access_token=')) {
             const hash = popup.location.hash.substring(1);
             const params = new URLSearchParams(hash);
             const accessToken = params.get('access_token');
             const returnedState = params.get('state');
-            try { popup.close(); } catch (_) {}
+            try { popup.close(); } catch {}
             clearInterval(checkPopup);
 
             if (!validateStrictOAuthState(returnedState)) {
@@ -251,7 +251,7 @@ export function useTabletAuthSession(ctx: any) {
               handleOAuthToken(accessToken);
             }
           }
-        } catch (_) { }
+        } catch { }
       }, 500);
     }
   };
@@ -298,7 +298,7 @@ export function useTabletAuthSession(ctx: any) {
             }
           }
         };
-      } catch (_) { }
+      } catch { }
     }
 
     const handleStorage = (e: StorageEvent) => {
@@ -317,7 +317,7 @@ export function useTabletAuthSession(ctx: any) {
               handleOAuthToken(accessToken);
             }
           }
-        } catch (_) { }
+        } catch { }
       }
     };
     window.addEventListener('storage', handleStorage);
