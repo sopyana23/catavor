@@ -177,12 +177,13 @@ export interface DesktopMerchantHelpViewProps {
   isSubmittingTicket: any;
   isUploadingAttachment: any;
   loadingTickets: any;
+  markTicketIdRead: (id: string | number) => void;
   merchantTicketTextareaRef: any;
   messagesEndRef: any;
   newTicketForm: any;
   openDocumentPreview: any;
   platformSettings: any;
-  readTicketIdsRef: any;
+  readTicketIds: Set<string>;
   resolveActiveStoreSlug: any;
   selectedTicket: { messages: any[]; [key: string]: any } | null;
   setAdminTab: FlexibleSetter;
@@ -248,12 +249,13 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
   isSubmittingTicket,
   isUploadingAttachment,
   loadingTickets,
+  markTicketIdRead,
   merchantTicketTextareaRef,
   messagesEndRef,
   newTicketForm,
   openDocumentPreview,
   platformSettings,
-  readTicketIdsRef,
+  readTicketIds,
   resolveActiveStoreSlug,
   selectedTicket,
   setAdminTab,
@@ -648,14 +650,13 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                             const isInProgress = ticket.status === 'in_progress' || ticket.status === 'waiting_agent';
                             const msgs = Array.isArray(ticket.messages) ? ticket.messages : [];
                             const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
-                            const isUnread = Boolean(!readTicketIdsRef.current.has(ticket.id) && !readTicketIdsRef.current.has(String(ticket.id)) && (ticket.has_unread || (ticket.unread_count && ticket.unread_count > 0)));
+                            const isUnread = Boolean(!readTicketIds.has(String(ticket.id)) && (ticket.has_unread || (ticket.unread_count && ticket.unread_count > 0)));
 
                             return (
                               <div
                                 key={ticket.id}
                                 onClick={() => {
-                                  readTicketIdsRef.current.add(ticket.id);
-                                  readTicketIdsRef.current.add(String(ticket.id));
+                                  markTicketIdRead(ticket.id);
                                   setTickets((prev: any[]) => prev.map((t: any) => (t.id === ticket.id || String(t.id) === String(ticket.id)) ? { ...t, unread_count: 0, has_unread: false, status: t.status === 'waiting_user' ? 'in_progress' : t.status } : t));
                                   setSelectedTicket(ticket);
                                   try {

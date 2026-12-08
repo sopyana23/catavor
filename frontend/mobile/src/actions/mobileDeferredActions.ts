@@ -855,6 +855,7 @@ export async function runFetchSupportTickets(ctx: Record<string, any>, silent: b
     ticketLimit,
     ticketPage,
     token,
+    unmarkTicketIdRead,
   } = ctx;
   if (pageToFetch === undefined) pageToFetch = ticketPage;
 
@@ -979,8 +980,12 @@ export async function runFetchSupportTickets(ctx: Record<string, any>, silent: b
 
                 // Jika balasan baru tiba dan pengguna tidak sedang membuka obrolan tiket ini, lepas dari readTicketIdsRef
                 if (selectedTicket?.id !== t.id) {
-                  readTicketIdsRef.current.delete(t.id);
-                  readTicketIdsRef.current.delete(String(t.id));
+                  if (typeof unmarkTicketIdRead === 'function') {
+                    unmarkTicketIdRead(t.id);
+                  } else {
+                    readTicketIdsRef.current.delete(t.id);
+                    readTicketIdsRef.current.delete(String(t.id));
+                  }
                 }
               }
             }
@@ -2127,6 +2132,7 @@ export async function runFetchTicketDetails(ctx: Record<string, any>, ticketId: 
   const {
     adminUser,
     getAuthHeaders,
+    markTicketIdRead,
     mobileFetchTicketsPingRef,
     mobileIsFetchingTicketDetailsRef,
     readTicketIdsRef,
@@ -2200,10 +2206,17 @@ export async function runFetchTicketDetails(ctx: Record<string, any>, ticketId: 
         });
 
         // Tandai tiket sebagai dibaca di referensi lokal & panggil API mark-read di backend
-        readTicketIdsRef.current.add(t.id);
-        readTicketIdsRef.current.add(String(t.id));
-        readTicketIdsRef.current.add(ticketId);
-        readTicketIdsRef.current.add(String(ticketId));
+        if (typeof markTicketIdRead === 'function') {
+          markTicketIdRead(t.id);
+          if (String(ticketId) !== String(t.id)) {
+            markTicketIdRead(ticketId);
+          }
+        } else {
+          readTicketIdsRef.current.add(t.id);
+          readTicketIdsRef.current.add(String(t.id));
+          readTicketIdsRef.current.add(ticketId);
+          readTicketIdsRef.current.add(String(ticketId));
+        }
 
         setSupportUnreadCount((prev: any) => Math.max(0, prev - 1));
 

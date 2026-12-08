@@ -53,7 +53,7 @@ export interface PlatformFinanceConsoleViewProps {
   ordersSearchQuery: any;
   pendingOrdersCount: any;
   pendingQRISImage: any;
-  savedQrisImageRef: React.MutableRefObject<any>;
+  savedQrisImage: string;
   savingSettings: any;
   setConfirmPortalAction: FlexibleSetter;
   setCopiedWebhookUrl: FlexibleSetter;
@@ -111,7 +111,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
   ordersSearchQuery,
   pendingOrdersCount,
   pendingQRISImage,
-  savedQrisImageRef,
+  savedQrisImage,
   savingSettings,
   setConfirmPortalAction,
   setCopiedWebhookUrl,
@@ -1370,7 +1370,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                 ) : null;
 
                 // PANEL 2: MANUAL PAYMENTS (QRIS, BANK TRANSFER, E-WALLET)
-                const isQrisStaged = (googleSettings.payment_qris_manual_image || '').trim() !== savedQrisImageRef.current;
+                const isQrisStaged = (googleSettings.payment_qris_manual_image || '').trim() !== savedQrisImage;
                 const qrisImageControl = (
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -1405,7 +1405,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                         {isQrisStaged && (
                           <button
                             type="button"
-                            onClick={() => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: savedQrisImageRef.current }))}
+                            onClick={() => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: savedQrisImage }))}
                             style={{
                               border: 'none',
                               background: 'transparent',

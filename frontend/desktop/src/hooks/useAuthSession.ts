@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { ensureGoogleIdentityClient } from '../../../shared/auth/googleIdentityLoader';
 import { COOKIE_SESSION_MARKER, getClientSessionEpoch, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
@@ -330,7 +330,9 @@ export function useAuthSession(ctx: {
         }
       }
     };
-  desktopApplyQuotaSnapshotRef.current = applyDesktopQuotaSnapshot;
+  useLayoutEffect(() => {
+    desktopApplyQuotaSnapshotRef.current = applyDesktopQuotaSnapshot;
+  });
   const fetchMyQuota = async (force: boolean = false, overrideSlug?: string) => {
       // Only fetch quota when authenticated as active store owner with a valid store slug (NOT in platform admin console)
       const currentPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
@@ -360,7 +362,9 @@ export function useAuthSession(ctx: {
         console.warn('Failed to fetch quota data:', err);
       }
     };
-  desktopFetchMyQuotaRef.current = fetchMyQuota;
+  useLayoutEffect(() => {
+    desktopFetchMyQuotaRef.current = fetchMyQuota;
+  });
   const fetchSubscriptionPlans = async (forceFresh: boolean = false) => {
       try {
         const { data } = await apiClient.swr<any>('/subscription/plans', {
@@ -2092,7 +2096,9 @@ export function useAuthSession(ctx: {
       return runHandleLogout({ adminUser, getAuthHeaders, handleUnauthorized, setPortalTab, setShowStoreSwitcherModal, setStoreSlug });
     };
   const handleLogoutRef = useRef(handleLogout);
-  handleLogoutRef.current = handleLogout;
+  useLayoutEffect(() => {
+    handleLogoutRef.current = handleLogout;
+  });
   const handleStableLogout = useCallback(() => {
       void handleLogoutRef.current();
     }, []);

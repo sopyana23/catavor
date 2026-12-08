@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Scale,
   ShieldAlert,
@@ -143,7 +143,9 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
   });
 
   const toastRef = useRef(showToast);
-  toastRef.current = showToast;
+  useLayoutEffect(() => {
+    toastRef.current = showToast;
+  });
 
   useEffect(() => {
     resetDragYRef.current = resetDragY;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Scale,
   ShieldAlert,
@@ -124,7 +124,9 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
   const [showResetModal, setShowResetModal] = useState(false);
 
   const notifyRef = useRef(onNotify);
-  notifyRef.current = onNotify;
+  useLayoutEffect(() => {
+    notifyRef.current = onNotify;
+  });
 
   useModalBackHandler({
     isOpen: showResetModal,

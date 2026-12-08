@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { generateSupportIdempotencyKey } from '../../../shared/support/supportHelpers';
 import type { DocumentPreviewData } from '../components/DocumentPreviewModal';
 import type { SupportTicket, TicketAttachment } from '../constants/catalogCoreDefaults';
@@ -252,6 +252,29 @@ export function useSupportTickets(ctx: {
         const prevTicketMessagesRef = useRef<Record<string, number>>({});
   const isFirstTicketLoadRef = useRef<boolean>(true);
   const readTicketIdsRef = useRef<Set<string | number>>(new Set());
+  const [readTicketIds, setReadTicketIds] = useState<Set<string>>(() => new Set());
+  const markTicketIdRead = useCallback((id: string | number) => {
+      const s = String(id);
+      readTicketIdsRef.current.add(id);
+      readTicketIdsRef.current.add(s);
+      setReadTicketIds(prev => {
+        if (prev.has(s)) return prev;
+        const next = new Set(prev);
+        next.add(s);
+        return next;
+      });
+    }, []);
+  const unmarkTicketIdRead = useCallback((id: string | number) => {
+      const s = String(id);
+      readTicketIdsRef.current.delete(id);
+      readTicketIdsRef.current.delete(s);
+      setReadTicketIds(prev => {
+        if (!prev.has(s)) return prev;
+        const next = new Set(prev);
+        next.delete(s);
+        return next;
+      });
+    }, []);
   const playSupportChime = () => {
       try {
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -272,15 +295,17 @@ export function useSupportTickets(ctx: {
     };
   const fetchSupportTickets = async (silent: boolean = false, pageToFetch: number = ticketPage) => {
       const { runFetchSupportTickets } = await import('../actions/desktopDeferredActions');
-      return runFetchSupportTickets(silent, pageToFetch, { adminUser, debouncedTicketSearch, desktopIsFetchingTicketsRef, desktopLastTicketsFetchTimeRef, dynamicPlatformFavicon, fetchTicketDetails, getAuthHeaders, getStoreSlug, isFirstTicketLoadRef, playSupportChime, prevTicketMessagesRef, readTicketIdsRef, selectedTicket, setAdminTab, setLoadingTickets, setSelectedTicket, setTicketMetrics, setTicketTotalItems, setTicketTotalPages, setTickets, showToast, storeSlug, ticketFilter, ticketLimit, ticketPage, token });
+      return runFetchSupportTickets(silent, pageToFetch, { adminUser, debouncedTicketSearch, desktopIsFetchingTicketsRef, desktopLastTicketsFetchTimeRef, dynamicPlatformFavicon, fetchTicketDetails, getAuthHeaders, getStoreSlug, isFirstTicketLoadRef, playSupportChime, prevTicketMessagesRef, readTicketIdsRef, selectedTicket, setAdminTab, setLoadingTickets, setSelectedTicket, setTicketMetrics, setTicketTotalItems, setTicketTotalPages, setTickets, showToast, storeSlug, ticketFilter, ticketLimit, ticketPage, token, unmarkTicketIdRead });
     };
   const fetchTicketDetails = async (ticketId: number | string) => {
       const { runFetchTicketDetails } = await import('../actions/desktopDeferredActions');
-      return runFetchTicketDetails(ticketId, { adminUser, desktopFetchTicketsPingRef, desktopIsFetchingTicketDetailsRef, getAuthHeaders, readTicketIdsRef, setSelectedTicket, setSupportUnreadCount, setTickets, token });
+      return runFetchTicketDetails(ticketId, { adminUser, desktopFetchTicketsPingRef, desktopIsFetchingTicketDetailsRef, getAuthHeaders, markTicketIdRead, readTicketIdsRef, setSelectedTicket, setSupportUnreadCount, setTickets, token });
     };
-  desktopActiveTicketRef.current = selectedTicket?.id || null;
-  desktopFetchTicketDetailsRef.current = fetchTicketDetails;
-  desktopFetchSupportTicketsRef.current = fetchSupportTickets;
+  useLayoutEffect(() => {
+    desktopActiveTicketRef.current = selectedTicket?.id || null;
+    desktopFetchTicketDetailsRef.current = fetchTicketDetails;
+    desktopFetchSupportTicketsRef.current = fetchSupportTickets;
+  });
   const extractTicketFromNotif = (item: any): string | null => {
       if (!item) return null;
       if (item.action_url) {
@@ -349,7 +374,9 @@ export function useSupportTickets(ctx: {
       const { runFetchTicketsPing } = await import('../actions/desktopDeferredActions');
       return runFetchTicketsPing({ getAuthHeaders, getStoreSlug, isStoreOwner, setSupportUnreadCount, storeSlug, token, view });
     }, [token, isStoreOwner, view, storeSlug]);
-  desktopFetchTicketsPingRef.current = fetchTicketsPing;
+  useLayoutEffect(() => {
+    desktopFetchTicketsPingRef.current = fetchTicketsPing;
+  });
   useEffect(() => {
       if (!token || !isStoreOwner || view !== 'admin') return;
       fetchTicketsPing();
@@ -363,12 +390,12 @@ export function useSupportTickets(ctx: {
   const unreadTicketsCount = useMemo(() => {
       const activeSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
       const listCount = tickets.filter(t => {
-        if (readTicketIdsRef.current.has(t.id) || readTicketIdsRef.current.has(String(t.id))) return false;
+        if (readTicketIds.has(String(t.id))) return false;
         if (activeSlug && t.store?.slug && t.store.slug.toLowerCase() !== activeSlug) return false;
         return Boolean(t.has_unread || (t.unread_count && t.unread_count > 0));
       }).length;
       return Math.max(listCount, supportUnreadCount);
-    }, [tickets, supportUnreadCount, selectedTicket?.id, storeSlug]);
+    }, [tickets, supportUnreadCount, selectedTicket?.id, storeSlug, readTicketIds]);
   const currentSuspensionCaseId = useMemo(() => {
       return getSuspensionCaseId(settings, userStores?.find(s => s.slug?.toLowerCase() === (storeSlug || getStoreSlug() || '').toLowerCase()));
     }, [settings, userStores, storeSlug]);
@@ -430,7 +457,7 @@ export function useSupportTickets(ctx: {
   
       if (!appeal) return { activeAppeal: null, hasAdminReply: false, unreadCount: 0, caseId: currentSuspensionCaseId };
   
-      const isMarkedReadInSession = readTicketIdsRef.current.has(appeal.id) || readTicketIdsRef.current.has(String(appeal.id));
+      const isMarkedReadInSession = readTicketIds.has(String(appeal.id));
       const msgs = appeal.messages || [];
       
       // Status "Ada Tanggapan" hanya VALID jika ada pesan dari real admin manusia, bukan bot/sistem
@@ -448,7 +475,7 @@ export function useSupportTickets(ctx: {
       }
   
       return { activeAppeal: appeal, hasAdminReply, unreadCount, caseId: currentSuspensionCaseId };
-    }, [isSuspendedAccount, tickets, userStores, storeSlug, settings.dormancy_suspended_at, supportUnreadCount, currentSuspensionCaseId, desktopSuspendedView, selectedTicket?.id]);
+    }, [isSuspendedAccount, tickets, userStores, storeSlug, settings.dormancy_suspended_at, supportUnreadCount, currentSuspensionCaseId, desktopSuspendedView, selectedTicket?.id, readTicketIds]);
   const [isStartingAppeal, setIsStartingAppeal] = useState(false);
   const handleStartOrOpenAppeal = async () => {
       const { runHandleStartOrOpenAppeal } = await import('../actions/desktopDeferredActions');
@@ -498,12 +525,14 @@ export function useSupportTickets(ctx: {
     isSubmittingTicket,
     isUploadingAttachment,
     loadingTickets,
+    markTicketIdRead,
     merchantTicketTextareaRef,
     messagesEndRef,
     newTicketForm,
     openAttachmentLightbox,
     openDocumentPreview,
     playSupportChime,
+    readTicketIds,
     readTicketIdsRef,
     selectedTicket,
     setAttachmentLightbox,

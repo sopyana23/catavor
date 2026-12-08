@@ -14,7 +14,7 @@ export interface DesktopLoadingGateProps {
   settingsForm: any;
   platformBranding: any;
   dynamicPlatformLightLogo: string;
-  initialGateLogoRef: React.MutableRefObject<string | null>;
+  initialFastLogo?: string | null;
   getStoreSlug: () => string | null;
   isMerchantAdmin?: boolean;
   merchantAdminThemeMode?: MerchantAdminThemeMode;
@@ -26,7 +26,7 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
   settingsForm,
   platformBranding,
   dynamicPlatformLightLogo,
-  initialGateLogoRef,
+  initialFastLogo,
   getStoreSlug,
   isMerchantAdmin,
   merchantAdminThemeMode,
@@ -56,7 +56,7 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
     storeSlug: currentSlug,
     liveStoreLogoUrl: settings?.store_logo_url,
     hasLoadedStore: false,
-    initialFastLogo: initialGateLogoRef.current,
+    initialFastLogo: initialFastLogo ?? null,
     platformLogo: dynamicPlatformLightLogo,
   });
 

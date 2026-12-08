@@ -689,7 +689,7 @@ export async function runHandleSettingsSave(
 
 
 export async function runFetchSupportTickets(silent: boolean | undefined, pageToFetch: number | undefined, ctx: any) {
-  const { adminUser, debouncedTicketSearch, desktopIsFetchingTicketsRef, desktopLastTicketsFetchTimeRef, dynamicPlatformFavicon, fetchTicketDetails, getAuthHeaders, getStoreSlug, isFirstTicketLoadRef, playSupportChime, prevTicketMessagesRef, readTicketIdsRef, selectedTicket, setAdminTab, setLoadingTickets, setSelectedTicket, setTicketMetrics, setTicketTotalItems, setTicketTotalPages, setTickets, showToast, storeSlug, ticketFilter, ticketLimit, ticketPage, token } = ctx;
+  const { adminUser, debouncedTicketSearch, desktopIsFetchingTicketsRef, desktopLastTicketsFetchTimeRef, dynamicPlatformFavicon, fetchTicketDetails, getAuthHeaders, getStoreSlug, isFirstTicketLoadRef, playSupportChime, prevTicketMessagesRef, readTicketIdsRef, selectedTicket, setAdminTab, setLoadingTickets, setSelectedTicket, setTicketMetrics, setTicketTotalItems, setTicketTotalPages, setTickets, showToast, storeSlug, ticketFilter, ticketLimit, ticketPage, token, unmarkTicketIdRead } = ctx;
   if (silent === undefined) silent = false;
   if (pageToFetch === undefined) pageToFetch = ticketPage;
     if (!token) return;
@@ -811,8 +811,12 @@ export async function runFetchSupportTickets(silent: boolean | undefined, pageTo
 
                 // Jika pengguna tidak sedang membuka chat tiket ini, lepas dari daftar tiket yang sudah dibaca
                 if (selectedTicket?.id !== t.id) {
-                  readTicketIdsRef.current.delete(t.id);
-                  readTicketIdsRef.current.delete(String(t.id));
+                  if (typeof unmarkTicketIdRead === 'function') {
+                    unmarkTicketIdRead(t.id);
+                  } else {
+                    readTicketIdsRef.current.delete(t.id);
+                    readTicketIdsRef.current.delete(String(t.id));
+                  }
                 }
               }
             }
@@ -2409,7 +2413,7 @@ export async function runFetchAnalytics(period: '7d' | '30d' | '90d' | undefined
 }
 
 export async function runFetchTicketDetails(ticketId: number | string, ctx: any) {
-  const { adminUser, desktopFetchTicketsPingRef, desktopIsFetchingTicketDetailsRef, getAuthHeaders, readTicketIdsRef, setSelectedTicket, setSupportUnreadCount, setTickets, token } = ctx;
+  const { adminUser, desktopFetchTicketsPingRef, desktopIsFetchingTicketDetailsRef, getAuthHeaders, markTicketIdRead, readTicketIdsRef, setSelectedTicket, setSupportUnreadCount, setTickets, token } = ctx;
 
     if (!token) return;
     // Guard: hindari request paralel yang sama untuk ticketId yang sedang dimuat
@@ -2480,10 +2484,15 @@ export async function runFetchTicketDetails(ticketId: number | string, ctx: any)
         } catch {}
 
         // Tandai tiket sebagai dibaca di referensi lokal & panggil API mark-read di backend
-        readTicketIdsRef.current.add(t.id);
-        readTicketIdsRef.current.add(String(t.id));
-        readTicketIdsRef.current.add(ticketId);
-        readTicketIdsRef.current.add(String(ticketId));
+        if (typeof markTicketIdRead === 'function') {
+          markTicketIdRead(t.id);
+          markTicketIdRead(ticketId);
+        } else {
+          readTicketIdsRef.current.add(t.id);
+          readTicketIdsRef.current.add(String(t.id));
+          readTicketIdsRef.current.add(ticketId);
+          readTicketIdsRef.current.add(String(ticketId));
+        }
 
         setSupportUnreadCount((prev: any) => Math.max(0, prev - 1));
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
 import type { GatewayActivationSuccessData, GatewayOrderTerminalData } from '../../../shared/finance/GatewayCheckoutExperience';
@@ -604,7 +604,9 @@ export function useStorefrontCatalog(ctx: {
       localStorage.getItem('catavor_user') ? JSON.parse(localStorage.getItem('catavor_user')!) : null
     )
   const adminUserRef = useRef(adminUser);
-  adminUserRef.current = adminUser;
+  useLayoutEffect(() => {
+    adminUserRef.current = adminUser;
+  });
   useEffect(() => {
       if (!sseAuthInitRef.current) {
         sseAuthInitRef.current = true;

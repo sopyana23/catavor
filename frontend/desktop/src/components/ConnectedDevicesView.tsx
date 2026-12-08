@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { 
   ShieldCheck, 
   Laptop, 
@@ -55,13 +55,15 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const [confirmRevokeTarget, setConfirmRevokeTarget] = useState<UserSessionItem | null>(null);
   const [confirmRevokeOthers, setConfirmRevokeOthers] = useState<boolean>(false);
   const onLogoutCurrentRef = useRef(onLogoutCurrent);
-  onLogoutCurrentRef.current = onLogoutCurrent;
   const onTokenUpdateRef = useRef(onTokenUpdate);
-  onTokenUpdateRef.current = onTokenUpdate;
   const showToastRef = useRef(showToast);
-  showToastRef.current = showToast;
   const tokenRef = useRef(token);
-  tokenRef.current = token;
+  useLayoutEffect(() => {
+    onLogoutCurrentRef.current = onLogoutCurrent;
+    onTokenUpdateRef.current = onTokenUpdate;
+    showToastRef.current = showToast;
+    tokenRef.current = token;
+  });
   const loadedSessionKeyRef = useRef('');
 
   // Setup Back interceptor for confirmation modals

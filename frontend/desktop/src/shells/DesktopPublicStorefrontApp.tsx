@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '../styles/publicStorefront.css';
 import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
@@ -62,7 +62,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   const desktopToolbarRef = useRef<HTMLElement | null>(null);
   const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
   const detailActionDropdownRef = useRef<HTMLDivElement | null>(null);
-  const initialGateLogoRef = useRef<string | null>(
+  const [initialGateLogo] = useState<string | null>(() =>
     initialRoute.slug ? (getFastStoreLogo(initialRoute.slug, undefined) || null) : null,
   );
   const hasOverlayOpenRef = useRef<boolean>(false);
@@ -106,16 +106,18 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     onSwitchToFullWorkspace,
   });
 
-  hasOverlayOpenRef.current = Boolean(
-    ctrl.actionMenuData ||
-      ctrl.reportModalData ||
-      ctrl.showPurchaseOptions ||
-      ctrl.showRekberExplainerModal ||
-      ctrl.showLightbox ||
-      ctrl.showShareStoreModal ||
-      ctrl.shareItemTarget ||
-      ctrl.externalUrlWarning,
-  );
+  useLayoutEffect(() => {
+    hasOverlayOpenRef.current = Boolean(
+      ctrl.actionMenuData ||
+        ctrl.reportModalData ||
+        ctrl.showPurchaseOptions ||
+        ctrl.showRekberExplainerModal ||
+        ctrl.showLightbox ||
+        ctrl.showShareStoreModal ||
+        ctrl.shareItemTarget ||
+        ctrl.externalUrlWarning,
+    );
+  });
 
   const platformBranding = usePlatformBranding({
     syncHead: false,
@@ -281,7 +283,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
         settingsForm={ctrl.settings}
         platformBranding={platformBranding}
         dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-        initialGateLogoRef={initialGateLogoRef}
+        initialFastLogo={initialGateLogo}
         getStoreSlug={ctrl.getStoreSlug}
         isMerchantAdmin={false}
       />

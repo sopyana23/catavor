@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import type { PendingNotificationDeleteAction } from '../../../shared/broadcast/notificationDeleteConfirm';
 import { useModalBackHandler } from '../utils/navigation';
@@ -387,9 +387,11 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
   const mobileLastLoadedSlugRef = useRef<string | null>(null);
   const mobileLastLoadedTimeRef = useRef<number>(0);
   const portalTabRef = useRef(portalTab);
-  portalTabRef.current = portalTab;
   const storeSlugRef = useRef(storeSlug);
-  storeSlugRef.current = storeSlug;
+  useLayoutEffect(() => {
+    portalTabRef.current = portalTab;
+    storeSlugRef.current = storeSlug;
+  });
   const mobileLastStoresFetchTimeRef = useRef<number>(0);
   const mobileTicketReplyDebounceRef = useRef<any>(null);
   const mobileRecentNotifEventsRef = useRef<Set<string>>(new Set());

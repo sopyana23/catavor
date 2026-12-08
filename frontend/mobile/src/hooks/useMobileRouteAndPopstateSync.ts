@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { isCatalogChooserRoute, isTokenExpired, resolveActiveStoreSlug, INITIAL_TICKETS } from '../utils/mobileAppConstants';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { hasGoogleRegistrationState } from '../../../shared/auth/ephemeralRegistrationCredentials';
@@ -890,11 +890,13 @@ useEffect(() => {
   // Nilai terbaru untuk listener popstate yang dipasang sekali (deps []). Tanpa ref,
   // guard di bawah akan membaca state basi dari render pertama.
   const viewRef = useRef(view);
-  viewRef.current = view;
   const isFormDirtyRef = useRef(isFormDirty);
-  isFormDirtyRef.current = isFormDirty;
   const showDiscardRef = useRef(showDiscardConfirmSheet);
-  showDiscardRef.current = showDiscardConfirmSheet;
+  useLayoutEffect(() => {
+    viewRef.current = view;
+    isFormDirtyRef.current = isFormDirty;
+    showDiscardRef.current = showDiscardConfirmSheet;
+  });
   const formActiveUrlRef = useRef<string>('');
 
   // Simpan URL saat form produk aktif, agar guard back dapat memulihkan alamat yang

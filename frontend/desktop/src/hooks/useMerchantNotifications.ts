@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import type { PendingNotificationDeleteAction } from '../../../shared/broadcast/notificationDeleteConfirm';
 import { notifyUnauthorized } from '../utils/apiClient';
@@ -357,9 +357,11 @@ export function useMerchantNotifications(ctx: {
   const desktopLastLoadedSlugRef = useRef<string | null>(null);
   const desktopLastLoadedTimeRef = useRef<number>(0);
   const portalTabRef = useRef(portalTab);
-  portalTabRef.current = portalTab;
   const storeSlugRef = useRef(storeSlug);
-  storeSlugRef.current = storeSlug;
+  useLayoutEffect(() => {
+    portalTabRef.current = portalTab;
+    storeSlugRef.current = storeSlug;
+  });
   const desktopIsFetchingTicketsRef = useRef<boolean>(false);
   const desktopLastTicketsFetchTimeRef = useRef<number>(0);
   const desktopIsFetchingTicketDetailsRef = useRef<string | number | null>(null);

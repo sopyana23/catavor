@@ -10,7 +10,7 @@ import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPla
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import { revokeAttachmentBlobUrls, revokePendingBlobUrl, revokeRemovedAttachmentBlobUrls, stageDeferredImageFile, type StagedImageSelection } from '../../../shared/upload/deferredImageUpload';
 import type { AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { compactToastMessage } from './SwipeableToast';
 import { Shield, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, Plus, RefreshCw, RotateCcw, ExternalLink, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, Copy, Store, Zap, LayoutDashboard, Bot, ArrowUp, Database, Headphones } from 'lucide-react';
 
@@ -124,7 +124,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   const platformBranding = usePlatformBranding({ syncHead: true });
   const onLogoutRef = useRef(onLogout);
-  onLogoutRef.current = onLogout;
+  useLayoutEffect(() => {
+    onLogoutRef.current = onLogout;
+  });
   // Centralized authenticated fetch with automatic 401 session eviction (never logout on 403 RBAC deny)
   const fetch = useCallback(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const res = await window.fetch(input, init);
@@ -1319,13 +1321,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [isUploadingRekberLogo, setIsUploadingRekberLogo] = useState(false);
   const rekberLogoInputRef = useRef<HTMLInputElement | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [savedQrisImage, setSavedQrisImage] = useState<string>('');
   const savedQrisImageRef = useRef<string>('');
   const [pendingQRISImage, setPendingQRISImage] = useState<StagedImageSelection | null>(null);
   const [pendingRekberLogo, setPendingRekberLogo] = useState<StagedImageSelection | null>(null);
-  const pendingQRISRef = useRef<StagedImageSelection | null>(null);
-  const pendingRekberRef = useRef<StagedImageSelection | null>(null);
-  pendingQRISRef.current = pendingQRISImage;
-  pendingRekberRef.current = pendingRekberLogo;
+  const pendingQRISRef = useRef<StagedImageSelection | null>(pendingQRISImage);
+  const pendingRekberRef = useRef<StagedImageSelection | null>(pendingRekberLogo);
+  useLayoutEffect(() => {
+    savedQrisImageRef.current = savedQrisImage;
+    pendingQRISRef.current = pendingQRISImage;
+    pendingRekberRef.current = pendingRekberLogo;
+  });
 
   useEffect(() => {
     return () => {
@@ -1859,12 +1865,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [activeView]);
 
   const sseTokenRef = useRef(token);
-  sseTokenRef.current = token;
   const hasSseToken = Boolean(token);
 
   const [platformNotifRefreshSignal, setPlatformNotifRefreshSignal] = useState(0);
   const orderPageRefreshRef = useRef(orderPage.refresh);
-  orderPageRefreshRef.current = orderPage.refresh;
+  useLayoutEffect(() => {
+    sseTokenRef.current = token;
+    orderPageRefreshRef.current = orderPage.refresh;
+  });
 
   // Real-Time Global SSE Stream Subscription (stable across ticket/finance/tab switches & token rotation)
   useEffect(() => {
@@ -1951,12 +1959,42 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     };
   }, [hasSseToken, caps.isSuperAdmin, canAccessSupport, canReadOrders]);
 
+  // Compliance Reports List Server-Side Fetcher
+  const fetchReportsList = async (page = 1, status = reportsFilter, target = reportsTargetFilter, search = reportsSearchQuery) => {
+    if (!token) return;
+    try {
+      const q = new URLSearchParams({
+        page: String(page),
+        limit: '20',
+        status: status,
+        target_type: target,
+        search: search
+      });
+      const res = await fetch(`/api/admin/reports?${q.toString()}`, {
+        credentials: 'include'
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setReports(d.data || []);
+        if (d.pagination) {
+          setReportsPagination(d.pagination);
+        }
+        if (d.metrics) {
+          setReportMetrics(d.metrics);
+        }
+      }
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      console.warn('Gagal memuat daftar laporan:', e?.message || e);
+    }
+  };
+
   const loadData = async (refreshLists = true) => {
     if (!token) return;
     setLoading(true);
     try {
       if (canAccessCompliance) {
-        fetchReportsListRef.current(1);
+        fetchReportsList(1);
         const dormRes = await fetch('/api/admin/dormancy/metrics', { credentials: 'include' });
         if (dormRes.ok) {
           const dormData = await dormRes.json();
@@ -1999,7 +2037,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           const setData = await setRes.json();
           if (setData.data) {
             const d = setData.data;
-            savedQrisImageRef.current = (d.payment_qris_manual_image || '').trim();
+            setSavedQrisImage((d.payment_qris_manual_image || '').trim());
             const stripIcons = (s?: string) => (s || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/^[ \t]+/gm, '');
             setGoogleSettings(prev => ({
               ...prev,
@@ -2350,37 +2388,11 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   // Support Status Update (Open, In Progress, Waiting User, Resolved, Closed)
   const handleUpdateTicketStatus = async (ticketId: number | string, status: string) => {
     const { runHandleUpdateTicketStatus } = await import('../actions/mobilePlatformDeferredActions');
-    return runHandleUpdateTicketStatus(prpActionCtxRef.current, ticketId, status);
-  };
-
-  // Compliance Reports List Server-Side Fetcher
-  const fetchReportsList = async (page = 1, status = reportsFilter, target = reportsTargetFilter, search = reportsSearchQuery) => {
-    if (!token) return;
-    try {
-      const q = new URLSearchParams({
-        page: String(page),
-        limit: '20',
-        status: status,
-        target_type: target,
-        search: search
-      });
-      const res = await fetch(`/api/admin/reports?${q.toString()}`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const d = await res.json();
-        setReports(d.data || []);
-        if (d.pagination) {
-          setReportsPagination(d.pagination);
-        }
-        if (d.metrics) {
-          setReportMetrics(d.metrics);
-        }
-      }
-    } catch (e: any) {
-      if (e?.name === 'AbortError') return;
-      console.warn('Gagal memuat daftar laporan:', e?.message || e);
-    }
+    return runHandleUpdateTicketStatus(
+      { fetch, loadData, selectedTicket, setSelectedTicket, showToast },
+      ticketId,
+      status
+    );
   };
 
   // Compliance Status & Moderation Action Update
@@ -2445,7 +2457,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     fetchReportsListRef.current = fetchReportsList;
     handleOpenTicketChatRef.current = handleOpenTicketChat;
     handleOpenModerationPageRef.current = handleOpenModerationPage;
@@ -2653,7 +2665,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   // Finance Order Status Update
   const handleUpdateOrderStatus = async (orderId: number, status: 'active' | 'rejected' | 'pending_verification', reason?: string) => {
     const { runHandleUpdateOrderStatus } = await import('../actions/mobilePlatformDeferredActions');
-    return runHandleUpdateOrderStatus(prpActionCtxRef.current, orderId, status, reason);
+    return runHandleUpdateOrderStatus(
+      { fetch, loadData, selectedProofOrder, setRejectingOrder, setSelectedProofOrder, showToast },
+      orderId,
+      status,
+      reason
+    );
   };
 
   const [adminSyncFeedback, setAdminSyncFeedback] = useState<GatewaySyncFeedback | null>(null);
@@ -3136,7 +3153,184 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   // =========================================================================
   // DYNAMIC CONTEXTUAL HEADER CONFIGURATION (Industry Standard Best Practice)
   // =========================================================================
-  const headerConfig = useMemo<ContextualHeaderConfig>(() => {
+  type HeaderMenuDataItem = Omit<ContextualMenuItem, 'onClick'>;
+  type HeaderMenuDataConfig = Omit<ContextualHeaderConfig, 'items'> & {
+    items: HeaderMenuDataItem[];
+  };
+
+  const handleHeaderMenuItemClick = (itemId: string) => {
+    switch (itemId) {
+      case 'refresh':
+        loadData();
+        showToast('Data platform berhasil diperbarui', 'success');
+        break;
+      case 'refresh_domains':
+        window.dispatchEvent(new CustomEvent('catavor:refresh-domains'));
+        showToast('Data whitelist domain diperbarui', 'success');
+        break;
+      case 'refresh_templates':
+        loadData();
+        showToast('Daftar template CS diperbarui', 'success');
+        break;
+      case 'reset_rekber':
+        handleResetRekberDefaults();
+        break;
+      case 'refresh_company':
+        loadData();
+        showToast('Data profil perusahaan diperbarui', 'success');
+        break;
+      case 'refresh_faq':
+        loadData();
+        showToast('Daftar FAQ diperbarui', 'success');
+        break;
+      case 'refresh_branding_sub':
+      case 'refresh_branding':
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
+        }
+        showToast('Pengaturan branding diperbarui', 'success');
+        break;
+      case 'refresh_policies_sub':
+      case 'refresh_policies':
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('catavor_policies_updated'));
+        }
+        showToast('Dokumen kebijakan diperbarui', 'success');
+        break;
+      case 'refresh_master':
+        loadData();
+        showToast('Data master berhasil disegarkan', 'success');
+        break;
+      case 'resolve_ticket':
+        if (selectedTicket) handleUpdateTicketStatus(selectedTicket.id, 'resolved');
+        break;
+      case 'close_ticket':
+        if (selectedTicket) handleUpdateTicketStatus(selectedTicket.id, 'closed');
+        break;
+      case 'copy_ticket_info':
+        if (selectedTicket) {
+          const text = `Tiket #${selectedTicket.ticket_number || selectedTicket.id} - ${getStoreDisplayName(selectedTicket)}: ${selectedTicket.subject || ''}`;
+          navigator.clipboard.writeText(text);
+          showToast('Info tiket disalin ke clipboard', 'success');
+        }
+        break;
+      case 'manage_templates':
+      case 'canned_templates':
+        handleSwitchView('master_data', null, 'templates');
+        break;
+      case 'close_chat':
+        handleCloseTicketChat();
+        break;
+      case 'refresh_tickets':
+        loadData();
+        showToast('Daftar tiket helpdesk diperbarui', 'success');
+        break;
+      case 'copy_stats': {
+        const summary = `Ringkasan Helpdesk: ${tickets.length} total tiket, ${urgentTicketsCount} tiket prioritas tinggi.`;
+        navigator.clipboard.writeText(summary);
+        showToast('Ringkasan disalin', 'success');
+        break;
+      }
+      case 'approve_payment':
+        if (selectedProofOrder) handleUpdateOrderStatus(selectedProofOrder.id, 'active');
+        break;
+      case 'reject_payment':
+        if (selectedProofOrder) handleUpdateOrderStatus(selectedProofOrder.id, 'rejected');
+        break;
+      case 'copy_order_info':
+        if (selectedProofOrder) {
+          const text = `Order #${selectedProofOrder.id} - ${selectedProofOrder.store_name}: Rp ${(selectedProofOrder.amount || 99000).toLocaleString('id-ID')}`;
+          navigator.clipboard.writeText(text);
+          showToast('Detail pesanan disalin', 'success');
+        }
+        break;
+      case 'close_proof':
+        setSelectedProofOrder(null);
+        break;
+      case 'refresh_finance':
+        loadData();
+        showToast('Data keuangan berhasil diperbarui', 'success');
+        break;
+      case 'copy_finance_summary': {
+        const summary = `Keuangan: ${pendingOrdersCount} order pending butuh verifikasi.`;
+        navigator.clipboard.writeText(summary);
+        showToast('Ringkasan disalin', 'success');
+        break;
+      }
+      case 'refresh_broadcast':
+        setBroadcastRefreshRev(n => n + 1);
+        showToast('Riwayat siaran diperbarui', 'success');
+        break;
+      case 'refresh_stores':
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('catavor:refresh-stores'));
+        }
+        loadData();
+        showToast('Data direktori toko diperbarui', 'success');
+        break;
+      case 'copy_stores_summary': {
+        const summary = `Ringkasan Toko: ${dormancyMetrics?.active_stores || 1} aktif, ${dormancyMetrics?.dormant_stores || 0} dorman.`;
+        navigator.clipboard.writeText(summary);
+        showToast('Ringkasan toko disalin', 'success');
+        break;
+      }
+      case 'copy_report_num':
+        if (moderationModalReport) {
+          navigator.clipboard.writeText(moderationModalReport.report_number || String(moderationModalReport.id));
+          showToast('Nomor laporan disalin ke clipboard', 'success');
+        }
+        break;
+      case 'inspect_public_store':
+        if (moderationModalReport?.store_slug) {
+          window.open(`/${moderationModalReport.store_slug}`, '_blank', 'noopener,noreferrer');
+        }
+        break;
+      case 'back_to_reports':
+        handleCloseModerationPage();
+        break;
+      case 'refresh_reports':
+        loadData();
+        showToast('Antrean laporan pengaduan diperbarui', 'success');
+        break;
+      case 'copy_reports_summary': {
+        const summary = `Laporan: ${pendingReportsCount} laporan pending butuh investigasi.`;
+        navigator.clipboard.writeText(summary);
+        showToast('Ringkasan laporan disalin', 'success');
+        break;
+      }
+      case 'refresh_rbac':
+        loadData();
+        showToast('Matriks izin staf diperbarui', 'success');
+        break;
+      case 'refresh_monetization':
+        loadData();
+        showToast('Pengaturan monetisasi disegarkan', 'success');
+        break;
+      case 'refresh_automation':
+        setAutomationRevision(n => n + 1);
+        break;
+      case 'refresh_audit':
+        loadData();
+        showToast('Log audit berhasil diperbarui', 'success');
+        break;
+      case 'refresh_market_intel':
+        loadData();
+        setMarketIntelRevision((r) => r + 1);
+        showToast('Data riset pasar diperbarui', 'success');
+        break;
+      case 'refresh_security':
+        loadData();
+        showToast('Status keamanan akun diperbarui', 'success');
+        break;
+      case 'refresh_generic':
+      default:
+        loadData();
+        showToast('Data modul berhasil diperbarui', 'success');
+        break;
+    }
+  };
+
+  const buildHeaderConfig = (): HeaderMenuDataConfig => {
     // 1. DASHBOARD OVERVIEW
     if (activeView === 'dashboard') {
       return {
@@ -3150,11 +3344,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Sinkronisasi metrik, tiket & pesanan',
             icon: <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              loadData();
-              showToast('Data platform berhasil diperbarui', 'success');
-            }
+            iconColor: '#38bdf8'
           }
         ],
         includeGlobalUtilities: true
@@ -3180,11 +3370,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Muat ulang daftar domain dari server',
               icon: <RefreshCw size={18} />,
               iconBg: 'rgba(56, 189, 248, 0.15)',
-              iconColor: '#38bdf8',
-              onClick: () => {
-                window.dispatchEvent(new CustomEvent('catavor:refresh-domains'));
-                showToast('Data whitelist domain diperbarui', 'success');
-              }
+              iconColor: '#38bdf8'
             }
           ],
           includeGlobalUtilities: true
@@ -3208,11 +3394,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Sinkronisasi template dari server',
               icon: <RefreshCw size={18} />,
               iconBg: 'rgba(16, 185, 129, 0.15)',
-              iconColor: '#10b981',
-              onClick: () => {
-                loadData();
-                showToast('Daftar template CS diperbarui', 'success');
-              }
+              iconColor: '#10b981'
             }
           ],
           includeGlobalUtilities: true
@@ -3231,8 +3413,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Pulihkan pengaturan & 7 template bawaan',
               icon: <RotateCcw size={18} />,
               iconBg: 'rgba(245, 158, 11, 0.15)',
-              iconColor: '#f59e0b',
-              onClick: handleResetRekberDefaults
+              iconColor: '#f59e0b'
             }
           ],
           includeGlobalUtilities: true
@@ -3251,11 +3432,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Muat ulang identitas legal & kontak',
               icon: <RefreshCw size={18} />,
               iconBg: 'rgba(37, 99, 235, 0.15)',
-              iconColor: '#2563eb',
-              onClick: () => {
-                loadData();
-                showToast('Data profil perusahaan diperbarui', 'success');
-              }
+              iconColor: '#2563eb'
             }
           ],
           includeGlobalUtilities: true
@@ -3274,11 +3451,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Sinkronkan konten tanya jawab dari server',
               icon: <RefreshCw size={18} />,
               iconBg: 'rgba(245, 158, 11, 0.15)',
-              iconColor: '#d97706',
-              onClick: () => {
-                loadData();
-                showToast('Daftar FAQ diperbarui', 'success');
-              }
+              iconColor: '#d97706'
             }
           ],
           includeGlobalUtilities: true
@@ -3297,13 +3470,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Muat ulang slot logo platform dari server',
               icon: <RefreshCw size={18} />,
               iconBg: 'rgba(2, 132, 199, 0.15)',
-              iconColor: '#0284c7',
-              onClick: () => {
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
-                }
-                showToast('Pengaturan branding diperbarui', 'success');
-              }
+              iconColor: '#0284c7'
             }
           ],
           includeGlobalUtilities: true
@@ -3322,13 +3489,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Muat ulang versi & log audit kebijakan',
               icon: <RefreshCw size={18} />,
               iconBg: 'rgba(16, 185, 129, 0.15)',
-              iconColor: '#10b981',
-              onClick: () => {
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new CustomEvent('catavor_policies_updated'));
-                }
-                showToast('Dokumen kebijakan diperbarui', 'success');
-              }
+              iconColor: '#10b981'
             }
           ],
           includeGlobalUtilities: true
@@ -3347,11 +3508,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Perbarui status entitas master',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              loadData();
-              showToast('Data master berhasil disegarkan', 'success');
-            }
+            iconColor: '#38bdf8'
           }
         ],
         includeGlobalUtilities: true
@@ -3372,8 +3529,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Ubah status ke Resolved (Teratasi)',
               icon: <CheckCircle2 size={18} />,
               iconBg: 'rgba(16, 185, 129, 0.15)',
-              iconColor: '#10b981',
-              onClick: () => handleUpdateTicketStatus(selectedTicket.id, 'resolved')
+              iconColor: '#10b981'
             }] : []),
             ...(selectedTicket.status !== 'closed' && canReplySupport ? [{
               id: 'close_ticket',
@@ -3381,8 +3537,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Kunci tiket dan akhiri percakapan',
               icon: <XCircle size={18} />,
               iconBg: 'rgba(239, 68, 68, 0.15)',
-              iconColor: '#ef4444',
-              onClick: () => handleUpdateTicketStatus(selectedTicket.id, 'closed')
+              iconColor: '#ef4444'
             }] : []),
             {
               id: 'copy_ticket_info',
@@ -3390,12 +3545,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Salin nomor tiket ke papan klip',
               icon: <Copy size={18} />,
               iconBg: 'rgba(56, 189, 248, 0.15)',
-              iconColor: '#38bdf8',
-              onClick: () => {
-                const text = `Tiket #${selectedTicket.ticket_number || selectedTicket.id} - ${getStoreDisplayName(selectedTicket)}: ${selectedTicket.subject || ''}`;
-                navigator.clipboard.writeText(text);
-                showToast('Info tiket disalin ke clipboard', 'success');
-              }
+              iconColor: '#38bdf8'
             },
             {
               id: 'manage_templates',
@@ -3403,8 +3553,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Atur shortcut pesan tanggapan cepat',
               icon: <Zap size={18} />,
               iconBg: 'rgba(245, 158, 11, 0.15)',
-              iconColor: '#f59e0b',
-              onClick: () => handleSwitchView('master_data', null, 'templates')
+              iconColor: '#f59e0b'
             },
             {
               id: 'close_chat',
@@ -3412,8 +3561,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Kembali ke daftar tiket helpdesk',
               icon: <ArrowLeft size={18} />,
               iconBg: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.06)',
-              iconColor: theme.textPrimary,
-              onClick: () => handleCloseTicketChat()
+              iconColor: theme.textPrimary
             }
           ],
           includeGlobalUtilities: false
@@ -3431,11 +3579,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Periksa pembaruan tiket merchant',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              loadData();
-              showToast('Daftar tiket helpdesk diperbarui', 'success');
-            }
+            iconColor: '#38bdf8'
           },
           {
             id: 'canned_templates',
@@ -3443,8 +3587,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Kelola balasan cepat respon tiket',
             icon: <Zap size={18} />,
             iconBg: 'rgba(245, 158, 11, 0.15)',
-            iconColor: '#f59e0b',
-            onClick: () => handleSwitchView('master_data', null, 'templates')
+            iconColor: '#f59e0b'
           },
           {
             id: 'copy_stats',
@@ -3452,12 +3595,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Salin rekap jumlah tiket aktif & respon',
             icon: <Copy size={18} />,
             iconBg: 'rgba(16, 185, 129, 0.15)',
-            iconColor: '#10b981',
-            onClick: () => {
-              const summary = `Ringkasan Helpdesk: ${tickets.length} total tiket, ${urgentTicketsCount} tiket prioritas tinggi.`;
-              navigator.clipboard.writeText(summary);
-              showToast('Ringkasan disalin', 'success');
-            }
+            iconColor: '#10b981'
           }
         ],
         includeGlobalUtilities: true
@@ -3484,8 +3622,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 description: 'Verifikasi transfer & aktifkan langganan toko',
                 icon: <CheckCircle2 size={18} />,
                 iconBg: 'rgba(16, 185, 129, 0.15)',
-                iconColor: '#10b981',
-                onClick: () => handleUpdateOrderStatus(selectedProofOrder.id, 'active')
+                iconColor: '#10b981'
               },
               {
                 id: 'reject_payment',
@@ -3494,8 +3631,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 icon: <AlertTriangle size={18} />,
                 iconBg: 'rgba(239, 68, 68, 0.15)',
                 iconColor: '#ef4444',
-                isDestructive: true,
-                onClick: () => handleUpdateOrderStatus(selectedProofOrder.id, 'rejected')
+                isDestructive: true
               }
             ] : []),
             {
@@ -3504,12 +3640,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Salin rincian nominal & nomor rekening',
               icon: <Copy size={18} />,
               iconBg: 'rgba(56, 189, 248, 0.15)',
-              iconColor: '#38bdf8',
-              onClick: () => {
-                const text = `Order #${selectedProofOrder.id} - ${selectedProofOrder.store_name}: Rp ${(selectedProofOrder.amount || 99000).toLocaleString('id-ID')}`;
-                navigator.clipboard.writeText(text);
-                showToast('Detail pesanan disalin', 'success');
-              }
+              iconColor: '#38bdf8'
             },
             {
               id: 'close_proof',
@@ -3517,8 +3648,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Kembali ke daftar antrean keuangan',
               icon: <ArrowLeft size={18} />,
               iconBg: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.06)',
-              iconColor: theme.textPrimary,
-              onClick: () => setSelectedProofOrder(null)
+              iconColor: theme.textPrimary
             }
           ],
           includeGlobalUtilities: false
@@ -3536,11 +3666,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Sinkronkan transaksi dan bukti transfer',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              loadData();
-              showToast('Data keuangan berhasil diperbarui', 'success');
-            }
+            iconColor: '#38bdf8'
           },
           {
             id: 'copy_finance_summary',
@@ -3548,12 +3674,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Salin metrik pesanan dan order pending',
             icon: <Copy size={18} />,
             iconBg: 'rgba(16, 185, 129, 0.15)',
-            iconColor: '#10b981',
-            onClick: () => {
-              const summary = `Keuangan: ${pendingOrdersCount} order pending butuh verifikasi.`;
-              navigator.clipboard.writeText(summary);
-              showToast('Ringkasan disalin', 'success');
-            }
+            iconColor: '#10b981'
           }
         ],
         includeGlobalUtilities: true
@@ -3580,11 +3701,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Muat data keterbacaan siaran terbaru',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              setBroadcastRefreshRev(n => n + 1);
-              showToast('Riwayat siaran diperbarui', 'success');
-            }
+            iconColor: '#38bdf8'
           }
         ],
         includeGlobalUtilities: true
@@ -3604,14 +3721,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Perbarui data merchant dan dormansi',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('catavor:refresh-stores'));
-              }
-              loadData();
-              showToast('Data direktori toko diperbarui', 'success');
-            }
+            iconColor: '#38bdf8'
           },
           {
             id: 'copy_stores_summary',
@@ -3619,12 +3729,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Rekap toko aktif dan status dorman',
             icon: <Copy size={18} />,
             iconBg: 'rgba(16, 185, 129, 0.15)',
-            iconColor: '#10b981',
-            onClick: () => {
-              const summary = `Ringkasan Toko: ${dormancyMetrics?.active_stores || 1} aktif, ${dormancyMetrics?.dormant_stores || 0} dorman.`;
-              navigator.clipboard.writeText(summary);
-              showToast('Ringkasan toko disalin', 'success');
-            }
+            iconColor: '#10b981'
           }
         ],
         includeGlobalUtilities: true
@@ -3645,11 +3750,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Salin nomor tiket pengaduan ini',
               icon: <Copy size={18} />,
               iconBg: 'rgba(56, 189, 248, 0.15)',
-              iconColor: '#38bdf8',
-              onClick: () => {
-                navigator.clipboard.writeText(moderationModalReport.report_number || String(moderationModalReport.id));
-                showToast('Nomor laporan disalin ke clipboard', 'success');
-              }
+              iconColor: '#38bdf8'
             },
             ...(moderationModalReport.store_slug ? [{
               id: 'inspect_public_store',
@@ -3657,8 +3758,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Buka toko / item di tab baru',
               icon: <ExternalLink size={18} />,
               iconBg: 'rgba(16, 185, 129, 0.15)',
-              iconColor: '#10b981',
-              onClick: () => window.open(`/${moderationModalReport.store_slug}`, '_blank', 'noopener,noreferrer')
+              iconColor: '#10b981'
             }] : []),
             {
               id: 'back_to_reports',
@@ -3666,8 +3766,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               description: 'Daftar semua laporan pengaduan',
               icon: <ArrowLeft size={18} />,
               iconBg: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.06)',
-              iconColor: theme.textPrimary,
-              onClick: () => handleCloseModerationPage()
+              iconColor: theme.textPrimary
             }
           ],
           includeGlobalUtilities: false
@@ -3685,11 +3784,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Periksa antrean laporan pengaduan baru',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              loadData();
-              showToast('Antrean laporan pengaduan diperbarui', 'success');
-            }
+            iconColor: '#38bdf8'
           },
           {
             id: 'copy_reports_summary',
@@ -3697,12 +3792,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Rekap laporan yang memerlukan tindakan',
             icon: <Copy size={18} />,
             iconBg: 'rgba(239, 68, 68, 0.15)',
-            iconColor: '#ef4444',
-            onClick: () => {
-              const summary = `Laporan: ${pendingReportsCount} laporan pending butuh investigasi.`;
-              navigator.clipboard.writeText(summary);
-              showToast('Ringkasan laporan disalin', 'success');
-            }
+            iconColor: '#ef4444'
           }
         ],
         includeGlobalUtilities: true
@@ -3722,11 +3812,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Sinkronisasi daftar staf dan role',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              loadData();
-              showToast('Matriks izin staf diperbarui', 'success');
-            }
+            iconColor: '#38bdf8'
           }
         ],
         includeGlobalUtilities: true
@@ -3746,11 +3832,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Muat ulang script dan status penempatan',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              loadData();
-              showToast('Pengaturan monetisasi disegarkan', 'success');
-            }
+            iconColor: '#38bdf8'
           }
         ],
         includeGlobalUtilities: true
@@ -3770,10 +3852,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Muat log automasi background terbaru',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              setAutomationRevision(n => n + 1);
-            }
+            iconColor: '#38bdf8'
           }
         ],
         includeGlobalUtilities: true
@@ -3793,11 +3872,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Sinkronisasi aktivitas admin teranyar',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(56, 189, 248, 0.15)',
-            iconColor: '#38bdf8',
-            onClick: () => {
-              loadData();
-              showToast('Log audit berhasil diperbarui', 'success');
-            }
+            iconColor: '#38bdf8'
           }
         ],
         includeGlobalUtilities: true
@@ -3817,12 +3892,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Sinkronkan metrik tren dan agregat pasar',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(16, 185, 129, 0.15)',
-            iconColor: '#10b981',
-            onClick: () => {
-              loadData();
-              setMarketIntelRevision((r) => r + 1);
-              showToast('Data riset pasar diperbarui', 'success');
-            }
+            iconColor: '#10b981'
           }
         ],
         includeGlobalUtilities: true
@@ -3842,13 +3912,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Muat ulang slot logo platform dari server',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(2, 132, 199, 0.15)',
-            iconColor: '#0284c7',
-            onClick: () => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
-              }
-              showToast('Pengaturan branding diperbarui', 'success');
-            }
+            iconColor: '#0284c7'
           }
         ],
         includeGlobalUtilities: true
@@ -3868,13 +3932,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Muat ulang versi regulasi & audit hukum',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(16, 185, 129, 0.15)',
-            iconColor: '#10b981',
-            onClick: () => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('catavor_policies_updated'));
-              }
-              showToast('Dokumen kebijakan diperbarui', 'success');
-            }
+            iconColor: '#10b981'
           }
         ],
         includeGlobalUtilities: true
@@ -3894,11 +3952,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             description: 'Muat ulang sesi aktif dan status MFA',
             icon: <RefreshCw size={18} />,
             iconBg: 'rgba(14, 165, 233, 0.15)',
-            iconColor: '#0ea5e9',
-            onClick: () => {
-              loadData();
-              showToast('Status keamanan akun diperbarui', 'success');
-            }
+            iconColor: '#0ea5e9'
           }
         ],
         includeGlobalUtilities: true
@@ -3917,33 +3971,16 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           description: 'Sinkronkan data dengan server',
           icon: <RefreshCw size={18} />,
           iconBg: 'rgba(56, 189, 248, 0.15)',
-          iconColor: '#38bdf8',
-          onClick: () => {
-            loadData();
-            showToast('Data modul berhasil diperbarui', 'success');
-          }
+          iconColor: '#38bdf8'
         }
       ],
       includeGlobalUtilities: true
     };
-  }, [
-    activeView,
-    masterSubView,
-    broadcastSubViewState,
-    selectedTicket,
-    selectedProofOrder,
-    isDark,
-    loading,
-    tickets,
-    urgentTicketsCount,
-    pendingOrdersCount,
-    pendingReportsCount,
-    dormancyMetrics,
-    canAccessMasterData,
-    onLogout
-  ]);
+  };
 
-    prpActionCtxRef.current = {
+  const headerConfig = buildHeaderConfig();
+
+  const nextPrpActionCtx = {
     couponForm, debouncedTemplateSearch, editingCoupon, editingTemplate, fetch, fetchCannedTemplates,
     fetchCoupons, fetchReportsList, fetchTickets, googleSettings, handleCloseModerationPage, handleDismissBannedConfirmModal,
     handleUpdateTicketStatus, isInternalNote, isSubmittingModerationRef, loadData, moderationModalReport, pendingQRISImage,
@@ -3951,11 +3988,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     selectedProofOrder, selectedTicket, setActionLoading, setAdminSyncFeedback, setAssigningTicketId, setAulaaTestResult,
     setCannedTemplates, setGoogleSettings, setIsInternalNote, setIsSubmittingModeration, setIsTestingAulaa, setIsUploadingQRISImage,
     setIsUploadingTicketAttachment, setLoadingTemplates, setPendingQRISImage, setPendingRekberLogo, setRejectingOrder, setReplyText,
-    setSavingCoupon, setSavingSettings, setSavingTemplate, setSelectedProofOrder, setSelectedTicket, setShowCouponModal,
+    setSavedQrisImage, setSavingCoupon, setSavingSettings, setSavingTemplate, setSelectedProofOrder, setSelectedTicket, setShowCouponModal,
     setShowTemplateFormModal, setSyncingOrderId, setTemplateCategoryCounts, setTemplatePagination, setTicketDetailsLoading, setTicketReplyAttachments,
     setTickets, showToast, supportAttachmentSrc, templateCategoryFilter, templateForm, templateLimit,
     templatePage, ticketReplyAttachments, ticketsPagination, token, updatePlatformUrl,
   };
+  useLayoutEffect(() => {
+    prpActionCtxRef.current = nextPrpActionCtx;
+  });
 
   const portalViewCtx: Record<string, any> = {
     actionLoading, actionRequiredTicketsCount, activeFilterModal, activeMobileTriageFilter, activePresences, activeView,
@@ -3980,7 +4020,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     handleSwitchView, handleSyncOrderWithAulaa, handleTemplateFormDragEnd, handleTemplateFormDragMove, handleTemplateFormDragStart, handleTemplateSheetDragEnd,
     handleTemplateSheetDragMove, handleTemplateSheetDragStart, handleTestAulaaConnection, handleToggleCoupon, handleToggleTemplateActive, handleTouchEnd,
     handleTouchMove, handleTouchStart, handleUpdateOrderStatus, handleUpdateReportStatus, handleUpdateTicketStatus, handleUploadQRISImage,
-    handleUploadRekberLogo, handleUploadTicketAttachment, headerConfig, isBannedConfirmDragging, isDark, isDraggingCoupon,
+    handleUploadRekberLogo, handleUploadTicketAttachment, handleHeaderMenuItemClick, headerConfig, isBannedConfirmDragging, isDark, isDraggingCoupon,
     isDraggingSheet, isDropdownDragging, isExportingAudit, isFilterSheetDragging, isInternalNote, isLoadingAudit,
     isLoadingMoreAudit, isProofSheetDragging, isResetRekberDragging, isStatusSheetDragging, isSubmittingModeration, isTemplateFormDragging,
     isTemplateSheetDragging, isTestingAulaa, isUploadingQRISImage, isUploadingRekberLogo, isUploadingTicketAttachment, isVerifyingAudit,
@@ -3992,7 +4032,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     proofSheetDragY, rejectReasonInput, rejectingOrder, rekberActiveTemplateTab, rekberLogoInputRef, replyText,
     reportActiveEvidence, reportMetrics, reportPriorHistory, reports, reportsFilter, reportsPagination,
     reportsSearchQuery, reportsTargetFilter, resetRekberSheetDragY, resetRekberStartYRef, resolvedTimeRangeFilter, roleBadge,
-    roleSlug, savedQrisImageRef, savingCoupon, savingSettings, savingTemplate, selectedAuditLog,
+    roleSlug, savedQrisImage, savingCoupon, savingSettings, savingTemplate, selectedAuditLog,
     selectedProofOrder, selectedTicket, setActiveFilterModal, setAdminSyncFeedback, setAuditCategoryFilter, setAuditRoleFilter,
     setAuditSearchInput, setAuditVerifyReport, setBannedConfirmAcknowledged, setBannedConfirmModalReport, setConfirmPortalAction, setCopiedAuditPayload,
     setCopiedWebhookUrl, setCouponDragY, setCouponForm, setCouponSearchFilter, setCrudDropdownPicker, setDocPreview,

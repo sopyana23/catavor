@@ -16,7 +16,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
     activeTab,
     dynamicPlatformLightLogo,
     getStoreSlug,
-    initialGateLogoRef,
+    initialGateLogo,
     platformBranding,
     settings,
     settingsForm,
@@ -49,7 +49,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
     storeSlug: currentSlug,
     liveStoreLogoUrl: settings?.store_logo_url,
     hasLoadedStore: false,
-    initialFastLogo: initialGateLogoRef?.current,
+    initialFastLogo: initialGateLogo,
     platformLogo: dynamicPlatformLightLogo,
   });
 

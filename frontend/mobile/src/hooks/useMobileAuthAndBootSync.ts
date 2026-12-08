@@ -5,7 +5,7 @@ import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
 import { syncQuotaToLocalStorageCaches, mergeQuotaIntoStoreList, doesQuotaEventMatchActiveSlug, shouldTriggerQuotaRefreshOnFocus, FOCUS_QUOTA_SYNC_COOLDOWN_MS, FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS } from '../../../shared/subscription/quotaSync';
 import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned } from '../utils/apiClient';
 import { isCatalogChooserRoute, resolveActiveStoreSlug, checkIsStoreSuspended, isTokenExpired, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, cacheLogoAsBase64, type ShopSettings } from '../utils/mobileAppConstants';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { getCustomDomainMeta, getPublicStorePathPrefix } from '../../../shared/custom-domain/hostContext';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { resolveProofImageUrl } from '../components/MobileQuotaWidget';
@@ -272,7 +272,6 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     window.history.pushState({ chooser: true }, '', '/catalogs');
     setShowStoreSwitcherModal(true);
   };
-  mobileHandleStoreBannedEvictionRef.current = handleStoreBannedEviction;
 
   const checkAuthResponse = (res: Response, data?: any) => {
     if (res.status === 403 && data?.code === 'STORE_BANNED_SWITCH_REQUIRED') {
@@ -292,7 +291,6 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     }
     return true;
   };
-  mobileCheckAuthResponseRef.current = checkAuthResponse;
 
   // Get headers helper (always reads latest rotated token from localStorage first to avoid stale closure 401s)
   const getAuthHeaders = () => {
@@ -336,7 +334,6 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       }
     }
   };
-  mobileApplyQuotaSnapshotRef.current = applyMobileQuotaSnapshot;
 
   const fetchMyQuota = async (force: boolean = false, overrideSlug?: string) => {
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
@@ -377,7 +374,12 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       console.warn('Failed to fetch quota data:', err);
     }
   };
-  mobileFetchMyQuotaRef.current = fetchMyQuota;
+  useLayoutEffect(() => {
+    mobileHandleStoreBannedEvictionRef.current = handleStoreBannedEviction;
+    mobileCheckAuthResponseRef.current = checkAuthResponse;
+    mobileApplyQuotaSnapshotRef.current = applyMobileQuotaSnapshot;
+    mobileFetchMyQuotaRef.current = fetchMyQuota;
+  });
 
   const fetchSubscriptionPlans = async (forceFresh: boolean = false) => {
     try {

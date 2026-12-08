@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 
 import { Download, ExternalLink } from 'lucide-react';
 import '../styles/publicStorefront.css';
@@ -953,34 +953,29 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const [, setIsFilterHidden] = useState<boolean>(false)
   const lastFilterScrollYRef = useRef<number>(0)
 
-  // Stable gate logo ref to prevent mid-stream flickering/swapping during initialization
-  const initialGateLogoRef = useRef<string | null>(null);
-  const initialGateLogoResolvedRef = useRef<boolean>(false);
-  if (!initialGateLogoResolvedRef.current) {
-    initialGateLogoResolvedRef.current = true;
+  // Stable gate logo state to prevent mid-stream flickering/swapping during initialization
+  const [initialGateLogo] = useState<string | null>(() => {
     const slug = getStoreSlug();
-    if (slug) {
-      const ssrLogo = readServerInjectedStoreLogo(slug);
-      if (ssrLogo.found) {
-        initialGateLogoRef.current = ssrLogo.url;
-      } else {
-        const fastLogo = getFastStoreLogo(slug, undefined);
-        if (fastLogo) {
-          initialGateLogoRef.current = fastLogo;
-        } else {
-          try {
-            const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
-            if (storeCached) {
-              const parsed = JSON.parse(storeCached);
-              if (parsed?.store_logo_url) {
-                initialGateLogoRef.current = parsed.store_logo_url;
-              }
-            }
-          } catch {}
+    if (!slug) return null;
+    const ssrLogo = readServerInjectedStoreLogo(slug);
+    if (ssrLogo.found) {
+      return ssrLogo.url;
+    }
+    const fastLogo = getFastStoreLogo(slug, undefined);
+    if (fastLogo) {
+      return fastLogo;
+    }
+    try {
+      const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
+      if (storeCached) {
+        const parsed = JSON.parse(storeCached);
+        if (parsed?.store_logo_url) {
+          return parsed.store_logo_url;
         }
       }
-    }
-  }
+    } catch {}
+    return null;
+  });
 
   
   const [selectedFauna, setSelectedFauna] = useState<Fauna | null>(null)
@@ -1387,13 +1382,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     isSubmittingTicket,
     isUploadingAttachment,
     loadingTickets,
+    markTicketIdRead,
     merchantTicketTextareaRef,
     messagesEndRef,
     newTicketForm,
     openAttachmentLightbox,
     openDocumentPreview,
     playSupportChime,
-    readTicketIdsRef,
+    readTicketIds,
     selectedTicket,
     setAttachmentLightbox,
     setCsatComment,
@@ -2051,7 +2047,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     typeDraftsRef,
     view,
   }, fwdRef);
-  fwdRef.current = {
+  const fwdSnapshot = {
     authFetch,
     desktopFetchMyQuotaRef,
     desktopLastLoadedSlugRef,
@@ -2098,6 +2094,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setUserStores,
     showToast,
   };
+  useLayoutEffect(() => {
+    fwdRef.current = fwdSnapshot;
+  });
 
   // Guarantee every view/tab/detail/subtab transition starts cleanly at top (0, 0)
   useScrollToTopOnNavigation(
@@ -2169,7 +2168,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         settingsForm={settingsForm}
         platformBranding={platformBranding}
         dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-        initialGateLogoRef={initialGateLogoRef}
+        initialFastLogo={initialGateLogo}
         getStoreSlug={getStoreSlug}
         isMerchantAdmin={view === 'admin' && Boolean(storeSlug || getStoreSlug())}
         merchantAdminThemeMode={themeMode}
@@ -2856,6 +2855,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               loginLoading={loginLoading}
               coverUploading={coverUploading}
               logoUploading={logoUploading}
+              markTicketIdRead={markTicketIdRead}
               masterCategoryContextTab={masterCategoryContextTab}
               merchantTicketTextareaRef={merchantTicketTextareaRef}
               messagesEndRef={messagesEndRef}
@@ -2898,7 +2898,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               profileSubTab={profileSubTab}
               profileSuccess={profileSuccess}
               readCount={readCount}
-              readTicketIdsRef={readTicketIdsRef}
+              readTicketIds={readTicketIds}
               resolveActiveStoreSlug={resolveActiveStoreSlug}
               selectedNotificationDetail={selectedNotificationDetail}
               selectedTicket={selectedTicket}

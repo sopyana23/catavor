@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { 
@@ -119,8 +119,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
 
   // Invoices / Orders State
   const [orders, setOrders] = useState<any[]>(() => initialOrders || []);
-  const ordersRef = useRef<any[]>([]);
-  ordersRef.current = orders;
+  const ordersRef = useRef<any[]>(orders);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [syncingOrderId, setSyncingOrderId] = useState<number | null>(null);
 
@@ -750,7 +749,10 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       setIsHydratingInitialOrder(false);
     }
   };
-  fetchOrdersRef.current = fetchOrders;
+  useLayoutEffect(() => {
+    ordersRef.current = orders;
+    fetchOrdersRef.current = fetchOrders;
+  });
 
   // Auto-fetch orders on mount or when switching to 'orders' view or when hydrating from URL
   useEffect(() => {

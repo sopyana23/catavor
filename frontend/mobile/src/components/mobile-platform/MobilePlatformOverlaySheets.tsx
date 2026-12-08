@@ -67,6 +67,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
     handleUpdateOrderStatus,
     handleUpdateReportStatus,
     handleUpdateTicketStatus,
+    handleHeaderMenuItemClick,
     headerConfig,
     isBannedConfirmDragging,
     isDark,
@@ -230,7 +231,11 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   type="button"
                   onClick={() => {
                     setShowOptionsMenu(false);
-                    item.onClick();
+                    if (typeof item.onClick === 'function') {
+                      item.onClick();
+                    } else {
+                      handleHeaderMenuItemClick(item.id);
+                    }
                   }}
                   style={{
                     display: 'flex',

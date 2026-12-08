@@ -160,6 +160,7 @@ export interface DesktopMerchantAdminViewProps {
   loginLoading: any;
   coverUploading: any;
   logoUploading: any;
+  markTicketIdRead: (id: string | number) => void;
   masterCategoryContextTab: any;
   merchantTicketTextareaRef: any;
   messagesEndRef: any;
@@ -202,7 +203,7 @@ export interface DesktopMerchantAdminViewProps {
   profileSubTab: any;
   profileSuccess: any;
   readCount: any;
-  readTicketIdsRef: any;
+  readTicketIds: Set<string>;
   resolveActiveStoreSlug: any;
   selectedNotificationDetail: any;
   selectedTicket: { messages: any[]; [key: string]: any } | null;
@@ -453,6 +454,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   loginLoading,
   coverUploading,
   logoUploading,
+  markTicketIdRead,
   masterCategoryContextTab,
   merchantTicketTextareaRef,
   messagesEndRef,
@@ -495,7 +497,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   profileSubTab,
   profileSuccess,
   readCount,
-  readTicketIdsRef,
+  readTicketIds,
   resolveActiveStoreSlug,
   selectedNotificationDetail,
   selectedTicket,
@@ -3329,12 +3331,13 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     isSubmittingTicket={isSubmittingTicket}
                     isUploadingAttachment={isUploadingAttachment}
                     loadingTickets={loadingTickets}
+                    markTicketIdRead={markTicketIdRead}
                     merchantTicketTextareaRef={merchantTicketTextareaRef}
                     messagesEndRef={messagesEndRef}
                     newTicketForm={newTicketForm}
                     openDocumentPreview={openDocumentPreview}
                     platformSettings={platformSettings}
-                    readTicketIdsRef={readTicketIdsRef}
+                    readTicketIds={readTicketIds}
                     resolveActiveStoreSlug={resolveActiveStoreSlug}
                     selectedTicket={selectedTicket}
                     setAdminTab={setAdminTab}

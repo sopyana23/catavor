@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { hasGoogleRegistrationState, validateStrictOAuthState, purgeOAuthBroadcastStorage } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { ensureGoogleIdentityClient } from '../../../shared/auth/googleIdentityLoader';
 import { smartBack } from '../utils/navigation';
@@ -900,7 +900,9 @@ useEffect(() => {
   }
 
   const handleLogoutRef = useRef(handleLogout);
-  handleLogoutRef.current = handleLogout;
+  useLayoutEffect(() => {
+    handleLogoutRef.current = handleLogout;
+  });
   const handleStableLogout = useCallback(() => {
     void handleLogoutRef.current();
   }, []);
@@ -1027,7 +1029,9 @@ useEffect(() => {
       setAdminSubTab('items')
     }
   }
-  exitProductTypeSelectorRef.current = handleExitProductTypeSelector
+  useLayoutEffect(() => {
+    exitProductTypeSelectorRef.current = handleExitProductTypeSelector;
+  });
 
   // Open Edit Form with Anti-Cheat Protection + On-Demand Single-Item Hydration
   const openEditSheet = async (rawItem: Fauna) => {

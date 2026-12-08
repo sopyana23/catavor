@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { resolveRecommendationsList } from '../../../shared/catalog/catalogMetricsFacets';
 import type { StagedImageSelection } from '../../../shared/upload/deferredImageUpload';
 import type { FieldErrors } from '../../../shared/validation/commonFormValidation';
@@ -838,10 +838,12 @@ export function useCatalogCrudActions(ctx: {
     };
   const [logoUploading, setLogoUploading] = useState<boolean>(false)
   const pendingStoreLogoRef = useRef<StagedImageSelection | null>(null)
-  pendingStoreLogoRef.current = pendingStoreLogo
   const [coverUploading, setCoverUploading] = useState<boolean>(false)
   const pendingStoreCoverRef = useRef<StagedImageSelection | null>(null)
-  pendingStoreCoverRef.current = pendingStoreCover
+  useLayoutEffect(() => {
+    pendingStoreLogoRef.current = pendingStoreLogo
+    pendingStoreCoverRef.current = pendingStoreCover
+  })
   useEffect(() => {
       return () => {
         const url = pendingStoreLogoRef.current?.previewUrl

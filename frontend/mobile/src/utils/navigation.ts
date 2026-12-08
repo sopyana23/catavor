@@ -3,7 +3,7 @@
  * Conforms to Catavor Platform Navigation Guidelines (AGENTS.md)
  */
 
-import { useEffect, useRef, useCallback, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useCallback, useState } from 'react';
 
 /**
  * Global registry for active modals/drawers/bottom-sheets in LIFO order.
@@ -276,7 +276,9 @@ export function useModalBackHandler({
   lockScroll = true,
 }: UseModalBackOptions): void {
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   const stateKeyRef = useRef<string | null>(null);
 

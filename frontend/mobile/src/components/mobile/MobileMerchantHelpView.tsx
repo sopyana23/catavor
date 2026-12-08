@@ -43,11 +43,12 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
     isSuspendedAccountState,
     isUploadingAttachment,
     loadingTickets,
+    markTicketIdRead,
     messagesEndRef,
     newTicketForm,
     openDocumentPreview,
     platformSettings,
-    readTicketIdsRef,
+    readTicketIds,
     selectedTicket,
     setAdminSubTab,
     setCrudDropdownPicker,
@@ -1716,7 +1717,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                               const isInProgress = ticket.status === 'in_progress' || ticket.status === 'waiting_agent';
                                               const msgs = Array.isArray(ticket.messages) ? ticket.messages : [];
                                               const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
-                                              const isUnread = Boolean(!readTicketIdsRef.current.has(ticket.id) && !readTicketIdsRef.current.has(String(ticket.id)) && (ticket.has_unread || (ticket.unread_count && ticket.unread_count > 0)));
+                                              const isUnread = Boolean(!readTicketIds?.has(String(ticket.id)) && (ticket.has_unread || (ticket.unread_count && ticket.unread_count > 0)));
 
                                               return (
                                                 <div
@@ -1724,8 +1725,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                   className="glass-panel"
                                                   onClick={() => {
                                                     // Hapus efek belum dibaca secara instan di UI lokal & referensi read
-                                                    readTicketIdsRef.current.add(ticket.id);
-                                                    readTicketIdsRef.current.add(String(ticket.id));
+                                                    markTicketIdRead(ticket.id);
                                                     setTickets((prev: any) => prev.map((t: any) => (t.id === ticket.id || String(t.id) === String(ticket.id)) ? { ...t, unread_count: 0, has_unread: false, status: t.status === 'waiting_user' ? 'in_progress' : t.status } : t));
                                                     try {
                                                       sessionStorage.setItem('catavor_merchant_active_ticket_id', String(ticket.id));

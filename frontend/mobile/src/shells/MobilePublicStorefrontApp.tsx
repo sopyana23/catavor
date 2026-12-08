@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '../App.css';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
@@ -65,7 +65,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   const heroSwipedRef = useRef<boolean>(false);
   const touchStartYRef = useRef<number>(0);
   const adminSheetStartYRef = useRef<number>(0);
-  const initialGateLogoRef = useRef<string | null>(
+  const [initialGateLogo] = useState<string | null>(() =>
     initialRoute.slug ? (readServerInjectedStoreLogo(initialRoute.slug)?.url || null) : null,
   );
 
@@ -130,9 +130,11 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   // Auto-hide mobile filter/bottom nav on downward scroll & trigger infinite scroll near bottom
   const lastScrollYRef = useRef(0);
   const paginationRef = useRef(ctrl.serverPagination);
-  const isLoadingMoreRef = useRef(false);
-  paginationRef.current = ctrl.serverPagination;
-  isLoadingMoreRef.current = ctrl.isCatalogLoading || ctrl.isFetchingMore;
+  const isLoadingMoreRef = useRef(ctrl.isCatalogLoading || ctrl.isFetchingMore);
+  useLayoutEffect(() => {
+    paginationRef.current = ctrl.serverPagination;
+    isLoadingMoreRef.current = ctrl.isCatalogLoading || ctrl.isFetchingMore;
+  });
 
   useEffect(() => {
     const onScroll = () => {
@@ -351,7 +353,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     activeTab: ctrl.activeTab,
     dynamicPlatformLightLogo,
     getStoreSlug: ctrl.getStoreSlug,
-    initialGateLogoRef,
+    initialGateLogo,
     platformBranding,
     settings: ctrl.settings,
     settingsForm: ctrl.settings,

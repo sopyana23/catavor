@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { revokePendingBlobUrl } from '../../../shared/upload/deferredImageUpload';
@@ -226,7 +226,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   // Invoices / Orders State
   const [orders, setOrders] = useState<any[]>(() => initialOrders || []);
   const ordersRef = useRef<any[]>([]);
-  ordersRef.current = orders;
+  useLayoutEffect(() => {
+    ordersRef.current = orders;
+  });
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [syncingOrderId, setSyncingOrderId] = useState<number | null>(null);
   const [selectedDesktopOrder, setSelectedDesktopOrder] = useState<any | null>(() => {

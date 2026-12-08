@@ -735,6 +735,7 @@ export async function runHandleSavePaymentSettings(ctx: Record<string, any>, e?:
     savedQrisImageRef,
     setGoogleSettings,
     setPendingQRISImage,
+    setSavedQrisImage,
     setSavingSettings,
     showToast,
   } = ctx;
@@ -767,6 +768,7 @@ export async function runHandleSavePaymentSettings(ctx: Record<string, any>, e?:
       });
       if (res.ok) {
         savedQrisImageRef.current = resolvedQris.finalUrl;
+        setSavedQrisImage?.(resolvedQris.finalUrl);
         try {
           localStorage.setItem('catavor_platform_settings_updated', String(Date.now()));
           window.dispatchEvent(new Event('catavor_platform_settings_updated'));

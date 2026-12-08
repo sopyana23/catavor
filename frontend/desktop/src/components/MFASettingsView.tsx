@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ShieldCheck, ShieldOff, ShieldAlert, Copy, Check, AlertCircle, Lock, ArrowRight } from 'lucide-react';
 import { broadcastAuthEvent } from '../utils/authSync';
 import {
@@ -126,9 +126,11 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   const [staffPolicyError, setStaffPolicyError] = useState('');
 
   const activeTokenRef = useRef(activeToken);
-  activeTokenRef.current = activeToken;
   const onTokenUpdateRef = useRef(onTokenUpdate);
-  onTokenUpdateRef.current = onTokenUpdate;
+  useLayoutEffect(() => {
+    activeTokenRef.current = activeToken;
+    onTokenUpdateRef.current = onTokenUpdate;
+  });
 
   useEffect(() => {
     if (token) {

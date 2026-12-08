@@ -4,7 +4,7 @@ import { useMobileRouteAndPopstateSync } from '../hooks/useMobileRouteAndPopstat
 import { useMobileAuthAndBootSync } from '../hooks/useMobileAuthAndBootSync'
 import { useMobileSsoAndDetailSync } from '../hooks/useMobileSsoAndDetailSync'
 import { parseModerationCase, loadSavedRegistrationState, getThemeGateStyles, getTicketCategoryMeta, getTicketPriorityMeta, getTicketStatusBadge } from '../utils/mobileAppHelpers'
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 
 import { Eye, LayoutDashboard } from 'lucide-react'
 import '../App.css'
@@ -884,38 +884,35 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }, [registerForm.store_slug]);
 
   const [faunas, setFaunas] = useState<Fauna[]>([])
-  const faunasRef = useRef<Fauna[]>([])
-  faunasRef.current = faunas
+  const faunasRef = useRef<Fauna[]>(faunas)
+  useLayoutEffect(() => {
+    faunasRef.current = faunas
+  })
   const [isAppInitializing, setIsAppInitializing] = useState<boolean>(true)
 
-  // Stable gate logo ref to prevent mid-stream flickering/swapping during initialization
-  const initialGateLogoRef = useRef<string | null>(null);
-  const initialGateLogoResolvedRef = useRef<boolean>(false);
-  if (!initialGateLogoResolvedRef.current) {
-    initialGateLogoResolvedRef.current = true;
+  // Stable gate logo state to prevent mid-stream flickering/swapping during initialization
+  const [initialGateLogo] = useState<string | null>(() => {
     const slug = getStoreSlug();
-    if (slug) {
-      const ssrLogo = readServerInjectedStoreLogo(slug);
-      if (ssrLogo.found) {
-        initialGateLogoRef.current = ssrLogo.url;
-      } else {
-        const fastLogo = getFastStoreLogo(slug, undefined);
-        if (fastLogo) {
-          initialGateLogoRef.current = fastLogo;
-        } else {
-          try {
-            const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
-            if (storeCached) {
-              const parsed = JSON.parse(storeCached);
-              if (parsed?.store_logo_url) {
-                initialGateLogoRef.current = parsed.store_logo_url;
-              }
-            }
-          } catch { }
+    if (!slug) return null;
+    const ssrLogo = readServerInjectedStoreLogo(slug);
+    if (ssrLogo.found) {
+      return ssrLogo.url;
+    }
+    const fastLogo = getFastStoreLogo(slug, undefined);
+    if (fastLogo) {
+      return fastLogo;
+    }
+    try {
+      const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
+      if (storeCached) {
+        const parsed = JSON.parse(storeCached);
+        if (parsed?.store_logo_url) {
+          return parsed.store_logo_url;
         }
       }
-    }
-  }
+    } catch { }
+    return null;
+  });
 
   const [settings, setSettings] = useState<ShopSettings>(() => {
     const slug = getStoreSlug();
@@ -989,6 +986,29 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const lastViewedTicketIdRef = useRef<number | string | null>(null);
   const lastMessagesCountRef = useRef<number>(0);
   const readTicketIdsRef = useRef<Set<string | number>>(new Set());
+  const [readTicketIds, setReadTicketIds] = useState<Set<string>>(() => new Set());
+  const markTicketIdRead = useCallback((id: string | number) => {
+    const strId = String(id);
+    readTicketIdsRef.current.add(id);
+    readTicketIdsRef.current.add(strId);
+    setReadTicketIds(prev => {
+      if (prev.has(strId)) return prev;
+      const next = new Set(prev);
+      next.add(strId);
+      return next;
+    });
+  }, []);
+  const unmarkTicketIdRead = useCallback((id: string | number) => {
+    const strId = String(id);
+    readTicketIdsRef.current.delete(id);
+    readTicketIdsRef.current.delete(strId);
+    setReadTicketIds(prev => {
+      if (!prev.has(strId)) return prev;
+      const next = new Set(prev);
+      next.delete(strId);
+      return next;
+    });
+  }, []);
 
   // Mobile navigation views: 'tabs' | 'article-editor' | 'fauna-editor' | 'product-type-selector'
   const isPopStateRef = useRef<boolean>(false)
@@ -1160,7 +1180,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
   })
   const adminUserRef = useRef(adminUser);
-  adminUserRef.current = adminUser;
+  useLayoutEffect(() => {
+    adminUserRef.current = adminUser;
+  });
   useEffect(() => {
     if (!sseAuthInitRef.current) {
       sseAuthInitRef.current = true;
@@ -1497,12 +1519,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [itemsPage, setItemsPage] = useState<number>(1)
   const [logoUploading, setLogoUploading] = useState<boolean>(false)
   const [pendingStoreLogo, setPendingStoreLogo] = useState<StagedImageSelection | null>(null)
-  const pendingStoreLogoRef = useRef<StagedImageSelection | null>(null)
-  pendingStoreLogoRef.current = pendingStoreLogo
+  const pendingStoreLogoRef = useRef<StagedImageSelection | null>(pendingStoreLogo)
   const [coverUploading, setCoverUploading] = useState<boolean>(false)
   const [pendingStoreCover, setPendingStoreCover] = useState<StagedImageSelection | null>(null)
-  const pendingStoreCoverRef = useRef<StagedImageSelection | null>(null)
-  pendingStoreCoverRef.current = pendingStoreCover
+  const pendingStoreCoverRef = useRef<StagedImageSelection | null>(pendingStoreCover)
+  useLayoutEffect(() => {
+    pendingStoreLogoRef.current = pendingStoreLogo
+    pendingStoreCoverRef.current = pendingStoreCover
+  })
   useEffect(() => {
     return () => {
       revokePendingBlobUrl(pendingStoreLogoRef.current?.previewUrl)
@@ -1627,9 +1651,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     return runFetchTicketDetails(actionCtxRef.current, ticketId);
   };
 
-  mobileActiveTicketRef.current = selectedTicket?.id || null;
-  mobileFetchTicketDetailsRef.current = fetchTicketDetails;
-  mobileFetchSupportTicketsRef.current = fetchSupportTickets;
+  useLayoutEffect(() => {
+    mobileActiveTicketRef.current = selectedTicket?.id || null;
+    mobileFetchTicketDetailsRef.current = fetchTicketDetails;
+    mobileFetchSupportTicketsRef.current = fetchSupportTickets;
+  });
 
   // Helper: Ekstrak nomor atau ID tiket dari item notifikasi untuk Contextual Deep Linking
   const extractTicketFromNotif = (item: any): string | null => {
@@ -1859,7 +1885,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     } catch { }
   }, [token, storeSlug]);
 
-  mobileFetchTicketsPingRef.current = fetchTicketsPing;
+  useLayoutEffect(() => {
+    mobileFetchTicketsPingRef.current = fetchTicketsPing;
+  });
 
   // Sync tickets ping for lightweight global unread badge on merchant dashboard & menu (Store-Scoped)
   useEffect(() => {
@@ -1875,12 +1903,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const unreadTicketsCount = useMemo(() => {
     const activeSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
     const listCount = tickets.filter(t => {
-      if (readTicketIdsRef.current.has(t.id) || readTicketIdsRef.current.has(String(t.id))) return false;
+      if (readTicketIds.has(String(t.id))) return false;
       if (activeSlug && t.store?.slug && t.store.slug.toLowerCase() !== activeSlug) return false;
       return Boolean(t.has_unread || (t.unread_count && t.unread_count > 0));
     }).length;
     return Math.max(listCount, supportUnreadCount);
-  }, [tickets, supportUnreadCount, selectedTicket?.id, storeSlug]);
+  }, [tickets, supportUnreadCount, selectedTicket?.id, storeSlug, readTicketIds]);
 
   const currentSuspensionCaseId = useMemo(() => {
     return getSuspensionCaseId(settings, userStores?.find(s => s.slug?.toLowerCase() === (storeSlug || getStoreSlug() || '').toLowerCase()));
@@ -1945,7 +1973,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
 
     if (!appeal) return { activeAppeal: null, hasAdminReply: false, unreadCount: 0, caseId: currentSuspensionCaseId };
 
-    const isMarkedReadInSession = readTicketIdsRef.current.has(appeal.id) || readTicketIdsRef.current.has(String(appeal.id));
+    const isMarkedReadInSession = readTicketIds.has(String(appeal.id));
     const msgs = appeal.messages || [];
 
     // Status "Ada Tanggapan" hanya VALID jika ada pesan dari real admin manusia, bukan bot/sistem
@@ -1963,7 +1991,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
 
     return { activeAppeal: appeal, hasAdminReply, unreadCount, caseId: currentSuspensionCaseId };
-  }, [isSuspendedAccountState, tickets, userStores, storeSlug, settings.dormancy_suspended_at, supportUnreadCount, currentSuspensionCaseId, adminSubTab, selectedTicket?.id]);
+  }, [isSuspendedAccountState, tickets, userStores, storeSlug, settings.dormancy_suspended_at, supportUnreadCount, currentSuspensionCaseId, adminSubTab, selectedTicket?.id, readTicketIds]);
 
   const [isStartingAppeal, setIsStartingAppeal] = useState(false);
 
@@ -2722,13 +2750,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   
 
   // Render App Readiness Loader Gate Screen
-    hookFwdRef.current = {
+  const nextHookFwd = {
     goToRegisterStep, handleCloseDetailSheet, handleStoreBannedEviction, loadData, openDetailsSheet, openEditSheet,
     playSupportChime, registerForm, resetRegisterFormState, setArchiveConfirmModal, setSettings, setShowDiscardConfirmSheet, setShowExportSheet, setShowMarketplacesSubMenu,
     setShowPurchaseOptions, setShowRekberExplainerModal, setStoreQuota, setUserStores, settings, showToast,
   };
 
-  actionCtxRef.current = {
+  const nextActionCtx = {
     MAX_PRODUCT_PHOTOS, activeDetailItemIdRef, activeMobileEditHydrateIdRef, adminUser, agreeTerms, analyticsPeriod,
     appliedCoupon, backupPasswordForm, catalogMetrics, checkAuthResponse, createStoreForm, createStoreSlugStatus,
     crudForm, crudImageFiles, crudImages, crudMode, csatComment, csatRating,
@@ -2737,7 +2765,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     fetchSupportTickets, fetchTicketDetails, finalizeLogin, firstPasswordForm, getAuthHeaders, getStoreSlug,
     handleStartOrOpenAppeal, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isFirstTicketLoadRef, isFirstTimeLogin,
     isFreePrice, isReservedStoreSlug, isSuspendedAccountState, lastPaidPriceRef, loadData, loginForm,
-    masterCategoryContextTab, mobileAnalyticsCacheRef, mobileAulaaChannel, mobileCatalogMetricsLastFetchRef, mobileFetchTicketsPingRef, mobileIsFetchingTicketDetailsRef,
+    markTicketIdRead, masterCategoryContextTab, mobileAnalyticsCacheRef, mobileAulaaChannel, mobileCatalogMetricsLastFetchRef, mobileFetchTicketsPingRef, mobileIsFetchingTicketDetailsRef,
     mobileIsFetchingTicketsRef, mobileLastLoadedSlugRef, mobileLastTicketsFetchTimeRef, mobileLastTokenCheckTimeRef, mobileSettingsTab, mobileVerifiedTokenRef, normalizeUploadedUrl,
     openEditSheet, paymentMethod, paymentProofNote, paymentProofPreview, pendingStoreCover, pendingStoreCoverRef, pendingStoreLogo, pendingStoreLogoRef,
     platformSettings, playSupportChime, prevTicketMessagesRef, profileForm, profileOtpCode, profilePasswordMode,
@@ -2766,8 +2794,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showToast, slugCheckMessage, slugCheckStatus,
     storeQuota, storeSlug, storefrontWA, suspendedAppealInfo, syncMasterOptionsFromStore, ticketFilter,
     ticketLimit, ticketNewAttachments, ticketPage, ticketReplyAttachments, tickets, token,
-    typeDraftsRef, userStores, verificationToken,
+    typeDraftsRef, unmarkTicketIdRead, userStores, verificationToken,
   };
+
+  useLayoutEffect(() => {
+    hookFwdRef.current = nextHookFwd;
+    actionCtxRef.current = nextActionCtx;
+  });
 
   // Guarantee every view/tab/sub-view/detail entry starts cleanly at top (0, 0)
   useScrollToTopOnNavigation(
@@ -2893,7 +2926,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     handleSafeExternalRedirect, handleSaveBackupPassword, handleSelectMobilePaymentFamily, handleSelectProductType, handleSettingsSave, handleShareItem,
     handleShareStore, handleSheetDragEnd, handleSheetDragMove, handleSheetDragStart, handleStableLogout, handleStartOrOpenAppeal,
     handleSubmitCSAT, handleSwitchStore, handleThemeSelect, handleToggleActiveStatus, handleTrackNotifClick, handleUploadSupportAttachment,
-    heroDragOffset, heroSwipedRef, heroTouchStartRef, initialGateLogoRef, initialProofOrder, initialProofUrl,
+    heroDragOffset, heroSwipedRef, heroTouchStartRef, initialGateLogo, initialProofOrder, initialProofUrl,
     initialSubscriptionOrders, inlineStoreWaError, inlineStoreWaInputRef, inlineStoreWaNumber, isAdminSheetDragging, isBatchUploading,
     isCancelDragging, isCatalogLoading, isClosingCancelModal, isClosingQuickPolicy, isCreatingTicket, isDetailActive,
     isDetailHeaderHidden, isExportingActivity, isExportingCatalog, isFetchingMore, isFilterHidden, isFirstTimeLogin,
@@ -2913,7 +2946,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     pendingStoreCover, pendingStoreLogo, platformBranding, platformSettings, policies, portalTab, presetModalData,
     processCheckoutSubmission, productTypeCounts, productTypeFilter, profileError, profileFieldErrors, profileForm,
     profileLoading, profileSuccess, publicCategoryCounts, quickPolicyDragY, quickPolicyDragYRef, quickPolicyTouchStartY,
-    readCount, readTicketIdsRef, regOTPCooldown, regOtpNextAction, regOtpNotice, registerError, registerForm, registerLoading, registerPlan,
+    markTicketIdRead, readCount, readTicketIds, regOTPCooldown, regOtpNextAction, regOtpNotice, registerError, registerForm, registerLoading, registerPlan,
     registerStep, renameMasterModalData, renderPolicyPage, reportEmail, reportFormError, reportModalData,
     reportNotes, reportReason, resetCrudState, resetRegisterFormState, resolveSafeRekberHref, search,
     selectedFauna, selectedNotification, selectedPaymentFamily, selectedTicket, serverAdminTotal, serverCatalogItems,
