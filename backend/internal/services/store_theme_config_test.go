@@ -195,3 +195,76 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 		}
 	}
 }
+
+func TestSanitizeStoreThemeConfig_CardDimensionsAndCreativeAxes(t *testing.T) {
+	// 1. Valid Paket B configuration with precision sliders and all 5 decoupled card craft axes
+	raw := map[string]any{
+		"palette":           "atelier",
+		"card_ratio":        "TALL",
+		"card_size":         "LARGE",
+		"card_custom_width": 315,
+		"card_custom_ratio": 1.346,
+		"mobile_columns":    "1",
+		"card_orientation":  "HORIZONTAL",
+		"card_image_fit":    "FRAMED",
+		"card_radius":       "ROUNDED",
+		"card_elevation":    "OFFSET",
+		"grid_gap":          "AIRY",
+		"card_text_align":   "CENTER",
+	}
+	cfg, encoded, ok := SanitizeStoreThemeConfigFromAny(raw, "navy")
+	if !ok {
+		t.Fatalf("expected valid Paket B config to pass sanitization")
+	}
+	if cfg.CardRatio != "tall" || cfg.CardSize != "large" || cfg.CardCustomWidth != 315 || cfg.CardCustomRatio != 1.35 {
+		t.Fatalf("unexpected card dimensions: %+v", cfg)
+	}
+	if cfg.MobileColumns != "1" || cfg.CardOrientation != "horizontal" || cfg.CardImageFit != "framed" || cfg.CardRadius != "rounded" || cfg.CardElevation != "offset" || cfg.GridGap != "airy" || cfg.CardTextAlign != "center" {
+		t.Fatalf("unexpected card creative axes: %+v", cfg)
+	}
+	roundTrip := ResolveStoreThemeConfig("navy", encoded)
+	if roundTrip != cfg {
+		t.Fatalf("round-trip mismatch: got %+v, want %+v", roundTrip, cfg)
+	}
+
+	// 2. Clamp extreme numeric inputs & tolerate adversarial non-numeric types without failing the config
+	clampedHigh, _, ok := SanitizeStoreThemeConfigFromAny(map[string]any{
+		"palette":           "navy",
+		"card_ratio":        "wide",
+		"card_custom_width": 9999,
+		"card_custom_ratio": 9.99,
+		"mobile_columns":    1,
+	}, "navy")
+	if !ok || clampedHigh.CardRatio != "wide" || clampedHigh.CardCustomWidth != CardCustomWidthMax || clampedHigh.CardCustomRatio != CardCustomRatioMax || clampedHigh.MobileColumns != "1" {
+		t.Fatalf("high clamp failed: %+v", clampedHigh)
+	}
+
+	clampedLow, _, ok := SanitizeStoreThemeConfigFromAny(map[string]any{
+		"palette":           "navy",
+		"card_custom_width": 50,
+		"card_custom_ratio": 0.12,
+	}, "navy")
+	if !ok || clampedLow.CardCustomWidth != CardCustomWidthMin || clampedLow.CardCustomRatio != CardCustomRatioMin {
+		t.Fatalf("low clamp failed: %+v", clampedLow)
+	}
+
+	adversarial, _, ok := SanitizeStoreThemeConfigFromAny(map[string]any{
+		"palette":           "navy",
+		"card_size":         `huge"><script>`,
+		"card_custom_width": "javascript:alert(1)",
+		"card_custom_ratio": "expression(alert(1))",
+		"mobile_columns":    "99",
+		"card_orientation":  "diagonal",
+		"card_image_fit":    "stretch",
+		"card_radius":       "999px",
+		"card_elevation":    "neon-glow",
+		"grid_gap":          "100rem",
+		"card_text_align":   "justify",
+	}, "navy")
+	if !ok {
+		t.Fatalf("adversarial card fields must safely fall back to defaults")
+	}
+	if adversarial.CardSize != "standard" || adversarial.CardCustomWidth != 0 || adversarial.CardCustomRatio != 0 || adversarial.MobileColumns != "2" || adversarial.CardOrientation != "vertical" || adversarial.CardImageFit != "cover" || adversarial.CardRadius != "auto" || adversarial.CardElevation != "auto" || adversarial.GridGap != "standard" || adversarial.CardTextAlign != "left" {
+		t.Fatalf("adversarial card fallback mismatch: %+v", adversarial)
+	}
+}

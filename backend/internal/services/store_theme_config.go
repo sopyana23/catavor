@@ -2,27 +2,45 @@ package services
 
 import (
 	"encoding/json"
+	"math"
 	"regexp"
 	"strings"
 
 	"gorm.io/datatypes"
 )
 
-// StoreThemeConfig defines the 4-axis Canva-style modular theme configuration
+const (
+	CardCustomWidthMin = 185
+	CardCustomWidthMax = 440
+	CardCustomRatioMin = 0.55
+	CardCustomRatioMax = 1.65
+)
+
+// StoreThemeConfig defines the Canva-style modular theme configuration
 // for public storefronts only. Never applies to Merchant Admin (admin-light/admin-dark).
 type StoreThemeConfig struct {
-	TemplateID      string `json:"template_id,omitempty"`
-	Palette         string `json:"palette"`
-	AccentColor     string `json:"accent_color,omitempty"`
-	FontPairing     string `json:"font_pairing"`
-	SurfaceStyle    string `json:"surface_style"`
-	HeroLayout      string `json:"hero_layout"`
-	CardRatio       string `json:"card_ratio"`
-	CardDensity     string `json:"card_density"`
-	AboutLayout     string `json:"about_layout,omitempty"`
-	CanvasBg        string `json:"canvas_bg,omitempty"`
-	CanvasIntensity string `json:"canvas_intensity,omitempty"`
-	AccentOrnament  string `json:"accent_ornament,omitempty"`
+	TemplateID      string  `json:"template_id,omitempty"`
+	Palette         string  `json:"palette"`
+	AccentColor     string  `json:"accent_color,omitempty"`
+	FontPairing     string  `json:"font_pairing"`
+	SurfaceStyle    string  `json:"surface_style"`
+	HeroLayout      string  `json:"hero_layout"`
+	CardRatio       string  `json:"card_ratio"`
+	CardDensity     string  `json:"card_density"`
+	CardSize        string  `json:"card_size,omitempty"`
+	CardCustomWidth int     `json:"card_custom_width,omitempty"`
+	CardCustomRatio float64 `json:"card_custom_ratio,omitempty"`
+	MobileColumns   string  `json:"mobile_columns,omitempty"`
+	CardOrientation string  `json:"card_orientation,omitempty"`
+	CardImageFit    string  `json:"card_image_fit,omitempty"`
+	CardRadius      string  `json:"card_radius,omitempty"`
+	CardElevation   string  `json:"card_elevation,omitempty"`
+	GridGap         string  `json:"grid_gap,omitempty"`
+	CardTextAlign   string  `json:"card_text_align,omitempty"`
+	AboutLayout     string  `json:"about_layout,omitempty"`
+	CanvasBg        string  `json:"canvas_bg,omitempty"`
+	CanvasIntensity string  `json:"canvas_intensity,omitempty"`
+	AccentOrnament  string  `json:"accent_ornament,omitempty"`
 }
 
 var (
@@ -79,7 +97,7 @@ func sanitizeHeroLayout(raw string, fallback string) string {
 
 func sanitizeCardRatio(raw string, fallback string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "square", "portrait", "landscape":
+	case "wide", "landscape", "square", "portrait", "tall":
 		return strings.ToLower(strings.TrimSpace(raw))
 	default:
 		return fallback
@@ -92,6 +110,129 @@ func sanitizeCardDensity(raw string, fallback string) string {
 		return strings.ToLower(strings.TrimSpace(raw))
 	default:
 		return fallback
+	}
+}
+
+func sanitizeCardSize(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "compact", "standard", "large", "showcase":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "standard"
+	}
+}
+
+func sanitizeCardCustomWidth(raw int) int {
+	if raw <= 0 {
+		return 0
+	}
+	if raw < CardCustomWidthMin {
+		return CardCustomWidthMin
+	}
+	if raw > CardCustomWidthMax {
+		return CardCustomWidthMax
+	}
+	return raw
+}
+
+func sanitizeCardCustomRatio(raw float64) float64 {
+	if math.IsNaN(raw) || math.IsInf(raw, 0) || raw <= 0 {
+		return 0
+	}
+	clamped := raw
+	if clamped < CardCustomRatioMin {
+		clamped = CardCustomRatioMin
+	}
+	if clamped > CardCustomRatioMax {
+		clamped = CardCustomRatioMax
+	}
+	return math.Round(clamped*100) / 100
+}
+
+func sanitizeMobileColumns(raw string, fallback string) string {
+	switch strings.TrimSpace(raw) {
+	case "1", "2":
+		return strings.TrimSpace(raw)
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "2"
+	}
+}
+
+func sanitizeCardOrientation(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "vertical", "horizontal":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "vertical"
+	}
+}
+
+func sanitizeCardImageFit(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "cover", "contain", "framed":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "cover"
+	}
+}
+
+func sanitizeCardRadius(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "auto", "sharp", "soft", "rounded", "organic":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "auto"
+	}
+}
+
+func sanitizeCardElevation(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "auto", "flat", "soft", "offset":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "auto"
+	}
+}
+
+func sanitizeGridGap(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "tight", "standard", "airy":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "standard"
+	}
+}
+
+func sanitizeCardTextAlign(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "left", "center":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "left"
 	}
 }
 
@@ -164,6 +305,30 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 	}
 	if cfg.AccentOrnament == "" {
 		cfg.AccentOrnament = "auto"
+	}
+	if cfg.CardSize == "" {
+		cfg.CardSize = "standard"
+	}
+	if cfg.MobileColumns == "" {
+		cfg.MobileColumns = "2"
+	}
+	if cfg.CardOrientation == "" {
+		cfg.CardOrientation = "vertical"
+	}
+	if cfg.CardImageFit == "" {
+		cfg.CardImageFit = "cover"
+	}
+	if cfg.CardRadius == "" {
+		cfg.CardRadius = "auto"
+	}
+	if cfg.CardElevation == "" {
+		cfg.CardElevation = "auto"
+	}
+	if cfg.GridGap == "" {
+		cfg.GridGap = "standard"
+	}
+	if cfg.CardTextAlign == "" {
+		cfg.CardTextAlign = "left"
 	}
 	return cfg
 }
@@ -341,11 +506,89 @@ func SanitizeStoreThemeConfig(candidate StoreThemeConfig, fallbackPalette string
 		HeroLayout:      sanitizeHeroLayout(candidate.HeroLayout, defaults.HeroLayout),
 		CardRatio:       sanitizeCardRatio(candidate.CardRatio, defaults.CardRatio),
 		CardDensity:     sanitizeCardDensity(candidate.CardDensity, defaults.CardDensity),
+		CardSize:        sanitizeCardSize(candidate.CardSize, defaults.CardSize),
+		CardCustomWidth: sanitizeCardCustomWidth(candidate.CardCustomWidth),
+		CardCustomRatio: sanitizeCardCustomRatio(candidate.CardCustomRatio),
+		MobileColumns:   sanitizeMobileColumns(candidate.MobileColumns, defaults.MobileColumns),
+		CardOrientation: sanitizeCardOrientation(candidate.CardOrientation, defaults.CardOrientation),
+		CardImageFit:    sanitizeCardImageFit(candidate.CardImageFit, defaults.CardImageFit),
+		CardRadius:      sanitizeCardRadius(candidate.CardRadius, defaults.CardRadius),
+		CardElevation:   sanitizeCardElevation(candidate.CardElevation, defaults.CardElevation),
+		GridGap:         sanitizeGridGap(candidate.GridGap, defaults.GridGap),
+		CardTextAlign:   sanitizeCardTextAlign(candidate.CardTextAlign, defaults.CardTextAlign),
 		AboutLayout:     sanitizeAboutLayout(candidate.AboutLayout, defaults.AboutLayout),
 		CanvasBg:        sanitizeCanvasBg(candidate.CanvasBg, defaults.CanvasBg),
 		CanvasIntensity: sanitizeCanvasIntensity(candidate.CanvasIntensity, defaults.CanvasIntensity),
 		AccentOrnament:  sanitizeAccentOrnament(candidate.AccentOrnament, defaults.AccentOrnament),
 	}
+}
+
+func parseTolerantStoreThemeConfig(rawBytes []byte) (StoreThemeConfig, bool) {
+	var rawMap map[string]any
+	if err := json.Unmarshal(rawBytes, &rawMap); err != nil || rawMap == nil {
+		return StoreThemeConfig{}, false
+	}
+	strField := func(key string) string {
+		if v, ok := rawMap[key].(string); ok {
+			return v
+		}
+		return ""
+	}
+	intField := func(key string) int {
+		switch v := rawMap[key].(type) {
+		case float64:
+			if math.IsNaN(v) || math.IsInf(v, 0) {
+				return 0
+			}
+			return int(math.Round(v))
+		case int:
+			return v
+		default:
+			return 0
+		}
+	}
+	floatField := func(key string) float64 {
+		switch v := rawMap[key].(type) {
+		case float64:
+			return v
+		case int:
+			return float64(v)
+		default:
+			return 0
+		}
+	}
+	mobileCols := strField("mobile_columns")
+	if mobileCols == "" {
+		if n := intField("mobile_columns"); n == 1 {
+			mobileCols = "1"
+		} else if n == 2 {
+			mobileCols = "2"
+		}
+	}
+	return StoreThemeConfig{
+		TemplateID:      strField("template_id"),
+		Palette:         strField("palette"),
+		AccentColor:     strField("accent_color"),
+		FontPairing:     strField("font_pairing"),
+		SurfaceStyle:    strField("surface_style"),
+		HeroLayout:      strField("hero_layout"),
+		CardRatio:       strField("card_ratio"),
+		CardDensity:     strField("card_density"),
+		CardSize:        strField("card_size"),
+		CardCustomWidth: intField("card_custom_width"),
+		CardCustomRatio: floatField("card_custom_ratio"),
+		MobileColumns:   mobileCols,
+		CardOrientation: strField("card_orientation"),
+		CardImageFit:    strField("card_image_fit"),
+		CardRadius:      strField("card_radius"),
+		CardElevation:   strField("card_elevation"),
+		GridGap:         strField("grid_gap"),
+		CardTextAlign:   strField("card_text_align"),
+		AboutLayout:     strField("about_layout"),
+		CanvasBg:        strField("canvas_bg"),
+		CanvasIntensity: strField("canvas_intensity"),
+		AccentOrnament:  strField("accent_ornament"),
+	}, true
 }
 
 // SanitizeStoreThemeConfigFromAny parses an incoming API JSON map/string into a strictly sanitized StoreThemeConfig.
@@ -375,8 +618,8 @@ func SanitizeStoreThemeConfigFromAny(raw any, fallbackPalette string) (StoreThem
 		rawBytes = b
 	}
 
-	var parsed StoreThemeConfig
-	if err := json.Unmarshal(rawBytes, &parsed); err != nil {
+	parsed, ok := parseTolerantStoreThemeConfig(rawBytes)
+	if !ok {
 		return StoreThemeConfig{}, nil, false
 	}
 

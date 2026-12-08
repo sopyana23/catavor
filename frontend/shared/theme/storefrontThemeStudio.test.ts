@@ -1,13 +1,28 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import {
   ACCENT_ORNAMENT_PRESETS,
   CANVAS_BG_PRESETS,
   CANVAS_INTENSITY_PRESETS,
+  CARD_CUSTOM_RATIO_MAX,
+  CARD_CUSTOM_RATIO_MIN,
+  CARD_CUSTOM_WIDTH_MAX,
+  CARD_CUSTOM_WIDTH_MIN,
+  CARD_ELEVATION_PRESETS,
+  CARD_IMAGE_FITS,
+  CARD_ORIENTATIONS,
+  CARD_RADIUS_PRESETS,
+  CARD_RATIOS,
+  CARD_SIZES,
+  CARD_TEXT_ALIGN_PRESETS,
   CURATED_ACCENT_SWATCHES,
   DARK_ACCENT_SWATCHES,
   FONT_PAIRINGS,
+  GRID_GAP_PRESETS,
   LIGHT_ACCENT_SWATCHES,
+  MOBILE_COLUMN_PRESETS,
   PALETTE_MAP,
   PUBLIC_PALETTES,
   STORE_COVER_POSITIONS,
@@ -18,12 +33,18 @@ import {
   generateRandomThemeInspiration,
   getContrastRatio,
   getCuratedAccentSwatches,
+  hasAdvancedCardCustomizations,
   normalizeStoreCoverPosition,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
   resolveCanvasIntensityMultiplier,
+  resolveCardRatioDisplayLabel,
   resolveCoverObjectPosition,
+  resolveEffectiveCardAspectCss,
+  resolveEffectiveCardMinWidthPx,
   resolveEffectiveTopOrnament,
+  sanitizeCardCustomRatio,
+  sanitizeCardCustomWidth,
   sanitizePaletteId,
 } from './storefrontThemeStudio.ts';
 
@@ -372,4 +393,123 @@ test('store cover focal point sanitizer only accepts top, center, or bottom with
   assert.equal(resolveCoverObjectPosition('center'), 'center center');
   assert.equal(resolveCoverObjectPosition('bottom'), 'center bottom');
   assert.equal(resolveCoverObjectPosition('bad-value'), 'center center');
+});
+
+test('decoupled card dimensions, precision sliders, and 5 card craft axes sanitize, clamp, and map to CSS contracts cleanly', () => {
+  assert.equal(CARD_RATIOS.length, 5);
+  assert.equal(CARD_SIZES.length, 4);
+  assert.equal(MOBILE_COLUMN_PRESETS.length, 2);
+  assert.equal(CARD_ORIENTATIONS.length, 2);
+  assert.equal(CARD_IMAGE_FITS.length, 3);
+  assert.equal(CARD_RADIUS_PRESETS.length, 5);
+  assert.equal(CARD_ELEVATION_PRESETS.length, 4);
+  assert.equal(GRID_GAP_PRESETS.length, 3);
+  assert.equal(CARD_TEXT_ALIGN_PRESETS.length, 2);
+
+  // Numeric clamping boundaries
+  assert.equal(sanitizeCardCustomWidth(0), 0);
+  assert.equal(sanitizeCardCustomWidth(-20), 0);
+  assert.equal(sanitizeCardCustomWidth('not-a-number'), 0);
+  assert.equal(sanitizeCardCustomWidth(100), CARD_CUSTOM_WIDTH_MIN);
+  assert.equal(sanitizeCardCustomWidth(315), 315);
+  assert.equal(sanitizeCardCustomWidth(900), CARD_CUSTOM_WIDTH_MAX);
+
+  assert.equal(sanitizeCardCustomRatio(0), 0);
+  assert.equal(sanitizeCardCustomRatio(-1), 0);
+  assert.equal(sanitizeCardCustomRatio('bad'), 0);
+  assert.equal(sanitizeCardCustomRatio(0.2), CARD_CUSTOM_RATIO_MIN);
+  assert.equal(sanitizeCardCustomRatio(1.346), 1.35);
+  assert.equal(sanitizeCardCustomRatio(5.0), CARD_CUSTOM_RATIO_MAX);
+
+  // Aspect & display helpers
+  assert.equal(resolveEffectiveCardAspectCss('wide', 0), '16 / 9');
+  assert.equal(resolveEffectiveCardAspectCss('tall', 0), '2 / 3');
+  assert.equal(resolveEffectiveCardAspectCss('square', 1.35), '1 / 1.35');
+  assert.equal(resolveCardRatioDisplayLabel('wide', 0), '16:9');
+  assert.equal(resolveCardRatioDisplayLabel('square', 1.35), '1 : 1.35');
+  assert.equal(resolveEffectiveCardMinWidthPx('compact', 0), 215);
+  assert.equal(resolveEffectiveCardMinWidthPx('showcase', 0), 420);
+  assert.equal(resolveEffectiveCardMinWidthPx('standard', 310), 310);
+
+  // Full round-trip + advanced indicator
+  const defaultCfg = defaultStorefrontThemeConfig('navy');
+  assert.equal(hasAdvancedCardCustomizations(defaultCfg), false);
+
+  const customCfg = normalizeStorefrontThemeConfig({
+    palette: 'atelier',
+    card_ratio: 'tall',
+    card_size: 'large',
+    card_custom_width: 330,
+    card_custom_ratio: 1.4,
+    mobile_columns: '1',
+    card_orientation: 'horizontal',
+    card_image_fit: 'framed',
+    card_radius: 'rounded',
+    card_elevation: 'offset',
+    grid_gap: 'airy',
+    card_text_align: 'center',
+  });
+  assert.equal(customCfg.card_ratio, 'tall');
+  assert.equal(customCfg.card_size, 'large');
+  assert.equal(customCfg.card_custom_width, 330);
+  assert.equal(customCfg.card_custom_ratio, 1.4);
+  assert.equal(customCfg.mobile_columns, '1');
+  assert.equal(customCfg.card_orientation, 'horizontal');
+  assert.equal(customCfg.card_image_fit, 'framed');
+  assert.equal(customCfg.card_radius, 'rounded');
+  assert.equal(customCfg.card_elevation, 'offset');
+  assert.equal(customCfg.grid_gap, 'airy');
+  assert.equal(customCfg.card_text_align, 'center');
+  assert.equal(hasAdvancedCardCustomizations(customCfg), true);
+
+  // Adversarial injection falls back safely
+  const badCfg = normalizeStorefrontThemeConfig({
+    palette: 'navy',
+    card_ratio: '32:9',
+    card_size: 'gigantic',
+    card_custom_width: 'alert(1)',
+    card_custom_ratio: 'expression(1)',
+    mobile_columns: '4',
+    card_orientation: 'diagonal',
+    card_image_fit: 'fill',
+    card_radius: '999px',
+    card_elevation: 'neon',
+    grid_gap: 'huge',
+    card_text_align: 'right',
+  });
+  assert.equal(badCfg.card_ratio, 'square');
+  assert.equal(badCfg.card_size, 'standard');
+  assert.equal(badCfg.card_custom_width, 0);
+  assert.equal(badCfg.card_custom_ratio, 0);
+  assert.equal(badCfg.mobile_columns, '2');
+  assert.equal(badCfg.card_orientation, 'vertical');
+  assert.equal(badCfg.card_image_fit, 'cover');
+  assert.equal(badCfg.card_radius, 'auto');
+  assert.equal(badCfg.card_elevation, 'auto');
+  assert.equal(badCfg.grid_gap, 'standard');
+  assert.equal(badCfg.card_text_align, 'left');
+  assert.equal(hasAdvancedCardCustomizations(badCfg), false);
+
+  // Contract check: modularStorefrontEngine.css wires all new attributes & safe min(..., 100%) clamp
+  const cssPath = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'modularStorefrontEngine.css');
+  const cssText = fs.readFileSync(cssPath, 'utf8');
+  for (const token of [
+    '[data-card-ratio="wide"]',
+    '[data-card-ratio="tall"]',
+    '[data-card-custom-ratio="true"]',
+    '[data-card-size="compact"]',
+    '[data-card-size="showcase"]',
+    '[data-card-custom-width="true"]',
+    'min(var(--catavor-card-min-w, 280px), 100%)',
+    '[data-mobile-columns="1"]',
+    '[data-card-orientation="horizontal"]',
+    '[data-card-image-fit="contain"]',
+    '[data-card-image-fit="framed"]',
+    '[data-card-radius="rounded"]',
+    '[data-card-elevation="offset"]',
+    '[data-grid-gap="airy"]',
+    '[data-card-align="center"]',
+  ]) {
+    assert.ok(cssText.includes(token), `modularStorefrontEngine.css missing selector/rule: ${token}`);
+  }
 });

@@ -81,7 +81,8 @@
 
 .catavor-product-card__img {
   display: block;
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 2;
   inline-size: 100%;
   block-size: 100%;

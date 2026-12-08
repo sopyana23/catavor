@@ -1,16 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlignCenter,
+  AlignLeft,
   ArrowUp,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Columns2,
   Dices,
+  Frame,
   LayoutGrid,
   Layers,
+  Maximize2,
   Palette,
   RotateCcw,
   Save,
   ShieldCheck,
+  SlidersHorizontal,
+  Smartphone,
   Sparkles,
   Square,
   Type,
@@ -21,11 +29,23 @@ import {
   ACCENT_ORNAMENT_PRESETS,
   CANVAS_BG_PRESETS,
   CANVAS_INTENSITY_PRESETS,
+  CARD_CUSTOM_RATIO_MAX,
+  CARD_CUSTOM_RATIO_MIN,
+  CARD_CUSTOM_WIDTH_MAX,
+  CARD_CUSTOM_WIDTH_MIN,
   CARD_DENSITIES,
+  CARD_ELEVATION_PRESETS,
+  CARD_IMAGE_FITS,
+  CARD_ORIENTATIONS,
+  CARD_RADIUS_PRESETS,
   CARD_RATIOS,
+  CARD_SIZES,
+  CARD_TEXT_ALIGN_PRESETS,
   FONT_PAIRINGS,
   FONT_PAIRING_MAP,
+  GRID_GAP_PRESETS,
   HERO_LAYOUTS,
+  MOBILE_COLUMN_PRESETS,
   PALETTE_MAP,
   PUBLIC_PALETTES,
   SURFACE_STYLES,
@@ -35,18 +55,33 @@ import {
   ensureFontPairingLoaded,
   generateRandomThemeInspiration,
   getCuratedAccentSwatches,
+  hasAdvancedCardCustomizations,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
+  resolveCardRatioDisplayLabel,
   resolveCoverObjectPosition,
+  resolveEffectiveCardAspectCss,
+  resolveEffectiveCardHeightFactor,
+  resolveEffectiveCardMinWidthPx,
   resolveEffectiveTopOrnament,
+  sanitizeCardCustomRatio,
+  sanitizeCardCustomWidth,
   type AboutLayoutId,
   type AccentOrnamentId,
   type CanvasBgId,
   type CanvasIntensityId,
   type CardDensityId,
+  type CardElevationId,
+  type CardImageFitId,
+  type CardOrientationId,
+  type CardRadiusId,
   type CardRatioId,
+  type CardSizeId,
+  type CardTextAlignId,
   type FontPairingId,
+  type GridGapId,
   type HeroLayoutId,
+  type MobileColumnsId,
   type PaletteDefinition,
   type PublicPaletteId,
   type RandomThemeInspirationResult,
@@ -141,6 +176,9 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const [localSaving, setLocalSaving] = useState(false);
   const [lastInspiration, setLastInspiration] = useState<RandomThemeInspirationResult | null>(null);
   const [inspirationHistory, setInspirationHistory] = useState<StorefrontThemeConfig[]>([]);
+  const [showAdvancedCardControls, setShowAdvancedCardControls] = useState<boolean>(() =>
+    hasAdvancedCardCustomizations(persistedConfig),
+  );
   const previewCardRef = useRef<HTMLDivElement | null>(null);
   const aboutLayoutSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -172,6 +210,9 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const persistedKey = JSON.stringify(persistedConfig);
   useEffect(() => {
     setDraft(persistedConfig);
+    if (hasAdvancedCardCustomizations(persistedConfig)) {
+      setShowAdvancedCardControls(true);
+    }
   }, [persistedKey]);
 
   // Preload active font pairing for live preview inside studio (isolated to preview container!)
@@ -275,12 +316,69 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         : 'rgba(255,255,255,0.78)'
       : palette.bgCard;
 
-  const previewAspect =
-    draft.card_ratio === 'portrait'
-      ? '4 / 5'
-      : draft.card_ratio === 'landscape'
-        ? '4 / 3'
-        : '1 / 1';
+  const previewAspect = resolveEffectiveCardAspectCss(draft.card_ratio, draft.card_custom_ratio);
+  const previewRatioLabel = resolveCardRatioDisplayLabel(draft.card_ratio, draft.card_custom_ratio);
+  const effectiveCardSize: CardSizeId = draft.card_size || 'standard';
+  const effectiveCustomWidth = sanitizeCardCustomWidth(draft.card_custom_width);
+  const effectiveCustomRatio = sanitizeCardCustomRatio(draft.card_custom_ratio);
+  const effectiveMinWidthPx = resolveEffectiveCardMinWidthPx(effectiveCardSize, effectiveCustomWidth);
+  const effectiveHeightFactor = resolveEffectiveCardHeightFactor(draft.card_ratio, effectiveCustomRatio);
+  const effectiveOrientation: CardOrientationId = draft.card_orientation || 'vertical';
+  const effectiveMobileCols: MobileColumnsId = draft.mobile_columns || '2';
+  const effectiveImageFit: CardImageFitId = draft.card_image_fit || 'cover';
+  const effectiveCardRadius: CardRadiusId = draft.card_radius || 'auto';
+  const effectiveCardElevation: CardElevationId = draft.card_elevation || 'auto';
+  const effectiveGridGap: GridGapId = draft.grid_gap || 'standard';
+  const effectiveCardAlign: CardTextAlignId = draft.card_text_align || 'left';
+  const hasAdvancedCardOverrides = hasAdvancedCardCustomizations(draft);
+
+  const previewResolvedCardRadius =
+    effectiveCardRadius === 'sharp'
+      ? '4px'
+      : effectiveCardRadius === 'soft'
+        ? '10px'
+        : effectiveCardRadius === 'rounded'
+          ? '20px'
+          : effectiveCardRadius === 'organic'
+            ? '20px 12px 22px 13px / 13px 22px 12px 20px'
+            : previewRadius;
+
+  const previewResolvedCardShadow =
+    effectiveCardElevation === 'flat'
+      ? 'none'
+      : effectiveCardElevation === 'soft'
+        ? palette.isDark
+          ? '0 12px 26px rgba(0,0,0,0.46)'
+          : '0 12px 26px -8px rgba(15,23,42,0.16)'
+        : effectiveCardElevation === 'offset'
+          ? `4px 4px 0px ${previewPrimary}`
+          : previewShadow;
+
+  const previewGridGapCss =
+    effectiveGridGap === 'tight' ? '0.4rem' : effectiveGridGap === 'airy' ? '0.95rem' : '0.65rem';
+
+  const isHorizontalPreview = effectiveOrientation === 'horizontal';
+  const isCenteredCardPreview = !isHorizontalPreview && effectiveCardAlign === 'center';
+
+  const previewGridColumnsCss = isHorizontalPreview
+    ? '1fr'
+    : (isMobile && effectiveMobileCols === '1') || effectiveCardSize === 'showcase' || effectiveMinWidthPx >= 390
+      ? '1fr'
+      : effectiveCardSize === 'compact' || (effectiveCustomWidth > 0 && effectiveCustomWidth <= 230)
+        ? 'repeat(3, minmax(0, 1fr))'
+        : 'repeat(2, minmax(0, 1fr))';
+
+  const previewSampleItems =
+    previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))'
+      ? [
+          { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', spec: 'Stok Tersedia • Kualitas Pilihan', price: 'Rp 185.000' },
+          { tag: 'UNGGULAN', name: 'Paket Signature Studio', spec: 'Siap Kirim • Garansi Resmi', price: 'Rp 320.000' },
+          { tag: 'POPULER', name: 'Edisi Terbatas Artisan', spec: 'Ready Stock • Dikirim Hari Ini', price: 'Rp 245.000' },
+        ]
+      : [
+          { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', spec: 'Stok Tersedia • Kualitas Pilihan', price: 'Rp 185.000' },
+          { tag: 'UNGGULAN', name: 'Paket Signature Studio', spec: 'Siap Kirim • Garansi Resmi', price: 'Rp 320.000' },
+        ];
 
   const isSerifHeading =
     draft.font_pairing === 'editorial' ||
@@ -753,81 +851,142 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         </div>
         </div>
 
-        {/* Mini Product Cards Grid (Shows Ratio 1:1 / 4:5 / 4:3 + Surface + Font + Density live) */}
+        {/* Live Card Scale & Ratio Metric Bar */}
         <div
+          data-preview-card-metrics="true"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: '0.65rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.45rem',
+            flexWrap: 'wrap',
+            fontSize: '0.62rem',
+            fontWeight: 700,
+            color: palette.textSecondary,
+            padding: '0.28rem 0.55rem',
+            borderRadius: '7px',
+            backgroundColor: palette.bgCard,
+            border: `1px solid ${palette.borderLight}`,
           }}
         >
-          {[
-            { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', spec: 'Stok Tersedia • Kualitas Pilihan', price: 'Rp 185.000' },
-            { tag: 'UNGGULAN', name: 'Paket Signature Studio', spec: 'Siap Kirim • Garansi Resmi', price: 'Rp 320.000' },
-          ].map((item, idx) => (
+          <span>
+            Kartu:{' '}
+            <strong style={{ color: palette.textPrimary }}>
+              {effectiveCustomWidth > 0
+                ? `${effectiveCustomWidth}px`
+                : CARD_SIZES.find((s) => s.id === effectiveCardSize)?.name || 'Sedang'}
+            </strong>
+            {' · '}Rasio <strong style={{ color: palette.textPrimary }}>{previewRatioLabel}</strong>
+          </span>
+          <span>
+            {isHorizontalPreview ? 'Horizontal' : `Vertikal · HP ${effectiveMobileCols} Kolom`}
+          </span>
+        </div>
+
+        {/* Mini Product Cards Grid (Shows Width Scale + Ratio + Orientation + Fit + Radius + Elevation + Gap + Align live) */}
+        <div
+          data-preview-cards-grid="true"
+          data-preview-orientation={effectiveOrientation}
+          data-preview-image-fit={effectiveImageFit}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: previewGridColumnsCss,
+            gap: previewGridGapCss,
+          }}
+        >
+          {previewSampleItems.map((item, idx) => (
             <div
               key={idx}
               style={{
                 backgroundColor: previewCardBg,
                 border: previewCardBorder,
-                borderRadius: previewRadius,
+                borderRadius: previewResolvedCardRadius,
                 boxShadow:
-                  draft.surface_style === 'crayon'
+                  effectiveCardElevation === 'auto' && draft.surface_style === 'crayon'
                     ? `4px 4px 0px ${idx % 2 === 0 ? '#e0314b' : '#2563eb'}`
-                    : previewShadow,
+                    : previewResolvedCardShadow,
                 overflow: 'hidden',
                 display: 'flex',
-                flexDirection: 'column',
+                flexDirection: isHorizontalPreview ? 'row' : 'column',
+                alignItems: isHorizontalPreview ? 'stretch' : undefined,
               }}
             >
               <div
                 style={{
-                  aspectRatio: previewAspect,
-                  background: palette.isDark
-                    ? `linear-gradient(145deg, ${palette.bgCardHover} 0%, ${palette.bgDeep} 100%)`
-                    : `linear-gradient(145deg, ${palette.bgCardHover} 0%, ${palette.bgDeep} 100%)`,
+                  width: isHorizontalPreview ? '36%' : effectiveImageFit === 'framed' ? 'calc(100% - 0.7rem)' : '100%',
+                  minWidth: isHorizontalPreview ? '82px' : undefined,
+                  maxWidth: isHorizontalPreview ? '118px' : undefined,
+                  aspectRatio: isHorizontalPreview
+                    ? `1 / ${Math.max(0.75, Math.min(1.25, effectiveHeightFactor))}`
+                    : previewAspect,
+                  margin:
+                    effectiveImageFit === 'framed'
+                      ? isHorizontalPreview
+                        ? '0.32rem 0 0.32rem 0.32rem'
+                        : '0.35rem 0.35rem 0'
+                      : undefined,
+                  borderRadius: effectiveImageFit === 'framed' ? '7px' : undefined,
+                  border: effectiveImageFit === 'framed' ? `1px solid ${palette.borderLight}` : undefined,
+                  background:
+                    effectiveImageFit === 'contain'
+                      ? palette.bgDeep
+                      : `linear-gradient(145deg, ${palette.bgCardHover} 0%, ${palette.bgDeep} 100%)`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   position: 'relative',
+                  flexShrink: 0,
                 }}
               >
                 <div
                   style={{
-                    width: '44%',
-                    height: '44%',
-                    borderRadius: draft.surface_style === 'sharp' ? '3px' : '999px',
+                    width: effectiveImageFit === 'contain' ? '56%' : '44%',
+                    height: effectiveImageFit === 'contain' ? '56%' : '44%',
+                    borderRadius:
+                      effectiveCardRadius === 'sharp' || draft.surface_style === 'sharp'
+                        ? '3px'
+                        : effectiveImageFit === 'contain'
+                          ? '8px'
+                          : '999px',
                     border: `1px solid ${previewPrimary}`,
-                    opacity: 0.45,
+                    opacity: effectiveImageFit === 'contain' ? 0.65 : 0.45,
                     backgroundColor: previewGlow,
                   }}
                 />
                 <span
                   style={{
                     position: 'absolute',
-                    bottom: '6px',
-                    right: '6px',
-                    fontSize: '0.56rem',
+                    bottom: '5px',
+                    right: '5px',
+                    fontSize: '0.52rem',
                     fontWeight: 700,
                     color: palette.textSecondary,
                     backgroundColor: palette.bgCard,
                     border: `1px solid ${palette.borderLight}`,
-                    padding: '1px 5px',
+                    padding: '1px 4px',
                     borderRadius: '4px',
                   }}
                 >
-                  {draft.card_ratio === 'portrait'
-                    ? '4:5'
-                    : draft.card_ratio === 'landscape'
-                      ? '4:3'
-                      : '1:1'}
+                  {previewRatioLabel}
                 </span>
               </div>
-              <div style={{ padding: '0.6rem 0.65rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <div
+                style={{
+                  padding: previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))' ? '0.45rem 0.48rem' : '0.6rem 0.65rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: isHorizontalPreview ? 'space-between' : undefined,
+                  alignItems: isCenteredCardPreview ? 'center' : undefined,
+                  textAlign: isCenteredCardPreview ? 'center' : 'left',
+                  gap: '0.24rem',
+                  minWidth: 0,
+                  flex: 1,
+                }}
+              >
                 <span
                   style={{
-                    alignSelf: 'flex-start',
-                    fontSize: '0.55rem',
+                    alignSelf: isCenteredCardPreview ? 'center' : 'flex-start',
+                    fontSize: '0.54rem',
                     fontWeight: 700,
                     letterSpacing:
                       draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
@@ -863,7 +1022,12 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 <div
                   style={{
                     fontFamily: fontDef.headingFamily,
-                    fontSize: isSerifHeading ? '0.88rem' : '0.76rem',
+                    fontSize:
+                      previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))'
+                        ? '0.68rem'
+                        : isSerifHeading
+                          ? '0.88rem'
+                          : '0.76rem',
                     fontWeight: isSerifHeading ? 600 : 700,
                     lineHeight: 1.22,
                     color: palette.textPrimary,
@@ -874,11 +1038,12 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 {draft.card_density !== 'clean' && (
                   <div
                     style={{
-                      fontSize: '0.62rem',
+                      fontSize: '0.6rem',
                       color: palette.textSecondary,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
+                      maxWidth: '100%',
                     }}
                   >
                     {item.spec}
@@ -890,9 +1055,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     paddingTop: draft.card_density === 'clean' ? '0.1rem' : '0.32rem',
                     borderTop: draft.card_density === 'clean' ? 'none' : `1px solid ${palette.borderLight}`,
                     display: 'flex',
+                    flexDirection: isCenteredCardPreview ? 'column' : 'row',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
+                    justifyContent: isCenteredCardPreview ? 'center' : 'space-between',
                     gap: '0.3rem',
+                    width: '100%',
                   }}
                 >
                   <div>
@@ -903,7 +1070,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     )}
                     <div
                       style={{
-                        fontSize: '0.76rem',
+                        fontSize: previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))' ? '0.68rem' : '0.76rem',
                         fontWeight: 700,
                         color: previewPrimary,
                         fontVariantNumeric: 'tabular-nums',
@@ -912,7 +1079,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       {item.price}
                     </div>
                   </div>
-                  {draft.card_density !== 'clean' && (
+                  {draft.card_density !== 'clean' && previewGridColumnsCss !== 'repeat(3, minmax(0, 1fr))' && (
                     <span
                       style={{
                         fontSize: '0.58rem',
@@ -951,7 +1118,13 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               ? `Tentang Kami: ${ABOUT_LAYOUTS.find((a) => a.id === draft.about_layout)?.name || draft.about_layout}`
               : HERO_LAYOUTS.find((h) => h.id === draft.hero_layout)?.name || draft.hero_layout,
             ...(previewPage === 'catalog'
-              ? [CARD_RATIOS.find((r) => r.id === draft.card_ratio)?.ratioLabel || '1 : 1']
+              ? [
+                  effectiveCustomWidth > 0
+                    ? `Lebar ${effectiveCustomWidth}px`
+                    : CARD_SIZES.find((s) => s.id === effectiveCardSize)?.name || 'Sedang',
+                  previewRatioLabel,
+                  ...(isHorizontalPreview ? ['Horizontal'] : []),
+                ]
               : []),
           ].map((chip, idx) => (
             <span
@@ -2244,58 +2417,264 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 </div>
               </div>
 
-              {/* 5B. Card Photo Ratio */}
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.55rem' }}>
-                  <Square size={15} style={{ color: 'var(--primary)' }} />
-                  <span>Rasio Foto Kartu Produk</span>
+              {/* 5B. Card Width Scale, Orientation & Mobile Columns (Layer 1 — Quick Presets) */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    <Maximize2 size={15} style={{ color: 'var(--primary)' }} />
+                    <span>Ukuran &amp; Orientasi Kartu Katalog</span>
+                  </div>
+                  <span style={{ fontSize: '0.69rem', color: 'var(--text-secondary)' }}>
+                    Terpisah dari template — bebas dipadukan
+                  </span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: '0.6rem' }}>
-                  {CARD_RATIOS.map((cr) => {
-                    const active = draft.card_ratio === cr.id;
+
+                <div
+                  role="radiogroup"
+                  aria-label="Pilih skala ukuran lebar kartu katalog"
+                  style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))', gap: '0.55rem' }}
+                >
+                  {CARD_SIZES.map((cs) => {
+                    const active = effectiveCustomWidth === 0 && effectiveCardSize === cs.id;
                     return (
                       <button
-                        key={cr.id}
+                        key={cs.id}
                         type="button"
+                        role="radio"
+                        aria-checked={active}
+                        data-card-size-option={cs.id}
                         onClick={() => {
                           setPreviewPage('catalog');
-                          updateAxis('card_ratio', cr.id as CardRatioId);
+                          setLastInspiration(null);
+                          setDraft((prev) => ({
+                            ...prev,
+                            card_size: cs.id,
+                            card_custom_width: 0,
+                            template_id: '',
+                          }));
                         }}
                         style={{
+                          minHeight: '44px',
                           textAlign: 'left',
-                          padding: '0.8rem 0.9rem',
+                          padding: '0.7rem 0.78rem',
                           borderRadius: '10px',
                           border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: 'var(--bg-card)',
                           cursor: 'pointer',
                           display: 'flex',
                           flexDirection: 'column',
-                          gap: '0.35rem',
+                          gap: '0.3rem',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', width: '100%' }}>
-                          <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)' }}>{cr.name}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.3rem', width: '100%' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>{cs.name}</span>
+                          {active && <Check size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} />}
+                        </div>
+                        <span
+                          style={{
+                            alignSelf: 'flex-start',
+                            fontSize: '0.63rem',
+                            fontWeight: 700,
+                            padding: '0.08rem 0.38rem',
+                            borderRadius: '5px',
+                            backgroundColor: active ? 'var(--primary)' : 'var(--bg-deep)',
+                            color: active ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                          }}
+                        >
+                          {cs.badge}
+                        </span>
+                        <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', lineHeight: 1.38 }}>{cs.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Orientation + Mobile Column Quick Switchers */}
+                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: '0.65rem' }}>
+                  <div
+                    style={{
+                      padding: '0.72rem 0.85rem',
+                      borderRadius: '10px',
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1px solid var(--border-light)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.45rem',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      Orientasi Kartu
+                    </div>
+                    <div role="radiogroup" aria-label="Pilih orientasi kartu" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
+                      {CARD_ORIENTATIONS.map((ori) => {
+                        const active = effectiveOrientation === ori.id;
+                        return (
+                          <button
+                            key={ori.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            data-card-orientation-option={ori.id}
+                            onClick={() => {
+                              setPreviewPage('catalog');
+                              updateAxis('card_orientation', ori.id);
+                            }}
+                            style={{
+                              minHeight: '42px',
+                              padding: '0.45rem 0.6rem',
+                              borderRadius: '8px',
+                              border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                              backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-card)',
+                              color: active ? 'var(--primary)' : 'var(--text-primary)',
+                              fontSize: '0.74rem',
+                              fontWeight: active ? 800 : 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {ori.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '0.72rem 0.85rem',
+                      borderRadius: '10px',
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1px solid var(--border-light)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.45rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem', fontSize: '0.74rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        <Smartphone size={13} style={{ color: 'var(--primary)' }} />
+                        <span>Kolom di Layar HP</span>
+                      </span>
+                      {isHorizontalPreview && (
+                        <span style={{ fontSize: '0.64rem', color: 'var(--text-secondary)' }}>1 kolom di Horizontal</span>
+                      )}
+                    </div>
+                    <div role="radiogroup" aria-label="Pilih jumlah kolom katalog di layar HP" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
+                      {MOBILE_COLUMN_PRESETS.map((mc) => {
+                        const active = effectiveMobileCols === mc.id;
+                        return (
+                          <button
+                            key={mc.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            data-mobile-columns-option={mc.id}
+                            disabled={isHorizontalPreview}
+                            onClick={() => {
+                              setPreviewPage('catalog');
+                              updateAxis('mobile_columns', mc.id);
+                            }}
+                            style={{
+                              minHeight: '42px',
+                              padding: '0.45rem 0.6rem',
+                              borderRadius: '8px',
+                              border: active && !isHorizontalPreview ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                              backgroundColor: active && !isHorizontalPreview ? 'var(--primary-glow)' : 'var(--bg-card)',
+                              color: active && !isHorizontalPreview ? 'var(--primary)' : 'var(--text-primary)',
+                              fontSize: '0.74rem',
+                              fontWeight: active ? 800 : 700,
+                              cursor: isHorizontalPreview ? 'not-allowed' : 'pointer',
+                              opacity: isHorizontalPreview ? 0.55 : 1,
+                            }}
+                          >
+                            {mc.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 5C. Card Photo Ratio (5 Presets: Short -> Tall) */}
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    <Square size={15} style={{ color: 'var(--primary)' }} />
+                    <span>Panjang &amp; Proporsi Foto Kartu</span>
+                  </div>
+                  <span style={{ fontSize: '0.69rem', color: 'var(--text-secondary)' }}>
+                    Pendek (16:9) hingga panjang (2:3)
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))', gap: '0.5rem' }}>
+                  {CARD_RATIOS.map((cr) => {
+                    const active = effectiveCustomRatio === 0 && draft.card_ratio === cr.id;
+                    const boxW = cr.heightFactor <= 0.8 ? 22 : cr.heightFactor >= 1.4 ? 14 : cr.heightFactor >= 1.2 ? 16 : 18;
+                    const boxH = Math.round(boxW * cr.heightFactor);
+                    return (
+                      <button
+                        key={cr.id}
+                        type="button"
+                        data-card-ratio-option={cr.id}
+                        onClick={() => {
+                          setPreviewPage('catalog');
+                          setLastInspiration(null);
+                          setDraft((prev) => ({
+                            ...prev,
+                            card_ratio: cr.id as CardRatioId,
+                            card_custom_ratio: 0,
+                            template_id: '',
+                          }));
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          textAlign: 'left',
+                          padding: '0.68rem 0.72rem',
+                          borderRadius: '10px',
+                          border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-card)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: '0.4rem',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem', width: '100%' }}>
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: `${boxW}px`,
+                              height: `${boxH}px`,
+                              borderRadius: '3px',
+                              border: `1.8px solid ${active ? 'var(--primary)' : 'var(--text-secondary)'}`,
+                              backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                              display: 'inline-block',
+                              flexShrink: 0,
+                            }}
+                          />
                           <span
                             style={{
-                              fontSize: '0.66rem',
+                              fontSize: '0.63rem',
                               fontWeight: 700,
-                              padding: '0.12rem 0.42rem',
-                              borderRadius: '6px',
+                              padding: '0.1rem 0.36rem',
+                              borderRadius: '5px',
                               backgroundColor: active ? 'var(--primary)' : 'var(--bg-deep)',
                               color: active ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                              whiteSpace: 'nowrap',
                             }}
                           >
                             {cr.ratioLabel}
                           </span>
                         </div>
-                        <span style={{ fontSize: '0.71rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{cr.desc}</span>
+                        <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2 }}>{cr.name}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* 5C. Card Metadata Density */}
+              {/* 5D. Card Metadata Density */}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.55rem' }}>
                   <LayoutGrid size={15} style={{ color: 'var(--primary)' }} />
@@ -2333,6 +2712,477 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     );
                   })}
                 </div>
+              </div>
+
+              {/* 5E. Layer 2 — Collapsible Precision & Creative Card Experimentation Panel */}
+              <div
+                style={{
+                  borderRadius: '12px',
+                  border: hasAdvancedCardOverrides ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-deep)',
+                  overflow: 'hidden',
+                }}
+              >
+                <button
+                  type="button"
+                  aria-expanded={showAdvancedCardControls}
+                  data-testid="studio-advanced-card-toggle"
+                  onClick={() => setShowAdvancedCardControls((prev) => !prev)}
+                  style={{
+                    width: '100%',
+                    minHeight: '52px',
+                    padding: '0.8rem 0.95rem',
+                    border: 'none',
+                    backgroundColor: 'transparent',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.6rem',
+                    textAlign: 'left',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', minWidth: 0 }}>
+                    <SlidersHorizontal size={16} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          Kustom Presisi &amp; Eksperimen Kartu
+                        </span>
+                        {hasAdvancedCardOverrides && (
+                          <span
+                            style={{
+                              fontSize: '0.62rem',
+                              fontWeight: 700,
+                              padding: '0.1rem 0.45rem',
+                              borderRadius: '999px',
+                              backgroundColor: 'var(--primary)',
+                              color: 'var(--on-primary, #ffffff)',
+                            }}
+                          >
+                            Kustom Aktif
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.15rem', lineHeight: 1.4 }}>
+                        Atur slider lebar &amp; panjang bebas, framing foto, sudut kartu, bayangan, jarak grid, dan perataan teks.
+                      </div>
+                    </div>
+                  </div>
+                  {showAdvancedCardControls ? (
+                    <ChevronUp size={17} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+                  ) : (
+                    <ChevronDown size={17} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+                  )}
+                </button>
+
+                {showAdvancedCardControls && (
+                  <div
+                    data-testid="studio-advanced-card-panel"
+                    style={{
+                      padding: '0.9rem 0.95rem 1rem',
+                      borderTop: '1px solid var(--border-light)',
+                      backgroundColor: 'var(--bg-card)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '1rem',
+                    }}
+                  >
+                    {/* Slider 1: Precision Target Width */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <label
+                          htmlFor="studio-card-width-slider"
+                          style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}
+                        >
+                          Lebar Kartu Presisi (Desktop &amp; Tablet)
+                        </label>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <span
+                            style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 800,
+                              padding: '0.14rem 0.48rem',
+                              borderRadius: '6px',
+                              backgroundColor: effectiveCustomWidth > 0 ? 'var(--primary)' : 'var(--bg-deep)',
+                              color: effectiveCustomWidth > 0 ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {effectiveCustomWidth > 0 ? `${effectiveCustomWidth}px (Kustom)` : `${effectiveMinWidthPx}px (Preset)`}
+                          </span>
+                          {effectiveCustomWidth > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => updateAxis('card_custom_width', 0)}
+                              style={{
+                                minHeight: '28px',
+                                padding: '0.12rem 0.5rem',
+                                borderRadius: '6px',
+                                border: '1px solid var(--border-light)',
+                                backgroundColor: 'var(--bg-deep)',
+                                color: 'var(--text-primary)',
+                                fontSize: '0.66rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Ikuti Preset
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <input
+                        id="studio-card-width-slider"
+                        data-testid="studio-card-width-slider"
+                        type="range"
+                        min={CARD_CUSTOM_WIDTH_MIN}
+                        max={CARD_CUSTOM_WIDTH_MAX}
+                        step={5}
+                        value={effectiveMinWidthPx}
+                        aria-valuetext={`${effectiveMinWidthPx} piksel`}
+                        onChange={(e) => {
+                          setPreviewPage('catalog');
+                          updateAxis('card_custom_width', Number(e.target.value));
+                        }}
+                        style={{
+                          width: '100%',
+                          height: '32px',
+                          accentColor: 'var(--primary)',
+                          cursor: 'pointer',
+                        }}
+                      />
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.66rem', color: 'var(--text-secondary)' }}>
+                        <span>Ramping ({CARD_CUSTOM_WIDTH_MIN}px)</span>
+                        <span>Standar (280px)</span>
+                        <span>Lebar ({CARD_CUSTOM_WIDTH_MAX}px)</span>
+                      </div>
+                    </div>
+
+                    {/* Slider 2: Precision Height / Aspect Ratio */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <label
+                          htmlFor="studio-card-ratio-slider"
+                          style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}
+                        >
+                          Panjang / Tinggi Foto Kartu Presisi
+                        </label>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <span
+                            style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 800,
+                              padding: '0.14rem 0.48rem',
+                              borderRadius: '6px',
+                              backgroundColor: effectiveCustomRatio > 0 ? 'var(--primary)' : 'var(--bg-deep)',
+                              color: effectiveCustomRatio > 0 ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {effectiveCustomRatio > 0 ? `1 : ${effectiveCustomRatio.toFixed(2)} (Kustom)` : `${previewRatioLabel} (Preset)`}
+                          </span>
+                          {effectiveCustomRatio > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => updateAxis('card_custom_ratio', 0)}
+                              style={{
+                                minHeight: '28px',
+                                padding: '0.12rem 0.5rem',
+                                borderRadius: '6px',
+                                border: '1px solid var(--border-light)',
+                                backgroundColor: 'var(--bg-deep)',
+                                color: 'var(--text-primary)',
+                                fontSize: '0.66rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Ikuti Preset
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <input
+                        id="studio-card-ratio-slider"
+                        data-testid="studio-card-ratio-slider"
+                        type="range"
+                        min={CARD_CUSTOM_RATIO_MIN}
+                        max={CARD_CUSTOM_RATIO_MAX}
+                        step={0.05}
+                        value={effectiveHeightFactor}
+                        aria-valuetext={`Proporsi tinggi 1 banding ${effectiveHeightFactor.toFixed(2)}`}
+                        onChange={(e) => {
+                          setPreviewPage('catalog');
+                          updateAxis('card_custom_ratio', Number(e.target.value));
+                        }}
+                        style={{
+                          width: '100%',
+                          height: '32px',
+                          accentColor: 'var(--primary)',
+                          cursor: 'pointer',
+                        }}
+                      />
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.66rem', color: 'var(--text-secondary)' }}>
+                        <span>Pendek ({CARD_CUSTOM_RATIO_MIN.toFixed(2)})</span>
+                        <span>Persegi (1.00)</span>
+                        <span>Panjang ({CARD_CUSTOM_RATIO_MAX.toFixed(2)})</span>
+                      </div>
+                    </div>
+
+                    {/* 1. Image Framing & Fit */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        <Frame size={14} style={{ color: 'var(--primary)' }} />
+                        <span>Framing &amp; Fit Foto Produk</span>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: '0.5rem' }}>
+                        {CARD_IMAGE_FITS.map((fit) => {
+                          const active = effectiveImageFit === fit.id;
+                          return (
+                            <button
+                              key={fit.id}
+                              type="button"
+                              data-card-image-fit-option={fit.id}
+                              onClick={() => {
+                                setPreviewPage('catalog');
+                                updateAxis('card_image_fit', fit.id);
+                              }}
+                              style={{
+                                minHeight: '44px',
+                                textAlign: 'left',
+                                padding: '0.6rem 0.72rem',
+                                borderRadius: '9px',
+                                border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.2rem',
+                              }}
+                            >
+                              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: active ? 'var(--primary)' : 'var(--text-primary)' }}>
+                                {fit.label}
+                              </span>
+                              <span style={{ fontSize: '0.67rem', color: 'var(--text-secondary)', lineHeight: 1.35 }}>{fit.desc}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 2. Card Radius Override */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        Kelengkungan Sudut Kartu
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))', gap: '0.45rem' }}>
+                        {CARD_RADIUS_PRESETS.map((rad) => {
+                          const active = effectiveCardRadius === rad.id;
+                          return (
+                            <button
+                              key={rad.id}
+                              type="button"
+                              data-card-radius-option={rad.id}
+                              onClick={() => {
+                                setPreviewPage('catalog');
+                                updateAxis('card_radius', rad.id);
+                              }}
+                              style={{
+                                minHeight: '42px',
+                                padding: '0.45rem 0.55rem',
+                                borderRadius: '8px',
+                                border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                color: active ? 'var(--primary)' : 'var(--text-primary)',
+                                fontSize: '0.72rem',
+                                fontWeight: active ? 800 : 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '0.35rem',
+                              }}
+                            >
+                              <span
+                                aria-hidden="true"
+                                style={{
+                                  width: '13px',
+                                  height: '13px',
+                                  borderRadius: rad.previewRadius,
+                                  border: `1.5px solid ${active ? 'var(--primary)' : 'var(--text-secondary)'}`,
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <span>{rad.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 3. Card Elevation Override */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        Bayangan &amp; Elevasi Kartu
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))', gap: '0.45rem' }}>
+                        {CARD_ELEVATION_PRESETS.map((el) => {
+                          const active = effectiveCardElevation === el.id;
+                          return (
+                            <button
+                              key={el.id}
+                              type="button"
+                              data-card-elevation-option={el.id}
+                              onClick={() => {
+                                setPreviewPage('catalog');
+                                updateAxis('card_elevation', el.id);
+                              }}
+                              style={{
+                                minHeight: '42px',
+                                padding: '0.48rem 0.6rem',
+                                borderRadius: '8px',
+                                border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                color: active ? 'var(--primary)' : 'var(--text-primary)',
+                                fontSize: '0.73rem',
+                                fontWeight: active ? 800 : 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {el.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 4 & 5. Grid Gap + Card Text Alignment */}
+                    <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: '0.75rem' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          Jarak Antar Kartu
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.4rem' }}>
+                          {GRID_GAP_PRESETS.map((gp) => {
+                            const active = effectiveGridGap === gp.id;
+                            return (
+                              <button
+                                key={gp.id}
+                                type="button"
+                                data-grid-gap-option={gp.id}
+                                onClick={() => {
+                                  setPreviewPage('catalog');
+                                  updateAxis('grid_gap', gp.id);
+                                }}
+                                style={{
+                                  minHeight: '42px',
+                                  padding: '0.42rem 0.5rem',
+                                  borderRadius: '8px',
+                                  border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                  color: active ? 'var(--primary)' : 'var(--text-primary)',
+                                  fontSize: '0.73rem',
+                                  fontWeight: active ? 800 : 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {gp.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem' }}>
+                          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                            Perataan Teks Kartu
+                          </span>
+                          {isHorizontalPreview && (
+                            <span style={{ fontSize: '0.63rem', color: 'var(--text-secondary)' }}>Rata kiri di Horizontal</span>
+                          )}
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.4rem' }}>
+                          {CARD_TEXT_ALIGN_PRESETS.map((al) => {
+                            const active = effectiveCardAlign === al.id;
+                            const AlignIcon = al.id === 'center' ? AlignCenter : AlignLeft;
+                            return (
+                              <button
+                                key={al.id}
+                                type="button"
+                                data-card-align-option={al.id}
+                                disabled={isHorizontalPreview}
+                                onClick={() => {
+                                  setPreviewPage('catalog');
+                                  updateAxis('card_text_align', al.id);
+                                }}
+                                style={{
+                                  minHeight: '42px',
+                                  padding: '0.42rem 0.55rem',
+                                  borderRadius: '8px',
+                                  border: active && !isHorizontalPreview ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: active && !isHorizontalPreview ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                  color: active && !isHorizontalPreview ? 'var(--primary)' : 'var(--text-primary)',
+                                  fontSize: '0.73rem',
+                                  fontWeight: active ? 800 : 700,
+                                  cursor: isHorizontalPreview ? 'not-allowed' : 'pointer',
+                                  opacity: isHorizontalPreview ? 0.55 : 1,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '0.32rem',
+                                }}
+                              >
+                                <AlignIcon size={13} />
+                                <span>{al.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {hasAdvancedCardOverrides && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.2rem' }}>
+                        <button
+                          type="button"
+                          data-testid="studio-reset-advanced-card-btn"
+                          onClick={() => {
+                            setLastInspiration(null);
+                            setDraft((prev) => ({
+                              ...prev,
+                              card_custom_width: 0,
+                              card_custom_ratio: 0,
+                              card_image_fit: 'cover',
+                              card_radius: 'auto',
+                              card_elevation: 'auto',
+                              grid_gap: 'standard',
+                              card_text_align: 'left',
+                            }));
+                          }}
+                          style={{
+                            minHeight: '36px',
+                            padding: '0.35rem 0.72rem',
+                            borderRadius: '8px',
+                            border: '1px solid var(--border-light)',
+                            backgroundColor: 'var(--bg-deep)',
+                            color: 'var(--text-primary)',
+                            fontSize: '0.71rem',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.32rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <RotateCcw size={12} />
+                          <span>Reset Kustom Presisi</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 5D. Dedicated Tentang Kami Page Layout (Single Source of Truth) */}
