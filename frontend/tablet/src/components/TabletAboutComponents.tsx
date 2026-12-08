@@ -708,7 +708,17 @@ export function OfficialWebsiteCard({ url, onSafeRedirect }: { url?: string | nu
   );
 }
 
-export function SocialMediaSection({ rawSocialLinks, onSafeRedirect }: { rawSocialLinks?: string | any[] | null; onSafeRedirect?: (url: string) => void }) {
+export function SocialMediaSection({
+  rawSocialLinks,
+  onSafeRedirect,
+  compactGrid,
+  hideDivider = false,
+}: {
+  rawSocialLinks?: string | any[] | null;
+  onSafeRedirect?: (url: string) => void;
+  compactGrid?: boolean;
+  hideDivider?: boolean;
+}) {
   const validLinks = useMemo(() => {
     if (!rawSocialLinks) return [];
     let parsed: any[] = [];
@@ -727,15 +737,22 @@ export function SocialMediaSection({ rawSocialLinks, onSafeRedirect }: { rawSoci
 
   if (validLinks.length === 0) return null;
 
-  return (
-    <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', margin: '0.4rem 0 0.15rem 0' }}>
-        <span style={{ height: '1px', flex: 1, backgroundColor: 'var(--border-light)' }}></span>
-        <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Saluran Media Sosial Resmi</span>
-        <span style={{ height: '1px', flex: 1, backgroundColor: 'var(--border-light)' }}></span>
-      </div>
+  const isCompact = compactGrid ?? validLinks.length >= 3;
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+  return (
+    <div style={{ marginTop: hideDivider ? '0' : '0.65rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+      {!hideDivider && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', margin: '0.25rem 0 0.1rem 0' }}>
+          <span style={{ height: '1px', flex: 1, backgroundColor: 'var(--border-light)' }}></span>
+          <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Saluran Media Sosial Resmi</span>
+          <span style={{ height: '1px', flex: 1, backgroundColor: 'var(--border-light)' }}></span>
+        </div>
+      )}
+
+      <div
+        className={`catavor-social-grid${isCompact ? ' catavor-social-grid--compact' : ''}`}
+        data-social-count={validLinks.length}
+      >
         {validLinks.map((link: any, idx: number) => {
           const handle = extractSocialHandle(link.url, link.platform, link.label);
           const hasHandle = handle && handle !== link.platform;
@@ -758,6 +775,54 @@ export function SocialMediaSection({ rawSocialLinks, onSafeRedirect }: { rawSoci
               safeOpenUrl(fullUrl);
             }
           };
+
+          if (isCompact) {
+            return (
+              <a
+                key={idx}
+                href={fullUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleClick}
+                className="catavor-social-tile"
+                title={`${link.platform}${hasHandle ? ` — ${handle}` : ''}`}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--primary-glow)',
+                    color: 'var(--primary)',
+                    border: '1px solid var(--border-light)',
+                    flexShrink: 0,
+                  }}>
+                    {renderSocialIcon(link.platform, 16, 'var(--primary)')}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {link.platform}
+                    </span>
+                    <span style={{
+                      fontSize: '0.72rem',
+                      color: hasHandle ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
+                      fontWeight: hasHandle ? 600 : 500,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      marginTop: '0.06rem',
+                    }}>
+                      {hasHandle ? handle : 'Profil Resmi'}
+                    </span>
+                  </div>
+                </div>
+                <ExternalLink size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+              </a>
+            );
+          }
 
           return (
             <a

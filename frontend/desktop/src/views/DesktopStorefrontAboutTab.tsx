@@ -2,12 +2,13 @@ import React from 'react';
 import '../styles/storefrontAbout.css';
 import '../../../shared/theme/storefrontAboutLayouts.css';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { analyzeAboutContent } from '../../../shared/theme/aboutLayoutIntelligence';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { FormattedText } from '../components/FormattedText';
 import { OfficialWebsiteCard, OperationalHoursCard, SocialMediaSection, WhatsAppContactsCard } from '../components/StorefrontAboutCards';
 import { buildWALink, renderAboutIcon } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
-import { ArrowLeft, CheckCircle2, Info, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Globe, Info, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -38,14 +39,6 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
     ((
             /* PUBLIC ABOUT US PAGE (DESKTOP - 100% DYNAMIC VISIBILITY) */
             (() => {
-              const parsedCards = (() => {
-                try {
-                  return settings.about_cards ? JSON.parse(settings.about_cards) : [];
-                } catch (e) {
-                  return [];
-                }
-              })();
-
               const getPremiumIcon = (card: any) => {
                 if (card.icon) {
                   return renderAboutIcon(card.icon, 22);
@@ -69,23 +62,27 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
 
               const hasTitle = Boolean(settings.about_title && settings.about_title.trim());
               const hasSlogan = Boolean(settings.about_slogan && settings.about_slogan.trim());
-              const hasDescription = Boolean(settings.about_description && settings.about_description.trim());
-              const hasCards = Array.isArray(parsedCards) && parsedCards.length > 0;
-
-              const parsedSocial = (() => {
-                try {
-                  return settings.social_links ? (typeof settings.social_links === 'string' ? JSON.parse(settings.social_links) : settings.social_links) : [];
-                } catch (e) {
-                  return [];
-                }
-              })();
-
               const hasLocation = Boolean(settings.about_location && settings.about_location.trim());
               const hasHours = Boolean(settings.show_hours === true);
               const hasWhatsapp = Boolean(storefrontWA.cleanNumber);
               const hasWebsite = Boolean(settings.official_website && settings.official_website.trim());
-              const hasSocial = Array.isArray(parsedSocial) && parsedSocial.length > 0;
-              const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
+
+              const analysis = analyzeAboutContent({
+                aboutDescription: settings.about_description,
+                aboutCards: settings.about_cards,
+                aboutDisclaimer: settings.about_disclaimer,
+                hasLocation,
+                hasHours,
+                hasWhatsapp,
+                hasWebsite,
+                socialLinks: settings.social_links,
+              });
+
+              const parsedCards = analysis.cards;
+              const hasDescription = analysis.hasDescription;
+              const hasCards = analysis.hasCards;
+              const hasSocial = analysis.hasSocial;
+              const hasAnyContactChannel = analysis.hasAnyContactChannel;
 
               return (
                 <div className="animate-fade-in catavor-about-page" style={{ width: '100%', margin: '1.25rem 0 2rem 0', padding: 0 }}>
@@ -238,7 +235,10 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                   })()}
 
                   {/* Dynamic About Layout Grid (bento | editorial | showcase | compact) */}
-                  <div className="desktop-about-bento catavor-about-grid">
+                  <div
+                    className="desktop-about-bento catavor-about-grid"
+                    data-about-flow={analysis.shouldReflowShortNarrative ? 'reflow-short' : 'standard'}
+                  >
                     {/* LEFT COLUMN: Narrative & Value Cards */}
                     <div className="catavor-about-narrative-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                       {/* Card 1: Profil & Cerita Toko */}
@@ -283,11 +283,19 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
 
                         {/* Description */}
                         {hasDescription ? (
-                          <div className="catavor-about-description" style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}>
+                          <div
+                            className="catavor-about-description"
+                            data-prose-length={analysis.isLongEditorialProse ? 'long' : 'short'}
+                            style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}
+                          >
                             <FormattedText text={settings.about_description || ''} />
                           </div>
                         ) : (
-                          <div className="catavor-about-description" style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}>
+                          <div
+                            className="catavor-about-description"
+                            data-prose-length="short"
+                            style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}
+                          >
                             Selamat datang di katalog resmi {settings.store_title || 'kami'}. Jelajahi beragam produk berkualitas terbaik dengan pemesanan langsung melalui WhatsApp.
                           </div>
                         )}
@@ -312,13 +320,17 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                             </span>
                           </div>
 
-                          <div className="catavor-about-values-grid" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                          <div
+                            className="catavor-about-values-grid"
+                            data-card-count={parsedCards.length}
+                            style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
+                          >
                             {parsedCards.map((card: any, idx: number) => (
                               <div key={idx} className="desktop-about-value-card catavor-about-value-card">
                                 <div style={{ backgroundColor: 'var(--primary-glow)', borderRadius: '0.65rem', width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', color: 'var(--primary)' }}>
                                   {getPremiumIcon(card)}
                                 </div>
-                                <div style={{ flex: 1 }}>
+                                <div style={{ flex: 1, minWidth: 0 }}>
                                   <h4 style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.25rem', marginTop: '0.1rem' }}>
                                     {cleanEmoji(card.title)}
                                   </h4>
@@ -331,61 +343,154 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                           </div>
                         </div>
                       )}
-                    </div>
 
-                    {/* RIGHT COLUMN: Official Channels & Quick Actions */}
-                    <div className="catavor-about-contact-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                      {/* Card: Saluran Resmi & Kontak */}
-                      {hasAnyContactChannel && (
-                        <div className="desktop-bento-card catavor-about-card">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
-                            <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <MapPin size={18} />
-                            </div>
-                            <div>
-                              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                                Saluran Resmi & Kontak
-                              </h3>
-                              <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                                Informasi alamat, jam buka, dan komunikasi
-                              </span>
-                            </div>
-                          </div>
-
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                            {/* Lokasi / Alamat */}
-                            {hasLocation && (
-                              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', padding: '0.95rem 1.1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, marginTop: '0.1rem' }}>
-                                  <MapPin size={17} />
-                                </div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                                    Lokasi / Alamat Resmi
-                                  </span>
-                                  <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.5' }}>
-                                    <FormattedText text={settings.about_location || ''} />
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Jam Operasional */}
-                            {hasHours && <OperationalHoursCard rawHours={settings.about_hours} />}
-
-                            {/* WhatsApp Contacts */}
-                            {hasWhatsapp && <WhatsAppContactsCard rawWhatsappNumber={settings.whatsapp_number} />}
-
-                            {/* Official Website */}
-                            {hasWebsite && <OfficialWebsiteCard url={settings.official_website} />}
-
-                            {/* Social Media Section */}
-                            {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} onSafeRedirect={handleSafeExternalRedirect} />}
+                      {/* Optional Disclaimer Card (Parity with Tablet) */}
+                      {analysis.hasDisclaimer && (
+                        <div
+                          className="catavor-about-card"
+                          style={{
+                            backgroundColor: 'var(--primary-glow)',
+                            borderRadius: '0.95rem',
+                            border: '1px solid var(--border-light)',
+                            padding: '1.25rem 1.4rem',
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '0.75rem',
+                          }}
+                        >
+                          <ShieldCheck size={20} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} />
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                            <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.2rem' }}>
+                              Ketentuan &amp; Penafian Resmi
+                            </strong>
+                            <FormattedText text={settings.about_disclaimer || ''} />
                           </div>
                         </div>
                       )}
-
                     </div>
+
+                    {/* CONTACT CHANNELS: Self-Balancing 2-Zone Reflow when bio is short + channels are rich */}
+                    {hasAnyContactChannel && analysis.shouldReflowShortNarrative ? (
+                      <>
+                        {/* Zone A: Operasional & Kontak Langsung */}
+                        <div className="catavor-about-contact-col catavor-about-ops-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                          <div className="desktop-bento-card catavor-about-card">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
+                              <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <MapPin size={18} />
+                              </div>
+                              <div>
+                                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                                  Operasional &amp; Kontak Langsung
+                                </h3>
+                                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                                  Alamat resmi, jam layanan, dan WhatsApp CS
+                                </span>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                              {hasLocation && (
+                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', padding: '0.95rem 1.1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, marginTop: '0.1rem' }}>
+                                    <MapPin size={17} />
+                                  </div>
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, minWidth: 0 }}>
+                                    <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                      Lokasi / Alamat Resmi
+                                    </span>
+                                    <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.5' }}>
+                                      <FormattedText text={settings.about_location || ''} />
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                              {hasHours && <OperationalHoursCard rawHours={settings.about_hours} />}
+                              {hasWhatsapp && <WhatsAppContactsCard rawWhatsappNumber={settings.whatsapp_number} />}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Zone B: Ekosistem & Saluran Digital */}
+                        <div className="catavor-about-contact-col catavor-about-digital-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                          <div className="desktop-bento-card catavor-about-card">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
+                              <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <Globe size={18} />
+                              </div>
+                              <div>
+                                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                                  Saluran Resmi &amp; Media Sosial
+                                </h3>
+                                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                                  Website resmi dan jejaring komunikasi terverifikasi
+                                </span>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                              {hasWebsite && <OfficialWebsiteCard url={settings.official_website} onSafeRedirect={handleSafeExternalRedirect} />}
+                              {hasSocial && (
+                                <SocialMediaSection
+                                  rawSocialLinks={analysis.socials}
+                                  onSafeRedirect={handleSafeExternalRedirect}
+                                  compactGrid={analysis.useCompactSocialGrid}
+                                  hideDivider={!hasWebsite}
+                                />
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      /* Standard Balanced 2-Column Right Rail (with compact social grid when >= 3 links) */
+                      <div className="catavor-about-contact-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                        {hasAnyContactChannel && (
+                          <div className="desktop-bento-card catavor-about-card">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
+                              <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <MapPin size={18} />
+                              </div>
+                              <div>
+                                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                                  Saluran Resmi &amp; Kontak
+                                </h3>
+                                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                                  Informasi alamat, jam buka, dan komunikasi
+                                </span>
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                              {hasLocation && (
+                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', padding: '0.95rem 1.1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, marginTop: '0.1rem' }}>
+                                    <MapPin size={17} />
+                                  </div>
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, minWidth: 0 }}>
+                                    <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                      Lokasi / Alamat Resmi
+                                    </span>
+                                    <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.5' }}>
+                                      <FormattedText text={settings.about_location || ''} />
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+
+                              {hasHours && <OperationalHoursCard rawHours={settings.about_hours} />}
+                              {hasWhatsapp && <WhatsAppContactsCard rawWhatsappNumber={settings.whatsapp_number} />}
+                              {hasWebsite && <OfficialWebsiteCard url={settings.official_website} onSafeRedirect={handleSafeExternalRedirect} />}
+                              {hasSocial && (
+                                <SocialMediaSection
+                                  rawSocialLinks={analysis.socials}
+                                  onSafeRedirect={handleSafeExternalRedirect}
+                                  compactGrid={analysis.useCompactSocialGrid}
+                                />
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

@@ -3,14 +3,14 @@
    ========================================================== */
 .desktop-about-bento {
   display: grid;
-  grid-template-columns: 1.45fr 1fr;
+  grid-template-columns: 1.4fr 1fr;
   gap: 1.5rem;
   margin-top: 1rem;
   margin-bottom: 3rem;
   align-items: start;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .desktop-about-bento {
     grid-template-columns: 1fr;
     gap: 1.25rem;

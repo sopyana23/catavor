@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import '../../../../shared/theme/storefrontAboutLayouts.css';
-import { CheckCircle2, MapPin, MessageCircle, MoreVertical } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, MapPin, MessageCircle, MoreVertical, ShieldCheck } from 'lucide-react';
 import type { BrandMediaKind } from '../../../../shared/media/brandMediaLightbox';
+import { analyzeAboutContent } from '../../../../shared/theme/aboutLayoutIntelligence';
 import {
   QRCodeMobileSubPage,
   renderAboutIcon,
@@ -55,6 +56,12 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
   aboutProfileHeroRef,
   handleSafeExternalRedirect,
 }) => {
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+
+  useEffect(() => {
+    setIsDescriptionExpanded(false);
+  }, [storeSlug, settings.about_description]);
+
   if (aboutSubView === 'qrcode') {
     return (
       <QRCodeMobileSubPage
@@ -82,19 +89,11 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
     );
   }
 
-  const parsedCards = (() => {
-    try {
-      return settings.about_cards ? JSON.parse(settings.about_cards) : [];
-    } catch {
-      return [];
-    }
-  })();
-
   const getPremiumIcon = (card: any) => {
     if (card.icon) {
       return renderAboutIcon(card.icon, 20);
     }
-    const t = card.title.toLowerCase();
+    const t = (card.title || '').toLowerCase();
     if (t.includes('sehat') || t.includes('garansi') || t.includes('kesehatan')) {
       return renderAboutIcon('shield', 20);
     }
@@ -115,31 +114,34 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
 
   const hasTitle = Boolean(settings.about_title && settings.about_title.trim());
   const hasSlogan = Boolean(settings.about_slogan && settings.about_slogan.trim());
-  const hasDescription = Boolean(settings.about_description && settings.about_description.trim());
-  const hasCards = Array.isArray(parsedCards) && parsedCards.length > 0;
-
-  const parsedSocial = (() => {
-    try {
-      return settings.social_links
-        ? (typeof settings.social_links === 'string' ? JSON.parse(settings.social_links) : settings.social_links)
-        : [];
-    } catch {
-      return [];
-    }
-  })();
-
   const hasLocation = Boolean(settings.about_location && settings.about_location.trim());
   const hasHours = Boolean(settings.show_hours === true);
   const hasWhatsapp = Boolean(storefrontWA.cleanNumber);
   const hasWebsite = Boolean(settings.official_website && settings.official_website.trim());
-  const hasSocial = Array.isArray(parsedSocial) && parsedSocial.length > 0;
-  const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
+
+  const analysis = analyzeAboutContent({
+    aboutDescription: settings.about_description,
+    aboutCards: settings.about_cards,
+    aboutDisclaimer: settings.about_disclaimer,
+    hasLocation,
+    hasHours,
+    hasWhatsapp,
+    hasWebsite,
+    socialLinks: settings.social_links,
+  });
+
+  const parsedCards = analysis.cards;
+  const hasDescription = analysis.hasDescription;
+  const hasCards = analysis.hasCards;
+  const hasSocial = analysis.hasSocial;
+  const hasAnyContactChannel = analysis.hasAnyContactChannel;
+  const shouldClampDescription = analysis.shouldCollapseOnNarrow;
 
   const aboutDisplayTitle = hasTitle ? settings.about_title : (settings.store_title || 'Catavor');
   const showAboutShowcaseHero = resolvedAboutLayout === 'showcase';
   const showAboutProfileMoreBtn = Boolean(isDeferredAboutHero && !showAboutShowcaseHero);
   const showAboutShowcaseMoreBtn = Boolean(isDeferredAboutHero && showAboutShowcaseHero);
-  const showAboutNarrativeCard = !showAboutShowcaseHero || hasDescription || hasCards;
+  const showAboutNarrativeCard = !showAboutShowcaseHero || hasDescription || hasCards || analysis.hasDisclaimer;
 
   return (
     <div
@@ -369,27 +371,78 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
               </div>
             </div>
 
-            {/* Profile Description (100% Hidden if empty) */}
+            {/* Profile Description (100% Hidden if empty; Progressive Disclosure on long prose) */}
             {hasDescription && (
-              <div className="catavor-about-description" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}>
-                <FormattedText text={settings.about_description || ''} />
+              <div>
+                <div
+                  className={`catavor-about-description catavor-about-desc-collapsible${shouldClampDescription && !isDescriptionExpanded ? ' is-collapsed' : ''}`}
+                  data-prose-length={analysis.isLongEditorialProse ? 'long' : 'short'}
+                  style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}
+                >
+                  <FormattedText text={settings.about_description || ''} />
+                </div>
+                {shouldClampDescription && (
+                  <div className="catavor-about-readmore-wrap">
+                    <button
+                      type="button"
+                      className="catavor-about-readmore-btn"
+                      aria-expanded={isDescriptionExpanded}
+                      onClick={() => setIsDescriptionExpanded((prev) => !prev)}
+                    >
+                      {isDescriptionExpanded ? (
+                        <>
+                          <span>Ringkas Cerita</span>
+                          <ChevronUp size={15} />
+                        </>
+                      ) : (
+                        <>
+                          <span>Baca Selengkapnya</span>
+                          <ChevronDown size={15} />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
             {/* Value Cards (100% Hidden if empty) */}
             {hasCards && (
-              <div className="catavor-about-values-grid" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.2rem' }}>
+              <div className="catavor-about-values-grid" data-card-count={parsedCards.length} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.2rem' }}>
                 {parsedCards.map((card: any, idx: number) => (
                   <div key={idx} className="glass-panel mobile-about-value-card catavor-about-value-card" style={{ padding: '1rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)', display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
                     <div style={{ backgroundColor: 'var(--primary-glow)', borderRadius: '0.5rem', width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', color: 'var(--primary)' }}>
                       {getPremiumIcon(card)}
                     </div>
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.2rem', marginTop: '0.1rem' }}>{cleanEmoji(card.title)}</h4>
                       <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>{card.content}</p>
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {/* Optional Disclaimer (Parity with Desktop & Tablet) */}
+            {analysis.hasDisclaimer && (
+              <div
+                style={{
+                  backgroundColor: 'var(--primary-glow)',
+                  borderRadius: '0.75rem',
+                  border: '1px solid var(--border-light)',
+                  padding: '0.9rem 1rem',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '0.65rem',
+                }}
+              >
+                <ShieldCheck size={17} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} />
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                  <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.15rem' }}>
+                    Ketentuan &amp; Penafian Resmi
+                  </strong>
+                  <FormattedText text={settings.about_disclaimer || ''} />
+                </div>
               </div>
             )}
           </div>
@@ -424,10 +477,16 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
               {hasWhatsapp && <WhatsAppContactsCard rawWhatsappNumber={settings.whatsapp_number} />}
 
               {/* Official Website */}
-              {hasWebsite && <OfficialWebsiteCard url={settings.official_website} />}
+              {hasWebsite && <OfficialWebsiteCard url={settings.official_website} onSafeRedirect={handleSafeExternalRedirect} />}
 
               {/* Social Media Section */}
-              {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} onSafeRedirect={handleSafeExternalRedirect} />}
+              {hasSocial && (
+                <SocialMediaSection
+                  rawSocialLinks={analysis.socials}
+                  onSafeRedirect={handleSafeExternalRedirect}
+                  compactGrid={analysis.useCompactSocialGrid}
+                />
+              )}
             </div>
           </div>
         )}
