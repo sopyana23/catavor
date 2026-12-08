@@ -411,7 +411,7 @@ func GetDefaultPlatformPolicies() []PolicyDefinition {
 			Type:               "subscription",
 			Title:              "Ketentuan Langganan Merchant, Kuota & Masa Aktif Toko",
 			Version:            "v2.0",
-			SummaryOfChanges:   "Pemberlakuan matriks kuota paket Free/Pro/Enterprise, aturan siklus penagihan, kebijakan non-refundable, proteksi downgrade, dan Store Dormancy Engine.",
+			SummaryOfChanges:   "Pembaruan matriks kuota paket Free / Pro Starter / Pro Bisnis, optimasi foto WebP HD otomatis & Fair Usage Policy, aturan siklus penagihan, kebijakan non-refundable, proteksi downgrade, dan Store Dormancy Engine.",
 			ChangeType:         "major",
 			RequiresAcceptance: true,
 			Sections: PolicySectionData{
