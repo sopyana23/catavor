@@ -702,8 +702,8 @@ body[data-font] {
    Works standalone or mixed onto any light/dark palette cleanly.
    ========================================================================== */
 
-/* Monochrome Palette Operational Status Badge Calibration (Pure Ink Harmony) */
-:is([data-theme="monochrome"], [data-theme="noir-ink"]) .catavor-product-card__status-pill {
+/* Monochrome Palette Operational Status Badge Calibration (Pure Ink Harmony — yields when badge_style overrides) */
+:is([data-theme="monochrome"], [data-theme="noir-ink"]):is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-pill {
   background-color: var(--text-primary) !important;
   color: var(--bg-card) !important;
   border: 1px solid color-mix(in srgb, var(--bg-card) 82%, transparent) !important;
@@ -711,7 +711,7 @@ body[data-font] {
   text-transform: uppercase;
 }
 
-:is([data-theme="monochrome"], [data-theme="noir-ink"]) .catavor-product-card__status-dot {
+:is([data-theme="monochrome"], [data-theme="noir-ink"]):is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-dot {
   background-color: var(--bg-card) !important;
 }
 
@@ -825,7 +825,7 @@ body[data-font] {
   padding: 0.16rem 0.56rem;
 }
 
-[data-surface="crayon"] .catavor-product-card__status-pill {
+[data-surface="crayon"]:is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-pill {
   border-radius: 12px 7px 14px 8px / 8px 14px 7px 12px !important;
   border: 2px solid var(--crayon-ink) !important;
   box-shadow: 2px 2px 0px var(--crayon-ink) !important;
@@ -1086,8 +1086,8 @@ body[data-font] {
   padding: 0.14rem 0.52rem;
 }
 
-/* Hand-Drawn Ink Paper Status Label (Replaces Generic Solid Pill for Sketch Coherence) */
-[data-surface="sketch"] .catavor-product-card__status-pill {
+/* Hand-Drawn Ink Paper Status Label (Yields when merchant overrides badge_style) */
+[data-surface="sketch"]:is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-pill {
   background-color: var(--bg-card) !important;
   color: var(--text-primary) !important;
   border: 1.5px solid var(--sketch-ink) !important;
@@ -1100,7 +1100,7 @@ body[data-font] {
   font-weight: 800;
 }
 
-[data-surface="sketch"] .catavor-product-card__status-dot {
+[data-surface="sketch"]:is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-dot {
   background-color: var(--primary) !important;
   width: 6px;
   height: 6px;
@@ -1344,7 +1344,7 @@ body[data-font] {
   inset-inline-start: 0.55rem;
 }
 
-[data-surface="risograph"] .catavor-product-card__status-pill {
+[data-surface="risograph"]:is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-pill {
   background-color: var(--bg-card) !important;
   color: var(--primary-strong, var(--primary)) !important;
   border: 1.5px solid var(--primary-strong, var(--primary)) !important;
@@ -1363,7 +1363,7 @@ body[data-font] {
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-[data-surface="risograph"] .catavor-product-card__status-dot {
+[data-surface="risograph"]:is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-dot {
   background-color: var(--primary-strong, var(--primary)) !important;
   border-radius: 1px !important;
   width: 5px;
@@ -1458,7 +1458,7 @@ body[data-font] {
     box-shadow: 5px 5px 0px var(--riso-tint), 9px 9px 0px var(--riso-paper-shadow) !important;
   }
 
-  [data-surface="risograph"] .catavor-product-card:hover .catavor-product-card__status-pill {
+  [data-surface="risograph"]:is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card:hover .catavor-product-card__status-pill {
     transform: rotate(0deg) scale(1.03);
     box-shadow: 3px 3px 0px color-mix(in srgb, var(--primary) 52%, transparent) !important;
   }
@@ -1582,8 +1582,8 @@ body[data-font] {
   border-block-end: 1.5px dashed color-mix(in srgb, var(--text-primary) 28%, transparent);
 }
 
-/* Signature Index-Bookmark Status Sticker */
-[data-surface="notebook-tab"] .catavor-product-card__status-pill {
+/* Signature Index-Bookmark Status Sticker (Yields when merchant overrides badge_style) */
+[data-surface="notebook-tab"]:is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-pill {
   background-color: var(--bg-card) !important;
   color: var(--text-primary) !important;
   border: 1.5px solid var(--tab-ink) !important;
@@ -1597,7 +1597,7 @@ body[data-font] {
   letter-spacing: 0.03em;
 }
 
-[data-surface="notebook-tab"] .catavor-product-card__status-dot {
+[data-surface="notebook-tab"]:is([data-badge-style="auto"], :not([data-badge-style])) .catavor-product-card__status-dot {
   background-color: var(--primary) !important;
 }
 
@@ -2243,6 +2243,204 @@ body[data-card-align="center"]:not([data-card-orientation="horizontal"]) .catavo
   align-items: center;
 }
 
+/* 4H. Independent Card Hover Motion Override (None | Lift | Zoom | Playful)
+   Spatial hover transforms are strictly gated behind prefers-reduced-motion: no-preference;
+   color/border affordances remain active for reduced-motion users. */
+@media (hover: hover) {
+  :root[data-theme][data-card-motion="none"] .catavor-product-card:hover,
+  body[data-theme][data-card-motion="none"] .catavor-product-card:hover {
+    transform: none !important;
+    animation: none !important;
+  }
+
+  :root[data-theme][data-card-motion="none"] .catavor-product-card:hover .catavor-product-card__img,
+  body[data-theme][data-card-motion="none"] .catavor-product-card:hover .catavor-product-card__img {
+    transform: none !important;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-theme][data-card-motion="lift"] .catavor-product-card,
+  body[data-theme][data-card-motion="lift"] .catavor-product-card {
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s ease, border-color 0.2s ease !important;
+  }
+
+  :root[data-theme][data-card-motion="lift"] .catavor-product-card:hover,
+  body[data-theme][data-card-motion="lift"] .catavor-product-card:hover {
+    transform: translateY(-5px) !important;
+    animation: none !important;
+  }
+
+  :root[data-theme][data-card-motion="lift"] .catavor-product-card:hover .catavor-product-card__img,
+  body[data-theme][data-card-motion="lift"] .catavor-product-card:hover .catavor-product-card__img {
+    transform: scale(1.02) !important;
+  }
+
+  :root[data-theme][data-card-motion="zoom"] .catavor-product-card:hover,
+  body[data-theme][data-card-motion="zoom"] .catavor-product-card:hover {
+    transform: none !important;
+    animation: none !important;
+  }
+
+  :root[data-theme][data-card-motion="zoom"] .catavor-product-card__img,
+  body[data-theme][data-card-motion="zoom"] .catavor-product-card__img {
+    transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  :root[data-theme][data-card-motion="zoom"] .catavor-product-card:hover .catavor-product-card__img,
+  body[data-theme][data-card-motion="zoom"] .catavor-product-card:hover .catavor-product-card__img {
+    transform: scale(1.075) !important;
+  }
+
+  :root[data-theme][data-card-motion="playful"] .catavor-product-card,
+  body[data-theme][data-card-motion="playful"] .catavor-product-card {
+    transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease, border-color 0.2s ease !important;
+    transition-timing-function: linear(0, 0.08 4%, 0.42 12%, 0.85 22%, 1.12 34%, 1.07 48%, 0.98 64%, 1.01 82%, 1), ease, ease !important;
+  }
+
+  :root[data-theme][data-card-motion="playful"] .catavor-product-card:hover,
+  body[data-theme][data-card-motion="playful"] .catavor-product-card:hover {
+    transform: translate(-2px, -6px) rotate(-0.7deg) !important;
+    animation: none !important;
+  }
+
+  :root[data-theme][data-card-motion="playful"] .catavor-product-card:nth-child(even):hover,
+  body[data-theme][data-card-motion="playful"] .catavor-product-card:nth-child(even):hover {
+    transform: translate(2px, -6px) rotate(0.7deg) !important;
+    animation: none !important;
+  }
+}
+
+/* 4I. Independent Operational Status Badge Style (Pill | Ink | Stamp | Minimal) */
+:root[data-theme][data-badge-style="pill"] .catavor-product-card__status-pill,
+body[data-theme][data-badge-style="pill"] .catavor-product-card__status-pill {
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  outline: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24) !important;
+  transform: none !important;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 700;
+}
+
+:root[data-theme][data-badge-style="pill"] .catavor-product-card__status-dot,
+body[data-theme][data-badge-style="pill"] .catavor-product-card__status-dot {
+  background-color: #ffffff !important;
+  border-radius: 999px !important;
+}
+
+:root[data-theme][data-badge-style="ink"] .catavor-product-card__status-pill,
+body[data-theme][data-badge-style="ink"] .catavor-product-card__status-pill {
+  background-color: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border: 1.5px solid var(--text-primary) !important;
+  outline: none !important;
+  border-radius: 6px !important;
+  box-shadow: 2px 2px 0px var(--text-primary) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  font-weight: 800;
+}
+
+:root[data-theme][data-badge-style="ink"] .catavor-product-card__status-dot,
+body[data-theme][data-badge-style="ink"] .catavor-product-card__status-dot {
+  background-color: var(--primary) !important;
+  border-radius: 999px !important;
+}
+
+:root[data-theme][data-badge-style="stamp"] .catavor-product-card__status-pill,
+body[data-theme][data-badge-style="stamp"] .catavor-product-card__status-pill {
+  background-color: var(--bg-card) !important;
+  color: var(--primary-strong, var(--primary)) !important;
+  border: 1.5px solid var(--primary-strong, var(--primary)) !important;
+  outline: 1px dashed color-mix(in srgb, var(--primary-strong, var(--primary)) 72%, transparent) !important;
+  outline-offset: -3.5px !important;
+  border-radius: 3px !important;
+  padding: 0.2rem 0.52rem !important;
+  box-shadow: 2px 2px 0px color-mix(in srgb, var(--primary) 34%, transparent) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: rotate(-1.6deg);
+  transform-origin: top left;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  font-weight: 800;
+}
+
+:root[data-theme][data-badge-style="stamp"] .catavor-product-card__status-dot,
+body[data-theme][data-badge-style="stamp"] .catavor-product-card__status-dot {
+  background-color: var(--primary-strong, var(--primary)) !important;
+  border-radius: 1px !important;
+}
+
+:root[data-theme][data-badge-style="minimal"] .catavor-product-card__status-pill,
+body[data-theme][data-badge-style="minimal"] .catavor-product-card__status-pill {
+  background-color: color-mix(in srgb, var(--bg-card) 90%, transparent) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-light) !important;
+  outline: none !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12) !important;
+  transform: none !important;
+  text-transform: none;
+  letter-spacing: 0.015em;
+  font-weight: 700;
+}
+
+:root[data-theme][data-badge-style="minimal"] .catavor-product-card__status-dot,
+body[data-theme][data-badge-style="minimal"] .catavor-product-card__status-dot {
+  background-color: var(--primary) !important;
+  border-radius: 999px !important;
+}
+
+/* 4J. Independent Card CTA Style (Full Width | Compact Icon | Hidden) */
+:root[data-theme][data-card-cta="full"] .catavor-product-card__footer,
+body[data-theme][data-card-cta="full"] .catavor-product-card__footer {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0.45rem !important;
+}
+
+:root[data-theme][data-card-cta="full"] .catavor-product-card__cta,
+body[data-theme][data-card-cta="full"] .catavor-product-card__cta {
+  display: inline-flex !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 34px;
+  padding: 0.36rem 0.72rem !important;
+  border-radius: 8px !important;
+  justify-content: center;
+}
+
+:root[data-theme][data-card-cta="full"] .catavor-product-card__cta-text,
+body[data-theme][data-card-cta="full"] .catavor-product-card__cta-text {
+  display: inline !important;
+}
+
+:root[data-theme][data-card-cta="icon"] .catavor-product-card__cta,
+body[data-theme][data-card-cta="icon"] .catavor-product-card__cta {
+  display: inline-flex !important;
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+}
+
+:root[data-theme][data-card-cta="icon"] .catavor-product-card__cta-text,
+body[data-theme][data-card-cta="icon"] .catavor-product-card__cta-text {
+  display: none !important;
+}
+
+:root[data-theme][data-card-cta="hidden"] .catavor-product-card__cta,
+body[data-theme][data-card-cta="hidden"] .catavor-product-card__cta {
+  display: none !important;
+}
+
 /* Card Density: Clean Gallery */
 [data-card-density="clean"] .catavor-product-card__spec,
 [data-card-density="clean"] .catavor-product-card__price-label {
@@ -2648,6 +2846,16 @@ body[data-canvas="notebook"]:is([data-theme="dark"], [data-theme="nordic"], [dat
   flex-shrink: 0;
 }
 
+:root[data-cover-ratio="slim"] .catavor-hero-cover-strip,
+body[data-cover-ratio="slim"] .catavor-hero-cover-strip {
+  aspect-ratio: 4 / 1 !important;
+}
+
+:root[data-cover-ratio="tall"] .catavor-hero-cover-strip,
+body[data-cover-ratio="tall"] .catavor-hero-cover-strip {
+  aspect-ratio: 2.2 / 1 !important;
+}
+
 .catavor-hero-cover-strip > img {
   width: 100%;
   height: 100%;
@@ -2768,6 +2976,33 @@ body[data-canvas="notebook"]:is([data-theme="dark"], [data-theme="nordic"], [dat
     font-size: 0.57rem;
     letter-spacing: 0.03em;
     padding: 0.12rem 0.4rem;
+  }
+
+  :root[data-theme][data-badge-style="ink"] .catavor-product-card__status-pill,
+  body[data-theme][data-badge-style="ink"] .catavor-product-card__status-pill,
+  :root[data-theme][data-badge-style="minimal"] .catavor-product-card__status-pill,
+  body[data-theme][data-badge-style="minimal"] .catavor-product-card__status-pill,
+  :root[data-theme][data-badge-style="pill"] .catavor-product-card__status-pill,
+  body[data-theme][data-badge-style="pill"] .catavor-product-card__status-pill {
+    font-size: 0.55rem;
+    letter-spacing: 0.02em;
+    padding: 0.14rem 0.36rem !important;
+  }
+
+  :root[data-theme][data-badge-style="stamp"] .catavor-product-card__status-pill,
+  body[data-theme][data-badge-style="stamp"] .catavor-product-card__status-pill {
+    font-size: 0.54rem;
+    letter-spacing: 0.025em;
+    padding: 0.15rem 0.36rem !important;
+    outline-offset: -2.5px !important;
+    transform: rotate(-1deg);
+  }
+
+  :root[data-theme][data-card-cta="full"] .catavor-product-card__cta,
+  body[data-theme][data-card-cta="full"] .catavor-product-card__cta {
+    min-height: 30px;
+    font-size: 0.7rem;
+    padding: 0.28rem 0.52rem !important;
   }
 }
 

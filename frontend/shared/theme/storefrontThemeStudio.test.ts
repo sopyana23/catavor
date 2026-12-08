@@ -4,19 +4,23 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   ACCENT_ORNAMENT_PRESETS,
+  BADGE_STYLE_PRESETS,
   CANVAS_BG_PRESETS,
   CANVAS_INTENSITY_PRESETS,
+  CARD_CTA_STYLE_PRESETS,
   CARD_CUSTOM_RATIO_MAX,
   CARD_CUSTOM_RATIO_MIN,
   CARD_CUSTOM_WIDTH_MAX,
   CARD_CUSTOM_WIDTH_MIN,
   CARD_ELEVATION_PRESETS,
   CARD_IMAGE_FITS,
+  CARD_MOTION_PRESETS,
   CARD_ORIENTATIONS,
   CARD_RADIUS_PRESETS,
   CARD_RATIOS,
   CARD_SIZES,
   CARD_TEXT_ALIGN_PRESETS,
+  COVER_RATIO_PRESETS,
   CURATED_ACCENT_SWATCHES,
   DARK_ACCENT_SWATCHES,
   FONT_PAIRINGS,
@@ -405,6 +409,10 @@ test('decoupled card dimensions, precision sliders, and 5 card craft axes saniti
   assert.equal(CARD_ELEVATION_PRESETS.length, 4);
   assert.equal(GRID_GAP_PRESETS.length, 3);
   assert.equal(CARD_TEXT_ALIGN_PRESETS.length, 2);
+  assert.equal(CARD_MOTION_PRESETS.length, 5);
+  assert.equal(BADGE_STYLE_PRESETS.length, 5);
+  assert.equal(CARD_CTA_STYLE_PRESETS.length, 4);
+  assert.equal(COVER_RATIO_PRESETS.length, 3);
 
   // Numeric clamping boundaries
   assert.equal(sanitizeCardCustomWidth(0), 0);
@@ -448,6 +456,10 @@ test('decoupled card dimensions, precision sliders, and 5 card craft axes saniti
     card_elevation: 'offset',
     grid_gap: 'airy',
     card_text_align: 'center',
+    card_motion: 'playful',
+    badge_style: 'stamp',
+    card_cta_style: 'full',
+    cover_ratio: 'tall',
   });
   assert.equal(customCfg.card_ratio, 'tall');
   assert.equal(customCfg.card_size, 'large');
@@ -460,7 +472,17 @@ test('decoupled card dimensions, precision sliders, and 5 card craft axes saniti
   assert.equal(customCfg.card_elevation, 'offset');
   assert.equal(customCfg.grid_gap, 'airy');
   assert.equal(customCfg.card_text_align, 'center');
+  assert.equal(customCfg.card_motion, 'playful');
+  assert.equal(customCfg.badge_style, 'stamp');
+  assert.equal(customCfg.card_cta_style, 'full');
+  assert.equal(customCfg.cover_ratio, 'tall');
   assert.equal(hasAdvancedCardCustomizations(customCfg), true);
+
+  // Each Paket C axis individually triggers hasAdvancedCardCustomizations
+  assert.equal(hasAdvancedCardCustomizations(normalizeStorefrontThemeConfig({ palette: 'navy', card_motion: 'zoom' })), true);
+  assert.equal(hasAdvancedCardCustomizations(normalizeStorefrontThemeConfig({ palette: 'navy', badge_style: 'ink' })), true);
+  assert.equal(hasAdvancedCardCustomizations(normalizeStorefrontThemeConfig({ palette: 'navy', card_cta_style: 'hidden' })), true);
+  assert.equal(hasAdvancedCardCustomizations(normalizeStorefrontThemeConfig({ palette: 'navy', cover_ratio: 'slim' })), true);
 
   // Adversarial injection falls back safely
   const badCfg = normalizeStorefrontThemeConfig({
@@ -476,6 +498,10 @@ test('decoupled card dimensions, precision sliders, and 5 card craft axes saniti
     card_elevation: 'neon',
     grid_gap: 'huge',
     card_text_align: 'right',
+    card_motion: 'shake',
+    badge_style: 'flash',
+    card_cta_style: 'blink',
+    cover_ratio: '9:1',
   });
   assert.equal(badCfg.card_ratio, 'square');
   assert.equal(badCfg.card_size, 'standard');
@@ -488,6 +514,10 @@ test('decoupled card dimensions, precision sliders, and 5 card craft axes saniti
   assert.equal(badCfg.card_elevation, 'auto');
   assert.equal(badCfg.grid_gap, 'standard');
   assert.equal(badCfg.card_text_align, 'left');
+  assert.equal(badCfg.card_motion, 'auto');
+  assert.equal(badCfg.badge_style, 'auto');
+  assert.equal(badCfg.card_cta_style, 'auto');
+  assert.equal(badCfg.cover_ratio, 'standard');
   assert.equal(hasAdvancedCardCustomizations(badCfg), false);
 
   // Contract check: modularStorefrontEngine.css wires all new attributes & safe min(..., 100%) clamp
@@ -509,6 +539,19 @@ test('decoupled card dimensions, precision sliders, and 5 card craft axes saniti
     '[data-card-elevation="offset"]',
     '[data-grid-gap="airy"]',
     '[data-card-align="center"]',
+    '[data-card-motion="none"]',
+    '[data-card-motion="lift"]',
+    '[data-card-motion="zoom"]',
+    '[data-card-motion="playful"]',
+    '[data-badge-style="pill"]',
+    '[data-badge-style="ink"]',
+    '[data-badge-style="stamp"]',
+    '[data-badge-style="minimal"]',
+    '[data-card-cta="full"]',
+    '[data-card-cta="icon"]',
+    '[data-card-cta="hidden"]',
+    '[data-cover-ratio="slim"]',
+    '[data-cover-ratio="tall"]',
   ]) {
     assert.ok(cssText.includes(token), `modularStorefrontEngine.css missing selector/rule: ${token}`);
   }

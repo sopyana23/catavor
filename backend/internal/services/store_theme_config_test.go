@@ -211,15 +211,19 @@ func TestSanitizeStoreThemeConfig_CardDimensionsAndCreativeAxes(t *testing.T) {
 		"card_elevation":    "OFFSET",
 		"grid_gap":          "AIRY",
 		"card_text_align":   "CENTER",
+		"card_motion":       "PLAYFUL",
+		"badge_style":       "STAMP",
+		"card_cta_style":    "FULL",
+		"cover_ratio":       "TALL",
 	}
 	cfg, encoded, ok := SanitizeStoreThemeConfigFromAny(raw, "navy")
 	if !ok {
-		t.Fatalf("expected valid Paket B config to pass sanitization")
+		t.Fatalf("expected valid Paket B+C config to pass sanitization")
 	}
 	if cfg.CardRatio != "tall" || cfg.CardSize != "large" || cfg.CardCustomWidth != 315 || cfg.CardCustomRatio != 1.35 {
 		t.Fatalf("unexpected card dimensions: %+v", cfg)
 	}
-	if cfg.MobileColumns != "1" || cfg.CardOrientation != "horizontal" || cfg.CardImageFit != "framed" || cfg.CardRadius != "rounded" || cfg.CardElevation != "offset" || cfg.GridGap != "airy" || cfg.CardTextAlign != "center" {
+	if cfg.MobileColumns != "1" || cfg.CardOrientation != "horizontal" || cfg.CardImageFit != "framed" || cfg.CardRadius != "rounded" || cfg.CardElevation != "offset" || cfg.GridGap != "airy" || cfg.CardTextAlign != "center" || cfg.CardMotion != "playful" || cfg.BadgeStyle != "stamp" || cfg.CardCTAStyle != "full" || cfg.CoverRatio != "tall" {
 		t.Fatalf("unexpected card creative axes: %+v", cfg)
 	}
 	roundTrip := ResolveStoreThemeConfig("navy", encoded)
@@ -260,11 +264,15 @@ func TestSanitizeStoreThemeConfig_CardDimensionsAndCreativeAxes(t *testing.T) {
 		"card_elevation":    "neon-glow",
 		"grid_gap":          "100rem",
 		"card_text_align":   "justify",
+		"card_motion":       "spin360",
+		"badge_style":       "blink",
+		"card_cta_style":    "marquee",
+		"cover_ratio":       "99:1",
 	}, "navy")
 	if !ok {
 		t.Fatalf("adversarial card fields must safely fall back to defaults")
 	}
-	if adversarial.CardSize != "standard" || adversarial.CardCustomWidth != 0 || adversarial.CardCustomRatio != 0 || adversarial.MobileColumns != "2" || adversarial.CardOrientation != "vertical" || adversarial.CardImageFit != "cover" || adversarial.CardRadius != "auto" || adversarial.CardElevation != "auto" || adversarial.GridGap != "standard" || adversarial.CardTextAlign != "left" {
+	if adversarial.CardSize != "standard" || adversarial.CardCustomWidth != 0 || adversarial.CardCustomRatio != 0 || adversarial.MobileColumns != "2" || adversarial.CardOrientation != "vertical" || adversarial.CardImageFit != "cover" || adversarial.CardRadius != "auto" || adversarial.CardElevation != "auto" || adversarial.GridGap != "standard" || adversarial.CardTextAlign != "left" || adversarial.CardMotion != "auto" || adversarial.BadgeStyle != "auto" || adversarial.CardCTAStyle != "auto" || adversarial.CoverRatio != "standard" {
 		t.Fatalf("adversarial card fallback mismatch: %+v", adversarial)
 	}
 }

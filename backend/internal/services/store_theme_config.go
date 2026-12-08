@@ -37,6 +37,10 @@ type StoreThemeConfig struct {
 	CardElevation   string  `json:"card_elevation,omitempty"`
 	GridGap         string  `json:"grid_gap,omitempty"`
 	CardTextAlign   string  `json:"card_text_align,omitempty"`
+	CardMotion      string  `json:"card_motion,omitempty"`
+	BadgeStyle      string  `json:"badge_style,omitempty"`
+	CardCTAStyle    string  `json:"card_cta_style,omitempty"`
+	CoverRatio      string  `json:"cover_ratio,omitempty"`
 	AboutLayout     string  `json:"about_layout,omitempty"`
 	CanvasBg        string  `json:"canvas_bg,omitempty"`
 	CanvasIntensity string  `json:"canvas_intensity,omitempty"`
@@ -236,6 +240,54 @@ func sanitizeCardTextAlign(raw string, fallback string) string {
 	}
 }
 
+func sanitizeCardMotion(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "auto", "none", "lift", "zoom", "playful":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "auto"
+	}
+}
+
+func sanitizeBadgeStyle(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "auto", "pill", "ink", "stamp", "minimal":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "auto"
+	}
+}
+
+func sanitizeCardCTAStyle(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "auto", "full", "icon", "hidden":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "auto"
+	}
+}
+
+func sanitizeCoverRatio(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "slim", "standard", "tall":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "standard"
+	}
+}
+
 func sanitizeAboutLayout(raw string, fallback string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "bento", "editorial", "showcase", "compact":
@@ -329,6 +381,18 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 	}
 	if cfg.CardTextAlign == "" {
 		cfg.CardTextAlign = "left"
+	}
+	if cfg.CardMotion == "" {
+		cfg.CardMotion = "auto"
+	}
+	if cfg.BadgeStyle == "" {
+		cfg.BadgeStyle = "auto"
+	}
+	if cfg.CardCTAStyle == "" {
+		cfg.CardCTAStyle = "auto"
+	}
+	if cfg.CoverRatio == "" {
+		cfg.CoverRatio = "standard"
 	}
 	return cfg
 }
@@ -516,6 +580,10 @@ func SanitizeStoreThemeConfig(candidate StoreThemeConfig, fallbackPalette string
 		CardElevation:   sanitizeCardElevation(candidate.CardElevation, defaults.CardElevation),
 		GridGap:         sanitizeGridGap(candidate.GridGap, defaults.GridGap),
 		CardTextAlign:   sanitizeCardTextAlign(candidate.CardTextAlign, defaults.CardTextAlign),
+		CardMotion:      sanitizeCardMotion(candidate.CardMotion, defaults.CardMotion),
+		BadgeStyle:      sanitizeBadgeStyle(candidate.BadgeStyle, defaults.BadgeStyle),
+		CardCTAStyle:    sanitizeCardCTAStyle(candidate.CardCTAStyle, defaults.CardCTAStyle),
+		CoverRatio:      sanitizeCoverRatio(candidate.CoverRatio, defaults.CoverRatio),
 		AboutLayout:     sanitizeAboutLayout(candidate.AboutLayout, defaults.AboutLayout),
 		CanvasBg:        sanitizeCanvasBg(candidate.CanvasBg, defaults.CanvasBg),
 		CanvasIntensity: sanitizeCanvasIntensity(candidate.CanvasIntensity, defaults.CanvasIntensity),
@@ -584,6 +652,10 @@ func parseTolerantStoreThemeConfig(rawBytes []byte) (StoreThemeConfig, bool) {
 		CardElevation:   strField("card_elevation"),
 		GridGap:         strField("grid_gap"),
 		CardTextAlign:   strField("card_text_align"),
+		CardMotion:      strField("card_motion"),
+		BadgeStyle:      strField("badge_style"),
+		CardCTAStyle:    strField("card_cta_style"),
+		CoverRatio:      strField("cover_ratio"),
 		AboutLayout:     strField("about_layout"),
 		CanvasBg:        strField("canvas_bg"),
 		CanvasIntensity: strField("canvas_intensity"),

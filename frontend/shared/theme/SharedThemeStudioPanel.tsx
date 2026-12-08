@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
+  ArrowRight,
   ArrowUp,
   Check,
   CheckCircle2,
@@ -27,8 +28,10 @@ import {
 import {
   ABOUT_LAYOUTS,
   ACCENT_ORNAMENT_PRESETS,
+  BADGE_STYLE_PRESETS,
   CANVAS_BG_PRESETS,
   CANVAS_INTENSITY_PRESETS,
+  CARD_CTA_STYLE_PRESETS,
   CARD_CUSTOM_RATIO_MAX,
   CARD_CUSTOM_RATIO_MIN,
   CARD_CUSTOM_WIDTH_MAX,
@@ -36,11 +39,13 @@ import {
   CARD_DENSITIES,
   CARD_ELEVATION_PRESETS,
   CARD_IMAGE_FITS,
+  CARD_MOTION_PRESETS,
   CARD_ORIENTATIONS,
   CARD_RADIUS_PRESETS,
   CARD_RATIOS,
   CARD_SIZES,
   CARD_TEXT_ALIGN_PRESETS,
+  COVER_RATIO_PRESETS,
   FONT_PAIRINGS,
   FONT_PAIRING_MAP,
   GRID_GAP_PRESETS,
@@ -68,16 +73,20 @@ import {
   sanitizeCardCustomWidth,
   type AboutLayoutId,
   type AccentOrnamentId,
+  type BadgeStyleId,
   type CanvasBgId,
   type CanvasIntensityId,
+  type CardCTAStyleId,
   type CardDensityId,
   type CardElevationId,
   type CardImageFitId,
+  type CardMotionId,
   type CardOrientationId,
   type CardRadiusId,
   type CardRatioId,
   type CardSizeId,
   type CardTextAlignId,
+  type CoverRatioId,
   type FontPairingId,
   type GridGapId,
   type HeroLayoutId,
@@ -330,7 +339,58 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const effectiveCardElevation: CardElevationId = draft.card_elevation || 'auto';
   const effectiveGridGap: GridGapId = draft.grid_gap || 'standard';
   const effectiveCardAlign: CardTextAlignId = draft.card_text_align || 'left';
+  const effectiveCardMotion: CardMotionId = draft.card_motion || 'auto';
+  const effectiveBadgeStyle: BadgeStyleId = draft.badge_style || 'auto';
+  const effectiveCardCta: CardCTAStyleId = draft.card_cta_style || 'auto';
+  const effectiveCoverRatio: CoverRatioId = draft.cover_ratio || 'standard';
   const hasAdvancedCardOverrides = hasAdvancedCardCustomizations(draft);
+
+  const previewCoverHeight =
+    effectiveCoverRatio === 'slim'
+      ? '44px'
+      : effectiveCoverRatio === 'tall'
+        ? '102px'
+        : draft.hero_layout === 'compact'
+          ? '56px'
+          : '74px';
+
+  const previewStatusBadgeStyle: React.CSSProperties =
+    effectiveBadgeStyle === 'ink' || (effectiveBadgeStyle === 'auto' && draft.surface_style === 'sketch')
+      ? {
+          backgroundColor: palette.bgCard,
+          color: palette.textPrimary,
+          border: `1.5px solid ${palette.textPrimary}`,
+          borderRadius: '5px',
+          boxShadow: `2px 2px 0px ${palette.textPrimary}`,
+          textTransform: 'uppercase',
+          letterSpacing: '0.04em',
+        }
+      : effectiveBadgeStyle === 'stamp' || (effectiveBadgeStyle === 'auto' && draft.surface_style === 'risograph')
+        ? {
+            backgroundColor: palette.bgCard,
+            color: previewPrimary,
+            border: `1.5px solid ${previewPrimary}`,
+            outline: `1px dashed ${previewPrimary}`,
+            outlineOffset: '-2.5px',
+            borderRadius: '3px',
+            transform: 'rotate(-1.5deg)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em',
+          }
+        : effectiveBadgeStyle === 'minimal'
+          ? {
+              backgroundColor: palette.bgCard,
+              color: palette.textPrimary,
+              border: `1px solid ${palette.borderLight}`,
+              borderRadius: '6px',
+              boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
+            }
+          : {
+              backgroundColor: '#059669',
+              color: '#ffffff',
+              border: '1px solid rgba(255,255,255,0.22)',
+              borderRadius: effectiveBadgeStyle === 'pill' ? '999px' : '5px',
+            };
 
   const previewResolvedCardRadius =
     effectiveCardRadius === 'sharp'
@@ -684,7 +744,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             <div
               style={{
                 width: '100%',
-                height: draft.hero_layout === 'compact' ? '56px' : '74px',
+                height: previewCoverHeight,
                 overflow: 'hidden',
                 backgroundColor: palette.bgDeep,
               }}
@@ -956,6 +1016,38 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 <span
                   style={{
                     position: 'absolute',
+                    top: '5px',
+                    left: '5px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '3px',
+                    fontSize: '0.48rem',
+                    fontWeight: 800,
+                    padding: '1.5px 5px',
+                    lineHeight: 1.2,
+                    ...previewStatusBadgeStyle,
+                  }}
+                >
+                  <span
+                    style={{
+                      width: '4px',
+                      height: '4px',
+                      borderRadius: '999px',
+                      backgroundColor:
+                        effectiveBadgeStyle === 'ink' ||
+                        effectiveBadgeStyle === 'stamp' ||
+                        effectiveBadgeStyle === 'minimal' ||
+                        (effectiveBadgeStyle === 'auto' &&
+                          (draft.surface_style === 'sketch' || draft.surface_style === 'risograph'))
+                          ? previewPrimary
+                          : '#ffffff',
+                    }}
+                  />
+                  <span>Ready</span>
+                </span>
+                <span
+                  style={{
+                    position: 'absolute',
                     bottom: '5px',
                     right: '5px',
                     fontSize: '0.52rem',
@@ -1055,14 +1147,20 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     paddingTop: draft.card_density === 'clean' ? '0.1rem' : '0.32rem',
                     borderTop: draft.card_density === 'clean' ? 'none' : `1px solid ${palette.borderLight}`,
                     display: 'flex',
-                    flexDirection: isCenteredCardPreview ? 'column' : 'row',
-                    alignItems: 'center',
+                    flexDirection:
+                      effectiveCardCta === 'full' || isCenteredCardPreview ? 'column' : 'row',
+                    alignItems:
+                      effectiveCardCta === 'full'
+                        ? isCenteredCardPreview
+                          ? 'center'
+                          : 'stretch'
+                        : 'center',
                     justifyContent: isCenteredCardPreview ? 'center' : 'space-between',
                     gap: '0.3rem',
                     width: '100%',
                   }}
                 >
-                  <div>
+                  <div style={{ textAlign: isCenteredCardPreview ? 'center' : 'left' }}>
                     {draft.card_density === 'detailed' && (
                       <div style={{ fontSize: '0.52rem', color: palette.textSecondary, textTransform: 'uppercase' }}>
                         Harga
@@ -1079,20 +1177,47 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       {item.price}
                     </div>
                   </div>
-                  {draft.card_density !== 'clean' && previewGridColumnsCss !== 'repeat(3, minmax(0, 1fr))' && (
-                    <span
-                      style={{
-                        fontSize: '0.58rem',
-                        fontWeight: 700,
-                        color: previewPrimary,
-                        border: `1px solid ${palette.borderLight}`,
-                        borderRadius: previewBtnRadius,
-                        padding: '0.14rem 0.4rem',
-                      }}
-                    >
-                      Detail
-                    </span>
-                  )}
+                  {effectiveCardCta !== 'hidden' &&
+                    (effectiveCardCta === 'full' ||
+                      effectiveCardCta === 'icon' ||
+                      (draft.card_density !== 'clean' && previewGridColumnsCss !== 'repeat(3, minmax(0, 1fr))')) && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.2rem',
+                          width:
+                            effectiveCardCta === 'full'
+                              ? '100%'
+                              : effectiveCardCta === 'icon'
+                                ? '22px'
+                                : undefined,
+                          height: effectiveCardCta === 'icon' ? '22px' : undefined,
+                          fontSize: '0.58rem',
+                          fontWeight: 700,
+                          color: previewPrimary,
+                          backgroundColor: effectiveCardCta === 'full' ? previewGlow : 'transparent',
+                          border: `1px solid ${palette.borderLight}`,
+                          borderRadius: effectiveCardCta === 'icon' ? '999px' : previewBtnRadius,
+                          padding:
+                            effectiveCardCta === 'icon'
+                              ? 0
+                              : effectiveCardCta === 'full'
+                                ? '0.2rem 0.45rem'
+                                : '0.14rem 0.4rem',
+                        }}
+                      >
+                        {effectiveCardCta === 'icon' ? (
+                          <ArrowRight size={10} />
+                        ) : (
+                          <>
+                            <span>Detail</span>
+                            <ArrowRight size={10} />
+                          </>
+                        )}
+                      </span>
+                    )}
                 </div>
               </div>
             </div>
@@ -2765,7 +2890,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         )}
                       </div>
                       <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.15rem', lineHeight: 1.4 }}>
-                        Atur slider lebar &amp; panjang bebas, framing foto, sudut kartu, bayangan, jarak grid, dan perataan teks.
+                        Atur slider lebar &amp; panjang, framing foto, sudut, bayangan, jarak, hover, badge, tombol CTA, dan sampul.
                       </div>
                     </div>
                   </div>
@@ -3143,6 +3268,162 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       </div>
                     </div>
 
+                    {/* 6. Card Hover Motion */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        Gaya Animasi Hover Kartu
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))', gap: '0.42rem' }}>
+                        {CARD_MOTION_PRESETS.map((mo) => {
+                          const active = effectiveCardMotion === mo.id;
+                          return (
+                            <button
+                              key={mo.id}
+                              type="button"
+                              data-card-motion-option={mo.id}
+                              onClick={() => {
+                                setPreviewPage('catalog');
+                                updateAxis('card_motion', mo.id);
+                              }}
+                              style={{
+                                minHeight: '42px',
+                                padding: '0.44rem 0.5rem',
+                                borderRadius: '8px',
+                                border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                color: active ? 'var(--primary)' : 'var(--text-primary)',
+                                fontSize: '0.71rem',
+                                fontWeight: active ? 800 : 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {mo.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 7. Operational Status Badge Style */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        Gaya Badge Status (Ready Stock / Buka Jadwal)
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))', gap: '0.42rem' }}>
+                        {BADGE_STYLE_PRESETS.map((bs) => {
+                          const active = effectiveBadgeStyle === bs.id;
+                          return (
+                            <button
+                              key={bs.id}
+                              type="button"
+                              data-badge-style-option={bs.id}
+                              onClick={() => {
+                                setPreviewPage('catalog');
+                                updateAxis('badge_style', bs.id);
+                              }}
+                              style={{
+                                minHeight: '42px',
+                                padding: '0.44rem 0.5rem',
+                                borderRadius: '8px',
+                                border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                color: active ? 'var(--primary)' : 'var(--text-primary)',
+                                fontSize: '0.71rem',
+                                fontWeight: active ? 800 : 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {bs.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 8 & 9. Card CTA Style + Store Cover Banner Ratio */}
+                    <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: '0.75rem' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          Gaya Tombol Aksi Kartu
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.4rem' }}>
+                          {CARD_CTA_STYLE_PRESETS.map((cta) => {
+                            const active = effectiveCardCta === cta.id;
+                            return (
+                              <button
+                                key={cta.id}
+                                type="button"
+                                data-card-cta-option={cta.id}
+                                onClick={() => {
+                                  setPreviewPage('catalog');
+                                  updateAxis('card_cta_style', cta.id);
+                                }}
+                                style={{
+                                  minHeight: '42px',
+                                  padding: '0.42rem 0.5rem',
+                                  borderRadius: '8px',
+                                  border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                  color: active ? 'var(--primary)' : 'var(--text-primary)',
+                                  fontSize: '0.71rem',
+                                  fontWeight: active ? 800 : 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {cta.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem' }}>
+                          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                            Proporsi Banner Sampul
+                          </span>
+                          <span style={{ fontSize: '0.63rem', color: 'var(--text-secondary)' }}>
+                            {(storeCoverUrl || '').trim() ? 'Aktif di header' : 'Berlaku saat sampul diisi'}
+                          </span>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.4rem' }}>
+                          {COVER_RATIO_PRESETS.map((cvr) => {
+                            const active = effectiveCoverRatio === cvr.id;
+                            return (
+                              <button
+                                key={cvr.id}
+                                type="button"
+                                data-cover-ratio-option={cvr.id}
+                                onClick={() => {
+                                  setPreviewPage('catalog');
+                                  updateAxis('cover_ratio', cvr.id);
+                                }}
+                                style={{
+                                  minHeight: '42px',
+                                  padding: '0.38rem 0.45rem',
+                                  borderRadius: '8px',
+                                  border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                  color: active ? 'var(--primary)' : 'var(--text-primary)',
+                                  fontSize: '0.71rem',
+                                  fontWeight: active ? 800 : 700,
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '0.08rem',
+                                }}
+                              >
+                                <span>{cvr.label}</span>
+                                <span style={{ fontSize: '0.6rem', opacity: 0.78 }}>{cvr.ratioLabel}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
                     {hasAdvancedCardOverrides && (
                       <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.2rem' }}>
                         <button
@@ -3159,6 +3440,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                               card_elevation: 'auto',
                               grid_gap: 'standard',
                               card_text_align: 'left',
+                              card_motion: 'auto',
+                              badge_style: 'auto',
+                              card_cta_style: 'auto',
+                              cover_ratio: 'standard',
                             }));
                           }}
                           style={{

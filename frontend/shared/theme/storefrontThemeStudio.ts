@@ -49,6 +49,10 @@ export type CardRadiusId = 'auto' | 'sharp' | 'soft' | 'rounded' | 'organic';
 export type CardElevationId = 'auto' | 'flat' | 'soft' | 'offset';
 export type GridGapId = 'tight' | 'standard' | 'airy';
 export type CardTextAlignId = 'left' | 'center';
+export type CardMotionId = 'auto' | 'none' | 'lift' | 'zoom' | 'playful';
+export type BadgeStyleId = 'auto' | 'pill' | 'ink' | 'stamp' | 'minimal';
+export type CardCTAStyleId = 'auto' | 'full' | 'icon' | 'hidden';
+export type CoverRatioId = 'slim' | 'standard' | 'tall';
 export type AboutLayoutId = 'bento' | 'editorial' | 'showcase' | 'compact';
 
 export const CARD_CUSTOM_WIDTH_MIN = 185;
@@ -96,6 +100,10 @@ export interface StorefrontThemeConfig {
   card_elevation?: CardElevationId;
   grid_gap?: GridGapId;
   card_text_align?: CardTextAlignId;
+  card_motion?: CardMotionId;
+  badge_style?: BadgeStyleId;
+  card_cta_style?: CardCTAStyleId;
+  cover_ratio?: CoverRatioId;
   about_layout: AboutLayoutId;
   canvas_bg: CanvasBgId;
   canvas_intensity?: CanvasIntensityId;
@@ -802,6 +810,52 @@ export const CARD_TEXT_ALIGN_PRESETS: ReadonlyArray<{
   { id: 'center', label: 'Rata Tengah', desc: 'Simetris elegan untuk fesyen, parfum, dan perhiasan.' },
 ];
 
+export const CARD_MOTION_PRESETS: ReadonlyArray<{
+  id: CardMotionId;
+  label: string;
+  desc: string;
+}> = [
+  { id: 'auto', label: 'Ikuti Gaya', desc: 'Menyesuaikan animasi bawaan gaya permukaan.' },
+  { id: 'none', label: 'Tenang', desc: 'Statis tanpa loncatan gerak untuk fokus maksimal.' },
+  { id: 'lift', label: 'Angkat Halus', desc: 'Kartu terangkat ringan saat disentuh kursor.' },
+  { id: 'zoom', label: 'Fokus Foto', desc: 'Kartu diam stabil, hanya foto membesar halus.' },
+  { id: 'playful', label: 'Pantul Kreatif', desc: 'Gerak pegas ringan dengan kemiringan ekspresif.' },
+];
+
+export const BADGE_STYLE_PRESETS: ReadonlyArray<{
+  id: BadgeStyleId;
+  label: string;
+  desc: string;
+}> = [
+  { id: 'auto', label: 'Ikuti Gaya', desc: 'Menyesuaikan karakter gaya permukaan aktif.' },
+  { id: 'pill', label: 'Pil Modern', desc: 'Lencana bulat modern berwarna status tegas.' },
+  { id: 'ink', label: 'Label Tinta', desc: 'Kertas kontras tinggi bergaris tinta dan bayangan.' },
+  { id: 'stamp', label: 'Stempel', desc: 'Bingkai ganda putus-putus ala stempel cetak.' },
+  { id: 'minimal', label: 'Minimalis', desc: 'Transparan bersih dengan titik indikator kecil.' },
+];
+
+export const CARD_CTA_STYLE_PRESETS: ReadonlyArray<{
+  id: CardCTAStyleId;
+  label: string;
+  desc: string;
+}> = [
+  { id: 'auto', label: 'Ikuti Lebar', desc: 'Menyesuaikan otomatis dengan lebar kolom kartu.' },
+  { id: 'full', label: 'Tombol Penuh', desc: 'Tombol selebar kartu di bawah harga agar mudah ditekan.' },
+  { id: 'icon', label: 'Ikon Ringkas', desc: 'Panah bulat kecil agar harga panjang lebih lega.' },
+  { id: 'hidden', label: 'Sembunyikan', desc: 'Tampilan bersih tanpa tombol, cukup klik kartu.' },
+];
+
+export const COVER_RATIO_PRESETS: ReadonlyArray<{
+  id: CoverRatioId;
+  label: string;
+  ratioLabel: string;
+  desc: string;
+}> = [
+  { id: 'slim', label: 'Tipis', ratioLabel: '4 : 1', desc: 'Hemat ruang atas agar produk cepat terlihat.' },
+  { id: 'standard', label: 'Standar', ratioLabel: '3 : 1', desc: 'Proporsi seimbang untuk sebagian besar foto sampul.' },
+  { id: 'tall', label: 'Tinggi', ratioLabel: '2.2 : 1', desc: 'Banner sampul lebar dramatis ala halaman majalah.' },
+];
+
 export function sanitizeCardCustomWidth(raw: unknown): number {
   const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : 0;
   if (!Number.isFinite(num) || num <= 0) return 0;
@@ -855,7 +909,11 @@ export function hasAdvancedCardCustomizations(cfg: StorefrontThemeConfig): boole
       (cfg.card_radius && cfg.card_radius !== 'auto') ||
       (cfg.card_elevation && cfg.card_elevation !== 'auto') ||
       (cfg.grid_gap && cfg.grid_gap !== 'standard') ||
-      (cfg.card_text_align && cfg.card_text_align !== 'left'),
+      (cfg.card_text_align && cfg.card_text_align !== 'left') ||
+      (cfg.card_motion && cfg.card_motion !== 'auto') ||
+      (cfg.badge_style && cfg.badge_style !== 'auto') ||
+      (cfg.card_cta_style && cfg.card_cta_style !== 'auto') ||
+      (cfg.cover_ratio && cfg.cover_ratio !== 'standard'),
   );
 }
 
@@ -1585,6 +1643,10 @@ const VALID_CARD_RADII = new Set<string>(CARD_RADIUS_PRESETS.map((r) => r.id));
 const VALID_CARD_ELEVATIONS = new Set<string>(CARD_ELEVATION_PRESETS.map((e) => e.id));
 const VALID_GRID_GAPS = new Set<string>(GRID_GAP_PRESETS.map((g) => g.id));
 const VALID_CARD_TEXT_ALIGNS = new Set<string>(CARD_TEXT_ALIGN_PRESETS.map((a) => a.id));
+const VALID_CARD_MOTIONS = new Set<string>(CARD_MOTION_PRESETS.map((m) => m.id));
+const VALID_BADGE_STYLES = new Set<string>(BADGE_STYLE_PRESETS.map((b) => b.id));
+const VALID_CARD_CTA_STYLES = new Set<string>(CARD_CTA_STYLE_PRESETS.map((c) => c.id));
+const VALID_COVER_RATIOS = new Set<string>(COVER_RATIO_PRESETS.map((r) => r.id));
 const VALID_ABOUT_LAYOUTS = new Set<string>(ABOUT_LAYOUTS.map((a) => a.id));
 const VALID_CANVAS_BGS = new Set<string>(CANVAS_BG_PRESETS.map((c) => c.id));
 const VALID_CANVAS_INTENSITIES = new Set<string>(CANVAS_INTENSITY_PRESETS.map((i) => i.id));
@@ -1613,6 +1675,10 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
     card_elevation: base.card_elevation || 'auto',
     grid_gap: base.grid_gap || 'standard',
     card_text_align: base.card_text_align || 'left',
+    card_motion: base.card_motion || 'auto',
+    badge_style: base.badge_style || 'auto',
+    card_cta_style: base.card_cta_style || 'auto',
+    cover_ratio: base.cover_ratio || 'standard',
     canvas_intensity: base.canvas_intensity || 'balanced',
     accent_ornament: base.accent_ornament || 'auto',
   };
@@ -1826,6 +1892,10 @@ export function normalizeStorefrontThemeConfig(
   const rawGridGap = typeof obj.grid_gap === 'string' ? obj.grid_gap.trim().toLowerCase() : '';
   const rawCardTextAlign =
     typeof obj.card_text_align === 'string' ? obj.card_text_align.trim().toLowerCase() : '';
+  const rawCardMotion = typeof obj.card_motion === 'string' ? obj.card_motion.trim().toLowerCase() : '';
+  const rawBadgeStyle = typeof obj.badge_style === 'string' ? obj.badge_style.trim().toLowerCase() : '';
+  const rawCardCtaStyle = typeof obj.card_cta_style === 'string' ? obj.card_cta_style.trim().toLowerCase() : '';
+  const rawCoverRatio = typeof obj.cover_ratio === 'string' ? obj.cover_ratio.trim().toLowerCase() : '';
   const rawAboutLayout = typeof obj.about_layout === 'string' ? obj.about_layout.trim().toLowerCase() : '';
   const rawCanvasBg = typeof obj.canvas_bg === 'string' ? obj.canvas_bg.trim().toLowerCase() : '';
   const rawCanvasIntensity =
@@ -1864,6 +1934,18 @@ export function normalizeStorefrontThemeConfig(
     card_text_align: VALID_CARD_TEXT_ALIGNS.has(rawCardTextAlign)
       ? (rawCardTextAlign as CardTextAlignId)
       : defaults.card_text_align || 'left',
+    card_motion: VALID_CARD_MOTIONS.has(rawCardMotion)
+      ? (rawCardMotion as CardMotionId)
+      : defaults.card_motion || 'auto',
+    badge_style: VALID_BADGE_STYLES.has(rawBadgeStyle)
+      ? (rawBadgeStyle as BadgeStyleId)
+      : defaults.badge_style || 'auto',
+    card_cta_style: VALID_CARD_CTA_STYLES.has(rawCardCtaStyle)
+      ? (rawCardCtaStyle as CardCTAStyleId)
+      : defaults.card_cta_style || 'auto',
+    cover_ratio: VALID_COVER_RATIOS.has(rawCoverRatio)
+      ? (rawCoverRatio as CoverRatioId)
+      : defaults.cover_ratio || 'standard',
     about_layout: VALID_ABOUT_LAYOUTS.has(rawAboutLayout) ? (rawAboutLayout as AboutLayoutId) : defaults.about_layout,
     canvas_bg: VALID_CANVAS_BGS.has(rawCanvasBg) ? (rawCanvasBg as CanvasBgId) : defaults.canvas_bg,
     canvas_intensity: VALID_CANVAS_INTENSITIES.has(rawCanvasIntensity)
@@ -2240,6 +2322,10 @@ export function generateRandomThemeInspiration(
     card_elevation: 'auto',
     grid_gap: 'standard',
     card_text_align: 'left',
+    card_motion: 'auto',
+    badge_style: 'auto',
+    card_cta_style: 'auto',
+    cover_ratio: 'standard',
     about_layout: aboutLayout,
     canvas_bg: canvasBg,
     canvas_intensity: 'balanced',
@@ -2312,6 +2398,10 @@ const MODULAR_DATA_ATTRS = [
   'data-card-elevation',
   'data-grid-gap',
   'data-card-align',
+  'data-card-motion',
+  'data-badge-style',
+  'data-card-cta',
+  'data-cover-ratio',
   'data-about-layout',
   'data-canvas',
   'data-canvas-intensity',
@@ -2365,6 +2455,10 @@ export function applyStorefrontModularThemeToDocument(
     el.setAttribute('data-card-elevation', cfg.card_elevation || 'auto');
     el.setAttribute('data-grid-gap', cfg.grid_gap || 'standard');
     el.setAttribute('data-card-align', cfg.card_text_align || 'left');
+    el.setAttribute('data-card-motion', cfg.card_motion || 'auto');
+    el.setAttribute('data-badge-style', cfg.badge_style || 'auto');
+    el.setAttribute('data-card-cta', cfg.card_cta_style || 'auto');
+    el.setAttribute('data-cover-ratio', cfg.cover_ratio || 'standard');
     el.setAttribute('data-about-layout', cfg.about_layout);
     el.setAttribute('data-canvas', cfg.canvas_bg);
     el.setAttribute('data-canvas-intensity', cfg.canvas_intensity || 'balanced');
