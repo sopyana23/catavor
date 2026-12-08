@@ -210,9 +210,15 @@ export const SharedAboutPagePreviewCanvas: React.FC<SharedAboutPagePreviewCanvas
     <div
       data-about-live-preview={cfg.about_layout}
       data-about-preview-surface={cfg.surface_style}
+      data-about-preview-intensity={cfg.canvas_intensity || 'balanced'}
       style={{
         padding: compact ? '0.8rem' : '0.95rem',
-        ...buildStorefrontCanvasPreviewStyle(cfg.canvas_bg, palette, previewPrimary),
+        ...buildStorefrontCanvasPreviewStyle(
+          cfg.canvas_bg,
+          palette,
+          previewPrimary,
+          cfg.canvas_intensity || 'balanced',
+        ),
         color: palette.textPrimary,
         fontFamily: fontDef.bodyFamily,
         display: 'flex',

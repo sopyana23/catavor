@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  ACCENT_ORNAMENT_PRESETS,
   CANVAS_BG_PRESETS,
+  CANVAS_INTENSITY_PRESETS,
   CURATED_ACCENT_SWATCHES,
   DARK_ACCENT_SWATCHES,
   FONT_PAIRINGS,
@@ -19,7 +21,9 @@ import {
   normalizeStoreCoverPosition,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
+  resolveCanvasIntensityMultiplier,
   resolveCoverObjectPosition,
+  resolveEffectiveTopOrnament,
   sanitizePaletteId,
 } from './storefrontThemeStudio.ts';
 
@@ -224,6 +228,8 @@ test('normalizeStorefrontThemeConfig rejects XSS, admin-only tokens, and invalid
       card_density: 'ultra',
       about_layout: 'javascript:alert(1)',
       canvas_bg: 'url(javascript:alert(1))',
+      canvas_intensity: 'extreme"><script>',
+      accent_ornament: 'url(javascript:alert(1))',
     },
     'navy',
   );
@@ -238,6 +244,42 @@ test('normalizeStorefrontThemeConfig rejects XSS, admin-only tokens, and invalid
   assert.equal(cfg.card_density, 'standard');
   assert.equal(cfg.about_layout, 'bento');
   assert.equal(cfg.canvas_bg, 'solid');
+  assert.equal(cfg.canvas_intensity, 'balanced');
+  assert.equal(cfg.accent_ornament, 'auto');
+});
+
+test('canvas_intensity and accent_ornament normalize cleanly and resolve effective ornaments across all surfaces', () => {
+  assert.equal(CANVAS_INTENSITY_PRESETS.length, 3);
+  assert.equal(ACCENT_ORNAMENT_PRESETS.length, 6);
+  assert.ok(resolveCanvasIntensityMultiplier('subtle') < resolveCanvasIntensityMultiplier('balanced'));
+  assert.ok(resolveCanvasIntensityMultiplier('balanced') < resolveCanvasIntensityMultiplier('bold'));
+
+  // Auto matches artistic surfaces and stays none on clean surfaces
+  assert.equal(resolveEffectiveTopOrnament('crayon', 'auto'), 'crayon-ribbon');
+  assert.equal(resolveEffectiveTopOrnament('sketch', 'auto'), 'sketch-wave');
+  assert.equal(resolveEffectiveTopOrnament('risograph', 'auto'), 'riso-stripe');
+  assert.equal(resolveEffectiveTopOrnament('notebook-tab', 'auto'), 'notebook-tabs');
+  assert.equal(resolveEffectiveTopOrnament('hairline', 'auto'), 'none');
+  assert.equal(resolveEffectiveTopOrnament('default', 'auto'), 'none');
+
+  // Explicit overrides work in both directions
+  assert.equal(resolveEffectiveTopOrnament('crayon', 'none'), 'none');
+  assert.equal(resolveEffectiveTopOrnament('hairline', 'riso-stripe'), 'riso-stripe');
+  assert.equal(resolveEffectiveTopOrnament('elevated', 'crayon-ribbon'), 'crayon-ribbon');
+
+  for (const lvl of CANVAS_INTENSITY_PRESETS) {
+    for (const orn of ACCENT_ORNAMENT_PRESETS) {
+      const normalized = normalizeStorefrontThemeConfig({
+        palette: 'kraft',
+        surface_style: 'hairline',
+        canvas_bg: 'grain',
+        canvas_intensity: lvl.id,
+        accent_ornament: orn.id,
+      });
+      assert.equal(normalized.canvas_intensity, lvl.id);
+      assert.equal(normalized.accent_ornament, orn.id);
+    }
+  }
 });
 
 test('legacy stores without theme_config retain backward-compatible defaults', () => {

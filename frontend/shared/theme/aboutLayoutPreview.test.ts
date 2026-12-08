@@ -88,13 +88,20 @@ test('getAboutLayoutMeta and buildStorefrontCanvasPreviewStyle support every cur
 
   for (const pal of PUBLIC_PALETTES) {
     for (const preset of CANVAS_BG_PRESETS) {
-      const style = buildStorefrontCanvasPreviewStyle(preset.id, pal, pal.primary);
-      assert.equal(style.backgroundColor, pal.bgDeep);
-      assert.equal(typeof style.backgroundImage, 'string');
+      const subtle = buildStorefrontCanvasPreviewStyle(preset.id, pal, pal.primary, 'subtle');
+      const balanced = buildStorefrontCanvasPreviewStyle(preset.id, pal, pal.primary, 'balanced');
+      const bold = buildStorefrontCanvasPreviewStyle(preset.id, pal, pal.primary, 'bold');
+      assert.equal(balanced.backgroundColor, pal.bgDeep);
+      assert.equal(typeof balanced.backgroundImage, 'string');
       if (preset.id === 'solid') {
-        assert.equal(style.backgroundImage, 'none');
+        assert.equal(balanced.backgroundImage, 'none');
       } else {
-        assert.notEqual(style.backgroundImage, 'none');
+        assert.notEqual(balanced.backgroundImage, 'none');
+        assert.notEqual(
+          subtle.backgroundImage,
+          bold.backgroundImage,
+          `${pal.id}/${preset.id} subtle vs bold preview must differ visibly`,
+        );
       }
     }
   }

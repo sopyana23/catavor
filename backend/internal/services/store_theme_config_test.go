@@ -16,8 +16,10 @@ func TestSanitizeStoreThemeConfig_AllowlistAndXSSResistance(t *testing.T) {
 		"hero_layout":   "floating",
 		"card_ratio":    "99:1",
 		"card_density":  "ultra",
-		"about_layout":  "iframe-hack",
-		"canvas_bg":     "url(javascript:alert(1))",
+		"about_layout":     "iframe-hack",
+		"canvas_bg":        "url(javascript:alert(1))",
+		"canvas_intensity": "9999%;</script>",
+		"accent_ornament":  "javascript:alert(1)",
 	}
 
 	cfg, encoded, ok := SanitizeStoreThemeConfigFromAny(raw, "atelier")
@@ -33,7 +35,7 @@ func TestSanitizeStoreThemeConfig_AllowlistAndXSSResistance(t *testing.T) {
 	if cfg.AccentColor != "" {
 		t.Fatalf("invalid CSS injection accent_color must be stripped, got %q", cfg.AccentColor)
 	}
-	if cfg.FontPairing != "modern" || cfg.SurfaceStyle != "default" || cfg.HeroLayout != "split" || cfg.CardRatio != "square" || cfg.CardDensity != "standard" || cfg.AboutLayout != "bento" || cfg.CanvasBg != "solid" {
+	if cfg.FontPairing != "modern" || cfg.SurfaceStyle != "default" || cfg.HeroLayout != "split" || cfg.CardRatio != "square" || cfg.CardDensity != "standard" || cfg.AboutLayout != "bento" || cfg.CanvasBg != "solid" || cfg.CanvasIntensity != "balanced" || cfg.AccentOrnament != "auto" {
 		t.Fatalf("unexpected fallback values: %+v", cfg)
 	}
 	if len(encoded) == 0 {
@@ -51,8 +53,10 @@ func TestSanitizeStoreThemeConfig_ValidCanvaMixAndMatch(t *testing.T) {
 		"hero_layout":   "centered",
 		"card_ratio":    "portrait",
 		"card_density":  "clean",
-		"about_layout":  "SHOWCASE",
-		"canvas_bg":     "ORGANIC",
+		"about_layout":     "SHOWCASE",
+		"canvas_bg":        "ORGANIC",
+		"canvas_intensity": " BOLD ",
+		"accent_ornament":  " RISO-STRIPE ",
 	}
 
 	cfg, _, ok := SanitizeStoreThemeConfigFromAny(raw, "navy")
@@ -62,7 +66,7 @@ func TestSanitizeStoreThemeConfig_ValidCanvaMixAndMatch(t *testing.T) {
 	if cfg.TemplateID != "swiss-minimal" || cfg.Palette != "velvet" || cfg.AccentColor != "#c9a27e" {
 		t.Fatalf("unexpected core tokens: %+v", cfg)
 	}
-	if cfg.FontPairing != "artisanal" || cfg.SurfaceStyle != "sharp" || cfg.HeroLayout != "centered" || cfg.CardRatio != "portrait" || cfg.CardDensity != "clean" || cfg.AboutLayout != "showcase" || cfg.CanvasBg != "organic" {
+	if cfg.FontPairing != "artisanal" || cfg.SurfaceStyle != "sharp" || cfg.HeroLayout != "centered" || cfg.CardRatio != "portrait" || cfg.CardDensity != "clean" || cfg.AboutLayout != "showcase" || cfg.CanvasBg != "organic" || cfg.CanvasIntensity != "bold" || cfg.AccentOrnament != "riso-stripe" {
 		t.Fatalf("unexpected modular axes: %+v", cfg)
 	}
 }
@@ -172,7 +176,22 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 		"surface_style": "notebook-tab",
 		"canvas_bg":     "notebook",
 	}, "navy")
-	if !ok || nbTab.Palette != "sketchbook" || nbTab.SurfaceStyle != "notebook-tab" || nbTab.AccentColor != "#0f6069" {
+	if !ok || nbTab.Palette != "sketchbook" || nbTab.SurfaceStyle != "notebook-tab" || nbTab.AccentColor != "#0f6069" || nbTab.CanvasIntensity != "balanced" || nbTab.AccentOrnament != "auto" {
 		t.Fatalf("notebook-tab sanitization failed: %+v", nbTab)
+	}
+
+	// Verify all canvas_intensity and accent_ornament allowlist tokens
+	for _, intensity := range []string{"subtle", "balanced", "bold"} {
+		for _, orn := range []string{"auto", "none", "crayon-ribbon", "sketch-wave", "riso-stripe", "notebook-tabs"} {
+			got, _, valid := SanitizeStoreThemeConfigFromAny(map[string]any{
+				"palette":          "kraft",
+				"canvas_bg":        "grain",
+				"canvas_intensity": intensity,
+				"accent_ornament":  orn,
+			}, "navy")
+			if !valid || got.CanvasIntensity != intensity || got.AccentOrnament != orn {
+				t.Fatalf("intensity/ornament combo failed (%s/%s): %+v", intensity, orn, got)
+			}
+		}
 	}
 }

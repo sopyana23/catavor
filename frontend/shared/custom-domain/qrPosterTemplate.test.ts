@@ -334,4 +334,41 @@ test('drawQrPosterOnCanvas renders all 9 surface styles and 9 canvas backgrounds
       assert.equal(mock.ops.filter((o) => o.op === 'drawImage').length, 1);
     }
   }
+
+  // Verify explicit canvas_intensity and accent_ornament overrides propagate into spec & render cleanly
+  const mixOverrideSpec = buildQrPosterLayoutSpec({
+    storeSlug: 'editorial-riso',
+    storeTitle: 'Atelier Riso Hairline',
+    storeTheme: 'kraft',
+    themeConfig: {
+      palette: 'kraft',
+      surface_style: 'hairline',
+      canvas_bg: 'grain',
+      canvas_intensity: 'bold',
+      accent_ornament: 'riso-stripe',
+    },
+  });
+  assert.equal(mixOverrideSpec.canvasIntensity, 'bold');
+  assert.equal(mixOverrideSpec.accentOrnament, 'riso-stripe');
+  const mixMock = createMockCanvasContext();
+  drawQrPosterOnCanvas(mixMock.ctx, mixOverrideSpec, { id: 'qr' }, null);
+  assert.equal(mixMock.ops.filter((o) => o.op === 'drawImage').length, 1);
+
+  const cleanCrayonSpec = buildQrPosterLayoutSpec({
+    storeSlug: 'clean-crayon',
+    storeTitle: 'Krayon Bersih',
+    storeTheme: 'crayon',
+    themeConfig: {
+      palette: 'crayon',
+      surface_style: 'crayon',
+      canvas_bg: 'crayon-strokes',
+      canvas_intensity: 'subtle',
+      accent_ornament: 'none',
+    },
+  });
+  assert.equal(cleanCrayonSpec.canvasIntensity, 'subtle');
+  assert.equal(cleanCrayonSpec.accentOrnament, 'none');
+  const cleanMock = createMockCanvasContext();
+  drawQrPosterOnCanvas(cleanMock.ctx, cleanCrayonSpec, { id: 'qr' }, null);
+  assert.equal(cleanMock.ops.filter((o) => o.op === 'drawImage').length, 1);
 });

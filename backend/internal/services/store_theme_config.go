@@ -11,16 +11,18 @@ import (
 // StoreThemeConfig defines the 4-axis Canva-style modular theme configuration
 // for public storefronts only. Never applies to Merchant Admin (admin-light/admin-dark).
 type StoreThemeConfig struct {
-	TemplateID   string `json:"template_id,omitempty"`
-	Palette      string `json:"palette"`
-	AccentColor  string `json:"accent_color,omitempty"`
-	FontPairing  string `json:"font_pairing"`
-	SurfaceStyle string `json:"surface_style"`
-	HeroLayout   string `json:"hero_layout"`
-	CardRatio    string `json:"card_ratio"`
-	CardDensity  string `json:"card_density"`
-	AboutLayout  string `json:"about_layout,omitempty"`
-	CanvasBg     string `json:"canvas_bg,omitempty"`
+	TemplateID      string `json:"template_id,omitempty"`
+	Palette         string `json:"palette"`
+	AccentColor     string `json:"accent_color,omitempty"`
+	FontPairing     string `json:"font_pairing"`
+	SurfaceStyle    string `json:"surface_style"`
+	HeroLayout      string `json:"hero_layout"`
+	CardRatio       string `json:"card_ratio"`
+	CardDensity     string `json:"card_density"`
+	AboutLayout     string `json:"about_layout,omitempty"`
+	CanvasBg        string `json:"canvas_bg,omitempty"`
+	CanvasIntensity string `json:"canvas_intensity,omitempty"`
+	AccentOrnament  string `json:"accent_ornament,omitempty"`
 }
 
 var (
@@ -111,6 +113,30 @@ func sanitizeCanvasBg(raw string, fallback string) string {
 	}
 }
 
+func sanitizeCanvasIntensity(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "subtle", "balanced", "bold":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "balanced"
+	}
+}
+
+func sanitizeAccentOrnament(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "auto", "none", "crayon-ribbon", "sketch-wave", "riso-stripe", "notebook-tabs":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "auto"
+	}
+}
+
 func sanitizeAccentHex(raw string) string {
 	clean := strings.TrimSpace(raw)
 	if clean == "" {
@@ -132,6 +158,17 @@ func sanitizeTemplateID(raw string) string {
 
 // DefaultStoreThemeConfig returns backward-compatible modular defaults for a legacy store_theme value.
 func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
+	cfg := defaultStoreThemeConfigBase(palette)
+	if cfg.CanvasIntensity == "" {
+		cfg.CanvasIntensity = "balanced"
+	}
+	if cfg.AccentOrnament == "" {
+		cfg.AccentOrnament = "auto"
+	}
+	return cfg
+}
+
+func defaultStoreThemeConfigBase(palette string) StoreThemeConfig {
 	p := SanitizePublicStoreThemeToken(palette)
 	if p == "atelier" || p == "velvet" {
 		return StoreThemeConfig{
@@ -296,16 +333,18 @@ func SanitizeStoreThemeConfig(candidate StoreThemeConfig, fallbackPalette string
 	defaults := DefaultStoreThemeConfig(palette)
 
 	return StoreThemeConfig{
-		TemplateID:   sanitizeTemplateID(candidate.TemplateID),
-		Palette:      defaults.Palette,
-		AccentColor:  sanitizeAccentHex(candidate.AccentColor),
-		FontPairing:  sanitizeFontPairing(candidate.FontPairing, defaults.FontPairing),
-		SurfaceStyle: sanitizeSurfaceStyle(candidate.SurfaceStyle, defaults.SurfaceStyle),
-		HeroLayout:   sanitizeHeroLayout(candidate.HeroLayout, defaults.HeroLayout),
-		CardRatio:    sanitizeCardRatio(candidate.CardRatio, defaults.CardRatio),
-		CardDensity:  sanitizeCardDensity(candidate.CardDensity, defaults.CardDensity),
-		AboutLayout:  sanitizeAboutLayout(candidate.AboutLayout, defaults.AboutLayout),
-		CanvasBg:     sanitizeCanvasBg(candidate.CanvasBg, defaults.CanvasBg),
+		TemplateID:      sanitizeTemplateID(candidate.TemplateID),
+		Palette:         defaults.Palette,
+		AccentColor:     sanitizeAccentHex(candidate.AccentColor),
+		FontPairing:     sanitizeFontPairing(candidate.FontPairing, defaults.FontPairing),
+		SurfaceStyle:    sanitizeSurfaceStyle(candidate.SurfaceStyle, defaults.SurfaceStyle),
+		HeroLayout:      sanitizeHeroLayout(candidate.HeroLayout, defaults.HeroLayout),
+		CardRatio:       sanitizeCardRatio(candidate.CardRatio, defaults.CardRatio),
+		CardDensity:     sanitizeCardDensity(candidate.CardDensity, defaults.CardDensity),
+		AboutLayout:     sanitizeAboutLayout(candidate.AboutLayout, defaults.AboutLayout),
+		CanvasBg:        sanitizeCanvasBg(candidate.CanvasBg, defaults.CanvasBg),
+		CanvasIntensity: sanitizeCanvasIntensity(candidate.CanvasIntensity, defaults.CanvasIntensity),
+		AccentOrnament:  sanitizeAccentOrnament(candidate.AccentOrnament, defaults.AccentOrnament),
 	}
 }
 

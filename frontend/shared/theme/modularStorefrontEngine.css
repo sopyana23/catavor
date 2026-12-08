@@ -1959,9 +1959,11 @@ body[data-font] {
 }
 
 /* ==========================================================================
-   AXIS 6: CURATED PAGE CANVAS BACKGROUNDS (GPU-Friendly Fixed Layer)
-   [data-canvas="solid | ambient | grain | dots | grid | organic"]
+   AXIS 6: CURATED PAGE CANVAS BACKGROUNDS & INTENSITY (GPU-Friendly Fixed Layer)
+   [data-canvas="solid | ambient | grain | dots | grid | organic | crayon-strokes | doodle | notebook"]
+   [data-canvas-intensity="subtle | balanced | bold"]
    Zero external requests, zero storage footprint, 60/120 FPS iOS-safe.
+   Direct attribute selectors on ::before avoid Blink custom-property transition stalls.
    ========================================================================== */
 body[data-canvas]:not([data-canvas="solid"]) {
   position: relative;
@@ -1973,6 +1975,20 @@ body[data-canvas]:not([data-canvas="solid"])::before {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  opacity: 0.65;
+  transition: opacity 0.22s ease;
+}
+
+body[data-canvas]:not([data-canvas="solid"])[data-canvas-intensity="subtle"]::before {
+  opacity: 0.38;
+}
+
+body[data-canvas]:not([data-canvas="solid"])[data-canvas-intensity="balanced"]::before {
+  opacity: 0.65;
+}
+
+body[data-canvas]:not([data-canvas="solid"])[data-canvas-intensity="bold"]::before {
+  opacity: 1;
 }
 
 body[data-canvas]:not([data-canvas="solid"]) #root {
@@ -1984,27 +2000,27 @@ body[data-canvas]:not([data-canvas="solid"]) #root {
   background-color: transparent !important;
 }
 
-/* 6A. Soft Aura / Mesh Mist (Ambient) */
+/* 6A. Soft Aura / Mesh Mist (Ambient) — calibrated at 1.54x base so balanced (0.65) matches exact 1.0x */
 body[data-canvas="ambient"]::before {
   background-image:
-    radial-gradient(ellipse 84% 46% at 50% -10%, color-mix(in srgb, var(--primary) 14%, transparent) 0%, transparent 64%),
-    radial-gradient(circle at 12% 38%, color-mix(in srgb, var(--primary) 8%, transparent) 0%, transparent 46%),
-    radial-gradient(circle at 88% 72%, color-mix(in srgb, var(--accent-blue, var(--primary)) 8%, transparent) 0%, transparent 48%);
+    radial-gradient(ellipse 84% 46% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 64%),
+    radial-gradient(circle at 12% 38%, color-mix(in srgb, var(--primary) 13%, transparent) 0%, transparent 46%),
+    radial-gradient(circle at 88% 72%, color-mix(in srgb, var(--accent-blue, var(--primary)) 13%, transparent) 0%, transparent 48%);
 }
 
 :is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="ambient"]::before,
 body[data-canvas="ambient"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
-    radial-gradient(ellipse 84% 46% at 50% -10%, color-mix(in srgb, var(--primary) 20%, transparent) 0%, transparent 64%),
-    radial-gradient(circle at 12% 38%, color-mix(in srgb, var(--primary) 11%, transparent) 0%, transparent 46%),
-    radial-gradient(circle at 88% 72%, color-mix(in srgb, var(--accent-blue, var(--primary)) 12%, transparent) 0%, transparent 48%);
+    radial-gradient(ellipse 84% 46% at 50% -10%, color-mix(in srgb, var(--primary) 31%, transparent) 0%, transparent 64%),
+    radial-gradient(circle at 12% 38%, color-mix(in srgb, var(--primary) 17%, transparent) 0%, transparent 46%),
+    radial-gradient(circle at 88% 72%, color-mix(in srgb, var(--accent-blue, var(--primary)) 18%, transparent) 0%, transparent 48%);
 }
 
 /* 6B. Warm Paper Grain (Editorial Micro Texture) */
 body[data-canvas="grain"]::before {
   background-image:
-    radial-gradient(ellipse 90% 50% at 50% -12%, color-mix(in srgb, var(--primary) 7%, transparent) 0%, transparent 62%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 90% 50% at 50% -12%, color-mix(in srgb, var(--primary) 11%, transparent) 0%, transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.095'/%3E%3C/svg%3E");
   background-repeat: no-repeat, repeat;
   background-size: 100% 100%, 160px 160px;
 }
@@ -2012,8 +2028,8 @@ body[data-canvas="grain"]::before {
 :is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="grain"]::before,
 body[data-canvas="grain"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
-    radial-gradient(ellipse 90% 50% at 50% -12%, color-mix(in srgb, var(--primary) 11%, transparent) 0%, transparent 62%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.085'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 90% 50% at 50% -12%, color-mix(in srgb, var(--primary) 17%, transparent) 0%, transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.13'/%3E%3C/svg%3E");
   background-repeat: no-repeat, repeat;
   background-size: 100% 100%, 160px 160px;
 }
@@ -2021,7 +2037,7 @@ body[data-canvas="grain"]:is([data-theme="dark"], [data-theme="nordic"], [data-t
 /* 6C. Micro Dot Grid (Studio / Precision) */
 body[data-canvas="dots"]::before {
   background-image:
-    radial-gradient(circle, color-mix(in srgb, var(--text-primary) 14%, transparent) 1.1px, transparent 1.1px);
+    radial-gradient(circle, color-mix(in srgb, var(--text-primary) 22%, transparent) 1.15px, transparent 1.15px);
   background-size: 20px 20px;
   background-position: center top;
 }
@@ -2029,14 +2045,14 @@ body[data-canvas="dots"]::before {
 :is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="dots"]::before,
 body[data-canvas="dots"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
-    radial-gradient(circle, color-mix(in srgb, var(--text-primary) 16%, transparent) 1.1px, transparent 1.1px);
+    radial-gradient(circle, color-mix(in srgb, var(--text-primary) 25%, transparent) 1.15px, transparent 1.15px);
 }
 
 /* 6D. Fine Editorial Grid (Swiss Architectural) */
 body[data-canvas="grid"]::before {
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 11%, transparent) 1px, transparent 1px);
   background-size: 28px 28px;
   background-position: center top;
 }
@@ -2044,13 +2060,13 @@ body[data-canvas="grid"]::before {
 :is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="grid"]::before,
 body[data-canvas="grid"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 9%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 9%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 14%, transparent) 1px, transparent 1px);
 }
 
 /* 6E. Organic Botanical Contours (Seamless Accent-Tinted Waves) */
 body[data-canvas="organic"]::before {
-  background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+  background-color: color-mix(in srgb, var(--primary) 22%, transparent);
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.15'%3E%3Cpath d='M0 36 C 40 16, 120 56, 160 36'/%3E%3Cpath d='M0 92 C 44 72, 116 112, 160 92'/%3E%3Cpath d='M0 144 C 40 126, 120 162, 160 144'/%3E%3C/g%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.15'%3E%3Cpath d='M0 36 C 40 16, 120 56, 160 36'/%3E%3Cpath d='M0 92 C 44 72, 116 112, 160 92'/%3E%3Cpath d='M0 144 C 40 126, 120 162, 160 144'/%3E%3C/g%3E%3C/svg%3E");
   -webkit-mask-repeat: repeat;
@@ -2061,7 +2077,7 @@ body[data-canvas="organic"]::before {
 
 :is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="organic"]::before,
 body[data-canvas="organic"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
-  background-color: color-mix(in srgb, var(--primary) 19%, transparent);
+  background-color: color-mix(in srgb, var(--primary) 29%, transparent);
 }
 
 /* 6F. Goresan Krayon (Multi-Color Wax Crayon Strokes & Soft Gentle Drift) */
@@ -2076,10 +2092,10 @@ body[data-canvas="organic"]:is([data-theme="dark"], [data-theme="nordic"], [data
 
 body[data-canvas="crayon-strokes"]::before {
   background-image:
-    radial-gradient(circle at 12% 18%, rgba(224, 49, 75, 0.09) 0%, transparent 36%),
-    radial-gradient(circle at 88% 24%, rgba(37, 99, 235, 0.09) 0%, transparent 38%),
-    radial-gradient(circle at 52% 88%, rgba(234, 179, 8, 0.10) 0%, transparent 40%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round' opacity='0.22'%3E%3Cpath d='M22 44 C 36 22, 58 26, 66 44 C 74 62, 92 56, 102 38' stroke='%23e0314b' stroke-width='3.2'/%3E%3Cpath d='M162 34 L 167 45 L 179 46 L 170 54 L 173 65 L 162 59 L 151 65 L 154 54 L 145 46 L 157 45 Z' stroke='%23eab308' stroke-width='2.6'/%3E%3Cpath d='M188 144 C 204 128, 224 146, 212 164 C 200 180, 178 164, 188 144 Z' stroke='%232563eb' stroke-width='2.8'/%3E%3Cpath d='M34 166 Q 52 146, 70 166 T 106 166' stroke='%231f8a5b' stroke-width='3'/%3E%3Ccircle cx='126' cy='112' r='6' stroke='%23e0314b' stroke-width='2.4'/%3E%3Cpath d='M78 214 L 94 202 M 82 200 L 92 216' stroke='%232563eb' stroke-width='2.6'/%3E%3Cpath d='M186 210 C 198 198, 214 218, 226 206' stroke='%231f8a5b' stroke-width='2.8'/%3E%3C/g%3E%3C/svg%3E");
+    radial-gradient(circle at 12% 18%, rgba(224, 49, 75, 0.14) 0%, transparent 36%),
+    radial-gradient(circle at 88% 24%, rgba(37, 99, 235, 0.14) 0%, transparent 38%),
+    radial-gradient(circle at 52% 88%, rgba(234, 179, 8, 0.15) 0%, transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round' opacity='0.34'%3E%3Cpath d='M22 44 C 36 22, 58 26, 66 44 C 74 62, 92 56, 102 38' stroke='%23e0314b' stroke-width='3.2'/%3E%3Cpath d='M162 34 L 167 45 L 179 46 L 170 54 L 173 65 L 162 59 L 151 65 L 154 54 L 145 46 L 157 45 Z' stroke='%23eab308' stroke-width='2.6'/%3E%3Cpath d='M188 144 C 204 128, 224 146, 212 164 C 200 180, 178 164, 188 144 Z' stroke='%232563eb' stroke-width='2.8'/%3E%3Cpath d='M34 166 Q 52 146, 70 166 T 106 166' stroke='%231f8a5b' stroke-width='3'/%3E%3Ccircle cx='126' cy='112' r='6' stroke='%23e0314b' stroke-width='2.4'/%3E%3Cpath d='M78 214 L 94 202 M 82 200 L 92 216' stroke='%232563eb' stroke-width='2.6'/%3E%3Cpath d='M186 210 C 198 198, 214 218, 226 206' stroke='%231f8a5b' stroke-width='2.8'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: no-repeat, no-repeat, no-repeat, repeat;
   background-size: 100% 100%, 100% 100%, 100% 100%, 240px 240px;
   animation: catavor-crayon-drift 28s ease-in-out infinite;
@@ -2088,15 +2104,15 @@ body[data-canvas="crayon-strokes"]::before {
 :is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="crayon-strokes"]::before,
 body[data-canvas="crayon-strokes"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
-    radial-gradient(circle at 12% 18%, rgba(248, 113, 113, 0.12) 0%, transparent 36%),
-    radial-gradient(circle at 88% 24%, rgba(125, 211, 252, 0.11) 0%, transparent 38%),
-    radial-gradient(circle at 52% 88%, rgba(244, 201, 93, 0.11) 0%, transparent 40%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'%3E%3Cpath d='M22 44 C 36 22, 58 26, 66 44 C 74 62, 92 56, 102 38' stroke='%23f87171' stroke-width='3'/%3E%3Cpath d='M162 34 L 167 45 L 179 46 L 170 54 L 173 65 L 162 59 L 151 65 L 154 54 L 145 46 L 157 45 Z' stroke='%23f4c95d' stroke-width='2.4'/%3E%3Cpath d='M188 144 C 204 128, 224 146, 212 164 C 200 180, 178 164, 188 144 Z' stroke='%237dd3fc' stroke-width='2.6'/%3E%3Cpath d='M34 166 Q 52 146, 70 166 T 106 166' stroke='%2386d9b8' stroke-width='2.8'/%3E%3Ccircle cx='126' cy='112' r='6' stroke='%23f87171' stroke-width='2.2'/%3E%3C/g%3E%3C/svg%3E");
+    radial-gradient(circle at 12% 18%, rgba(248, 113, 113, 0.18) 0%, transparent 36%),
+    radial-gradient(circle at 88% 24%, rgba(125, 211, 252, 0.17) 0%, transparent 38%),
+    radial-gradient(circle at 52% 88%, rgba(244, 201, 93, 0.17) 0%, transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round' opacity='0.37'%3E%3Cpath d='M22 44 C 36 22, 58 26, 66 44 C 74 62, 92 56, 102 38' stroke='%23f87171' stroke-width='3'/%3E%3Cpath d='M162 34 L 167 45 L 179 46 L 170 54 L 173 65 L 162 59 L 151 65 L 154 54 L 145 46 L 157 45 Z' stroke='%23f4c95d' stroke-width='2.4'/%3E%3Cpath d='M188 144 C 204 128, 224 146, 212 164 C 200 180, 178 164, 188 144 Z' stroke='%237dd3fc' stroke-width='2.6'/%3E%3Cpath d='M34 166 Q 52 146, 70 166 T 106 166' stroke='%2386d9b8' stroke-width='2.8'/%3E%3Ccircle cx='126' cy='112' r='6' stroke='%23f87171' stroke-width='2.2'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* 6G. Coretan Doodle (Hand-Drawn Sketchpad Doodles & Wireframe Motifs) */
 body[data-canvas="doodle"]::before {
-  background-color: color-mix(in srgb, var(--text-primary) 13%, transparent);
+  background-color: color-mix(in srgb, var(--text-primary) 20%, transparent);
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 32 Q 42 18, 56 32 T 84 32'/%3E%3Cpath d='M156 26 L 159 38 L 171 41 L 159 44 L 156 56 L 153 44 L 141 41 L 153 38 Z'/%3E%3Crect x='26' y='118' width='28' height='22' rx='4' stroke-dasharray='4 3' transform='rotate(-5 40 129)'/%3E%3Cpath d='M108 88 C 122 76, 134 94, 122 104 C 110 112, 102 98, 114 92'/%3E%3Cpath d='M158 144 L 188 138 M 180 132 L 188 138 L 181 146'/%3E%3Cpath d='M52 186 Q 74 176, 96 186 M 56 192 Q 74 184, 92 192'/%3E%3Ccircle cx='182' cy='188' r='8' stroke-dasharray='3 3'/%3E%3Cpath d='M116 172 L 126 182 M 126 172 L 116 182'/%3E%3C/g%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 32 Q 42 18, 56 32 T 84 32'/%3E%3Cpath d='M156 26 L 159 38 L 171 41 L 159 44 L 156 56 L 153 44 L 141 41 L 153 38 Z'/%3E%3Crect x='26' y='118' width='28' height='22' rx='4' stroke-dasharray='4 3' transform='rotate(-5 40 129)'/%3E%3Cpath d='M108 88 C 122 76, 134 94, 122 104 C 110 112, 102 98, 114 92'/%3E%3Cpath d='M158 144 L 188 138 M 180 132 L 188 138 L 181 146'/%3E%3Cpath d='M52 186 Q 74 176, 96 186 M 56 192 Q 74 184, 92 192'/%3E%3Ccircle cx='182' cy='188' r='8' stroke-dasharray='3 3'/%3E%3Cpath d='M116 172 L 126 182 M 126 172 L 116 182'/%3E%3C/g%3E%3C/svg%3E");
   -webkit-mask-repeat: repeat;
@@ -2107,16 +2123,16 @@ body[data-canvas="doodle"]::before {
 
 :is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="doodle"]::before,
 body[data-canvas="doodle"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
-  background-color: color-mix(in srgb, var(--text-primary) 17%, transparent);
+  background-color: color-mix(in srgb, var(--text-primary) 26%, transparent);
 }
 
 /* 6H. Kertas Sketsa / Wireframe Blueprint (Millimeter Grid + Crosshair Marks) */
 body[data-canvas="notebook"]::before {
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--primary) 14%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--primary) 14%, transparent) 1px, transparent 1px),
-    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 6.5%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 6.5%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--primary) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--primary) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 10%, transparent) 1px, transparent 1px);
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
   background-position: center top;
 }
@@ -2124,10 +2140,127 @@ body[data-canvas="notebook"]::before {
 :is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) body[data-canvas="notebook"]::before,
 body[data-canvas="notebook"]:is([data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"])::before {
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--primary) 20%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--primary) 20%, transparent) 1px, transparent 1px),
-    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 8%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 8%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--primary) 31%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--primary) 31%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--text-primary) 13%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 13%, transparent) 1px, transparent 1px);
+}
+
+/* ==========================================================================
+   AXIS 6I: MODULAR TOP HERO ORNAMENT OVERRIDE
+   [data-ornament="none | crayon-ribbon | sketch-wave | riso-stripe | notebook-tabs"]
+   Lets merchants mix & match any craft ribbon/strip onto any surface style,
+   or strip ornaments completely for ultra-clean photography-first headers.
+   ========================================================================== */
+[data-ornament="none"] .desktop-store-showcase::before,
+[data-ornament="none"] .tablet-storefront-hero::before,
+[data-ornament="none"] .mobile-storefront-hero-banner::before {
+  content: none !important;
+  display: none !important;
+}
+
+:is([data-ornament="crayon-ribbon"], [data-ornament="sketch-wave"], [data-ornament="riso-stripe"], [data-ornament="notebook-tabs"]) .desktop-store-showcase,
+:is([data-ornament="crayon-ribbon"], [data-ornament="sketch-wave"], [data-ornament="riso-stripe"], [data-ornament="notebook-tabs"]) .tablet-storefront-hero,
+:is([data-ornament="crayon-ribbon"], [data-ornament="sketch-wave"], [data-ornament="riso-stripe"], [data-ornament="notebook-tabs"]) .mobile-storefront-hero-banner {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+[data-ornament="crayon-ribbon"] .desktop-store-showcase::before,
+[data-ornament="crayon-ribbon"] .tablet-storefront-hero::before,
+[data-ornament="crayon-ribbon"] .mobile-storefront-hero-banner::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px !important;
+  background: linear-gradient(
+    90deg,
+    var(--crayon-coral, #e0314b) 0% 25%,
+    var(--crayon-sun, #eab308) 25% 50%,
+    var(--crayon-sky, #2563eb) 50% 75%,
+    var(--crayon-leaf, #1f8a5b) 75% 100%
+  ) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  border-bottom: none !important;
+  opacity: 0.96 !important;
+  z-index: 3;
+}
+
+[data-ornament="sketch-wave"] .desktop-store-showcase::before,
+[data-ornament="sketch-wave"] .tablet-storefront-hero::before,
+[data-ornament="sketch-wave"] .mobile-storefront-hero-banner::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  top: 5px;
+  left: 16px;
+  right: 16px;
+  height: 8px !important;
+  background-color: var(--primary) !important;
+  background-image: none !important;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='8' viewBox='0 0 64 8'%3E%3Cpath d='M0 4 Q 8 0.5, 16 4 T 32 4 T 48 4 T 64 4' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='8' viewBox='0 0 64 8'%3E%3Cpath d='M0 4 Q 8 0.5, 16 4 T 32 4 T 48 4 T 64 4' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+  -webkit-mask-repeat: repeat-x !important;
+  mask-repeat: repeat-x !important;
+  -webkit-mask-size: 64px 8px !important;
+  mask-size: 64px 8px !important;
+  border-bottom: none !important;
+  opacity: 0.78 !important;
+  z-index: 3;
+}
+
+[data-ornament="riso-stripe"] .desktop-store-showcase::before,
+[data-ornament="riso-stripe"] .tablet-storefront-hero::before,
+[data-ornament="riso-stripe"] .mobile-storefront-hero-banner::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px !important;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0px,
+    var(--primary) 6px,
+    transparent 6px,
+    transparent 11px
+  ) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--text-primary) 88%, transparent) !important;
+  opacity: 0.92 !important;
+  z-index: 3;
+}
+
+[data-ornament="notebook-tabs"] .desktop-store-showcase::before,
+[data-ornament="notebook-tabs"] .tablet-storefront-hero::before,
+[data-ornament="notebook-tabs"] .mobile-storefront-hero-banner::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px !important;
+  background: linear-gradient(
+    90deg,
+    var(--primary) 0px 76px,
+    transparent 76px 82px,
+    color-mix(in srgb, var(--primary) 52%, var(--text-primary)) 82px 152px,
+    transparent 152px 158px,
+    color-mix(in srgb, var(--primary) 28%, var(--bg-card)) 158px 224px,
+    transparent 224px 100%
+  ) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  border-bottom: 1px dashed color-mix(in srgb, var(--text-primary) 28%, transparent) !important;
+  opacity: 0.95 !important;
+  z-index: 3;
 }
 
 /* ==========================================================================

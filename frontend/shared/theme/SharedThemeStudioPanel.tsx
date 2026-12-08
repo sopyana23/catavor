@@ -18,7 +18,9 @@ import {
 } from 'lucide-react';
 import {
   ABOUT_LAYOUTS,
+  ACCENT_ORNAMENT_PRESETS,
   CANVAS_BG_PRESETS,
+  CANVAS_INTENSITY_PRESETS,
   CARD_DENSITIES,
   CARD_RATIOS,
   FONT_PAIRINGS,
@@ -36,8 +38,11 @@ import {
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
   resolveCoverObjectPosition,
+  resolveEffectiveTopOrnament,
   type AboutLayoutId,
+  type AccentOrnamentId,
   type CanvasBgId,
+  type CanvasIntensityId,
   type CardDensityId,
   type CardRatioId,
   type FontPairingId,
@@ -201,6 +206,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
   const previewPrimary = resolvedAccent ? resolvedAccent.primary : palette.primary;
   const previewOnPrimary = resolvedAccent ? resolvedAccent.onPrimary : palette.onPrimary;
+  const previewCanvasIntensity: CanvasIntensityId = draft.canvas_intensity || 'balanced';
+  const effectiveTopOrnament = resolveEffectiveTopOrnament(draft.surface_style, draft.accent_ornament);
   const previewGlow = resolvedAccent
     ? resolvedAccent.primaryGlow
     : palette.isDark
@@ -301,7 +308,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
   const handleApplyTemplate = (tplId: string, config: StorefrontThemeConfig) => {
     setLastInspiration(null);
-    setDraft({ ...config, template_id: tplId });
+    setDraft(normalizeStorefrontThemeConfig({ ...config, template_id: tplId }, config.palette));
   };
 
   const handleRandomInspiration = () => {
@@ -483,9 +490,13 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         data-studio-preview="true"
         data-preview-mode={previewPage}
         data-preview-canvas={draft.canvas_bg}
+        data-preview-intensity={previewCanvasIntensity}
+        data-preview-ornament={effectiveTopOrnament}
         style={{
           padding: previewPage === 'about' ? 0 : (isMobile ? '0.85rem' : '1rem'),
-          ...(previewPage === 'about' ? {} : buildCanvasPreviewStyle(draft.canvas_bg, palette, previewPrimary)),
+          ...(previewPage === 'about'
+            ? {}
+            : buildCanvasPreviewStyle(draft.canvas_bg, palette, previewPrimary, previewCanvasIntensity)),
           color: palette.textPrimary,
           fontFamily: fontDef.bodyFamily,
           display: 'flex',
@@ -524,7 +535,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             overflow: 'hidden',
           }}
         >
-          {draft.surface_style === 'crayon' && (
+          {effectiveTopOrnament === 'crayon-ribbon' && (
             <div
               aria-hidden="true"
               style={{
@@ -534,14 +545,14 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               }}
             />
           )}
-          {draft.surface_style === 'sketch' && (
+          {effectiveTopOrnament === 'sketch-wave' && (
             <div
               aria-hidden="true"
               style={{
                 height: '6px',
                 margin: '3px 10px 0',
                 backgroundColor: previewPrimary,
-                opacity: 0.72,
+                opacity: 0.78,
                 WebkitMaskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='6' viewBox='0 0 48 6'%3E%3Cpath d='M0 3 Q 6 0.5, 12 3 T 24 3 T 36 3 T 48 3' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")`,
                 maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='6' viewBox='0 0 48 6'%3E%3Cpath d='M0 3 Q 6 0.5, 12 3 T 24 3 T 36 3 T 48 3' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")`,
                 WebkitMaskRepeat: 'repeat-x',
@@ -549,7 +560,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               }}
             />
           )}
-          {draft.surface_style === 'risograph' && (
+          {effectiveTopOrnament === 'riso-stripe' && (
             <div
               aria-hidden="true"
               style={{
@@ -560,7 +571,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               }}
             />
           )}
-          {draft.surface_style === 'notebook-tab' && (
+          {effectiveTopOrnament === 'notebook-tabs' && (
             <div
               aria-hidden="true"
               style={{
@@ -1909,6 +1920,134 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 </div>
               </div>
 
+              {/* 1B. Variasi Ornamen Puncak Hero & Poster */}
+              <div
+                style={{
+                  padding: '0.9rem 1rem',
+                  borderRadius: '12px',
+                  backgroundColor: 'var(--bg-deep)',
+                  border: '1px solid var(--border-light)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.6rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Ornamen Puncak Hero &amp; Poster
+                  </div>
+                  <span style={{ fontSize: '0.69rem', color: 'var(--text-secondary)' }}>
+                    Tersinkron ke Hero, Kartu Story PNG, &amp; Poster QR
+                  </span>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label="Pilih ornamen puncak hero dan poster"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
+                    gap: '0.55rem',
+                  }}
+                >
+                  {ACCENT_ORNAMENT_PRESETS.map((orn) => {
+                    const currentOrn: AccentOrnamentId = draft.accent_ornament || 'auto';
+                    const active = currentOrn === orn.id;
+                    const resolvedPreview =
+                      orn.id === 'auto'
+                        ? resolveEffectiveTopOrnament(draft.surface_style, 'auto')
+                        : orn.id;
+                    return (
+                      <button
+                        key={orn.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        data-ornament-option={orn.id}
+                        onClick={() => updateAxis('accent_ornament', orn.id)}
+                        style={{
+                          minHeight: '44px',
+                          textAlign: 'left',
+                          padding: '0.55rem 0.7rem',
+                          borderRadius: '9px',
+                          border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-card)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          transition: 'border-color 0.16s ease, background-color 0.16s ease',
+                        }}
+                      >
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            width: '100%',
+                            height: '6px',
+                            borderRadius: '3px',
+                            overflow: 'hidden',
+                            backgroundColor: resolvedPreview === 'none' ? palette.borderLight : 'transparent',
+                            opacity: resolvedPreview === 'none' ? 0.45 : 1,
+                            position: 'relative',
+                          }}
+                        >
+                          {resolvedPreview === 'crayon-ribbon' && (
+                            <div
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                background:
+                                  'linear-gradient(90deg, #e0314b 0% 25%, #eab308 25% 50%, #2563eb 50% 75%, #1f8a5b 75% 100%)',
+                              }}
+                            />
+                          )}
+                          {resolvedPreview === 'sketch-wave' && (
+                            <div
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                backgroundColor: previewPrimary,
+                                WebkitMaskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='6' viewBox='0 0 36 6'%3E%3Cpath d='M0 3 Q 4.5 0.5, 9 3 T 18 3 T 27 3 T 36 3' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E")`,
+                                maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='6' viewBox='0 0 36 6'%3E%3Cpath d='M0 3 Q 4.5 0.5, 9 3 T 18 3 T 27 3 T 36 3' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E")`,
+                                WebkitMaskRepeat: 'repeat-x',
+                                maskRepeat: 'repeat-x',
+                              }}
+                            />
+                          )}
+                          {resolvedPreview === 'riso-stripe' && (
+                            <div
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                background: `repeating-linear-gradient(-45deg, ${previewPrimary} 0px, ${previewPrimary} 4px, transparent 4px, transparent 8px)`,
+                              }}
+                            />
+                          )}
+                          {resolvedPreview === 'notebook-tabs' && (
+                            <div
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                background: `linear-gradient(90deg, ${previewPrimary} 0% 34%, transparent 34% 38%, ${palette.textPrimary} 38% 68%, transparent 68% 72%, ${previewPrimary} 72% 94%, transparent 94% 100%)`,
+                              }}
+                            />
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem' }}>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                            {orn.label}
+                          </span>
+                          {active && <CheckCircle2 size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                  {(ACCENT_ORNAMENT_PRESETS.find((o) => o.id === (draft.accent_ornament || 'auto')) || ACCENT_ORNAMENT_PRESETS[0]).desc}
+                </p>
+              </div>
+
               <div>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
                   <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
@@ -1955,7 +2094,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                                 height: '30px',
                                 borderRadius: '7px',
                                 border: `1px solid ${palette.borderLight}`,
-                                ...buildCanvasPreviewStyle(cv.id, palette, previewPrimary),
+                                ...buildCanvasPreviewStyle(cv.id, palette, previewPrimary, previewCanvasIntensity),
                                 flexShrink: 0,
                               }}
                             />
@@ -1988,6 +2127,76 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     );
                   })}
                 </div>
+              </div>
+
+              {/* 2B. Intensitas Motif Kanvas */}
+              <div
+                style={{
+                  padding: '0.9rem 1rem',
+                  borderRadius: '12px',
+                  backgroundColor: 'var(--bg-deep)',
+                  border: '1px solid var(--border-light)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.6rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Intensitas Motif Kanvas
+                  </div>
+                  <span style={{ fontSize: '0.69rem', color: 'var(--text-secondary)' }}>
+                    {draft.canvas_bg === 'solid'
+                      ? 'Pilih motif selain Polos Bersih untuk melihat efek'
+                      : 'Mengatur tingkat ketegasan tekstur halaman & poster'}
+                  </span>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label="Pilih intensitas motif kanvas"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: '0.5rem',
+                  }}
+                >
+                  {CANVAS_INTENSITY_PRESETS.map((lvl) => {
+                    const active = previewCanvasIntensity === lvl.id;
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        data-canvas-intensity-option={lvl.id}
+                        onClick={() => updateAxis('canvas_intensity', lvl.id)}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.55rem 0.65rem',
+                          borderRadius: '9px',
+                          border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                          backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-card)',
+                          color: active ? 'var(--primary)' : 'var(--text-primary)',
+                          fontSize: '0.78rem',
+                          fontWeight: active ? 800 : 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          opacity: draft.canvas_bg === 'solid' && !active ? 0.65 : 1,
+                          transition: 'all 0.16s ease',
+                        }}
+                      >
+                        {active && <Check size={14} />}
+                        <span>{lvl.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                  {(CANVAS_INTENSITY_PRESETS.find((l) => l.id === previewCanvasIntensity) || CANVAS_INTENSITY_PRESETS[1]).desc}
+                </p>
               </div>
             </div>
           )}

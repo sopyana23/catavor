@@ -52,6 +52,15 @@ export type CanvasBgId =
   | 'crayon-strokes'
   | 'doodle'
   | 'notebook';
+export type CanvasIntensityId = 'subtle' | 'balanced' | 'bold';
+export type AccentOrnamentId =
+  | 'auto'
+  | 'none'
+  | 'crayon-ribbon'
+  | 'sketch-wave'
+  | 'riso-stripe'
+  | 'notebook-tabs';
+export type EffectiveTopOrnamentId = Exclude<AccentOrnamentId, 'auto'>;
 export type StoreCoverPosition = 'top' | 'center' | 'bottom';
 export type TemplateCategoryId = 'all' | 'editorial' | 'culinary' | 'minimal' | 'artistic' | 'dark';
 
@@ -66,6 +75,8 @@ export interface StorefrontThemeConfig {
   card_density: CardDensityId;
   about_layout: AboutLayoutId;
   canvas_bg: CanvasBgId;
+  canvas_intensity?: CanvasIntensityId;
+  accent_ornament?: AccentOrnamentId;
 }
 
 export interface PaletteDefinition {
@@ -734,6 +745,96 @@ export const CANVAS_BG_PRESETS: ReadonlyArray<{ id: CanvasBgId; name: string; ta
   },
 ];
 
+export const CANVAS_INTENSITY_PRESETS: ReadonlyArray<{
+  id: CanvasIntensityId;
+  label: string;
+  desc: string;
+  multiplier: number;
+}> = [
+  {
+    id: 'subtle',
+    label: 'Halus',
+    desc: 'Samar seperti watermark kertas untuk fokus maksimal pada foto produk.',
+    multiplier: 0.58,
+  },
+  {
+    id: 'balanced',
+    label: 'Seimbang',
+    desc: 'Kalibrasi bawaan studio yang pas untuk etalase, Kartu Story, dan Poster QR.',
+    multiplier: 1.0,
+  },
+  {
+    id: 'bold',
+    label: 'Tegas',
+    desc: 'Motif tekstur lebih kuat dan ekspresif untuk gaya kreatif, zine, dan krayon.',
+    multiplier: 1.55,
+  },
+];
+
+export const ACCENT_ORNAMENT_PRESETS: ReadonlyArray<{
+  id: AccentOrnamentId;
+  label: string;
+  shortLabel: string;
+  desc: string;
+}> = [
+  {
+    id: 'auto',
+    label: 'Ikuti Kartu',
+    shortLabel: 'Otomatis',
+    desc: 'Menyesuaikan otomatis dengan gaya permukaan kartu yang aktif.',
+  },
+  {
+    id: 'none',
+    label: 'Tanpa Strip',
+    shortLabel: 'Polos',
+    desc: 'Puncak hero dan poster bersih tanpa pita atau garis dekoratif tambahan.',
+  },
+  {
+    id: 'crayon-ribbon',
+    label: 'Pita Krayon',
+    shortLabel: 'Pita 4-Warna',
+    desc: 'Pita krayon 4 warna ceria di tepi atas hero, Kartu Story, dan Poster QR.',
+  },
+  {
+    id: 'sketch-wave',
+    label: 'Gelombang Sketsa',
+    shortLabel: 'Gelombang',
+    desc: 'Garis gelombang tinta tangan tipis di puncak hero dan poster.',
+  },
+  {
+    id: 'riso-stripe',
+    label: 'Strip Risograph',
+    shortLabel: 'Strip Riso',
+    desc: 'Pola garis diagonal cetak risograph yang tegas ala zine dan studio cetak.',
+  },
+  {
+    id: 'notebook-tabs',
+    label: 'Tab Buku Catatan',
+    shortLabel: 'Tab Indeks',
+    desc: 'Tiga tab pembatas indeks dan garis perforasi putus-putus ala arsip.',
+  },
+];
+
+export function resolveCanvasIntensityMultiplier(intensity?: CanvasIntensityId | null): number {
+  if (intensity === 'subtle') return 0.58;
+  if (intensity === 'bold') return 1.55;
+  return 1.0;
+}
+
+export function resolveEffectiveTopOrnament(
+  surfaceStyle: SurfaceStyleId,
+  accentOrnament?: AccentOrnamentId | null,
+): EffectiveTopOrnamentId {
+  if (accentOrnament && accentOrnament !== 'auto') {
+    return accentOrnament;
+  }
+  if (surfaceStyle === 'crayon') return 'crayon-ribbon';
+  if (surfaceStyle === 'sketch') return 'sketch-wave';
+  if (surfaceStyle === 'risograph') return 'riso-stripe';
+  if (surfaceStyle === 'notebook-tab') return 'notebook-tabs';
+  return 'none';
+}
+
 /**
  * Mode-aware curated accent swatches — mathematically calibrated so every single swatch
  * achieves >= 4.6:1 contrast across all palettes in its mode (zero silent color shift).
@@ -1262,6 +1363,8 @@ const VALID_RATIOS = new Set<string>(CARD_RATIOS.map((r) => r.id));
 const VALID_DENSITIES = new Set<string>(CARD_DENSITIES.map((d) => d.id));
 const VALID_ABOUT_LAYOUTS = new Set<string>(ABOUT_LAYOUTS.map((a) => a.id));
 const VALID_CANVAS_BGS = new Set<string>(CANVAS_BG_PRESETS.map((c) => c.id));
+const VALID_CANVAS_INTENSITIES = new Set<string>(CANVAS_INTENSITY_PRESETS.map((i) => i.id));
+const VALID_ACCENT_ORNAMENTS = new Set<string>(ACCENT_ORNAMENT_PRESETS.map((o) => o.id));
 const STRICT_HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const TEMPLATE_ID_RE = /^[a-z0-9-]{1,40}$/;
 
@@ -1273,6 +1376,15 @@ export function sanitizePaletteId(raw?: string | null): PublicPaletteId {
 }
 
 export function defaultStorefrontThemeConfig(paletteRaw?: string | null): StorefrontThemeConfig {
+  const base = defaultStorefrontThemeConfigBase(paletteRaw);
+  return {
+    ...base,
+    canvas_intensity: base.canvas_intensity || 'balanced',
+    accent_ornament: base.accent_ornament || 'auto',
+  };
+}
+
+function defaultStorefrontThemeConfigBase(paletteRaw?: string | null): StorefrontThemeConfig {
   const palette = sanitizePaletteId(paletteRaw);
   if (palette === 'atelier' || palette === 'velvet') {
     return {
@@ -1465,6 +1577,10 @@ export function normalizeStorefrontThemeConfig(
   const rawDensity = typeof obj.card_density === 'string' ? obj.card_density.trim().toLowerCase() : '';
   const rawAboutLayout = typeof obj.about_layout === 'string' ? obj.about_layout.trim().toLowerCase() : '';
   const rawCanvasBg = typeof obj.canvas_bg === 'string' ? obj.canvas_bg.trim().toLowerCase() : '';
+  const rawCanvasIntensity =
+    typeof obj.canvas_intensity === 'string' ? obj.canvas_intensity.trim().toLowerCase() : '';
+  const rawAccentOrnament =
+    typeof obj.accent_ornament === 'string' ? obj.accent_ornament.trim().toLowerCase() : '';
 
   return {
     template_id: TEMPLATE_ID_RE.test(rawTemplate) ? rawTemplate : '',
@@ -1477,6 +1593,12 @@ export function normalizeStorefrontThemeConfig(
     card_density: VALID_DENSITIES.has(rawDensity) ? (rawDensity as CardDensityId) : defaults.card_density,
     about_layout: VALID_ABOUT_LAYOUTS.has(rawAboutLayout) ? (rawAboutLayout as AboutLayoutId) : defaults.about_layout,
     canvas_bg: VALID_CANVAS_BGS.has(rawCanvasBg) ? (rawCanvasBg as CanvasBgId) : defaults.canvas_bg,
+    canvas_intensity: VALID_CANVAS_INTENSITIES.has(rawCanvasIntensity)
+      ? (rawCanvasIntensity as CanvasIntensityId)
+      : defaults.canvas_intensity || 'balanced',
+    accent_ornament: VALID_ACCENT_ORNAMENTS.has(rawAccentOrnament)
+      ? (rawAccentOrnament as AccentOrnamentId)
+      : defaults.accent_ornament || 'auto',
   };
 }
 
@@ -1837,6 +1959,8 @@ export function generateRandomThemeInspiration(
     card_density: cardDensity,
     about_layout: aboutLayout,
     canvas_bg: canvasBg,
+    canvas_intensity: 'balanced',
+    accent_ornament: 'auto',
   };
 
   const fontLabel = FONT_PAIRING_MAP[fontPairing]?.headingLabel || fontPairing;
@@ -1890,6 +2014,8 @@ const MODULAR_DATA_ATTRS = [
   'data-card-density',
   'data-about-layout',
   'data-canvas',
+  'data-canvas-intensity',
+  'data-ornament',
 ] as const;
 
 export function clearStorefrontModularThemeFromDocument(): void {
@@ -1926,6 +2052,8 @@ export function applyStorefrontModularThemeToDocument(
     el.setAttribute('data-card-density', cfg.card_density);
     el.setAttribute('data-about-layout', cfg.about_layout);
     el.setAttribute('data-canvas', cfg.canvas_bg);
+    el.setAttribute('data-canvas-intensity', cfg.canvas_intensity || 'balanced');
+    el.setAttribute('data-ornament', resolveEffectiveTopOrnament(cfg.surface_style, cfg.accent_ornament));
 
     if (resolvedAccent) {
       el.style.setProperty('--primary', resolvedAccent.primary);

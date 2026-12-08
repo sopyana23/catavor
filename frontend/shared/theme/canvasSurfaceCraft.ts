@@ -1,4 +1,12 @@
-import type { CanvasBgId, PublicPaletteId, SurfaceStyleId } from './storefrontThemeStudio.ts';
+import {
+  resolveCanvasIntensityMultiplier,
+  resolveEffectiveTopOrnament,
+  type AccentOrnamentId,
+  type CanvasBgId,
+  type CanvasIntensityId,
+  type PublicPaletteId,
+  type SurfaceStyleId,
+} from './storefrontThemeStudio.ts';
 
 /**
  * Minimal Canvas 2D subset shared by both real browser CanvasRenderingContext2D
@@ -41,6 +49,7 @@ export interface SharedArtisticCanvas2D {
 
 export interface CanvasBackdropStyleOptions {
   canvasBg: CanvasBgId;
+  canvasIntensity?: CanvasIntensityId;
   bgDeep: string;
   primary: string;
   textPrimary: string;
@@ -50,6 +59,7 @@ export interface CanvasBackdropStyleOptions {
 
 export interface ArtisticCardShellOptions {
   surfaceStyle: SurfaceStyleId;
+  accentOrnament?: AccentOrnamentId;
   paletteId: PublicPaletteId;
   cardBg: string;
   borderColor: string;
@@ -171,7 +181,9 @@ export function drawStorefrontCanvasBackdropPattern(
   height: number,
   opts: CanvasBackdropStyleOptions,
 ): void {
-  const { canvasBg, bgDeep, primary, textPrimary, isDark, hexToRgba } = opts;
+  const { canvasBg, canvasIntensity, bgDeep, primary, textPrimary, isDark, hexToRgba } = opts;
+  const mult = resolveCanvasIntensityMultiplier(canvasIntensity);
+  const a = (base: number, maxCap = 0.72) => Math.min(maxCap, Math.max(0.015, base * mult));
 
   ctx.fillStyle = bgDeep;
   ctx.fillRect(0, 0, width, height);
@@ -192,7 +204,7 @@ export function drawStorefrontCanvasBackdropPattern(
       );
       topWash.addColorStop(
         0,
-        hexToRgba(primary, canvasBg === 'grain' ? (isDark ? 0.14 : 0.07) : isDark ? 0.22 : 0.11),
+        hexToRgba(primary, a(canvasBg === 'grain' ? (isDark ? 0.14 : 0.07) : isDark ? 0.22 : 0.11, 0.42)),
       );
       topWash.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = topWash;
@@ -208,7 +220,7 @@ export function drawStorefrontCanvasBackdropPattern(
       );
       bottomWash.addColorStop(
         0,
-        hexToRgba(primary, canvasBg === 'grain' ? (isDark ? 0.10 : 0.05) : isDark ? 0.16 : 0.08),
+        hexToRgba(primary, a(canvasBg === 'grain' ? (isDark ? 0.10 : 0.05) : isDark ? 0.16 : 0.08, 0.32)),
       );
       bottomWash.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = bottomWash;
@@ -218,7 +230,7 @@ export function drawStorefrontCanvasBackdropPattern(
     if (canvasBg === 'grain') {
       // Deterministic fine paper speckle micro-grain (fast & crisp at print DPI)
       ctx.save();
-      ctx.fillStyle = hexToRgba(textPrimary, isDark ? 0.06 : 0.045);
+      ctx.fillStyle = hexToRgba(textPrimary, a(isDark ? 0.06 : 0.045, 0.14));
       let seed = 1337;
       for (let i = 0; i < 420; i += 1) {
         seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -235,7 +247,7 @@ export function drawStorefrontCanvasBackdropPattern(
 
   if (canvasBg === 'dots') {
     ctx.save();
-    ctx.fillStyle = hexToRgba(textPrimary, isDark ? 0.16 : 0.13);
+    ctx.fillStyle = hexToRgba(textPrimary, a(isDark ? 0.16 : 0.13, 0.36));
     const step = 30;
     for (let y = 16; y < height; y += step) {
       for (let x = 16; x < width; x += step) {
@@ -251,7 +263,7 @@ export function drawStorefrontCanvasBackdropPattern(
   if (canvasBg === 'grid' || canvasBg === 'notebook') {
     ctx.save();
     const minorStep = canvasBg === 'notebook' ? 28 : 42;
-    ctx.strokeStyle = hexToRgba(textPrimary, isDark ? 0.09 : 0.07);
+    ctx.strokeStyle = hexToRgba(textPrimary, a(isDark ? 0.09 : 0.07, 0.22));
     ctx.lineWidth = 1;
     for (let x = 0; x <= width; x += minorStep) {
       ctx.beginPath();
@@ -268,7 +280,7 @@ export function drawStorefrontCanvasBackdropPattern(
 
     if (canvasBg === 'notebook') {
       const majorStep = minorStep * 5;
-      ctx.strokeStyle = hexToRgba(primary, isDark ? 0.24 : 0.16);
+      ctx.strokeStyle = hexToRgba(primary, a(isDark ? 0.24 : 0.16, 0.44));
       ctx.lineWidth = 1.5;
       for (let x = 0; x <= width; x += majorStep) {
         ctx.beginPath();
@@ -289,7 +301,7 @@ export function drawStorefrontCanvasBackdropPattern(
 
   if (canvasBg === 'organic') {
     ctx.save();
-    ctx.strokeStyle = hexToRgba(primary, isDark ? 0.18 : 0.13);
+    ctx.strokeStyle = hexToRgba(primary, a(isDark ? 0.18 : 0.13, 0.36));
     ctx.lineWidth = 2;
     for (let row = 44; row < height + 80; row += 120) {
       ctx.beginPath();
@@ -323,7 +335,7 @@ export function drawStorefrontCanvasBackdropPattern(
           height * ry,
           width * 0.45,
         );
-        g.addColorStop(0, hexToRgba(col, isDark ? 0.14 : 0.10));
+        g.addColorStop(0, hexToRgba(col, a(isDark ? 0.14 : 0.10, 0.26)));
         g.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, width, height);
@@ -336,7 +348,7 @@ export function drawStorefrontCanvasBackdropPattern(
     for (let ty = 0; ty < height; ty += tile) {
       for (let tx = 0; tx < width; tx += tile) {
         // Coral wave
-        ctx.strokeStyle = hexToRgba(cColors[0], isDark ? 0.24 : 0.20);
+        ctx.strokeStyle = hexToRgba(cColors[0], a(isDark ? 0.24 : 0.20, 0.46));
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(tx + 24, ty + 48);
@@ -345,14 +357,14 @@ export function drawStorefrontCanvasBackdropPattern(
         ctx.stroke();
 
         // Sky ring
-        ctx.strokeStyle = hexToRgba(cColors[2], isDark ? 0.24 : 0.20);
+        ctx.strokeStyle = hexToRgba(cColors[2], a(isDark ? 0.24 : 0.20, 0.46));
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(tx + 210, ty + 168, 16, 0, Math.PI * 2);
         ctx.stroke();
 
         // Leaf zig-zag
-        ctx.strokeStyle = hexToRgba(cColors[3], isDark ? 0.24 : 0.20);
+        ctx.strokeStyle = hexToRgba(cColors[3], a(isDark ? 0.24 : 0.20, 0.46));
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(tx + 42, ty + 186);
@@ -360,7 +372,7 @@ export function drawStorefrontCanvasBackdropPattern(
         ctx.stroke();
 
         // Sun spark cross
-        ctx.strokeStyle = hexToRgba(cColors[1], isDark ? 0.28 : 0.24);
+        ctx.strokeStyle = hexToRgba(cColors[1], a(isDark ? 0.28 : 0.24, 0.50));
         ctx.lineWidth = 3.2;
         ctx.beginPath();
         ctx.moveTo(tx + 178, ty + 38);
@@ -376,7 +388,7 @@ export function drawStorefrontCanvasBackdropPattern(
 
   if (canvasBg === 'doodle') {
     ctx.save();
-    ctx.strokeStyle = hexToRgba(textPrimary, isDark ? 0.16 : 0.12);
+    ctx.strokeStyle = hexToRgba(textPrimary, a(isDark ? 0.16 : 0.12, 0.34));
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -557,7 +569,7 @@ export function drawArtisticCardShell(
     ctx.restore();
   }
 
-  if (opts.drawTopStrip && isArtisticSurfaceStyle(surfaceStyle)) {
+  if (opts.drawTopStrip && resolveEffectiveTopOrnament(surfaceStyle, opts.accentOrnament) !== 'none') {
     drawArtisticTopStrip(ctx, x, y, w, h, radius, opts);
   }
 }
@@ -565,6 +577,7 @@ export function drawArtisticCardShell(
 /**
  * Draws the signature decorative craft ribbon along the very top edge of a card shell
  * (clipped inside the card rounded rectangle so corners remain crisp).
+ * Honors explicit `accentOrnament` override across any surface style.
  */
 export function drawArtisticTopStrip(
   ctx: SharedArtisticCanvas2D,
@@ -575,13 +588,18 @@ export function drawArtisticTopStrip(
   radius: number,
   opts: ArtisticCardShellOptions,
 ): void {
-  const { surfaceStyle, textPrimary, primary, onPrimary, isDark, hexToRgba, onSolidAccentHeader } = opts;
+  const { surfaceStyle, accentOrnament, textPrimary, primary, onPrimary, isDark, hexToRgba, onSolidAccentHeader } =
+    opts;
+  const ornament = resolveEffectiveTopOrnament(surfaceStyle, accentOrnament);
+  if (ornament === 'none') {
+    return;
+  }
   const headerContrastInk = onPrimary || (isDark ? '#0b1120' : '#ffffff');
   ctx.save();
   traceSharedRoundedRect(ctx, x + 2, y + 2, w - 4, h - 4, Math.max(0, radius - 2));
   ctx.clip();
 
-  if (surfaceStyle === 'crayon') {
+  if (ornament === 'crayon-ribbon') {
     const segs = isDark
       ? ['#f87171', '#f4c95d', '#7dd3fc', '#86d9b8']
       : ['#e0314b', '#eab308', '#2563eb', '#1f8a5b'];
@@ -590,7 +608,7 @@ export function drawArtisticTopStrip(
       ctx.fillStyle = segs[i];
       ctx.fillRect(x + i * segW, y, segW + 1, 14);
     }
-  } else if (surfaceStyle === 'sketch') {
+  } else if (ornament === 'sketch-wave') {
     ctx.strokeStyle = onSolidAccentHeader
       ? hexToRgba(headerContrastInk, 0.78)
       : hexToRgba(primary, 0.85);
@@ -606,7 +624,7 @@ export function drawArtisticTopStrip(
       ctx.quadraticCurveTo(wx + 24, waveY + 7, wx + 32, waveY);
     }
     ctx.stroke();
-  } else if (surfaceStyle === 'risograph') {
+  } else if (ornament === 'riso-stripe') {
     const stripH = 16;
     ctx.fillStyle = onSolidAccentHeader
       ? hexToRgba(headerContrastInk, 0.16)
@@ -628,7 +646,7 @@ export function drawArtisticTopStrip(
     ctx.moveTo(x, y + stripH);
     ctx.lineTo(x + w, y + stripH);
     ctx.stroke();
-  } else if (surfaceStyle === 'notebook-tab') {
+  } else if (ornament === 'notebook-tabs') {
     const stripH = 13;
     const tabs: Array<[number, number, string]> = onSolidAccentHeader
       ? [

@@ -5,6 +5,7 @@ import {
   normalizeStoreCoverPosition,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
+  resolveEffectiveTopOrnament,
   type StorefrontThemeConfig,
 } from '../theme/storefrontThemeStudio.ts';
 import {
@@ -279,6 +280,7 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, theme: ResolvedShareCardThe
   const H = STORY_CARD_HEIGHT;
   drawStorefrontCanvasBackdropPattern(ctx, W, H, {
     canvasBg: theme.config.canvas_bg,
+    canvasIntensity: theme.config.canvas_intensity,
     bgDeep: theme.bgDeep,
     primary: theme.primary,
     textPrimary: theme.textPrimary,
@@ -401,14 +403,16 @@ export async function renderShareStoryCard(
   const cardW = STORY_CARD_WIDTH - cardX * 2; // 992
   const cardH = STORY_CARD_HEIGHT - cardY * 2; // 1792
 
-  // Main Card Shell (synchronized with all 9 modular surface styles)
+  // Main Card Shell (synchronized with all 9 modular surface styles & custom top ornament)
   const shellOpts = {
     surfaceStyle: theme.config.surface_style,
+    accentOrnament: theme.config.accent_ornament,
     paletteId: theme.config.palette,
     cardBg: theme.bgCard,
     borderColor: theme.borderColor,
     textPrimary: theme.textPrimary,
     primary: theme.primary,
+    onPrimary: theme.onPrimary,
     isDark: theme.isDark,
     hexToRgba,
     drawTopStrip: target.kind === 'item',
@@ -451,9 +455,7 @@ export async function renderShareStoryCard(
     }
     ctx.restore();
 
-    if (isArtisticSurfaceStyle(theme.config.surface_style)) {
-      drawArtisticTopStrip(ctx, cardX, cardY, cardW, cardH, theme.cardRadius, shellOpts);
-    }
+    drawArtisticTopStrip(ctx, cardX, cardY, cardW, cardH, theme.cardRadius, shellOpts);
 
     // Overlapping Store Avatar
     const avatarSize = 180;
@@ -592,7 +594,9 @@ export async function renderShareStoryCard(
     // =========================================================================
     // STORY TEMPLATE B: DETAIL ITEM (9:16)
     // =========================================================================
-    const topBarY = cardY + (isArtisticSurfaceStyle(theme.config.surface_style) ? 54 : 44);
+    const hasTopOrnament =
+      resolveEffectiveTopOrnament(theme.config.surface_style, theme.config.accent_ornament) !== 'none';
+    const topBarY = cardY + (hasTopOrnament ? 54 : 44);
     const miniLogoSize = 74;
     drawAvatarBadge(
       ctx,

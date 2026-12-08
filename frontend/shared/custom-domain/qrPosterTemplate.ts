@@ -3,7 +3,9 @@ import {
   PALETTE_MAP,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
+  type AccentOrnamentId,
   type CanvasBgId,
+  type CanvasIntensityId,
   type PublicPaletteId,
   type SurfaceStyleId,
 } from '../theme/storefrontThemeStudio.ts';
@@ -61,6 +63,8 @@ export interface QrPosterLayoutSpec {
   avatarRadiusRatio: number;
   surfaceStyle: SurfaceStyleId;
   canvasBgId: CanvasBgId;
+  canvasIntensity: CanvasIntensityId;
+  accentOrnament: AccentOrnamentId;
   paletteId: PublicPaletteId;
   isDark: boolean;
   canvasBg: string;
@@ -279,6 +283,8 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
   let avatarRadiusRatio = 0.5;
   let surfaceStyle: SurfaceStyleId = 'default';
   let canvasBgId: CanvasBgId = 'ambient';
+  let canvasIntensity: CanvasIntensityId = 'balanced';
+  let accentOrnament: AccentOrnamentId = 'auto';
   let paletteId: PublicPaletteId = 'navy';
 
   if (hasExplicitTheme) {
@@ -291,6 +297,8 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
 
     surfaceStyle = config.surface_style;
     canvasBgId = config.canvas_bg;
+    canvasIntensity = config.canvas_intensity || 'balanced';
+    accentOrnament = config.accent_ornament || 'auto';
     paletteId = palette.id;
     isDark = palette.isDark;
     canvasBg = palette.bgDeep;
@@ -402,6 +410,8 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
     avatarRadiusRatio,
     surfaceStyle,
     canvasBgId,
+    canvasIntensity,
+    accentOrnament,
     paletteId,
     isDark,
     canvasBg,
@@ -628,9 +638,10 @@ export function drawQrPosterOnCanvas(
 ): void {
   const centerX = spec.width / 2;
 
-  // 1. Editorial Print Backdrop (theme & canvas_bg synchronized)
+  // 1. Editorial Print Backdrop (theme, canvas_bg, & canvas_intensity synchronized)
   drawStorefrontCanvasBackdropPattern(ctx, spec.width, spec.height, {
     canvasBg: spec.canvasBgId,
+    canvasIntensity: spec.canvasIntensity,
     bgDeep: spec.canvasBg,
     primary: spec.accentHex,
     textPrimary: spec.textPrimary,
@@ -658,11 +669,13 @@ export function drawQrPosterOnCanvas(
   // 2. Main Editorial Card Surface (full artistic parity for Crayon, Sketch, Risograph, Notebook Tab)
   const shellOpts = {
     surfaceStyle: spec.surfaceStyle,
+    accentOrnament: spec.accentOrnament,
     paletteId: spec.paletteId,
     cardBg: spec.cardBg,
     borderColor: spec.borderColor,
     textPrimary: spec.textPrimary,
     primary: spec.accentHex,
+    onPrimary: spec.onAccentHex,
     isDark: spec.isDark,
     hexToRgba,
     drawTopStrip: false,
@@ -700,14 +713,12 @@ export function drawQrPosterOnCanvas(
   ctx.stroke();
   ctx.restore();
 
-  // Signature top craft strip (Crayon 4-color ribbon, Sketch wavy ink, Risograph diagonal stripe, Notebook index tabs)
-  if (isArtisticSurfaceStyle(spec.surfaceStyle)) {
-    drawArtisticTopStrip(ctx, spec.cardX, spec.cardY, spec.cardW, spec.cardH, spec.cardRadius, {
-      ...shellOpts,
-      onPrimary: spec.onAccentHex,
-      onSolidAccentHeader: true,
-    });
-  }
+  // Signature top craft strip (honors auto surface match OR explicit merchant accent_ornament override)
+  drawArtisticTopStrip(ctx, spec.cardX, spec.cardY, spec.cardW, spec.cardH, spec.cardRadius, {
+    ...shellOpts,
+    onPrimary: spec.onAccentHex,
+    onSolidAccentHeader: true,
+  });
 
   // 4. Official Eyebrow Pill inside Top Header Band (surface-coherent border & stamp tilt)
   ctx.save();
