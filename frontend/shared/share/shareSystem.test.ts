@@ -153,6 +153,47 @@ test('resolveShareCardTheme maps storefront palette, custom accent, and surface 
   assert.equal(velvetSharp.bgDeep, '#130b0f');
   assert.equal(velvetSharp.cardRadius, 10);
   assert.equal(velvetSharp.pillRadius, 8);
+
+  const risoTheme = resolveShareCardTheme('risograph', {
+    palette: 'risograph',
+    accent_color: '#a81054',
+    surface_style: 'risograph',
+    canvas_bg: 'dots',
+    font_pairing: 'studio',
+  });
+  assert.equal(risoTheme.config.surface_style, 'risograph');
+  assert.equal(risoTheme.config.canvas_bg, 'dots');
+  assert.equal(risoTheme.cardRadius, 10);
+  assert.equal(risoTheme.avatarRadiusRatio, 0.14);
+
+  const kraftTab = resolveShareCardTheme('kraft', {
+    palette: 'kraft',
+    surface_style: 'notebook-tab',
+    canvas_bg: 'grain',
+    font_pairing: 'sketch',
+  });
+  assert.equal(kraftTab.config.surface_style, 'notebook-tab');
+  assert.equal(kraftTab.cardRadius, 20);
+  assert.equal(kraftTab.avatarRadiusRatio, 0.22);
+
+  const crayonTheme = resolveShareCardTheme('crayon', {
+    palette: 'crayon',
+    surface_style: 'crayon',
+    canvas_bg: 'crayon-strokes',
+    font_pairing: 'playful',
+  });
+  assert.equal(crayonTheme.cardRadius, 32);
+  assert.equal(crayonTheme.avatarRadiusRatio, 0.34);
+
+  const sketchTheme = resolveShareCardTheme('blueprint', {
+    palette: 'blueprint',
+    surface_style: 'sketch',
+    canvas_bg: 'notebook',
+    font_pairing: 'studio',
+  });
+  assert.equal(sketchTheme.isDark, true);
+  assert.equal(sketchTheme.cardRadius, 24);
+  assert.equal(sketchTheme.avatarRadiusRatio, 0.48);
 });
 
 test('resolveStoreStorySubtitle returns neutral single-line copy without truncation', () => {

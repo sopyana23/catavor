@@ -3,7 +3,19 @@ import {
   PALETTE_MAP,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
+  type CanvasBgId,
+  type PublicPaletteId,
+  type SurfaceStyleId,
 } from '../theme/storefrontThemeStudio.ts';
+import {
+  drawArtisticCardShell,
+  drawArtisticDivider,
+  drawArtisticTopStrip,
+  drawArtisticUrlPillChrome,
+  drawStorefrontCanvasBackdropPattern,
+  isArtisticSurfaceStyle,
+  resolveSurfaceCanvasRadii,
+} from '../theme/canvasSurfaceCraft.ts';
 import { resolveStorefrontBrandingPolicy } from '../branding/storefrontBrandingTier.ts';
 
 export type VerifiedQrDomainMode =
@@ -47,6 +59,9 @@ export interface QrPosterLayoutSpec {
   qrFrameRadius: number;
   pillRadius: number;
   avatarRadiusRatio: number;
+  surfaceStyle: SurfaceStyleId;
+  canvasBgId: CanvasBgId;
+  paletteId: PublicPaletteId;
   isDark: boolean;
   canvasBg: string;
   cardBg: string;
@@ -262,6 +277,9 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
   let qrFrameRadius = 28;
   let pillRadius = 999;
   let avatarRadiusRatio = 0.5;
+  let surfaceStyle: SurfaceStyleId = 'default';
+  let canvasBgId: CanvasBgId = 'ambient';
+  let paletteId: PublicPaletteId = 'navy';
 
   if (hasExplicitTheme) {
     const config = normalizeStorefrontThemeConfig(options.themeConfig, options.storeTheme);
@@ -271,6 +289,9 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
       : null;
     const fontPairing = FONT_PAIRING_MAP[config.font_pairing] || FONT_PAIRING_MAP.modern;
 
+    surfaceStyle = config.surface_style;
+    canvasBgId = config.canvas_bg;
+    paletteId = palette.id;
     isDark = palette.isDark;
     canvasBg = palette.bgDeep;
     cardBg = palette.bgCard;
@@ -285,22 +306,11 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
     headingFont = fontPairing.headingFamily;
     bodyFont = fontPairing.bodyFamily;
 
-    if (config.surface_style === 'sharp') {
-      cardRadius = 14;
-      qrFrameRadius = 10;
-      pillRadius = 10;
-      avatarRadiusRatio = 0.16;
-    } else if (config.surface_style === 'hairline') {
-      cardRadius = 24;
-      qrFrameRadius = 18;
-      pillRadius = 14;
-      avatarRadiusRatio = 0.24;
-    } else if (config.surface_style === 'elevated') {
-      cardRadius = 46;
-      qrFrameRadius = 32;
-      pillRadius = 999;
-      avatarRadiusRatio = 0.5;
-    }
+    const radii = resolveSurfaceCanvasRadii(config.surface_style, 'poster');
+    cardRadius = radii.cardRadius;
+    qrFrameRadius = radii.frameRadius;
+    pillRadius = radii.pillRadius;
+    avatarRadiusRatio = radii.avatarRadiusRatio;
   }
 
   // Tier-aware footer attribution:
@@ -390,6 +400,9 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
     qrFrameRadius,
     pillRadius,
     avatarRadiusRatio,
+    surfaceStyle,
+    canvasBgId,
+    paletteId,
     isDark,
     canvasBg,
     cardBg,
@@ -476,6 +489,9 @@ export interface QrPosterCanvas2DContext extends CanvasTextMeasurable {
   fillRect(x: number, y: number, w: number, h: number): void;
   fillText(text: string, x: number, y: number, maxWidth?: number): void;
   drawImage(image: any, dx: number, dy: number, dw: number, dh: number): void;
+  setLineDash?: (segments: number[]) => void;
+  translate?: (x: number, y: number) => void;
+  rotate?: (angle: number) => void;
   createLinearGradient?: (x0: number, y0: number, x1: number, y1: number) => CanvasGradient;
   createRadialGradient?: (x0: number, y0: number, r0: number, x1: number, y1: number, r1: number) => CanvasGradient;
 }
@@ -564,8 +580,10 @@ function drawStoreAvatar(
   ctx.restore();
 
   traceRoundedRect(ctx, x - 7, y - 7, size + 14, size + 14, r + 6);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = spec.accentTintBorder;
+  ctx.lineWidth = isArtisticSurfaceStyle(spec.surfaceStyle) ? 3.5 : 2;
+  ctx.strokeStyle = isArtisticSurfaceStyle(spec.surfaceStyle)
+    ? hexToRgba(spec.textPrimary, spec.isDark ? 0.85 : 0.88)
+    : spec.accentTintBorder;
   ctx.stroke();
 
   if (logoImage && (logoImage.width || 0) > 0 && (logoImage.height || 0) > 0) {
@@ -610,47 +628,46 @@ export function drawQrPosterOnCanvas(
 ): void {
   const centerX = spec.width / 2;
 
-  // 1. Editorial Print Backdrop (theme-aware with soft architectural washes)
-  ctx.fillStyle = spec.canvasBg;
-  ctx.fillRect(0, 0, spec.width, spec.height);
-
-  if (typeof ctx.createRadialGradient === 'function') {
-    const topWash = ctx.createRadialGradient(spec.width * 0.16, spec.height * 0.1, 20, spec.width * 0.16, spec.height * 0.1, spec.width * 0.72);
-    topWash.addColorStop(0, hexToRgba(spec.accentHex, spec.isDark ? 0.22 : 0.10));
-    topWash.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = topWash;
-    ctx.fillRect(0, 0, spec.width, spec.height);
-
-    const bottomWash = ctx.createRadialGradient(spec.width * 0.85, spec.height * 0.9, 20, spec.width * 0.85, spec.height * 0.9, spec.width * 0.65);
-    bottomWash.addColorStop(0, hexToRgba(spec.accentHex, spec.isDark ? 0.16 : 0.08));
-    bottomWash.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = bottomWash;
-    ctx.fillRect(0, 0, spec.width, spec.height);
-  }
+  // 1. Editorial Print Backdrop (theme & canvas_bg synchronized)
+  drawStorefrontCanvasBackdropPattern(ctx, spec.width, spec.height, {
+    canvasBg: spec.canvasBgId,
+    bgDeep: spec.canvasBg,
+    primary: spec.accentHex,
+    textPrimary: spec.textPrimary,
+    isDark: spec.isDark,
+    hexToRgba,
+  });
 
   // Fine architectural outer stationery frame
   ctx.save();
   traceRoundedRect(ctx, 28, 28, spec.width - 56, spec.height - 56, Math.max(12, spec.cardRadius + 10));
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = hexToRgba(spec.accentHex, spec.isDark ? 0.28 : 0.18);
+  if (spec.surfaceStyle === 'sketch') {
+    ctx.setLineDash?.([12, 8]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = hexToRgba(spec.textPrimary, spec.isDark ? 0.36 : 0.32);
+  } else if (spec.surfaceStyle === 'risograph') {
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = hexToRgba(spec.accentHex, spec.isDark ? 0.48 : 0.36);
+  } else {
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = hexToRgba(spec.accentHex, spec.isDark ? 0.28 : 0.18);
+  }
   ctx.stroke();
   ctx.restore();
 
-  // 2. Main Elevated Editorial Card Surface
-  ctx.save();
-  ctx.shadowColor = spec.isDark ? 'rgba(0, 0, 0, 0.52)' : 'rgba(15, 23, 42, 0.11)';
-  ctx.shadowBlur = 46;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 18;
-  traceRoundedRect(ctx, spec.cardX, spec.cardY, spec.cardW, spec.cardH, spec.cardRadius);
-  ctx.fillStyle = spec.cardBg;
-  ctx.fill();
-  ctx.restore();
-
-  traceRoundedRect(ctx, spec.cardX, spec.cardY, spec.cardW, spec.cardH, spec.cardRadius);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = spec.borderColor;
-  ctx.stroke();
+  // 2. Main Editorial Card Surface (full artistic parity for Crayon, Sketch, Risograph, Notebook Tab)
+  const shellOpts = {
+    surfaceStyle: spec.surfaceStyle,
+    paletteId: spec.paletteId,
+    cardBg: spec.cardBg,
+    borderColor: spec.borderColor,
+    textPrimary: spec.textPrimary,
+    primary: spec.accentHex,
+    isDark: spec.isDark,
+    hexToRgba,
+    drawTopStrip: false,
+  };
+  drawArtisticCardShell(ctx, spec.cardX, spec.cardY, spec.cardW, spec.cardH, spec.cardRadius, shellOpts);
 
   // 3. Executive Top Editorial Header Band (clipped neatly to top of card)
   ctx.save();
@@ -683,7 +700,16 @@ export function drawQrPosterOnCanvas(
   ctx.stroke();
   ctx.restore();
 
-  // 4. Official Eyebrow Pill inside Top Header Band
+  // Signature top craft strip (Crayon 4-color ribbon, Sketch wavy ink, Risograph diagonal stripe, Notebook index tabs)
+  if (isArtisticSurfaceStyle(spec.surfaceStyle)) {
+    drawArtisticTopStrip(ctx, spec.cardX, spec.cardY, spec.cardW, spec.cardH, spec.cardRadius, {
+      ...shellOpts,
+      onPrimary: spec.onAccentHex,
+      onSolidAccentHeader: true,
+    });
+  }
+
+  // 4. Official Eyebrow Pill inside Top Header Band (surface-coherent border & stamp tilt)
   ctx.save();
   ctx.font = `700 18px ${spec.bodyFont}`;
   const badgeMetrics = ctx.measureText(spec.badgeText);
@@ -691,12 +717,34 @@ export function drawQrPosterOnCanvas(
   const badgeH = 42;
   const badgeX = centerX - badgeW / 2;
   const badgeY = spec.cardY + 46;
+  if (spec.surfaceStyle === 'risograph') {
+    ctx.translate?.(centerX, badgeY + badgeH / 2);
+    ctx.rotate?.(-0.022);
+    ctx.translate?.(-centerX, -(badgeY + badgeH / 2));
+  }
   traceRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, Math.min(21, spec.pillRadius));
   ctx.fillStyle = spec.eyebrowBg;
   ctx.fill();
-  ctx.lineWidth = 1.2;
+  if (spec.surfaceStyle === 'sketch') {
+    ctx.setLineDash?.([7, 5]);
+    ctx.lineWidth = 1.8;
+  } else if (spec.surfaceStyle === 'risograph' || spec.surfaceStyle === 'crayon') {
+    ctx.lineWidth = 2;
+  } else {
+    ctx.lineWidth = 1.2;
+  }
   ctx.strokeStyle = spec.eyebrowBorder;
   ctx.stroke();
+  if (spec.surfaceStyle === 'risograph') {
+    traceRoundedRect(ctx, badgeX + 4, badgeY + 4, badgeW - 8, badgeH - 8, 3);
+    ctx.setLineDash?.([5, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = spec.eyebrowBorder;
+    ctx.stroke();
+  } else if (spec.surfaceStyle === 'notebook-tab') {
+    ctx.fillStyle = spec.onAccentHex;
+    ctx.fillRect(badgeX + 2, badgeY + 4, 5, badgeH - 8);
+  }
 
   ctx.fillStyle = spec.onAccentHex;
   ctx.textAlign = 'center';
@@ -738,13 +786,14 @@ export function drawQrPosterOnCanvas(
       : spec.titleStartY + (Math.max(1, spec.titleLines.length) - 1) * 56;
   const pedestalPad = 18;
   const midRuleY = Math.round((subtitleBaseline + 12 + (spec.qrFrameY - pedestalPad)) / 2);
+  drawArtisticDivider(ctx, spec.cardX + 120, spec.cardX + spec.cardW - 120, midRuleY, {
+    surfaceStyle: spec.surfaceStyle,
+    borderColor: spec.borderColor,
+    textPrimary: spec.textPrimary,
+    isDark: spec.isDark,
+    hexToRgba,
+  });
   ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(spec.cardX + 120, midRuleY);
-  ctx.lineTo(spec.cardX + spec.cardW - 120, midRuleY);
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = spec.borderColor;
-  ctx.stroke();
   traceRoundedRect(ctx, centerX - 38, midRuleY - 2.5, 76, 5, 3);
   ctx.fillStyle = spec.accentHex;
   ctx.fill();
@@ -762,8 +811,17 @@ export function drawQrPosterOnCanvas(
   );
   ctx.fillStyle = spec.stageBg;
   ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = spec.borderColor;
+  if (spec.surfaceStyle === 'sketch') {
+    ctx.setLineDash?.([10, 6]);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = hexToRgba(spec.textPrimary, spec.isDark ? 0.65 : 0.72);
+  } else if (isArtisticSurfaceStyle(spec.surfaceStyle)) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = hexToRgba(spec.textPrimary, spec.isDark ? 0.72 : 0.78);
+  } else {
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = spec.borderColor;
+  }
   ctx.stroke();
   ctx.restore();
 
@@ -800,19 +858,20 @@ export function drawQrPosterOnCanvas(
   ctx.fillText('ARAHKAN KAMERA UNTUK MEMBUKA ETALASE', centerX, spec.instructionY);
   ctx.restore();
 
-  // 10. High-Contrast Canonical Store URL Pill (brand accent solid fill)
+  // 10. High-Contrast Canonical Store URL Pill (brand accent solid fill + artistic surface craft)
   ctx.save();
   ctx.font = `700 ${spec.urlFontSize}px ${spec.bodyFont}`;
   const urlMetrics = ctx.measureText(spec.displayUrl);
   const pillW = Math.min(spec.cardW - 120, Math.max(400, urlMetrics.width + 88));
   const pillX = centerX - pillW / 2;
-  ctx.shadowColor = hexToRgba(spec.accentHex, spec.isDark ? 0.32 : 0.22);
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 6;
-  traceRoundedRect(ctx, pillX, spec.urlPillY, pillW, spec.urlPillH, Math.min(33, spec.pillRadius));
-  ctx.fillStyle = spec.accentHex;
-  ctx.fill();
+  drawArtisticUrlPillChrome(ctx, pillX, spec.urlPillY, pillW, spec.urlPillH, Math.min(33, spec.pillRadius), {
+    surfaceStyle: spec.surfaceStyle,
+    primary: spec.accentHex,
+    onPrimary: spec.onAccentHex,
+    textPrimary: spec.textPrimary,
+    isDark: spec.isDark,
+    hexToRgba,
+  });
   ctx.restore();
 
   ctx.save();
@@ -824,13 +883,14 @@ export function drawQrPosterOnCanvas(
   ctx.restore();
 
   // 11. Clean Tier-Aware Footer Rule
+  drawArtisticDivider(ctx, spec.cardX + 56, spec.cardX + spec.cardW - 56, spec.footerDividerY, {
+    surfaceStyle: spec.surfaceStyle,
+    borderColor: spec.borderColor,
+    textPrimary: spec.textPrimary,
+    isDark: spec.isDark,
+    hexToRgba,
+  });
   ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(spec.cardX + 56, spec.footerDividerY);
-  ctx.lineTo(spec.cardX + spec.cardW - 56, spec.footerDividerY);
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = spec.borderColor;
-  ctx.stroke();
 
   ctx.fillStyle = spec.textSecondary;
   ctx.font = `700 17px ${spec.bodyFont}`;

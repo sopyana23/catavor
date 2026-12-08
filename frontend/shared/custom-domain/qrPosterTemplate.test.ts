@@ -10,7 +10,7 @@ import {
   wrapTextByChars,
   type QrPosterCanvas2DContext,
 } from './qrPosterTemplate.ts';
-import { PUBLIC_PALETTES } from '../theme/storefrontThemeStudio.ts';
+import { CANVAS_BG_PRESETS, PUBLIC_PALETTES, SURFACE_STYLES } from '../theme/storefrontThemeStudio.ts';
 
 function createMockCanvasContext() {
   const ops: Array<{ op: string; args?: unknown[] }> = [];
@@ -289,4 +289,49 @@ test('all 7 curated palettes resist Merchant Admin accent leak and maintain WCAG
     wcagContrast(ivorySpec.onAccentHex, compositeOver(ivorySpec.eyebrowBg, ivorySpec.accentHex)) >= 4.5,
     'Obsidian + Ivory Chalk eyebrow pill must stay >= 4.5:1',
   );
+});
+
+test('drawQrPosterOnCanvas renders all 9 surface styles and 9 canvas backgrounds cleanly across artistic and paper-archive palettes', () => {
+  const artisticCombos = [
+    { palette: 'crayon', surface_style: 'crayon', canvas_bg: 'crayon-strokes', font_pairing: 'playful' },
+    { palette: 'monochrome', surface_style: 'sketch', canvas_bg: 'doodle', font_pairing: 'sketch' },
+    { palette: 'risograph', accent_color: '#a81054', surface_style: 'risograph', canvas_bg: 'dots', font_pairing: 'studio' },
+    { palette: 'kraft', surface_style: 'notebook-tab', canvas_bg: 'grain', font_pairing: 'sketch' },
+    { palette: 'blueprint', surface_style: 'sketch', canvas_bg: 'notebook', font_pairing: 'studio' },
+    { palette: 'sepia', surface_style: 'risograph', canvas_bg: 'grain', font_pairing: 'editorial' },
+    { palette: 'noir-ink', accent_color: '#f4d05c', surface_style: 'risograph', canvas_bg: 'grid', font_pairing: 'studio' },
+  ] as const;
+
+  for (const cfg of artisticCombos) {
+    const spec = buildQrPosterLayoutSpec({
+      storeSlug: `toko-${cfg.palette}`,
+      storeTitle: `Studio ${cfg.palette}`,
+      storeTheme: cfg.palette,
+      themeConfig: cfg,
+      plan: 'pro_business',
+      shareUrl: `https://catavor.com/toko-${cfg.palette}`,
+    });
+    assert.equal(spec.surfaceStyle, cfg.surface_style);
+    assert.equal(spec.canvasBgId, cfg.canvas_bg);
+    assert.equal(spec.paletteId, cfg.palette);
+
+    const mock = createMockCanvasContext();
+    drawQrPosterOnCanvas(mock.ctx, spec, { id: 'qr' }, null);
+    assert.ok(mock.ops.some((o) => o.op === 'drawImage'), `QR image missing for ${cfg.palette}/${cfg.surface_style}`);
+    assert.ok(mock.ops.filter((o) => o.op === 'fillText').length >= 6, `Poster texts missing for ${cfg.palette}`);
+  }
+
+  for (const st of SURFACE_STYLES) {
+    for (const cv of CANVAS_BG_PRESETS) {
+      const spec = buildQrPosterLayoutSpec({
+        storeSlug: 'mix',
+        storeTitle: 'Mix Studio',
+        storeTheme: 'monochrome',
+        themeConfig: { palette: 'monochrome', surface_style: st.id, canvas_bg: cv.id },
+      });
+      const mock = createMockCanvasContext();
+      drawQrPosterOnCanvas(mock.ctx, spec, { id: 'qr' }, null);
+      assert.equal(mock.ops.filter((o) => o.op === 'drawImage').length, 1);
+    }
+  }
 });

@@ -8,6 +8,10 @@ import {
   type VerifiedQrDomainInfo,
   type VerifiedQrDomainMode,
 } from './qrPosterTemplate';
+import {
+  ensureFontPairingLoaded,
+  normalizeStorefrontThemeConfig,
+} from '../theme/storefrontThemeStudio';
 
 export type { BrandedQrPosterOptions, VerifiedQrDomainInfo, VerifiedQrDomainMode };
 
@@ -255,6 +259,12 @@ export async function downloadInternalQrAsPng(
   const svgObjUrl = URL.createObjectURL(svgBlob);
 
   try {
+    const hasExplicitTheme = Boolean(options?.storeTheme || options?.themeConfig);
+    if (hasExplicitTheme) {
+      const normalized = normalizeStorefrontThemeConfig(options?.themeConfig, options?.storeTheme);
+      ensureFontPairingLoaded(normalized.font_pairing);
+    }
+
     const [qrImg, logoImg] = await Promise.all([
       new Promise<HTMLImageElement>((resolve, reject) => {
         const image = new Image();
@@ -266,7 +276,6 @@ export async function downloadInternalQrAsPng(
       waitForFontsBriefly(),
     ]);
 
-    const hasExplicitTheme = Boolean(options?.storeTheme || options?.themeConfig);
     const spec = buildQrPosterLayoutSpec({
       storeSlug,
       storeTitle: options?.storeTitle,

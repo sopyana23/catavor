@@ -1,11 +1,22 @@
 import {
   FONT_PAIRING_MAP,
   PALETTE_MAP,
+  ensureFontPairingLoaded,
   normalizeStoreCoverPosition,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
   type StorefrontThemeConfig,
 } from '../theme/storefrontThemeStudio.ts';
+import {
+  drawArtisticBadgeChrome,
+  drawArtisticCardShell,
+  drawArtisticDivider,
+  drawArtisticTopStrip,
+  drawArtisticUrlPillChrome,
+  drawStorefrontCanvasBackdropPattern,
+  isArtisticSurfaceStyle,
+  resolveSurfaceCanvasRadii,
+} from '../theme/canvasSurfaceCraft.ts';
 import {
   DEFAULT_QR_POSTER_SUBTITLE,
   hexToRgba,
@@ -110,6 +121,7 @@ export interface ResolvedShareCardTheme {
   cardRadius: number;
   mediaRadius: number;
   pillRadius: number;
+  avatarRadiusRatio: number;
 }
 
 export function resolveShareCardTheme(
@@ -129,22 +141,7 @@ export function resolveShareCardTheme(
   const badgeText = tonalRamp?.primaryStrong || primary;
   const fontPairing = FONT_PAIRING_MAP[config.font_pairing] || FONT_PAIRING_MAP.modern;
 
-  let cardRadius = 32;
-  let mediaRadius = 22;
-  let pillRadius = 999;
-  if (config.surface_style === 'sharp') {
-    cardRadius = 10;
-    mediaRadius = 6;
-    pillRadius = 8;
-  } else if (config.surface_style === 'hairline') {
-    cardRadius = 20;
-    mediaRadius = 12;
-    pillRadius = 14;
-  } else if (config.surface_style === 'elevated') {
-    cardRadius = 40;
-    mediaRadius = 28;
-    pillRadius = 999;
-  }
+  const radii = resolveSurfaceCanvasRadii(config.surface_style, 'story');
 
   return {
     config,
@@ -162,9 +159,10 @@ export function resolveShareCardTheme(
     accentTintBorder: hexToRgba(primary, palette.isDark ? 0.38 : 0.26),
     headingFont: fontPairing.headingFamily,
     bodyFont: fontPairing.bodyFamily,
-    cardRadius,
-    mediaRadius,
-    pillRadius,
+    cardRadius: radii.cardRadius,
+    mediaRadius: radii.frameRadius,
+    pillRadius: radii.pillRadius,
+    avatarRadiusRatio: radii.avatarRadiusRatio,
   };
 }
 
@@ -279,22 +277,14 @@ async function loadStoreQrImageSafe(
 function drawBackdrop(ctx: CanvasRenderingContext2D, theme: ResolvedShareCardTheme): void {
   const W = STORY_CARD_WIDTH;
   const H = STORY_CARD_HEIGHT;
-
-  ctx.fillStyle = theme.bgDeep;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle architectural ambient washes using store primary
-  const topGlow = ctx.createRadialGradient(W * 0.18, H * 0.12, 20, W * 0.18, H * 0.12, W * 0.72);
-  topGlow.addColorStop(0, hexToRgba(theme.primary, theme.isDark ? 0.22 : 0.11));
-  topGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = topGlow;
-  ctx.fillRect(0, 0, W, H);
-
-  const bottomGlow = ctx.createRadialGradient(W * 0.86, H * 0.88, 20, W * 0.86, H * 0.88, W * 0.65);
-  bottomGlow.addColorStop(0, hexToRgba(theme.primary, theme.isDark ? 0.16 : 0.08));
-  bottomGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = bottomGlow;
-  ctx.fillRect(0, 0, W, H);
+  drawStorefrontCanvasBackdropPattern(ctx, W, H, {
+    canvasBg: theme.config.canvas_bg,
+    bgDeep: theme.bgDeep,
+    primary: theme.primary,
+    textPrimary: theme.textPrimary,
+    isDark: theme.isDark,
+    hexToRgba,
+  });
 }
 
 function drawAvatarBadge(
@@ -338,8 +328,13 @@ function drawAvatarBadge(
 
   ctx.save();
   drawRoundedRectPath(ctx, x, y, size, size, r);
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = theme.bgCard;
+  if (isArtisticSurfaceStyle(theme.config.surface_style)) {
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = hexToRgba(theme.textPrimary, theme.isDark ? 0.86 : 0.9);
+  } else {
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = theme.bgCard;
+  }
   ctx.stroke();
   ctx.restore();
 }
@@ -359,14 +354,14 @@ export async function renderShareStoryCard(
   target: ShareTarget,
   opts?: { verifyDomain?: boolean },
 ): Promise<RenderedStoryCard> {
+  const theme = resolveShareCardTheme(store.storeTheme, store.themeConfig);
+  ensureFontPairingLoaded(theme.config.font_pairing);
   if (typeof document !== 'undefined' && 'fonts' in document && document.fonts?.ready) {
     await Promise.race([
       document.fonts.ready.then(() => undefined).catch(() => undefined),
-      new Promise<void>((r) => setTimeout(r, 300)),
+      new Promise<void>((r) => setTimeout(r, 450)),
     ]);
   }
-
-  const theme = resolveShareCardTheme(store.storeTheme, store.themeConfig);
   const coverAlign = normalizeStoreCoverPosition(store.storeCoverPosition);
 
   const [logoImg, coverImg, itemImg, qrResult] = await Promise.all([
@@ -406,22 +401,19 @@ export async function renderShareStoryCard(
   const cardW = STORY_CARD_WIDTH - cardX * 2; // 992
   const cardH = STORY_CARD_HEIGHT - cardY * 2; // 1792
 
-  // Main Elevated Card Shell
-  ctx.save();
-  ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.14)';
-  ctx.shadowBlur = 46;
-  ctx.shadowOffsetY = 18;
-  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, theme.cardRadius);
-  ctx.fillStyle = theme.bgCard;
-  ctx.fill();
-  ctx.restore();
-
-  ctx.save();
-  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, theme.cardRadius);
-  ctx.lineWidth = theme.config.surface_style === 'sharp' ? 3 : 2;
-  ctx.strokeStyle = theme.borderColor;
-  ctx.stroke();
-  ctx.restore();
+  // Main Card Shell (synchronized with all 9 modular surface styles)
+  const shellOpts = {
+    surfaceStyle: theme.config.surface_style,
+    paletteId: theme.config.palette,
+    cardBg: theme.bgCard,
+    borderColor: theme.borderColor,
+    textPrimary: theme.textPrimary,
+    primary: theme.primary,
+    isDark: theme.isDark,
+    hexToRgba,
+    drawTopStrip: target.kind === 'item',
+  };
+  drawArtisticCardShell(ctx, cardX, cardY, cardW, cardH, theme.cardRadius, shellOpts);
 
   const innerX = cardX + 48;
   const innerW = cardW - 96; // 896
@@ -459,27 +451,44 @@ export async function renderShareStoryCard(
     }
     ctx.restore();
 
+    if (isArtisticSurfaceStyle(theme.config.surface_style)) {
+      drawArtisticTopStrip(ctx, cardX, cardY, cardW, cardH, theme.cardRadius, shellOpts);
+    }
+
     // Overlapping Store Avatar
     const avatarSize = 180;
     const avatarCy = cardY + coverH;
-    const avatarRadiusRatio = theme.config.surface_style === 'sharp' ? 0.14 : 0.5;
-    drawAvatarBadge(ctx, logoImg, monogram, centerX, avatarCy, avatarSize, theme, avatarRadiusRatio);
+    drawAvatarBadge(ctx, logoImg, monogram, centerX, avatarCy, avatarSize, theme, theme.avatarRadiusRatio);
 
-    // Badge Pill
+    // Badge Pill (surface-aware: stamp, notebook-tab, sketch, crayon, or clean pill)
     const badgeY = avatarCy + avatarSize / 2 + 34;
     const badgeText = 'PROFIL KATALOG RESMI';
-    ctx.font = `700 24px ${theme.bodyFont}`;
-    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 60);
-    drawRoundedRectPath(ctx, centerX - badgeW / 2, badgeY, badgeW, 52, theme.pillRadius);
-    ctx.fillStyle = theme.accentTintBg;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = theme.accentTintBorder;
-    ctx.stroke();
+    ctx.font = `800 23px ${theme.bodyFont}`;
+    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 68);
+    const badgeX = centerX - badgeW / 2;
+    ctx.save();
+    if (theme.config.surface_style === 'risograph') {
+      ctx.translate(centerX, badgeY + 26);
+      ctx.rotate(-0.025);
+      ctx.translate(-centerX, -(badgeY + 26));
+    }
+    drawArtisticBadgeChrome(ctx, badgeX, badgeY, badgeW, 52, theme.pillRadius, {
+      surfaceStyle: theme.config.surface_style,
+      textPrimary: theme.textPrimary,
+      primary: theme.primary,
+      onPrimary: theme.onPrimary,
+      bgCard: theme.bgCard,
+      badgeText: theme.badgeText,
+      accentTintBg: theme.accentTintBg,
+      accentTintBorder: theme.accentTintBorder,
+      isDark: theme.isDark,
+      hexToRgba,
+    });
     ctx.fillStyle = theme.badgeText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(badgeText, centerX, badgeY + 27);
+    ctx.fillText(badgeText, centerX + (theme.config.surface_style === 'notebook-tab' ? 4 : 0), badgeY + 27);
+    ctx.restore();
 
     // Store Title
     const titleLines = wrapTextByChars(bundle.storeTitle, 22, 2);
@@ -501,30 +510,45 @@ export async function renderShareStoryCard(
     ctx.fillText(neutralSubtitle, centerX, cursorY, innerW);
     cursorY += 46;
 
-    // Hairline Divider
+    // Surface-matched Divider
     const dividerY = Math.max(cursorY + 42, cardY + 840);
-    ctx.strokeStyle = theme.borderColor;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(innerX, dividerY);
-    ctx.lineTo(innerX + innerW, dividerY);
-    ctx.stroke();
+    drawArtisticDivider(ctx, innerX, innerX + innerW, dividerY, {
+      surfaceStyle: theme.config.surface_style,
+      borderColor: theme.borderColor,
+      textPrimary: theme.textPrimary,
+      isDark: theme.isDark,
+      hexToRgba,
+    });
 
     // QR Code Frame (prominent & crisp for instant scanning and legible preview)
     const qrFrameSize = 460;
     const qrFrameX = centerX - qrFrameSize / 2;
     const qrFrameY = dividerY + 46;
+    if (isArtisticSurfaceStyle(theme.config.surface_style)) {
+      ctx.save();
+      drawRoundedRectPath(ctx, qrFrameX + 8, qrFrameY + 8, qrFrameSize, qrFrameSize, theme.mediaRadius);
+      ctx.fillStyle =
+        theme.config.surface_style === 'risograph' || theme.config.surface_style === 'crayon'
+          ? hexToRgba(theme.primary, 0.72)
+          : hexToRgba(theme.textPrimary, theme.isDark ? 0.36 : 0.42);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.save();
-    ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.09)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 8;
+    if (!isArtisticSurfaceStyle(theme.config.surface_style)) {
+      ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.09)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 8;
+    }
     drawRoundedRectPath(ctx, qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, theme.mediaRadius);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.restore();
     drawRoundedRectPath(ctx, qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, theme.mediaRadius);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = theme.accentTintBorder;
+    ctx.lineWidth = isArtisticSurfaceStyle(theme.config.surface_style) ? 3.5 : 2;
+    ctx.strokeStyle = isArtisticSurfaceStyle(theme.config.surface_style)
+      ? hexToRgba(theme.textPrimary, theme.isDark ? 0.85 : 0.88)
+      : theme.accentTintBorder;
     ctx.stroke();
 
     if (qrImg) {
@@ -551,9 +575,14 @@ export async function renderShareStoryCard(
     const displayUrl = bundle.displayHost.length > 34
       ? `${bundle.displayHost.slice(0, 31)}...`
       : bundle.displayHost;
-    drawRoundedRectPath(ctx, innerX, pillY, innerW, pillH, theme.pillRadius);
-    ctx.fillStyle = theme.primary;
-    ctx.fill();
+    drawArtisticUrlPillChrome(ctx, innerX, pillY, innerW, pillH, theme.pillRadius, {
+      surfaceStyle: theme.config.surface_style,
+      primary: theme.primary,
+      onPrimary: theme.onPrimary,
+      textPrimary: theme.textPrimary,
+      isDark: theme.isDark,
+      hexToRgba,
+    });
     ctx.fillStyle = theme.onPrimary;
     ctx.font = `700 34px ${theme.bodyFont}`;
     ctx.textAlign = 'center';
@@ -563,7 +592,7 @@ export async function renderShareStoryCard(
     // =========================================================================
     // STORY TEMPLATE B: DETAIL ITEM (9:16)
     // =========================================================================
-    const topBarY = cardY + 44;
+    const topBarY = cardY + (isArtisticSurfaceStyle(theme.config.surface_style) ? 54 : 44);
     const miniLogoSize = 74;
     drawAvatarBadge(
       ctx,
@@ -573,7 +602,7 @@ export async function renderShareStoryCard(
       topBarY + miniLogoSize / 2,
       miniLogoSize,
       theme,
-      theme.config.surface_style === 'sharp' ? 0.16 : 0.5,
+      theme.avatarRadiusRatio,
     );
 
     ctx.textAlign = 'left';
@@ -621,26 +650,38 @@ export async function renderShareStoryCard(
 
     ctx.save();
     drawRoundedRectPath(ctx, mediaX, mediaY, mediaW, mediaH, theme.mediaRadius);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = theme.borderColor;
+    ctx.lineWidth = isArtisticSurfaceStyle(theme.config.surface_style) ? 3.5 : 2;
+    ctx.strokeStyle = isArtisticSurfaceStyle(theme.config.surface_style)
+      ? hexToRgba(theme.textPrimary, theme.isDark ? 0.82 : 0.86)
+      : theme.borderColor;
     ctx.stroke();
     ctx.restore();
 
-    // Category Badge Pill
+    // Category Badge Pill (stamp / notebook-tab / sketch / crayon aware)
     const badgeY = mediaY + mediaH + 34;
     const badgeText = bundle.badgeLabel.toUpperCase();
-    ctx.font = `700 23px ${theme.bodyFont}`;
-    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 48);
-    drawRoundedRectPath(ctx, innerX, badgeY, badgeW, 48, theme.pillRadius);
-    ctx.fillStyle = theme.accentTintBg;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = theme.accentTintBorder;
-    ctx.stroke();
+    ctx.font = `800 22px ${theme.bodyFont}`;
+    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 58);
+    drawArtisticBadgeChrome(ctx, innerX, badgeY, badgeW, 48, theme.pillRadius, {
+      surfaceStyle: theme.config.surface_style,
+      textPrimary: theme.textPrimary,
+      primary: theme.primary,
+      onPrimary: theme.onPrimary,
+      bgCard: theme.bgCard,
+      badgeText: theme.badgeText,
+      accentTintBg: theme.accentTintBg,
+      accentTintBorder: theme.accentTintBorder,
+      isDark: theme.isDark,
+      hexToRgba,
+    });
     ctx.fillStyle = theme.badgeText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(badgeText, innerX + badgeW / 2, badgeY + 25);
+    ctx.fillText(
+      badgeText,
+      innerX + badgeW / 2 + (theme.config.surface_style === 'notebook-tab' ? 4 : 0),
+      badgeY + 25,
+    );
 
     // Item Title
     const titleLines = wrapTextByChars(bundle.title, 26, 2);
@@ -679,9 +720,19 @@ export async function renderShareStoryCard(
     drawRoundedRectPath(ctx, innerX, footerBoxY, innerW, footerBoxH, theme.mediaRadius);
     ctx.fillStyle = theme.bgSubtle;
     ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = theme.borderColor;
-    ctx.stroke();
+    ctx.lineWidth = isArtisticSurfaceStyle(theme.config.surface_style) ? 2.5 : 1.5;
+    if (theme.config.surface_style === 'sketch') {
+      ctx.save();
+      ctx.setLineDash([10, 6]);
+      ctx.strokeStyle = hexToRgba(theme.textPrimary, theme.isDark ? 0.65 : 0.72);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = isArtisticSurfaceStyle(theme.config.surface_style)
+        ? hexToRgba(theme.textPrimary, theme.isDark ? 0.65 : 0.75)
+        : theme.borderColor;
+      ctx.stroke();
+    }
 
     const qrBoxSize = 142;
     const qrBoxX = innerX + innerW - qrBoxSize - 18;
@@ -714,12 +765,13 @@ export async function renderShareStoryCard(
 
   // Tier-aware Bottom Footer Line inside Card
   const footerDividerY = cardY + cardH - 96;
-  ctx.strokeStyle = theme.borderColor;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(innerX, footerDividerY);
-  ctx.lineTo(innerX + innerW, footerDividerY);
-  ctx.stroke();
+  drawArtisticDivider(ctx, innerX, innerX + innerW, footerDividerY, {
+    surfaceStyle: theme.config.surface_style,
+    borderColor: theme.borderColor,
+    textPrimary: theme.textPrimary,
+    isDark: theme.isDark,
+    hexToRgba,
+  });
 
   ctx.fillStyle = theme.textSecondary;
   ctx.font = `600 26px ${theme.bodyFont}`;
