@@ -1130,7 +1130,6 @@ export function useDesktopRouteSync(ctx: {
               }
             } else if (sub === 'about') { setView('catalog'); setActivePublicTab('about'); }
             else if (sub === 'sightings') { setView('catalog'); setActivePublicTab('sightings'); }
-            else if (sub === 'login') { setView('admin'); setAdminTab('items'); }
             else { setView('catalog'); setActivePublicTab('catalog'); }
           } else {
             setView('catalog');

@@ -30,7 +30,6 @@ import {
   Zap,
   Calendar,
   RotateCcw,
-  Infinity,
   Archive,
   ShieldAlert,
   ExternalLink,

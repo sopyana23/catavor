@@ -24,7 +24,6 @@ import {
   Receipt,
   Clock,
   RotateCcw,
-  Infinity,
   Archive,
   ShieldAlert,
   Zap,
