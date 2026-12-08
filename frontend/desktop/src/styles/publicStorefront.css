@@ -1063,3 +1063,17 @@
   border-width: 4px !important;
 }
 
+/* Public Storefront Modal Overlay (keeps thin public shell self-contained without App.css) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+

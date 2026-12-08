@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { getCatalogReportReasons, getReportingSectorMeta } from '../../../shared/reporting/reportReasons';
 import { MAX_REPORT_EMAIL_LENGTH, MAX_REPORT_NOTES_LENGTH, submitPublicReport } from '../../../shared/reporting/submitReport';
 import { FormattedText } from '../components/FormattedText';
@@ -250,6 +250,70 @@ Terima kasih.`;
       .replace(/{rekber_wa_link}/g, waLink)
       .replace(/{rekber_wa_section}/g, waSection);
   };
+
+  useEffect(() => {
+    const hasOverlay = Boolean(
+      showRekberExplainerModal ||
+        reportModalData ||
+        actionMenuData ||
+        (showPurchaseOptions && selectedFauna) ||
+        showQuickPolicyModal ||
+        (activePolicyModal && policies[activePolicyModal]),
+    );
+    if (!hasOverlay) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showRekberExplainerModal) {
+        setShowRekberExplainerModal(false);
+        return;
+      }
+      if (reportModalData) {
+        if (!isSubmittingReport) {
+          setReportModalData(null);
+          setReportFormError(null);
+        }
+        return;
+      }
+      if (actionMenuData) {
+        setActionMenuData(null);
+        return;
+      }
+      if (showPurchaseOptions && selectedFauna) {
+        setShowPurchaseOptions(false);
+        setShowMarketplacesSubMenu(false);
+        return;
+      }
+      if (showQuickPolicyModal) {
+        setShowQuickPolicyModal(null);
+        return;
+      }
+      if (activePolicyModal && policies[activePolicyModal]) {
+        setActivePolicyModal(null);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activePolicyModal,
+    actionMenuData,
+    isSubmittingReport,
+    policies,
+    reportModalData,
+    selectedFauna,
+    setActionMenuData,
+    setActivePolicyModal,
+    setReportFormError,
+    setReportModalData,
+    setShowMarketplacesSubMenu,
+    setShowPurchaseOptions,
+    setShowQuickPolicyModal,
+    setShowRekberExplainerModal,
+    showPurchaseOptions,
+    showQuickPolicyModal,
+    showRekberExplainerModal,
+  ]);
 
   return (
     <>
@@ -627,10 +691,23 @@ Terima kasih.`;
         <div 
           className="modal-overlay" 
           onClick={() => setActionMenuData(null)}
-          style={{ zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            padding: '1.25rem'
+          }}
         >
           <div 
             className="glass-panel animate-scale-up" 
+            role="dialog"
+            aria-modal="true"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -913,20 +990,30 @@ Terima kasih.`;
         return (
           <div 
             className="modal-overlay" 
-            onClick={() => setReportModalData(null)}
+            onClick={() => {
+              if (isSubmittingReport) return;
+              setReportModalData(null);
+              setReportFormError(null);
+            }}
             style={{ 
-              zIndex: 1000, 
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999, 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'center',
               backgroundColor: 'rgba(0, 0, 0, 0.65)',
               backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
               padding: '1.25rem'
             }}
           >
             <div 
               className="animate-scale-up catavor-public-modal" 
               data-report-modal="true"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="catavor-report-modal-title"
               onClick={(e) => e.stopPropagation()}
               style={{
                 width: '100%',
@@ -968,7 +1055,7 @@ Terima kasih.`;
                     <ShieldAlert size={20} />
                   </div>
                   <div>
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+                    <h3 id="catavor-report-modal-title" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                       {reportModalData.type === 'store' ? 'Laporkan Profil Katalog' : 'Laporkan Item Katalog'}
                     </h3>
                     <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.15rem 0 0 0' }}>
@@ -980,7 +1067,13 @@ Terima kasih.`;
                 <button 
                   type="button" 
                   className="catavor-public-modal-control"
-                  onClick={() => setReportModalData(null)}
+                  aria-label="Tutup dialog laporan"
+                  disabled={isSubmittingReport}
+                  onClick={() => {
+                    if (isSubmittingReport) return;
+                    setReportModalData(null);
+                    setReportFormError(null);
+                  }}
                   style={{
                     width: '32px',
                     height: '32px',

@@ -161,6 +161,25 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     return () => document.removeEventListener('click', onDocClick);
   }, [openCardActionMenuId]);
 
+  // Close product detail action dropdown on outside click or Escape
+  useEffect(() => {
+    if (!showDetailActionDropdown) return;
+    const onDocMouseDown = (e: MouseEvent) => {
+      if (detailActionDropdownRef.current && !detailActionDropdownRef.current.contains(e.target as Node)) {
+        setShowDetailActionDropdown(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowDetailActionDropdown(false);
+    };
+    document.addEventListener('mousedown', onDocMouseDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocMouseDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showDetailActionDropdown]);
+
   // LIFO Modal Back Handlers
   useModalBackHandler({
     isOpen: ctrl.showShareStoreModal || Boolean(ctrl.shareItemTarget),
