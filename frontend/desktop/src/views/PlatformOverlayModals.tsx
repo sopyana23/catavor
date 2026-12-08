@@ -224,6 +224,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
             zIndex: 11000,
             backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.5)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -234,6 +235,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
         >
           <div 
             id="desktop-crud-dropdown-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={crudDropdownPicker.title || 'Pilih opsi'}
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: theme.surface,
@@ -514,12 +518,10 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           <div
             style={{
               position: 'fixed',
-              top: 0,
-              left: 0,
-              width: '100vw',
-              height: '100vh',
+              inset: 0,
               backgroundColor: theme.modalOverlay,
               backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
               zIndex: 99999,
               display: 'flex',
               alignItems: 'center',
@@ -529,6 +531,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
             onClick={() => setSelectedProofOrder(null)}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Detail pesanan dan bukti pembayaran"
               onClick={e => e.stopPropagation()}
               style={{
                 maxWidth: '760px',
@@ -1155,12 +1160,10 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           <div
             style={{
               position: 'fixed',
-              top: 0,
-              left: 0,
-              width: '100vw',
-              height: '100vh',
+              inset: 0,
               backgroundColor: theme.modalOverlay,
               backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
               zIndex: 100000,
               display: 'flex',
               alignItems: 'center',
@@ -1173,6 +1176,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Tolak bukti pembayaran pesanan"
               onClick={e => e.stopPropagation()}
               style={{
                 maxWidth: '480px',
@@ -1319,6 +1325,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           onClick={() => setActiveFilterModal(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter data portal"
             onClick={(e) => e.stopPropagation()}
             style={{
               transform: `translateY(${Math.max(0, filterSheetDragY)}px)`,
@@ -1811,6 +1820,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ubah status tiket bantuan"
             onClick={(e) => e.stopPropagation()}
             style={{
               maxHeight: '85vh',
@@ -1978,6 +1990,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pilih templat balasan cepat"
             onClick={(e) => e.stopPropagation()}
             style={{
               transform: `translateY(${Math.max(0, templateSheetDragY)}px)`,
@@ -2275,6 +2290,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           onClick={() => setShowTemplateFormModal(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Form templat balasan cepat"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -2602,6 +2620,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           }}
         >
           <div 
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi tindakan moderasi"
             style={{
               width: '100%',
               maxWidth: '540px',
@@ -2886,21 +2907,27 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
       )}
 
       {showCouponModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          backgroundColor: 'rgba(0, 0, 0, 0.65)',
-          backdropFilter: 'blur(6px)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem'
-        }}>
-          <div style={{
+        <div
+          onClick={() => setShowCouponModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Kelola kupon platform"
+            onClick={(e) => e.stopPropagation()}
+            style={{
             width: '100%',
             maxWidth: '520px',
             backgroundColor: theme.surface,
@@ -3227,6 +3254,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.72)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             zIndex: 10050,
             display: 'flex',
             alignItems: 'center',
@@ -3235,6 +3263,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi reset pengaturan rekber"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -3313,6 +3344,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.72)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             zIndex: 10060,
             display: 'flex',
             alignItems: 'center',
@@ -3321,6 +3353,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi tindakan portal"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',

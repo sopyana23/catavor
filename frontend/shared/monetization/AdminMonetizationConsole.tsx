@@ -1763,6 +1763,8 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
             position: 'fixed',
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: device === 'mobile' ? 'flex-end' : 'center',
             justifyContent: 'center',
@@ -1771,6 +1773,9 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={proofModal.title || 'Pratinjau bukti pembayaran'}
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',

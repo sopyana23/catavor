@@ -97,6 +97,7 @@ export const TabletDimensionSheet: React.FC<TabletDimensionSheetProps> = ({
         zIndex: 9999,
         backgroundColor: 'rgba(0, 0, 0, 0.55)',
         backdropFilter: 'blur(3px)',
+        WebkitBackdropFilter: 'blur(3px)',
         display: 'flex',
         justifyContent: 'flex-end',
         animation: 'fadeIn 0.15s ease'
@@ -108,6 +109,7 @@ export const TabletDimensionSheet: React.FC<TabletDimensionSheetProps> = ({
       <div
         role="dialog"
         aria-modal="true"
+        aria-label={title || 'Detail dimensi analitik'}
         style={{
           width: '100%',
           maxWidth: '440px',

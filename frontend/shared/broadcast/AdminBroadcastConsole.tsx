@@ -1467,6 +1467,8 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
             position: 'fixed',
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'flex-end',
@@ -1474,6 +1476,9 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -1599,6 +1604,8 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
           position: 'fixed',
           inset: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.6)',
+          backdropFilter: 'blur(4px)',
+          WebkitBackdropFilter: 'blur(4px)',
           zIndex: 9999,
           display: 'flex',
           alignItems: 'center',
@@ -1607,6 +1614,9 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
         }}
       >
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
           onClick={(e) => e.stopPropagation()}
           style={{
             width: '100%',

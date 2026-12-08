@@ -806,6 +806,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                 inset: 0,
                 backgroundColor: 'rgba(0, 0, 0, 0.65)',
                 backdropFilter: 'blur(4px)',
+                WebkitBackdropFilter: 'blur(4px)',
                 zIndex: 99999,
                 display: 'flex',
                 alignItems: 'center',
@@ -816,6 +817,9 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
               onClick={() => setShowAuditDetailModal(false)}
             >
               <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Detail inspeksi log audit"
                 style={{
                   backgroundColor: theme.surface,
                   borderRadius: '1.15rem',

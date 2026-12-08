@@ -119,6 +119,7 @@ export const AnalyticsDimensionModal: React.FC<AnalyticsDimensionModalProps> = (
         zIndex: 9999,
         backgroundColor: 'rgba(0, 0, 0, 0.65)',
         backdropFilter: 'blur(4px)',
+        WebkitBackdropFilter: 'blur(4px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -132,6 +133,7 @@ export const AnalyticsDimensionModal: React.FC<AnalyticsDimensionModalProps> = (
       <div
         role="dialog"
         aria-modal="true"
+        aria-label={title || 'Detail dimensi analitik'}
         style={{
           width: '100%',
           maxWidth: '680px',

@@ -659,6 +659,8 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
             position: 'fixed',
             inset: 0,
             backgroundColor: modalOverlay,
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             zIndex: 99999,
             display: 'flex',
             alignItems: 'center',
@@ -667,6 +669,9 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-faq-delete-title"
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: surface,
@@ -680,7 +685,7 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
               gap: '0.9rem',
             }}
           >
-            <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
+            <h4 id="admin-faq-delete-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
               Hapus Item FAQ?
             </h4>
             <p style={{ margin: 0, fontSize: '0.8rem', color: textSecondary, lineHeight: 1.5 }}>
@@ -734,6 +739,8 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
             position: 'fixed',
             inset: 0,
             backgroundColor: modalOverlay,
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             zIndex: 99999,
             display: 'flex',
             alignItems: 'center',
@@ -742,6 +749,9 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-faq-reset-title"
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: surface,
@@ -755,7 +765,7 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
               gap: '0.9rem',
             }}
           >
-            <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
+            <h4 id="admin-faq-reset-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
               Reset Master FAQ ke Standar Awal?
             </h4>
             <p style={{ margin: 0, fontSize: '0.8rem', color: textSecondary, lineHeight: 1.5 }}>

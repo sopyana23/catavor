@@ -1875,18 +1875,28 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                     ) : null;
 
                     return (
-                      <div style={{
-                        position: 'fixed',
-                        top: 0, left: 0, right: 0, bottom: 0,
-                        backgroundColor: 'rgba(0,0,0,0.8)',
-                        backdropFilter: 'blur(8px)',
-                        zIndex: 9999,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '1.5rem'
-                      }}>
-                        <div className="glass-panel animate-scale-up" style={{
+                      <div
+                        onClick={() => setShowCreateTicketModal(false)}
+                        style={{
+                          position: 'fixed',
+                          inset: 0,
+                          backgroundColor: 'rgba(0,0,0,0.8)',
+                          backdropFilter: 'blur(8px)',
+                          WebkitBackdropFilter: 'blur(8px)',
+                          zIndex: 9999,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '1.5rem'
+                        }}
+                      >
+                        <div
+                          role="dialog"
+                          aria-modal="true"
+                          aria-label="Buat tiket bantuan baru"
+                          onClick={(e) => e.stopPropagation()}
+                          className="glass-panel animate-scale-up"
+                          style={{
                           width: '100%',
                           maxWidth: isSuspendedAccount && activeAppeal ? '480px' : '580px',
                           backgroundColor: 'var(--card-bg-gradient)',

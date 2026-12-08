@@ -109,12 +109,10 @@ export const LinkInsertModal: React.FC<{
     <div
       style={{
         position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
+        inset: 0,
         backgroundColor: 'rgba(0, 0, 0, 0.72)',
         backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
         zIndex: 9999999,
         display: 'flex',
         alignItems: 'center',
@@ -127,6 +125,9 @@ export const LinkInsertModal: React.FC<{
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Sisipkan atau sunting tautan"
         onClick={e => e.stopPropagation()}
         style={{
           maxWidth: '480px',
@@ -540,12 +541,10 @@ export const ButtonInsertModal: React.FC<{
     <div
       style={{
         position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
+        inset: 0,
         backgroundColor: 'rgba(0, 0, 0, 0.45)',
         backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
         zIndex: 9999999,
         display: 'flex',
         alignItems: 'center',
@@ -558,6 +557,9 @@ export const ButtonInsertModal: React.FC<{
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Sisipkan atau sunting tabel"
         onClick={e => e.stopPropagation()}
         style={{
           maxWidth: '500px',
@@ -3272,6 +3274,9 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
           }}
         >
           <div 
+            role="dialog"
+            aria-modal="true"
+            aria-label="Editor teks layar penuh"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: isMobileScreen ? '100vw' : 'min(860px, calc(100vw - 2.5rem))',

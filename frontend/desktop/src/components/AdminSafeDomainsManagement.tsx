@@ -396,7 +396,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
       {/* Toast Notification */}
       {toastMsg && (
-        <div style={{
+        <div role="status" aria-live="polite" style={{
           position: 'fixed',
           top: '16px',
           left: '50%',
@@ -415,6 +415,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
           maxWidth: 'min(92vw, 480px)',
           width: 'max-content',
           backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
           animation: 'fadeInDown 0.25s ease-out'
         }}>
           {toastMsg.type === 'success' ? <CheckCircle size={15} style={{ flexShrink: 0 }} /> : <AlertCircle size={15} style={{ flexShrink: 0 }} />}
@@ -950,6 +951,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
             zIndex: 14000,
             backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.55)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -959,6 +961,9 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
           onClick={() => setShowFormModal(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Form domain aman"
             onClick={e => e.stopPropagation()}
             style={{
               maxWidth: '460px',
@@ -1150,6 +1155,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
             zIndex: 14100,
             backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.55)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1159,6 +1165,9 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
           onClick={() => !confirmProcessing && setConfirmDialog(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi tindakan domain aman"
             onClick={e => e.stopPropagation()}
             style={{
               maxWidth: '420px',

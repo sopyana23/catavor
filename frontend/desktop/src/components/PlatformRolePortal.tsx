@@ -4418,7 +4418,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       >
       {/* Toast Notification */}
       {toastMsg && (
-        <div style={{
+        <div role="status" aria-live="polite" style={{
           position: 'fixed',
           top: '16px',
           left: '50%',
@@ -4437,6 +4437,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           maxWidth: 'min(92vw, 480px)',
           width: 'max-content',
           backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
           animation: 'fadeInDown 0.25s ease-out'
         }}>
           {toastMsg.type === 'success' ? <CheckCircle2 size={15} style={{ flexShrink: 0 }} /> : toastMsg.type === 'error' ? <AlertTriangle size={15} style={{ flexShrink: 0 }} /> : <AlertCircle size={15} style={{ flexShrink: 0 }} />}
@@ -4467,6 +4468,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             zIndex: 999999,
             backgroundColor: 'rgba(0, 0, 0, 0.75)',
             backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
@@ -4482,6 +4484,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           onMouseUp={handleTouchEnd}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu opsi portal"
             style={{
               width: '100%',
               maxWidth: '480px',

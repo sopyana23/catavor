@@ -448,6 +448,7 @@ export const SharedHelpKnowledgeBase: React.FC<SharedHelpKnowledgeBaseProps> = (
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.72)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             zIndex: 10050,
             display: 'flex',
             alignItems: formFactor === 'mobile' ? 'flex-end' : 'center',
@@ -456,6 +457,9 @@ export const SharedHelpKnowledgeBase: React.FC<SharedHelpKnowledgeBaseProps> = (
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedArticle.title || 'Panduan bantuan'}
             onClick={(e) => e.stopPropagation()}
             className="glass-panel"
             style={{

@@ -3483,6 +3483,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
             zIndex: 12000,
             backgroundColor: 'rgba(15, 23, 42, 0.75)',
             backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -3493,6 +3494,9 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ekspor laporan analitik"
             className="glass-panel"
             style={{
               width: '100%',

@@ -2175,6 +2175,8 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
             position: 'fixed',
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2183,6 +2185,9 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pratinjau bukti transfer iklan"
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: surface,
