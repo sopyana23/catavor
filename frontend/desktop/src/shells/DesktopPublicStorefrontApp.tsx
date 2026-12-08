@@ -1,0 +1,615 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
+import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
+import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
+import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
+import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
+import {
+  formatPublicRupiah,
+  getPublicCleanDomain,
+  getPublicSubtypeLabel,
+  usePublicStorefrontController,
+} from '../../../shared/storefront/usePublicStorefrontController';
+import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
+import { DesktopNotFoundCard } from '../components/DesktopNotFoundCard';
+import { DesktopStorefrontHeader } from '../components/DesktopStorefrontHeader';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { SwipeableToast } from '../components/SwipeableToast';
+import { getCatalogItemUnit, getFastStoreLogo } from '../utils/appRouteHelpers';
+import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
+import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { useModalBackHandler } from '../utils/navigation';
+
+const DesktopStorefrontCatalogView = React.lazy(() =>
+  import('../views/DesktopStorefrontCatalogView').then((m) => ({ default: m.DesktopStorefrontCatalogView })),
+);
+const DesktopProductDetailView = React.lazy(() =>
+  import('../views/DesktopProductDetailView').then((m) => ({ default: m.DesktopProductDetailView })),
+);
+const DesktopStorefrontQuickFilterBar = React.lazy(() =>
+  import('../views/DesktopStorefrontQuickFilterBar').then((m) => ({ default: m.DesktopStorefrontQuickFilterBar })),
+);
+const DesktopPublicOverlayModals = React.lazy(() =>
+  import('../views/DesktopPublicOverlayModals').then((m) => ({ default: m.DesktopPublicOverlayModals })),
+);
+const UnifiedShareModal = React.lazy(() =>
+  import('../../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })),
+);
+const ResponsiveImageLightbox = React.lazy(() =>
+  import('../../../shared/media/ResponsiveImageLightbox').then((m) => ({ default: m.ResponsiveImageLightbox })),
+);
+const ExternalLinkWarningModal = React.lazy(() =>
+  import('../components/FormattedText').then((m) => ({ default: m.ExternalLinkWarningModal })),
+);
+const CookieConsentBanner = React.lazy(() =>
+  import('../../../shared/monetization/CookieConsentBanner').then((m) => ({ default: m.CookieConsentBanner })),
+);
+
+export interface DesktopPublicStorefrontAppProps {
+  initialRoute: PublicStorefrontRouteMatch;
+  onSwitchToFullWorkspace: (targetPath?: string) => void;
+}
+
+const NOOP = () => {};
+const NOOP_RENDER_PREVIEW = () => null;
+const PUBLIC_API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+
+export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProps> = ({
+  initialRoute,
+  onSwitchToFullWorkspace,
+}) => {
+  const desktopToolbarRef = useRef<HTMLElement | null>(null);
+  const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
+  const detailActionDropdownRef = useRef<HTMLDivElement | null>(null);
+  const initialGateLogoRef = useRef<string | null>(
+    initialRoute.slug ? (getFastStoreLogo(initialRoute.slug, undefined) || null) : null,
+  );
+  const hasOverlayOpenRef = useRef<boolean>(false);
+  const checkHasActiveModalOverlay = useCallback(() => hasOverlayOpenRef.current, []);
+
+  const [showStickyQuickSearch, setShowStickyQuickSearch] = useState(false);
+  const [openCardActionMenuId, setOpenCardActionMenuId] = useState<number | null>(null);
+  const [showDetailActionDropdown, setShowDetailActionDropdown] = useState(false);
+
+  const customDomainSlug = getCustomDomainMeta().slug;
+
+  const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
+    initGoogleAnalytics(measurementId, enabled);
+    trackPageView(window.location.pathname + window.location.search);
+  }, []);
+
+  const handleSyncAdSense = useCallback(
+    (pSettings: Record<string, any>, storeSettings: any, itemCount: number, isCatalogTab: boolean) => {
+      syncGoogleAdSenseHead(pSettings, {
+        storePlan: storeSettings?.plan,
+        isAdminView: false,
+        isPublicCatalog: isCatalogTab,
+        pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+        itemCount,
+        isSuspended: Boolean(storeSettings?.is_suspended),
+        dormancyStatus: storeSettings?.dormancy_status,
+        isBlacklisted: Boolean(storeSettings?.is_blacklisted),
+      });
+    },
+    [],
+  );
+
+  const ctrl = usePublicStorefrontController({
+    initialRoute,
+    pageSize: 16,
+    apiBase: PUBLIC_API_BASE,
+    customDomainSlug,
+    hasActiveModalOverlay: checkHasActiveModalOverlay,
+    onSyncAnalytics: handleSyncAnalytics,
+    onSyncAdSense: handleSyncAdSense,
+    onSwitchToFullWorkspace,
+  });
+
+  hasOverlayOpenRef.current = Boolean(
+    ctrl.actionMenuData ||
+      ctrl.reportModalData ||
+      ctrl.showPurchaseOptions ||
+      ctrl.showRekberExplainerModal ||
+      ctrl.showLightbox ||
+      ctrl.showShareStoreModal ||
+      ctrl.shareItemTarget ||
+      ctrl.externalUrlWarning,
+  );
+
+  const platformBranding = usePlatformBranding({
+    syncHead: false,
+    isStorefront: true,
+    initialSettings: ctrl.platformSettings,
+  });
+  const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
+
+  // Smart scroll reveal for compact sticky quick-search bar
+  useEffect(() => {
+    const canShow = !ctrl.error && ctrl.activeTab === 'catalog' && !ctrl.selectedFauna && !ctrl.isDetailActive;
+    if (!canShow) {
+      desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      setShowStickyQuickSearch(false);
+    }
+    const handleSmartScroll = () => {
+      const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const hasScrolledPastToolbar = desktopToolbarRef.current
+        ? desktopToolbarRef.current.getBoundingClientRect().bottom <= 8
+        : currentScrollY > 360;
+
+      const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
+        currentScrollY,
+        maxScroll,
+        canShowFloatingBar: canShow,
+        hasScrolledPastTrigger: hasScrolledPastToolbar,
+        hideDeltaPx: 10,
+        revealDeltaPx: 6,
+      });
+      desktopQuickScrollStateRef.current = nextState;
+      setShowStickyQuickSearch(nextState.visible);
+    };
+    window.addEventListener('scroll', handleSmartScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleSmartScroll);
+  }, [ctrl.error, ctrl.activeTab, ctrl.selectedFauna, ctrl.isDetailActive]);
+
+  // Close open card action menu on outside click
+  useEffect(() => {
+    if (openCardActionMenuId === null) return;
+    const onDocClick = () => setOpenCardActionMenuId(null);
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, [openCardActionMenuId]);
+
+  // LIFO Modal Back Handlers
+  useModalBackHandler({
+    isOpen: ctrl.showShareStoreModal || Boolean(ctrl.shareItemTarget),
+    onClose: () => {
+      if (ctrl.shareItemTarget) ctrl.setShareItemTarget(null);
+      else ctrl.setShowShareStoreModal(false);
+    },
+    modalId: 'desktop_public_share_modal',
+  });
+  useModalBackHandler({
+    isOpen: Boolean(ctrl.reportModalData),
+    onClose: () => ctrl.setReportModalData(null),
+    modalId: 'desktop_public_report_modal',
+  });
+  useModalBackHandler({
+    isOpen: ctrl.showPurchaseOptions,
+    onClose: () => {
+      ctrl.setShowPurchaseOptions(false);
+      ctrl.setShowMarketplacesSubMenu(false);
+    },
+    modalId: 'desktop_public_purchase_modal',
+  });
+  useModalBackHandler({
+    isOpen: ctrl.showRekberExplainerModal,
+    onClose: () => ctrl.setShowRekberExplainerModal(false),
+    modalId: 'desktop_public_rekber_modal',
+  });
+  useModalBackHandler({
+    isOpen: ctrl.showLightbox,
+    onClose: () => ctrl.setShowLightbox(false),
+    modalId: 'desktop_public_lightbox',
+  });
+  useModalBackHandler({
+    isOpen: Boolean(ctrl.actionMenuData),
+    onClose: () => ctrl.setActionMenuData(null),
+    modalId: 'desktop_public_action_menu',
+  });
+  useModalBackHandler({
+    isOpen: Boolean(ctrl.externalUrlWarning),
+    onClose: () => ctrl.setExternalUrlWarning(null),
+    modalId: 'desktop_public_external_warning',
+  });
+
+  const handleSafeExternalRedirect = useCallback(async (rawUrl?: string, e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    if (!rawUrl || !rawUrl.trim()) return;
+    const trimmed = rawUrl.trim();
+    const targetUrl = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+      const { checkUrlSecurity } = await import('../utils/urlSecurity');
+      const sec = checkUrlSecurity(targetUrl);
+      if (sec.isSafe && !sec.requiresWarning) {
+        window.open(sec.sanitizedUrl || targetUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        ctrl.setExternalUrlWarning(targetUrl);
+      }
+    } catch {
+      ctrl.setExternalUrlWarning(targetUrl);
+    }
+  }, [ctrl]);
+
+  const handlePortalHandoff = useCallback(
+    (nextTab?: any) => {
+      const target = nextTab === 'register' ? '/register' : nextTab === 'login' ? '/login' : '/';
+      window.history.pushState({}, '', target);
+      onSwitchToFullWorkspace(target);
+    },
+    [onSwitchToFullWorkspace],
+  );
+
+  const handleSetStoreSlugHandoff = useCallback(
+    (nextSlug: any) => {
+      if (!nextSlug) {
+        window.history.pushState({}, '', '/');
+        onSwitchToFullWorkspace('/');
+      } else if (typeof nextSlug === 'string') {
+        ctrl.setStoreSlug(nextSlug);
+      }
+    },
+    [ctrl, onSwitchToFullWorkspace],
+  );
+
+  if (ctrl.loading && !ctrl.error && !ctrl.isDetailActive) {
+    return (
+      <DesktopLoadingGate
+        storeSlug={ctrl.storeSlug}
+        settings={ctrl.settings}
+        settingsForm={ctrl.settings}
+        platformBranding={platformBranding}
+        dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+        initialGateLogoRef={initialGateLogoRef}
+        getStoreSlug={ctrl.getStoreSlug}
+        isMerchantAdmin={false}
+      />
+    );
+  }
+
+  const hasAnyPublicOverlayOpen = Boolean(
+    ctrl.actionMenuData ||
+      ctrl.reportModalData ||
+      ctrl.showPurchaseOptions ||
+      ctrl.showRekberExplainerModal,
+  );
+
+  const detailImages: string[] =
+    ctrl.selectedFauna &&
+    Array.isArray(ctrl.selectedFauna.detailed_info?.images) &&
+    ctrl.selectedFauna.detailed_info.images.length > 0
+      ? ctrl.selectedFauna.detailed_info.images
+      : ctrl.selectedFauna?.image_url
+        ? [ctrl.selectedFauna.image_url]
+        : [];
+
+  return (
+    <>
+      {ctrl.isDetailActive ? (
+        ctrl.selectedFauna ? (
+          <React.Suspense
+            fallback={
+              <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+                Memuat detail produk...
+              </div>
+            }
+          >
+            <DesktopProductDetailView
+              activeImageIndex={ctrl.activeImageIndex}
+              detailActionDropdownRef={detailActionDropdownRef}
+              fetchDetails={ctrl.fetchDetails}
+              formatRupiah={formatPublicRupiah}
+              getCatalogItemUnit={getCatalogItemUnit}
+              getRecommendations={ctrl.getRecommendations}
+              getStoreSlug={ctrl.getStoreSlug}
+              handleCloseDetail={ctrl.handleCloseDetail}
+              handleShareItem={ctrl.handleShareItem}
+              isPublicPreviewMode={false}
+              isStoreOwner={false}
+              isStoreSuspended={ctrl.isStoreSuspended}
+              openArchiveConfirmModal={NOOP}
+              openEditModal={NOOP}
+              platformSettings={ctrl.platformSettings}
+              renderStoreOwnerPreviewBar={NOOP_RENDER_PREVIEW}
+              selectedFauna={ctrl.selectedFauna}
+              setActiveImageIndex={ctrl.setActiveImageIndex}
+              setAdminTab={NOOP}
+              setItemToDelete={NOOP}
+              setLightboxIndex={ctrl.setLightboxIndex}
+              setMasterCategoryContextTab={NOOP}
+              setPurchaseQty={ctrl.setPurchaseQty}
+              setReportEmail={ctrl.setReportEmail}
+              setReportModalData={ctrl.setReportModalData}
+              setReportNotes={ctrl.setReportNotes}
+              setReportReason={ctrl.setReportReason}
+              setShowDetailActionDropdown={setShowDetailActionDropdown}
+              setShowLightbox={ctrl.setShowLightbox}
+              setShowMarketplacesSubMenu={ctrl.setShowMarketplacesSubMenu}
+              setShowPurchaseOptions={ctrl.setShowPurchaseOptions}
+              setShowSubscriptionModal={NOOP}
+              settings={ctrl.settings}
+              showDetailActionDropdown={showDetailActionDropdown}
+              showToast={ctrl.showToast}
+              storeSlug={ctrl.storeSlug}
+              storeWAContacts={ctrl.storeWAContacts}
+              trackAnalytics={ctrl.trackAnalytics}
+              view="catalog"
+            />
+          </React.Suspense>
+        ) : (
+          <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', backgroundColor: 'var(--bg-card)' }}>
+            <div style={{ width: '42px', height: '42px', borderRadius: '50%', border: '3px solid var(--border-light)', borderTopColor: 'var(--primary)', animation: 'spin 0.8s linear infinite' }} />
+            <span style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Memuat detail produk...</span>
+          </div>
+        )
+      ) : (
+        <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+          <DesktopStorefrontHeader
+            view="catalog"
+            error={ctrl.error}
+            settings={ctrl.settings}
+            activePublicTab={ctrl.activeTab}
+            totalCatalogItemsCount={ctrl.totalCatalogItemsCount}
+            onSelectPublicTab={(nextTab) => {
+              ctrl.setSelectedFauna(null);
+              ctrl.activeDetailItemIdRef.current = null;
+              ctrl.setActiveTab(nextTab);
+              const slug = ctrl.storeSlug || '';
+              if (slug) {
+                const basePath = buildPublicStorePath(slug);
+                const nextUrl = nextTab === 'about' ? `${basePath}?tab=about` : basePath;
+                window.history.pushState({}, '', nextUrl);
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            goToCatalog={ctrl.goToCatalog}
+            handleShareStore={ctrl.handleShareStore}
+            handleReportStore={ctrl.handleReportStore}
+            setActionMenuData={ctrl.setActionMenuData}
+          />
+
+          {!ctrl.error && ctrl.activeTab === 'catalog' && !ctrl.selectedFauna && showStickyQuickSearch && (
+            <React.Suspense fallback={null}>
+              <DesktopStorefrontQuickFilterBar
+                availableCategories={ctrl.facets.availableCategories}
+                availableProductTypes={ctrl.facets.availableProductTypes}
+                availableSubTypes={ctrl.facets.availableSubTypes}
+                catalogMetrics={ctrl.catalogMetrics}
+                categoryCounts={ctrl.facets.categoryCounts}
+                classFilter={ctrl.classFilter}
+                faunas={ctrl.serverCatalogItems}
+                filteredFaunas={ctrl.serverCatalogItems}
+                getSubtypeLabel={getPublicSubtypeLabel}
+                habitatFilter={ctrl.habitatFilter}
+                isPublicPreviewMode={false}
+                productTypeCounts={ctrl.facets.productTypeCounts}
+                productTypeFilter={ctrl.productTypeFilter}
+                search={ctrl.search}
+                serverPagination={ctrl.serverPagination}
+                setClassFilter={ctrl.setClassFilter}
+                setHabitatFilter={ctrl.setHabitatFilter}
+                setProductTypeFilter={ctrl.setProductTypeFilter}
+                setSearch={ctrl.setSearch}
+                setSortBy={ctrl.setSortBy}
+                settings={ctrl.settings}
+                showStickyQuickSearch={showStickyQuickSearch}
+                sortBy={ctrl.sortBy}
+                storefrontWA={ctrl.storefrontWA}
+                subTypeCounts={ctrl.facets.subTypeCounts}
+                totalCatalogItemsCount={ctrl.totalCatalogItemsCount}
+              />
+            </React.Suspense>
+          )}
+
+          <ErrorBoundary sectionName="Konten Utama (Desktop)">
+            <main className="container" style={{ paddingBottom: '4rem' }}>
+              {ctrl.error ? (
+                <DesktopNotFoundCard storeSlug={ctrl.storeSlug} />
+              ) : (
+                <React.Suspense
+                  fallback={
+                    <div style={{ padding: '2rem 0' }}>
+                      <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>{ctrl.settings?.store_title || 'Catavor'}</h1>
+                    </div>
+                  }
+                >
+                  <DesktopStorefrontCatalogView
+                    activeDetailItemIdRef={ctrl.activeDetailItemIdRef}
+                    activePublicTab={ctrl.activeTab}
+                    availableCategories={ctrl.facets.availableCategories}
+                    availableProductTypes={ctrl.facets.availableProductTypes}
+                    availableSubTypes={ctrl.facets.availableSubTypes}
+                    catalogMetrics={ctrl.catalogMetrics}
+                    categoryCounts={ctrl.facets.categoryCounts}
+                    classFilter={ctrl.classFilter}
+                    debouncedSearch={ctrl.debouncedSearch}
+                    desktopToolbarRef={desktopToolbarRef}
+                    error={ctrl.error}
+                    fetchDetails={ctrl.fetchDetails}
+                    fetchServerCatalog={ctrl.fetchServerCatalog}
+                    filteredFaunas={ctrl.serverCatalogItems}
+                    formatRupiah={formatPublicRupiah}
+                    getStoreSlug={ctrl.getStoreSlug}
+                    getSubtypeLabel={getPublicSubtypeLabel}
+                    habitatFilter={ctrl.habitatFilter}
+                    handleSafeExternalRedirect={handleSafeExternalRedirect}
+                    handleShareItem={ctrl.handleShareItem}
+                    handleShareStore={ctrl.handleShareStore}
+                    isCatalogLoading={ctrl.isCatalogLoading}
+                    isFetchingMore={ctrl.isFetchingMore}
+                    isStoreOwner={false}
+                    isStoreSuspended={ctrl.isStoreSuspended}
+                    loading={ctrl.loading}
+                    openCardActionMenuId={openCardActionMenuId}
+                    openCreateModal={NOOP}
+                    platformSettings={ctrl.platformSettings}
+                    productTypeCounts={ctrl.facets.productTypeCounts}
+                    productTypeFilter={ctrl.productTypeFilter}
+                    search={ctrl.search}
+                    serverCatalogItems={ctrl.serverCatalogItems}
+                    serverPagination={ctrl.serverPagination}
+                    setActivePublicTab={ctrl.setActiveTab}
+                    setClassFilter={ctrl.setClassFilter}
+                    setHabitatFilter={ctrl.setHabitatFilter}
+                    setOpenCardActionMenuId={setOpenCardActionMenuId}
+                    setPortalTab={handlePortalHandoff}
+                    setProductTypeFilter={ctrl.setProductTypeFilter}
+                    setRegisterStep={NOOP}
+                    setReportEmail={ctrl.setReportEmail}
+                    setReportModalData={ctrl.setReportModalData}
+                    setReportNotes={ctrl.setReportNotes}
+                    setReportReason={ctrl.setReportReason}
+                    setSearch={ctrl.setSearch}
+                    setSelectedFauna={ctrl.setSelectedFauna}
+                    setShowSubscriptionModal={NOOP}
+                    setSortBy={ctrl.setSortBy}
+                    setStoreSlug={handleSetStoreSlugHandoff}
+                    settings={ctrl.settings}
+                    sortBy={ctrl.sortBy}
+                    storeSlug={ctrl.storeSlug}
+                    storefrontWA={ctrl.storefrontWA}
+                    subTypeCounts={ctrl.facets.subTypeCounts}
+                    totalCatalogItemsCount={ctrl.totalCatalogItemsCount}
+                  />
+                </React.Suspense>
+              )}
+            </main>
+          </ErrorBoundary>
+        </div>
+      )}
+
+      {hasAnyPublicOverlayOpen && (
+        <React.Suspense fallback={null}>
+          <DesktopPublicOverlayModals
+            actionMenuData={ctrl.actionMenuData}
+            activePolicyModal={null}
+            adminUser={null}
+            formatPolicyEffectiveDate={() => '1 Januari 2025'}
+            formatRupiah={formatPublicRupiah}
+            getCatalogItemUnit={getCatalogItemUnit}
+            getCleanDomain={getPublicCleanDomain}
+            getStoreSlug={ctrl.getStoreSlug}
+            handleLogout={NOOP}
+            handleSafeExternalRedirect={handleSafeExternalRedirect}
+            handleShareItem={ctrl.handleShareItem}
+            handleShareStore={ctrl.handleShareStore}
+            isStoreOwner={false}
+            isSubmittingReport={ctrl.isSubmittingReport}
+            platformSettings={ctrl.platformSettings}
+            policies={{}}
+            reportEmail={ctrl.reportEmail}
+            reportFormError={ctrl.reportFormError}
+            reportModalData={ctrl.reportModalData}
+            reportNotes={ctrl.reportNotes}
+            reportReason={ctrl.reportReason}
+            selectedFauna={ctrl.selectedFauna}
+            setActionMenuData={ctrl.setActionMenuData}
+            setActivePolicyModal={NOOP}
+            setIsSubmittingReport={ctrl.setIsSubmittingReport}
+            setReportEmail={ctrl.setReportEmail}
+            setReportFormError={ctrl.setReportFormError}
+            setReportModalData={ctrl.setReportModalData}
+            setReportNotes={ctrl.setReportNotes}
+            setReportReason={ctrl.setReportReason}
+            setShowMarketplacesSubMenu={ctrl.setShowMarketplacesSubMenu}
+            setShowPurchaseOptions={ctrl.setShowPurchaseOptions}
+            setShowQuickPolicyModal={NOOP}
+            setShowRekberExplainerModal={ctrl.setShowRekberExplainerModal}
+            setView={() => handlePortalHandoff('login')}
+            settings={ctrl.settings}
+            showMarketplacesSubMenu={ctrl.showMarketplacesSubMenu}
+            showPurchaseOptions={ctrl.showPurchaseOptions}
+            showQuickPolicyModal={false}
+            showRekberExplainerModal={ctrl.showRekberExplainerModal}
+            showToast={ctrl.showToast}
+            storeSlug={ctrl.storeSlug}
+            storeWAContacts={ctrl.storeWAContacts}
+            trackAnalytics={ctrl.trackAnalytics}
+          />
+        </React.Suspense>
+      )}
+
+      {(ctrl.showShareStoreModal || Boolean(ctrl.shareItemTarget)) && (
+        <React.Suspense fallback={null}>
+          <UnifiedShareModal
+            isOpen={ctrl.showShareStoreModal || Boolean(ctrl.shareItemTarget)}
+            formFactor="desktop"
+            onClose={() => {
+              if (ctrl.shareItemTarget) {
+                ctrl.setShareItemTarget(null);
+                return;
+              }
+              ctrl.setShowShareStoreModal(false);
+            }}
+            store={{
+              storeSlug: ctrl.storeSlug || '',
+              storeTitle: ctrl.settings.store_title,
+              storeLogoUrl: ctrl.settings.store_logo_url,
+              storeCoverUrl: ctrl.settings.store_cover_url,
+              storeCoverPosition: ctrl.settings.store_cover_position,
+              storeSlogan: ctrl.settings.about_slogan || ctrl.settings.store_slogan,
+              aboutDescription: ctrl.settings.about_description,
+              storeTheme: ctrl.settings.store_theme,
+              themeConfig: ctrl.settings.theme_config,
+              plan: ctrl.settings.plan,
+              customDomain: (ctrl.settings as any).custom_domain,
+              customDomainStatus: (ctrl.settings as any).custom_domain_status,
+            }}
+            target={ctrl.shareItemTarget ? { kind: 'item', item: ctrl.shareItemTarget } : { kind: 'store' }}
+            onToast={ctrl.showToast}
+          />
+        </React.Suspense>
+      )}
+
+      {ctrl.showLightbox && detailImages.length > 0 && (
+        <React.Suspense fallback={null}>
+          <ResponsiveImageLightbox
+            isOpen={ctrl.showLightbox}
+            images={detailImages.map((src, idx) => ({
+              src,
+              alt: `${ctrl.selectedFauna?.name || 'Produk'} ${idx + 1}`,
+              title: ctrl.selectedFauna?.name,
+            }))}
+            currentIndex={ctrl.lightboxIndex}
+            onIndexChange={ctrl.setLightboxIndex}
+            onClose={() => ctrl.setShowLightbox(false)}
+            formFactor="desktop"
+          />
+        </React.Suspense>
+      )}
+
+      {ctrl.externalUrlWarning && (
+        <React.Suspense fallback={null}>
+          <ExternalLinkWarningModal
+            url={ctrl.externalUrlWarning}
+            onClose={() => ctrl.setExternalUrlWarning(null)}
+          />
+        </React.Suspense>
+      )}
+
+      <SwipeableToast toast={ctrl.toast} onClose={() => ctrl.setToast(null)} position="top" />
+
+      <SharedBackToTopButton
+        formFactor="desktop"
+        baseBottomPx={24}
+        visibleWhen={Boolean(
+          !ctrl.error &&
+            ctrl.storeSlug &&
+            !ctrl.isStoreSuspended &&
+            !ctrl.showLightbox &&
+            !ctrl.showShareStoreModal &&
+            !ctrl.shareItemTarget &&
+            !ctrl.showPurchaseOptions &&
+            !ctrl.reportModalData,
+        )}
+      />
+
+      <React.Suspense fallback={null}>
+        <CookieConsentBanner
+          settings={{ ...ctrl.platformSettings, ...ctrl.settings }}
+          storeTitle={ctrl.settings?.store_title}
+          storePlan={ctrl.settings?.plan}
+          surfaceStyle={(ctrl.settings as any)?.theme_config?.surface_style}
+          isAdminView={false}
+          isPublicCatalog={Boolean(ctrl.storeSlug)}
+          itemCount={ctrl.totalCatalogItemsCount}
+          isSuspended={ctrl.isStoreSuspended}
+          dormancyStatus={ctrl.settings?.dormancy_status}
+          isBlacklisted={Boolean(ctrl.settings?.is_blacklisted)}
+        />
+      </React.Suspense>
+    </>
+  );
+};
+
+export default DesktopPublicStorefrontApp;

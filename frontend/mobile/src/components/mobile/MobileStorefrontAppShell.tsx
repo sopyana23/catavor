@@ -1,10 +1,9 @@
 import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, BookOpen, Info } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
-import { resolveActiveStoreSlug, getMobileHeaderScale } from '../../utils/mobileAppConstants';
+import { resolveActiveStoreSlug, getMobileHeaderScale, appendViewParam } from '../../utils/mobileLightRouteUtils';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
 import React from 'react';
-import { appendViewParam } from '../../utils/authSync';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
 
