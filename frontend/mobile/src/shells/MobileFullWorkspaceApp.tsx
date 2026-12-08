@@ -1825,6 +1825,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
 
   const [supportUnreadCount, setSupportUnreadCount] = useState<number>(0);
 
+  const mobileGetAuthHeadersRef = useRef<(extra?: Record<string, string>) => Record<string, string>>((extra) => ({ ...extra }));
+
   const fetchTicketsPing = useCallback(async () => {
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
@@ -1841,7 +1843,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         queryParams.set('store_slug', slug);
       }
       const res = await fetch(`${API_BASE}/support/tickets-ping?${queryParams.toString()}`, {
-        headers: getAuthHeaders()
+        headers: mobileGetAuthHeadersRef.current()
       });
       if (res.ok) {
         const d = await res.json();
@@ -2679,6 +2681,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     settings, showStoreSwitcherModal, showToast, sortBy, storeSlug, storeSlugRef,
     ticketPage, token, userStores, view,
   }, hookFwdRef);
+
+  useEffect(() => {
+    mobileGetAuthHeadersRef.current = getAuthHeaders;
+  });
 
   // Smart Sticky Header Auto-Hide on Scroll Down & Reveal on Scroll Up (Zero Blank Gap & Zero Layout Shift)
   // Never hides sticky/in-flow bars before scroll passes their natural layout slot so cards never show an empty hole above them.

@@ -47,6 +47,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   showToast
 }) => {
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [revokingId, setRevokingId] = useState<number | null>(null);
@@ -119,6 +120,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
       if (res.status === 401) return;
       if (res.ok && data.success && Array.isArray(data.data)) {
         setSessions(data.data);
+        setNowMs(Date.now());
       } else {
         if (!isSilent && showToastRef.current) {
           showToastRef.current('error', data.message || 'Gagal mengambil data sesi perangkat.');
@@ -195,7 +197,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return 'Baru saja';
-      const diffSec = Math.floor((Date.now() - d.getTime()) / 1000);
+      const diffSec = Math.floor((nowMs - d.getTime()) / 1000);
       if (diffSec < 60) return 'Baru saja';
       if (diffSec < 3600) return `${Math.floor(diffSec / 60)} menit yang lalu`;
       if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} jam yang lalu`;

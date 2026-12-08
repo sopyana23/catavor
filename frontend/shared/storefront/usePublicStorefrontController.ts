@@ -559,6 +559,10 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     }
   }, [initialRoute.initialItemId, storeSlug, fetchDetails]);
 
+  const clearActiveDetailItemId = useCallback(() => {
+    activeDetailItemIdRef.current = null;
+  }, []);
+
   const handleCloseDetail = useCallback(() => {
     activeDetailItemIdRef.current = null;
     activeDetailRequestIdRef.current = null;
@@ -748,6 +752,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     isDetailActive,
     setIsDetailActive,
     activeDetailItemIdRef,
+    clearActiveDetailItemId,
     activeImageIndex,
     setActiveImageIndex,
     fetchDetails,

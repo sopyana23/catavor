@@ -121,6 +121,9 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     }
   }, [storeSlug])
 
+  // Subscription & Dynamic Quota State (Mobile)
+  const [storeQuota, setStoreQuota] = useState<StoreQuotaData | null>(null)
+
   // Check 1-Click Reactivation URL Parameter (?reactivated=true) & Gateway Return (?payment=success)
   useEffect(() => {
     try {
@@ -751,7 +754,6 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [adminCategorySearch, setAdminCategorySearch] = useState<string>('')
 
   // Subscription & Dynamic Quota State (Mobile)
-  const [storeQuota, setStoreQuota] = useState<StoreQuotaData | null>(null)
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanData[]>([])
   useEffect(() => {
     if (!appliedCoupon) return;

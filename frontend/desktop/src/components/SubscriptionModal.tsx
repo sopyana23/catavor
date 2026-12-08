@@ -383,23 +383,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    // Detect ?plan= query param to auto-open checkout
-    if (typeof window !== 'undefined' && plans && plans.length > 0) {
-      const params = new URLSearchParams(window.location.search);
-      const planParam = params.get('plan');
-      if (planParam) {
-        const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
-        if (matched && matched.code !== 'free') {
-          openCheckout(matched, 'upgrade');
-          const url = new URL(window.location.href);
-          url.searchParams.delete('plan');
-          window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
-        }
-      }
-    }
-  }, [plans]);
-
   // Hook rules-of-hooks compliance:
   // useModalBackHandler dan useEffect di bawah ini wajib dieksekusi tanpa syarat
   // di setiap render cycle, sehingga early return (!isOpen && !isPage) dipindahkan
@@ -414,13 +397,19 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const isPendingVerifying = String(activePendingOrder?.payment_status || '').toLowerCase() === 'pending_verification';
   const pendingTargetPlanCode = String(activePendingOrder?.plan_code || '').toLowerCase();
   const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const canRenewCurrentPlan = Boolean(
     effectiveQuota?.is_in_grace_period ||
     effectiveQuota?.plan_status === 'grace_period' ||
     effectiveQuota?.plan_status === 'expired' ||
     (effectiveQuota?.days_remaining !== undefined && effectiveQuota.days_remaining <= 3) ||
-    (effectiveQuota?.plan_expires_at && (new Date(effectiveQuota.plan_expires_at).getTime() - Date.now() <= 3 * 24 * 60 * 60 * 1000))
+    (effectiveQuota?.plan_expires_at && (new Date(effectiveQuota.plan_expires_at).getTime() - nowMs <= 3 * 24 * 60 * 60 * 1000))
   );
 
   const formatRupiah = (amount: number): string => {
@@ -511,6 +500,23 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     setActionSuccess(null);
     setActionError(null);
   };
+
+  useEffect(() => {
+    // Detect ?plan= query param to auto-open checkout
+    if (typeof window !== 'undefined' && plans && plans.length > 0) {
+      const params = new URLSearchParams(window.location.search);
+      const planParam = params.get('plan');
+      if (planParam) {
+        const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
+        if (matched && matched.code !== 'free') {
+          openCheckout(matched, 'upgrade');
+          const url = new URL(window.location.href);
+          url.searchParams.delete('plan');
+          window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+        }
+      }
+    }
+  }, [plans]);
 
   const openDowngradeConfirm = (targetPlan: SubscriptionPlanData) => {
     if (hasActivePendingOrder) {
@@ -1466,7 +1472,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         {/* Grace Period Alert */}
         {modalView === 'plans' && effectiveQuota?.is_in_grace_period && (() => {
           const graceDaysLeft = effectiveQuota.grace_period_until
-            ? Math.max(0, Math.ceil((new Date(effectiveQuota.grace_period_until).getTime() - Date.now()) / 86400000))
+            ? Math.max(0, Math.ceil((new Date(effectiveQuota.grace_period_until).getTime() - nowMs) / 86400000))
             : 0;
           return (
           <div style={{

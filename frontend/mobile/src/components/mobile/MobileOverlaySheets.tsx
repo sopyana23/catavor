@@ -131,7 +131,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     publicCategoryCounts,
     quickPolicyDragY,
     quickPolicyDragYRef,
-    quickPolicyTouchStartY,
+    quickPolicyTouchStartY: quickPolicyTouchStartYRef,
     renameMasterModalData,
     reportEmail,
     reportFormError,
@@ -556,11 +556,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             {/* Clean Drag Handle + Header (Zero 'X' button per AGENTS.md Rule 7.A.3) */}
             <div
               onTouchStart={(e) => {
-                quickPolicyTouchStartY.current = e.touches[0].clientY;
+                quickPolicyTouchStartYRef.current = e.touches[0].clientY;
                 setIsQuickPolicyDragging(true);
               }}
               onTouchMove={(e) => {
-                const delta = e.touches[0].clientY - quickPolicyTouchStartY.current;
+                const delta = e.touches[0].clientY - quickPolicyTouchStartYRef.current;
                 setQuickPolicyDragY(delta > 0 ? delta : 0);
               }}
               onTouchEnd={() => {

@@ -2180,8 +2180,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   const [modalInitialSize, setModalInitialSize] = useState<'sm' | 'md' | 'lg' | 'xl'>('md');
   const [isLinkEditing, setIsLinkEditing] = useState(false);
   const [isButtonEditing, setIsButtonEditing] = useState(false);
-  const [editingLinkNode, setEditingLinkNode] = useState<HTMLAnchorElement | null>(null);
-  const [editingButtonNode, setEditingButtonNode] = useState<HTMLElement | null>(null);
+  const editingLinkNodeRef = useRef<HTMLAnchorElement | null>(null);
+  const editingButtonNodeRef = useRef<HTMLElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const savedTextareaRangeRef = useRef<{ start: number; end: number } | null>(null);
   const activeEditorRef = useRef<'standard' | 'fullscreen'>('standard');
@@ -2463,7 +2463,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       e.preventDefault();
       e.stopPropagation();
       captureSelectionAndDismissKeyboard(editorType);
-      setEditingButtonNode(btnNode);
+      editingButtonNodeRef.current = btnNode;
       setModalInitialText(btnNode.getAttribute('data-label') || btnNode.innerText || '');
       setModalInitialUrl(btnNode.getAttribute('data-url') || '');
       setModalInitialVariant((btnNode.getAttribute('data-variant') as any) || 'primary');
@@ -2487,7 +2487,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       }
 
       captureSelectionAndDismissKeyboard(editorType);
-      setEditingLinkNode(linkNode);
+      editingLinkNodeRef.current = linkNode;
       setModalInitialText(linkNode.innerText || linkNode.textContent || '');
       setModalInitialUrl(targetUrl);
       setIsLinkEditing(true);
@@ -2704,7 +2704,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       setModalInitialText(txt);
       setModalInitialUrl('');
       setIsLinkEditing(false);
-      setEditingLinkNode(null);
+      editingLinkNodeRef.current = null;
       setShowLinkModal(true);
     } else {
       const el = (editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef).current;
@@ -2719,7 +2719,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       setModalInitialText(txt);
       setModalInitialUrl('');
       setIsLinkEditing(false);
-      setEditingLinkNode(null);
+      editingLinkNodeRef.current = null;
       setShowLinkModal(true);
     }
   };
@@ -2743,7 +2743,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       setModalInitialVariant('primary');
       setModalInitialSize('md');
       setIsButtonEditing(false);
-      setEditingButtonNode(null);
+      editingButtonNodeRef.current = null;
       setShowButtonModal(true);
     } else {
       const el = (editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef).current;
@@ -2760,7 +2760,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       setModalInitialVariant('primary');
       setModalInitialSize('md');
       setIsButtonEditing(false);
-      setEditingButtonNode(null);
+      editingButtonNodeRef.current = null;
       setShowButtonModal(true);
     }
   };
@@ -2770,10 +2770,11 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     const sec = sanitizeUrl(linkUrl);
     const finalUrl = sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : linkUrl;
     if (editorMode === 'visual') {
-      if (isLinkEditing && editingLinkNode) {
-        editingLinkNode.innerText = linkText;
-        editingLinkNode.setAttribute('data-url', finalUrl);
-        editingLinkNode.setAttribute('href', finalUrl);
+      const currentLinkNode = editingLinkNodeRef.current;
+      if (isLinkEditing && currentLinkNode) {
+        currentLinkNode.innerText = linkText;
+        currentLinkNode.setAttribute('data-url', finalUrl);
+        currentLinkNode.setAttribute('href', finalUrl);
         isInternalUpdateRef.current = true;
         handleVisualInput(targetDivRef);
       } else {
@@ -2832,16 +2833,17 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
       applyFormatToRef(ref, '', '', `[${linkText}](${linkUrl})`);
     }
-    setEditingLinkNode(null);
+    editingLinkNodeRef.current = null;
     setIsLinkEditing(false);
     setTimeout(() => updateActiveFormats(), 10);
   };
 
   const handleDeleteLink = () => {
-    if (editingLinkNode) {
+    const currentLinkNode = editingLinkNodeRef.current;
+    if (currentLinkNode) {
       const targetDivRef = activeEditorRef.current === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
-      editingLinkNode.remove();
-      setEditingLinkNode(null);
+      currentLinkNode.remove();
+      editingLinkNodeRef.current = null;
       setIsLinkEditing(false);
       isInternalUpdateRef.current = true;
       handleVisualInput(targetDivRef);
@@ -2854,13 +2856,14 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     const sec = sanitizeUrl(btnUrl);
     const finalUrl = sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : btnUrl;
     if (editorMode === 'visual') {
-      if (isButtonEditing && editingButtonNode) {
-        editingButtonNode.setAttribute('data-label', btnLabel);
-        editingButtonNode.setAttribute('data-url', finalUrl);
-        editingButtonNode.setAttribute('data-variant', btnVariant);
-        editingButtonNode.setAttribute('data-size', btnSize);
-        editingButtonNode.className = `rich-visual-badge rich-btn-${btnVariant} rich-btn-size-${btnSize}`;
-        editingButtonNode.innerHTML = `<span>${escapeHtml(btnLabel)}</span>`;
+      const currentButtonNode = editingButtonNodeRef.current;
+      if (isButtonEditing && currentButtonNode) {
+        currentButtonNode.setAttribute('data-label', btnLabel);
+        currentButtonNode.setAttribute('data-url', finalUrl);
+        currentButtonNode.setAttribute('data-variant', btnVariant);
+        currentButtonNode.setAttribute('data-size', btnSize);
+        currentButtonNode.className = `rich-visual-badge rich-btn-${btnVariant} rich-btn-size-${btnSize}`;
+        currentButtonNode.innerHTML = `<span>${escapeHtml(btnLabel)}</span>`;
         isInternalUpdateRef.current = true;
         handleVisualInput(targetDivRef);
       } else {
@@ -2922,16 +2925,17 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
       applyFormatToRef(ref, '\n', '\n', `[button:${btnLabel}|${btnUrl}|${btnVariant}|${btnSize}]`);
     }
-    setEditingButtonNode(null);
+    editingButtonNodeRef.current = null;
     setIsButtonEditing(false);
     setTimeout(() => updateActiveFormats(), 10);
   };
 
   const handleDeleteButton = () => {
-    if (editingButtonNode) {
+    const currentButtonNode = editingButtonNodeRef.current;
+    if (currentButtonNode) {
       const targetDivRef = activeEditorRef.current === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
-      editingButtonNode.remove();
-      setEditingButtonNode(null);
+      currentButtonNode.remove();
+      editingButtonNodeRef.current = null;
       setIsButtonEditing(false);
       isInternalUpdateRef.current = true;
       handleVisualInput(targetDivRef);
@@ -4010,7 +4014,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         isOpen={showLinkModal}
         onClose={() => {
           setShowLinkModal(false);
-          setEditingLinkNode(null);
+          editingLinkNodeRef.current = null;
           setIsLinkEditing(false);
         }}
         onInsert={handleInsertOrUpdateLink}
@@ -4027,7 +4031,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         isOpen={showButtonModal}
         onClose={() => {
           setShowButtonModal(false);
-          setEditingButtonNode(null);
+          editingButtonNodeRef.current = null;
           setIsButtonEditing(false);
         }}
         onInsert={handleInsertOrUpdateButton}

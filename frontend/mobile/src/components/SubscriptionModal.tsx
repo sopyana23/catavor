@@ -154,6 +154,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   }, []);
 
   const fetchOrdersRef = useRef<() => void>(() => {});
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   // Sync external activeView changes
   useEffect(() => {
@@ -436,8 +439,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   };
 
   // Action Feedback
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [internalLoading, setInternalLoading] = useState(false);
 
   // Live Platform Payment Settings (dynamically synced with /api/settings)
@@ -554,24 +555,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     setAulaaChannel('qris');
   }, []);
 
-  useEffect(() => {
-    // Detect ?plan= query param to auto-open checkout
-    if (typeof window !== 'undefined' && plans && plans.length > 0) {
-      const params = new URLSearchParams(window.location.search);
-      const planParam = params.get('plan');
-      if (planParam) {
-        const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
-        if (matched) {
-          openCheckout(matched, 'upgrade');
-          try {
-            const cleanUrl = window.location.pathname;
-            window.history.replaceState({}, '', cleanUrl);
-          } catch {}
-        }
-      }
-    }
-  }, [plans]);
-
   const currentPlanCode = effectiveQuota?.plan?.code || 'free';
   const activePendingOrder = effectiveQuota?.pending_order || null;
   const hasActivePendingOrder = Boolean(
@@ -649,12 +632,17 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     }
   };
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const canRenewCurrentPlan = Boolean(
     effectiveQuota?.is_in_grace_period ||
     effectiveQuota?.plan_status === 'grace_period' ||
     effectiveQuota?.plan_status === 'expired' ||
     (effectiveQuota?.days_remaining !== undefined && effectiveQuota.days_remaining <= 3) ||
-    (effectiveQuota?.plan_expires_at && (new Date(effectiveQuota.plan_expires_at).getTime() - Date.now() <= 3 * 24 * 60 * 60 * 1000))
+    (effectiveQuota?.plan_expires_at && (new Date(effectiveQuota.plan_expires_at).getTime() - nowMs <= 3 * 24 * 60 * 60 * 1000))
   );
 
   const formatRupiah = (amount: number): string => {
@@ -682,6 +670,24 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     setActionError(null);
     changeView('checkout');
   };
+
+  useEffect(() => {
+    // Detect ?plan= query param to auto-open checkout
+    if (typeof window !== 'undefined' && plans && plans.length > 0) {
+      const params = new URLSearchParams(window.location.search);
+      const planParam = params.get('plan');
+      if (planParam) {
+        const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
+        if (matched) {
+          openCheckout(matched, 'upgrade');
+          try {
+            const cleanUrl = window.location.pathname;
+            window.history.replaceState({}, '', cleanUrl);
+          } catch {}
+        }
+      }
+    }
+  }, [plans]);
 
   const openDowngradeConfirm = (targetPlan: SubscriptionPlanData) => {
     if (hasActivePendingOrder) {
@@ -1528,7 +1534,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
           {/* Grace Period Alert */}
           {modalView === 'plans' && effectiveQuota?.is_in_grace_period && (() => {
             const graceDaysLeft = effectiveQuota.grace_period_until
-              ? Math.max(0, Math.ceil((new Date(effectiveQuota.grace_period_until).getTime() - Date.now()) / 86400000))
+              ? Math.max(0, Math.ceil((new Date(effectiveQuota.grace_period_until).getTime() - nowMs) / 86400000))
               : 0;
             return (
             <div style={{

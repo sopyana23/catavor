@@ -1212,11 +1212,15 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   }, [reportTargetOptions, reportsTargetFilter]);
 
+  const fetchReportsListRef = useRef<(page?: number, status?: typeof reportsFilter, target?: typeof reportsTargetFilter, search?: string, limit?: number) => Promise<void> | void>(() => {});
+  const handleOpenTicketChatRef = useRef<(ticket: any, pushToHistory?: boolean) => Promise<void> | void>(() => {});
+  const handleOpenModerationPageRef = useRef<(report: any, pushToHistory?: boolean) => Promise<void> | void>(() => {});
+
   // Trigger Compliance Reports fetch only when Compliance tab is active
   useEffect(() => {
     if (!token || !canAccessCompliance || activeView !== 'reports') return;
     const timer = setTimeout(() => {
-      fetchReportsList(1, reportsFilter, reportsTargetFilter, reportsSearchQuery);
+      fetchReportsListRef.current(1, reportsFilter, reportsTargetFilter, reportsSearchQuery);
     }, 300);
     return () => clearTimeout(timer);
   }, [activeView, reportsFilter, reportsTargetFilter, reportsSearchQuery, token, canAccessCompliance]);
@@ -1871,7 +1875,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   // Re-fetch reports server-side whenever active filters or debounced search query change
   useEffect(() => {
     if (token && canAccessCompliance && activeView === 'reports') {
-      fetchReportsList(1, reportsFilter, reportsTargetFilter, debouncedReportsSearch);
+      fetchReportsListRef.current(1, reportsFilter, reportsTargetFilter, debouncedReportsSearch);
     }
   }, [token, canAccessCompliance, activeView, reportsFilter, reportsTargetFilter, debouncedReportsSearch]);
 
@@ -1944,12 +1948,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
               fetchTickets(1, false);
               if (currentSelected && (currentSelected.id === ticket.ticket_id || currentSelected.ticket_number === ticket.ticket_number)) {
-                handleOpenTicketChat({ id: currentSelected.id, ticket_number: currentSelected.ticket_number }, false);
+                handleOpenTicketChatRef.current({ id: currentSelected.id, ticket_number: currentSelected.ticket_number }, false);
               }
             } else if ((event === 'ticket_status_updated' || event === 'ticket_internal_note_added') && ticket) {
               fetchTickets(1, false);
               if (currentSelected && (currentSelected.id === ticket.ticket_id || currentSelected.id === ticket.id || currentSelected.ticket_number === ticket.ticket_number)) {
-                handleOpenTicketChat({ id: currentSelected.id, ticket_number: currentSelected.ticket_number }, false);
+                handleOpenTicketChatRef.current({ id: currentSelected.id, ticket_number: currentSelected.ticket_number }, false);
               }
             } else if (event === 'ticket_status_updated') {
               fetchTickets(1, false);
@@ -1982,7 +1986,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setLoading(true);
     try {
       if (canAccessCompliance) {
-        fetchReportsList(1);
+        fetchReportsListRef.current(1);
         const dormRes = await fetch('/api/admin/dormancy/metrics', { credentials: 'include' });
         if (dormRes.ok) {
           const dormData = await dormRes.json();
@@ -2197,7 +2201,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           setActiveView('reports');
           const found = reports.find(r => r.report_number === reportParam || String(r.id) === String(reportParam));
           if (found) {
-            handleOpenModerationPage(found, false);
+            handleOpenModerationPageRef.current(found, false);
           } else if (token && canAccessCompliance) {
             fetch(`/api/admin/reports/${reportParam}`, {
               credentials: 'include'
@@ -2205,7 +2209,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               .then(res => res.json())
               .then(d => {
                 if (d.success && d.data) {
-                  handleOpenModerationPage(d.data, false);
+                  handleOpenModerationPageRef.current(d.data, false);
                 }
               })
               .catch(() => {});
@@ -2233,7 +2237,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         if (reports.length > 0) {
           const found = reports.find(r => r.report_number === reportParam || String(r.id) === String(reportParam));
           if (found && (!moderationModalReport || (moderationModalReport.report_number !== reportParam && String(moderationModalReport.id) !== String(reportParam)))) {
-            handleOpenModerationPage(found, false);
+            handleOpenModerationPageRef.current(found, false);
           }
         } else if (token && canAccessCompliance) {
           fetch(`/api/admin/reports/${reportParam}`, {
@@ -2242,7 +2246,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             .then(res => res.json())
             .then(d => {
               if (d.success && d.data) {
-                handleOpenModerationPage(d.data, false);
+                handleOpenModerationPageRef.current(d.data, false);
               }
             })
             .catch(() => {});
@@ -2275,7 +2279,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (ticketParam && !selectedTicket && canAccessSupport && token) {
       const existingInList = tickets.find(t => t.ticket_number === ticketParam || String(t.id) === String(ticketParam));
       if (existingInList) {
-        handleOpenTicketChat(existingInList, false);
+        handleOpenTicketChatRef.current(existingInList, false);
       } else {
         fetch(`/api/admin/support/tickets/${ticketParam}`, {
           credentials: 'include'
@@ -2668,6 +2672,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       }
     }
   };
+
+  useEffect(() => {
+    fetchReportsListRef.current = fetchReportsList;
+    handleOpenTicketChatRef.current = handleOpenTicketChat;
+    handleOpenModerationPageRef.current = handleOpenModerationPage;
+  });
 
   const handleCloseModerationPage = () => {
     handleDismissBannedConfirmModal();

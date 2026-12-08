@@ -538,6 +538,7 @@ export function useAuthSession(ctx: {
   
       return response;
     };
+  const loadDataRef = useRef<(overrideSlug?: string) => Promise<void> | void>(() => {});
   useEffect(() => {
       const THROTTLE_MS = 60000; // Minimal jeda 60 detik antar verifikasi token di background
   
@@ -715,7 +716,7 @@ export function useAuthSession(ctx: {
                     setAdminTab('items');
                     setPortalTab('home');
                     window.history.replaceState({}, '', targetUrl);
-                    loadData(fallbackSlug);
+                    loadDataRef.current(fallbackSlug);
                   } else {
                     setStoreSlug(null);
                     setShowStoreSwitcherModal(true);
@@ -741,7 +742,7 @@ export function useAuthSession(ctx: {
                   setAdminTab('items');
                   setPortalTab('home');
                   window.history.replaceState({}, '', targetUrl);
-                  loadData(targetSlug);
+                  loadDataRef.current(targetSlug);
                 } else {
                   setStoreSlug(null);
                   setShowStoreSwitcherModal(true);
@@ -755,7 +756,7 @@ export function useAuthSession(ctx: {
                 setAdminTab('items');
                 setPortalTab('home');
                 window.history.replaceState({}, '', redirectUrl);
-                loadData(targetSlug);
+                loadDataRef.current(targetSlug);
               }
               return;
             }
@@ -834,7 +835,7 @@ export function useAuthSession(ctx: {
                     setAdminTab('items');
                     setPortalTab('home');
                     window.history.replaceState({}, '', targetUrl);
-                    loadData(fallbackSlug);
+                    loadDataRef.current(fallbackSlug);
                   } else {
                     setStoreSlug(null);
                     setShowStoreSwitcherModal(true);
@@ -860,7 +861,7 @@ export function useAuthSession(ctx: {
                   setAdminTab('items');
                   setPortalTab('home');
                   window.history.replaceState({}, '', targetUrl);
-                  loadData(targetSlug);
+                  loadDataRef.current(targetSlug);
                 } else {
                   setStoreSlug(null);
                   setShowStoreSwitcherModal(true);
@@ -874,7 +875,7 @@ export function useAuthSession(ctx: {
                 setAdminTab('items');
                 setPortalTab('home');
                 window.history.replaceState({}, '', redirectUrl);
-                loadData(targetSlug);
+                loadDataRef.current(targetSlug);
               }
               showToast('Sesi akun terhubung dari tab lain.', 'success');
             } else if (storedToken !== token) {
@@ -898,7 +899,7 @@ export function useAuthSession(ctx: {
                 if (String(u?.id) === String(event.userId)) {
                   setAdminUser(u);
                   setStoreSlug(event.slug);
-                  loadData(event.slug);
+                  loadDataRef.current(event.slug);
                   showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');
                 }
               } catch {}
@@ -1366,6 +1367,9 @@ export function useAuthSession(ctx: {
       // Direct fetch detail + recommendations cleanly
       fetchDetails(targetId);
     }, [storeSlug]);
+  useEffect(() => {
+      loadDataRef.current = loadData;
+    });
   useEffect(() => {
       loadData()
     }, [storeSlug])

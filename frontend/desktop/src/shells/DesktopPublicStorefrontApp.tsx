@@ -373,7 +373,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
             totalCatalogItemsCount={ctrl.totalCatalogItemsCount}
             onSelectPublicTab={(nextTab) => {
               ctrl.setSelectedFauna(null);
-              ctrl.activeDetailItemIdRef.current = null;
+              ctrl.clearActiveDetailItemId();
               ctrl.setActiveTab(nextTab);
               const slug = ctrl.storeSlug || '';
               if (slug) {

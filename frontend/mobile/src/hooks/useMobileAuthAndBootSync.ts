@@ -502,6 +502,8 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     return unsub;
   }, []);
 
+  const loadDataRef = useRef<(overrideSlug?: string) => Promise<void> | void>(() => {});
+
   // Proactive token verification & expired session check (Throttled 60 detik untuk efisiensi resource)
   useEffect(() => {
     const THROTTLE_MS = 60000; // Minimal jeda 60 detik antar verifikasi token di background
@@ -700,7 +702,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                   setAdminSubTab('menu');
                   setPortalTab('home');
                   window.history.replaceState({}, '', targetUrl);
-                  loadData(fallbackSlug);
+                  loadDataRef.current(fallbackSlug);
                 } else {
                   setStoreSlug(null);
                   setShowStoreSwitcherModal(true);
@@ -727,7 +729,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                 setAdminSubTab('menu');
                 setPortalTab('home');
                 window.history.replaceState({}, '', targetUrl);
-                loadData(singleSlug);
+                loadDataRef.current(singleSlug);
               } else {
                 setStoreSlug(null);
                 setShowStoreSwitcherModal(true);
@@ -742,7 +744,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
               setAdminSubTab('menu');
               setPortalTab('home');
               window.history.replaceState({}, '', redirectUrl);
-              loadData(targetSlug);
+              loadDataRef.current(targetSlug);
             }
             return;
           }
@@ -835,7 +837,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                   setAdminSubTab('menu');
                   setPortalTab('home');
                   window.history.replaceState({}, '', targetUrl);
-                  loadData(fallbackSlug);
+                  loadDataRef.current(fallbackSlug);
                 } else {
                   setStoreSlug(null);
                   setShowStoreSwitcherModal(true);
@@ -862,7 +864,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                 setAdminSubTab('menu');
                 setPortalTab('home');
                 window.history.replaceState({}, '', targetUrl);
-                loadData(singleSlug);
+                loadDataRef.current(singleSlug);
               } else {
                 setStoreSlug(null);
                 setShowStoreSwitcherModal(true);
@@ -877,7 +879,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
               setAdminSubTab('menu');
               setPortalTab('home');
               window.history.replaceState({}, '', redirectUrl);
-              loadData(targetSlug);
+              loadDataRef.current(targetSlug);
             }
             showToast('Sesi akun terhubung dari tab lain.', 'success');
           } else if (storedToken !== token) {
@@ -904,7 +906,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
               if (String(u?.id) === String(event.userId)) {
                 setAdminUser(u);
                 setStoreSlug(event.slug);
-                loadData(event.slug);
+                loadDataRef.current(event.slug);
                 showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');
               }
             } catch { }
@@ -1390,6 +1392,10 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     // Direct fetch detail + recommendations cleanly
     openDetailsSheet(targetId);
   }, [storeSlug]);
+
+  useEffect(() => {
+    loadDataRef.current = loadData;
+  });
 
   // Trigger loading store data
   useEffect(() => {

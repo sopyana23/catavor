@@ -20,6 +20,22 @@ import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { useModalBackHandler } from '../utils/navigation';
 import { isPlatformAdmin } from '../utils/rbac';
 
+function getAnonymousSessionId(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    let sid = sessionStorage.getItem('catavor_sid');
+    if (!sid) {
+      sid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : Math.random().toString(36).substring(2) + Date.now().toString(36);
+      sessionStorage.setItem('catavor_sid', sid);
+    }
+    return sid;
+  } catch {
+    return '';
+  }
+}
+
 export interface CatalogMetricsData {
   total_items: number;
   active_items: number;
@@ -812,19 +828,6 @@ export function useStorefrontCatalog(ctx: {
   const fetchAnalytics = async (period: '7d' | '30d' | '90d' = analyticsPeriod, forceRefresh: boolean = false) => {
       const { runFetchAnalytics } = await import('../actions/desktopDeferredActions');
       return runFetchAnalytics(period, forceRefresh, { adminUser, analyticsCacheRef, analyticsPeriod, getStoreSlug, isSuspendedAccount, setAnalyticsData, setAnalyticsLoading, settings, storeSlug, token });
-    };
-  const getAnonymousSessionId = (): string => {
-      if (typeof window === 'undefined') return '';
-      try {
-        let sid = sessionStorage.getItem('catavor_sid');
-        if (!sid) {
-          sid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
-          sessionStorage.setItem('catavor_sid', sid);
-        }
-        return sid;
-      } catch {
-        return '';
-      }
     };
   const getTrafficAttribution = (): { source: string; medium: string; campaign: string } => {
       if (typeof window === 'undefined') return { source: 'direct', medium: 'direct', campaign: '' };
