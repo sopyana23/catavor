@@ -1,4 +1,4 @@
-import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, Compass, Archive, MoreVertical, Tag, Info } from 'lucide-react';
+import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, MoreVertical } from 'lucide-react';
 import { StorefrontAttributionFooter } from '../../../../shared/branding/StorefrontAttributionFooter';
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';

@@ -3,24 +3,16 @@ import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { 
   Crown, 
-  Globe, 
-  HardDrive, 
   Package, 
-  Image as ImageIcon, 
-  Film, 
   AlertTriangle, 
-  LifeBuoy, 
   CheckCircle2, 
   Sparkles,
-  ShieldCheck,
   Check,
   X,
-  ChevronLeft,
   CreditCard,
   QrCode,
   Copy,
   Upload,
-  Download,
   Receipt,
   Clock,
   RotateCcw,
@@ -30,21 +22,17 @@ import {
   ExternalLink,
   RefreshCw,
   Calendar,
-  Settings2,
   Tag,
   Building2,
-  FileText,
-  AlertCircle,
   XCircle,
   Eye,
   Info,
   Lock
 } from 'lucide-react';
-import { SafeImage } from './SafeImage';
 import { ProofLightbox } from './ProofLightbox';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
-import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import {
   fetchPublicAulaaMethods,
@@ -100,11 +88,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   currentQuota,
   plans,
   settings = {},
-  onUpgradeOrRenew,
   onScheduleDowngrade,
-  onUpdateDomain,
   onSuccessUpgrade,
-  onBack,
   onOpenHelp,
   activeView,
   onViewChange,
@@ -127,7 +112,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     }
     return activeView || 'plans';
   });
-  const billingCycle: 'monthly' = 'monthly';
+  const billingCycle = 'monthly' as const;
   const [restoringArchived, setRestoringArchived] = useState(false);
   const [selectedTargetPlan, setSelectedTargetPlan] = useState<SubscriptionPlanData | null>(null);
   const [checkoutType, setCheckoutType] = useState<'upgrade' | 'renewal'>('upgrade');
@@ -232,25 +217,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     }
   };
 
-  const handleBackToPlans = () => {
-    if (typeof window !== 'undefined' && window.history.state?.subView) {
-      window.history.back();
-    } else {
-      changeView('plans');
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        params.delete('view');
-        params.delete('plan');
-        params.delete('type');
-        params.delete('order');
-        params.delete('proof');
-        const q = params.toString();
-        const targetUrl = `${window.location.pathname}${q ? '?' + q : ''}`;
-        window.history.replaceState({}, '', targetUrl);
-      }
-    }
-  };
-
   // Real-time synchronization on browser Back / gesture navigation
   useEffect(() => {
     const handleSubPopState = () => {
@@ -259,7 +225,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       const viewParam = params.get('view');
       const planParam = params.get('plan');
       const typeParam = params.get('type') as 'upgrade' | 'renewal' | null;
-      const orderParam = params.get('order');
       const proofParam = params.get('proof');
 
       if (viewParam === 'checkout') {
@@ -1722,7 +1687,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   const pricing = resolvePlanPricing(plan);
                   const hl = resolvePlanHighlight(plan, { isDark: true });
                   const price = pricing.effectivePrice;
-                  const monthlyEquivalent = pricing.effectivePrice;
                   const dynamicFeatures = getPlanFeaturesList(plan);
 
                   return (

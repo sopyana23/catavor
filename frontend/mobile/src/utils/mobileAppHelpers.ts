@@ -109,11 +109,11 @@ export const parseModerationCase = (notif: any) => {
     const combined = `${notif.title || ''}\n${notif.message || ''}\n${detailContent}`;
 
     if (!reportNumber) {
-      const rptMatch = combined.match(/#?(RPT-\d{8}-[A-Za-z0-9]+|RPT-[A-Za-z0-9\-]+)/i);
+      const rptMatch = combined.match(/#?(RPT-\d{8}-[A-Za-z0-9]+|RPT-[A-Za-z0-9-]+)/i);
       if (rptMatch) reportNumber = rptMatch[1];
     }
     if (!targetName) {
-      const nameMatch = combined.match(/Item\s+["“]([^"”]+)["”]/i) || combined.match(/Entitas Terkait:\s*\*\*([^\*]+)\*\*/i) || combined.match(/entitas\s+\*\*([^\*]+)\*\*/i) || combined.match(/produk\s+"([^"]+)"/i) || combined.match(/"([^"]+)"/);
+      const nameMatch = combined.match(/Item\s+["“]([^"”]+)["”]/i) || combined.match(/Entitas Terkait:\s*\*\*([^*]+)\*\*/i) || combined.match(/entitas\s+\*\*([^*]+)\*\*/i) || combined.match(/produk\s+"([^"]+)"/i) || combined.match(/"([^"]+)"/);
       if (nameMatch) targetName = nameMatch[1].trim();
       else if (notif.target_name || notif.targetName) targetName = notif.target_name || notif.targetName;
     }
@@ -121,7 +121,7 @@ export const parseModerationCase = (notif: any) => {
       const reasonMatch = combined.match(/Kategori(?:\s+Pelanggaran|\s+Dugaan\s+Pelanggaran|\s+Evaluasi)?\s*:\s*([^\n\r.]+)/i) ||
         combined.match(/Dugaan(?:\s+Pelanggaran)?\s*:\s*([^\n\r.]+)/i) ||
         combined.match(/Alasan\s*:\s*([^\n\r.]+)/i) ||
-        combined.match(/Kategori Dugaan Pelanggaran:\s*\*\*([^\*]+)\*\*/i);
+        combined.match(/Kategori Dugaan Pelanggaran:\s*\*\*([^*]+)\*\*/i);
       if (reasonMatch) reason = reasonMatch[1].trim();
       else if (combined.includes('satwa dilindungi')) reason = 'Satwa Dilindungi / Regulasi Keanekaragaman Hayati';
       else if (combined.includes('tidak berizin')) reason = 'Izin Usaha / Dokumen Tidak Lengkap';
@@ -133,8 +133,8 @@ export const parseModerationCase = (notif: any) => {
     }
     if (!notes) {
       const notesMatch =
-        combined.match(/Pesan Peninjau[:\*]*\s*["“]([\s\S]*?)["”]/i) ||
-        combined.match(/Catatan(?:\s+Resmi)?(?:\s+Tim)?(?:\s+Kepatuhan|\s+Peninjau|\s+Admin|\s+Penguji)?[:\*]*\s*(?:>\s*(?:💬\s*)?(?:\*\*Pesan Peninjau:\*\*\s*)?)?["“]([\s\S]*?)["”]/i) ||
+        combined.match(/Pesan Peninjau[:*]*\s*["“]([\s\S]*?)["”]/i) ||
+        combined.match(/Catatan(?:\s+Resmi)?(?:\s+Tim)?(?:\s+Kepatuhan|\s+Peninjau|\s+Admin|\s+Penguji)?[:*]*\s*(?:>\s*(?:💬\s*)?(?:\*\*Pesan Peninjau:\*\*\s*)?)?["“]([\s\S]*?)["”]/i) ||
         combined.match(/Catatan & Temuan Peninjau[^:]*:\s*>\s*["“]([\s\S]*?)["”]/i) ||
         combined.match(/Catatan Resmi Kepatuhan:\s*<em>"([^"]+)"<\/em>/i) ||
         combined.match(/Catatan(?:\s+Peninjau|\s+Admin|\s+Kepatuhan|\s+Resmi)?\s*:\s*["']([^"'\r\n]+)["']/i);

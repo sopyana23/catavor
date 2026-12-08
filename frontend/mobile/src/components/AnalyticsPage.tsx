@@ -6,19 +6,13 @@ import {
   Users,
   Eye,
   MessageCircle,
-  Calendar,
   ArrowUpRight,
   Search,
   RefreshCw,
   Layers,
-  HelpCircle,
-  CheckCircle,
-  ExternalLink,
   ShoppingBag,
-  Flame,
   Zap,
   Target,
-  Shield,
   Briefcase,
   Download,
   UtensilsCrossed,
@@ -41,11 +35,8 @@ import {
   X,
   ArrowUpDown,
   PackageSearch,
-  Filter,
   Globe,
   Smartphone,
-  Monitor,
-  Tablet as TabletIcon,
   Clock,
   Compass,
   Radio
@@ -231,7 +222,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   storeSlug,
   storeTitle,
   isMobile = true,
-  onBackToMenu,
   onViewProduct
 }) => {
   const [productSearch, setProductSearch] = useState('');
@@ -245,13 +235,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const [serverTotal, setServerTotal] = useState<number | null>(null);
   const [serverTotalPages, setServerTotalPages] = useState<number>(1);
   const [serverTypeCounts, setServerTypeCounts] = useState<Record<string, number> | null>(null);
-  const [productsLoading, setProductsLoading] = useState<boolean>(false);
+  const [, setProductsLoading] = useState<boolean>(false);
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
   const [chartType, setChartType] = useState<'area' | 'bar'>('area');
   const [metricFocus, setMetricFocus] = useState<'all' | 'views' | 'actions'>('all');
   const [scaleMode, setScaleMode] = useState<'linear' | 'adaptive'>('linear');
   const [showMarketIntel, setShowMarketIntel] = useState<boolean>(false);
-  const [activeMobileSection, setActiveMobileSection] = useState<'overview' | 'sources' | 'products'>('overview');
   const [isExportingCsv, setIsExportingCsv] = useState<boolean>(false);
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
   const [exportPeriod, setExportPeriod] = useState<'7d' | '30d' | '90d' | 'all'>('all');
@@ -429,37 +418,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     return 'Rp ' + Math.round(parsed).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   };
 
-  const formatShortDate = (dateStr: string) => {
-    try {
-      const parts = dateStr.split('-');
-      if (parts.length === 3) {
-        const year = parseInt(parts[0], 10);
-        const month = parseInt(parts[1], 10) - 1;
-        const day = parseInt(parts[2], 10);
-        const d = new Date(year, month, day);
-
-        const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
-        const today = new Date();
-        if (
-          d.getDate() === today.getDate() &&
-          d.getMonth() === today.getMonth() &&
-          d.getFullYear() === today.getFullYear()
-        ) {
-          return 'Hari Ini';
-        }
-
-        const dayName = dayNames[d.getDay()] || '';
-        const monthName = monthNames[month] || '';
-        return `${dayName}, ${day} ${monthName}`;
-      }
-      return dateStr;
-    } catch {
-      return dateStr;
-    }
-  };
-
   const formatDetailedDate = (dateStr: string) => {
     try {
       const parts = dateStr.split('-');
@@ -564,7 +522,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const conversionRate = analyticsData?.conversion_rate_percent ?? 0;
 
   const avgViewsPerDay = (storeViews / daysCount).toFixed(1);
-  const avgActionsPerDay = (totalActions / daysCount).toFixed(1);
   const viewsPerVisitor = storeViews > 0 ? (productViews / storeViews).toFixed(1) : '0';
 
   // Trends calculation
@@ -875,24 +832,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     }
     return filteredProducts.slice(startIndex, endIndex);
   }, [isUsingServerData, serverProducts, filteredProducts, startIndex, endIndex]);
-
-  // Dynamic label for product actions based on type
-  const getActionTypeLabel = (pType?: string) => {
-    switch (pType) {
-      case 'service':
-        return 'Booking / Konsultasi WA';
-      case 'property':
-        return 'Janji Survey WA';
-      case 'digital':
-        return 'Akses / Lisensi';
-      case 'food':
-        return 'Pesan Antar WA';
-      case 'fauna':
-        return 'Adopsi / Chat WA';
-      default:
-        return 'Pemesanan WA';
-    }
-  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }} className="animate-fade-in">

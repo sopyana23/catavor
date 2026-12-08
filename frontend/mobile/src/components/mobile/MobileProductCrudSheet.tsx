@@ -1985,7 +1985,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                                   setCrudImageFiles((prev: any) => {
                                     const next = [...prev]
                                     if (next[index] && crudImages[index]?.startsWith('blob:')) {
-                                      try { URL.revokeObjectURL(crudImages[index]); } catch (_) { }
+                                      try { URL.revokeObjectURL(crudImages[index]); } catch { }
                                     }
                                     next[index] = null
                                     return next
@@ -2061,7 +2061,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                                 title="Hapus Baris Foto"
                                 onClick={() => {
                                   if (crudImages[index]?.startsWith('blob:')) {
-                                    try { URL.revokeObjectURL(crudImages[index]); } catch (_) { }
+                                    try { URL.revokeObjectURL(crudImages[index]); } catch { }
                                   }
                                   const newImages = crudImages.filter((_: any, i: any) => i !== index)
                                   setCrudImages(newImages)

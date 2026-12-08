@@ -70,7 +70,7 @@ import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive 
 
 import { createInitialTypeDrafts, type MultiTypeDraftBuffer } from '../utils/catalogDraftBuffer'
 
-import { type UserStoreSummary, isCatalogChooserRoute, isReservedStoreSlug, isPlatformAdminPathname, getStoreSlug, checkIsStoreSuspended, getSuspensionCaseId, getFastStoreLogo, isTokenExpired, type ShopSettings, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, getInitialCrudForm, type Fauna, parseWAContacts, getStorefrontDefaultWA } from '../utils/mobileAppConstants'
+import { type UserStoreSummary, isCatalogChooserRoute, isPlatformAdminPathname, checkIsStoreSuspended, getSuspensionCaseId, getFastStoreLogo, isTokenExpired, type ShopSettings, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, getInitialCrudForm, type Fauna, parseWAContacts, getStorefrontDefaultWA } from '../utils/mobileAppConstants'
 
 import { MobileSplashGate } from '../components/mobile/MobileSplashGate'
 
@@ -379,13 +379,10 @@ function App() {
     getStoreSlug, isReservedStoreSlug, portalTab, setNotifications, setSelectedNotification, storeSlug,
   }, hookFwdRef);
 
-  const [heroEmailInput, setHeroEmailInput] = useState('');
   // Landing Page Interactive States Mobile
-  const [landingCategory, setLandingCategory] = useState<ItemCategoryType>('physical');
-  const [pricingBillingCycle, setPricingBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [landingCategory] = useState<ItemCategoryType>('physical');
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
   const [showMobilePortalMenu, setShowMobilePortalMenu] = useState<boolean>(false);
-  const [previewProductModal, setPreviewProductModal] = useState<any | null>(null);
   const [simulatedOrderToast, setSimulatedOrderToast] = useState<string | null>(null);
   // Policy & Privacy System States
   const [policies, setPolicies] = useState<{ [key: string]: { type: string, version: string, title: string, content: string, published_at?: string, effective_date?: string, updated_at?: string } }>({
@@ -408,17 +405,6 @@ function App() {
       content: '### 1. Larangan Konten & Barang Ilegal\nPengguna dilarang keras menampilkan, menawarkan, atau menjual narkotika, senjata api/tajam ilegal, satwa liar dilindungi, atau produk bajakan.\n\n### 2. Penangguhan & Pemblokiran Akun\nPelanggaran terhadap ketentuan penggunaan ini akan mengakibatkan penangguhan atau pemblokiran permanen.'
     }
   });
-
-  const formatPolicyEffectiveDate = (dateStr?: string) => {
-    if (!dateStr) return '1 Januari 2025';
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return '1 Januari 2025';
-      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-    } catch {
-      return '1 Januari 2025';
-    }
-  };
 
   const fetchPolicies = async () => {
     try {
@@ -777,12 +763,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
 
   // Profile In-Place OTP Recovery State (Mobile)
   const [profilePasswordMode, setProfilePasswordMode] = useState<'standard' | 'otp'>('standard');
-  const [profileOtpSent, setProfileOtpSent] = useState<boolean>(false);
+  const [, setProfileOtpSent] = useState<boolean>(false);
   const [profileOtpCode, setProfileOtpCode] = useState<string>('');
-  const [profileOtpLoading, setProfileOtpLoading] = useState<boolean>(false);
+  const [, setProfileOtpLoading] = useState<boolean>(false);
   const [profileOtpCooldown, setProfileOtpCooldown] = useState<number>(0);
-  const [profileOtpError, setProfileOtpError] = useState<string | null>(null);
-  const [profileOtpSuccess, setProfileOtpSuccess] = useState<string | null>(null);
+  const [, setProfileOtpError] = useState<string | null>(null);
+  const [, setProfileOtpSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     let timer: any;
@@ -981,7 +967,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const storeWAContacts = useMemo(() => parseWAContacts(settings.whatsapp_number), [settings.whatsapp_number])
   const storefrontWA = useMemo(() => getStorefrontDefaultWA(storeWAContacts, settings.whatsapp_number), [storeWAContacts, settings.whatsapp_number])
   const [selectedFauna, setSelectedFauna] = useState<Fauna | null>(null)
-  const [purchaseQty, setPurchaseQty] = useState<number>(1)
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{
@@ -1257,15 +1242,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     return false;
   }, [storeSlug, settings.dormancy_status, settings.is_suspended, userStores]);
 
-  const [mobileSuspendedView, setMobileSuspendedView] = useState<'hub' | 'chat'>(() => {
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname.toLowerCase();
-      if (path.includes('/admin/appeal') || path.includes('/admin/banding')) {
-        return 'chat';
-      }
-    }
-    return 'hub';
-  })
   const [adminSubTab, setAdminSubTab] = useState<'menu' | 'items' | 'analytics' | 'ads' | 'settings' | 'profile' | 'policies' | 'notifications' | 'help' | 'subscription' | 'share' | 'audit_logs' | 'rbac' | 'portal'>(() => {
     if (typeof window !== 'undefined') {
       const savedSub = sessionStorage.getItem('catavor_mobile_admin_subtab');
@@ -1485,12 +1461,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       }
     }
   }, [isSuspendedAccountState, activeTab, adminSubTab, storeSlug]);
-  const [mobilePolicyTab, setMobilePolicyTab] = useState<'terms' | 'privacy' | 'acceptable_use'>('terms')
   const [agreeTerms, setAgreeTerms] = useState<boolean>(false)
-  const [agreeCheckoutTerms, setAgreeCheckoutTerms] = useState<boolean>(false)
-  const [previousPortalTab, setPreviousPortalTab] = useState<'login' | 'register' | 'home' | 'terms' | 'privacy' | 'acceptable_use' | 'checkout'>('home')
+  const [, setPreviousPortalTab] = useState<'login' | 'register' | 'home' | 'terms' | 'privacy' | 'acceptable_use' | 'checkout'>('home')
   const [agreeTermsError, setAgreeTermsError] = useState<boolean>(false)
-  const [agreeCheckoutTermsError, setAgreeCheckoutTermsError] = useState<boolean>(false)
   const [showQuickPolicyModal, setShowQuickPolicyModal] = useState<'terms' | 'privacy' | 'acceptable_use' | null>(null)
   const [quickPolicyDragY, setQuickPolicyDragY] = useState<number>(0)
   const [isQuickPolicyDragging, setIsQuickPolicyDragging] = useState<boolean>(false)
@@ -1521,7 +1494,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     },
     modalId: 'mobile-quick-policy-sheet'
   })
-  const [faunasPage, setFaunasPage] = useState(1)
   const [itemsPage, setItemsPage] = useState<number>(1)
   const [logoUploading, setLogoUploading] = useState<boolean>(false)
   const [pendingStoreLogo, setPendingStoreLogo] = useState<StagedImageSelection | null>(null)
@@ -2011,15 +1983,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
 
   const [masterCategories, setMasterCategories] = useState<Record<ItemCategoryType, string[]>>(DEFAULT_MASTER_CATEGORIES)
   const [masterCategoryContextTab, setMasterCategoryContextTab] = useState<ItemCategoryType>('physical')
-  const [masterClasses, setMasterClasses] = useState<string[]>(['Ikan Hias', 'Mamalia', 'Mamalia Kecil', 'Reptil'])
+  const [, setMasterClasses] = useState<string[]>(['Ikan Hias', 'Mamalia', 'Mamalia Kecil', 'Reptil'])
   const [masterHabitats, setMasterHabitats] = useState<string[]>(['Air Tawar', 'Air Laut', 'Darat'])
   const [masterStatuses, setMasterStatuses] = useState<string[]>(['Tersedia (For Sale)', 'Habis Terjual (Sold Out)', 'Terbatas (Limited)'])
   const [masterShippingCoverages, setMasterShippingCoverages] = useState<string[]>(['Bisa Kirim se-Indonesia', 'Pulau Jawa Saja', 'Ambil Sendiri di Toko (No Shipping)'])
 
   const [newClassInput, setNewClassInput] = useState('')
-  const [newHabitatInput, setNewHabitatInput] = useState('')
-  const [newStatusInput, setNewStatusInput] = useState('')
-  const [newShippingInput, setNewShippingInput] = useState('')
 
   const [deleteMasterModalData, setDeleteMasterModalData] = useState<{
     field: 'class' | 'habitat' | 'conservation_status' | 'shipping_coverage'
@@ -2208,8 +2177,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [crudImageFiles, setCrudImageFiles] = useState<(File | null)[]>([null])
   const [uploadProgressText, setUploadProgressText] = useState<string | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0)
-  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null)
-  const [isBatchUploading, setIsBatchUploading] = useState<boolean>(false)
+  const [uploadingIndex] = useState<number | null>(null)
+  const [isBatchUploading] = useState<boolean>(false)
   const [isFreePrice, setIsFreePrice] = useState<boolean>(false)
   const lastPaidPriceRef = useRef<number>(0)
   const [crudFieldErrors, setCrudFieldErrors] = useState<Record<string, string>>({})
@@ -2263,7 +2232,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       } else {
         sessionStorage.setItem('catavor_last_mobile_settings_tab', tab);
       }
-    } catch (e) { }
+    } catch { }
   };
 
   const [mobileAccountSubTab, setMobileAccountSubTab] = useState<'menu' | 'profile' | 'devices' | 'audit_logs' | 'danger'>('menu');
@@ -2543,44 +2512,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   };
 
   const [customDomainInput, setCustomDomainInput] = useState<string>('');
-  const [customDomainLoading, setCustomDomainLoading] = useState<boolean>(false);
+  const [, setCustomDomainLoading] = useState<boolean>(false);
 
   useEffect(() => {
     if (storeQuota?.custom_domain) {
       setCustomDomainInput(storeQuota.custom_domain);
     }
   }, [storeQuota?.custom_domain]);
-
-  const handleCustomDomainSave = async (e: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const { runHandleCustomDomainSave } = await import('../actions/mobileDeferredActions');
-    return runHandleCustomDomainSave(actionCtxRef.current, e);
-  };
-
-  // First-time User Onboarding Notification for "Halaman Tentang Kami"
-  const [dismissedAboutOnboarding, setDismissedAboutOnboarding] = useState<boolean>(() => {
-    try {
-      const slug = getStoreSlug() || 'default';
-      return localStorage.getItem(`catavor_about_onboarding_dismissed_${slug}`) === 'true';
-    } catch (e) {
-      return false;
-    }
-  });
-
-  const showAboutOnboarding = useMemo(() => {
-    if (dismissedAboutOnboarding) return false;
-    const loc = settingsForm.about_location || (settings as any)?.about_location || '';
-    const desc = settingsForm.about_description || (settings as any)?.about_description || '';
-    return !loc || !desc;
-  }, [dismissedAboutOnboarding, settingsForm, settings]);
-
-  const dismissAboutOnboarding = () => {
-    setDismissedAboutOnboarding(true);
-    try {
-      const slug = getStoreSlug() || 'default';
-      localStorage.setItem(`catavor_about_onboarding_dismissed_${slug}`, 'true');
-    } catch (e) { }
-  };
 
   // Multi-Tenant Store Theme Syncing Engine (Strictly scoped to Unique Store Routes)
   useEffect(() => {
@@ -2686,7 +2624,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
           setSlugCheckStatus('taken');
           setSlugCheckMessage(data.message || 'Tautan sudah digunakan');
         }
-      } catch (err) {
+      } catch {
         setSlugCheckStatus('idle');
         setSlugCheckMessage('');
       }

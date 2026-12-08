@@ -10,18 +10,13 @@ import {
   ShieldAlert,
   CheckCircle2,
   Phone,
-  Calendar,
   Package,
-  Sparkles,
   X,
-  Clock,
-  ArrowUpDown,
   User,
   HardDrive,
   SlidersHorizontal,
   Check,
   RotateCcw,
-  Filter,
   AlertTriangle,
   Layers
 } from 'lucide-react';
@@ -147,7 +142,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
 
   // Server-Side Numbered Pagination state
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [limit] = useState(10);
 
   // Data states
   const [stores, setStores] = useState<AdminStoreItem[]>([]);
@@ -170,7 +165,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     total_heavy_storage: 0
   });
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [, setErrorMsg] = useState('');
 
   // Detail Bottom Sheet inspection
   const [selectedStoreID, setSelectedStoreID] = useState<number | null>(null);

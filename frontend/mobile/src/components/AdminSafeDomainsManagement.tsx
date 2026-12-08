@@ -9,15 +9,10 @@ import {
   AlertCircle,
   RefreshCw,
   Search,
-  Save,
   Check,
   X,
-  Lock,
   ExternalLink,
   Copy,
-  Sliders,
-  Sparkles,
-  ShieldCheck,
   Tag,
   Info,
   ChevronLeft,
@@ -71,8 +66,7 @@ const SAFE_DOMAIN_CATEGORY_OPTIONS: MobileSelectOption[] = [
 
 export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProps> = ({
   token,
-  themeMode = 'dark',
-  onClose
+  themeMode = 'dark'
 }) => {
   const isDark = themeMode === 'dark';
 
@@ -98,7 +92,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [categoryCounts, setCategoryCounts] = useState<{ category: string; count: number }[]>([]);
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [limit] = useState(10);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 10,

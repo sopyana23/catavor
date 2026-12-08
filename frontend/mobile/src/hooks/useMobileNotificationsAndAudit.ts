@@ -156,7 +156,6 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
       setNotifUnreadCount(prev => Math.max(0, prev - 1));
     }
     try {
-      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       const res = await fetch(`/api/notifications/${encodeURIComponent(notifId)}/read`, {
         method: 'POST',
@@ -177,7 +176,6 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
 
   const handleTrackNotifClick = useCallback(async (notifId: string | number) => {
     try {
-      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       await fetch(`/api/notifications/${encodeURIComponent(notifId)}/click`, {
         method: 'POST',
@@ -205,7 +203,6 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
     });
     setSelectedNotification((prev: any) => (prev && String(prev.id) === targetId ? null : prev));
     try {
-      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       const res = await fetch(`/api/notifications/${encodeURIComponent(notifId)}/dismiss`, {
         method: 'POST',
@@ -237,7 +234,6 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
     });
     setNotifUnreadCount(0);
     try {
-      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       const res = await fetch('/api/notifications/read-all', {
         method: 'POST',
@@ -264,7 +260,6 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
       return prev.filter((n: any) => !n.read);
     });
     try {
-      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       const res = await fetch('/api/notifications/clear-read', {
         method: 'POST',
@@ -295,7 +290,6 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
   const [activitySearchInput, setActivitySearchInput] = useState<string>('');
   const [activitySelectedLog, setActivitySelectedLog] = useState<any | null>(null);
   const [isExportingActivity, setIsExportingActivity] = useState<boolean>(false);
-  const activitySentinelRef = useRef<HTMLDivElement | null>(null);
   const activitySearchTimerRef = useRef<number | null>(null);
   const activityRequestSeqRef = useRef<number>(0);
 

@@ -12,7 +12,6 @@ import {
   Store,
   RefreshCw,
   Search,
-  CheckCircle2,
   Info
 } from 'lucide-react';
 
@@ -66,7 +65,6 @@ export const getStoreChooserTheme = (_isFreshLogin: boolean, activeTheme?: strin
 export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
   isOpen,
   onClose,
-  canDismiss = true,
   user,
   stores,
   activeSlug,

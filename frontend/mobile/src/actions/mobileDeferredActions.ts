@@ -540,7 +540,7 @@ export async function runProcessGoogleUserPayload(ctx: Record<string, any>, goog
                 return;
               }
             }
-          } catch (e) { }
+          } catch { }
 
           // Case 3: Target Store Resolution for Merchants (single, remembered, active, or user store_slug)
           const availableStores = (data.stores && Array.isArray(data.stores)) ? data.stores : [];
@@ -1564,7 +1564,7 @@ export async function runHandleSwitchStore(ctx: Record<string, any>, targetSlug:
     }
     setSwitchingStoreSlug(targetSlug);
     try {
-      const performSwitch = (bearer: string) => fetch(`${API_BASE}/user/stores/switch`, {
+      const performSwitch = (_bearer: string) => fetch(`${API_BASE}/user/stores/switch`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -1679,7 +1679,7 @@ export async function runHandleSwitchStore(ctx: Record<string, any>, targetSlug:
       } else {
         showToast(data.message || 'Gagal beralih profil katalog', 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Terjadi kesalahan koneksi saat beralih profil katalog', 'error');
     } finally {
       setSwitchingStoreSlug(null);
@@ -2261,7 +2261,6 @@ export async function runHandleCreateStoreSubmit(ctx: Record<string, any>, e: Re
     setUserStores,
     setView,
     showToast,
-    token,
   } = ctx;
 
     e.preventDefault();
@@ -2284,7 +2283,6 @@ export async function runHandleCreateStoreSubmit(ctx: Record<string, any>, e: Re
     setCreateStoreLoading(true);
     setCreateStoreError(null);
     try {
-      const liveToken = (getClientSessionMarker()) || token;
       const normalizedWA = normalizeQuickWANumber(createStoreForm.whatsapp_number || '');
       const res = await fetch(`${API_BASE}/user/stores/create`, {
         method: 'POST',
@@ -2373,7 +2371,7 @@ export async function runHandleCreateStoreSubmit(ctx: Record<string, any>, e: Re
         }
         setCreateStoreError(data?.message || 'Gagal membuat profil katalog baru');
       }
-    } catch (err) {
+    } catch {
       setCreateStoreError('Koneksi terputus. Gagal membuat profil katalog.');
     } finally {
       setCreateStoreLoading(false);
@@ -2466,7 +2464,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       } else {
         showToast(data.message || 'Gagal memulai obrolan banding.', 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Koneksi terputus. Gagal memulai obrolan banding.', 'error');
     } finally {
       setIsStartingAppeal(false);
@@ -2973,7 +2971,7 @@ export async function runHandleRenameMasterOption(ctx: Record<string, any>, fiel
       } else {
         showToast(data.message || 'Gagal mengubah nama opsi.', 'error')
       }
-    } catch (err) {
+    } catch {
       showToast('Terjadi kesalahan koneksi saat mengubah nama opsi.', 'error')
     } finally {
       setCrudLoading(false)
@@ -3080,7 +3078,7 @@ export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: st
           }),
         );
       }
-    } catch (e) { }
+    } catch { }
 
     // 2. Immediately persist to API Database in background
     if (token) {
@@ -3173,18 +3171,13 @@ export async function runFetchAnalytics(ctx: Record<string, any>, period?: '7d' 
   
 }
 
-export async function runHandleDownloadDocument(ctx: Record<string, any>, att: any, e?: React.MouseEvent) {
-  const {
-    token,
-  } = ctx;
-
+export async function runHandleDownloadDocument(_ctx: Record<string, any>, att: any, e?: React.MouseEvent) {
     if (e) e.stopPropagation();
     if (!att) return;
     const isImage = (att.file_type && att.file_type.startsWith('image/')) ||
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') ||
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || getClientSessionMarker() || '';
 
     try {
       const targetUrl = att.id ? `/api/support/attachments/${att.id}?download=1` : att.file_url;
@@ -3264,7 +3257,7 @@ export async function runHandleAddMasterOption(ctx: Record<string, any>, field: 
       } else {
         showToast(data.message || 'Gagal menambahkan opsi baru.', 'error')
       }
-    } catch (err) {
+    } catch {
       showToast('Terjadi kesalahan koneksi saat menambah opsi baru.', 'error')
     } finally {
       setCrudLoading(false)
@@ -3443,7 +3436,7 @@ export async function runHandleApplyPreset(ctx: Record<string, any>, presetKey: 
       } else {
         showToast(data.message || 'Gagal menerapkan preset industri.', 'error')
       }
-    } catch (err) {
+    } catch {
       showToast('Terjadi kesalahan koneksi saat menerapkan preset industri.', 'error')
     } finally {
       setCrudLoading(false)

@@ -88,6 +88,6 @@ export const getUserRequesterName = (ticket: any, msgSender?: any) => {
   return 'Merchant';
 };
 
-export const getMerchantDisplayName = (ticket: any, msgSender?: any) => {
+export const getMerchantDisplayName = (ticket: any, _msgSender?: any) => {
   return getStoreDisplayName(ticket);
 };

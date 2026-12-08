@@ -1,6 +1,6 @@
 import { ErrorBoundary } from '../ErrorBoundary';
 import { AlertTriangle, Store, User, UserCheck, UserPlus, Star, Clock, CheckCircle2, Lock, RefreshCw, Bot, Paperclip, FileText, Image as ImageIcon, ShieldCheck, Eye, Download, ChevronDown, Zap, Send, Search, Filter, Tag, AlertCircle, X, MessageSquare, ChevronRight } from 'lucide-react';
-import { formatSupportDateTime, getStoreDisplayName, getStorePlanBadge, getUserRequesterName, getMerchantDisplayName } from './platformPortalHelpers';
+import { formatSupportDateTime, getStoreDisplayName, getStorePlanBadge, getUserRequesterName } from './platformPortalHelpers';
 import React from 'react';
 import { SafeImage } from '../SafeImage';
 import { MobileCustomSelect } from '../MobileCustomSelect';
@@ -500,7 +500,6 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                     const isInternal = msg.is_internal_note;
                     const isSystemBot = msg.sender_type === 'system';
                     const isInitialInquiry = idx === 0 && !isAgent && !isInternal && !isSystemBot;
-                    const merchantName = getMerchantDisplayName(selectedTicket, msg.sender);
                     const showUnreadDivider = firstUnreadIdx > 0 && idx === firstUnreadIdx;
 
                     return (

@@ -1,4 +1,4 @@
-import { LANDING_INDUSTRIES, CATALOG_TYPES_INFO, LANDING_FAQS } from '../../constants/landingConstants';
+import { CATALOG_TYPES_INFO, LANDING_FAQS } from '../../constants/landingConstants';
 import React from 'react';
 import { Sparkles, Zap, Layers, MessageCircle, ShieldCheck, Scale, ArrowRight, Palette, PackageCheck, Globe, BadgeCheck, ExternalLink, Lightbulb, Calendar, Star, Check, X, CheckCheck, Crown, ChevronDown } from 'lucide-react';
 import { scrollToStickyAnchor } from '../../../../shared/navigation/scrollAnchor';
@@ -18,7 +18,6 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
     getCleanDomain,
     handleLandingPlanSelect,
     handleSafeExternalRedirect,
-    landingCategory,
     mobileIdentity,
     platformSettings,
     portalTab,
@@ -28,7 +27,6 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
     setShowMobilePortalMenu,
     subscriptionPlans,
   } = ctx;
-  const activeIndustryData = LANDING_INDUSTRIES.find(ind => ind.id === landingCategory) || LANDING_INDUSTRIES[0];
   const safeRekberHref = resolveSafeRekberHref(platformSettings.rekber_website_url);
   const renderMobileFooter = () => (
     <footer style={{

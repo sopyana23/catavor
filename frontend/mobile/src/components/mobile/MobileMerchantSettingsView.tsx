@@ -1,4 +1,4 @@
-import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, CheckCircle2, Upload, Plus, Share2, Trash2, Edit3, Info, User, Smartphone, FolderMinus } from 'lucide-react';
+import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, Upload, Plus, Share2, Trash2, Edit3, Info, User, Smartphone, FolderMinus } from 'lucide-react';
 import { SharedThemeStudioPanel, type ThemeStudioFocusRequest } from '../../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutSummaryCard } from '../../../../shared/theme/SharedAboutPagePreview';
 import { SharedStoreCoverField } from '../../../../shared/theme/SharedStoreCoverField';
@@ -12,7 +12,7 @@ import { WhatsAppContactsManager, OperationalHoursBuilder, renderSocialIcon } fr
 import { LazyRichTextarea as RichTextarea } from '../LazyRichTextarea';
 import { SOCIAL_MEDIA_OPTIONS, ABOUT_ICONS_OPTIONS, DEFAULT_MASTER_CATEGORIES, type ItemCategoryType } from '../../utils/mobileAppConstants';
 import { API_BASE } from '../../utils/apiClient';
-import { appendViewParam, saveUserActiveSlug, broadcastAuthEvent } from '../../utils/authSync';
+import { appendViewParam } from '../../utils/authSync';
 import { ErrorBoundary } from '../ErrorBoundary';
 import React from 'react';
 
@@ -106,9 +106,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
     setShowBackupPasswordSection,
     setShowBackupPasswordText,
     setShowSlugConfirmModal,
-    setStoreSlug,
     setToken,
-    setUserStores,
     settings,
     settingsFieldErrors,
     settingsForm,
@@ -264,10 +262,10 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
           <div>
             <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <Key size={14} style={{ color: 'var(--primary)' }} />
-              <span>{Boolean((adminUser as any)?.has_custom_password) ? 'Ubah Kata Sandi Akun' : 'Kata Sandi Cadangan'}</span>
+              <span>{(adminUser as any)?.has_custom_password ? 'Ubah Kata Sandi Akun' : 'Kata Sandi Cadangan'}</span>
             </div>
             <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>
-              {Boolean((adminUser as any)?.has_custom_password)
+              {(adminUser as any)?.has_custom_password
                 ? 'Perbarui kata sandi akun Anda secara berkala untuk menjaga keamanan.'
                 : 'Untuk login darurat jika Google SSO bermasalah.'}
             </p>
@@ -278,7 +276,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
             className="btn-secondary"
             style={{ padding: '0.35rem 0.65rem', fontSize: '0.7rem', borderRadius: '0.45rem', fontWeight: 700 }}
           >
-            {showBackupPasswordSection ? 'Tutup' : (Boolean((adminUser as any)?.has_custom_password) ? 'Ubah' : 'Setel')}
+            {showBackupPasswordSection ? 'Tutup' : ((adminUser as any)?.has_custom_password ? 'Ubah' : 'Setel')}
           </button>
         </div>
 
@@ -480,7 +478,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
               className="btn-full btn-primary"
               style={{ padding: '0.55rem', fontSize: '0.75rem', fontWeight: 800 }}
             >
-              {backupPasswordLoading ? 'Menyimpan...' : (Boolean((adminUser as any)?.has_custom_password) ? 'Perbarui Kata Sandi' : 'Simpan Sandi')}
+              {backupPasswordLoading ? 'Menyimpan...' : ((adminUser as any)?.has_custom_password ? 'Perbarui Kata Sandi' : 'Simpan Sandi')}
             </button>
           </div>
         )}
@@ -1294,7 +1292,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   const currentLinks = (() => {
                                                     try {
                                                       return settingsForm.social_links ? JSON.parse(settingsForm.social_links) : [];
-                                                    } catch (e) {
+                                                    } catch {
                                                       return [];
                                                     }
                                                   })();
@@ -1518,7 +1516,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                       const currentCards = (() => {
                                                         try {
                                                           return settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [];
-                                                        } catch (e) {
+                                                        } catch {
                                                           return [];
                                                         }
                                                       })();
@@ -1547,7 +1545,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   const currentCards = (() => {
                                                     try {
                                                       return settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [];
-                                                    } catch (e) {
+                                                    } catch {
                                                       return [];
                                                     }
                                                   })();
@@ -2057,7 +2055,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                             token={token || ''}
                                             apiBase={API_BASE}
                                             showToast={(type, msg) => showToast(msg, type)}
-                                            onTokenUpdate={(nextTok) => {
+                                            onTokenUpdate={(_nextTok) => {
                                               markClientSessionActive();
                                               setToken(COOKIE_SESSION_MARKER);
                                             }}
@@ -2295,7 +2293,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                             token={token || ''}
                                             apiBase={API_BASE}
                                             showToast={(type, msg) => showToast(msg, type)}
-                                            onTokenUpdate={(nextTok) => {
+                                            onTokenUpdate={(_nextTok) => {
                                               markClientSessionActive();
                                               setToken(COOKIE_SESSION_MARKER);
                                             }}

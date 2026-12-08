@@ -1,5 +1,4 @@
 import React from 'react';
-import { hasClientSessionMarker, COOKIE_SESSION_MARKER } from '../../../shared/auth/cookieSession';
 import { apiClient } from '../utils/apiClient';
 import { resolveOrUploadDeferredImage, rollbackUploadedStorageObject, stageDeferredImageFile } from '../../../shared/upload/deferredImageUpload';
 import { buildPaymentSettingsPayload } from '../../../shared/finance/paymentSettingsHelper';
@@ -124,7 +123,6 @@ export async function runHandleDownloadDocument(ctx: Record<string, any>, att: a
   const {
     fetch,
     supportAttachmentSrc,
-    token,
   } = ctx;
 
     if (e) {
@@ -136,7 +134,6 @@ export async function runHandleDownloadDocument(ctx: Record<string, any>, att: a
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') ||
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
 
     try {
       const targetUrl = att.id ? `/api/support/attachments/${att.id}?download=1` : (att.file_url || supportAttachmentSrc(att));

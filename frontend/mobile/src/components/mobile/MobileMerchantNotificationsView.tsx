@@ -190,7 +190,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                     <span>Entitas Terdampak</span>
                                                   </div>
                                                   <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word', lineHeight: 1.35 }}>
-                                                    {(modCase.targetName || 'Item Terkait').replace(/\*\*/g, '').replace(/^[\"'*]+|[\"'*]+$/g, '').trim()}
+                                                    {(modCase.targetName || 'Item Terkait').replace(/\*\*/g, '').replace(/^["'*]+|["'*]+$/g, '').trim()}
                                                   </div>
                                                   <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
                                                     Tipe: {modCase.targetType === 'store' ? 'Profil Katalog' : 'Item Katalog'}

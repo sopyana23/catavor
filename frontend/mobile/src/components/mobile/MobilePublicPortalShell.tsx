@@ -1,4 +1,4 @@
-import { LANDING_INDUSTRIES, type UserStoreSummary, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
+import { type UserStoreSummary, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { CookieConsentBanner } from '../../../../shared/monetization/CookieConsentBanner';
 import { SwipeableToast } from '../SwipeableToast';
 import { MessageCircle, X, ChevronLeft, Store, ShieldCheck, Layers, ArrowRight, Menu, ChevronRight, HelpCircle, Loader2, Lock, AlertCircle, Home, Plus, Check, AlertTriangle, Trash2 } from 'lucide-react';
@@ -63,7 +63,6 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
     isFirstTimeLogin,
     isReservedStoreSlug,
     isSheetDragging,
-    landingCategory,
     loadData,
     loginError,
     loginFieldErrors,
@@ -78,7 +77,6 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
     renderMobileForgotPasswordModal,
     renderMobileRegOtpModal,
     renderPolicyPage,
-    resolveSafeRekberHref,
     setActiveTab,
     setAdminSubTab,
     setCreateStoreFieldErrors,
@@ -111,9 +109,6 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
     token,
     userStores,
   } = ctx;
-
-    const activeIndustryData = LANDING_INDUSTRIES.find(ind => ind.id === landingCategory) || LANDING_INDUSTRIES[0];
-    const safeRekberHref = resolveSafeRekberHref(platformSettings.rekber_website_url);
 
     return (
       <>

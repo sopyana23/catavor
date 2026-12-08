@@ -82,7 +82,6 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const handleExtendStoreActivity = useCallback(async () => {
     try {
       setExtendingActivity(true)
-      const token = getClientSessionMarker()
       const slug = storeSlug || getStoreSlug() || ''
       const res = await fetch('/api/stores/extend-activity', {
         method: 'POST',
@@ -115,7 +114,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       } else {
         showToast(data.message || 'Gagal memperpanjang masa aktif', 'error')
       }
-    } catch (err) {
+    } catch {
       showToast('Gagal menghubungi server', 'error')
     } finally {
       setExtendingActivity(false)
@@ -365,7 +364,6 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [search, setSearch] = useState<string>('')
   const [classFilter, setClassFilter] = useState<string>('all')
   const [habitatFilter, setHabitatFilter] = useState<string>('all')
-  const [commentFilter, setCommentFilter] = useState<'all' | 'pending' | 'approved'>('all')
   const [productTypeFilter, setProductTypeFilter] = useState<string>('all')
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc'>('newest')
   const [showCategorySheet, setShowCategorySheet] = useState<boolean>(false)
@@ -470,18 +468,6 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     setSheetDragY(0);
   };
 
-  const getSubtypeLabel = (prodType: string) => {
-    switch (prodType) {
-      case 'food': return 'Semua Menu / Saji';
-      case 'fauna': return 'Semua Asal / Habitat';
-      case 'plant': return 'Semua Tipe Tanaman';
-      case 'service': return 'Semua Model Layanan';
-      case 'digital': return 'Semua Format / Lisensi';
-      case 'property': return 'Semua Tipe Properti';
-      default: return 'Semua Tipe / Variasi';
-    }
-  };
-
   const formatPrice = (num?: number | string | null) => {
     if (num === undefined || num === null || num === '') return 'Rp 0';
     return 'Rp ' + String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -571,7 +557,6 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const availableCategories = publicFacets.availableCategories;
   const publicCategoryCounts = publicFacets.categoryCounts;
   const productTypeCounts = publicFacets.productTypeCounts;
-  const availableSubTypes = publicFacets.availableSubTypes;
 
   // Debounce search input (300ms) to ensure smooth performance without spamming Redis
   useEffect(() => {
@@ -707,7 +692,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   }, [view, activeTab, serverCatalogItems, faunas, search, classFilter, habitatFilter, productTypeFilter, sortBy]);
 
   // Bottom Sheets & Navigation
-  const [showCrudSheet, setShowCrudSheet] = useState<boolean>(false)
+  const [, setShowCrudSheet] = useState<boolean>(false)
   const [isDetailActive, setIsDetailActive] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const initialItem = new URLSearchParams(window.location.search).get('item');
@@ -761,7 +746,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [adminClassFilter, setAdminClassFilter] = useState<string>('all')
   const [adminActiveFilter, setAdminActiveFilter] = useState<'all' | 'active' | 'archived'>('all')
   const [adminSortBy, setAdminSortBy] = useState<'newest' | 'oldest' | 'name_asc' | 'price_asc' | 'price_desc'>('newest')
-  const [adminItemsPerPage, setAdminItemsPerPage] = useState<number>(10)
+  const [adminItemsPerPage] = useState<number>(10)
   const [showAdminFilterSheet, setShowAdminFilterSheet] = useState<boolean>(false)
   const [adminCategorySearch, setAdminCategorySearch] = useState<string>('')
 
@@ -830,7 +815,6 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         if (adminClassFilter !== 'all') queryParams.set('class', adminClassFilter);
         if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
 
-        const curToken = getClientSessionMarker() || token;
         const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
           credentials: 'include', headers: { 'Accept': 'application/json' }
         });
@@ -867,8 +851,6 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
 
   const paginatedAdminItems = serverAdminItems ?? [];
   const totalAdminPages = serverAdminTotalPages;
-  const totalItemsPages = totalAdminPages;
-  const paginatedItems = paginatedAdminItems;
 
   const [loadingMore, setLoadingMore] = useState<boolean>(false)
 
@@ -1029,7 +1011,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
           keepalive: true
         }).catch(() => { });
       }
-    } catch (_) { }
+    } catch { }
   };
 
   const fetchMyStores = async (force: boolean = false) => {
@@ -1462,22 +1444,6 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     images: { file_url: string; file_name?: string }[];
     currentIndex: number;
   } | null>(null);
-
-  const openAttachmentLightbox = (
-    images?: any[],
-    indexOrTarget: number | string | any = 0
-  ) => {
-    if (!images || images.length === 0) return;
-    let selected: any = images[0];
-    if (typeof indexOrTarget === 'number') {
-      selected = images[indexOrTarget] || images[0];
-    } else if (typeof indexOrTarget === 'string') {
-      selected = images.find(img => img.file_url === indexOrTarget || String(img.id) === indexOrTarget) || images[0];
-    } else if (indexOrTarget && typeof indexOrTarget === 'object') {
-      selected = images.find(img => (indexOrTarget.id && img.id === indexOrTarget.id) || (indexOrTarget.file_url && img.file_url === indexOrTarget.file_url)) || indexOrTarget;
-    }
-    openDocumentPreview(selected);
-  };
 
   const closeAttachmentLightbox = () => {
     setAttachmentLightbox(null);

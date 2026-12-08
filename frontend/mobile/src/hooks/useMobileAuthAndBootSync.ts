@@ -170,7 +170,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       });
       sessionStorage.removeItem('catavor_auth_redirect');
       sessionStorage.removeItem('catavor_portal_tab');
-    } catch (e) { }
+    } catch { }
 
     applyPublicStoreTheme('navy', { forcePublic: true });
     setToken(null);
@@ -203,11 +203,11 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
           subTab: adminSubTab,
           settingsTab: mobileSettingsTab
         }));
-      } catch (e) { }
+      } catch { }
     } else {
       try {
         sessionStorage.removeItem('catavor_auth_redirect');
-      } catch (e) { }
+      } catch { }
     }
     clearClientAuthStorage(adminUser?.id);
     clearUserActiveSlug(adminUser?.id);
@@ -297,13 +297,6 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   // Get headers helper (always reads latest rotated token from localStorage first to avoid stale closure 401s)
   const getAuthHeaders = () => {
     const slug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : null);
-    const liveToken = (() => {
-      try {
-        return getClientSessionMarker();
-      } catch {
-        return null;
-      }
-    })() || token;
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -509,109 +502,6 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     return unsub;
   }, []);
 
-  // Industry-standard centralized authFetch wrapper with pre-flight check and 401 interception
-  const authFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const epochAtRequest = getClientSessionEpoch();
-    let currentToken = getClientSessionMarker();
-    if (!currentToken || isTokenExpired(currentToken)) {
-      const refreshed = await trySilentCookieRefresh();
-      if (refreshed) {
-        currentToken = refreshed;
-        setToken(COOKIE_SESSION_MARKER);
-      } else {
-        handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
-        throw new Error('TOKEN_EXPIRED');
-      }
-    }
-
-    const headers = new Headers(init?.headers || {});
-    headers.delete('Authorization');
-    if (!headers.has('Accept')) {
-      headers.set('Accept', 'application/json');
-    }
-    const slug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : null);
-    if (slug && !headers.has('X-Store-Slug')) {
-      headers.set('X-Store-Slug', slug);
-    }
-
-    const response = await fetch(input, {
-      ...init,
-      credentials: init?.credentials || 'include',
-      headers
-    });
-
-    const refreshedToken = response.headers.get('X-Refreshed-Token');
-    if (refreshedToken) {
-      markClientSessionActive();
-      setToken(COOKIE_SESSION_MARKER);
-      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
-    }
-
-    if (response.status === 403) {
-      try {
-        const clone = response.clone();
-        const data = await clone.json();
-        if (data?.code === 'STORE_BANNED_SWITCH_REQUIRED') {
-          handleStoreBannedEviction(data?.banned_slug, data?.message);
-          throw new Error('STORE_BANNED_SWITCH_REQUIRED');
-        } else if (data?.code === 'ACCOUNT_BANNED' || data?.code === 'USER_BLACKLISTED' || data?.code === 'ALL_STORES_BANNED') {
-          handleAccountBanned(data?.message);
-          throw new Error('ACCOUNT_BANNED');
-        }
-      } catch (e: any) {
-        if (e?.message === 'ACCOUNT_BANNED' || e?.message === 'STORE_BANNED_SWITCH_REQUIRED') throw e;
-      }
-    }
-
-    if (response.status === 401) {
-      if (getClientSessionEpoch() !== epochAtRequest) {
-        setToken(COOKIE_SESSION_MARKER);
-        return response;
-      }
-      try {
-        const clone = response.clone();
-        const data = await clone.json();
-        const msg = data?.code === 'TOKEN_EXPIRED'
-          ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
-          : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
-        handleUnauthorized(msg);
-      } catch {
-        handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
-      }
-      throw new Error('UNAUTHORIZED');
-    }
-
-    return response;
-  };
-
-  const isStorePublicRouteValid = () => {
-    const path = window.location.pathname.toLowerCase();
-    const parts = path.split('/').filter(Boolean);
-    if (parts.length <= 1) return true;
-
-    const reservedPortal = [
-      'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
-      'catavor', 'catafor', 'katavor', 'katafor', 'catabor', 'katabor',
-      'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy',
-      'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan',
-      'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
-      'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
-      'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan',
-      'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan',
-      'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'catalogs', 'select-catalog', 'stores'
-    ];
-
-    if (!reservedPortal.includes(parts[0])) {
-      const storeSub = parts[1];
-      const validStoreSubs = ['admin', 'about', 'sightings', 'articles'];
-      if (validStoreSubs.includes(storeSub)) {
-        return false;
-      }
-    }
-
-    return true;
-  };
-
   // Proactive token verification & expired session check (Throttled 60 detik untuk efisiensi resource)
   useEffect(() => {
     const THROTTLE_MS = 60000; // Minimal jeda 60 detik antar verifikasi token di background
@@ -732,7 +622,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
             }
           }
         }
-      } catch (err) {
+      } catch {
         // Network offline or error - do not force logout on temporary network drop
       }
     };
@@ -1178,7 +1068,6 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     try {
       if (slug && !isReservedStoreSlug(slug)) {
         try { localStorage.setItem('catavor_active_slug', slug); } catch { }
-        const isMerchantAdmin = Boolean(token || window.location.pathname.toLowerCase().includes('/admin'));
         // Fetch store-specific profile: ALWAYS force fresh (ttlMs: 0, forceFresh: true) so public viewers immediately see suspension / compliance lockdown with ZERO delay!
         const { data: settingsData } = await apiClient.swr<any>(`/u/${slug}`, {
           ttlMs: 0,

@@ -14,7 +14,6 @@ import {
   UserPlus,
   Save,
   Check,
-  X,
   Lock,
   Copy,
   CheckCheck,
@@ -146,7 +145,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
   };
 
   const [activeTab, setActiveTab] = useState<'staff' | 'matrix' | 'create_role'>('staff');
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [copiedEmail, setCopiedEmail] = useState<string | null>(null);

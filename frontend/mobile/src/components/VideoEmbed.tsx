@@ -64,7 +64,7 @@ export const VideoPlayerEmbed: React.FC<{
   title?: string;
   isMobile?: boolean;
   onVideoInteract?: () => void;
-}> = ({ url, title, isMobile = true, onVideoInteract }) => {
+}> = ({ url, title, onVideoInteract }) => {
   const parsed = useMemo(() => parseVideoUrl(url), [url]);
 
   if (!parsed || !parsed.isValid) return null;

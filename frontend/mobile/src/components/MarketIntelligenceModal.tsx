@@ -2,20 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Globe,
-  TrendingUp,
-  Download,
   ShieldCheck,
   Zap,
   MessageCircle,
   ShoppingBag,
   CreditCard,
   Layers,
-  Sparkles,
   RefreshCw,
   FileSpreadsheet,
-  AlertCircle,
-  Search,
-  ArrowUpRight
+  AlertCircle
 } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
 import { extractDownloadFilename, getWibDateStamp, triggerBlobDownload } from '../../../shared/marketIntel/model';
@@ -136,8 +131,8 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
   };
 
   const [data, setData] = useState<MarketIntelligenceData | null>(null);
-  const [trendingKeywords, setTrendingKeywords] = useState<TrendingKeywordItem[]>([]);
-  const [demandGaps, setDemandGaps] = useState<DemandGapItem[]>([]);
+  const [, setTrendingKeywords] = useState<TrendingKeywordItem[]>([]);
+  const [, setDemandGaps] = useState<DemandGapItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);

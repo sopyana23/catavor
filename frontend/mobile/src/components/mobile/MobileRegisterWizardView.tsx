@@ -530,7 +530,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         setFieldErrors({});
                         persistSafeRegistrationDraft(registerForm);
                         goToRegisterStep(3);
-                      } catch (err) {
+                      } catch {
                         setRegisterError('Gagal memeriksa ketersediaan username. Silakan coba lagi.');
                       } finally {
                         setRegisterLoading(false);
@@ -599,7 +599,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           placeholder="toko-saya"
                           value={registerForm.store_slug}
                           onChange={(e) => {
-                            setRegisterForm({ ...registerForm, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9\-]/g, '') });
+                            setRegisterForm({ ...registerForm, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') });
                             if (fieldErrors.store_slug) setFieldErrors((prev: any) => ({ ...prev, store_slug: '' }));
                           }}
                           style={{

@@ -11,15 +11,12 @@ import {
   ExternalLink,
   AlertTriangle,
   AlertCircle,
-  X,
   Sparkles,
   MousePointer,
   Globe,
-  Copy,
   Trash2,
   Type,
   FileText,
-  ShieldAlert,
   ShieldCheck
 } from 'lucide-react';
 import { sanitizeUrl, safeOpenUrl, checkUrlSecurity } from '../utils/urlSecurity';
@@ -2043,7 +2040,6 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   fieldKey,
   className = "form-textarea",
   style,
-  showPreviewTab = true,
   showZenFullscreen = true,
   theme,
   isDark
@@ -2054,10 +2050,10 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   const fullscreenTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fullscreenVisualRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
+  const [, setMobileTab] = useState<'editor' | 'preview'>('editor');
 
   // Screen Width Tracking for Responsive Form-Factor Adaptation (Mobile Native)
-  const [isMobileScreen, setIsMobileScreen] = useState<boolean>(() => {
+  const [, setIsMobileScreen] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       return window.innerWidth < 1024;
     }
@@ -3017,15 +3013,12 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   const wordCount = (value || '').trim() ? (value || '').trim().split(/\s+/).length : 0;
   const charCount = (value || '').length;
 
-  const bgSurface = effectiveTheme.surface;
   const borderDefault = effectiveTheme.border;
   const textPrimary = effectiveTheme.textPrimary;
   const textSecondary = effectiveTheme.textSecondary;
   const textMuted = effectiveTheme.textMuted;
   const inputBg = effectiveTheme.inputBg;
   const inputBorder = effectiveTheme.inputBorder;
-  const btnBg = effectiveTheme.surface;
-  const btnBorder = effectiveTheme.border;
 
   return (
     <div data-field-key={fieldKey} style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%', ...style }}>

@@ -1,14 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  AlertTriangle, 
   Trash2, 
-  ShieldAlert, 
   Lock, 
   Store, 
   UserX, 
-  X, 
   FolderMinus,
-  AlertOctagon,
   CheckCircle2,
   FileSpreadsheet,
   HardDriveDownload
@@ -44,7 +40,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   currentStore,
   currentUser,
   userStores,
-  token,
   apiBase = '/api',
   onStoreDeleted,
   onAccountDeleted,

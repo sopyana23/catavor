@@ -12,7 +12,7 @@ import { revokeAttachmentBlobUrls, revokePendingBlobUrl, revokeRemovedAttachment
 import type { AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { compactToastMessage } from './SwipeableToast';
-import { Shield, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, Plus, RefreshCw, RotateCcw, ExternalLink, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, Copy, Store, Zap, MoreVertical, ChevronLeft, LayoutDashboard, Bot, ArrowUp, Database, Headphones } from 'lucide-react';
+import { Shield, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, Plus, RefreshCw, RotateCcw, ExternalLink, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, Copy, Store, Zap, LayoutDashboard, Bot, ArrowUp, Database, Headphones } from 'lucide-react';
 
 import { type UserRBACInfo, hasPermission, isSuperAdmin, getRoleBadge, derivePortalCapabilities, isViewPermitted, getDefaultViewForCapabilities } from '../utils/rbac';
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
@@ -20,17 +20,15 @@ import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/nav
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
-import { PlatformNotificationBell } from '../../../shared/finance/PlatformNotificationBell';
 import { ErrorBoundary } from './ErrorBoundary';
 import type { DocumentPreviewData } from './DocumentPreviewModal';
 import { FormattedText } from './FormattedText';
 import { LazyRichTextarea as RichTextarea } from './LazyRichTextarea';
 import { checkUrlSecurity, cleanDomainString } from '../utils/urlSecurity';
 
-import { smartBack, useModalBackHandler, useIsAnyModalOpen } from '../utils/navigation';
+import { useModalBackHandler, useIsAnyModalOpen } from '../utils/navigation';
 import { MobileCustomSelect, type MobileSelectOption } from './MobileCustomSelect';
 import { interpolateCannedTemplate, resolveTicketStoreTitle } from '../../../shared/support/supportHelpers';
-import appLogoImg from '../assets/logo.png';
 
 const MobileAutomationTab = React.lazy(() => import('./MobileAutomationTab').then(m => ({ default: m.MobileAutomationTab })));
 const AdminMonetizationConsole = React.lazy(() => import('../../../shared/monetization/AdminMonetizationConsole').then(m => ({ default: m.AdminMonetizationConsole })));
@@ -120,8 +118,6 @@ if (typeof window !== 'undefined') {
 export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   token,
   currentUser,
-  onBack,
-  onOpenRBAC,
   onLogout
 }) => {
   const prpActionCtxRef = useRef<Record<string, any>>({});
@@ -206,7 +202,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     canManageCoupons,
   } = caps;
   const canManageReports = caps.isSuperAdmin || hasPermission(currentUser, 'compliance:reports:manage');
-  const canSendBroadcast = canAccessBroadcast;
   // Helper to synchronize URL query parameters cleanly and safely for Mobile Admin
   const updatePlatformUrl = (
     view: string,
@@ -349,11 +344,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   };
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [, setIsScrolled] = useState(false);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
 
   // Support Division & Master Data Sub-Navigation State
-  const [supportSubView, setSupportSubView] = useState<'tickets'>('tickets');
   const [masterSubView, setMasterSubView] = useState<'menu' | 'company' | 'branding' | 'faq' | 'domains' | 'templates' | 'rekber' | 'policies'>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -470,7 +464,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [templateSearchQuery, setTemplateSearchQuery] = useState('');
   const [debouncedTemplateSearch, setDebouncedTemplateSearch] = useState('');
   const [templatePage, setTemplatePage] = useState(1);
-  const [templateLimit, setTemplateLimit] = useState(10);
+  const [templateLimit] = useState(10);
   const [templatePagination, setTemplatePagination] = useState({
     page: 1,
     limit: 10,
@@ -791,32 +785,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  const handleResetDefaultTemplates = () => {
-    setConfirmPortalAction({
-      title: 'Pulihkan Template Bawaan?',
-      message: 'Pulihkan template bawaan standar Catavor? Template kustom Anda akan direset ke daftar default.',
-      confirmLabel: 'Ya, Pulihkan Default',
-      tone: 'warning',
-      onConfirm: async () => {
-        try {
-          const res = await fetch('/api/admin/support/templates/reset-defaults', {
-            method: 'POST',
-            credentials: 'include'
-          });
-          const data = await res.json();
-          if (res.ok && data.success) {
-            showToast('Template bawaan berhasil dipulihkan!', 'success');
-            fetchCannedTemplates(true);
-          } else {
-            showToast(data.message || 'Gagal memulihkan template', 'error');
-          }
-        } catch (e: any) {
-          showToast(e.message || 'Gagal menghubungi server', 'error');
-        }
-      }
-    });
-  };
-
   const handleApplyTemplate = (tmpl: any) => {
     if (!tmpl) return;
     const content = interpolateCannedTemplate(tmpl.content || '', {
@@ -920,7 +888,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const isSubmittingModerationRef = useRef<boolean>(false);
   const [showModerationConfirmModal, setShowModerationConfirmModal] = useState<boolean>(false);
   const [bannedConfirmModalReport, setBannedConfirmModalReport] = useState<any | null>(null);
-  const [bannedConfirmInput, setBannedConfirmInput] = useState<string>('');
   const [bannedConfirmAcknowledged, setBannedConfirmAcknowledged] = useState<boolean>(false);
 
   // Swipe & Drag Bottom Sheet State for Banned Confirmation Modal (Mobile Standard)
@@ -977,7 +944,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [reportMetrics, setReportMetrics] = useState<any | null>(null);
   const [reportActiveEvidence, setReportActiveEvidence] = useState<any[]>([]);
   const [reportPriorHistory, setReportPriorHistory] = useState<any[]>([]);
-  const [isLoadingReportDetail, setIsLoadingReportDetail] = useState<boolean>(false);
+  const [, setIsLoadingReportDetail] = useState<boolean>(false);
   const [dormancyMetrics, setDormancyMetrics] = useState<any | null>(null);
 
   const formatCatalogType = (pType?: string) => {
@@ -1011,31 +978,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [ticketAssignedFilter, setTicketAssignedFilter] = useState<'all' | 'me' | 'unassigned'>('all');
   const [assigningTicketId, setAssigningTicketId] = useState<number | null>(null);
   const [resolvedTimeRangeFilter, setResolvedTimeRangeFilter] = useState<'30d' | '90d' | 'all'>('30d');
-
-  // Pengurutan alami tiket layaknya aplikasi media sosial / chat:
-  // Seluruh tiket diurutkan berdasarkan tanggal/waktu pesan terakhir (terbaru di posisi paling atas)
-  const sortedTickets = useMemo(() => {
-    return [...tickets].sort((a, b) => {
-      const getLatestTime = (t: any): number => {
-        if (Array.isArray(t.messages) && t.messages.length > 0) {
-          const last = t.messages[t.messages.length - 1];
-          const mt = new Date(last.raw_created_at || last.created_at || last.timestamp || 0).getTime();
-          if (!isNaN(mt) && mt > 1000000000) return mt;
-        }
-        if (t.raw_last_message_at || t.last_message_at) {
-          const lma = new Date(t.raw_last_message_at || t.last_message_at).getTime();
-          if (!isNaN(lma) && lma > 1000000000) return lma;
-        }
-        if (t.raw_updated_at || t.updated_at) {
-          const ua = new Date(t.raw_updated_at || t.updated_at).getTime();
-          if (!isNaN(ua) && ua > 1000000000) return ua;
-        }
-        const ca = new Date(t.created_at || 0).getTime();
-        return isNaN(ca) ? 0 : ca;
-      };
-      return getLatestTime(b) - getLatestTime(a);
-    });
-  }, [tickets]);
 
   // Server-Side Tickets Pagination & Metrics State
   const [ticketsMetrics, setTicketsMetrics] = useState<{
@@ -1074,7 +1016,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     total_pages: 1,
     has_more: false
   });
-  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [, setTicketsLoading] = useState(false);
   const [ticketsLoadingMore, setTicketsLoadingMore] = useState(false);
   const [debouncedTicketSearch, setDebouncedTicketSearch] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -1118,7 +1060,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       map[cat] = (map[cat] || 0) + 1;
     });
     return Object.entries(map)
-      .filter(([_, count]) => count > 0)
+      .filter(([, count]) => count > 0)
       .map(([cat, count]) => ({
         id: cat,
         label: CATEGORY_LABELS[cat] || cat,
@@ -1350,7 +1292,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [isExportingAudit, setIsExportingAudit] = useState<boolean>(false);
 
   // State: Google AdSense & Analytics Settings
-  const [monetizationTab, setMonetizationTab] = useState<'adsense' | 'analytics'>('adsense');
   const [googleSettings, setGoogleSettings] = useState<Record<string, string>>({
     ads_enabled: '0',
     ads_client_id: '',
@@ -1374,7 +1315,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [isUploadingRekberLogo, setIsUploadingRekberLogo] = useState(false);
   const rekberLogoInputRef = useRef<HTMLInputElement | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
-  const [copiedAdsTxt, setCopiedAdsTxt] = useState(false);
   const savedQrisImageRef = useRef<string>('');
   const [pendingQRISImage, setPendingQRISImage] = useState<StagedImageSelection | null>(null);
   const [pendingRekberLogo, setPendingRekberLogo] = useState<StagedImageSelection | null>(null);
@@ -1391,7 +1331,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, []);
 
   // Selected item Modals & Bottom Sheets
-  const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [selectedTicket, setSelectedTicket] = useState<any | null>(null);
   const [ticketDetailsLoading, setTicketDetailsLoading] = useState(false);
   const [isInternalNote, setIsInternalNote] = useState(false);
@@ -1548,7 +1487,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ is_typing: isTyping })
         });
-      } catch (err) {
+      } catch {
         // Ignore network hiccups
       }
     };
@@ -1565,7 +1504,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setActivePresences(json.data);
           }
         }
-      } catch (err) {
+      } catch {
         // Ignore network hiccups
       }
     };
@@ -1684,15 +1623,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setTimeout(() => setToastMsg(null), 3000);
   };
 
-  const handleCopyAdsTxt = () => {
-    if (googleSettings.ads_txt_content) {
-      navigator.clipboard.writeText(googleSettings.ads_txt_content);
-      setCopiedAdsTxt(true);
-      showToast('Baris ads.txt disalin ke clipboard', 'info');
-      setTimeout(() => setCopiedAdsTxt(false), 2000);
-    }
-  };
-
   // 300ms Debounced Ticket Search
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -1705,7 +1635,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const readTicketIdsRef = useRef<Set<string | number>>(new Set());
   const prevTicketMessagesRef = useRef<Record<string, number>>({});
   const isFirstTicketLoadRef = useRef<boolean>(true);
-  const [isChimeMuted, setIsChimeMuted] = useState<boolean>(() => {
+  const [isChimeMuted] = useState<boolean>(() => {
     try {
       return localStorage.getItem('catavor_admin_chime_muted') === 'true';
     } catch {
@@ -2180,10 +2110,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     tone?: 'danger' | 'warning';
     onConfirm: () => Promise<void> | void;
   } | null>(null);
-  const [executingConfirmPortalAction, setExecutingConfirmPortalAction] = useState<boolean>(false);
-  const [confirmPortalSheetDragY, setConfirmPortalSheetDragY] = useState<number>(0);
-  const [isConfirmPortalDragging, setIsConfirmPortalDragging] = useState<boolean>(false);
-  const confirmPortalStartYRef = useRef<number>(0);
+  const [executingConfirmPortalAction] = useState<boolean>(false);
+  const [, setConfirmPortalSheetDragY] = useState<number>(0);
   useModalBackHandler({
     isOpen: confirmPortalAction !== null,
     onClose: () => {
@@ -2726,13 +2654,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     return runHandleSyncOrderWithAulaa(prpActionCtxRef.current, orderId);
   };
 
-  // Save Google AdSense & Analytics Settings
-  const handleSaveGoogleSettings = async (e: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const { runHandleSaveGoogleSettings } = await import('../actions/mobilePlatformDeferredActions');
-    return runHandleSaveGoogleSettings(prpActionCtxRef.current, e);
-  };
-
   // Save Rekber Syariah Global Platform Settings
   const handleSaveRekberSettings = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -2910,7 +2831,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const resolvedTicketsCount = ticketsMetrics.resolved ?? tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length;
   const totalTicketsCount = ticketsMetrics.total ?? tickets.length;
   const pendingOrdersCount = financeSummary.pending;
-  const totalAlertsCount = pendingReportsCount + actionRequiredTicketsCount + pendingOrdersCount + (dormancyMetrics?.dormant_stores || 0);
 
   // Dynamic Mobile Triage Status Options: strictly count > 0
   const mobileTriageStatusOptions = useMemo<MobileSelectOption[]>(() => {
@@ -4318,7 +4238,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               token={token}
               apiBase="/api"
               showToast={(type, msg) => showToast(msg, type)}
-              onTokenUpdate={(nextTok) => {
+              onTokenUpdate={(_nextTok) => {
                 try {
                   markClientSessionActive();
                   broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
@@ -4329,7 +4249,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               token={token}
               apiBase="/api"
               onLogoutCurrent={onLogout}
-              onTokenUpdate={(nextTok) => {
+              onTokenUpdate={(_nextTok) => {
                 try {
                   markClientSessionActive();
                   broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });

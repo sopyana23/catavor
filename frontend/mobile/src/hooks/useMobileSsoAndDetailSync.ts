@@ -4,7 +4,7 @@ import { ensureGoogleIdentityClient } from '../../../shared/auth/googleIdentityL
 import { smartBack } from '../utils/navigation';
 import { clearStoredRegistrationToken } from '../../../shared/auth/registrationOtp';
 import { clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, appendViewParam, broadcastAuthEvent, saveUserActiveSlug, getSavedUserSlug } from '../utils/authSync';
-import { resolveActiveStoreSlug, type ItemCategoryType, getItemTypeFormConfig, CULINARY_SMART_PRESETS, getAvailabilityStatusOptions, type Fauna, DEFAULT_MASTER_CATEGORIES } from '../utils/mobileAppConstants';
+import { resolveActiveStoreSlug, type ItemCategoryType, getItemTypeFormConfig, getAvailabilityStatusOptions, type Fauna, DEFAULT_MASTER_CATEGORIES } from '../utils/mobileAppConstants';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
@@ -42,7 +42,6 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     isUserNavRef,
     lastDetailScrollYRef,
     lastFilterScrollYRef,
-    loadData,
     markUserNavigation,
     masterCategories,
     masterCategoryContextTab,
@@ -88,7 +87,6 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     setLoginError,
     setLoginForm,
     setMfaChallenge,
-    setNewTicketForm,
     setPaymentProofPreview,
     setPortalTab,
     setPreviousPortalTab,
@@ -329,7 +327,7 @@ useEffect(() => {
     const redirectUri = encodeURIComponent(window.location.origin);
     const scope = encodeURIComponent('email profile openid');
     const oauthState = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
-    try { sessionStorage.setItem('catavor_oauth_state', oauthState); } catch (_) {}
+    try { sessionStorage.setItem('catavor_oauth_state', oauthState); } catch {}
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${googleClientId}&redirect_uri=${redirectUri}&response_type=token&scope=${scope}&state=${oauthState}`;
 
     const width = 520;
@@ -354,7 +352,7 @@ useEffect(() => {
         let isClosed = false;
         try {
           isClosed = popup.closed;
-        } catch (_) { }
+        } catch { }
 
         if (isClosed) {
           clearInterval(checkPopup);
@@ -364,7 +362,7 @@ useEffect(() => {
         let currentHref = '';
         try {
           currentHref = popup.location?.href || '';
-        } catch (_) {
+        } catch {
           // Cross-origin restriction while on accounts.google.com is normal
         }
 
@@ -373,7 +371,7 @@ useEffect(() => {
           const params = new URLSearchParams(hash);
           const accessToken = params.get('access_token');
           const returnedState = params.get('state');
-          try { popup.close(); } catch (_) { }
+          try { popup.close(); } catch { }
           clearInterval(checkPopup);
 
           if (!validateStrictOAuthState(returnedState)) {
@@ -418,7 +416,7 @@ useEffect(() => {
               });
           }
         }
-      } catch (e) {
+      } catch {
         // Cross-origin check before OAuth redirect is expected
       }
     }, 400);
@@ -502,7 +500,7 @@ useEffect(() => {
             }
           }
         };
-      } catch (_) { }
+      } catch { }
     }
 
     // 3. localStorage storage event listener (cross-window fallback)
@@ -522,7 +520,7 @@ useEffect(() => {
               handleOAuthToken(accessToken);
             }
           }
-        } catch (_) { }
+        } catch { }
       }
     };
     window.addEventListener('storage', handleStorageEvent);
@@ -544,7 +542,7 @@ useEffect(() => {
       window.removeEventListener('message', handleAuthMessage);
       window.removeEventListener('storage', handleStorageEvent);
       if (bc) {
-        try { bc.close(); } catch (_) { }
+        try { bc.close(); } catch { }
       }
     };
   }, []);
@@ -560,12 +558,6 @@ useEffect(() => {
   const processCheckoutSubmission = async (isFreeCoupon: boolean, overrideToken?: string, planOverride?: string) => {
     const { runProcessCheckoutSubmission } = await import('../actions/mobileDeferredActions');
     return runProcessCheckoutSubmission(actionCtxRef.current, isFreeCoupon, overrideToken, planOverride);
-  };
-
-  // Profile In-Place OTP Handler (Mobile)
-  const handleRequestProfileOtp = async () => {
-    const { runHandleRequestProfileOtp } = await import('../actions/mobileDeferredActions');
-    return runHandleRequestProfileOtp(actionCtxRef.current);
   };
 
   // Mobile Backup Password Handler
@@ -673,8 +665,6 @@ useEffect(() => {
     setPortalTab('home');
     window.history.pushState(null, '', '/');
   };
-
-  const handleCancelCheckout = handleBackToPlanSelect;
 
   const handleLandingPlanSelect = (plan: 'free' | 'pro_starter' | 'pro_business') => {
     const isAuth = hasValidSessionToken();
@@ -791,7 +781,7 @@ useEffect(() => {
             return;
           }
         }
-      } catch (e) { }
+      } catch { }
 
       // Case 3: Target Store Resolution for Merchants (single, remembered, active, or user store_slug)
       const availableStores = (data.stores && Array.isArray(data.stores)) ? data.stores : [];
@@ -915,42 +905,12 @@ useEffect(() => {
     void handleLogoutRef.current();
   }, []);
 
-  // Handle Upgrade Plan to Pro
-  const handleUpgradeToPro = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/stores/upgrade-plan`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ plan: 'pro' })
-      })
-      const data = await res.json()
-      if (data.success) {
-        showToast('Selamat! Katalog Anda telah berhasil di-upgrade ke Plan Pro (Unlimited)!')
-        loadData()
-      } else {
-        showToast(data.message || 'Gagal upgrade plan', 'error')
-      }
-    } catch (err) {
-      showToast('Terjadi kesalahan saat upgrade plan', 'error')
-    }
-  }
-
   // Handle Profile Update
   const handleProfileUpdate = async (e: React.FormEvent) => {
     if (e) e.preventDefault();
     const { runHandleProfileUpdate } = await import('../actions/mobileDeferredActions');
     return runHandleProfileUpdate(actionCtxRef.current, e);
   };
-
-  // Extract YouTube ID
-  const getYoutubeEmbedUrl = (url: string | null) => {
-    if (!url) return '';
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-    const match = url.match(regExp);
-    return (match && match[2].length === 11)
-      ? `https://www.youtube.com/embed/${match[2]}`
-      : '';
-  }
 
   // Rupiah Formatter
   const formatRupiah = (num: number) => {
@@ -1004,7 +964,6 @@ useEffect(() => {
   const handleSelectProductType = (type: ItemCategoryType) => {
     setShowProductTypeSelector(false)
     const typeConfig = getItemTypeFormConfig(type);
-    const foodPreset = type === 'food' ? CULINARY_SMART_PRESETS['Makanan Siap Santap'] : null;
 
     // If changing type from within an active form session, adapt type & defaults while preserving user input
     if (isChangingTypeInEditor) {
@@ -1069,50 +1028,6 @@ useEffect(() => {
     }
   }
   exitProductTypeSelectorRef.current = handleExitProductTypeSelector
-
-  // Open Item Clarification Ticket for Moderated/Hidden Items
-  const handleOpenItemClarificationTicket = (item: any) => {
-    const slug = getStoreSlug();
-    const itemId = item.id;
-    const itemName = item.name;
-    const reason = item.moderation_reason || 'Penonaktifan oleh Tim Kepatuhan Platform';
-    const reportCode = `ITM-${itemId}`;
-
-    const appealSubject = `[Klarifikasi Produk] Penonaktifan Item ${itemName} (#${itemId})`;
-    const appealMessage = `Yth. Tim Kepatuhan & Dukungan Catavor,
-
-Saya bermaksud mengajukan permohonan klarifikasi / peninjauan kembali terkait produk katalog kami yang dinonaktifkan oleh moderasi:
-• ID Produk: #${itemId}
-• Nama Produk: ${itemName}
-• Alasan Moderasi: "${reason}"
-
----
-Penjelasan / Klarifikasi dari Pengelola Toko:
-[Silakan tuliskan penjelasan, kepemilikan izin resmi, atau klarifikasi Anda di sini...]
-
-Dokumen Pendukung:
-[Saya bersedia melampirkan foto fisik produk asli / bukti sertifikasi resmi pada tiket ini jika diperlukan]
-
-Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian dan kerjasamanya.`;
-
-    setNewTicketForm({
-      subject: appealSubject,
-      category: 'compliance',
-      priority: 'high',
-      message: appealMessage
-    });
-
-    setIsDetailActive(false);
-    setActiveTab('admin');
-    setAdminSubTab('help');
-    setIsCreatingTicket(true);
-    setSelectedTicket(null);
-    setSelectedNotification(null);
-    showToast('Formulir klarifikasi produk telah disiapkan.', 'success');
-    if (slug) {
-      window.history.pushState({}, '', `/${slug}/admin/help?action=appeal&report=${reportCode}`);
-    }
-  };
 
   // Open Edit Form with Anti-Cheat Protection + On-Demand Single-Item Hydration
   const openEditSheet = async (rawItem: Fauna) => {
@@ -1202,12 +1117,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
     showToast(`${filesToUpload.length} foto dipilih (preview instan, siap disimpan saat Anda klik Simpan Item)!`, 'info')
   }
-
-  // Formatter helper for Rupiah with dots thousands separator
-  const formatRupiahInput = (num?: number | string | null) => {
-    if (num === undefined || num === null || num === '') return '0';
-    return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  };
 
   const parseRupiahInput = (val: string) => {
     const clean = val.replace(/\D/g, '')

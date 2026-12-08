@@ -870,7 +870,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                   } else {
                                                     showToast(data.message || 'Gagal mengirim balasan tiket.', 'error');
                                                   }
-                                                } catch (err) {
+                                                } catch {
                                                   showToast('Koneksi terputus. Gagal mengirim balasan.', 'error');
                                                 } finally {
                                                   setIsSubmittingReply(false);
@@ -1026,7 +1026,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                 } else {
                                                   showToast(data.message || 'Gagal membuat tiket bantuan.', 'error');
                                                 }
-                                              } catch (err) {
+                                              } catch {
                                                 showToast('Koneksi terputus. Gagal mengirim tiket.', 'error');
                                               } finally {
                                                 setIsSubmittingTicket(false);

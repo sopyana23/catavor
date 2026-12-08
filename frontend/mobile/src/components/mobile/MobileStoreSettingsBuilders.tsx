@@ -555,7 +555,7 @@ export function SocialMediaSection({
     if (typeof rawSocialLinks === 'string') {
       try {
         parsed = JSON.parse(rawSocialLinks);
-      } catch (e) {
+      } catch {
         parsed = [];
       }
     } else if (Array.isArray(rawSocialLinks)) {
