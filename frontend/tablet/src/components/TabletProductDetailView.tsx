@@ -37,9 +37,11 @@ import {
   type WAContactItem,
 } from '../utils/tabletStorefrontContactHelpers';
 import {
+  formatMarketplacePlatformPreview,
   generateRekberMessage,
   getCleanDomain,
   getItemActionConfig,
+  getMarketplaceCardLabel,
   getNormalizedPurchaseLinks,
   type NormalizedPurchaseLink,
 } from '../utils/tabletProductDetailHelpers';
@@ -409,7 +411,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
     const totalGalleryImages = galleryImages.length;
     const currentImgIdx = Math.min(activeImageIndex, Math.max(0, totalGalleryImages - 1));
     const currentImageSrc = galleryImages[currentImgIdx] || selectedFauna.image_url || 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-    const actionConfig = getItemActionConfig(selectedFauna);
+    const actionConfig = getItemActionConfig(selectedFauna, platformSettings?.rekber_partner_name);
     const ActionIcon = actionConfig.Icon;
     const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
     const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
@@ -1222,7 +1224,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
           const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
           const HeaderIcon = actionConfig.Icon;
 
-          const renderMarketplaceLinkCard = (link: NormalizedPurchaseLink, keyIndex: number, isSubMenu: boolean) => {
+          const renderMarketplaceLinkCard = (link: NormalizedPurchaseLink, keyIndex: number) => {
             const fullUrl = link.url.startsWith('http://') || link.url.startsWith('https://') ? link.url : `https://${link.url}`;
             const sec = checkUrlSecurity(fullUrl);
             return (
@@ -1242,24 +1244,25 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                   }
                   handleSafeExternalRedirect(link.url, e);
                 }}
-                className="catavor-public-modal-card"
+                className="catavor-public-modal-card catavor-purchase-marketplace-item"
                 style={{
-                  minHeight: '56px',
+                  minHeight: '52px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.85rem',
-                  padding: '0.85rem 1.05rem',
+                  padding: '0.72rem 1rem',
                   borderRadius: '0.75rem',
                   border: '1px solid var(--border-light)',
                   backgroundColor: 'var(--bg-card-hover)',
                   color: 'var(--text-primary)',
                   textDecoration: 'none',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+                  flexShrink: 0
                 }}
               >
                 <div className="catavor-public-modal-icon" style={{
-                  width: '40px',
-                  height: '40px',
+                  width: '36px',
+                  height: '36px',
                   borderRadius: '0.55rem',
                   backgroundColor: 'var(--primary-glow)',
                   color: 'var(--primary-strong, var(--primary))',
@@ -1268,34 +1271,20 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                   justifyContent: 'center',
                   flexShrink: 0
                 }}>
-                  {isService ? <Briefcase size={20} /> : <StoreIcon size={20} />}
+                  {isService ? <Briefcase size={18} /> : <StoreIcon size={18} />}
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{
-                    fontSize: '0.9rem',
-                    fontWeight: 700,
-                    display: 'block',
-                    color: 'var(--text-primary)',
-                    lineHeight: 1.25,
-                    whiteSpace: 'normal',
-                    overflowWrap: 'break-word'
-                  }}>
-                    {isService ? `Order di ${link.platform}` : `Beli di ${link.platform}`}
-                  </span>
-                  <span style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--text-secondary)',
-                    display: 'block',
-                    marginTop: '0.15rem',
-                    lineHeight: 1.3,
-                    whiteSpace: 'normal',
-                    overflowWrap: 'break-word'
-                  }}>
-                    {isService
-                      ? `Buka profil / lapak jasa resmi kami di ${link.platform}`
-                      : (isSubMenu ? `Buka halaman produk resmi di ${link.platform}` : `Buka transaksi resmi kami di ${link.platform}`)}
-                  </span>
-                </div>
+                <span style={{
+                  flex: 1,
+                  minWidth: 0,
+                  fontSize: '0.9rem',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  lineHeight: 1.3,
+                  whiteSpace: 'normal',
+                  overflowWrap: 'break-word'
+                }}>
+                  {getMarketplaceCardLabel(link.platform, selectedFauna.product_type)}
+                </span>
                 <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
               </a>
             );
@@ -1366,13 +1355,13 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                     <div style={{ minWidth: 0 }}>
                       <h3 id="tablet-purchase-modal-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
                         {showMarketplacesSubMenu
-                          ? (isService ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
+                          ? actionConfig.marketplaceSubmenuTitle
                           : actionConfig.modalTitle}
                       </h3>
                       <span style={{ fontSize: '0.73rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, display: 'block', marginTop: '0.1rem' }}>
                         {showMarketplacesSubMenu
-                          ? `${normalizedLinks.length} Platform / Toko Online Resmi Tersedia`
-                          : `${actionConfig.badgeText} - Transaksi Resmi & Aman`}
+                          ? actionConfig.marketplaceSubmenuSubtitle(normalizedLinks.length)
+                          : `${actionConfig.badgeText} - Transaksi Resmi`}
                       </span>
                     </div>
                   </div>
@@ -1401,13 +1390,15 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
                 {/* Scrollable Body */}
                 <div style={{
-                  padding: '1.2rem 1.35rem',
+                  padding: '1.1rem 1.35rem',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '0.95rem',
+                  gap: '0.8rem',
                   flex: 1,
                   minHeight: 0,
-                  overflowY: 'auto'
+                  overflowY: showMarketplacesSubMenu ? 'hidden' : 'auto',
+                  overscrollBehavior: 'contain',
+                  WebkitOverflowScrolling: 'touch'
                 }}>
                   {/* Item Preview & Tablet Quantity Calculator */}
                   {!showMarketplacesSubMenu && (
@@ -1525,13 +1516,11 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
                   {showMarketplacesSubMenu ? (
                     <>
-                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0, lineHeight: 1.45 }}>
-                        {isService
-                          ? 'Pilih platform freelance pihak ketiga resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman pemesanan jasa:'
-                          : 'Pilih toko online atau marketplace resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman produk:'}
+                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0, lineHeight: 1.4, flexShrink: 0 }}>
+                        {actionConfig.marketplaceSubmenuIntro}
                       </p>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                        {normalizedLinks.map((link, index) => renderMarketplaceLinkCard(link, index, true))}
+                      <div className="catavor-purchase-marketplace-list" style={{ maxHeight: 'min(52vh, 420px)' }}>
+                        {normalizedLinks.map((link, index) => renderMarketplaceLinkCard(link, index))}
                       </div>
                     </>
                   ) : (
@@ -1541,7 +1530,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                       </p>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                        {normalizedLinks.length === 1 && renderMarketplaceLinkCard(normalizedLinks[0], 0, false)}
+                        {normalizedLinks.length === 1 && renderMarketplaceLinkCard(normalizedLinks[0], 0)}
 
                         {normalizedLinks.length >= 2 && (
                           <button
@@ -1582,7 +1571,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                                 {actionConfig.marketplaceTitle}
                               </span>
                               <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                {actionConfig.marketplaceSubtitle(normalizedLinks.length, normalizedLinks.map(l => l.platform).join(', '))}
+                                {actionConfig.marketplaceSubtitle(normalizedLinks.length, formatMarketplacePlatformPreview(normalizedLinks))}
                               </span>
                             </div>
                             <ChevronRight size={18} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />

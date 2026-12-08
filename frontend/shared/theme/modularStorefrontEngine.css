@@ -2409,6 +2409,54 @@ body[data-canvas="notebook"]:is([data-theme="dark"], [data-theme="nordic"], [dat
   }
 }
 
+/* ==========================================================================
+   PURCHASE MODAL MARKETPLACE SCROLLABLE LIST (DESKTOP, TABLET & MOBILE)
+   Smooth isolated scroll pane with subtle custom scrollbar for long lists
+   of online shops / marketplaces without shifting header or footer controls.
+   ========================================================================== */
+.catavor-purchase-marketplace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 42%, var(--border-light)) transparent;
+  padding: 0.1rem 0.35rem 0.45rem 0.05rem;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.catavor-purchase-marketplace-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.catavor-purchase-marketplace-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.catavor-purchase-marketplace-list::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--primary) 38%, var(--border-light));
+  border-radius: 999px;
+}
+
+.catavor-purchase-marketplace-list::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--primary) 65%, var(--border-light));
+}
+
+.catavor-purchase-marketplace-item {
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+@media (hover: hover) {
+  .catavor-purchase-marketplace-item:hover {
+    border-color: var(--primary) !important;
+    transform: translateY(-1px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-surface] .catavor-product-card,
   [data-surface] .catavor-product-card__img,

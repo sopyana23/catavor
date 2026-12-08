@@ -4,7 +4,7 @@ import { MAX_REPORT_EMAIL_LENGTH, MAX_REPORT_NOTES_LENGTH, submitPublicReport } 
 import { FormattedText } from '../components/FormattedText';
 import { buildWALink, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { API_BASE } from '../utils/apiClient';
-import { getItemActionConfig } from '../utils/storefrontOrderHelpers';
+import { formatMarketplacePlatformPreview, getItemActionConfig, getMarketplaceCardLabel } from '../utils/storefrontOrderHelpers';
 import { checkUrlSecurity } from '../utils/urlSecurity';
 import { ArrowLeft, Briefcase, Building2, Check, CheckCircle2, ChevronRight, ExternalLink, HelpCircle, Loader, LogOut, Mail, MessageCircle, Package, PawPrint, Scale, Send, Share2, Shield, ShieldAlert, ShieldCheck, Smartphone, Sprout, Store, Utensils, X } from 'lucide-react';
 
@@ -430,49 +430,47 @@ Terima kasih.`;
             <div data-purchase-modal="true" role="dialog" aria-modal="true" aria-labelledby="catavor-purchase-modal-title" className="glass-panel animate-scale-up catavor-public-modal" style={{ width: '100%', maxWidth: '520px', padding: '1.75rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.45)', display: 'flex', flexDirection: 'column', maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
               {/* Standard Header */}
               {(() => {
-                const actionConfig = getItemActionConfig(selectedFauna);
+                const actionConfig = getItemActionConfig(selectedFauna, platformSettings?.rekber_partner_name);
                 const HeaderIcon = actionConfig.Icon;
                 return (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '0.9rem', flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
                         <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           {showMarketplacesSubMenu 
                             ? (selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />)
                             : <HeaderIcon size={20} />}
                         </div>
-                        <div>
-                          <h3 id="catavor-purchase-modal-title" style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <h3 id="catavor-purchase-modal-title" style={{ fontSize: '1.12rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
                             {showMarketplacesSubMenu 
-                              ? (selectedFauna.product_type === 'service' ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
+                              ? actionConfig.marketplaceSubmenuTitle
                               : actionConfig.modalTitle}
                           </h3>
                           <span style={{ fontSize: '0.72rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700 }}>
                             {showMarketplacesSubMenu 
-                              ? `${normalizedLinks.length} Platform / Toko Online Resmi Tersedia` 
-                              : `${actionConfig.badgeText} • Transaksi Resmi & Aman`}
+                              ? actionConfig.marketplaceSubmenuSubtitle(normalizedLinks.length)
+                              : `${actionConfig.badgeText} • Transaksi Resmi`}
                           </span>
                         </div>
                       </div>
                       <button type="button" className="catavor-public-modal-control" aria-label="Tutup dialog pembelian" onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }} style={{ width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--bg-card-hover)', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, flexShrink: 0 }}><X size={16} /></button>
                     </div>
 
-                    {/* Scrollable Content */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '58vh', overflowY: 'auto', paddingRight: '4px', flex: 1, minHeight: 0 }}>
+                    {/* Content Body */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', flex: 1, minHeight: 0, overflow: showMarketplacesSubMenu ? 'hidden' : 'auto', overscrollBehavior: 'contain', maxHeight: '58vh' }}>
                       {showMarketplacesSubMenu ? (
                         <>
-                          <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0 0 0.25rem 0', lineHeight: 1.4 }}>
-                            {selectedFauna.product_type === 'service'
-                              ? 'Pilih platform freelance pihak ketiga resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman pemesanan jasa:'
-                              : 'Pilih toko online atau marketplace resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman produk:'}
+                          <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0, lineHeight: 1.4, flexShrink: 0 }}>
+                            {actionConfig.marketplaceSubmenuIntro}
                           </p>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                          <div className="catavor-purchase-marketplace-list" style={{ maxHeight: 'min(48vh, 360px)' }}>
                             {normalizedLinks.map((link: any, index: number) => {
                               const sec = checkUrlSecurity(link.url);
                               return (
                                 <a
                                   key={index}
-                                  className="catavor-public-modal-card"
+                                  className="catavor-public-modal-card catavor-purchase-marketplace-item"
                                   href={sec.isSafe ? sec.sanitizedUrl : '#'}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -482,19 +480,14 @@ Terima kasih.`;
                                     }
                                     handleSafeExternalRedirect(link.url, e);
                                   }}
-                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
+                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minHeight: '52px', padding: '0.72rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', flexShrink: 0 }}
                                 >
-                                  <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
+                                  <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    {selectedFauna.product_type === 'service' ? <Briefcase size={18} /> : <Store size={18} />}
                                   </div>
-                                  <div style={{ flex: 1, minWidth: 0 }}>
-                                    <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      {selectedFauna.product_type === 'service' ? `Order di ${link.platform}` : `Beli di ${link.platform}`}
-                                    </span>
-                                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${link.platform}` : `Buka halaman produk resmi di ${link.platform}`}
-                                    </span>
-                                  </div>
+                                  <span style={{ flex: 1, minWidth: 0, fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
+                                    {getMarketplaceCardLabel(link.platform, selectedFauna.product_type)}
+                                  </span>
                                   <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
                                 </a>
                               );
@@ -503,7 +496,7 @@ Terima kasih.`;
                         </>
                       ) : (
                         <>
-                          <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0 0 0.25rem 0', lineHeight: 1.4 }}>
+                          <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0 0 0.15rem 0', lineHeight: 1.4 }}>
                             {actionConfig.modalSubtitle}
                           </p>
 
@@ -513,7 +506,7 @@ Terima kasih.`;
                               const sec = checkUrlSecurity(singleLink.url);
                               return (
                                 <a
-                                  className="catavor-public-modal-card"
+                                  className="catavor-public-modal-card catavor-purchase-marketplace-item"
                                   href={sec.isSafe ? sec.sanitizedUrl : '#'}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -523,19 +516,14 @@ Terima kasih.`;
                                     }
                                     handleSafeExternalRedirect(singleLink.url, e);
                                   }}
-                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
+                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minHeight: '52px', padding: '0.75rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
                                 >
-                                  <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
+                                  <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    {selectedFauna.product_type === 'service' ? <Briefcase size={18} /> : <Store size={18} />}
                                   </div>
-                                  <div style={{ flex: 1, minWidth: 0 }}>
-                                    <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                      {selectedFauna.product_type === 'service' ? `Order di ${singleLink.platform}` : `Beli di ${singleLink.platform}`}
-                                    </span>
-                                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                      {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${singleLink.platform}` : `Buka transaksi resmi kami di ${singleLink.platform}`}
-                                    </span>
-                                  </div>
+                                  <span style={{ flex: 1, minWidth: 0, fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
+                                    {getMarketplaceCardLabel(singleLink.platform, selectedFauna.product_type)}
+                                  </span>
                                   <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
                                 </a>
                               );
@@ -546,7 +534,7 @@ Terima kasih.`;
                                 type="button"
                                 className="catavor-public-modal-card"
                                 onClick={() => setShowMarketplacesSubMenu(true)}
-                                style={{ width: '100%', textAlign: 'left', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', cursor: 'pointer', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
+                                style={{ width: '100%', textAlign: 'left', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.8rem 1.05rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', cursor: 'pointer', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                               >
                                 <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                   {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
@@ -556,7 +544,7 @@ Terima kasih.`;
                                     {actionConfig.marketplaceTitle}
                                   </span>
                                   <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                    {actionConfig.marketplaceSubtitle(normalizedLinks.length, normalizedLinks.map((l: any) => l.platform).join(', '))}
+                                    {actionConfig.marketplaceSubtitle(normalizedLinks.length, formatMarketplacePlatformPreview(normalizedLinks))}
                                   </span>
                                 </div>
                                 <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
@@ -684,7 +672,7 @@ Terima kasih.`;
                     onClick={() => setShowMarketplacesSubMenu(false)}
                     style={{ padding: '0.65rem 1.25rem', borderRadius: '0.55rem', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', transition: 'var(--transition-smooth)' }}
                   >
-                    <ArrowLeft size={16} /> {selectedFauna.product_type === 'service' ? 'Kembali ke Pilihan Pemesanan' : 'Kembali ke Pilihan Beli'}
+                    <ArrowLeft size={16} /> Pilihan Lain
                   </button>
                 ) : (
                   <button 
