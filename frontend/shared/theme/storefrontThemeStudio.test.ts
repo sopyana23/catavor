@@ -23,11 +23,11 @@ import {
   sanitizePaletteId,
 } from './storefrontThemeStudio.ts';
 
-test('all 14 curated palettes and 19 starter templates normalize cleanly, cover all 5 niche categories, and meet WCAG AA with zero silent color shift', () => {
+test('all 14 curated palettes and 21 starter templates normalize cleanly, cover all 5 niche categories, and meet WCAG AA with zero silent color shift', () => {
   assert.equal(PUBLIC_PALETTES.length, 14);
-  assert.equal(THEME_STUDIO_TEMPLATES.length, 19);
+  assert.equal(THEME_STUDIO_TEMPLATES.length, 21);
   assert.equal(FONT_PAIRINGS.length, 8);
-  assert.equal(SURFACE_STYLES.length, 7);
+  assert.equal(SURFACE_STYLES.length, 9);
   const seenIds = new Set<string>();
   const seenSignatures = new Set<string>();
   const seenCategories = new Set<string>();
@@ -104,6 +104,25 @@ test('all 14 curated palettes and 19 starter templates normalize cleanly, cover 
   assert.equal(mixSketchOnObsidian.font_pairing, 'sketch');
   assert.equal(mixSketchOnObsidian.surface_style, 'sketch');
   assert.equal(mixSketchOnObsidian.canvas_bg, 'notebook');
+
+  const mixRisographOnNoir = normalizeStorefrontThemeConfig({
+    palette: 'noir-ink',
+    accent_color: '#f4d05c',
+    font_pairing: 'studio',
+    surface_style: 'risograph',
+    canvas_bg: 'grain',
+  });
+  assert.equal(mixRisographOnNoir.palette, 'noir-ink');
+  assert.equal(mixRisographOnNoir.surface_style, 'risograph');
+
+  const mixNotebookTabOnBlueprint = normalizeStorefrontThemeConfig({
+    palette: 'blueprint',
+    font_pairing: 'sketch',
+    surface_style: 'notebook-tab',
+    canvas_bg: 'notebook',
+  });
+  assert.equal(mixNotebookTabOnBlueprint.palette, 'blueprint');
+  assert.equal(mixNotebookTabOnBlueprint.surface_style, 'notebook-tab');
 });
 
 test('resolveAccessibleAccent auto-calibrates adversarial & curated colors to WCAG 2.1 AA (>= 4.5:1) including tinted badges', () => {

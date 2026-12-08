@@ -2,7 +2,7 @@
    CATAVOR MODULAR STOREFRONT THEME ENGINE (CANVA-STYLE SYSTEM)
    Controls independent public storefront layers:
      1) Typography Pairing  [data-font="modern|editorial|swiss|artisanal|studio|classic|playful|sketch"]
-     2) Surface & Craft     [data-surface="default|hairline|elevated|sharp|glass|crayon|sketch"]
+     2) Surface & Craft     [data-surface="default|hairline|elevated|sharp|glass|crayon|sketch|risograph|notebook-tab"]
      3) Hero Layout         [data-hero="split|centered|compact"]
      4) Card Ratio/Density  [data-card-ratio="square|portrait|landscape"]
                             [data-card-density="clean|standard|detailed"]
@@ -688,6 +688,20 @@ body[data-font] {
    2E. KRAYON CERIA (Playful Multi-Color Crayon Craft & Spring Micro-Physics)
    Works standalone or mixed onto any light/dark palette cleanly.
    ========================================================================== */
+
+/* Monochrome Palette Operational Status Badge Calibration (Pure Ink Harmony) */
+:is([data-theme="monochrome"], [data-theme="noir-ink"]) .catavor-product-card__status-pill {
+  background-color: var(--text-primary) !important;
+  color: var(--bg-card) !important;
+  border: 1px solid color-mix(in srgb, var(--bg-card) 82%, transparent) !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:is([data-theme="monochrome"], [data-theme="noir-ink"]) .catavor-product-card__status-dot {
+  background-color: var(--bg-card) !important;
+}
+
 [data-surface="crayon"] {
   --crayon-ink: color-mix(in srgb, var(--text-primary) 86%, transparent);
   --crayon-c1: var(--crayon-coral, #e0314b);
@@ -796,6 +810,15 @@ body[data-font] {
   font-weight: 800;
   letter-spacing: 0.03em;
   padding: 0.16rem 0.56rem;
+}
+
+[data-surface="crayon"] .catavor-product-card__status-pill {
+  border-radius: 12px 7px 14px 8px / 8px 14px 7px 12px !important;
+  border: 2px solid var(--crayon-ink) !important;
+  box-shadow: 2px 2px 0px var(--crayon-ink) !important;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 [data-surface="crayon"] .desktop-action-toolbar,
@@ -1050,6 +1073,26 @@ body[data-font] {
   padding: 0.14rem 0.52rem;
 }
 
+/* Hand-Drawn Ink Paper Status Label (Replaces Generic Solid Pill for Sketch Coherence) */
+[data-surface="sketch"] .catavor-product-card__status-pill {
+  background-color: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border: 1.5px solid var(--sketch-ink) !important;
+  border-radius: 14px 4px 16px 4px / 4px 16px 4px 14px !important;
+  box-shadow: 2px 2px 0px var(--sketch-shadow-ink) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+}
+
+[data-surface="sketch"] .catavor-product-card__status-dot {
+  background-color: var(--primary) !important;
+  width: 6px;
+  height: 6px;
+}
+
 /* Interactive Hand-Drawn Wavy Pen Underline on Product Titles (hugged to text lines) */
 [data-surface="sketch"] .catavor-product-card__title {
   text-decoration-line: underline;
@@ -1171,6 +1214,487 @@ body[data-font] {
 [data-surface="sketch"] .catavor-share-cta:active {
   transform: translate(2px, 2px) !important;
   box-shadow: 1px 1px 0px var(--sketch-shadow-ink) !important;
+}
+
+/* ==========================================================================
+   2G. STEMPEL & RISOGRAPH (Duotone Print Offset, Rubber-Stamp Badges & Ink Press)
+   Pairs effortlessly with Monochrome, Noir Ink, Blueprint, Sketchbook, or any palette.
+   ========================================================================== */
+[data-surface="risograph"] {
+  --riso-ink: color-mix(in srgb, var(--text-primary) 90%, transparent);
+  --riso-tint: color-mix(in srgb, var(--primary) 82%, transparent);
+  --riso-paper-shadow: color-mix(in srgb, var(--text-primary) 20%, transparent);
+}
+
+[data-surface="risograph"] .desktop-store-showcase,
+[data-surface="risograph"] .tablet-storefront-hero,
+[data-surface="risograph"] .mobile-storefront-hero-banner,
+[data-surface="risograph"] .catavor-about-showcase-banner,
+[data-surface="risograph"] .desktop-bento-card,
+[data-surface="risograph"] .tablet-bento-card,
+[data-surface="risograph"] .mobile-about-shell,
+[data-surface="risograph"] .catavor-share-shell,
+[data-surface="risograph"] .catavor-public-modal {
+  border-radius: 6px !important;
+  border: 2px solid var(--riso-ink) !important;
+  box-shadow: 4px 4px 0px var(--riso-tint), 7px 7px 0px var(--riso-paper-shadow) !important;
+}
+
+[data-surface="risograph"] .desktop-store-showcase,
+[data-surface="risograph"] .tablet-storefront-hero,
+[data-surface="risograph"] .mobile-storefront-hero-banner {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+/* Diagonal Risograph Registration Stripe across Hero Top Edge */
+[data-surface="risograph"] .desktop-store-showcase::before,
+[data-surface="risograph"] .tablet-storefront-hero::before,
+[data-surface="risograph"] .mobile-storefront-hero-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px !important;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0px,
+    var(--primary) 6px,
+    transparent 6px,
+    transparent 11px
+  ) !important;
+  border-bottom: 1.5px solid var(--riso-ink);
+  opacity: 0.92 !important;
+  z-index: 3;
+}
+
+[data-surface="risograph"] .desktop-store-avatar,
+[data-surface="risograph"] .tablet-storefront-hero-avatar,
+[data-surface="risograph"] .catavor-about-logo {
+  border-radius: 6px !important;
+  border: 2px solid var(--riso-ink) !important;
+  outline: 1.5px dashed color-mix(in srgb, var(--primary) 75%, transparent);
+  outline-offset: -4px;
+  box-shadow: 3px 3px 0px var(--riso-tint) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-surface="risograph"] .catavor-product-card,
+[data-surface="risograph"] .desktop-about-value-card,
+[data-surface="risograph"] .tablet-about-value-card,
+[data-surface="risograph"] .mobile-about-value-card,
+[data-surface="risograph"] .catavor-about-subcard {
+  border-radius: 6px !important;
+  border: 2px solid var(--riso-ink) !important;
+  box-shadow: 4px 4px 0px var(--riso-tint) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+[data-surface="risograph"] .catavor-share-panel,
+[data-surface="risograph"] .catavor-public-modal-card {
+  border-radius: 4px !important;
+  border: 1.5px dashed var(--riso-ink) !important;
+  box-shadow: none !important;
+}
+
+[data-surface="risograph"] .catavor-product-card__media {
+  border-start-start-radius: 4px;
+  border-start-end-radius: 4px;
+  border-block-end: 2px solid var(--riso-ink);
+  position: relative;
+}
+
+/* Print Bleed Registration Crosshairs on Product Media */
+[data-surface="risograph"] .catavor-product-card__media::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--riso-ink), var(--riso-ink)) right top / 9px 1.5px no-repeat,
+    linear-gradient(var(--riso-ink), var(--riso-ink)) right top / 1.5px 9px no-repeat,
+    linear-gradient(var(--riso-ink), var(--riso-ink)) left bottom / 9px 1.5px no-repeat,
+    linear-gradient(var(--riso-ink), var(--riso-ink)) left bottom / 1.5px 9px no-repeat;
+  opacity: 0.34;
+  transition: opacity 0.2s ease;
+}
+
+/* Signature Rubber-Stamp Status Badge (Double-Border Ink Stamp with Organic Tilt) */
+[data-surface="risograph"] .catavor-product-card__status-pill {
+  background-color: var(--bg-card) !important;
+  color: var(--primary-strong, var(--primary)) !important;
+  border: 1.5px solid var(--primary-strong, var(--primary)) !important;
+  outline: 1px dashed color-mix(in srgb, var(--primary-strong, var(--primary)) 72%, transparent) !important;
+  outline-offset: -3.5px !important;
+  border-radius: 3px !important;
+  padding: 0.24rem 0.62rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.085em;
+  font-weight: 800;
+  box-shadow: 2px 2px 0px color-mix(in srgb, var(--primary) 36%, transparent) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: rotate(-2.2deg);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+[data-surface="risograph"] .catavor-product-card__status-dot {
+  background-color: var(--primary-strong, var(--primary)) !important;
+  border-radius: 1px !important;
+  width: 5px;
+  height: 5px;
+}
+
+/* Archival Stamp Category Ticket */
+[data-surface="risograph"] .catavor-product-card__category {
+  border-radius: 3px !important;
+  border: 1.5px solid var(--riso-ink) !important;
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--bg-card)) !important;
+  color: var(--primary-strong, var(--primary)) !important;
+  box-shadow: 2px 2px 0px color-mix(in srgb, var(--primary) 42%, transparent);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0.16rem 0.54rem;
+}
+
+[data-surface="risograph"] .catavor-product-card__footer {
+  border-block-start: 1.5px solid color-mix(in srgb, var(--text-primary) 24%, transparent) !important;
+}
+
+[data-surface="risograph"] .desktop-action-toolbar,
+[data-surface="risograph"] .tablet-storefront-toolbar,
+[data-surface="risograph"] .mobile-promo-banner,
+[data-surface="risograph"] .mobile-search-panel {
+  border-radius: 6px !important;
+  border: 2px solid var(--riso-ink) !important;
+  box-shadow: 4px 4px 0px color-mix(in srgb, var(--primary) 34%, transparent) !important;
+}
+
+/* Tactile Ink-Stamp Press Buttons (Inner Dashed Stamp Frame + Duotone Offset) */
+[data-surface="risograph"] .catavor-product-card__cta,
+[data-surface="risograph"] .desktop-store-actions .btn-primary,
+[data-surface="risograph"] .desktop-store-actions .btn-secondary,
+[data-surface="risograph"] .tablet-storefront-hero a,
+[data-surface="risograph"] .tablet-storefront-hero button,
+[data-surface="risograph"] .catavor-about-cta,
+[data-surface="risograph"] .mobile-promo-cta,
+[data-surface="risograph"] .catavor-filter-apply-btn,
+[data-surface="risograph"] .catavor-share-cta {
+  border-radius: 4px !important;
+  border: 2px solid var(--riso-ink) !important;
+  outline: 1px dashed color-mix(in srgb, currentColor 36%, transparent);
+  outline-offset: -4px;
+  box-shadow: 3px 3px 0px var(--riso-ink) !important;
+  letter-spacing: 0.03em;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
+}
+
+[data-surface="risograph"] .catavor-filter-input,
+[data-surface="risograph"] .catavor-filter-control,
+[data-surface="risograph"] .catavor-filter-option,
+[data-surface="risograph"] .catavor-filter-chip,
+[data-surface="risograph"] .catavor-filter-chips-strip > button,
+[data-surface="risograph"] .desktop-action-toolbar .desktop-select-trigger,
+[data-surface="risograph"] .desktop-sticky-quick-search-bar .desktop-select-trigger,
+[data-surface="risograph"] .catavor-share-control,
+[data-surface="risograph"] .catavor-share-tab,
+[data-surface="risograph"] .catavor-public-modal-control {
+  border-radius: 4px !important;
+  border: 1.5px solid var(--riso-ink) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
+}
+
+[data-surface="risograph"] .catavor-filter-dropdown,
+[data-surface="risograph"] .catavor-action-popover,
+[data-surface="risograph"] .desktop-action-toolbar .desktop-select-dropdown,
+[data-surface="risograph"] .desktop-sticky-quick-search-bar .desktop-select-dropdown {
+  border-radius: 6px !important;
+  border: 2px solid var(--riso-ink) !important;
+  box-shadow: 4px 4px 0px var(--riso-tint), 7px 7px 0px var(--riso-paper-shadow) !important;
+}
+
+[data-surface="risograph"] .catavor-pro-header-nav {
+  border-radius: 5px;
+  border: 2px solid var(--riso-ink);
+  box-shadow: 3px 3px 0px var(--riso-tint);
+}
+
+[data-surface="risograph"] .catavor-pro-header-tab.is-active {
+  border-radius: 3px;
+  outline: 1px dashed color-mix(in srgb, var(--primary) 75%, transparent);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  [data-surface="risograph"] .catavor-product-card:hover {
+    transform: translate(-3px, -4px) !important;
+    box-shadow: 5px 5px 0px var(--riso-tint), 9px 9px 0px var(--riso-paper-shadow) !important;
+  }
+
+  [data-surface="risograph"] .catavor-product-card:hover .catavor-product-card__status-pill {
+    transform: rotate(0deg) scale(1.03);
+    box-shadow: 3px 3px 0px color-mix(in srgb, var(--primary) 52%, transparent) !important;
+  }
+
+  [data-surface="risograph"] .catavor-product-card:hover .catavor-product-card__media::after {
+    opacity: 0.65;
+  }
+
+  [data-surface="risograph"] .catavor-product-card__cta:hover,
+  [data-surface="risograph"] .desktop-store-actions .btn-primary:hover,
+  [data-surface="risograph"] .desktop-store-actions .btn-secondary:hover,
+  [data-surface="risograph"] .tablet-storefront-hero a:hover,
+  [data-surface="risograph"] .tablet-storefront-hero button:hover,
+  [data-surface="risograph"] .catavor-about-cta:hover,
+  [data-surface="risograph"] .catavor-filter-apply-btn:hover,
+  [data-surface="risograph"] .catavor-share-cta:hover {
+    transform: translate(-2px, -2px) !important;
+    box-shadow: 4px 4px 0px var(--riso-tint), 6px 6px 0px var(--riso-ink) !important;
+  }
+
+  [data-surface="risograph"] .catavor-filter-chip:hover,
+  [data-surface="risograph"] .catavor-filter-chips-strip > button:hover {
+    transform: translate(-1px, -2px);
+    box-shadow: 2px 2px 0px var(--riso-tint);
+  }
+}
+
+[data-surface="risograph"] .catavor-product-card__cta:active,
+[data-surface="risograph"] .desktop-store-actions .btn-primary:active,
+[data-surface="risograph"] .desktop-store-actions .btn-secondary:active,
+[data-surface="risograph"] .tablet-storefront-hero a:active,
+[data-surface="risograph"] .tablet-storefront-hero button:active,
+[data-surface="risograph"] .catavor-about-cta:active,
+[data-surface="risograph"] .catavor-filter-apply-btn:active,
+[data-surface="risograph"] .catavor-share-cta:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 0 0 0 var(--riso-ink) !important;
+}
+
+/* ==========================================================================
+   2H. TAB BUKU CATATAN (Index Divider Category Tabs, Paper Stack & Binder Tactile UI)
+   ========================================================================== */
+[data-surface="notebook-tab"] {
+  --tab-ink: color-mix(in srgb, var(--text-primary) 72%, transparent);
+  --tab-edge: color-mix(in srgb, var(--text-primary) 20%, transparent);
+}
+
+[data-surface="notebook-tab"] .desktop-store-showcase,
+[data-surface="notebook-tab"] .tablet-storefront-hero,
+[data-surface="notebook-tab"] .mobile-storefront-hero-banner,
+[data-surface="notebook-tab"] .catavor-about-showcase-banner,
+[data-surface="notebook-tab"] .desktop-bento-card,
+[data-surface="notebook-tab"] .tablet-bento-card,
+[data-surface="notebook-tab"] .mobile-about-shell,
+[data-surface="notebook-tab"] .catavor-share-shell,
+[data-surface="notebook-tab"] .catavor-public-modal {
+  border-radius: 10px 10px 6px 6px !important;
+  border: 1.5px solid var(--tab-ink) !important;
+  box-shadow:
+    0 3px 0 -1px var(--bg-card),
+    0 4px 0 0 var(--tab-ink),
+    0 7px 0 -2px var(--bg-card),
+    0 8px 0 -1px var(--tab-edge) !important;
+}
+
+[data-surface="notebook-tab"] .desktop-store-showcase,
+[data-surface="notebook-tab"] .tablet-storefront-hero,
+[data-surface="notebook-tab"] .mobile-storefront-hero-banner {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+/* Three-Segment Index Divider Tab Strip across Hero Top Edge */
+[data-surface="notebook-tab"] .desktop-store-showcase::before,
+[data-surface="notebook-tab"] .tablet-storefront-hero::before,
+[data-surface="notebook-tab"] .mobile-storefront-hero-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px !important;
+  background: linear-gradient(
+    90deg,
+    var(--primary) 0px 76px,
+    transparent 76px 82px,
+    color-mix(in srgb, var(--primary) 52%, var(--text-primary)) 82px 152px,
+    transparent 152px 158px,
+    color-mix(in srgb, var(--primary) 28%, var(--bg-card)) 158px 224px,
+    transparent 224px 100%
+  ) !important;
+  border-bottom: 1px dashed color-mix(in srgb, var(--text-primary) 26%, transparent);
+  z-index: 3;
+}
+
+[data-surface="notebook-tab"] .desktop-store-avatar,
+[data-surface="notebook-tab"] .tablet-storefront-hero-avatar,
+[data-surface="notebook-tab"] .catavor-about-logo {
+  border-radius: 10px 10px 4px 4px !important;
+  border: 1.5px solid var(--tab-ink) !important;
+  border-bottom-width: 3px !important;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 34%, transparent) !important;
+}
+
+[data-surface="notebook-tab"] .catavor-product-card,
+[data-surface="notebook-tab"] .desktop-about-value-card,
+[data-surface="notebook-tab"] .tablet-about-value-card,
+[data-surface="notebook-tab"] .mobile-about-value-card,
+[data-surface="notebook-tab"] .catavor-about-subcard {
+  border-radius: 10px 10px 6px 6px !important;
+  border: 1.5px solid var(--tab-ink) !important;
+  box-shadow:
+    0 3px 0 -1px var(--bg-card),
+    0 4px 0 0 color-mix(in srgb, var(--text-primary) 42%, transparent) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+[data-surface="notebook-tab"] .catavor-product-card__media {
+  border-start-start-radius: 8px;
+  border-start-end-radius: 8px;
+  border-block-end: 1.5px dashed color-mix(in srgb, var(--text-primary) 28%, transparent);
+}
+
+/* Signature Index-Bookmark Status Sticker */
+[data-surface="notebook-tab"] .catavor-product-card__status-pill {
+  background-color: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border: 1.5px solid var(--tab-ink) !important;
+  border-inline-start: 4px solid var(--primary) !important;
+  border-radius: 3px 9px 9px 3px !important;
+  padding: 0.2rem 0.56rem !important;
+  box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+[data-surface="notebook-tab"] .catavor-product-card__status-dot {
+  background-color: var(--primary) !important;
+}
+
+/* Signature Notebook Index Divider Category Tab */
+[data-surface="notebook-tab"] .catavor-product-card__category {
+  border-radius: 7px 7px 2px 2px !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--tab-ink)) !important;
+  border-inline-start: 3.5px solid var(--primary) !important;
+  border-block-end: 1.5px dashed color-mix(in srgb, var(--primary) 58%, transparent) !important;
+  background-color: color-mix(in srgb, var(--primary) 11%, var(--bg-card)) !important;
+  color: var(--primary-strong, var(--primary)) !important;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 0.18rem 0.6rem 0.16rem 0.48rem;
+}
+
+[data-surface="notebook-tab"] .catavor-product-card__footer {
+  border-block-start: 1.5px dotted color-mix(in srgb, var(--text-primary) 30%, transparent) !important;
+}
+
+[data-surface="notebook-tab"] .desktop-action-toolbar,
+[data-surface="notebook-tab"] .tablet-storefront-toolbar,
+[data-surface="notebook-tab"] .mobile-promo-banner,
+[data-surface="notebook-tab"] .mobile-search-panel {
+  border-radius: 10px 10px 6px 6px !important;
+  border: 1.5px solid var(--tab-ink) !important;
+  border-bottom-width: 3px !important;
+  box-shadow: none !important;
+}
+
+/* Tactile Binder Tab Buttons (Thick Bottom Edge Depresses on Active Press) */
+[data-surface="notebook-tab"] .catavor-product-card__cta,
+[data-surface="notebook-tab"] .desktop-store-actions .btn-primary,
+[data-surface="notebook-tab"] .desktop-store-actions .btn-secondary,
+[data-surface="notebook-tab"] .tablet-storefront-hero a,
+[data-surface="notebook-tab"] .tablet-storefront-hero button,
+[data-surface="notebook-tab"] .catavor-about-cta,
+[data-surface="notebook-tab"] .mobile-promo-cta,
+[data-surface="notebook-tab"] .catavor-filter-apply-btn,
+[data-surface="notebook-tab"] .catavor-share-cta {
+  border-radius: 8px 8px 4px 4px !important;
+  border: 1.5px solid var(--tab-ink) !important;
+  border-bottom-width: 3.5px !important;
+  box-shadow: none !important;
+  transition: transform 0.16s ease, border-bottom-width 0.16s ease, background-color 0.16s ease !important;
+}
+
+[data-surface="notebook-tab"] .catavor-filter-input,
+[data-surface="notebook-tab"] .catavor-filter-control,
+[data-surface="notebook-tab"] .catavor-filter-option,
+[data-surface="notebook-tab"] .catavor-filter-chip,
+[data-surface="notebook-tab"] .catavor-filter-chips-strip > button,
+[data-surface="notebook-tab"] .desktop-action-toolbar .desktop-select-trigger,
+[data-surface="notebook-tab"] .desktop-sticky-quick-search-bar .desktop-select-trigger,
+[data-surface="notebook-tab"] .catavor-share-control,
+[data-surface="notebook-tab"] .catavor-share-tab,
+[data-surface="notebook-tab"] .catavor-public-modal-control {
+  border-radius: 8px 8px 3px 3px !important;
+  border: 1.5px solid color-mix(in srgb, var(--text-primary) 42%, transparent) !important;
+  border-bottom-width: 2.5px !important;
+  transition: transform 0.16s ease, border-color 0.16s ease !important;
+}
+
+[data-surface="notebook-tab"] .catavor-filter-dropdown,
+[data-surface="notebook-tab"] .catavor-action-popover,
+[data-surface="notebook-tab"] .desktop-action-toolbar .desktop-select-dropdown,
+[data-surface="notebook-tab"] .desktop-sticky-quick-search-bar .desktop-select-dropdown {
+  border-radius: 10px 10px 6px 6px !important;
+  border: 1.5px solid var(--tab-ink) !important;
+  box-shadow: 0 4px 0 var(--tab-edge), 0 12px 24px rgba(0, 0, 0, 0.12) !important;
+}
+
+[data-surface="notebook-tab"] .catavor-pro-header-nav {
+  border-radius: 10px 10px 4px 4px;
+  border: 1.5px solid var(--tab-ink);
+  border-bottom-width: 3px;
+}
+
+[data-surface="notebook-tab"] .catavor-pro-header-tab.is-active {
+  border-radius: 7px 7px 2px 2px;
+  border-bottom: 2.5px solid var(--primary);
+}
+
+@media (hover: hover) {
+  [data-surface="notebook-tab"] .catavor-product-card:hover {
+    transform: translateY(-4px) !important;
+    box-shadow:
+      0 4px 0 -1px var(--bg-card),
+      0 5px 0 0 var(--primary),
+      0 9px 0 -2px var(--bg-card),
+      0 10px 0 -1px var(--tab-edge) !important;
+  }
+
+  [data-surface="notebook-tab"] .catavor-product-card__cta:hover,
+  [data-surface="notebook-tab"] .desktop-store-actions .btn-primary:hover,
+  [data-surface="notebook-tab"] .desktop-store-actions .btn-secondary:hover,
+  [data-surface="notebook-tab"] .tablet-storefront-hero a:hover,
+  [data-surface="notebook-tab"] .tablet-storefront-hero button:hover,
+  [data-surface="notebook-tab"] .catavor-about-cta:hover,
+  [data-surface="notebook-tab"] .catavor-filter-apply-btn:hover,
+  [data-surface="notebook-tab"] .catavor-share-cta:hover {
+    transform: translateY(-2px) !important;
+  }
+
+  [data-surface="notebook-tab"] .catavor-filter-chip:hover,
+  [data-surface="notebook-tab"] .catavor-filter-chips-strip > button:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary) !important;
+  }
+}
+
+[data-surface="notebook-tab"] .catavor-product-card__cta:active,
+[data-surface="notebook-tab"] .desktop-store-actions .btn-primary:active,
+[data-surface="notebook-tab"] .desktop-store-actions .btn-secondary:active,
+[data-surface="notebook-tab"] .tablet-storefront-hero a:active,
+[data-surface="notebook-tab"] .tablet-storefront-hero button:active,
+[data-surface="notebook-tab"] .catavor-about-cta:active,
+[data-surface="notebook-tab"] .catavor-filter-apply-btn:active,
+[data-surface="notebook-tab"] .catavor-share-cta:active {
+  transform: translateY(2px) !important;
+  border-bottom-width: 1.5px !important;
 }
 
 /* ==========================================================================
@@ -1645,6 +2169,7 @@ body[data-canvas="notebook"]:is([data-theme="dark"], [data-theme="nordic"], [dat
   [data-surface] .catavor-product-card__img,
   [data-surface] .catavor-product-card__cta,
   [data-surface] .catavor-product-card__title,
+  [data-surface] .catavor-product-card__status-pill,
   [data-surface] .desktop-store-avatar,
   [data-surface] .tablet-storefront-hero-avatar,
   [data-surface] .catavor-filter-chip {

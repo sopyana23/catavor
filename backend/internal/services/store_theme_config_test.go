@@ -138,4 +138,26 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 	if !ok || mixed.Palette != "navy" || mixed.FontPairing != "playful" || mixed.SurfaceStyle != "sketch" || mixed.CanvasBg != "notebook" {
 		t.Fatalf("artistic mix-and-match sanitization failed: %+v", mixed)
 	}
+
+	// New modular stamp/risograph and notebook-tab surfaces sanitize cleanly on any palette
+	riso, _, ok := SanitizeStoreThemeConfigFromAny(map[string]any{
+		"palette":       "monochrome",
+		"accent_color":  "#9f152a",
+		"font_pairing":  "studio",
+		"surface_style": "risograph",
+		"canvas_bg":     "grain",
+	}, "navy")
+	if !ok || riso.Palette != "monochrome" || riso.SurfaceStyle != "risograph" || riso.AccentColor != "#9f152a" {
+		t.Fatalf("risograph sanitization failed: %+v", riso)
+	}
+	nbTab, _, ok := SanitizeStoreThemeConfigFromAny(map[string]any{
+		"palette":       "sketchbook",
+		"accent_color":  "#0f6069",
+		"font_pairing":  "sketch",
+		"surface_style": "notebook-tab",
+		"canvas_bg":     "notebook",
+	}, "navy")
+	if !ok || nbTab.Palette != "sketchbook" || nbTab.SurfaceStyle != "notebook-tab" || nbTab.AccentColor != "#0f6069" {
+		t.Fatalf("notebook-tab sanitization failed: %+v", nbTab)
+	}
 }

@@ -255,7 +255,7 @@
                 document.documentElement.setAttribute('data-font', String(modCfg.font_pairing));
                 document.body.setAttribute('data-font', String(modCfg.font_pairing));
               }
-              if (/^(default|hairline|elevated|sharp|glass|crayon|sketch)$/.test(String(modCfg.surface_style || ''))) {
+              if (/^(default|hairline|elevated|sharp|glass|crayon|sketch|risograph|notebook-tab)$/.test(String(modCfg.surface_style || ''))) {
                 document.documentElement.setAttribute('data-surface', String(modCfg.surface_style));
                 document.body.setAttribute('data-surface', String(modCfg.surface_style));
               }

@@ -31,7 +31,9 @@ export type SurfaceStyleId =
   | 'sharp'
   | 'glass'
   | 'crayon'
-  | 'sketch';
+  | 'sketch'
+  | 'risograph'
+  | 'notebook-tab';
 
 export type HeroLayoutId = 'split' | 'centered' | 'compact';
 export type CardRatioId = 'square' | 'portrait' | 'landscape';
@@ -523,6 +525,20 @@ export const SURFACE_STYLES: readonly SurfaceStyleDefinition[] = [
     desc: 'Garis tangan asimetris, pembatas wireframe putus-putus, coretan stabilo, dan animasi goyang sketsa interaktif.',
     previewRadius: '255px 14px 225px 15px / 14px 225px 15px 255px',
     previewBorderWidth: '2px',
+  },
+  {
+    id: 'risograph',
+    name: 'Stempel & Risograph',
+    desc: 'Efek cetak offset duotone 2 lapis, badge stempel karet miring, dan tombol ink-press berbingkai ganda ala zine cetak.',
+    previewRadius: '5px',
+    previewBorderWidth: '2px',
+  },
+  {
+    id: 'notebook-tab',
+    name: 'Tab Buku Catatan',
+    desc: 'Label kategori bergaya tab indeks buku catatan, kartu tumpukan kertas tipis, dan tombol binder taktil yang menapak.',
+    previewRadius: '8px 8px 3px 3px',
+    previewBorderWidth: '1.5px',
   },
 ] as const;
 
@@ -1078,6 +1094,44 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       canvas_bg: 'crayon-strokes',
     },
   },
+  {
+    id: 'risograph-press-zine',
+    name: 'Stempel Risograph',
+    vibe: 'Monokrom & Stempel',
+    category: 'artistic',
+    desc: 'Kertas cetak monokrom dengan tinta merah risograph, badge stempel karet miring, dan tombol ink-press duotone.',
+    config: {
+      template_id: 'risograph-press-zine',
+      palette: 'monochrome',
+      accent_color: '#9f152a',
+      font_pairing: 'studio',
+      surface_style: 'risograph',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'standard',
+      about_layout: 'editorial',
+      canvas_bg: 'grain',
+    },
+  },
+  {
+    id: 'notebook-index-studio',
+    name: 'Buku Catatan Indeks',
+    vibe: 'Tab Indeks & Grid',
+    category: 'artistic',
+    desc: 'Kertas sketsa grid milimeter dengan label kategori tab buku catatan, kartu tumpukan lembar, dan aksen spidol teal.',
+    config: {
+      template_id: 'notebook-index-studio',
+      palette: 'sketchbook',
+      accent_color: '#0f6069',
+      font_pairing: 'sketch',
+      surface_style: 'notebook-tab',
+      hero_layout: 'centered',
+      card_ratio: 'square',
+      card_density: 'detailed',
+      about_layout: 'bento',
+      canvas_bg: 'notebook',
+    },
+  },
 ] as const;
 
 const LEGACY_PALETTE_MIGRATION: Record<string, PublicPaletteId> = {
@@ -1510,7 +1564,7 @@ const INSPIRATION_ARCHETYPES: readonly InspirationArchetype[] = [
   {
     styleName: 'Galeri Minimalis',
     fonts: ['swiss', 'modern'],
-    surfaces: ['sharp', 'hairline'],
+    surfaces: ['sharp', 'hairline', 'risograph'],
     heroes: ['compact', 'centered'],
     ratios: ['square', 'portrait'],
     densities: ['clean', 'standard'],
@@ -1560,7 +1614,7 @@ const INSPIRATION_ARCHETYPES: readonly InspirationArchetype[] = [
   {
     styleName: 'Sketsa Doodle',
     fonts: ['sketch', 'studio'],
-    surfaces: ['sketch', 'sharp'],
+    surfaces: ['sketch', 'risograph', 'notebook-tab', 'sharp'],
     heroes: ['split', 'centered', 'compact'],
     ratios: ['portrait', 'square', 'landscape'],
     densities: ['standard', 'detailed'],

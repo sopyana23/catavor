@@ -165,3 +165,20 @@ test('Public Report, Purchase, and Rekber modals enforce WCAG AA crimson CTA, ze
   assert.ok(tabletDetail.includes('data-purchase-modal="true"') && tabletDetail.includes('data-rekber-modal="true"'), 'TabletProductDetailView must expose public modal surface hooks');
   assert.ok(!mobileOverlays.includes('(*Escrow*)'), 'MobileOverlaySheets Rekber modal must not render literal markdown (*Escrow*)');
 });
+
+test('modularStorefrontEngine.css defines stamp/risograph, notebook-tab, and monochrome/sketch badge-button craft rules', () => {
+  const engineCss = readFileSync(resolve(currentDir, '../theme/modularStorefrontEngine.css'), 'utf8');
+  for (const selector of [
+    ':is([data-theme="monochrome"], [data-theme="noir-ink"]) .catavor-product-card__status-pill',
+    '[data-surface="sketch"] .catavor-product-card__status-pill',
+    '[data-surface="crayon"] .catavor-product-card__status-pill',
+    '[data-surface="risograph"] .catavor-product-card__status-pill',
+    '[data-surface="risograph"] .catavor-product-card__category',
+    '[data-surface="risograph"] .catavor-product-card__cta',
+    '[data-surface="notebook-tab"] .catavor-product-card__category',
+    '[data-surface="notebook-tab"] .catavor-product-card__status-pill',
+    '[data-surface="notebook-tab"] .catavor-product-card__cta',
+  ]) {
+    assert.ok(engineCss.includes(selector), `modularStorefrontEngine.css missing ${selector}`);
+  }
+});

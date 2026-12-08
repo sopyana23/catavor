@@ -59,7 +59,7 @@ func sanitizeFontPairing(raw string, fallback string) string {
 
 func sanitizeSurfaceStyle(raw string, fallback string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "default", "hairline", "elevated", "sharp", "glass", "crayon", "sketch":
+	case "default", "hairline", "elevated", "sharp", "glass", "crayon", "sketch", "risograph", "notebook-tab":
 		return strings.ToLower(strings.TrimSpace(raw))
 	default:
 		return fallback

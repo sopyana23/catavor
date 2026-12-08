@@ -218,10 +218,14 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             ? '18px 13px 20px 12px / 13px 20px 12px 18px'
             : draft.surface_style === 'sketch'
               ? '185px 10px 165px 11px / 10px 165px 11px 185px'
-              : '12px';
+              : draft.surface_style === 'risograph'
+                ? '6px'
+                : draft.surface_style === 'notebook-tab'
+                  ? '10px 10px 6px 6px'
+                  : '12px';
 
   const previewBtnRadius =
-    draft.surface_style === 'sharp'
+    draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
       ? '4px'
       : draft.surface_style === 'elevated'
         ? '999px'
@@ -229,15 +233,17 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           ? '14px 10px 15px 11px'
           : draft.surface_style === 'sketch'
             ? '16px 4px 18px 5px / 5px 18px 4px 16px'
-            : '8px';
+            : draft.surface_style === 'notebook-tab'
+              ? '8px 8px 4px 4px'
+              : '8px';
 
   const previewCardBorder =
     draft.surface_style === 'sharp'
       ? `1.5px solid ${palette.isDark ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.26)'}`
-      : draft.surface_style === 'crayon'
+      : draft.surface_style === 'crayon' || draft.surface_style === 'sketch' || draft.surface_style === 'risograph'
         ? `2px solid ${palette.textPrimary}`
-        : draft.surface_style === 'sketch'
-          ? `2px solid ${palette.textPrimary}`
+        : draft.surface_style === 'notebook-tab'
+          ? `1.5px solid ${palette.textPrimary}`
           : `1px solid ${palette.borderLight}`;
 
   const previewShadow =
@@ -245,13 +251,15 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
       ? palette.isDark
         ? '0 14px 30px rgba(0,0,0,0.45)'
         : '0 12px 28px -8px rgba(15,23,42,0.14)'
-      : draft.surface_style === 'crayon'
+      : draft.surface_style === 'crayon' || draft.surface_style === 'risograph'
         ? `4px 4px 0px ${previewPrimary}`
         : draft.surface_style === 'sketch'
           ? `3px 3px 0px ${palette.isDark ? 'rgba(244,241,230,0.45)' : 'rgba(26,25,22,0.72)'}`
-          : draft.surface_style === 'hairline' || draft.surface_style === 'sharp'
-            ? 'none'
-            : '0 4px 12px rgba(0,0,0,0.06)';
+          : draft.surface_style === 'notebook-tab'
+            ? `0 3px 0 -1px ${palette.bgCard}, 0 4px 0 0 ${palette.isDark ? 'rgba(255,255,255,0.42)' : 'rgba(26,25,22,0.48)'}`
+            : draft.surface_style === 'hairline' || draft.surface_style === 'sharp'
+              ? 'none'
+              : '0 4px 12px rgba(0,0,0,0.06)';
 
   const previewCardBg =
     draft.surface_style === 'glass'
@@ -541,6 +549,28 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               }}
             />
           )}
+          {draft.surface_style === 'risograph' && (
+            <div
+              aria-hidden="true"
+              style={{
+                height: '6px',
+                width: '100%',
+                background: `repeating-linear-gradient(-45deg, ${previewPrimary} 0px, ${previewPrimary} 5px, transparent 5px, transparent 9px)`,
+                borderBottom: `1.5px solid ${palette.textPrimary}`,
+              }}
+            />
+          )}
+          {draft.surface_style === 'notebook-tab' && (
+            <div
+              aria-hidden="true"
+              style={{
+                height: '5px',
+                width: '100%',
+                background: `linear-gradient(90deg, ${previewPrimary} 0 48px, transparent 48px 52px, ${palette.textPrimary} 52px 96px, transparent 96px 100%)`,
+                borderBottom: `1px dashed ${palette.borderLight}`,
+              }}
+            />
+          )}
           {(storeCoverUrl || '').trim() && (
             <div
               style={{
@@ -604,13 +634,15 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 borderRadius:
                   draft.surface_style === 'elevated'
                     ? '999px'
-                    : draft.surface_style === 'sharp'
+                    : draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
                       ? '4px'
                       : draft.surface_style === 'sketch'
                         ? '56% 44% 52% 48% / 48% 54% 46% 52%'
                         : draft.surface_style === 'crayon'
                           ? '14px 10px 15px 11px'
-                          : '10px',
+                          : draft.surface_style === 'notebook-tab'
+                            ? '9px 9px 3px 3px'
+                            : '10px',
                 backgroundColor: (storeCoverUrl || '').trim() ? palette.bgCard : previewGlow,
                 border: (storeCoverUrl || '').trim()
                   ? `3px solid ${palette.bgCard}`
@@ -688,6 +720,17 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               borderRadius: previewBtnRadius,
               backgroundColor: previewPrimary,
               color: previewOnPrimary,
+              border:
+                draft.surface_style === 'risograph' || draft.surface_style === 'sketch' || draft.surface_style === 'crayon' || draft.surface_style === 'notebook-tab'
+                  ? `1.5px solid ${palette.textPrimary}`
+                  : undefined,
+              borderBottomWidth: draft.surface_style === 'notebook-tab' ? '3px' : undefined,
+              outline: draft.surface_style === 'risograph' ? `1px dashed ${previewOnPrimary}` : undefined,
+              outlineOffset: draft.surface_style === 'risograph' ? '-3px' : undefined,
+              boxShadow:
+                draft.surface_style === 'risograph' || draft.surface_style === 'sketch' || draft.surface_style === 'crayon'
+                  ? `2px 2px 0px ${palette.textPrimary}`
+                  : undefined,
               fontSize: '0.68rem',
               fontWeight: 700,
               whiteSpace: 'nowrap',
@@ -776,7 +819,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     fontSize: '0.55rem',
                     fontWeight: 700,
                     letterSpacing:
-                      draft.surface_style === 'hairline' || draft.surface_style === 'sharp'
+                      draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
                         ? '0.08em'
                         : '0.02em',
                     textTransform: 'uppercase',
@@ -785,15 +828,22 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     border:
                       draft.surface_style === 'sketch'
                         ? `1px dashed ${previewPrimary}`
-                        : draft.surface_style === 'crayon'
+                        : draft.surface_style === 'crayon' || draft.surface_style === 'risograph'
                           ? `1.5px solid ${palette.textPrimary}`
-                          : `1px solid ${palette.borderLight}`,
+                          : draft.surface_style === 'notebook-tab'
+                            ? `1px solid ${previewPrimary}`
+                            : `1px solid ${palette.borderLight}`,
+                    borderLeftWidth: draft.surface_style === 'notebook-tab' ? '3px' : undefined,
+                    borderBottomStyle: draft.surface_style === 'notebook-tab' ? 'dashed' : undefined,
+                    boxShadow: draft.surface_style === 'risograph' ? `2px 2px 0px ${previewPrimary}` : undefined,
                     borderRadius:
-                      draft.surface_style === 'hairline' || draft.surface_style === 'sharp'
+                      draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
                         ? '3px'
                         : draft.surface_style === 'sketch'
                           ? '12px 3px 14px 4px'
-                          : '999px',
+                          : draft.surface_style === 'notebook-tab'
+                            ? '6px 6px 2px 2px'
+                            : '999px',
                     padding: '0.1rem 0.36rem',
                   }}
                 >
@@ -1251,21 +1301,27 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       ? '18px 13px 20px 12px / 13px 20px 12px 18px'
                       : tpl.config.surface_style === 'sketch'
                         ? '185px 10px 165px 11px / 10px 165px 11px 185px'
-                        : tpl.config.surface_style === 'sharp'
-                          ? '4px'
-                          : '12px';
+                        : tpl.config.surface_style === 'sharp' || tpl.config.surface_style === 'risograph'
+                          ? '5px'
+                          : tpl.config.surface_style === 'notebook-tab'
+                            ? '10px 10px 5px 5px'
+                            : '12px';
                   const tplBorder = isSelected
                     ? `2px solid ${tplAccent}`
-                    : tpl.config.surface_style === 'crayon' || tpl.config.surface_style === 'sketch'
+                    : tpl.config.surface_style === 'crayon' || tpl.config.surface_style === 'sketch' || tpl.config.surface_style === 'risograph'
                       ? `2px solid ${tplPal.textPrimary}`
-                      : '1px solid var(--border-light)';
+                      : tpl.config.surface_style === 'notebook-tab'
+                        ? `1.5px solid ${tplPal.textPrimary}`
+                        : '1px solid var(--border-light)';
                   const tplShadow = isSelected
                     ? `0 0 0 3px ${tplAccent}22`
-                    : tpl.config.surface_style === 'crayon'
+                    : tpl.config.surface_style === 'crayon' || tpl.config.surface_style === 'risograph'
                       ? `4px 4px 0px ${tplAccent}`
                       : tpl.config.surface_style === 'sketch'
                         ? `3px 3px 0px ${tplPal.isDark ? 'rgba(244,241,230,0.38)' : 'rgba(26,25,22,0.58)'}`
-                        : '0 2px 10px rgba(0,0,0,0.06)';
+                        : tpl.config.surface_style === 'notebook-tab'
+                          ? `0 3px 0 ${tplPal.isDark ? 'rgba(255,255,255,0.28)' : 'rgba(26,25,22,0.34)'}`
+                          : '0 2px 10px rgba(0,0,0,0.06)';
 
                   return (
                     <button
@@ -1816,7 +1872,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                                 width: '28px',
                                 height: '28px',
                                 borderRadius: st.previewRadius,
-                                border: `${st.previewBorderWidth} solid ${st.id === 'sketch' || st.id === 'crayon' ? 'var(--text-primary)' : 'var(--primary)'}`,
+                                border: `${st.previewBorderWidth} solid ${st.id === 'sketch' || st.id === 'crayon' || st.id === 'risograph' || st.id === 'notebook-tab' ? 'var(--text-primary)' : 'var(--primary)'}`,
+                                borderLeftWidth: st.id === 'notebook-tab' ? '4px' : undefined,
+                                borderLeftColor: st.id === 'notebook-tab' ? 'var(--primary)' : undefined,
+                                outline: st.id === 'risograph' ? '1px dashed var(--primary)' : undefined,
+                                outlineOffset: st.id === 'risograph' ? '-4px' : undefined,
                                 backgroundColor:
                                   st.id === 'glass' ? 'var(--primary-glow)' : 'var(--bg-deep)',
                                 boxShadow:
@@ -1826,7 +1886,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                                       ? '3px 3px 0px #e0314b'
                                       : st.id === 'sketch'
                                         ? '3px 3px 0px var(--text-primary)'
-                                        : 'none',
+                                        : st.id === 'risograph'
+                                          ? '3px 3px 0px var(--primary)'
+                                          : st.id === 'notebook-tab'
+                                            ? '0 3px 0 var(--border-hover)'
+                                            : 'none',
                                 flexShrink: 0,
                               }}
                             />

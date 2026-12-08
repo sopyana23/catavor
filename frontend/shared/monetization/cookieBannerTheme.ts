@@ -48,6 +48,8 @@ const VALID_SURFACES = new Set<SurfaceStyleId>([
   'glass',
   'crayon',
   'sketch',
+  'risograph',
+  'notebook-tab',
 ]);
 
 export function sanitizeCookieSurfaceStyle(raw?: string | null): SurfaceStyleId {
@@ -235,6 +237,26 @@ export function resolveCookieBannerSurfaceTokens(options: {
         iconRadius: '16px 5px 16px 5px',
         secondaryBtnBorder: '1.5px dashed color-mix(in srgb, var(--text-primary, #1a1916) 72%, transparent)',
         buttonRadius: '16px 4px 18px 5px / 5px 18px 4px 16px',
+      };
+    case 'risograph':
+      return {
+        ...base,
+        border: '2px solid color-mix(in srgb, var(--text-primary, #0a0a0a) 90%, transparent)',
+        borderRadius: '6px',
+        boxShadow: '4px 4px 0px color-mix(in srgb, var(--primary, #9f152a) 80%, transparent)',
+        iconRadius: '4px',
+        secondaryBtnBorder: '1.5px dashed color-mix(in srgb, var(--text-primary, #0a0a0a) 78%, transparent)',
+        buttonRadius: '4px',
+      };
+    case 'notebook-tab':
+      return {
+        ...base,
+        border: '1.5px solid color-mix(in srgb, var(--text-primary, #1a1916) 72%, transparent)',
+        borderRadius: '10px 10px 6px 6px',
+        boxShadow: '0 4px 0 color-mix(in srgb, var(--text-primary, #1a1916) 28%, transparent)',
+        iconRadius: '8px 8px 3px 3px',
+        secondaryBtnBorder: '1.5px solid color-mix(in srgb, var(--text-primary, #1a1916) 56%, transparent)',
+        buttonRadius: '8px 8px 4px 4px',
       };
     case 'default':
     default:

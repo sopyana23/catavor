@@ -104,6 +104,8 @@ const VALID_SURFACE_STYLES = new Set<SurfaceStyleId>([
   'glass',
   'crayon',
   'sketch',
+  'risograph',
+  'notebook-tab',
 ]);
 
 const VALID_PUBLIC_STORE_THEMES = new Set([
@@ -865,6 +867,30 @@ export function resolveLoadingGateLogoFrameStyle(
         objectFit: 'cover',
         imgBorderRadius: '50%',
         progressRadius: '6px',
+      };
+    case 'risograph':
+      return {
+        borderRadius: '6px',
+        border: themeStyles.isDark ? '2px solid #fafafa' : '2px solid #0a0a0a',
+        boxShadow: `4px 4px 0px ${themeStyles.accent}`,
+        backgroundColor: themeStyles.cardBg,
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '4px',
+        progressRadius: '2px',
+      };
+    case 'notebook-tab':
+      return {
+        borderRadius: '10px 10px 4px 4px',
+        border: themeStyles.isDark ? '1.5px solid rgba(250, 250, 250, 0.72)' : '1.5px solid rgba(26, 25, 22, 0.72)',
+        boxShadow: `0 4px 0 ${themeStyles.accent}`,
+        backgroundColor: themeStyles.cardBg,
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '8px',
+        progressRadius: '4px',
       };
     case 'default':
     default:
