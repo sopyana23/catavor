@@ -887,7 +887,7 @@ export async function runFetchSupportTickets(silent: boolean | undefined, pageTo
 }
 
 export async function runProcessGoogleUserPayload(googleUser: { email?: string; name?: string; google_id?: string; avatar?: string; token?: string; credential?: string }, ctx: any) {
-  const { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, getStoreSlug, loadData, registerPlan, setAdminTab, setAdminUser, setIsFirstTimeLogin, setIsPasswordChanged, setMfaChallenge, setMfaSetupPending, setPortalTab, setRegisterForm, setRegisterStep, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast, token } = ctx;
+  const { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, getStoreSlug, loadData, registerPlan, setAdminTab, setAdminUser, setIsFirstTimeLogin, setIsPasswordChanged, setMfaChallenge, setMfaSetupPending, setPortalTab, setRegisterForm, setRegisterStep, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast } = ctx;
 
     try {
       if (!googleUser.email && !googleUser.token && !googleUser.credential) {
@@ -1042,7 +1042,7 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
                 }
               }
             }
-          } catch (e) {}
+          } catch {}
 
           if (!redirectRestored) {
             broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
@@ -1296,7 +1296,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
     setCrudError(null)
 
     const [
-      { getItemTypeFormConfig, getAvailabilityStatusOptions },
+      { getAvailabilityStatusOptions },
       { validateCatalogItemForm, focusCatalogFieldError },
       { validateQuickWANumber, isAnyWAChannelActive, saveQuickStoreWhatsApp }
     ] = await Promise.all([
@@ -1304,8 +1304,6 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
       import('../../../shared/catalog/itemFormValidation'),
       import('../../../shared/whatsapp/quickStoreWhatsApp')
     ]);
-
-    const typeConfig = getItemTypeFormConfig(crudForm.product_type)
 
     const rawFilteredImages = crudImages.map((img: string) => img.trim()).filter(Boolean)
     const selectedClass = showCustomClassInput ? customClass.trim() : crudForm.class
@@ -1558,7 +1556,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
         if (crudImages && Array.isArray(crudImages)) {
           crudImages.forEach(img => {
             if (img && img.startsWith('blob:')) {
-              try { URL.revokeObjectURL(img); } catch (_) {}
+              try { URL.revokeObjectURL(img); } catch {}
             }
           });
         }
@@ -1723,7 +1721,7 @@ export async function runFinalizeLogin(data: any, currentRequestedSlug: string |
             }
           }
         }
-      } catch (e) {}
+      } catch {}
 
       if (!redirectRestored) {
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
@@ -2255,7 +2253,7 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
     }
     setSwitchingStoreSlug(targetSlug);
     try {
-      const performSwitch = (bearer: string) => fetch(`${API_BASE}/user/stores/switch`, {
+      const performSwitch = () => fetch(`${API_BASE}/user/stores/switch`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -2265,7 +2263,7 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
         body: JSON.stringify({ slug: targetSlug })
       });
 
-      let res = await performSwitch(activeAuthToken);
+      let res = await performSwitch();
       if (res.status === 401) {
         const latestStored = (() => {
           try { return getClientSessionMarker(); } catch { return null; }
@@ -2273,13 +2271,13 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
         if (latestStored && latestStored !== activeAuthToken && !isTokenExpired(latestStored)) {
           activeAuthToken = latestStored;
           setToken(latestStored);
-          res = await performSwitch(latestStored);
+          res = await performSwitch();
         } else {
           const refreshed = await trySilentCookieRefresh();
           if (refreshed) {
             activeAuthToken = refreshed;
             setToken(COOKIE_SESSION_MARKER);
-            res = await performSwitch(refreshed);
+            res = await performSwitch();
           }
         }
       }
@@ -2356,7 +2354,7 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
       } else {
         showToast(data.message || 'Gagal beralih profil katalog', 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Terjadi kesalahan koneksi saat beralih profil katalog', 'error');
     } finally {
       setSwitchingStoreSlug(null);
@@ -2727,16 +2725,13 @@ export async function runHandleOpenFixItem(notif: any, ctx: any) {
   
 }
 
-export async function runHandleDownloadDocument(att: any, e: React.MouseEvent | undefined, ctx: any) {
-  const { token } = ctx;
-
+export async function runHandleDownloadDocument(att: any, e: React.MouseEvent | undefined, _ctx?: any) {
     if (e) e.stopPropagation();
     if (!att) return;
     const isImage = (att.file_type && att.file_type.startsWith('image/')) || 
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') || 
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || getClientSessionMarker() || '';
 
     try {
       const targetUrl = att.id ? `/api/support/attachments/${att.id}?download=1` : att.file_url;
@@ -2856,7 +2851,7 @@ export async function runHandleThemeSelect(themeId: string, themeName: string, c
             }),
           );
         }
-      } catch (e) {}
+      } catch {}
   
       // 2. Immediately persist to API Database in background
       if (token) {
@@ -3060,7 +3055,7 @@ export async function runHandleAddMasterOption(field: 'class' | 'habitat' | 'con
         } else {
           showToast(data.message || 'Gagal menambahkan opsi baru.', 'error')
         }
-      } catch (err) {
+      } catch {
         showToast('Terjadi kesalahan koneksi saat menambah opsi baru.', 'error')
       } finally {
         setCrudLoading(false)
@@ -3116,7 +3111,7 @@ export async function runHandleRenameMasterOption(field: 'class' | 'habitat' | '
         } else {
           showToast(data.message || 'Gagal mengubah nama opsi.', 'error')
         }
-      } catch (err) {
+      } catch {
         showToast('Terjadi kesalahan koneksi saat mengubah nama opsi.', 'error')
       } finally {
         setCrudLoading(false)
@@ -3371,7 +3366,7 @@ export async function runHandleExtendStoreActivity(ctx: any) {
         } else {
           showToast(data.message || 'Gagal memperpanjang masa aktif', 'error');
         }
-      } catch (err) {
+      } catch {
         showToast('Gagal menghubungi server', 'error');
       } finally {
         setExtendingActivity(false);
@@ -3667,7 +3662,7 @@ export async function runHandleAccountBanned(msg: any | undefined, ctx: any) {
         });
         sessionStorage.removeItem('catavor_auth_redirect');
         sessionStorage.removeItem('catavor_portal_tab');
-      } catch (e) {}
+      } catch {}
   
       applyPublicStoreTheme('navy', { forcePublic: true });
       setToken(null);
@@ -3795,7 +3790,7 @@ export async function runHandleUpgradeToPro(ctx: any) {
         } else {
           showToast(data.message || 'Gagal upgrade plan', 'error')
         }
-      } catch (err) {
+      } catch {
         showToast('Terjadi kesalahan saat upgrade plan', 'error')
       }
     

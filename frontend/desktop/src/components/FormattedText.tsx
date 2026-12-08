@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Link, ExternalLink, X, MousePointer } from 'lucide-react';
+import { Check, ExternalLink, MousePointer } from 'lucide-react';
 import { checkUrlSecurity } from '../utils/urlSecurity';
 import { ExternalLinkWarningModal, type ExternalLinkWarningModalProps } from './ExternalLinkWarningModal';
 

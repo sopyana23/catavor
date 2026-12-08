@@ -9,7 +9,6 @@ import { extractReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStor
 import { type PolicyKey } from '../components/PlatformPoliciesView';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { type UserStoreSummary } from '../constants/catalogDomainConstants';
-import { LANDING_INDUSTRIES } from '../constants/landingConstants';
 import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, saveUserActiveSlug } from '../utils/authSync';
 import { isPlatformAdmin } from '../utils/rbac';
 import { checkUrlSecurity } from '../utils/urlSecurity';
@@ -184,7 +183,6 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
   isFirstTimeLogin,
   isReservedStoreSlug,
   isUserNavRef,
-  landingCategory,
   loadData,
   loginError,
   loginFieldErrors,
@@ -265,7 +263,6 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
   verificationToken
 }) => {
 
-    const activeIndustryData = LANDING_INDUSTRIES.find(ind => ind.id === landingCategory) || LANDING_INDUSTRIES[0];
     const safeRekberWebsiteSec = checkUrlSecurity(platformSettings.rekber_website_url || 'https://rekbersyariah.com');
     const safeRekberHref = (safeRekberWebsiteSec.isSafe && safeRekberWebsiteSec.sanitizedUrl !== '#') ? safeRekberWebsiteSec.sanitizedUrl : 'https://rekbersyariah.com';
 

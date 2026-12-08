@@ -18,13 +18,7 @@ import {
   ChevronRight,
   ChevronDown,
   RefreshCw,
-  Activity,
-  CheckCircle2,
-  Scale,
   KeyRound,
-  Image as ImageIcon,
-  Building2,
-  HelpCircle,
   Menu,
   X
 } from 'lucide-react';
@@ -63,7 +57,6 @@ export interface PlatformAdminShellProps {
 
 export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
   currentUser,
-  roleSlug,
   roleBadge,
   activeView,
   onSwitchView,

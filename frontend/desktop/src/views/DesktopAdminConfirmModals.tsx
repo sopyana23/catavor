@@ -399,7 +399,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                     } else {
                       showToast(data.message || 'Gagal menghapus opsi.', 'error')
                     }
-                  } catch (err) {
+                  } catch {
                     showToast('Koneksi internet bermasalah. Gagal menghapus opsi.', 'error')
                   } finally {
                     setCrudLoading(false)

@@ -122,7 +122,6 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
   handleResetProfileBackupPassword,
   handleSaveBackupPassword,
   handleSendProfileBackupOTP,
-  handleSwitchStore,
   isExportingActivity,
   isUserNavRef,
   profileError,
@@ -162,7 +161,6 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
   setShowBackupPasswordSection,
   setShowBackupPasswordText,
   setToken,
-  setUserStores,
   settings,
   showBackupConfirmPasswordText,
   showBackupCurrentPasswordText,
@@ -499,10 +497,10 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                           <div>
                             <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                               <Key size={16} style={{ color: 'var(--primary)' }} />
-                              <span>{Boolean((adminUser as any)?.has_custom_password) ? 'Ubah Kata Sandi Akun' : 'Kata Sandi Akun Cadangan (Opsional)'}</span>
+                              <span>{(adminUser as any)?.has_custom_password ? 'Ubah Kata Sandi Akun' : 'Kata Sandi Akun Cadangan (Opsional)'}</span>
                             </div>
                             <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0' }}>
-                              {Boolean((adminUser as any)?.has_custom_password)
+                              {(adminUser as any)?.has_custom_password
                                 ? 'Perbarui kata sandi akun Anda secara berkala untuk menjaga keamanan akun dan proteksi data toko Anda.'
                                 : 'Setel kata sandi agar Anda tetap dapat login manual via email & kata sandi jika sewaktu-waktu Google SSO mengalami gangguan.'}
                             </p>
@@ -513,7 +511,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                             className="btn-secondary"
                             style={{ padding: '0.45rem 0.95rem', fontSize: '0.76rem', borderRadius: '0.5rem', fontWeight: 700 }}
                           >
-                            {showBackupPasswordSection ? 'Tutup Formulir' : (Boolean((adminUser as any)?.has_custom_password) ? 'Ubah Kata Sandi' : 'Setel Kata Sandi')}
+                            {showBackupPasswordSection ? 'Tutup Formulir' : ((adminUser as any)?.has_custom_password ? 'Ubah Kata Sandi' : 'Setel Kata Sandi')}
                           </button>
                         </div>
 
@@ -1175,7 +1173,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                   className="btn-primary"
                                   style={{ padding: '0.55rem 1.35rem', fontSize: '0.8rem', borderRadius: '0.5rem', fontWeight: 800 }}
                                 >
-                                  {backupPasswordLoading ? 'Menyimpan...' : (Boolean((adminUser as any)?.has_custom_password) ? 'Perbarui Kata Sandi' : 'Simpan Kata Sandi Cadangan')}
+                                  {backupPasswordLoading ? 'Menyimpan...' : ((adminUser as any)?.has_custom_password ? 'Perbarui Kata Sandi' : 'Simpan Kata Sandi Cadangan')}
                                 </button>
                               </>
                             )}
@@ -1717,7 +1715,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                             token={token || ''}
                             apiBase={API_BASE}
                             showToast={(type, msg) => showToast(msg, type)}
-                            onTokenUpdate={(nextTok) => {
+                            onTokenUpdate={() => {
                               markClientSessionActive()
                               setToken(COOKIE_SESSION_MARKER)
                             }}

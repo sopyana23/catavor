@@ -1,11 +1,9 @@
 import React from 'react';
 import {
-  Briefcase,
   Building2,
   Compass,
   FileCode,
   Heart,
-  Leaf,
   Lock,
   MessageCircle,
   Package,
@@ -764,13 +762,13 @@ export function parseOperationalHours(raw?: string): OperationalHoursData {
           days: { ...DEFAULT_OPERATIONAL_HOURS.days, ...(parsed.days || {}) }
         };
       }
-    } catch (e) {
+    } catch {
       // ignore & fallback
     }
   }
 
   // Regex string fallback
-  const timeMatch = str.match(/(\d{1,2}[:.]\d{2})\s*[-–s\/d]+\s*(\d{1,2}[:.]\d{2})/);
+  const timeMatch = str.match(/(\d{1,2}[:.]\d{2})\s*[-–s/d]+\s*(\d{1,2}[:.]\d{2})/);
   const tzMatch = str.match(/(WIB|WITA|WIT)/i);
   const timezone = tzMatch ? tzMatch[1].toUpperCase() : 'WIB';
 

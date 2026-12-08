@@ -147,12 +147,21 @@ export function removeUserTrustedDomain(domain: string): void {
   }
 }
 
+function stripControlChars(input: string): string {
+  return Array.from(input)
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code > 0x1f && code !== 0x7f;
+    })
+    .join('');
+}
+
 /**
  * Extracts and cleans hostname / domain from URL or string.
  */
 export function cleanDomainString(urlOrHostname: string): string {
   if (!urlOrHostname) return '';
-  let host = urlOrHostname.replace(/[\u0000-\u001F\u007F]/g, '').trim().toLowerCase();
+  let host = stripControlChars(urlOrHostname).trim().toLowerCase();
 
   try {
     if (host.includes('://')) {
@@ -274,7 +283,7 @@ export function sanitizeUrl(rawUrl?: string): SanitizedUrlResult {
     return { isSafe: false, sanitizedUrl: '#', isExternal: false, isTrustedDomain: false, protocol: '', hostname: '' };
   }
 
-  const trimmed = rawUrl.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  const trimmed = stripControlChars(rawUrl).trim();
   if (!trimmed) {
     return { isSafe: false, sanitizedUrl: '#', isExternal: false, isTrustedDomain: false, protocol: '', hostname: '' };
   }

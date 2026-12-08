@@ -1,18 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  AlertTriangle, 
   Trash2, 
-  ShieldAlert, 
   Lock, 
   Store, 
   UserX, 
   X, 
   CheckCircle2, 
-  HelpCircle,
   FolderMinus,
-  FileX2,
   HardDriveDownload,
-  AlertOctagon,
   FileSpreadsheet
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
@@ -46,7 +41,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   currentStore,
   currentUser,
   userStores,
-  token,
   apiBase = '/api',
   onStoreDeleted,
   onAccountDeleted,

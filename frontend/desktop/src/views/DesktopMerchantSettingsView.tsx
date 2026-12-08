@@ -14,7 +14,7 @@ import { LazyRichTextarea as RichTextarea } from '../components/LazyRichTextarea
 import { OperationalHoursBuilder, WhatsAppContactsManager } from '../components/StoreSettingsBuilders';
 import { ABOUT_ICONS_OPTIONS, renderSocialIcon, SOCIAL_MEDIA_OPTIONS } from '../constants/catalogDomainConstants';
 import { API_BASE } from '../utils/apiClient';
-import { AlertTriangle, Check, CheckCircle2, Globe, Loader, Lock, MessageCircle, Palette, Plus, Save, Share2, SlidersHorizontal, Sparkles, Store, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, Globe, Loader, Lock, MessageCircle, Palette, Plus, Save, Share2, SlidersHorizontal, Sparkles, Store, Trash2 } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -514,7 +514,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                               const currentLinks = (() => {
                                 try {
                                   return settingsForm.social_links ? JSON.parse(settingsForm.social_links) : [];
-                                } catch (e) {
+                                } catch {
                                   return [];
                                 }
                               })();
@@ -747,7 +747,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                                   const currentCards = (() => {
                                     try {
                                       return settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [];
-                                    } catch (e) {
+                                    } catch {
                                       return [];
                                     }
                                   })();
@@ -776,7 +776,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                               const currentCards = (() => {
                                 try {
                                   return settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [];
-                                } catch (e) {
+                                } catch {
                                   return [];
                                 }
                               })();

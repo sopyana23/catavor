@@ -644,7 +644,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                 {/* Price and Min/Max Orders - Desktop 3 Columns */}
                 <div style={{ 
                   display: 'grid', 
-                  gridTemplateColumns: Boolean(typeConfig.minOrderLabel) ? '1.5fr 1fr 1fr' : '1fr', 
+                  gridTemplateColumns: typeConfig.minOrderLabel ? '1.5fr 1fr 1fr' : '1fr', 
                   gap: '1rem', 
                   alignItems: 'start' 
                 }}>
@@ -1805,7 +1805,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                   setCrudImageFiles(prev => {
                                     const next = [...prev]
                                     if (next[index] && crudImages[index]?.startsWith('blob:')) {
-                                      try { URL.revokeObjectURL(crudImages[index]); } catch (_) {}
+                                      try { URL.revokeObjectURL(crudImages[index]); } catch {}
                                     }
                                     next[index] = null
                                     return next
@@ -1839,7 +1839,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                 style={{ padding: '0.5rem', color: '#ef4444', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', height: '38px', width: '38px', borderRadius: '0.45rem', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
                                 onClick={() => {
                                   if (crudImages[index]?.startsWith('blob:')) {
-                                    try { URL.revokeObjectURL(crudImages[index]); } catch (_) {}
+                                    try { URL.revokeObjectURL(crudImages[index]); } catch {}
                                   }
                                   const newImages = crudImages.filter((_, i) => i !== index)
                                   setCrudImages(newImages)

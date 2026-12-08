@@ -55,21 +55,16 @@ export function useCatalogCrudState(ctx: {
   token: any;
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activityCategory, activityLimit, activitySearch, adminTab, adminUser, attachmentLightbox, closeAttachmentLightbox, createStoreLoading, docPreview, externalUrlWarning, fetchActivityLogs, getStoreSlug, isDetailActive, isSuspendedAccount, selectedFauna, setDocPreview, setExternalUrlWarning, setShowCreateStoreModal, setShowCreateTicketModal, setShowCrudModal, setShowMarketplacesSubMenu, setShowOfficialContactModal, setShowPurchaseOptions, setShowQRModal, setShowRekberExplainerModal, settings, showCreateStoreModal, showCreateTicketModal, showCrudModal, showOfficialContactModal, showPurchaseOptions, showQRModal, showRekberExplainerModal, showToast, storeQuota, storeSlug, token, view } = ctx;
-  const authFetch = (...args: any[]) => fwdRef.current.authFetch(...args);
-  const fetchMyQuota = (...args: any[]) => fwdRef.current.fetchMyQuota(...args);
+  const { activityCategory, activityLimit, activitySearch, adminTab, adminUser, attachmentLightbox, closeAttachmentLightbox, createStoreLoading, fetchActivityLogs, getStoreSlug, isDetailActive, isSuspendedAccount, selectedFauna, setShowCreateStoreModal, setShowCreateTicketModal, setShowCrudModal, setShowMarketplacesSubMenu, setShowOfficialContactModal, setShowPurchaseOptions, setShowQRModal, setShowRekberExplainerModal, settings, showCreateStoreModal, showCreateTicketModal, showCrudModal, showOfficialContactModal, showPurchaseOptions, showQRModal, showRekberExplainerModal, showToast, storeQuota, storeSlug, token, view } = ctx;
   const handleFaunaSubmit = (...args: any[]) => fwdRef.current.handleFaunaSubmit(...args);
 
   const [masterCategories, setMasterCategories] = useState<Record<ItemCategoryType, string[]>>(DEFAULT_MASTER_CATEGORIES)
   const [masterCategoryContextTab, setMasterCategoryContextTab] = useState<ItemCategoryType>('physical')
-  const [masterClasses, setMasterClasses] = useState<string[]>(['Ikan Hias', 'Mamalia', 'Mamalia Kecil', 'Reptil'])
+  const [, setMasterClasses] = useState<string[]>(['Ikan Hias', 'Mamalia', 'Mamalia Kecil', 'Reptil'])
   const [masterHabitats, setMasterHabitats] = useState<string[]>(['Air Tawar', 'Air Laut', 'Darat'])
   const [masterStatuses, setMasterStatuses] = useState<string[]>(['Tersedia (For Sale)', 'Habis Terjual (Sold Out)', 'Terbatas (Limited)'])
   const [masterShippingCoverages, setMasterShippingCoverages] = useState<string[]>(['Bisa Kirim se-Indonesia', 'Pulau Jawa Saja', 'Ambil Sendiri di Toko (No Shipping)'])
   const [newClassInput, setNewClassInput] = useState('')
-  const [newHabitatInput, setNewHabitatInput] = useState('')
-  const [newStatusInput, setNewStatusInput] = useState('')
-  const [newShippingInput, setNewShippingInput] = useState('')
   const [deleteMasterModalData, setDeleteMasterModalData] = useState<{
       field: 'class' | 'habitat' | 'conservation_status' | 'shipping_coverage'
       value: string
@@ -195,8 +190,8 @@ export function useCatalogCrudState(ctx: {
   const [crudImageFiles, setCrudImageFiles] = useState<(File | null)[]>([null])
   const [uploadProgressText, setUploadProgressText] = useState<string | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0)
-  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null)
-  const [isBatchUploading, setIsBatchUploading] = useState<boolean>(false)
+  const [uploadingIndex] = useState<number | null>(null)
+  const [isBatchUploading] = useState<boolean>(false)
   const [isModalShaking, setIsModalShaking] = useState<boolean>(false)
   const [isFreePrice, setIsFreePrice] = useState<boolean>(false)
   const lastPaidPriceRef = useRef<number>(0)
@@ -337,7 +332,7 @@ export function useCatalogCrudState(ctx: {
       if (crudImages && Array.isArray(crudImages)) {
         crudImages.forEach(img => {
           if (img && img.startsWith('blob:')) {
-            try { URL.revokeObjectURL(img); } catch (_) {}
+            try { URL.revokeObjectURL(img); } catch {}
           }
         });
       }
@@ -474,25 +469,19 @@ export function useCatalogCrudState(ctx: {
     }, [settingsSlug, storeSlug, (settings as any)?.slug]);
   const setSettingsSubTab = (sub: 'general' | 'contact' | 'about' | 'theme' | 'domain') => {
       setSettingsSubTabState(sub);
-      try { sessionStorage.setItem('catavor_last_settings_subtab', sub); } catch (e) {}
+      try { sessionStorage.setItem('catavor_last_settings_subtab', sub); } catch {}
     };
-  const [customDomainInput, setCustomDomainInput] = useState<string>('');
-  const [customDomainLoading, setCustomDomainLoading] = useState<boolean>(false);
+  const [, setCustomDomainInput] = useState<string>('');
   useEffect(() => {
       if (storeQuota?.custom_domain) {
         setCustomDomainInput(storeQuota.custom_domain);
       }
     }, [storeQuota?.custom_domain]);
-  const handleCustomDomainSave = async (e: React.FormEvent) => {
-      e.preventDefault();
-      const { runHandleCustomDomainSave } = await import('../actions/desktopDeferredActions');
-      return runHandleCustomDomainSave(e, { authFetch, customDomainInput, fetchMyQuota, setCustomDomainLoading, showToast });
-    };
   const [dismissedAboutOnboarding, setDismissedAboutOnboarding] = useState<boolean>(() => {
       try {
         const slug = getStoreSlug() || 'default';
         return localStorage.getItem(`catavor_about_onboarding_dismissed_${slug}`) === 'true';
-      } catch (e) {
+      } catch {
         return false;
       }
     });
@@ -507,7 +496,7 @@ export function useCatalogCrudState(ctx: {
       try {
         const slug = getStoreSlug() || 'default';
         localStorage.setItem(`catavor_about_onboarding_dismissed_${slug}`, 'true');
-      } catch (e) {}
+      } catch {}
     };
   const [profileSubTab, setProfileSubTab] = useState<'info' | 'security' | 'logs' | 'danger'>(() => {
       if (typeof window !== 'undefined') {
@@ -840,7 +829,7 @@ export function useCatalogCrudActions(ctx: {
   token: any;
   typeDraftsRef: React.MutableRefObject<any>;
   view: any;
-}, fwdRef: React.MutableRefObject<any>) {
+}, _fwdRef: React.MutableRefObject<any>) {
   const { activeDetailItemIdRef, activeDetailRequestIdRef, activeEditHydrateIdRef, adminTab, catalogMetrics, checkAuthResponse, crudForm, crudImageFiles, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, detailActionDropdownRef, detailRecommendations, editId, faunas, fetchMyQuota, getAuthHeaders, getStoreSlug, handleCloseDetail, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, isStoreOwner, itemToDelete, lastPaidPriceRef, loadData, masterCategories, masterCategoryContextTab, masterHabitats, masterShippingCoverages, masterStatuses, openCardActionMenuId, pendingStoreCover, pendingStoreLogo, platformSettings, resetCrudState, selectedFauna, serverAdminItems, serverCatalogItems, setActiveImageIndex, setAdminItemsRefreshKey, setAdminTab, setArchiveConfirmModal, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudLoading, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setDeleteMasterModalData, setDetailRecommendations, setEditId, setEditingModerationMeta, setInlineStoreWaError, setInlineStoreWaNumber, setIsDeletingItem, setIsDetailActive, setIsFreePrice, setItemToDelete, setOpenCardActionMenuId, setPendingStoreCover, setPendingStoreLogo, setRenameMasterModalData, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setShowDetailActionDropdown, setUploadProgressText, setView, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showDetailActionDropdown, showToast, storeQuota, storeSlug, storefrontWA, syncMasterOptionsFromStore, token, typeDraftsRef, view } = ctx;
 
   const handleThemeSelect = async (themeId: string, themeName: string, themeConfig?: any) => {
@@ -1016,7 +1005,7 @@ export function useCatalogCrudActions(ctx: {
       setCrudImages(prev => {
         const next = [...prev]
         if (next[index] && next[index].startsWith('blob:')) {
-          try { URL.revokeObjectURL(next[index]) } catch (_) {}
+          try { URL.revokeObjectURL(next[index]) } catch {}
         }
         next[index] = previewUrl
         return next
@@ -1031,10 +1020,6 @@ export function useCatalogCrudActions(ctx: {
   const handleBatchImageUpload = async (files: FileList) => {
       const { runHandleBatchImageUpload } = await import('../actions/desktopDeferredActions');
       return runHandleBatchImageUpload(files, { crudImageFiles, crudImages, setCrudError, setCrudImageFiles, setCrudImages, showToast });
-    };
-  const formatRupiahInput = (num?: number | string | null) => {
-      if (num === undefined || num === null || num === '') return '0';
-      return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     };
   const parseRupiahInput = (val: string) => {
       const clean = val.replace(/\D/g, '')

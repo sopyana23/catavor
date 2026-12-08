@@ -3,7 +3,7 @@ import { Calendar, ChevronDown, ChevronUp, Download, FileCheck, Heart, MapPin, P
 import { FormattedText } from './FormattedText';
 import { isNonEmptyValue } from '../constants/catalogDomainConstants';
 
-export const ProductDescriptionView: React.FC<{ description?: string; isMobile?: boolean; title?: string }> = ({ description, isMobile = false, title }) => {
+export const ProductDescriptionView: React.FC<{ description?: string; isMobile?: boolean; title?: string }> = ({ description, title }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (!isNonEmptyValue(description)) return null;

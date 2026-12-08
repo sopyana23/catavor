@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 
 import { Download, ExternalLink } from 'lucide-react';
 import '../styles/publicStorefront.css';
@@ -83,7 +83,6 @@ import { ErrorBoundary } from '../components/ErrorBoundary'
 import type { PolicyKey } from '../components/PlatformPoliciesView'
 const PlatformPoliciesView = React.lazy(() => import('../components/PlatformPoliciesView').then(m => ({ default: m.PlatformPoliciesView })))
 
-const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 import { clearStoredRegistrationToken, getStoredRegistrationToken, setStoredRegistrationToken } from '../../../shared/auth/registrationOtp';
 const SharedRegistrationOtpModal = React.lazy(() => import('../../../shared/auth/SharedRegistrationOtpModal').then(m => ({ default: m.SharedRegistrationOtpModal })))
 
@@ -339,11 +338,9 @@ function App() {
   );
   const [registerBillingCycle, setRegisterBillingCycle] = useState<'monthly' | 'annual'>(initialRegState.billing || 'monthly');
   const [registerStep, setRegisterStep] = useState<1 | 2 | 3>(initialRegState.step);
-  const [paymentMethod, setPaymentMethod] = useState<'bank' | 'qris'>('bank');
+  const [paymentMethod] = useState<'bank' | 'qris'>('bank');
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);
-  const [paymentProofNote, setPaymentProofNote] = useState<string>('');
-  const [showPaymentSuccessModal, setShowPaymentSuccessModal] = useState<boolean>(false);
-  const [copiedAccountToast, setCopiedAccountToast] = useState<boolean>(false);
+  const [, setShowPaymentSuccessModal] = useState<boolean>(false);
   const [externalUrlWarning, setExternalUrlWarning] = useState<string | null>(null);
 
   const handleSafeExternalRedirect = (rawUrl?: string, e?: React.MouseEvent) => {
@@ -555,15 +552,11 @@ const {
     storeSlug,
   }, fwdRef);
 
-  const [showNotificationModal, setShowNotificationModal] = useState<boolean>(false);
   const [showQRModal, setShowQRModal] = useState<boolean>(false);
   const [shareItemTarget, setShareItemTarget] = useState<any | null>(null);
-  const [heroEmailInput, setHeroEmailInput] = useState('');
   // Landing Page Interactive States
-  const [landingCategory, setLandingCategory] = useState<ItemCategoryType>('physical');
-  const [pricingBillingCycle, setPricingBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [landingCategory] = useState<ItemCategoryType>('physical');
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
-  const [previewProductModal, setPreviewProductModal] = useState<any | null>(null);
   const [simulatedOrderToast, setSimulatedOrderToast] = useState<string | null>(null);
   // Policy & Privacy System States
   const [policies, setPolicies] = useState<{ [key: string]: { type: string, version: string, title: string, content: string, published_at?: string, effective_date?: string, updated_at?: string } }>({
@@ -599,10 +592,6 @@ const {
   };
 
   const [activePolicyModal, setActivePolicyModal] = useState<string | null>(null);
-  const [policyAuditLogs, setPolicyAuditLogs] = useState<any[]>([]);
-  const [editingPolicy, setEditingPolicy] = useState<{ type: string, version: string, title: string, content: string } | null>(null);
-  const [policySaveLoading, setPolicySaveLoading] = useState(false);
-  const [policySaveMsg, setPolicySaveMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const fetchPolicies = async () => {
     try {
@@ -613,21 +602,6 @@ const {
       }
     } catch (err) {
       console.error('Failed to fetch policies:', err);
-    }
-  };
-
-  const fetchPolicyAuditLogs = async () => {
-    if (!token) return;
-    try {
-      const res = await fetch(`${API_BASE}/settings/policy-audit-logs`, {
-        credentials: 'include'
-      });
-      const data = await res.json();
-      if (data.success && data.data) {
-        setPolicyAuditLogs(data.data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch policy audit logs:', err);
     }
   };
 
@@ -731,9 +705,7 @@ const {
     setFieldErrors({});
   }, [registerStep, portalTab]);
 
-  const [couponInput, setCouponInput] = useState<string>('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string, type: 'free' | 'discount', discount: number, label: string } | null>(null);
-  const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const validateStep1 = () => {
     const errors: Record<string, string> = {};
@@ -976,33 +948,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     );
   };
 
-  const editorRef = useRef<HTMLDivElement>(null)
-  const imageInputRef = useRef<HTMLInputElement>(null)
-  const savedRangeRef = useRef<Range | null>(null)
-
-  const saveSelection = () => {
-    const sel = window.getSelection()
-    if (sel && sel.rangeCount > 0) {
-      const range = sel.getRangeAt(0)
-      if (editorRef.current && editorRef.current.contains(range.commonAncestorContainer)) {
-        savedRangeRef.current = range
-      }
-    }
-  }
-
-  const restoreSelection = () => {
-    if (savedRangeRef.current) {
-      const sel = window.getSelection()
-      if (sel) {
-        sel.removeAllRanges()
-        sel.addRange(savedRangeRef.current)
-      }
-    }
-  }
-
   const [faunas, setFaunas] = useState<Fauna[]>([])
   const [isAppInitializing, setIsAppInitializing] = useState<boolean>(true)
-  const [isFilterHidden, setIsFilterHidden] = useState<boolean>(false)
+  const [, setIsFilterHidden] = useState<boolean>(false)
   const lastFilterScrollYRef = useRef<number>(0)
 
   // Stable gate logo ref to prevent mid-stream flickering/swapping during initialization
@@ -1046,10 +994,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     onAction?: () => void;
   } | null>(null)
   const [agreeTerms, setAgreeTerms] = useState<boolean>(false)
-  const [agreeCheckoutTerms, setAgreeCheckoutTerms] = useState<boolean>(false)
-  const [previousPortalTab, setPreviousPortalTab] = useState<'login' | 'register' | 'home' | 'terms' | 'privacy' | 'acceptable_use' | 'checkout'>('home')
+  const [, setPreviousPortalTab] = useState<'login' | 'register' | 'home' | 'terms' | 'privacy' | 'acceptable_use' | 'checkout'>('home')
   const [agreeTermsError, setAgreeTermsError] = useState<boolean>(false)
-  const [agreeCheckoutTermsError, setAgreeCheckoutTermsError] = useState<boolean>(false)
   const [showQuickPolicyModal, setShowQuickPolicyModal] = useState<'terms' | 'privacy' | 'acceptable_use' | null>(null)
 
   useModalBackHandler({

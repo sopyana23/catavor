@@ -5,9 +5,7 @@ import {
   Leaf,
   Package,
   PawPrint,
-  Sprout,
-  Utensils,
-  Wrench
+  Utensils
 } from 'lucide-react';
 
 export const CATALOG_TYPES_INFO = [

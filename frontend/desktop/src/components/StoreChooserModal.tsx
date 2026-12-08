@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
-import { smartBack } from '../utils/navigation';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserTheme';
 import { 
   Layers, 
   ShieldAlert, 
-  CheckCircle2, 
   AlertTriangle, 
   ArrowRight, 
   Plus, 
   ArrowLeft,
   LogOut,
   Store,
-  Sparkles,
   RefreshCw,
   Search,
   Info

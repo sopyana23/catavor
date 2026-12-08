@@ -8,17 +8,10 @@ import {
   AlertCircle,
   RefreshCw,
   Search,
-  Save,
   Check,
   X,
-  Lock,
   ExternalLink,
   Copy,
-  Sliders,
-  Sparkles,
-  ShieldCheck,
-  Tag,
-  Info,
   ChevronLeft,
   ChevronRight,
   Filter,
@@ -62,7 +55,6 @@ const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string
 export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProps> = ({
   token,
   themeMode = 'dark',
-  onClose,
   hideHeaderTitle = false
 }) => {
   const isDark = themeMode === 'dark';
@@ -88,7 +80,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [limit] = useState(10);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 10,

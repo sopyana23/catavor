@@ -136,7 +136,7 @@ export const extractSocialHandle = (url: string, platform: string, customLabel?:
       let handle = parts[0].split('?')[0].split('#')[0];
       if (handle.startsWith('@')) return handle;
     }
-  } catch (e) {
+  } catch {
     // fallback
   }
   return platform;
@@ -159,7 +159,7 @@ export function SocialMediaSection({
     if (typeof rawSocialLinks === 'string') {
       try {
         parsed = JSON.parse(rawSocialLinks);
-      } catch (e) {
+      } catch {
         parsed = [];
       }
     } else if (Array.isArray(rawSocialLinks)) {

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, X, ArrowUpDown, Globe, Smartphone, Compass, ChevronDown, Check, ShieldCheck } from 'lucide-react';
+import { Search, X, Globe, Smartphone, Compass, ShieldCheck } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
 import type { DimensionalMetric } from '../utils/telemetryHelpers';
 

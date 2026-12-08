@@ -21,10 +21,7 @@ import {
   User,
   Copy,
   CheckCheck,
-  Sparkles,
   Layers,
-  ArrowRight,
-  ShieldCheck,
   Info
 } from 'lucide-react';
 import {

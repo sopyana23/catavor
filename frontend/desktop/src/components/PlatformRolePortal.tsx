@@ -16,7 +16,7 @@ import { resolveOrUploadDeferredImage, revokeAttachmentBlobUrls, revokePendingBl
 import { type AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { compactToastMessage } from './SwipeableToast';
-import { ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, Plus, RefreshCw, RotateCcw, ChevronRight, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, LogOut, Copy, Store, Sun, Moon, Zap, LayoutDashboard, Bot, ArrowUp, Database } from 'lucide-react';
+import { ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, Plus, RefreshCw, RotateCcw, ChevronRight, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, LogOut, Copy, Store, Sun, Moon, Zap, Bot, ArrowUp, Database } from 'lucide-react';
 import {
   type UserRBACInfo,
   hasPermission,
@@ -121,8 +121,6 @@ type ActiveView =
 export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   token,
   currentUser,
-  onBack,
-  onOpenRBAC,
   onLogout
 }) => {
   const platformBranding = usePlatformBranding({ syncHead: true });
@@ -205,7 +203,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     canManageCoupons,
   } = caps;
   const canManageReports = caps.isSuperAdmin || hasPermission(currentUser, 'compliance:reports:manage');
-  const canSendBroadcast = canAccessBroadcast;
   // Helper to synchronize URL query parameters cleanly and safely for Mobile Admin
   const updatePlatformUrl = (
     view: string, 
@@ -349,11 +346,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   };
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [, setIsScrolled] = useState(false);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
 
   // Support Division & Master Data Sub-Navigation State
-  const [supportSubView, setSupportSubView] = useState<'tickets'>('tickets');
   const [masterSubView, setMasterSubView] = useState<'menu' | 'company' | 'branding' | 'faq' | 'domains' | 'templates' | 'rekber' | 'policies'>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -470,7 +466,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [templateSearchQuery, setTemplateSearchQuery] = useState('');
   const [debouncedTemplateSearch, setDebouncedTemplateSearch] = useState('');
   const [templatePage, setTemplatePage] = useState(1);
-  const [templateLimit, setTemplateLimit] = useState(10);
+  const [templateLimit] = useState(10);
   const [templatePagination, setTemplatePagination] = useState({
     page: 1,
     limit: 10,
@@ -551,33 +547,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   });
 
   // Swipe & Drag Bottom Sheet State for Ticket Status Modal
-  const [statusSheetDragY, setStatusSheetDragY] = useState(0);
-  const [isStatusSheetDragging, setIsStatusSheetDragging] = useState(false);
-  const statusDragStartY = useRef(0);
-
-  const handleStatusSheetDragStart = (clientY: number) => {
-    statusDragStartY.current = clientY;
-    setIsStatusSheetDragging(true);
-  };
-
-  const handleStatusSheetDragMove = (clientY: number) => {
-    if (!isStatusSheetDragging) return;
-    const delta = clientY - statusDragStartY.current;
-    if (delta > 0) {
-      setStatusSheetDragY(delta);
-    } else {
-      setStatusSheetDragY(delta * 0.18);
-    }
-  };
-
-  const handleStatusSheetDragEnd = () => {
-    if (!isStatusSheetDragging) return;
-    setIsStatusSheetDragging(false);
-    if (statusSheetDragY > 75) {
-      setShowFooterStatusMenu(false);
-    }
-    setStatusSheetDragY(0);
-  };
+  const [, setStatusSheetDragY] = useState(0);
+  const [, setIsStatusSheetDragging] = useState(false);
 
   useEffect(() => {
     if (!showFooterStatusMenu) {
@@ -587,33 +558,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [showFooterStatusMenu]);
 
   // Swipe & Drag Bottom Sheet State for Template Form Modal (Tambah / Edit)
-  const [templateFormDragY, setTemplateFormDragY] = useState(0);
-  const [isTemplateFormDragging, setIsTemplateFormDragging] = useState(false);
-  const formDragStartY = useRef(0);
-
-  const handleTemplateFormDragStart = (clientY: number) => {
-    formDragStartY.current = clientY;
-    setIsTemplateFormDragging(true);
-  };
-
-  const handleTemplateFormDragMove = (clientY: number) => {
-    if (!isTemplateFormDragging) return;
-    const delta = clientY - formDragStartY.current;
-    if (delta > 0) {
-      setTemplateFormDragY(delta);
-    } else {
-      setTemplateFormDragY(delta * 0.18);
-    }
-  };
-
-  const handleTemplateFormDragEnd = () => {
-    if (!isTemplateFormDragging) return;
-    setIsTemplateFormDragging(false);
-    if (templateFormDragY > 75) {
-      setShowTemplateFormModal(false);
-    }
-    setTemplateFormDragY(0);
-  };
+  const [, setTemplateFormDragY] = useState(0);
+  const [, setIsTemplateFormDragging] = useState(false);
 
   useEffect(() => {
     if (!showTemplateFormModal) {
@@ -982,7 +928,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const isSubmittingModerationRef = useRef<boolean>(false);
   const [showModerationConfirmModal, setShowModerationConfirmModal] = useState<boolean>(false);
   const [bannedConfirmModalReport, setBannedConfirmModalReport] = useState<any | null>(null);
-  const [bannedConfirmInput, setBannedConfirmInput] = useState<string>('');
+  const [, setBannedConfirmInput] = useState<string>('');
   const [bannedConfirmAcknowledged, setBannedConfirmAcknowledged] = useState<boolean>(false);
 
   const handleDismissBannedConfirmModal = () => {
@@ -1002,7 +948,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [reportMetrics, setReportMetrics] = useState<any | null>(null);
   const [reportActiveEvidence, setReportActiveEvidence] = useState<any[]>([]);
   const [reportPriorHistory, setReportPriorHistory] = useState<any[]>([]);
-  const [isLoadingReportDetail, setIsLoadingReportDetail] = useState<boolean>(false);
+  const [, setIsLoadingReportDetail] = useState<boolean>(false);
   const [dormancyMetrics, setDormancyMetrics] = useState<any | null>(null);
 
   const formatCatalogType = (pType?: string) => {
@@ -1100,7 +1046,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     has_more: false
   });
   const [ticketsLoading, setTicketsLoading] = useState(false);
-  const [ticketsLoadingMore, setTicketsLoadingMore] = useState(false);
+  const [, setTicketsLoadingMore] = useState(false);
   const [debouncedTicketSearch, setDebouncedTicketSearch] = useState('');
   const [ticketsJumpPage, setTicketsJumpPage] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -1144,7 +1090,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       map[cat] = (map[cat] || 0) + 1;
     });
     return Object.entries(map)
-      .filter(([_, count]) => count > 0)
+      .filter(([, count]) => count > 0)
       .map(([cat, count]) => ({
         id: cat,
         label: CATEGORY_LABELS[cat] || cat,
@@ -1346,7 +1292,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     methods?: any[];
   } | null>(null);
 
-  const [broadcastActiveCount, setBroadcastActiveCount] = useState<number>(0);
+  const [, setBroadcastActiveCount] = useState<number>(0);
   const [broadcastSubViewState, setBroadcastSubViewState] = useState<string>('list');
   const [broadcastRefreshRev, setBroadcastRefreshRev] = useState<number>(0);
 
@@ -1370,7 +1316,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [isExportingAudit, setIsExportingAudit] = useState<boolean>(false);
 
   // State: Google AdSense & Analytics Settings
-  const [monetizationTab, setMonetizationTab] = useState<'adsense' | 'analytics'>('adsense');
   const [googleSettings, setGoogleSettings] = useState<Record<string, string>>({
     ads_enabled: '0',
     ads_client_id: '',
@@ -1394,7 +1339,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [isUploadingRekberLogo, setIsUploadingRekberLogo] = useState(false);
   const rekberLogoInputRef = useRef<HTMLInputElement | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
-  const [copiedAdsTxt, setCopiedAdsTxt] = useState(false);
   const savedQrisImageRef = useRef<string>('');
   const [pendingQRISImage, setPendingQRISImage] = useState<StagedImageSelection | null>(null);
   const [pendingRekberLogo, setPendingRekberLogo] = useState<StagedImageSelection | null>(null);
@@ -1411,7 +1355,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, []);
 
   // Selected item Modals & Bottom Sheets
-  const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [selectedTicket, setSelectedTicket] = useState<any | null>(null);
   const [ticketDetailsLoading, setTicketDetailsLoading] = useState(false);
   const [isInternalNote, setIsInternalNote] = useState(false);
@@ -1481,7 +1424,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') || 
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
 
     try {
       if (att.blob_url || att.blobUrl) {
@@ -1577,7 +1519,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ is_typing: isTyping })
         });
-      } catch (err) {
+      } catch {
         // Ignore network hiccups
       }
     };
@@ -1594,7 +1536,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setActivePresences(json.data);
           }
         }
-      } catch (err) {
+      } catch {
         // Ignore network hiccups
       }
     };
@@ -1670,33 +1612,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   const [expandedDropdownInfoValue, setExpandedDropdownInfoValue] = useState<any | null>(null);
 
-  const [dropdownDragY, setDropdownDragY] = useState(0);
-  const [isDropdownDragging, setIsDropdownDragging] = useState(false);
-  const dropdownDragStartY = useRef(0);
-
-  const handleDropdownDragStart = (clientY: number) => {
-    dropdownDragStartY.current = clientY;
-    setIsDropdownDragging(true);
-  };
-
-  const handleDropdownDragMove = (clientY: number) => {
-    if (!isDropdownDragging) return;
-    const delta = clientY - dropdownDragStartY.current;
-    if (delta > 0) {
-      setDropdownDragY(delta);
-    } else {
-      setDropdownDragY(delta * 0.18);
-    }
-  };
-
-  const handleDropdownDragEnd = () => {
-    if (!isDropdownDragging) return;
-    setIsDropdownDragging(false);
-    if (dropdownDragY > 75) {
-      setCrudDropdownPicker(null);
-    }
-    setDropdownDragY(0);
-  };
+  const [, setDropdownDragY] = useState(0);
+  const [, setIsDropdownDragging] = useState(false);
 
   useEffect(() => {
     if (!crudDropdownPicker) {
@@ -1720,15 +1637,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setTimeout(() => setToastMsg(null), 3000);
   };
 
-  const handleCopyAdsTxt = () => {
-    if (googleSettings.ads_txt_content) {
-      navigator.clipboard.writeText(googleSettings.ads_txt_content);
-      setCopiedAdsTxt(true);
-      showToast('Baris ads.txt disalin ke clipboard', 'info');
-      setTimeout(() => setCopiedAdsTxt(false), 2000);
-    }
-  };
-
   // 300ms Debounced Ticket Search
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -1749,7 +1657,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const readTicketIdsRef = useRef<Set<string | number>>(new Set());
   const prevTicketMessagesRef = useRef<Record<string, number>>({});
   const isFirstTicketLoadRef = useRef<boolean>(true);
-  const [isChimeMuted, setIsChimeMuted] = useState<boolean>(() => {
+  const [isChimeMuted] = useState<boolean>(() => {
     try {
       return localStorage.getItem('catavor_admin_chime_muted') === 'true';
     } catch {
@@ -1930,11 +1838,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       setTicketsLoading(false);
       setTicketsLoadingMore(false);
     }
-  };
-
-  const handleLoadMoreTickets = () => {
-    if (ticketsLoadingMore || !ticketsPagination.has_more) return;
-    fetchTickets(ticketsPagination.page + 1, true);
   };
 
   // Re-fetch tickets server-side whenever active filters or debounced search query change (HANYA saat tab support aktif)
@@ -3090,46 +2993,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  // Save Google AdSense & Analytics Settings
-  const handleSaveGoogleSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingSettings(true);
-    try {
-      const payload = {
-        ads_enabled: googleSettings.ads_enabled ?? '0',
-        ads_client_id: googleSettings.ads_client_id ?? '',
-        ads_auto_enabled: googleSettings.ads_auto_enabled ?? '1',
-        ads_slot_header: googleSettings.ads_slot_header ?? '',
-        ads_slot_infeed: googleSettings.ads_slot_infeed ?? '',
-        ads_slot_product_detail: googleSettings.ads_slot_product_detail ?? '',
-        ads_slot_bottom: googleSettings.ads_slot_bottom ?? '',
-        ads_test_mode: googleSettings.ads_test_mode ?? '1',
-        ads_txt_content: googleSettings.ads_txt_content ?? '',
-        ga_enabled: googleSettings.ga_enabled ?? '0',
-        ga_measurement_id: googleSettings.ga_measurement_id ?? '',
-      };
-      const res = await fetch('/api/admin/monetization/settings', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        showToast('Pengaturan Google AdSense & Analytics berhasil disimpan!', 'success');
-        loadData();
-      } else {
-        const errData = await res.json().catch(() => null);
-        showToast(errData?.message || 'Gagal menyimpan pengaturan Google', 'error');
-      }
-    } catch {
-      showToast('Kesalahan jaringan saat menyimpan', 'error');
-    } finally {
-      setSavingSettings(false);
-    }
-  };
-
   // Save Rekber Syariah Global Platform Settings
   const handleSaveRekberSettings = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -3498,14 +3361,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     ? ticketsMetrics.action_required
     : tickets.filter(t => (t.status === 'open' || t.status === 'waiting_agent')).length;
   const openTicketsCount = tickets.filter(t => t.status === 'open').length;
-  const unreadTicketsCount = tickets.filter(t => t.has_unread || (t.unread_count && t.unread_count > 0)).length;
   const inProgressTicketsCount = ticketsMetrics.in_progress ?? tickets.filter(t => t.status === 'in_progress').length;
   const waitingUserTicketsCount = ticketsMetrics.waiting_user ?? tickets.filter(t => t.status === 'waiting_user').length;
   const urgentTicketsCount = ticketsMetrics.urgent ?? tickets.filter(t => (t.priority === 'urgent' || t.priority === 'high') && t.status !== 'resolved' && t.status !== 'closed').length;
   const resolvedTicketsCount = ticketsMetrics.resolved ?? tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length;
   const totalTicketsCount = ticketsMetrics.total ?? tickets.length;
   const pendingOrdersCount = financeSummary.pending;
-  const totalAlertsCount = pendingReportsCount + actionRequiredTicketsCount + pendingOrdersCount + (dormancyMetrics?.dormant_stores || 0);
 
   // Dynamic Triage Status Options for Support Tickets: strictly count > 0
   const supportTriageStatusOptions = useMemo(() => {
@@ -3557,50 +3418,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       }
     }
   }, [selectedTicket?.id, selectedTicket?.messages?.length]);
-
-  // Complete dictionary of all platform modules for metadata & headers
-  const allModules: Record<ActiveView, { title: string; subtitle: string }> = {
-    dashboard: { title: 'Dashboard', subtitle: 'Pusat Ringkasan Eksekutif' },
-    rbac: { title: 'Staf & RBAC', subtitle: 'Matriks & Izin Akses' },
-    stores: { title: 'Tata Kelola Merchant', subtitle: `${dormancyMetrics?.active_stores || 1} Merchant Terdaftar` },
-    reports: { title: 'Laporan Masuk', subtitle: `${pendingReportsCount} Laporan Pending` },
-    support: { 
-      title: 'Helpdesk Tiket', 
-      subtitle: actionRequiredTicketsCount > 0 
-        ? `${actionRequiredTicketsCount} Perlu Respon Tim` 
-        : (totalTicketsCount > 0 
-            ? `${totalTicketsCount} Total Tiket` 
-            : '0 Tiket Aktif')
-    },
-    finance: { title: 'Keuangan & Order', subtitle: `${pendingOrdersCount} Order Pending` },
-    monetization: { title: 'Monetisasi & Iklan', subtitle: 'Google AdSense & GA4' },
-    broadcast: { title: 'Siaran Broadcast', subtitle: `${broadcastActiveCount} Siaran Aktif` },
-    automation: { title: 'Mesin Otomatisasi', subtitle: 'Status dan riwayat pekerjaan' },
-    audit: { title: 'Audit Trail', subtitle: `${auditLogs.length} Log Aktivitas` },
-    security: { title: 'Keamanan & Sesi', subtitle: 'MFA & Perangkat Terhubung' },
-    master_data: { 
-      title: 'Master Data & Konten', 
-      subtitle: masterSubView === 'company'
-        ? 'Profil Perusahaan (PT), Alamat & Kontak Resmi'
-        : masterSubView === 'faq'
-          ? 'Master FAQ (Pertanyaan & Jawaban Umum)'
-          : masterSubView === 'branding'
-            ? 'Logo Header, Favicon & Identitas Email'
-            : masterSubView === 'domains' 
-              ? 'Whitelist URL & Navigasi Ekosistem' 
-              : (masterSubView === 'templates' 
-                ? `${cannedTemplates.length} Template Pesan Cepat CS` 
-                : (masterSubView === 'rekber' 
-                  ? 'Integrasi Rekber Syariah (rekbersyariah.com)' 
-                  : (masterSubView === 'policies' 
-                    ? 'Kebijakan, Regulasi & Ketentuan Legal Platform' 
-                    : 'Perusahaan, Branding, FAQ, Kebijakan & Data Master')))
-    },
-    safe_domains: { title: 'Master Domain Aman', subtitle: 'Whitelist URL & Navigasi Bebas Hambatan' },
-    policies: { title: 'Kebijakan & Legalitas Platform', subtitle: '7 Pilar Regulasi & Kontrol Versi' },
-    branding: { title: 'Branding & Logo Platform', subtitle: 'Logo Header, Favicon & Header Email' },
-    market_intel: { title: 'Riset Pasar B2B', subtitle: 'Tren Hype, Demand Gap & Benchmark Harga' },
-  };
 
   // Specialized Platform & System Management Modules on Dashboard Grid
   const dashboardGridItems = [
@@ -3691,43 +3508,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       border: isDark ? 'rgba(100, 116, 139, 0.3)' : 'rgba(100, 116, 139, 0.25)',
       badge: 0,
       visible: canAccessAudit
-    }
-  ].filter(item => item.visible);
-
-  // Exactly 4 Top Priority Operational Tabs in the Bottom Navigation Bar
-  const footerNavTabs = [
-    {
-      id: 'dashboard' as ActiveView,
-      label: 'Ringkasan',
-      icon: <LayoutDashboard size={20} />,
-      badge: 0,
-      visible: true
-    },
-    {
-      id: 'reports' as ActiveView,
-      label: 'Laporan',
-      icon: <ShieldAlert size={20} />,
-      badge: pendingReportsCount,
-      visible: canAccessCompliance
-    },
-    {
-      id: 'support' as ActiveView,
-      label: 'Helpdesk',
-      icon: <HelpCircle size={20} />,
-      badge: Math.max(
-        actionRequiredTicketsCount,
-        unreadTicketsCount,
-        openTicketsCount,
-        (ticketsMetrics && typeof ticketsMetrics.action_required === 'number') ? ticketsMetrics.action_required : 0
-      ),
-      visible: canAccessSupport
-    },
-    {
-      id: 'finance' as ActiveView,
-      label: 'Keuangan',
-      icon: <CreditCard size={20} />,
-      badge: pendingOrdersCount,
-      visible: canAccessFinance
     }
   ].filter(item => item.visible);
 
@@ -5393,7 +5173,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               token={token}
               apiBase="/api"
               showToast={(type, msg) => showToast(msg, type)}
-              onTokenUpdate={(nextTok) => {
+              onTokenUpdate={() => {
                 try {
                   markClientSessionActive();
                   broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
@@ -5406,7 +5186,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               token={token}
               apiBase="/api"
               onLogoutCurrent={onLogout}
-              onTokenUpdate={(nextTok) => {
+              onTokenUpdate={() => {
                 try {
                   markClientSessionActive();
                   broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });

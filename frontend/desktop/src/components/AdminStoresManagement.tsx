@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Store,
   Search,
-  Filter,
   RefreshCw,
   Eye,
   ExternalLink,
@@ -15,14 +14,12 @@ import {
   CheckCircle2,
   AlertTriangle,
   User,
-  Mail,
   Phone,
   Calendar,
   HardDrive,
   Package,
   Sparkles,
   X,
-  ArrowUpRight,
   Layers,
   Clock,
   ArrowUpDown,
@@ -168,7 +165,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     total_heavy_storage: 0
   });
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [, setErrorMsg] = useState('');
   const tokenRef = useRef(token);
   tokenRef.current = token;
   const onLogoutRef = useRef(onLogout);

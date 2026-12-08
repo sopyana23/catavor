@@ -6,16 +6,11 @@ import {
   Check, 
   X, 
   Sparkles, 
-  ShieldCheck, 
   Crown, 
-  Globe, 
   HardDrive, 
   Package, 
-  Image as ImageIcon, 
-  Film, 
   Clock, 
   AlertTriangle, 
-  LifeBuoy, 
   CheckCircle2, 
   ArrowRight,
   ChevronLeft,
@@ -23,10 +18,8 @@ import {
   QrCode,
   Copy,
   Upload,
-  Download,
   Receipt,
   FileText,
-  HelpCircle,
   Zap,
   Calendar,
   RotateCcw,
@@ -43,7 +36,6 @@ import {
   Info,
   Lock
 } from 'lucide-react';
-import { SafeImage } from './SafeImage';
 import { ProofLightbox } from './ProofLightbox';
 import { useModalBackHandler } from '../utils/navigation';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
@@ -153,15 +145,11 @@ export const getPlanLevel = (code?: string): number => {
 export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   isOpen = true,
   onClose,
-  onBack,
   isPage = false,
   quota,
   currentQuota,
   plans,
   settings = {},
-  onUpgradeOrRenew,
-  onScheduleDowngrade,
-  onUpdateDomain,
   onSuccessUpgrade,
   onOpenHelp,
   apiBase = 'http://localhost:8000/api',
@@ -183,7 +171,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     }
     return 'plans';
   });
-  const billingCycle: 'monthly' = 'monthly';
+  const billingCycle = 'monthly' as const;
   const [restoringArchived, setRestoringArchived] = useState(false);
   const [selectedTargetPlan, setSelectedTargetPlan] = useState<SubscriptionPlanData | null>(null);
   const [checkoutType, setCheckoutType] = useState<'upgrade' | 'renewal'>('upgrade');
@@ -659,7 +647,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       const isOrdersUrl = ['orders', 'riwayat', 'tagihan', 'billing'].includes(v) || Boolean(params.get('order')) || Boolean(params.get('proof'));
       if (isOrdersUrl) {
         setModalView('orders');
-        const orderParam = params.get('order');
         const proofParam = params.get('proof');
         if (!proofParam) {
           setPreviewDesktopProofImg(null);
@@ -705,7 +692,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         setAppliedCoupon(null);
         setCouponMsg({ type: 'error', text: data.message || 'Kode promo/kupon tidak valid atau telah kedaluwarsa.' });
       }
-    } catch (err) {
+    } catch {
       setAppliedCoupon(null);
       setCouponMsg({ type: 'error', text: 'Gagal memverifikasi kupon. Periksa koneksi internet.' });
     }

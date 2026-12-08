@@ -61,7 +61,6 @@ export function useSupportTickets(ctx: {
       }
       return null;
     });
-  const [brokenImageUrls, setBrokenImageUrls] = useState<Set<string>>(new Set());
   const [loadingTickets, setLoadingTickets] = useState<boolean>(false);
   const [ticketFilter, setTicketFilter] = useState<'all' | 'active' | 'resolved'>('all');
   const [ticketSearch, setTicketSearch] = useState<string>('');

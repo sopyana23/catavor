@@ -1655,7 +1655,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                       } else {
                                         showToast(data.message || 'Gagal mengirim balasan tiket.', 'error');
                                       }
-                                    } catch (err) {
+                                    } catch {
                                       showToast('Koneksi terputus. Gagal mengirim balasan.', 'error');
                                     } finally {
                                       setIsSubmittingReply(false);
@@ -2015,7 +2015,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                             } else {
                               showToast(data.message || 'Gagal membuat tiket bantuan.', 'error');
                             }
-                          } catch (err) {
+                          } catch {
                             showToast('Koneksi terputus. Gagal mengirim tiket bantuan.', 'error');
                           } finally {
                             setIsSubmittingTicket(false);

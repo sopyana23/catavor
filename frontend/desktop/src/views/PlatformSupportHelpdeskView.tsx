@@ -603,7 +603,6 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                     const isInternal = msg.is_internal_note;
                     const isSystemBot = msg.sender_type === 'system';
                     const isInitialInquiry = idx === 0 && !isAgent && !isInternal && !isSystemBot;
-                    const merchantName = getMerchantDisplayName(selectedTicket, msg.sender);
                     const showUnreadDivider = firstUnreadIdx > 0 && idx === firstUnreadIdx;
 
                     return (

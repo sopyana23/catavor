@@ -357,25 +357,6 @@ export interface CommentItem {
   replies?: CommentItem[]
 }
 
-interface Article {
-  id: number
-  title: string
-  content: string
-  image_url?: string
-  author?: string
-  read_time?: string
-  slug?: string
-  meta_description?: string
-  is_comments_enabled?: boolean
-  require_comment_approval?: boolean
-  require_comment_email?: boolean
-  verify_comment_email_domain?: boolean
-  comments?: CommentItem[]
-  comments_count?: number
-  created_at: string
-  updated_at: string
-}
-
 /* ==========================================================================
    OPERATIONAL HOURS HELPER & DYNAMIC COMPONENTS
    ========================================================================== */

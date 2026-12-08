@@ -827,7 +827,7 @@ export function useMerchantNotificationDetail(ctx: {
   storeSlug: any;
   userStores: any[];
   view: any;
-}, fwdRef: React.MutableRefObject<any>) {
+}, _fwdRef: React.MutableRefObject<any>) {
   const { adminTab, desktopFetchingNotifIdRef, fetchNotificationsFromBackend, getStoreSlug, notifCategoryFilter, notifDebouncedSearch, notifFilter, notifSearchQuery, notifSecurityCountState, notifSystemCountState, notifTotal, notifUnreadCount, notifications, popoverNotifications, selectedNotificationDetail, setAdminTab, setNotifCategoryFilter, setNotifFilter, setNotifPage, setNotifTotal, setNotifUnreadCount, setNotifications, setPopoverNotifications, setSelectedNotificationDetail, settings, showToast, storeSlug, userStores, view } = ctx;
 
   const isSuspendedAccount = useMemo(() => {

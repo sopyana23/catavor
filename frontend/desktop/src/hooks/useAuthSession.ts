@@ -219,7 +219,7 @@ export function useAuthSession(ctx: {
   verificationToken: any;
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activeDetailItemIdRef, activePublicTab, adminTab, adminUser, adminUserRef, agreeTerms, appliedCoupon, backupPasswordForm, classFilter, crudForm, crudMode, desktopApplyQuotaSnapshotRef, desktopCheckTokenValidityRef, desktopFetchMyQuotaRef, desktopLastLoadedSlugRef, desktopLastLoadedTimeRef, desktopLastQuotaFetchTimeRef, desktopLastTokenCheckTimeRef, desktopSuspendedView, desktopVerifiedTokenRef, editId, error, faunas, fetchCatalogMetrics, fetchMyStores, fetchNotificationsFromBackend, fetchServerCatalog, fetchSupportTickets, firstPasswordForm, getStoreSlug, habitatFilter, isCatalogLoading, isDetailActive, isDetailActiveRef, isFetchingMore, isInitialLoadRef, isPopStateRef, isStoreOwner, isSuspendedAccount, isUserNavRef, lastFilterScrollYRef, loginForm, mfaChallenge, paymentMethod, paymentProofPreview, pendingStoreCover, pendingStoreLogo, platformSettings, portalTab, portalTabRef, productTypeFilter, profileForm, profileOtpCode, profileSubTab, registerBillingCycle, registerForm, registerPlan, registerStep, resetRegisterFormState, search, selectedFauna, selectedNotificationDetail, selectedTicket, serverAdminItems, serverCatalogItems, serverPagination, setActionMenuData, setActivePublicTab, setAdminItemsRefreshKey, setAdminTab, setAdminUser, setAgreeTermsError, setAppliedCoupon, setBackupPasswordError, setBackupPasswordForm, setBackupPasswordLoading, setBackupPasswordSuccess, setCatalogMetrics, setDisplayLimit, setDynamicFaqs, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordForm, setFirstPasswordLoading, setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setIsAppInitializing, setIsDetailActive, setIsFilterHidden, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoginError, setLoginFieldErrors, setLoginForm, setLoginLoading, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages, setMasterStatuses, setMfaChallenge, setMfaSetupPending, setMfaStepUpAction, setPaymentProofPreview, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPreviousPortalTab, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileOtpCode, setProfileOtpCooldown, setProfileOtpError, setProfileOtpLoading, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setProfileSuccess, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setRegisterStep, setReportEmail, setReportModalData, setReportNotes, setReportReason, setSelectedFauna, setSelectedNotificationDetail, setSelectedTicket, setSettings, setSettingsFieldErrors, setSettingsForm, setSettingsLoading, setSettingsSubTab, setSettingsSuccess, setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordText, setShowCreateStoreModal, setShowLightbox, setShowPaymentSuccessModal, setShowPurchaseOptions, setShowQRModal, setShareItemTarget, setShowRegOTPModal, setShowSlugConfirmModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setVerificationToken, setView, settings, settingsForm, settingsSlug, settingsSubTab, showCrudModal, showQRModal, showStoreSwitcherModal, showToast, slugCheckMessage, slugCheckStatus, sortBy, storeSlug, storeSlugRef, token, userStores, verificationToken, view } = ctx;
+  const { activeDetailItemIdRef, activePublicTab, adminTab, adminUser, adminUserRef, agreeTerms, backupPasswordForm, classFilter, crudForm, crudMode, desktopApplyQuotaSnapshotRef, desktopCheckTokenValidityRef, desktopFetchMyQuotaRef, desktopLastLoadedSlugRef, desktopLastLoadedTimeRef, desktopLastQuotaFetchTimeRef, desktopLastTokenCheckTimeRef, desktopSuspendedView, desktopVerifiedTokenRef, editId, error, faunas, fetchCatalogMetrics, fetchMyStores, fetchNotificationsFromBackend, fetchServerCatalog, fetchSupportTickets, firstPasswordForm, getStoreSlug, habitatFilter, isCatalogLoading, isDetailActive, isDetailActiveRef, isFetchingMore, isInitialLoadRef, isPopStateRef, isStoreOwner, isSuspendedAccount, isUserNavRef, lastFilterScrollYRef, loginForm, mfaChallenge, pendingStoreCover, pendingStoreLogo, platformSettings, portalTab, portalTabRef, productTypeFilter, profileForm, profileOtpCode, profileSubTab, registerBillingCycle, registerForm, registerPlan, registerStep, resetRegisterFormState, search, selectedFauna, selectedNotificationDetail, selectedTicket, serverAdminItems, serverCatalogItems, serverPagination, setActionMenuData, setActivePublicTab, setAdminItemsRefreshKey, setAdminTab, setAdminUser, setAgreeTermsError, setAppliedCoupon, setBackupPasswordError, setBackupPasswordForm, setBackupPasswordLoading, setBackupPasswordSuccess, setCatalogMetrics, setDisplayLimit, setDynamicFaqs, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordForm, setFirstPasswordLoading, setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setIsAppInitializing, setIsDetailActive, setIsFilterHidden, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoginError, setLoginFieldErrors, setLoginForm, setLoginLoading, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages, setMasterStatuses, setMfaChallenge, setMfaSetupPending, setMfaStepUpAction, setPaymentProofPreview, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPreviousPortalTab, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileOtpCode, setProfileOtpCooldown, setProfileOtpError, setProfileOtpLoading, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setProfileSuccess, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setRegisterStep, setReportEmail, setReportModalData, setReportNotes, setReportReason, setSelectedFauna, setSelectedNotificationDetail, setSelectedTicket, setSettings, setSettingsFieldErrors, setSettingsForm, setSettingsLoading, setSettingsSubTab, setSettingsSuccess, setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordText, setShowCreateStoreModal, setShowLightbox, setShowPurchaseOptions, setShowQRModal, setShareItemTarget, setShowRegOTPModal, setShowSlugConfirmModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setVerificationToken, setView, settings, settingsForm, settingsSlug, settingsSubTab, showCrudModal, showQRModal, showStoreSwitcherModal, showToast, slugCheckMessage, slugCheckStatus, sortBy, storeSlug, storeSlugRef, token, verificationToken, view } = ctx;
   const fetchDetails = (...args: any[]) => fwdRef.current.fetchDetails(...args);
   const prevPortalTabForRegResetRef = useRef(portalTab);
 
@@ -242,11 +242,11 @@ export function useAuthSession(ctx: {
             tab: adminTab,
             settingsSubTab: settingsSubTab
           }));
-        } catch (e) {}
+        } catch {}
       } else {
         try {
           sessionStorage.removeItem('catavor_auth_redirect');
-        } catch (e) {}
+        } catch {}
       }
       clearClientAuthStorage(adminUser?.id);
       clearUserActiveSlug(adminUser?.id);
@@ -293,13 +293,6 @@ export function useAuthSession(ctx: {
     };
   const getAuthHeaders = () => {
       const slug = getStoreSlug();
-      const liveToken = (() => {
-        try {
-          return getClientSessionMarker();
-        } catch {
-          return null;
-        }
-      })() || token;
       return {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -655,7 +648,7 @@ export function useAuthSession(ctx: {
               : 'Sesi login tidak valid. Silakan login kembali.';
             handleUnauthorized(msg);
           }
-        } catch (err) {
+        } catch {
           // Network offline or error - do not force logout on temporary network drop
         }
       };
@@ -1065,7 +1058,6 @@ export function useAuthSession(ctx: {
       try {
         if (slug && !isReservedStoreSlug(slug)) {
           try { localStorage.setItem('catavor_active_slug', slug); } catch {}
-          const isMerchantAdmin = Boolean(token || window.location.pathname.toLowerCase().includes('/admin'));
           // Fetch store-specific profile: ALWAYS force fresh (ttlMs: 0, forceFresh: true) so public viewers immediately see suspension / compliance lockdown with ZERO delay!
           const { data: settingsData } = await apiClient.swr<any>(`/u/${slug}`, {
             ttlMs: 0,
@@ -1780,7 +1772,7 @@ export function useAuthSession(ctx: {
       const redirectUri = encodeURIComponent(window.location.origin);
       const scope = encodeURIComponent('email profile openid');
       const oauthState = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
-      try { sessionStorage.setItem('catavor_oauth_state', oauthState); } catch (_) {}
+      try { sessionStorage.setItem('catavor_oauth_state', oauthState); } catch {}
       const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${googleClientId}&redirect_uri=${redirectUri}&response_type=token&scope=${scope}&state=${oauthState}`;
       
       const width = 520;
@@ -1805,7 +1797,7 @@ export function useAuthSession(ctx: {
           let isClosed = false;
           try {
             isClosed = popup.closed;
-          } catch (_) {}
+          } catch {}
   
           if (isClosed) {
             clearInterval(checkPopup);
@@ -1815,7 +1807,7 @@ export function useAuthSession(ctx: {
           let currentHref = '';
           try {
             currentHref = popup.location?.href || '';
-          } catch (_) {
+          } catch {
             // Cross-origin restriction while on accounts.google.com is normal
           }
   
@@ -1824,7 +1816,7 @@ export function useAuthSession(ctx: {
             const params = new URLSearchParams(hash);
             const accessToken = params.get('access_token');
             const returnedState = params.get('state');
-            try { popup.close(); } catch (_) {}
+            try { popup.close(); } catch {}
             clearInterval(checkPopup);
   
             if (!validateStrictOAuthState(returnedState)) {
@@ -1869,7 +1861,7 @@ export function useAuthSession(ctx: {
               });
             }
           }
-        } catch (e) {
+        } catch {
           // Cross-origin check before OAuth redirect is expected
         }
       }, 400);
@@ -1951,7 +1943,7 @@ export function useAuthSession(ctx: {
               }
             }
           };
-        } catch (_) {}
+        } catch {}
       }
   
       // 3. localStorage storage event listener (cross-window fallback)
@@ -1971,7 +1963,7 @@ export function useAuthSession(ctx: {
                 handleOAuthToken(accessToken);
               }
             }
-          } catch (_) {}
+          } catch {}
         }
       };
       window.addEventListener('storage', handleStorageEvent);
@@ -1993,7 +1985,7 @@ export function useAuthSession(ctx: {
         window.removeEventListener('message', handleAuthMessage);
         window.removeEventListener('storage', handleStorageEvent);
         if (bc) {
-          try { bc.close(); } catch (_) {}
+          try { bc.close(); } catch {}
         }
       };
     }, []);
@@ -2001,10 +1993,6 @@ export function useAuthSession(ctx: {
       if (e) e.preventDefault();
       const { runHandleRegisterSubmit } = await import('../actions/desktopDeferredActions');
       return runHandleRegisterSubmit(e, vToken, { agreeTerms, fetchMyQuota, fetchNotificationsFromBackend, loadData, registerForm, registerPlan, setAdminTab, setAdminUser, setAgreeTermsError, setIsPasswordChanged, setPortalTab, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setSettingsForm, setShowRegOTPModal, setStoreSlug, setToken, setUserStores, setVerificationToken, setView, showToast, verificationToken });
-    };
-  const processCheckoutSubmission = async (isFreeCoupon: boolean) => {
-      const { runProcessCheckoutSubmission } = await import('../actions/desktopDeferredActions');
-      return runProcessCheckoutSubmission(isFreeCoupon, { appliedCoupon, fetchMyQuota, fetchNotificationsFromBackend, loadData, paymentMethod, paymentProofPreview, registerBillingCycle, registerForm, registerPlan, setAdminTab, setAdminUser, setIsPasswordChanged, setPortalTab, setRegisterError, setRegisterLoading, setSettingsForm, setShowPaymentSuccessModal, setStoreSlug, setToken, setView, showToast, verificationToken });
     };
   const goToRegisterStep = (targetStep: 1 | 2 | 3) => {
       if (targetStep === 1 && hasGoogleRegistrationState(registerForm)) {
@@ -2104,10 +2092,6 @@ export function useAuthSession(ctx: {
   const handleStableLogout = useCallback(() => {
       void handleLogoutRef.current();
     }, []);
-  const handleUpgradeToPro = async () => {
-      const { runHandleUpgradeToPro } = await import('../actions/desktopDeferredActions');
-      return runHandleUpgradeToPro({ getAuthHeaders, loadData, showToast });
-    };
   const handleProfileUpdate = async (e: React.FormEvent) => {
       e.preventDefault();
       const { runHandleProfileUpdate } = await import('../actions/desktopDeferredActions');
@@ -2172,14 +2156,6 @@ export function useAuthSession(ctx: {
         setMfaStepUpAction,
       });
     };
-  const getYoutubeEmbedUrl = (url: string | null) => {
-      if (!url) return '';
-      const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-      const match = url.match(regExp);
-      return (match && match[2].length === 11) 
-        ? `https://www.youtube.com/embed/${match[2]}` 
-        : '';
-    }
   const formatRupiah = (num: number | string | null | undefined) => {
       if (num === 0 || num === '0') return 'Gratis'
       if (typeof num === 'number') {

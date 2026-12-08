@@ -7,20 +7,14 @@ import {
   Users,
   Eye,
   MessageCircle,
-  Calendar,
   ArrowUpRight,
   Star,
   Search,
   RefreshCw,
   Layers,
-  HelpCircle,
-  CheckCircle,
-  ExternalLink,
   ShoppingBag,
-  Flame,
   Zap,
   Target,
-  Shield,
   Briefcase,
   Download,
   UtensilsCrossed,
@@ -33,9 +27,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Activity,
-  SlidersHorizontal,
   Sparkles,
-  Filter,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -47,8 +39,6 @@ import {
   ArrowUpDown,
   Globe,
   Smartphone,
-  Monitor,
-  Tablet as TabletIcon,
   Clock,
   Compass,
   Radio
@@ -234,8 +224,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   onRefresh,
   storeSlug,
   storeTitle,
-  isMobile = false,
-  onBackToMenu,
   onViewProduct
 }) => {
   const [productSearch, setProductSearch] = useState('');
@@ -250,7 +238,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const [serverTotal, setServerTotal] = useState<number | null>(null);
   const [serverTotalPages, setServerTotalPages] = useState<number>(1);
   const [serverTypeCounts, setServerTypeCounts] = useState<Record<string, number> | null>(null);
-  const [productsLoading, setProductsLoading] = useState<boolean>(false);
+  const [, setProductsLoading] = useState<boolean>(false);
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
   const [chartType, setChartType] = useState<'area' | 'bar'>('area');
   const [metricFocus, setMetricFocus] = useState<'all' | 'views' | 'actions'>('all');

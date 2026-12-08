@@ -125,7 +125,7 @@ export function useStorefrontCatalog(ctx: {
       }
     };
   const [catalogMetrics, setCatalogMetrics] = useState<CatalogMetricsData | null>(null);
-  const [catalogMetricsLoading, setCatalogMetricsLoading] = useState<boolean>(false);
+  const [, setCatalogMetricsLoading] = useState<boolean>(false);
   const [detailRecommendations, setDetailRecommendations] = useState<Fauna[] | null>(null);
   const [adminItemsRefreshKey, setAdminItemsRefreshKey] = useState<number>(0);
   const activeDetailRequestIdRef = useRef<number | null>(null);
@@ -388,10 +388,9 @@ export function useStorefrontCatalog(ctx: {
     }, [isDetailActive, view, storeSlug])
   const [showPurchaseOptions, setShowPurchaseOptions] = useState<boolean>(false)
   const [showRekberExplainerModal, setShowRekberExplainerModal] = useState<boolean>(false)
-  const [purchaseQty, setPurchaseQty] = useState<number>(1)
+  const [, setPurchaseQty] = useState<number>(1)
   const [showMarketplacesSubMenu, setShowMarketplacesSubMenu] = useState<boolean>(false)
-  const [displayLimit, setDisplayLimit] = useState<number>(8)
-  const [loadingMore, setLoadingMore] = useState<boolean>(false)
+  const [, setDisplayLimit] = useState<number>(8)
   const [actionMenuData, setActionMenuData] = useState<{ type: 'store' | 'item' | 'admin_menu'; item?: any } | null>(null)
   const [reportModalData, setReportModalData] = useState<{ type: 'store' | 'item' | 'admin_menu'; item?: any } | null>(null)
   const [reportReason, setReportReason] = useState<string>('fraud')
@@ -564,7 +563,6 @@ export function useStorefrontCatalog(ctx: {
           if (adminClassFilter !== 'all') queryParams.set('class', adminClassFilter);
           if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
   
-          const curToken = (getClientSessionMarker()) || token;
           const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
             credentials: 'include', headers: { 'Accept': 'application/json' }
           });
@@ -913,7 +911,7 @@ export function useStorefrontCatalog(ctx: {
             keepalive: true
           }).catch(() => { });
         }
-      } catch (err) {
+      } catch {
         // Telemetry should be non-blocking
       }
     };

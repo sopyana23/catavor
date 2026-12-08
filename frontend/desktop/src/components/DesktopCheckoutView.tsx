@@ -58,16 +58,11 @@ import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField'
 import {
   Sparkles,
   ShieldAlert,
-  CreditCard,
-  QrCode,
-  Copy,
   Check,
   CheckCircle,
   Upload,
-  Download,
   Send,
   ArrowLeft,
-  ChevronLeft,
   Lock,
   Mail,
   Store,
@@ -75,13 +70,10 @@ import {
   AlertTriangle,
   Loader2,
   User,
-  Home,
   CheckCircle2,
   ExternalLink,
   HelpCircle,
   MessageCircle,
-  Trash2,
-  X,
   Calendar,
   LogIn,
   ArrowRight
@@ -403,7 +395,6 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   // 5. Upload Proof of Payment State
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);
   const [paymentProofNote, setPaymentProofNote] = useState<string>('');
-  const [copiedAccountToast, setCopiedAccountToast] = useState<boolean>(false);
   const [registerLoading, setRegisterLoading] = useState<boolean>(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState<boolean>(false);
@@ -502,16 +493,6 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
     try {
       sessionStorage.removeItem('catavor_applied_coupon');
     } catch {}
-  };
-
-  // Copy Account Number
-  const handleCopyAccount = () => {
-    const rawAcc = (platformSettings.payment_bank_account || '8830-1928-3920').replace(/[^0-9]/g, '');
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(rawAcc);
-      setCopiedAccountToast(true);
-      setTimeout(() => setCopiedAccountToast(false), 2500);
-    }
   };
 
   // Proof Image Upload Handler

@@ -12,7 +12,7 @@ import { VideoPlayerEmbed } from '../components/VideoEmbed';
 import { buildWALink, isNonEmptyValue, type ItemCategoryType, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
 import { getItemActionConfig } from '../utils/storefrontOrderHelpers';
-import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, LayoutDashboard, Moon, MoreVertical, Share2, Sparkles, Sun, Tag, Trash2, ZoomIn } from 'lucide-react';
+import { Archive, ArrowLeft, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, LayoutDashboard, Moon, MoreVertical, Share2, Sparkles, Sun, Trash2, ZoomIn } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
