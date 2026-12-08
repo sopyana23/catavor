@@ -3,7 +3,6 @@ import {
   SharedSwipeableToast,
   type ToastItem,
 } from '../../../shared/feedback/SharedSwipeableToast';
-export { compactToastMessage } from '../../../shared/feedback/toastHelpers';
 export type { ToastItem };
 
 interface SwipeableToastProps {

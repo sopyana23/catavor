@@ -73,7 +73,6 @@ import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDown
 import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
 
 import { resolveProofImageUrl } from '../utils/proofImageUrl';
-export { resolveProofImageUrl };
 
 export interface SubscriptionPlanData extends DynamicSubscriptionPlan {
   id: number;
@@ -136,7 +135,7 @@ export interface SubscriptionModalProps {
   initialProofUrl?: string | null;
 }
 
-export const getPlanLevel = (code?: string): number => {
+const getPlanLevel = (code?: string): number => {
   if (code === 'pro_business') return 3;
   if (code === 'pro_starter') return 2;
   return 1;

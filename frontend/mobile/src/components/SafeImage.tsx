@@ -49,7 +49,7 @@ export interface SafeImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageEl
  * Filter dan sanitasi URL gambar untuk mencegah string sentinel 'null', 'undefined', dll.
  * Dianggap valid hanya jika berupa path/URL riil non-kosong.
  */
-export const cleanImageSrc = (s?: string | null): string | null => {
+const cleanImageSrc = (s?: string | null): string | null => {
   if (!s) return null;
   const trimmed = s.trim();
   if (

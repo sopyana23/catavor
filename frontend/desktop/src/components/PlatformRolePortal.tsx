@@ -15,7 +15,7 @@ import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/br
 import { resolveOrUploadDeferredImage, revokeAttachmentBlobUrls, revokePendingBlobUrl, revokeRemovedAttachmentBlobUrls, rollbackUploadedStorageObject, stageDeferredImageFile, type StagedImageSelection } from '../../../shared/upload/deferredImageUpload';
 import { type AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
-import { compactToastMessage } from './SwipeableToast';
+import { compactToastMessage } from '../../../shared/feedback/toastHelpers';
 import { ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, RefreshCw, RotateCcw, ChevronRight, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, LogOut, Copy, Store, Sun, Moon, Zap, Bot, ArrowUp, Database } from 'lucide-react';
 import {
   type UserRBACInfo,

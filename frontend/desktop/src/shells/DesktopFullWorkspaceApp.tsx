@@ -98,21 +98,10 @@ import {
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 
-import { isCatalogChooserRoute, isReservedStoreSlug, isPlatformAdminPathname, getStoreSlug, resolveActiveStoreSlug, getFastStoreLogo, checkIsStoreSuspended, getSuspensionCaseId, getCatalogItemUnit, isTokenExpired } from '../utils/appRouteHelpers';
+import { isCatalogChooserRoute, isReservedStoreSlug, resolveActiveStoreSlug, getFastStoreLogo, getCatalogItemUnit, isTokenExpired } from '../utils/appRouteHelpers';
 import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
 import { DesktopStorefrontHeader, DesktopStoreOwnerPreviewBar } from '../components/DesktopStorefrontHeader';
 import { DesktopNotFoundCard } from '../components/DesktopNotFoundCard';
-
-export {
-  isCatalogChooserRoute,
-  isReservedStoreSlug,
-  isPlatformAdminPathname,
-  getStoreSlug,
-  resolveActiveStoreSlug,
-  checkIsStoreSuspended,
-  getSuspensionCaseId,
-  isTokenExpired,
-};
 
 import { useMerchantNotifications, useMerchantNotificationDetail } from '../hooks/useMerchantNotifications';
 import { useStorefrontCatalog } from '../hooks/useStorefrontCatalog';

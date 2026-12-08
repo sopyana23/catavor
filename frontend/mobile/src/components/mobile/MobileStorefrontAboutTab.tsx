@@ -6,12 +6,12 @@ import { analyzeAboutContent } from '../../../../shared/theme/aboutLayoutIntelli
 import { useScrollToTopOnNavigation } from '../../../../shared/navigation/scrollToPageTop';
 import {
   QRCodeMobileSubPage,
-  renderAboutIcon,
   OperationalHoursCard,
   WhatsAppContactsCard,
   OfficialWebsiteCard,
   SocialMediaSection,
 } from './MobileStoreSettingsBuilders';
+import { renderAboutIcon } from '../../utils/mobileStoreIcons';
 import { FormattedText } from '../FormattedText';
 
 export interface MobileStorefrontAboutTabProps {

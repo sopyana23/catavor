@@ -5,27 +5,7 @@ import {
   resolvePublicStorefrontRoute,
   type PublicStorefrontRouteMatch,
 } from '../../shared/storefront/publicStorefrontRoute';
-import {
-  checkIsStoreSuspended,
-  getStoreSlug,
-  getSuspensionCaseId,
-  isCatalogChooserRoute,
-  isPlatformAdminPathname,
-  isReservedStoreSlug,
-  isTokenExpired,
-  resolveActiveStoreSlug,
-} from './utils/appRouteHelpers';
-
-export {
-  isCatalogChooserRoute,
-  isReservedStoreSlug,
-  isPlatformAdminPathname,
-  getStoreSlug,
-  resolveActiveStoreSlug,
-  checkIsStoreSuspended,
-  getSuspensionCaseId,
-  isTokenExpired,
-};
+import { getStoreSlug } from './utils/appRouteHelpers';
 
 const DesktopPublicStorefrontApp = React.lazy(() => import('./shells/DesktopPublicStorefrontApp'));
 const DesktopPublicLandingApp = React.lazy(() => import('./shells/DesktopPublicLandingApp'));

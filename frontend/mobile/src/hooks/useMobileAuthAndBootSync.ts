@@ -8,7 +8,7 @@ import { isCatalogChooserRoute, resolveActiveStoreSlug, checkIsStoreSuspended, i
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { getCustomDomainMeta, getPublicStorePathPrefix } from '../../../shared/custom-domain/hostContext';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
-import { resolveProofImageUrl } from '../components/MobileQuotaWidget';
+import { resolveProofImageUrl } from '../utils/mobileSubscriptionHelpers';
 import {
   REGISTER_FORM_STORAGE_KEY,
   clearEphemeralRegistrationCredentials,

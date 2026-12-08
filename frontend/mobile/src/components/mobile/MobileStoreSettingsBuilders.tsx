@@ -1,88 +1,12 @@
-import { ShieldCheck, Lock, MessageCircle, Heart, Truck, Sparkles, Star, Compass, Globe, ExternalLink, ChevronUp, ChevronDown, MapPin, Calendar, Download, Package, FileCheck, Sprout, ChevronLeft, ChevronRight, Trash2, Smartphone, CheckCircle2, Plus, Share2, Check, Copy, QrCode, Clock, AlertCircle } from 'lucide-react';
+import { ShieldCheck, Lock, MessageCircle, Heart, Truck, Globe, ExternalLink, ChevronUp, ChevronDown, MapPin, Calendar, Download, Package, FileCheck, Sprout, ChevronLeft, ChevronRight, Trash2, Smartphone, CheckCircle2, Plus, Share2, Check, Copy, QrCode, Clock, AlertCircle } from 'lucide-react';
 import React, { useState, useMemo, useEffect } from 'react';
 import { isNonEmptyValue, extractSocialHandle, type PaginationProps, parseWAContacts, formatPhoneNumber, type WAContactItem, parseOperationalHours, getOperationalStatus, type DaySchedule, INDO_DAYS_LIST, DEFAULT_OPERATIONAL_HOURS, type OperationalHoursData } from '../../utils/mobileAppConstants';
+import { renderSocialIcon } from '../../utils/mobileStoreIcons';
 import { FormattedText } from '../FormattedText';
 import { checkUrlSecurity } from '../../utils/urlSecurity';
 import { resolveCatalogShareUrl, copyCatalogShareUrl } from '../../../../shared/custom-domain/catalogShare';
 import { UnifiedShareModal } from '../../../../shared/share/UnifiedShareModal';
 import { MobileCustomSelect } from '../MobileCustomSelect';
-
-export const renderAboutIcon = (key: string, size = 20, color = 'var(--primary)') => {
-  switch (key) {
-    case 'shield': return <ShieldCheck size={size} style={{ color }} />;
-    case 'lock': return <Lock size={size} style={{ color }} />;
-    case 'message': return <MessageCircle size={size} style={{ color }} />;
-    case 'heart': return <Heart size={size} style={{ color }} />;
-    case 'truck': return <Truck size={size} style={{ color }} />;
-    case 'sparkles': return <Sparkles size={size} style={{ color }} />;
-    case 'star': return <Star size={size} style={{ color }} />;
-    case 'compass': return <Compass size={size} style={{ color }} />;
-    default: return <Compass size={size} style={{ color }} />;
-  }
-};
-
-export const renderSocialIcon = (platform: string, size = 18, color = 'currentColor') => {
-  switch (platform) {
-    case 'Instagram':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-        </svg>
-      );
-    case 'Facebook':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-        </svg>
-      );
-    case 'TikTok':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
-        </svg>
-      );
-    case 'Youtube':
-    case 'YouTube':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z" />
-          <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" />
-        </svg>
-      );
-    case 'Twitter':
-    case 'X':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
-        </svg>
-      );
-    case 'LinkedIn':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-          <rect x="2" y="9" width="4" height="12" />
-          <circle cx="4" cy="4" r="2" />
-        </svg>
-      );
-    case 'Telegram':
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="22" y1="2" x2="11" y2="13" />
-          <polygon points="22 2 15 22 11 13 2 9 22 2" />
-        </svg>
-      );
-    default:
-      return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="2" y1="12" x2="22" y2="12" />
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-        </svg>
-      );
-  }
-};
 
 export function OfficialWebsiteCard({
   url,

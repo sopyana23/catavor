@@ -1,8 +1,6 @@
 import React, { useMemo } from 'react';
 import { ExternalLink, Play, Video } from 'lucide-react';
-import { parseVideoUrl, type ParsedVideoInfo } from '../../../shared/video/videoUrlParser';
-
-export { parseVideoUrl, type ParsedVideoInfo };
+import { parseVideoUrl } from '../../../shared/video/videoUrlParser';
 
 /**
  * Premium Official Platform Vector Brand Logos

@@ -106,7 +106,7 @@ export function OfficialWebsiteCard({
   );
 }
 
-export const extractSocialHandle = (url: string, platform: string, customLabel?: string): string => {
+const extractSocialHandle = (url: string, platform: string, customLabel?: string): string => {
   if (customLabel && customLabel.trim() !== '') {
     return customLabel.trim();
   }
@@ -479,7 +479,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
   );
 }
 
-export function getOperationalStatus(data: OperationalHoursData) {
+function getOperationalStatus(data: OperationalHoursData) {
   const now = new Date();
   const dayMap = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const todayName = dayMap[now.getDay()];

@@ -1661,7 +1661,7 @@ export const ListDropdown: React.FC<{
 /**
  * HTML entities escaping
  */
-export function escapeHtml(str: string): string {
+function escapeHtml(str: string): string {
   return (str || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -1672,7 +1672,7 @@ export function escapeHtml(str: string): string {
 /**
  * Converts inline markdown tokens to HTML elements for visual editor
  */
-export function inlineMarkdownToHtml(str: string): string {
+function inlineMarkdownToHtml(str: string): string {
   if (!str) return '';
   let res = escapeHtml(str);
 
@@ -1709,7 +1709,7 @@ export function inlineMarkdownToHtml(str: string): string {
 /**
  * Converts a Markdown string into HTML for the contentEditable visual WYSIWYG canvas
  */
-export function markdownToHtml(md: string): string {
+function markdownToHtml(md: string): string {
   if (!md || !md.trim()) return '<p><br></p>';
   const normalized = md.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   const lines = normalized.split('\n');
@@ -1775,7 +1775,7 @@ export function markdownToHtml(md: string): string {
 /**
  * Serializes the contentEditable DOM back to clean Markdown
  */
-export function htmlToMarkdown(rootNode: Node): string {
+function htmlToMarkdown(rootNode: Node): string {
   function serializeInline(node: Node): string {
     if (node.nodeType === Node.TEXT_NODE) {
       return node.textContent || '';
@@ -1900,7 +1900,7 @@ export function htmlToMarkdown(rootNode: Node): string {
  * Prevents truncation with ellipsis ("...") by transforming long catalog/setting labels
  * into concise, readable, and informative titles that fit cleanly on mobile screens.
  */
-export const condenseMobileTitle = (rawLabel?: string): string => {
+const condenseMobileTitle = (rawLabel?: string): string => {
   if (!rawLabel) return 'Editor Teks';
   const clean = rawLabel.replace(/[\s*]+$/, '').trim();
 

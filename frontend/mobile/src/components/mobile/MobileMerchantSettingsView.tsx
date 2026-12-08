@@ -8,7 +8,8 @@ import { exportAuditLogsFile, MERCHANT_AUDIT_CATEGORIES, formatAuditShortDateTim
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
 import { MobileCustomSelect } from '../MobileCustomSelect';
 import { DEFAULT_TIMEZONE, buildTimezoneSelectOptions, detectBrowserTimezone } from '../../../../shared/timezone/timezoneHelpers';
-import { WhatsAppContactsManager, OperationalHoursBuilder, renderSocialIcon } from './MobileStoreSettingsBuilders';
+import { WhatsAppContactsManager, OperationalHoursBuilder } from './MobileStoreSettingsBuilders';
+import { renderSocialIcon } from '../../utils/mobileStoreIcons';
 import { LazyRichTextarea as RichTextarea } from '../LazyRichTextarea';
 import { SOCIAL_MEDIA_OPTIONS, ABOUT_ICONS_OPTIONS, DEFAULT_MASTER_CATEGORIES, type ItemCategoryType } from '../../utils/mobileAppConstants';
 import { API_BASE } from '../../utils/apiClient';

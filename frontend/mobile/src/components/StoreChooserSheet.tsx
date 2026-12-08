@@ -59,9 +59,6 @@ interface StoreChooserSheetProps {
   activeTheme?: string;
 }
 
-export const getStoreChooserTheme = (_isFreshLogin: boolean, activeTheme?: string) =>
-  getStoreChooserAdminTheme(activeTheme);
-
 export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
   isOpen,
   onClose,
