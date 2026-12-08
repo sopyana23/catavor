@@ -130,6 +130,44 @@ test('Item share templates include formatted price, category, item URL, and zero
   assert.match(bundle.telegramUrl, /^https:\/\/t\.me\/share\/url\?/);
   assert.equal(EMOJI_REGEX.test(bundle.whatsappText), false);
   assert.equal(EMOJI_REGEX.test(bundle.copyMessageText), false);
+
+  // Regression: GORM relation category object must extract `.name` cleanly and never emit [object Object]
+  const gormRelationBundle = buildSocialShareBundle(
+    { ...BASE_STORE, plan: 'pro_business' },
+    {
+      kind: 'item',
+      item: {
+        id: 34,
+        name: 'Ruang Kantor & Studio Kreatif BSD City',
+        price: 145000000,
+        category: { name: 'Ruko & Komersial' },
+        class: 'Ruko & Komersial',
+        product_type: 'property',
+      },
+    },
+  );
+  assert.equal(gormRelationBundle.badgeLabel, 'Ruko & Komersial');
+  assert.match(gormRelationBundle.whatsappText, /Kategori: Ruko & Komersial/);
+  assert.doesNotMatch(gormRelationBundle.badgeLabel, /\[object Object\]/i);
+  assert.doesNotMatch(gormRelationBundle.whatsappText, /\[object Object\]/i);
+  assert.doesNotMatch(gormRelationBundle.copyMessageText, /\[object Object\]/i);
+
+  // Empty category object falls back cleanly to product_type label
+  const emptyObjBundle = buildSocialShareBundle(
+    { ...BASE_STORE, plan: 'pro_business' },
+    {
+      kind: 'item',
+      item: {
+        id: 35,
+        name: 'Unit Properti Baru',
+        price: 500000000,
+        category: {},
+        product_type: 'property',
+      },
+    },
+  );
+  assert.equal(emptyObjBundle.badgeLabel, 'Properti');
+  assert.doesNotMatch(emptyObjBundle.badgeLabel, /\[object Object\]/i);
 });
 
 test('resolveShareCardTheme maps storefront palette, custom accent, and surface style radii accurately', () => {

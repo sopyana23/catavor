@@ -26,8 +26,13 @@ export interface ShareItemPayload {
   id: number | string;
   name?: string;
   price?: number | string | null;
-  category?: string;
+  category?:
+    | string
+    | { name?: string | null; title?: string | null; label?: string | null }
+    | null;
+  category_name?: string | null;
   class?: string;
+  species_class?: string | null;
   product_type?: string;
   description?: string;
   image_url?: string;
@@ -214,9 +219,29 @@ export function resolvePrimaryItemImage(item?: ShareItemPayload | null): string 
   return cleanSingleLine(galleryFirst || item.image_url || '');
 }
 
+function extractCategoryText(raw: unknown): string {
+  if (typeof raw === 'string') {
+    const cleaned = cleanSingleLine(raw);
+    return cleaned.toLowerCase() === '[object object]' ? '' : cleaned;
+  }
+  if (raw && typeof raw === 'object') {
+    const rec = raw as Record<string, unknown>;
+    const candidate = rec.name ?? rec.title ?? rec.label;
+    if (typeof candidate === 'string') {
+      const cleaned = cleanSingleLine(candidate);
+      return cleaned.toLowerCase() === '[object object]' ? '' : cleaned;
+    }
+  }
+  return '';
+}
+
 export function resolveItemCategoryLabel(item?: ShareItemPayload | null): string {
   if (!item) return 'Katalog';
-  const rawCat = cleanSingleLine(item.category || item.class);
+  const rawCat =
+    extractCategoryText(item.category) ||
+    extractCategoryText(item.category_name) ||
+    extractCategoryText(item.class) ||
+    extractCategoryText(item.species_class);
   if (rawCat && rawCat.toLowerCase() !== 'umum') return rawCat;
   const typeKey = cleanSingleLine(item.product_type).toLowerCase();
   if (typeKey && PRODUCT_TYPE_LABELS[typeKey]) return PRODUCT_TYPE_LABELS[typeKey];

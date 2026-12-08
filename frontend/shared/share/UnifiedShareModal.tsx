@@ -21,6 +21,7 @@ import {
 } from '../custom-domain/catalogShare';
 import {
   buildSocialShareBundle,
+  resolveItemCategoryLabel,
   resolvePrimaryItemImage,
   type ShareStoreContext,
   type ShareTarget,
@@ -97,9 +98,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const itemName = target.kind === 'item' ? String(target.item?.name ?? '') : '';
   const itemPrice = target.kind === 'item' ? String(target.item?.price ?? '') : '';
   const itemDesc = target.kind === 'item' ? String(target.item?.description ?? '') : '';
-  const itemCat = target.kind === 'item'
-    ? String(target.item?.category || target.item?.class || target.item?.product_type || '')
-    : '';
+  const itemCat = target.kind === 'item' ? resolveItemCategoryLabel(target.item) : '';
   const itemImg = target.kind === 'item' ? resolvePrimaryItemImage(target.item) : '';
 
   const verifiedUrlKey = verifiedDomainInfo?.targetUrl || '';
