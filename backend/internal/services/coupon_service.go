@@ -282,10 +282,15 @@ func syncLegacyMasterCouponsSetting(db *gorm.DB) error {
 				CreatedAt:       now,
 				UpdatedAt:       now,
 			}
-			_ = db.Create(&rec).Error
+			if err := db.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "code"}},
+				DoNothing: true,
+			}).Create(&rec).Error; err != nil {
+				return err
+			}
 		}
 	}
-	_ = db.Model(&models.Setting{}).Where("key = ?", "master_coupons").Updates(map[string]interface{}{
+	_ = db.Model(&models.Setting{}).Where("key = ? AND value <> ?", "master_coupons", "[]").Updates(map[string]interface{}{
 		"value":      "[]",
 		"updated_at": now,
 	}).Error
@@ -784,10 +789,13 @@ func ReleaseCouponRedemptionInTx(tx *gorm.DB, orderID uint, couponCode string) e
 	}
 	now := time.Now().UTC()
 	var redemptions []models.CouponRedemption
-	if orderID > 0 {
-		_ = tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+	hasRedemptionsTable := orderID > 0 && tx.Migrator().HasTable(&models.CouponRedemption{})
+	if hasRedemptionsTable {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("order_id = ? AND status IN ?", orderID, []string{"reserved", "committed"}).
-			Find(&redemptions).Error
+			Find(&redemptions).Error; err != nil {
+			return err
+		}
 	}
 	if len(redemptions) > 0 {
 		for _, r := range redemptions {
@@ -810,7 +818,7 @@ func ReleaseCouponRedemptionInTx(tx *gorm.DB, orderID uint, couponCode string) e
 		}
 		return nil
 	}
-	if orderID > 0 {
+	if hasRedemptionsTable {
 		var anyRedemptionCount int64
 		if err := tx.Model(&models.CouponRedemption{}).Where("order_id = ?", orderID).Count(&anyRedemptionCount).Error; err == nil && anyRedemptionCount > 0 {
 			// Coupon quota for this order was already released; never double-decrement coupons.used_count.
