@@ -3,6 +3,7 @@ import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext'
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
+import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { ProductDescriptionView, ProductImportantInfoSection } from '../components/ProductDetailSections';
@@ -107,6 +108,11 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
   const isAdminDetail = view === 'admin';
   const isDarkAdmin = adminThemeMode === 'dark';
   const publicItemUrl = `${window.location.origin}${buildPublicStorePath(storeSlug || getStoreSlug() || '')}?item=${selectedFauna.id}`;
+  const detailHeroPreloadSrc =
+    (Array.isArray(selectedFauna?.detailed_info?.images) && selectedFauna.detailed_info.images.length > 0
+      ? selectedFauna.detailed_info.images[Math.min(activeImageIndex, selectedFauna.detailed_info.images.length - 1)]
+      : selectedFauna?.image_url) || '';
+  useLcpImagePreload(detailHeroPreloadSrc, !isAdminDetail && Boolean(detailHeroPreloadSrc));
 
   return (
     (
@@ -644,9 +650,12 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           boxShadow: '0 12px 32px -4px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08)'
                         }}
                       >
-                        <img 
-                          src={currentImageSrc} 
-                          alt={selectedFauna.name} 
+                        <img
+                          src={currentImageSrc}
+                          alt={selectedFauna.name}
+                          loading="eager"
+                          decoding="async"
+                          fetchPriority="high"
                           style={{ 
                             width: '100%', 
                             height: 'min(460px, calc(100vh - 250px))', 

@@ -3,6 +3,7 @@ import { StorefrontAttributionFooter } from '../../../../shared/branding/Storefr
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../../shared/media/brandMediaLightbox';
+import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';
 import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
 import React, { useState } from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
@@ -179,6 +180,11 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     settings?.dormancy_status !== 'banned';
   const isMobileCoverCentered = resolvedHeroLayout === 'centered';
 
+  useLcpImagePreload(
+    storeCoverUrl,
+    !error && activeTab === 'catalog' && Boolean(hasMobileCatalogCover && storeCoverUrl),
+  );
+
   return (
     <>
       {/* Single Dynamic Storefront Header on Mobile (replaces default top bar when hero_layout === 'centered' OR when store has a Cover Banner) */}
@@ -245,6 +251,9 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
               <img
                 src={storeCoverUrl}
                 alt={`Sampul ${storeDisplayTitle}`}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
                 style={{ objectPosition: coverObjectPosition }}
               />
             </div>
@@ -298,6 +307,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                 <img
                   src={settings.store_logo_url}
                   alt={storeDisplayTitle}
+                  loading="eager"
+                  decoding="async"
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               ) : (
@@ -891,6 +902,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             item={item}
                                             variant="catalog"
                                             className="mobile-grid-card"
+                                            imagePriority={!hasMobileCatalogCover && itemIdx < 2 ? 'high' : itemIdx < 2 ? 'eager' : 'lazy'}
                                             formatPrice={formatPrice}
                                             onSelect={(it) => openDetailsSheet(it.id)}
                                             actionSlot={

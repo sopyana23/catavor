@@ -13,6 +13,7 @@ import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storef
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
+import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
@@ -1418,6 +1419,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     modalId: 'tablet-share-catalog-modal'
   });
 
+  const tabletLcpHref = isDetailActive && selectedFauna
+    ? ((Array.isArray(selectedFauna?.detailed_info?.images) && selectedFauna.detailed_info.images.length > 0
+        ? selectedFauna.detailed_info.images[Math.min(activeImageIndex, selectedFauna.detailed_info.images.length - 1)]
+        : selectedFauna?.image_url) || '')
+    : (activePublicTab === 'catalog' && !isTabletStoreSuspended ? (settings?.store_cover_url || '').trim() : '');
+  useLcpImagePreload(tabletLcpHref, Boolean(tabletLcpHref));
+
   useModalBackHandler({
     isOpen: Boolean(shareItemTarget),
     onClose: () => setShareItemTarget(null),
@@ -2313,6 +2321,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 <img
                   src={currentImageSrc}
                   alt={selectedFauna.name}
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
                   style={{
                     width: '100%',
                     aspectRatio: '1 / 1',
@@ -3775,7 +3786,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 }}
               >
                 {hasTabletLogo ? (
-                  <img src={tabletLogoUrl} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={tabletLogoUrl} alt={settings.store_title} loading="eager" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   (settings.store_title || slug || 'C').charAt(0).toUpperCase()
                 )}
@@ -3946,6 +3957,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <img
                     src={tabletCoverUrl}
                     alt={`Sampul ${settings.store_title || 'Katalog Resmi'}`}
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
                     style={{ objectPosition: tabletCoverPos }}
                   />
                 </div>
@@ -4900,6 +4914,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         item={fauna}
                         variant="catalog"
                         className="tablet-catalog-card"
+                        imagePriority={!Boolean((settings?.store_cover_url || '').trim()) && faunaIdx < 2 ? 'high' : faunaIdx < 4 ? 'eager' : 'lazy'}
                         formatPrice={(p) => formatRupiah(Number(p || 0))}
                         fallbackImageUrl="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
                         onSelect={(it) => fetchDetails(it.id)}

@@ -626,11 +626,14 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 	ogDesc := firstNonEmptyTrimmed(store.StoreSlogan, store.AboutSlogan, store.AboutDescription, "Jelajahi katalog digital resmi dan lakukan pemesanan dengan mudah.")
 	ogImage := sanitizeOGImageURL(firstNonEmptyTrimmed(store.StoreCoverURL, store.StoreLogoURL), origin)
 	ogType := "website"
+	lcpPreloadHref := ""
+	isItemDetailRoute := false
 
 	if itemStr := strings.TrimSpace(c.Query("item")); itemStr != "" {
 		if itemID, err := strconv.ParseUint(itemStr, 10, 64); err == nil && itemID > 0 {
 			var product models.Product
 			if err := db.Where("id = ? AND store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", itemID, store.ID).First(&product).Error; err == nil {
+				isItemDetailRoute = true
 				ogType = "product"
 				ogTitle = strings.TrimSpace(product.Name) + " — " + storeTitle
 				if product.Price.IsPositive() {
@@ -641,7 +644,25 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 				if pImg := sanitizeOGImageURL(product.ImageURL, origin); pImg != "" {
 					ogImage = pImg
 				}
+				lcpPreloadHref = sanitizePreloadImageHref(product.ImageURL)
 				canonicalURL = fmt.Sprintf("%s?item=%d", strings.TrimRight(canonicalURL, "/"), product.ID)
+			}
+		}
+	}
+
+	// Conditional LCP hero preload for storefront catalog (skip on About sub-routes to avoid unused preload warnings)
+	if !isItemDetailRoute && !isStorefrontAboutPath(c.Path()) {
+		if coverHref := sanitizePreloadImageHref(store.StoreCoverURL); coverHref != "" {
+			lcpPreloadHref = coverHref
+		} else {
+			// Store without cover banner: first visible product card thumbnail is the LCP candidate
+			var firstProd models.Product
+			if err := db.Select("image_url").
+				Where("store_id = ? AND deleted_at IS NULL AND is_active = true AND COALESCE(image_url, '') != '' AND (moderation_status IS NULL OR moderation_status = '' OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned', 'locked', 'suspended'))", store.ID).
+				Order("created_at DESC").
+				Limit(1).
+				First(&firstProd).Error; err == nil {
+				lcpPreloadHref = deriveProductCardPreloadHref(firstProd.ImageURL)
 			}
 		}
 	}
@@ -683,7 +704,74 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 	isCustomHost := customResolved != nil || (store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(store.CustomDomainStatus), "active"))
 	ogSiteName := resolveStorefrontOGSiteName(store.Plan, isCustomHost, storeTitle)
 	appendSocialMeta(&b, ogSiteName, ogType, ogTitle, ogDesc, canonicalURL, ogImage)
+	if lcpPreloadHref != "" {
+		b.WriteString(fmt.Sprintf(
+			"\n    <link rel=\"preload\" as=\"image\" href=\"%s\" fetchpriority=\"high\" data-catavor-lcp-preload=\"server\" />",
+			html.EscapeString(lcpPreloadHref),
+		))
+	}
 	return b.String(), ogTitle, ogDesc
+}
+
+func isStorefrontAboutPath(path string) bool {
+	trimmed := strings.ToLower(strings.Trim(strings.TrimSpace(path), "/"))
+	if trimmed == "" {
+		return false
+	}
+	parts := strings.Split(trimmed, "/")
+	last := parts[len(parts)-1]
+	return last == "about" || last == "tentang-kami" || last == "tentang" || last == "kontak"
+}
+
+// sanitizePreloadImageHref validates a public hero/product image URL for <link rel="preload" as="image">
+// while preserving its exact stored string format so React's <img src={...}> hits the browser preload cache.
+func sanitizePreloadImageHref(raw string) string {
+	clean := strings.TrimSpace(raw)
+	if clean == "" || strings.ContainsAny(clean, "\r\n<>\"'\\") {
+		return ""
+	}
+	lower := strings.ToLower(clean)
+	if strings.HasPrefix(lower, "data:") || strings.HasPrefix(lower, "blob:") || strings.HasPrefix(lower, "javascript:") {
+		return ""
+	}
+	if strings.Contains(lower, "..") || strings.Contains(lower, "/private/") || strings.HasPrefix(lower, "private/") {
+		return ""
+	}
+	if strings.HasPrefix(clean, "/") && !strings.HasPrefix(clean, "//") {
+		return clean
+	}
+	u, err := url.Parse(clean)
+	if err != nil {
+		return ""
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if (scheme != "https" && scheme != "http") || u.Host == "" {
+		return ""
+	}
+	return clean
+}
+
+// deriveProductCardPreloadHref maps a canonical product WebP URL to its deterministic 480px _thumb.webp
+// URL so coverless storefronts preload the exact card thumbnail rendered by SharedPublicProductCard.
+func deriveProductCardPreloadHref(raw string) string {
+	safe := sanitizePreloadImageHref(raw)
+	if safe == "" {
+		return ""
+	}
+	storageKey := services.ExtractStorageKey(safe)
+	if storageKey == "" {
+		return safe
+	}
+	thumbKey := services.ProductThumbnailKeyFor(storageKey)
+	if thumbKey == "" {
+		return safe
+	}
+	lowerSafe := strings.ToLower(safe)
+	idx := strings.Index(lowerSafe, strings.ToLower(storageKey))
+	if idx < 0 {
+		return safe
+	}
+	return safe[:idx] + thumbKey + safe[idx+len(storageKey):]
 }
 
 func formatRupiahID(amount int64) string {

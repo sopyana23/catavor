@@ -5,6 +5,7 @@ import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProduct
 import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../../shared/media/productThumbnailUrl';
+import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';
 import { DEFAULT_PRODUCT_PLACEHOLDER, getCatalogItemUnit, isNonEmptyValue, resolveProductWAContact, buildWALink, getItemActionConfig } from '../../utils/mobileAppConstants';
 import React from 'react';
 import { ProductDescriptionView, ProductImportantInfoSection } from './MobileStoreSettingsBuilders';
@@ -78,6 +79,11 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
     selectedFauna && activeDetailSlug
       ? `${window.location.origin}${buildPublicStorePath(activeDetailSlug)}?item=${selectedFauna.id}`
       : '';
+  const detailHeroPreloadSrc =
+    (Array.isArray(selectedFauna?.detailed_info?.images) && selectedFauna.detailed_info.images.length > 0
+      ? selectedFauna.detailed_info.images[Math.min(activeImageIndex, selectedFauna.detailed_info.images.length - 1)]
+      : selectedFauna?.image_url) || '';
+  useLcpImagePreload(detailHeroPreloadSrc, !isAdminDetail && Boolean(selectedFauna && detailHeroPreloadSrc));
 
   return (
     (
@@ -409,9 +415,12 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       }
                     }}
                   >
-                    <img 
-                      src={currentImageSrc} 
-                      alt={selectedFauna.name} 
+                    <img
+                      src={currentImageSrc}
+                      alt={selectedFauna.name}
+                      loading="eager"
+                      decoding="async"
+                      fetchPriority="high"
                       style={{ 
                         width: '100%', 
                         height: '100%', 

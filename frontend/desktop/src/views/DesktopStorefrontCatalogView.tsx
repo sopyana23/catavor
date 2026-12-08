@@ -5,6 +5,7 @@ import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePi
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
+import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { AdSenseUnit } from '../components/AdSenseUnit';
@@ -156,6 +157,17 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
     modalId: 'desktop_brand_media_lightbox',
   });
 
+  useLcpImagePreload(
+    storeCoverUrl,
+    !error &&
+      activePublicTab === 'catalog' &&
+      hasStoreCover &&
+      Boolean(settings) &&
+      settings.dormancy_status !== 'suspended' &&
+      !settings.is_suspended &&
+      settings.dormancy_status !== 'banned',
+  );
+
   const renderDesktopShowcaseContent = () => (
     <>
       <div className="desktop-store-brand-left">
@@ -173,10 +185,12 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
           } : undefined}
         >
           {hasStoreLogo ? (
-            <img 
-              src={storeLogoUrl} 
-              alt={settings.store_title} 
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+            <img
+              src={storeLogoUrl}
+              alt={settings.store_title}
+              loading="eager"
+              decoding="async"
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           ) : (
             (settings.store_title || storeSlug || 'C').charAt(0).toUpperCase()
@@ -296,6 +310,9 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                         <img
                           src={storeCoverUrl}
                           alt={`Sampul ${settings.store_title || 'Katalog Resmi'}`}
+                          loading="eager"
+                          decoding="async"
+                          fetchPriority="high"
                           style={{ objectPosition: coverObjectPosition }}
                         />
                       </div>
@@ -874,6 +891,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 item={fauna}
                                 variant="catalog"
                                 className="fauna-card"
+                                imagePriority={!hasStoreCover && faunaIdx < 2 ? 'high' : faunaIdx < 4 ? 'eager' : 'lazy'}
                                 formatPrice={formatRupiah}
                                 fallbackImageUrl="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
                                 onSelect={(it) => fetchDetails(it.id)}

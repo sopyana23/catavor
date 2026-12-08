@@ -18,6 +18,7 @@ export interface SharedPublicProductCardProps<T extends CatalogCardItemLike = Ca
   fallbackImageUrl?: string;
   headingLevel?: 'h3' | 'h4';
   dataNav?: boolean;
+  imagePriority?: 'high' | 'eager' | 'lazy';
 }
 
 /**
@@ -35,6 +36,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
   fallbackImageUrl,
   headingLevel = 'h3',
   dataNav = false,
+  imagePriority = 'lazy',
 }: SharedPublicProductCardProps<T>) {
   const originalSrc = (item.image_url || '').trim();
   const preferredSrc = toProductCardThumbnailUrl(originalSrc);
@@ -86,8 +88,9 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
           <img
             src={imgSrc}
             alt={item.name || 'Item Katalog'}
-            loading="lazy"
+            loading={imagePriority === 'lazy' ? 'lazy' : 'eager'}
             decoding="async"
+            fetchPriority={imagePriority === 'high' ? 'high' : undefined}
             className="catavor-product-card__img"
             onError={() => {
               if (fallbackStage === 'thumb' && originalSrc && imgSrc !== originalSrc) {
