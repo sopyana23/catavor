@@ -297,22 +297,43 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
   const getStoreSlug = useCallback(() => storeSlug, [storeSlug]);
 
   const trackAnalytics = useCallback(
-    (eventType: string, productId?: number | null, productType?: string, productName?: string) => {
+    (eventType: string, productId?: number | null, productType?: string, productName?: string, metadata?: Record<string, any>) => {
       const slug = storeSlug;
       if (!slug) return;
       try {
-        void fetch(`${apiBase}/analytics/track`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          keepalive: true,
-          body: JSON.stringify({
-            slug,
-            event_type: eventType,
-            product_id: productId || undefined,
-            product_type: productType || undefined,
-            product_name: productName || undefined,
-          }),
-        }).catch(() => {});
+        let sid = 'anon';
+        try {
+          sid = sessionStorage.getItem('catavor_anon_sid') || '';
+          if (!sid) {
+            sid = `sid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+            sessionStorage.setItem('catavor_anon_sid', sid);
+          }
+        } catch {}
+        const resolvedProductName = metadata?.product_name || productName || '';
+        const jsonStr = JSON.stringify({
+          store_slug: slug,
+          event: eventType,
+          product_id: productId || 0,
+          product_name: resolvedProductName,
+          product_type: productType || '',
+          session_id: sid,
+          metadata: {
+            ...metadata,
+            product_name: resolvedProductName,
+            referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
+            screen_width: typeof window !== 'undefined' ? window.screen?.width || 0 : 0,
+          },
+        });
+        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          navigator.sendBeacon(`${apiBase}/analytics/track`, new Blob([jsonStr], { type: 'application/json' }));
+        } else {
+          void fetch(`${apiBase}/analytics/track`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: jsonStr,
+          }).catch(() => {});
+        }
       } catch {}
     },
     [apiBase, storeSlug],
@@ -472,7 +493,10 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     void fetchServerCatalog(1, false);
   }, [fetchServerCatalog]);
 
-  // Fetch product detail + recommendations
+  const serverCatalogItemsRef = useRef<any[]>(serverCatalogItems);
+  serverCatalogItemsRef.current = serverCatalogItems;
+
+  // Fetch product detail + recommendations (exact backend routes: GET /api/products/:id & /recommendations)
   const fetchDetails = useCallback(
     async (id: number, options?: { historyMode?: ItemDetailHistoryMode; previewItem?: any }) => {
       if (!storeSlug || !id) return;
@@ -481,8 +505,10 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
       activeDetailRequestIdRef.current = id;
       setActiveImageIndex(0);
       setIsDetailActive(true);
-      if (options?.previewItem) {
-        setSelectedFauna(options.previewItem);
+      const localPreview =
+        options?.previewItem || serverCatalogItemsRef.current.find((x) => x && Number(x.id) === Number(id)) || null;
+      if (localPreview) {
+        setSelectedFauna(localPreview);
       }
 
       if (typeof window !== 'undefined' && historyMode !== 'none') {
@@ -492,27 +518,30 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         else if (action === 'replace') window.history.replaceState({ itemId: id }, '', nextUrl);
       }
 
+      const headers: Record<string, string> = {
+        Accept: 'application/json',
+        'X-Store-Slug': storeSlug,
+      };
       try {
-        const res = await fetch(`${apiBase}/u/${encodeURIComponent(storeSlug)}/products/${id}`, {
-          headers: { Accept: 'application/json' },
-        });
-        if (!res.ok) return;
-        const json = await res.json();
-        const item = json?.data || (json?.id ? json : null);
-        if (item && activeDetailRequestIdRef.current === id) {
-          setSelectedFauna(item);
-          trackAnalytics('item_view', item.id, item.product_type, item.name);
+        const [detailRes, recRes] = await Promise.all([
+          fetch(`${apiBase}/products/${id}`, { headers }),
+          fetch(`${apiBase}/products/${id}/recommendations`, { headers }).catch(() => null),
+        ]);
+        if (activeDetailRequestIdRef.current !== id) return;
+        if (detailRes.ok) {
+          const json = await detailRes.json();
+          const item = json?.data || (json?.id ? json : null);
+          if (item && activeDetailRequestIdRef.current === id) {
+            setSelectedFauna(item);
+            trackAnalytics('item_view', item.id, item.product_type, item.name);
+          }
         }
-        void fetch(`${apiBase}/u/${encodeURIComponent(storeSlug)}/products/${id}/recommendations`, {
-          headers: { Accept: 'application/json' },
-        })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((recJson) => {
-            if (activeDetailRequestIdRef.current === id && Array.isArray(recJson?.data)) {
-              setDetailRecommendations(recJson.data);
-            }
-          })
-          .catch(() => {});
+        if (recRes && recRes.ok) {
+          const recJson = await recRes.json();
+          if (activeDetailRequestIdRef.current === id && Array.isArray(recJson?.data)) {
+            setDetailRecommendations(recJson.data);
+          }
+        }
       } catch {}
     },
     [apiBase, storeSlug, trackAnalytics],
