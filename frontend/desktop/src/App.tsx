@@ -28,12 +28,15 @@ export {
 };
 
 const DesktopPublicStorefrontApp = React.lazy(() => import('./shells/DesktopPublicStorefrontApp'));
+const DesktopPublicLandingApp = React.lazy(() => import('./shells/DesktopPublicLandingApp'));
 const DesktopFullWorkspaceApp = React.lazy(() => import('./shells/DesktopFullWorkspaceApp'));
 
 function evaluateDesktopRoute(): PublicStorefrontRouteMatch {
   if (typeof window === 'undefined') {
     return {
       isPublicStorefront: false,
+      isPublicLanding: false,
+      initialLandingTab: 'home',
       slug: null,
       initialTab: 'catalog',
       initialAboutSubView: 'main',
@@ -66,6 +69,11 @@ if (typeof window !== 'undefined') {
     } else {
       void import('./views/DesktopStorefrontCatalogView');
     }
+  } else if (INITIAL_DESKTOP_ROUTE.isPublicLanding) {
+    void import('./shells/DesktopPublicLandingApp');
+    if (INITIAL_DESKTOP_ROUTE.initialLandingTab === 'home') {
+      void import('./views/DesktopLandingHomeView');
+    }
   } else {
     void import('./shells/DesktopFullWorkspaceApp');
     const bootPath = window.location.pathname.toLowerCase();
@@ -95,14 +103,14 @@ const ThinShellFallback: React.FC = () => (
 function App() {
   const [routeMatch, setRouteMatch] = useState<PublicStorefrontRouteMatch>(INITIAL_DESKTOP_ROUTE);
   const [forceFullWorkspace, setForceFullWorkspace] = useState<boolean>(
-    !INITIAL_DESKTOP_ROUTE.isPublicStorefront,
+    !INITIAL_DESKTOP_ROUTE.isPublicStorefront && !INITIAL_DESKTOP_ROUTE.isPublicLanding,
   );
 
   const handleSwitchToFullWorkspace = useCallback(() => {
     setForceFullWorkspace(true);
   }, []);
 
-  // Automatically hand off to FullWorkspaceApp if another tab authenticates or URL leaves public storefront
+  // Automatically hand off to FullWorkspaceApp if another tab authenticates or URL leaves public thin shells
   useEffect(() => {
     if (forceFullWorkspace) return;
     const onStorage = (e: StorageEvent) => {
@@ -118,7 +126,7 @@ function App() {
     };
     const onPopState = () => {
       const next = evaluateDesktopRoute();
-      if (!next.isPublicStorefront) {
+      if (!next.isPublicStorefront && !next.isPublicLanding) {
         setForceFullWorkspace(true);
       } else {
         setRouteMatch(next);
@@ -136,6 +144,17 @@ function App() {
     return (
       <React.Suspense fallback={<ThinShellFallback />}>
         <DesktopPublicStorefrontApp
+          initialRoute={routeMatch}
+          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+        />
+      </React.Suspense>
+    );
+  }
+
+  if (!forceFullWorkspace && routeMatch.isPublicLanding) {
+    return (
+      <React.Suspense fallback={<ThinShellFallback />}>
+        <DesktopPublicLandingApp
           initialRoute={routeMatch}
           onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
         />

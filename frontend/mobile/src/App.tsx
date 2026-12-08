@@ -11,12 +11,15 @@ import { getStoreSlug } from './utils/mobileLightRouteUtils';
 export type { RichTextareaProps };
 
 const MobilePublicStorefrontApp = React.lazy(() => import('./shells/MobilePublicStorefrontApp'));
+const MobilePublicLandingApp = React.lazy(() => import('./shells/MobilePublicLandingApp'));
 const MobileFullWorkspaceApp = React.lazy(() => import('./shells/MobileFullWorkspaceApp'));
 
 function evaluateMobileRoute(): PublicStorefrontRouteMatch {
   if (typeof window === 'undefined') {
     return {
       isPublicStorefront: false,
+      isPublicLanding: false,
+      initialLandingTab: 'home',
       slug: null,
       initialTab: 'catalog',
       initialAboutSubView: 'main',
@@ -52,6 +55,11 @@ if (typeof window !== 'undefined') {
     } else {
       void import('./components/mobile/MobileStorefrontAppShell');
       void import('./components/mobile/MobileStorefrontCatalogView');
+    }
+  } else if (INITIAL_MOBILE_ROUTE.isPublicLanding) {
+    void import('./shells/MobilePublicLandingApp');
+    if (INITIAL_MOBILE_ROUTE.initialLandingTab === 'home') {
+      void import('./components/mobile/MobileLandingHomeView');
     }
   } else {
     void import('./shells/MobileFullWorkspaceApp');
@@ -90,14 +98,14 @@ const ThinShellFallback: React.FC = () => (
 function App() {
   const [routeMatch, setRouteMatch] = useState<PublicStorefrontRouteMatch>(INITIAL_MOBILE_ROUTE);
   const [forceFullWorkspace, setForceFullWorkspace] = useState<boolean>(
-    !INITIAL_MOBILE_ROUTE.isPublicStorefront,
+    !INITIAL_MOBILE_ROUTE.isPublicStorefront && !INITIAL_MOBILE_ROUTE.isPublicLanding,
   );
 
   const handleSwitchToFullWorkspace = useCallback(() => {
     setForceFullWorkspace(true);
   }, []);
 
-  // Automatically hand off to FullWorkspaceApp if another tab authenticates or URL leaves public storefront
+  // Automatically hand off to FullWorkspaceApp if another tab authenticates or URL leaves public thin shells
   useEffect(() => {
     if (forceFullWorkspace) return;
     const onStorage = (e: StorageEvent) => {
@@ -113,7 +121,7 @@ function App() {
     };
     const onPopState = () => {
       const next = evaluateMobileRoute();
-      if (!next.isPublicStorefront) {
+      if (!next.isPublicStorefront && !next.isPublicLanding) {
         setForceFullWorkspace(true);
       } else {
         setRouteMatch(next);
@@ -131,6 +139,17 @@ function App() {
     return (
       <React.Suspense fallback={<ThinShellFallback />}>
         <MobilePublicStorefrontApp
+          initialRoute={routeMatch}
+          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+        />
+      </React.Suspense>
+    );
+  }
+
+  if (!forceFullWorkspace && routeMatch.isPublicLanding) {
+    return (
+      <React.Suspense fallback={<ThinShellFallback />}>
+        <MobilePublicLandingApp
           initialRoute={routeMatch}
           onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
         />

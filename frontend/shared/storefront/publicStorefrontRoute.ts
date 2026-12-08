@@ -24,8 +24,23 @@ export function isReservedPublicSlug(slug: string | null | undefined): boolean {
   return RESERVED_PUBLIC_SLUGS.has(slug.toLowerCase().trim());
 }
 
+export type PublicLandingTab =
+  | 'home'
+  | 'about'
+  | 'contact'
+  | 'help'
+  | 'terms'
+  | 'privacy'
+  | 'acceptable_use'
+  | 'prohibited'
+  | 'subscription'
+  | 'transactions'
+  | 'moderation';
+
 export interface PublicStorefrontRouteMatch {
   isPublicStorefront: boolean;
+  isPublicLanding: boolean;
+  initialLandingTab: PublicLandingTab;
   slug: string | null;
   initialTab: 'catalog' | 'about';
   initialAboutSubView: 'main' | 'qrcode';
@@ -53,6 +68,42 @@ const PUBLIC_STORE_SUBPATHS = new Set([
   '', 'about', 'about/share', 'share', 'qr', 'qrcode', 'sightings',
 ]);
 
+const PUBLIC_LANDING_PATH_TO_TAB: Record<string, PublicLandingTab> = {
+  '/': 'home',
+  '/tentang-kami': 'about',
+  '/tentang': 'about',
+  '/about': 'about',
+  '/kontak': 'contact',
+  '/contact': 'contact',
+  '/bantuan': 'help',
+  '/help': 'help',
+  '/support': 'help',
+  '/terms': 'terms',
+  '/syarat-ketentuan': 'terms',
+  '/policies': 'terms',
+  '/kebijakan': 'terms',
+  '/legal': 'terms',
+  '/privacy': 'privacy',
+  '/kebijakan-privasi': 'privacy',
+  '/acceptable-use': 'acceptable_use',
+  '/acceptable_use': 'acceptable_use',
+  '/ketentuan-penggunaan': 'acceptable_use',
+  '/prohibited': 'prohibited',
+  '/barang-terlarang': 'prohibited',
+  '/subscription': 'subscription',
+  '/ketentuan-langganan': 'subscription',
+  '/langganan': 'subscription',
+  '/transactions': 'transactions',
+  '/pedoman-transaksi': 'transactions',
+  '/moderation': 'moderation',
+  '/standar-moderasi': 'moderation',
+};
+
+const PUBLIC_LANDING_QUERY_TABS = new Set<PublicLandingTab>([
+  'home', 'about', 'contact', 'help', 'terms', 'privacy', 'acceptable_use',
+  'prohibited', 'subscription', 'transactions', 'moderation',
+]);
+
 export function resolvePublicStorefrontRoute(
   input: ResolvePublicStorefrontRouteInput,
 ): PublicStorefrontRouteMatch {
@@ -77,8 +128,14 @@ export function resolvePublicStorefrontRoute(
       normalizedPath === '/ops' ||
       normalizedPath.startsWith('/ops/'));
 
-  const noMatch = (slug: string | null = null): PublicStorefrontRouteMatch => ({
+  const noMatch = (
+    slug: string | null = null,
+    isPublicLanding = false,
+    initialLandingTab: PublicLandingTab = 'home',
+  ): PublicStorefrontRouteMatch => ({
     isPublicStorefront: false,
+    isPublicLanding,
+    initialLandingTab,
     slug,
     initialTab: 'catalog',
     initialAboutSubView: 'main',
@@ -99,6 +156,28 @@ export function resolvePublicStorefrontRoute(
     isCatalogChooser
   ) {
     return noMatch();
+  }
+
+  // Anonymous root platform landing & public informational pages (home, about, contact, help, policies)
+  if (!customSlug) {
+    const matchedLandingTab = PUBLIC_LANDING_PATH_TO_TAB[normalizedPath];
+    if (matchedLandingTab) {
+      let resolvedLandingTab: PublicLandingTab = matchedLandingTab;
+      let requiresFullWorkspace = false;
+      try {
+        const params = new URLSearchParams(search);
+        const rawTab = (params.get('tab') || '').trim().toLowerCase();
+        if (rawTab === 'login' || rawTab === 'register' || rawTab === 'checkout' || ADMIN_TAB_PARAMS.has(rawTab)) {
+          requiresFullWorkspace = true;
+        } else if (normalizedPath === '/' && rawTab && PUBLIC_LANDING_QUERY_TABS.has(rawTab as PublicLandingTab)) {
+          resolvedLandingTab = rawTab as PublicLandingTab;
+        }
+      } catch {}
+      if (!requiresFullWorkspace) {
+        return noMatch(null, true, resolvedLandingTab);
+      }
+      return noMatch();
+    }
   }
 
   let slug: string | null = null;
@@ -177,6 +256,8 @@ export function resolvePublicStorefrontRoute(
 
   return {
     isPublicStorefront: true,
+    isPublicLanding: false,
+    initialLandingTab: 'home',
     slug,
     initialTab,
     initialAboutSubView,

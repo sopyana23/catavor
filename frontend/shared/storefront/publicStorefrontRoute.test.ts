@@ -47,3 +47,31 @@ test('routes authenticated sessions, admin paths, and platform portal pages to f
   assert.equal(resolvePublicStorefrontRoute({ pathname: '/admin', customDomainSlug: 'dfunny' }).isPublicStorefront, false);
   assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny', hash: '#access_token=abc' }).isPublicStorefront, false);
 });
+
+test('classifies anonymous root landing and public informational routes for thin landing shell', () => {
+  const home = resolvePublicStorefrontRoute({ pathname: '/' });
+  assert.equal(home.isPublicStorefront, false);
+  assert.equal(home.isPublicLanding, true);
+  assert.equal(home.initialLandingTab, 'home');
+
+  const about = resolvePublicStorefrontRoute({ pathname: '/tentang-kami' });
+  assert.equal(about.isPublicLanding, true);
+  assert.equal(about.initialLandingTab, 'about');
+
+  const help = resolvePublicStorefrontRoute({ pathname: '/bantuan' });
+  assert.equal(help.isPublicLanding, true);
+  assert.equal(help.initialLandingTab, 'help');
+
+  const privacy = resolvePublicStorefrontRoute({ pathname: '/privacy' });
+  assert.equal(privacy.isPublicLanding, true);
+  assert.equal(privacy.initialLandingTab, 'privacy');
+
+  // Auth, register, checkout, authenticated sessions, and custom domains stay out of thin landing shell
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/', hasSessionMarker: true }).isPublicLanding, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/login' }).isPublicLanding, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/register' }).isPublicLanding, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/checkout' }).isPublicLanding, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/', search: '?tab=login' }).isPublicLanding, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/', customDomainSlug: 'dfunny' }).isPublicLanding, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny' }).isPublicLanding, false);
+});

@@ -16,6 +16,8 @@ function evaluateTabletRoute(): PublicStorefrontRouteMatch {
   if (typeof window === 'undefined') {
     return {
       isPublicStorefront: false,
+      isPublicLanding: false,
+      initialLandingTab: 'home',
       slug: null,
       initialTab: 'catalog',
       initialAboutSubView: 'main',

@@ -1,4 +1,4 @@
-import { LANDING_INDUSTRIES, CATALOG_TYPES_INFO, LANDING_FAQS } from '../../utils/mobileAppConstants';
+import { LANDING_INDUSTRIES, CATALOG_TYPES_INFO, LANDING_FAQS } from '../../constants/landingConstants';
 import React from 'react';
 import { Sparkles, Zap, Layers, MessageCircle, ShieldCheck, Scale, ArrowRight, Palette, PackageCheck, Globe, BadgeCheck, ExternalLink, Lightbulb, Calendar, Star, Check, X, CheckCheck, Crown, ChevronDown } from 'lucide-react';
 import { scrollToStickyAnchor } from '../../../../shared/navigation/scrollAnchor';
