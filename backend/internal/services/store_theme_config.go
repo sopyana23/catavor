@@ -33,7 +33,7 @@ var (
 // admin-only tokens (admin-light/admin-dark) or arbitrary strings from entering public HTML/CSS.
 func SanitizePublicStoreThemeToken(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "navy", "atelier", "sage", "pastel", "nordic", "velvet", "obsidian", "crayon", "sketchbook", "chalkboard":
+	case "navy", "atelier", "sage", "pastel", "nordic", "velvet", "obsidian", "crayon", "sketchbook", "chalkboard", "monochrome", "sunny", "blueprint", "noir-ink":
 		return strings.ToLower(strings.TrimSpace(raw))
 	case "cream":
 		return "atelier"
@@ -173,6 +173,62 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 			CardDensity:  "standard",
 			AboutLayout:  map[string]string{"sketchbook": "bento", "chalkboard": "editorial"}[p],
 			CanvasBg:     "doodle",
+		}
+	}
+	if p == "monochrome" {
+		return StoreThemeConfig{
+			TemplateID:   "ink-monochrome-sketch",
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "sketch",
+			SurfaceStyle: "sketch",
+			HeroLayout:   "centered",
+			CardRatio:    "square",
+			CardDensity:  "standard",
+			AboutLayout:  "editorial",
+			CanvasBg:     "doodle",
+		}
+	}
+	if p == "noir-ink" {
+		return StoreThemeConfig{
+			TemplateID:   "noir-monochrome-zine",
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "sketch",
+			SurfaceStyle: "sketch",
+			HeroLayout:   "split",
+			CardRatio:    "portrait",
+			CardDensity:  "clean",
+			AboutLayout:  "showcase",
+			CanvasBg:     "doodle",
+		}
+	}
+	if p == "blueprint" {
+		return StoreThemeConfig{
+			TemplateID:   "cyanotype-blueprint",
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "studio",
+			SurfaceStyle: "sketch",
+			HeroLayout:   "split",
+			CardRatio:    "landscape",
+			CardDensity:  "detailed",
+			AboutLayout:  "bento",
+			CanvasBg:     "notebook",
+		}
+	}
+	if p == "sunny" {
+		return StoreThemeConfig{
+			TemplateID:   "butter-crayon-studio",
+			Palette:      p,
+			AccentColor:  "",
+			FontPairing:  "playful",
+			SurfaceStyle: "crayon",
+			HeroLayout:   "split",
+			CardRatio:    "portrait",
+			CardDensity:  "standard",
+			AboutLayout:  "bento",
+			CanvasBg:     "crayon-strokes",
 		}
 	}
 	return StoreThemeConfig{

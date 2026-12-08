@@ -1593,7 +1593,9 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                           height: isMobile ? '38px' : '34px',
                           borderRadius: '999px',
                           backgroundColor: sw.hex,
-                          border: isActive ? '2.5px solid var(--text-primary)' : '1px solid var(--border-light)',
+                          border: isActive
+                            ? '2.5px solid var(--text-primary)'
+                            : '1.5px solid color-mix(in srgb, var(--text-primary) 26%, transparent)',
                           outline: isActive ? '2px solid var(--bg-card)' : 'none',
                           outlineOffset: '-4px',
                           display: 'inline-flex',

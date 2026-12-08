@@ -83,6 +83,10 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 		"crayon":     "crayon",
 		"sketchbook": "sketchbook",
 		"chalkboard": "chalkboard",
+		"monochrome": "monochrome",
+		"sunny":      "sunny",
+		"blueprint":  "blueprint",
+		"noir-ink":   "noir-ink",
 		"cream":      "atelier",
 		"ocean":      "nordic",
 		"emerald":    "nordic",
@@ -106,6 +110,22 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 	chalk := ResolveStoreThemeConfig("chalkboard", nil)
 	if chalk.Palette != "chalkboard" || chalk.FontPairing != "sketch" || chalk.SurfaceStyle != "sketch" || chalk.CanvasBg != "doodle" {
 		t.Fatalf("chalkboard default config mismatch: %+v", chalk)
+	}
+	mono := ResolveStoreThemeConfig("monochrome", nil)
+	if mono.Palette != "monochrome" || mono.TemplateID != "ink-monochrome-sketch" || mono.FontPairing != "sketch" || mono.SurfaceStyle != "sketch" || mono.CanvasBg != "doodle" {
+		t.Fatalf("monochrome default config mismatch: %+v", mono)
+	}
+	noir := ResolveStoreThemeConfig("noir-ink", nil)
+	if noir.Palette != "noir-ink" || noir.TemplateID != "noir-monochrome-zine" || noir.FontPairing != "sketch" || noir.SurfaceStyle != "sketch" || noir.CanvasBg != "doodle" {
+		t.Fatalf("noir-ink default config mismatch: %+v", noir)
+	}
+	bp := ResolveStoreThemeConfig("blueprint", nil)
+	if bp.Palette != "blueprint" || bp.TemplateID != "cyanotype-blueprint" || bp.FontPairing != "studio" || bp.SurfaceStyle != "sketch" || bp.CanvasBg != "notebook" {
+		t.Fatalf("blueprint default config mismatch: %+v", bp)
+	}
+	sunny := ResolveStoreThemeConfig("sunny", nil)
+	if sunny.Palette != "sunny" || sunny.TemplateID != "butter-crayon-studio" || sunny.FontPairing != "playful" || sunny.SurfaceStyle != "crayon" || sunny.CanvasBg != "crayon-strokes" {
+		t.Fatalf("sunny default config mismatch: %+v", sunny)
 	}
 
 	// Mix-and-match pieces from artistic themes onto any other palette must sanitize cleanly

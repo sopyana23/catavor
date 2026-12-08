@@ -22,7 +22,9 @@
 [data-theme="nordic"] .catavor-table-scrollbar::-webkit-scrollbar-track,
 [data-theme="velvet"] .catavor-table-scrollbar::-webkit-scrollbar-track,
 [data-theme="obsidian"] .catavor-table-scrollbar::-webkit-scrollbar-track,
-[data-theme="chalkboard"] .catavor-table-scrollbar::-webkit-scrollbar-track {
+[data-theme="chalkboard"] .catavor-table-scrollbar::-webkit-scrollbar-track,
+[data-theme="blueprint"] .catavor-table-scrollbar::-webkit-scrollbar-track,
+[data-theme="noir-ink"] .catavor-table-scrollbar::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -75,7 +77,9 @@
 [data-theme="nordic"] .tablet-sticky-table-container::-webkit-scrollbar-track,
 [data-theme="velvet"] .tablet-sticky-table-container::-webkit-scrollbar-track,
 [data-theme="obsidian"] .tablet-sticky-table-container::-webkit-scrollbar-track,
-[data-theme="chalkboard"] .tablet-sticky-table-container::-webkit-scrollbar-track {
+[data-theme="chalkboard"] .tablet-sticky-table-container::-webkit-scrollbar-track,
+[data-theme="blueprint"] .tablet-sticky-table-container::-webkit-scrollbar-track,
+[data-theme="noir-ink"] .tablet-sticky-table-container::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.05);
 }
 

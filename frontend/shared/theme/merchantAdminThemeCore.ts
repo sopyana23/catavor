@@ -22,6 +22,8 @@ const LIGHT_THEME_NAMES = new Set([
   'atelier',
   'crayon',
   'sketchbook',
+  'monochrome',
+  'sunny',
   'light',
   'minimalist',
 ]);
@@ -36,6 +38,8 @@ const DARK_THEME_NAMES = new Set([
   'velvet',
   'obsidian',
   'chalkboard',
+  'blueprint',
+  'noir-ink',
 ]);
 
 export function normalizeMerchantAdminThemeMode(raw?: string | null): MerchantAdminThemeMode {

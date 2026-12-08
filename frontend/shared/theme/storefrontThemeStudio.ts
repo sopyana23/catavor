@@ -8,7 +8,11 @@ export type PublicPaletteId =
   | 'obsidian'
   | 'crayon'
   | 'sketchbook'
-  | 'chalkboard';
+  | 'chalkboard'
+  | 'monochrome'
+  | 'sunny'
+  | 'blueprint'
+  | 'noir-ink';
 
 export type FontPairingId =
   | 'modern'
@@ -298,6 +302,70 @@ export const PUBLIC_PALETTES: readonly PaletteDefinition[] = [
     primaryHover: '#fae08c',
     onPrimary: '#111614',
     accent: '#86d9b8',
+  },
+  {
+    id: 'monochrome',
+    name: 'Hitam Putih',
+    desc: 'Monokrom murni kertas putih bersih dan tinta hitam pekat tanpa semburat warna — tajam untuk sketsa, zine, fesyen, dan wireframe.',
+    isDark: false,
+    bgDeep: '#f5f5f5',
+    bgCard: '#ffffff',
+    bgCardHover: '#ebebeb',
+    textPrimary: '#0a0a0a',
+    textSecondary: '#404040',
+    borderLight: 'rgba(10, 10, 10, 0.16)',
+    primary: '#111111',
+    primaryHover: '#2b2b2b',
+    onPrimary: '#ffffff',
+    accent: '#525252',
+  },
+  {
+    id: 'sunny',
+    name: 'Krayon Mentega',
+    desc: 'Kertas gambar kuning mentega hangat dengan tinta espresso dan aksen biru krayon kobalt yang ceria.',
+    isDark: false,
+    bgDeep: '#fef8e4',
+    bgCard: '#ffffff',
+    bgCardHover: '#fdf0c4',
+    textPrimary: '#1f1910',
+    textSecondary: '#4d412f',
+    borderLight: 'rgba(31, 25, 16, 0.20)',
+    primary: '#1850b8',
+    primaryHover: '#113c8f',
+    onPrimary: '#ffffff',
+    accent: '#c2410c',
+  },
+  {
+    id: 'blueprint',
+    name: 'Cetak Biru Arsitek',
+    desc: 'Biru cyanotype pekat ala cetak biru studio arsitek dengan garis teknis biru langit dan tinta kapur putih.',
+    isDark: true,
+    bgDeep: '#081424',
+    bgCard: '#0d1d33',
+    bgCardHover: '#142a47',
+    textPrimary: '#f0f7ff',
+    textSecondary: '#c4daf2',
+    borderLight: 'rgba(125, 211, 252, 0.22)',
+    primary: '#7dd3fc',
+    primaryHover: '#bae6fd',
+    onPrimary: '#071322',
+    accent: '#f8fafc',
+  },
+  {
+    id: 'noir-ink',
+    name: 'Tinta Hitam Pekat',
+    desc: 'Hitam-putih terbalik kontras tinggi dengan kanvas tinta pekat murni dan aksen putih kapur tajam ala zine komik.',
+    isDark: true,
+    bgDeep: '#090909',
+    bgCard: '#141414',
+    bgCardHover: '#1f1f1f',
+    textPrimary: '#fafafa',
+    textSecondary: '#d4d4d4',
+    borderLight: 'rgba(255, 255, 255, 0.18)',
+    primary: '#f5f5f5',
+    primaryHover: '#ffffff',
+    onPrimary: '#0a0a0a',
+    accent: '#a3a3a3',
   },
 ] as const;
 
@@ -604,29 +672,41 @@ export const CANVAS_BG_PRESETS: ReadonlyArray<{ id: CanvasBgId; name: string; ta
  * achieves >= 4.6:1 contrast across all palettes in its mode (zero silent color shift).
  */
 export const LIGHT_ACCENT_SWATCHES: readonly AccentSwatchDefinition[] = [
-  { name: 'Royal Cobalt', hex: '#1d4ed8' },
+  { name: 'Jet Black', hex: '#0a0a0a' },
+  { name: 'Graphite Pencil', hex: '#44444a' },
   { name: 'Obsidian Ink', hex: '#18181b' },
-  { name: 'Espresso', hex: '#6b4226' },
-  { name: 'Terracotta', hex: '#9a431d' },
+  { name: 'Royal Cobalt', hex: '#1d4ed8' },
+  { name: 'Blueprint Indigo', hex: '#1d3b8b' },
+  { name: 'Teal Marker', hex: '#0f6069' },
   { name: 'Coffee Forest', hex: '#006241' },
   { name: 'Botanical Pine', hex: '#224228' },
   { name: 'Matcha Pine', hex: '#375845' },
-  { name: 'Velvet Rose', hex: '#a61d4c' },
+  { name: 'Ochre Mustard', hex: '#854d0e' },
+  { name: 'Espresso', hex: '#6b4226' },
+  { name: 'Terracotta', hex: '#9a431d' },
+  { name: 'Crayon Crimson', hex: '#9f152a' },
   { name: 'Coral Crimson', hex: '#b01038' },
+  { name: 'Velvet Rose', hex: '#a61d4c' },
   { name: 'Plum Berry', hex: '#7e224b' },
 ];
 
 export const DARK_ACCENT_SWATCHES: readonly AccentSwatchDefinition[] = [
-  { name: 'Champagne Gold', hex: '#d4b08c' },
-  { name: 'Dusty Rose', hex: '#e0869a' },
+  { name: 'Pure Chalk White', hex: '#ffffff' },
+  { name: 'Ivory Chalk', hex: '#e4e4e7' },
+  { name: 'Graphite Silver', hex: '#c8ccd4' },
+  { name: 'Blueprint Cyan', hex: '#7dd3fc' },
   { name: 'Mist Slate', hex: '#88aed0' },
   { name: 'Linear Indigo', hex: '#9aa4ff' },
-  { name: 'Soft Sage', hex: '#86c5a3' },
+  { name: 'Chalk Lavender', hex: '#c7a6ff' },
   { name: 'Mint Emerald', hex: '#5cd6a5' },
+  { name: 'Soft Sage', hex: '#86c5a3' },
+  { name: 'Chalk Lemon', hex: '#f4d05c' },
+  { name: 'Sand Amber', hex: '#e2b56c' },
+  { name: 'Champagne Gold', hex: '#d4b08c' },
+  { name: 'Crayon Peach', hex: '#f7a072' },
   { name: 'Warm Terracotta', hex: '#e2906b' },
   { name: 'Coral Blush', hex: '#f28b9c' },
-  { name: 'Sand Amber', hex: '#e2b56c' },
-  { name: 'Ivory Chalk', hex: '#e4e4e7' },
+  { name: 'Dusty Rose', hex: '#e0869a' },
 ];
 
 /** Backward-compatible default export (Light mode curated swatches). */
@@ -664,8 +744,8 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     desc: 'Hitam-putih tegas ala rumah mode dengan sudut arsitektural 4px dan galeri lookbook 4:5 bersih.',
     config: {
       template_id: 'maison-monochrome',
-      palette: 'navy',
-      accent_color: '#0f0f10',
+      palette: 'monochrome',
+      accent_color: '',
       font_pairing: 'swiss',
       surface_style: 'sharp',
       hero_layout: 'centered',
@@ -922,6 +1002,82 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       canvas_bg: 'doodle',
     },
   },
+  {
+    id: 'ink-monochrome-sketch',
+    name: 'Sketsa Hitam Putih',
+    vibe: 'Monokrom & Doodle',
+    category: 'artistic',
+    desc: 'Hitam-putih murni ala buku komik indie dengan garis tinta tangan, coretan doodle tipis, dan kontras tajam.',
+    config: {
+      template_id: 'ink-monochrome-sketch',
+      palette: 'monochrome',
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'sketch',
+      hero_layout: 'centered',
+      card_ratio: 'square',
+      card_density: 'standard',
+      about_layout: 'editorial',
+      canvas_bg: 'doodle',
+    },
+  },
+  {
+    id: 'noir-monochrome-zine',
+    name: 'Zine Hitam Pekat',
+    vibe: 'Dark Monochrome',
+    category: 'artistic',
+    desc: 'Hitam-putih terbalik dengan tinta putih di atas arang pekat, bingkai sketsa, dan galeri potret bergaya zine.',
+    config: {
+      template_id: 'noir-monochrome-zine',
+      palette: 'noir-ink',
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'sketch',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'clean',
+      about_layout: 'showcase',
+      canvas_bg: 'doodle',
+    },
+  },
+  {
+    id: 'cyanotype-blueprint',
+    name: 'Cetak Biru Arsitek',
+    vibe: 'Blueprint & Grid',
+    category: 'artistic',
+    desc: 'Kanvas cetak biru Prussian pekat dengan grid milimeter teknis, garis wireframe biru langit, dan Space Grotesk.',
+    config: {
+      template_id: 'cyanotype-blueprint',
+      palette: 'blueprint',
+      accent_color: '',
+      font_pairing: 'studio',
+      surface_style: 'sketch',
+      hero_layout: 'split',
+      card_ratio: 'landscape',
+      card_density: 'detailed',
+      about_layout: 'bento',
+      canvas_bg: 'notebook',
+    },
+  },
+  {
+    id: 'butter-crayon-studio',
+    name: 'Krayon Mentega & Biru',
+    vibe: 'Playful Pastel',
+    category: 'artistic',
+    desc: 'Kertas kuning mentega lembut dipadu bingkai krayon ceria, huruf Fredoka membulat, dan aksen biru kobalt.',
+    config: {
+      template_id: 'butter-crayon-studio',
+      palette: 'sunny',
+      accent_color: '',
+      font_pairing: 'playful',
+      surface_style: 'crayon',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'standard',
+      about_layout: 'bento',
+      canvas_bg: 'crayon-strokes',
+    },
+  },
 ] as const;
 
 const LEGACY_PALETTE_MIGRATION: Record<string, PublicPaletteId> = {
@@ -992,6 +1148,62 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
       card_density: 'standard',
       about_layout: palette === 'sketchbook' ? 'bento' : 'editorial',
       canvas_bg: 'doodle',
+    };
+  }
+  if (palette === 'monochrome') {
+    return {
+      template_id: 'ink-monochrome-sketch',
+      palette,
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'sketch',
+      hero_layout: 'centered',
+      card_ratio: 'square',
+      card_density: 'standard',
+      about_layout: 'editorial',
+      canvas_bg: 'doodle',
+    };
+  }
+  if (palette === 'noir-ink') {
+    return {
+      template_id: 'noir-monochrome-zine',
+      palette,
+      accent_color: '',
+      font_pairing: 'sketch',
+      surface_style: 'sketch',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'clean',
+      about_layout: 'showcase',
+      canvas_bg: 'doodle',
+    };
+  }
+  if (palette === 'blueprint') {
+    return {
+      template_id: 'cyanotype-blueprint',
+      palette,
+      accent_color: '',
+      font_pairing: 'studio',
+      surface_style: 'sketch',
+      hero_layout: 'split',
+      card_ratio: 'landscape',
+      card_density: 'detailed',
+      about_layout: 'bento',
+      canvas_bg: 'notebook',
+    };
+  }
+  if (palette === 'sunny') {
+    return {
+      template_id: 'butter-crayon-studio',
+      palette,
+      accent_color: '',
+      font_pairing: 'playful',
+      surface_style: 'crayon',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'standard',
+      about_layout: 'bento',
+      canvas_bg: 'crayon-strokes',
     };
   }
   return {

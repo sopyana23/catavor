@@ -122,6 +122,10 @@ const VALID_PUBLIC_STORE_THEMES = new Set([
   'crayon',
   'sketchbook',
   'chalkboard',
+  'monochrome',
+  'sunny',
+  'blueprint',
+  'noir-ink',
 ]);
 
 export function sanitizeGateLogoUrl(raw?: string | null): string | null {
@@ -572,6 +576,66 @@ export function getThemeGateStyles(
         subtitleColor: '#cdd4cc',
         trackBg: 'rgba(244, 201, 93, 0.22)',
         accent: '#f4c95d',
+      };
+    case 'monochrome':
+      return {
+        themeId: 'monochrome',
+        isDark: false,
+        bg: '#f5f5f5',
+        bgGradient: 'radial-gradient(circle at 50% 34%, rgba(17, 17, 17, 0.05) 0%, #f5f5f5 72%)',
+        cardBg: '#ffffff',
+        logoBoxBg: '#ffffff',
+        logoBoxBorder: '2px solid #0a0a0a',
+        logoBoxShadow: '4px 4px 0px rgba(10, 10, 10, 0.85)',
+        titleColor: '#0a0a0a',
+        subtitleColor: '#404040',
+        trackBg: 'rgba(17, 17, 17, 0.14)',
+        accent: '#111111',
+      };
+    case 'sunny':
+      return {
+        themeId: 'sunny',
+        isDark: false,
+        bg: '#fef8e4',
+        bgGradient: 'radial-gradient(circle at 24% 26%, rgba(24, 80, 184, 0.09) 0%, transparent 48%), radial-gradient(circle at 76% 74%, rgba(217, 119, 6, 0.11) 0%, #fef8e4 68%)',
+        cardBg: '#ffffff',
+        logoBoxBg: '#ffffff',
+        logoBoxBorder: '2.5px solid #1f1910',
+        logoBoxShadow: '4px 4px 0px #1850b8',
+        titleColor: '#1f1910',
+        subtitleColor: '#4d412f',
+        trackBg: 'rgba(24, 80, 184, 0.16)',
+        accent: '#1850b8',
+      };
+    case 'blueprint':
+      return {
+        themeId: 'blueprint',
+        isDark: true,
+        bg: '#081424',
+        bgGradient: 'radial-gradient(circle at 50% 30%, rgba(125, 211, 252, 0.16) 0%, #081424 74%)',
+        cardBg: '#0d1d33',
+        logoBoxBg: '#0d1d33',
+        logoBoxBorder: '2px solid rgba(125, 211, 252, 0.72)',
+        logoBoxShadow: '4px 4px 0px rgba(125, 211, 252, 0.45)',
+        titleColor: '#f0f7ff',
+        subtitleColor: '#c4daf2',
+        trackBg: 'rgba(125, 211, 252, 0.22)',
+        accent: '#7dd3fc',
+      };
+    case 'noir-ink':
+      return {
+        themeId: 'noir-ink',
+        isDark: true,
+        bg: '#090909',
+        bgGradient: 'radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.08) 0%, #090909 74%)',
+        cardBg: '#141414',
+        logoBoxBg: '#141414',
+        logoBoxBorder: '2px solid rgba(250, 250, 250, 0.85)',
+        logoBoxShadow: '4px 4px 0px rgba(250, 250, 250, 0.48)',
+        titleColor: '#fafafa',
+        subtitleColor: '#d4d4d4',
+        trackBg: 'rgba(255, 255, 255, 0.18)',
+        accent: '#f5f5f5',
       };
     case 'navy':
     default:

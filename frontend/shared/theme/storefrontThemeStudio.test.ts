@@ -23,9 +23,9 @@ import {
   sanitizePaletteId,
 } from './storefrontThemeStudio.ts';
 
-test('all 10 curated palettes and 15 starter templates normalize cleanly, cover all 5 niche categories, and meet WCAG AA with zero silent color shift', () => {
-  assert.equal(PUBLIC_PALETTES.length, 10);
-  assert.equal(THEME_STUDIO_TEMPLATES.length, 15);
+test('all 14 curated palettes and 19 starter templates normalize cleanly, cover all 5 niche categories, and meet WCAG AA with zero silent color shift', () => {
+  assert.equal(PUBLIC_PALETTES.length, 14);
+  assert.equal(THEME_STUDIO_TEMPLATES.length, 19);
   assert.equal(FONT_PAIRINGS.length, 8);
   assert.equal(SURFACE_STYLES.length, 7);
   const seenIds = new Set<string>();
@@ -157,8 +157,10 @@ test('resolveAccessibleAccent auto-calibrates adversarial & curated colors to WC
       );
     }
   }
-  assert.equal(LIGHT_ACCENT_SWATCHES.length, 10);
-  assert.equal(DARK_ACCENT_SWATCHES.length, 10);
+  assert.equal(LIGHT_ACCENT_SWATCHES.length, 16);
+  assert.equal(DARK_ACCENT_SWATCHES.length, 16);
+  assert.equal(new Set(LIGHT_ACCENT_SWATCHES.map((s) => s.hex.toLowerCase())).size, 16);
+  assert.equal(new Set(DARK_ACCENT_SWATCHES.map((s) => s.hex.toLowerCase())).size, 16);
 });
 
 test('retired legacy palettes migrate gracefully and Inspirasi Acak produces harmonious WCAG-safe combos', () => {
@@ -255,6 +257,30 @@ test('legacy stores without theme_config retain backward-compatible defaults', (
   assert.equal(chalkboard.font_pairing, 'sketch');
   assert.equal(chalkboard.surface_style, 'sketch');
   assert.equal(chalkboard.canvas_bg, 'doodle');
+
+  const monochrome = defaultStorefrontThemeConfig('monochrome');
+  assert.equal(monochrome.template_id, 'ink-monochrome-sketch');
+  assert.equal(monochrome.font_pairing, 'sketch');
+  assert.equal(monochrome.surface_style, 'sketch');
+  assert.equal(monochrome.canvas_bg, 'doodle');
+
+  const noirInk = defaultStorefrontThemeConfig('noir-ink');
+  assert.equal(noirInk.template_id, 'noir-monochrome-zine');
+  assert.equal(noirInk.font_pairing, 'sketch');
+  assert.equal(noirInk.surface_style, 'sketch');
+  assert.equal(noirInk.canvas_bg, 'doodle');
+
+  const blueprint = defaultStorefrontThemeConfig('blueprint');
+  assert.equal(blueprint.template_id, 'cyanotype-blueprint');
+  assert.equal(blueprint.font_pairing, 'studio');
+  assert.equal(blueprint.surface_style, 'sketch');
+  assert.equal(blueprint.canvas_bg, 'notebook');
+
+  const sunny = defaultStorefrontThemeConfig('sunny');
+  assert.equal(sunny.template_id, 'butter-crayon-studio');
+  assert.equal(sunny.font_pairing, 'playful');
+  assert.equal(sunny.surface_style, 'crayon');
+  assert.equal(sunny.canvas_bg, 'crayon-strokes');
 });
 
 test('store cover focal point sanitizer only accepts top, center, or bottom with safe fallback', () => {
