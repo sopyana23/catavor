@@ -2493,6 +2493,13 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 			"message": "Autentikasi diperlukan.",
 		})
 	}
+	if sseAuth, _ := c.Locals("sse_ticket_auth").(bool); sseAuth {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"code":    "SSE_TICKET_SCOPE_VIOLATION",
+			"message": "Tiket stream notifikasi tidak dapat digunakan untuk mengubah profil akun.",
+		})
+	}
 
 	var req UpdateProfileRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -3451,6 +3458,13 @@ func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
+		})
+	}
+	if sseAuth, _ := c.Locals("sse_ticket_auth").(bool); sseAuth {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"code":    "SSE_TICKET_SCOPE_VIOLATION",
+			"message": "Tiket stream notifikasi tidak dapat digunakan untuk penghapusan akun.",
 		})
 	}
 

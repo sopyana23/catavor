@@ -1356,9 +1356,12 @@ func (h *StoreHandler) isStorePlanEligibleForCustomDomain(store *models.Store) b
 
 func (h *StoreHandler) resolveCanonicalStoreQRTarget(c *fiber.Ctx, store *models.Store, verifyDomain bool) (targetURL string, domainMode string, domainReason string) {
 	origin := resolveSPAOrigin(c, h.cfg, nil)
+	if store == nil {
+		return origin, "platform_default", ""
+	}
 	platformFallback := origin + "/" + store.Slug
 
-	if store == nil || store.CustomDomain == nil || strings.TrimSpace(*store.CustomDomain) == "" {
+	if store.CustomDomain == nil || strings.TrimSpace(*store.CustomDomain) == "" {
 		return platformFallback, "platform_default", ""
 	}
 
