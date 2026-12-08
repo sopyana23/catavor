@@ -17,6 +17,7 @@ import { broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, reso
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
+import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { resolveProofImageUrl } from '../utils/proofImageUrl';
 import { isPlatformAdmin } from '../utils/rbac';
 import {
@@ -709,6 +710,12 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     }
   }, []);
 
+  // Guarantee every route transition on Tablet starts cleanly at the top
+  useScrollToTopOnNavigation([currentPath, activeSlug], {
+    skipInitial: false,
+    respectHashOnInitial: true,
+  });
+
   const navigateTo = (path: string, options?: { replace?: boolean }) => {
     const [pathname, searchPart = ''] = path.split('?');
     const normalizedPath = pathname.toLowerCase();
@@ -721,6 +728,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     setCurrentPath(normalizedPath);
     const slug = extractSlugFromPath(normalizedPath);
     setActiveSlug(slug);
+    scrollPageToTop();
     const recovery = resolveForgotPasswordEntryRoute(normalizedPath, searchPart);
     if (recovery.isRecoveryRoute && !hasValidSessionToken()) {
       setForgotEmail(recovery.prefillEmail);

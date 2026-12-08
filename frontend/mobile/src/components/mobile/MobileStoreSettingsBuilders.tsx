@@ -98,6 +98,7 @@ export function OfficialWebsiteCard({
     : `https://${url.trim()}`;
 
   const displayDomain = url.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  const isLongDomain = displayDomain.length > 26;
   const urlSec = checkUrlSecurity(formattedUrl);
   if (!urlSec.isSafe) return null;
 
@@ -111,11 +112,13 @@ export function OfficialWebsiteCard({
       boxShadow: '0 6px 20px rgba(0,0,0,0.06)',
       padding: '0.85rem 1rem',
       display: 'flex',
-      alignItems: 'center',
+      flexDirection: isLongDomain ? 'column' : 'row',
+      alignItems: isLongDomain ? 'stretch' : 'center',
       justifyContent: 'space-between',
-      gap: '0.75rem'
+      flexWrap: isLongDomain ? 'nowrap' : 'wrap',
+      gap: isLongDomain ? '0.6rem' : '0.75rem'
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: isLongDomain ? '0 0 auto' : '1 1 115px' }}>
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -134,7 +137,7 @@ export function OfficialWebsiteCard({
           <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
             Website Resmi
           </span>
-          <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800, whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.35 }}>
             {displayDomain}
           </span>
         </div>
@@ -165,6 +168,7 @@ export function OfficialWebsiteCard({
           cursor: 'pointer',
           transition: 'all 0.2s ease',
           flexShrink: 0,
+          marginLeft: 'auto',
           boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
         }}
       >
@@ -622,17 +626,18 @@ export function SocialMediaSection({
                     {renderSocialIcon(link.platform, 15, 'var(--primary)')}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-                    <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.25, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                       {link.platform}
                     </span>
                     <span style={{
-                      fontSize: '0.68rem',
+                      fontSize: '0.72rem',
                       color: hasHandle ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                       fontWeight: hasHandle ? 600 : 500,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      marginTop: '0.06rem',
+                      whiteSpace: 'normal',
+                      overflowWrap: 'anywhere',
+                      wordBreak: 'break-word',
+                      lineHeight: 1.32,
+                      marginTop: '0.08rem',
                     }}>
                       {hasHandle ? handle : 'Profil Resmi'}
                     </span>
@@ -661,6 +666,8 @@ export function SocialMediaSection({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.65rem',
                 padding: '0.75rem 0.95rem',
                 borderRadius: '0.75rem',
                 backgroundColor: 'var(--bg-card)',
@@ -670,7 +677,7 @@ export function SocialMediaSection({
                 boxShadow: '0 4px 12px rgba(0,0,0,0.04)'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: '1 1 170px' }}>
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -686,16 +693,17 @@ export function SocialMediaSection({
                   {renderSocialIcon(link.platform, 18, 'var(--primary)')}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.25 }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.25, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                     {link.platform}
                   </span>
                   <span style={{
-                    fontSize: '0.72rem',
+                    fontSize: '0.74rem',
                     color: hasHandle ? 'var(--primary)' : 'var(--text-secondary)',
                     fontWeight: hasHandle ? 700 : 500,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'break-word',
+                    lineHeight: 1.35,
                     marginTop: '0.1rem'
                   }}>
                     {hasHandle ? handle : 'Kunjungi Profil Resmi'}
@@ -714,7 +722,8 @@ export function SocialMediaSection({
                 padding: '0.35rem 0.65rem',
                 borderRadius: '0.5rem',
                 border: '1px solid var(--border-light)',
-                flexShrink: 0
+                flexShrink: 0,
+                marginLeft: 'auto'
               }}>
                 <span>Buka</span>
                 <ExternalLink size={12} />
@@ -824,7 +833,8 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '0.85rem',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
           padding: '0.85rem 1rem',
           borderRadius: '0.75rem',
           border: '1px solid var(--border-light)',
@@ -837,13 +847,13 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, border: '1px solid var(--border-light)' }}>
           <MessageCircle size={18} />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', flex: 1, textAlign: 'left', minWidth: 0 }}>
-          <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>{c.label || 'WhatsApp Official'}</span>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 800 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', flex: '1 1 150px', textAlign: 'left', minWidth: 0 }}>
+          <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', overflowWrap: 'break-word', lineHeight: 1.3 }}>{c.label || 'WhatsApp Official'}</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 800, overflowWrap: 'anywhere', lineHeight: 1.3 }}>
             {formatPhoneNumber(c.number)}
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'var(--primary)', color: 'var(--on-primary, #ffffff)', padding: '0.38rem 0.75rem', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 800, boxShadow: '0 2px 6px var(--primary-glow)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'var(--primary)', color: 'var(--on-primary, #ffffff)', padding: '0.38rem 0.75rem', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 800, boxShadow: '0 2px 6px var(--primary-glow)', flexShrink: 0, marginLeft: 'auto' }}>
           <span>Chat</span>
           <ChevronRight size={13} />
         </div>
@@ -893,6 +903,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                flexWrap: 'wrap',
                 gap: '0.65rem',
                 padding: '0.7rem 0.85rem',
                 borderRadius: '0.6rem',
@@ -903,14 +914,14 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
                 boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
               }}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', minWidth: 0, flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--primary)', boxShadow: '0 0 5px var(--primary)' }} />
-                  <span style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.14rem', minWidth: 0, flex: '1 1 150px' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.38rem' }}>
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary)', boxShadow: '0 0 5px var(--primary)', flexShrink: 0, marginTop: '0.28rem' }} />
+                  <span style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', overflowWrap: 'break-word', lineHeight: 1.3 }}>
                     {c.label || `CS ${idx + 1}`}
                   </span>
                 </div>
-                <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800 }}>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800, overflowWrap: 'anywhere', lineHeight: 1.3 }}>
                   {formatPhoneNumber(c.number)}
                 </span>
               </div>
@@ -918,6 +929,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
+                marginLeft: 'auto',
                 gap: '0.25rem',
                 backgroundColor: 'var(--primary)',
                 color: 'var(--on-primary, #ffffff)',
@@ -1359,8 +1371,8 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
         }}
       >
         {/* Header Row: Icon + Title + Status Badge Pinned Top Right */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0, flex: '1 1 135px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, border: '1px solid var(--border-light)' }}>
               <Clock size={17} />
             </div>
@@ -1384,9 +1396,10 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
             gap: '0.3rem',
             whiteSpace: 'nowrap',
             flexShrink: 0,
+            marginLeft: 'auto',
             boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
           }}>
-            <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: statusInfo.badgeColor, display: 'inline-block', boxShadow: `0 0 6px ${statusInfo.badgeColor}` }} />
+            <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: statusInfo.badgeColor, display: 'inline-block', flexShrink: 0, boxShadow: `0 0 6px ${statusInfo.badgeColor}` }} />
             {statusInfo.badgeText}
           </span>
         </div>
@@ -1396,17 +1409,18 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '0.65rem',
           padding: '0.65rem 0.85rem',
           borderRadius: '0.6rem',
           backgroundColor: 'var(--bg-card-hover)',
           border: '1px solid var(--border-light)'
         }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', minWidth: 0, flex: 1 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', minWidth: 0, flex: '1 1 115px' }}>
             <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
               Hari Ini ({statusInfo.todayName})
             </span>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800 }}>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800, overflowWrap: 'break-word', lineHeight: 1.3 }}>
               {statusInfo.todayScheduleText.split(': ')[1] || statusInfo.todayScheduleText}
             </span>
           </div>
@@ -1432,6 +1446,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
               cursor: 'pointer',
               transition: 'all 0.2s ease',
               flexShrink: 0,
+              marginLeft: 'auto',
               boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
             }}
           >

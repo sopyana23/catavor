@@ -13,6 +13,7 @@ import '../styles/mobileWorkspace.css'
 import '../../../shared/theme/storefrontAboutLayouts.css'
 
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton'
+import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop'
 
 import type { ActiveCheckoutFamily, AulaaGatewayReadinessStatus, AulaaMethodOption, ManualMethodId } from '../../../shared/finance/checkoutPaymentUtils'
 import type { GatewayActivationSuccessData, GatewayDisruptionState, GatewayFlowPhase, GatewayOrderTerminalData } from '../../../shared/finance/GatewayCheckoutExperience'
@@ -638,11 +639,9 @@ Terima kasih.`;
   const policiesFetchedRef = useRef(false);
   const aulaaFetchedRef = useRef(false);
 
-  // Guarantee auto-scroll to top on page/tab navigation (Mobile & Tablet)
+  // Guarantee auto-scroll to top on page/tab navigation (Mobile)
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    document.body.scrollTop = 0;
-    document.documentElement.scrollTop = 0;
+    return scrollPageToTop({ respectHash: portalTab === 'home' && !storeSlug });
   }, [portalTab, storeSlug, registerStep]);
 
   // Universal Mobile Footer with Clean Modern Commerce Styling
@@ -2825,6 +2824,27 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     ticketLimit, ticketNewAttachments, ticketPage, ticketReplyAttachments, tickets, token,
     typeDraftsRef, userStores, verificationToken,
   };
+
+  // Guarantee every view/tab/sub-view/detail entry starts cleanly at top (0, 0)
+  useScrollToTopOnNavigation(
+    [
+      view,
+      activeTab,
+      aboutSubView,
+      adminSubTab,
+      mobileSettingsTab,
+      mobileAccountSubTab,
+      profileSubTab,
+      selectedNotification?.id,
+      selectedTicket?.id,
+    ],
+    { skipInitial: true },
+  );
+  useScrollToTopOnNavigation([isDetailActive, selectedFauna?.id], {
+    enabled: isDetailActive,
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
 
   const handleCatalogDeleted = useCallback((deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
     const safeRemaining = Array.isArray(remainingStores) ? remainingStores : [];

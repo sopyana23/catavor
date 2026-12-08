@@ -3,6 +3,7 @@ import { Store as StoreIcon, Package, FolderTree, BarChart3, SlidersHorizontal, 
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { MerchantSidebarUtilityDock } from '../../../shared/theme/MerchantSidebarUtilityDock';
 import { setupModalBackInterceptor } from '../utils/navigation';
+import { useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
@@ -293,6 +294,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       window.history.pushState({ tab: 'profile', sub }, '', url.toString());
     }
   }, []);
+
+  // Reset viewport and internal scrollable panes on every admin tab/subtab switch
+  useScrollToTopOnNavigation([activeTab, profileSubTab], { skipInitial: false });
   const [isNavExpanded, setIsNavExpanded] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);

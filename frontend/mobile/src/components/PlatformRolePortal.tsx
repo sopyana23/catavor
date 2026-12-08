@@ -16,6 +16,7 @@ import { Shield, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, 
 
 import { type UserRBACInfo, hasPermission, isSuperAdmin, getRoleBadge, derivePortalCapabilities, isViewPermitted, getDefaultViewForCapabilities } from '../utils/rbac';
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
+import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
@@ -327,11 +328,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     } else {
       updatePlatformUrl(targetView, ticketId, subView);
     }
-    try {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    } catch {
-      window.scrollTo(0, 0);
-    }
+    scrollPageToTop();
   };
 
   const handleSwitchView = (view: ActiveView, ticketId?: any, subView?: string | null) => {
@@ -348,11 +345,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleCloseTicketChat = () => {
     setSelectedTicket(null);
     updatePlatformUrl(activeView || 'support', null);
-    try {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    } catch {
-      window.scrollTo(0, 0);
-    }
+    scrollPageToTop();
   };
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -378,6 +371,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   });
   const [cannedTemplates, setCannedTemplates] = useState<any[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
+
+  // Guarantee platform admin tabs/sub-views always open at top (0, 0)
+  useScrollToTopOnNavigation([activeView, masterSubView], { skipInitial: false });
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [showFooterStatusMenu, setShowFooterStatusMenu] = useState(false);
 

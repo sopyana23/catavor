@@ -123,7 +123,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
                 style={{ backgroundColor: statusBg }}
               >
                 <span className="catavor-product-card__status-dot" />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span className="catavor-product-card__status-text">
                   {item.conservation_status}
                 </span>
               </div>

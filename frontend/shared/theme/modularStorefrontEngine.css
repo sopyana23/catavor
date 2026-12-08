@@ -1339,6 +1339,11 @@ body[data-font] {
 }
 
 /* Signature Rubber-Stamp Status Badge (Double-Border Ink Stamp with Organic Tilt) */
+[data-surface="risograph"] .catavor-product-card__badges {
+  inset-block-start: 0.58rem;
+  inset-inline-start: 0.55rem;
+}
+
 [data-surface="risograph"] .catavor-product-card__status-pill {
   background-color: var(--bg-card) !important;
   color: var(--primary-strong, var(--primary)) !important;
@@ -1346,14 +1351,15 @@ body[data-font] {
   outline: 1px dashed color-mix(in srgb, var(--primary-strong, var(--primary)) 72%, transparent) !important;
   outline-offset: -3.5px !important;
   border-radius: 3px !important;
-  padding: 0.24rem 0.62rem !important;
+  padding: 0.22rem 0.54rem !important;
   text-transform: uppercase;
-  letter-spacing: 0.085em;
+  letter-spacing: 0.06em;
   font-weight: 800;
   box-shadow: 2px 2px 0px color-mix(in srgb, var(--primary) 36%, transparent) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  transform: rotate(-2.2deg);
+  transform: rotate(-1.8deg);
+  transform-origin: top left;
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
@@ -2315,6 +2321,94 @@ body[data-canvas="notebook"]:is([data-theme="dark"], [data-theme="nordic"], [dat
 }
 
 /* Respect Reduced Motion */
+/* ==========================================================================
+   COMPACT CARD CALIBRATION FOR ALL ARTISTIC SURFACES & MONOCHROME PALETTES
+   Guarantees sensitive labels ("READY STOCK", "BUKA JADWAL", "STOK TERBATAS",
+   "PRE-ORDER", "HABIS TERJUAL") and category pills stay 100% readable without
+   ellipsis clipping or overlapping the top-right action button on narrow cards.
+   ========================================================================== */
+@container product-card (inline-size < 208px) {
+  :is([data-theme="monochrome"], [data-theme="noir-ink"]) .catavor-product-card__status-pill {
+    font-size: 0.55rem;
+    letter-spacing: 0.02em;
+    padding: 0.14rem 0.36rem;
+  }
+
+  [data-surface="crayon"] .catavor-product-card__status-pill {
+    font-size: 0.55rem;
+    letter-spacing: 0.02em;
+    padding: 0.14rem 0.36rem !important;
+    border-width: 1.5px !important;
+  }
+
+  [data-surface="crayon"] .catavor-product-card__category {
+    border-radius: 12px !important;
+    font-size: 0.58rem;
+    letter-spacing: 0.015em;
+    padding: 0.12rem 0.44rem;
+  }
+
+  [data-surface="sketch"] .catavor-product-card__status-pill {
+    font-size: 0.55rem;
+    letter-spacing: 0.025em;
+    padding: 0.14rem 0.38rem !important;
+  }
+
+  [data-surface="sketch"] .catavor-product-card__status-dot {
+    width: 4.5px;
+    height: 4.5px;
+  }
+
+  [data-surface="sketch"] .catavor-product-card__category {
+    font-size: 0.58rem;
+    padding: 0.12rem 0.42rem;
+  }
+
+  [data-surface="risograph"] .catavor-product-card__badges {
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.48rem;
+  }
+
+  [data-surface="risograph"] .catavor-product-card__status-pill {
+    font-size: 0.54rem;
+    letter-spacing: 0.025em;
+    padding: 0.16rem 0.38rem !important;
+    outline-offset: -2.5px !important;
+    transform: rotate(-1deg);
+  }
+
+  [data-surface="risograph"] .catavor-product-card__status-dot {
+    width: 4px;
+    height: 4px;
+  }
+
+  [data-surface="risograph"] .catavor-product-card__category {
+    font-size: 0.57rem;
+    letter-spacing: 0.025em;
+    padding: 0.12rem 0.42rem;
+  }
+
+  [data-surface="notebook-tab"] .catavor-product-card__status-pill {
+    font-size: 0.55rem;
+    letter-spacing: 0.015em;
+    padding: 0.14rem 0.38rem !important;
+    border-inline-start-width: 3px !important;
+  }
+
+  [data-surface="notebook-tab"] .catavor-product-card__category {
+    font-size: 0.58rem;
+    letter-spacing: 0.01em;
+    padding: 0.13rem 0.44rem 0.12rem 0.38rem;
+  }
+
+  [data-surface="hairline"] .catavor-product-card__category,
+  [data-surface="sharp"] .catavor-product-card__category {
+    font-size: 0.57rem;
+    letter-spacing: 0.03em;
+    padding: 0.12rem 0.4rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-surface] .catavor-product-card,
   [data-surface] .catavor-product-card__img,

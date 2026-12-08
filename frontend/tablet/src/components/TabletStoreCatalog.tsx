@@ -8,6 +8,7 @@ import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
+import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
@@ -834,7 +835,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         setActiveImageIndex(0);
         isDetailActiveRef.current = true;
         setIsDetailActive(true);
-        window.scrollTo({ top: 0, behavior: requestedMode === 'none' ? 'instant' : 'smooth' });
+        scrollPageToTop();
       }
       setDetailRecommendations(null);
 
@@ -852,7 +853,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           setActiveImageIndex(0);
           isDetailActiveRef.current = true;
           setIsDetailActive(true);
-          window.scrollTo({ top: 0, behavior: requestedMode === 'none' ? 'instant' : 'smooth' });
+          scrollPageToTop();
         }
         setSelectedFauna(res.data);
       } else if (!localItem) {
@@ -870,6 +871,17 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
   fetchDetailsRef.current = fetchDetails;
   closeDetailStateRef.current = closeDetailState;
+
+  // Guarantee tablet storefront tabs & detail entries always start cleanly at top (0, 0)
+  useScrollToTopOnNavigation([slug, activePublicTab], {
+    skipInitial: false,
+    respectHashOnInitial: true,
+  });
+  useScrollToTopOnNavigation([isDetailActive, selectedFauna?.id], {
+    enabled: isDetailActive,
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
 
   // Auto-open product detail from query params on initial load only (replace, do not push duplicate)
   const hasAutoOpenedQueryItemRef = useRef<boolean>(false);
@@ -1386,7 +1398,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       if (activeSlug) {
                         window.history.pushState({}, '', buildPublicStorePath(activeSlug));
                       }
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      scrollPageToTop();
                     }}
                   >
                     <LayoutGrid size={15} />
@@ -1407,7 +1419,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       if (activeSlug) {
                         window.history.pushState({}, '', `${buildPublicStorePath(activeSlug)}?tab=about`);
                       }
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      scrollPageToTop();
                     }}
                   >
                     <Info size={15} />
@@ -1797,9 +1809,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   </span>
 
                   {settings.about_location && (
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)' }} />
-                      <span style={{ maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', maxWidth: '100%' }}>
+                      <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)', flexShrink: 0 }} />
+                      <span style={{ overflowWrap: 'break-word', lineHeight: 1.35 }}>
                         {settings.about_location}
                       </span>
                     </span>
@@ -1851,7 +1863,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   if (slug) {
                     window.history.pushState({}, '', `/${slug}?tab=about`);
                   }
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  scrollPageToTop();
                 }}
                 className="btn-secondary"
                 style={{

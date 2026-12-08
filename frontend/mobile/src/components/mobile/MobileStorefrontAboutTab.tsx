@@ -3,6 +3,7 @@ import '../../../../shared/theme/storefrontAboutLayouts.css';
 import { CheckCircle2, ChevronDown, ChevronUp, MapPin, MessageCircle, MoreVertical, ShieldCheck } from 'lucide-react';
 import type { BrandMediaKind } from '../../../../shared/media/brandMediaLightbox';
 import { analyzeAboutContent } from '../../../../shared/theme/aboutLayoutIntelligence';
+import { useScrollToTopOnNavigation } from '../../../../shared/navigation/scrollToPageTop';
 import {
   QRCodeMobileSubPage,
   renderAboutIcon,
@@ -57,6 +58,11 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
   handleSafeExternalRedirect,
 }) => {
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+
+  useScrollToTopOnNavigation([storeSlug, aboutSubView], {
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
 
   useEffect(() => {
     setIsDescriptionExpanded(false);

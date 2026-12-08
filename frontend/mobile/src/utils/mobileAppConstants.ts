@@ -1434,7 +1434,7 @@ export const extractSocialHandle = (url: string, platform: string, customLabel?:
 
       if (handle) {
         if (handle.startsWith('@')) return handle;
-        if (handle.length < 35 && !handle.includes('.')) {
+        if (handle.length <= 64 && !/\.(?:html?|php|aspx?|jsp)$/i.test(handle)) {
           return `@${handle}`;
         }
       }

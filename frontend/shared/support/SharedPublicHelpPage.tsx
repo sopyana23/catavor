@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { SharedHelpKnowledgeBase } from './SharedHelpKnowledgeBase';
 import { interpolatePlatformText, resolvePlatformIdentity } from '../platform/companyProfile';
+import { useScrollToTopOnNavigation } from '../navigation/scrollToPageTop';
 
 export interface PublicHelpFaqItem {
   id?: number | string;
@@ -43,6 +44,11 @@ export const SharedPublicHelpPage: React.FC<SharedPublicHelpPageProps> = ({
   const [expandedIdx, setExpandedIdx] = useState<number | null>(0);
   const isMobile = formFactor === 'mobile';
   const isDesktop = formFactor === 'desktop';
+
+  useScrollToTopOnNavigation([], {
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
 
   useEffect(() => {
     if (faqs && faqs.length > 0) return;

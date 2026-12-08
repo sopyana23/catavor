@@ -212,9 +212,9 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
               <strong>{totalCatalogItemsCount}</strong> Total Item
             </span>
             {settings.about_location && (
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)' }} />
-                <span style={{ maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', maxWidth: '100%' }}>
+                <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)', flexShrink: 0 }} />
+                <span style={{ overflowWrap: 'break-word', lineHeight: 1.35 }}>
                   {settings.about_location}
                 </span>
               </span>

@@ -9,6 +9,7 @@ import {
 import { resolvePlatformIdentity } from '../platform/companyProfile';
 import type { PublicLandingTab } from '../storefront/publicStorefrontRoute';
 import { resolvePortalTabPath } from '../navigation/portalTabRoute';
+import { scrollPageToTop, useScrollToTopOnNavigation } from '../navigation/scrollToPageTop';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
@@ -161,6 +162,7 @@ export function usePublicLandingData({
           window.history.pushState({}, '', targetPath);
         } catch {}
       }
+      scrollPageToTop();
       onSwitchToFullWorkspace();
     },
     [onSwitchToFullWorkspace],
@@ -206,7 +208,7 @@ export function usePublicLandingData({
         if (window.location.pathname !== nextUrl) {
           window.history.pushState({ tab: nextTab }, '', nextUrl);
         }
-        window.scrollTo({ top: 0, behavior: 'auto' });
+        scrollPageToTop();
       }
     },
     [portalTab, escalateToWorkspace, handleLandingPlanSelect],
@@ -244,6 +246,12 @@ export function usePublicLandingData({
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [onSwitchToFullWorkspace]);
+
+  // Guarantee landing/policy/about/contact/help pages always open at the top
+  useScrollToTopOnNavigation([portalTab], {
+    skipInitial: false,
+    respectHashOnInitial: true,
+  });
 
   return {
     portalTab,

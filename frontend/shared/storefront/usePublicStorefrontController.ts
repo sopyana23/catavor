@@ -9,6 +9,7 @@ import {
   shouldDeferCatalogPopstateToModal,
   type ItemDetailHistoryMode,
 } from '../navigation/itemDetailHistory';
+import { scrollPageToTop, useScrollToTopOnNavigation } from '../navigation/scrollToPageTop';
 import { fetchStoreProfileDeduped } from '../store/storeProfileFetcher';
 import { applyPublicStoreTheme } from '../theme/merchantAdminTheme';
 import {
@@ -510,6 +511,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
       if (localPreview) {
         setSelectedFauna(localPreview);
       }
+      scrollPageToTop();
 
       if (typeof window !== 'undefined' && historyMode !== 'none') {
         const nextUrl = buildItemDetailUrl(window.location.href, id);
@@ -651,6 +653,17 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     [detailRecommendations, serverCatalogItems],
   );
 
+  // Guarantee every page/tab/detail entry starts cleanly at the top (0, 0)
+  useScrollToTopOnNavigation([storeSlug, activeTab, aboutSubView], {
+    skipInitial: false,
+    respectHashOnInitial: true,
+  });
+  useScrollToTopOnNavigation([isDetailActive, selectedFauna?.id], {
+    enabled: isDetailActive,
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
+
   const goToCatalog = useCallback(() => {
     handleCloseDetail();
     setActiveTab('catalog');
@@ -658,7 +671,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     if (storeSlug && typeof window !== 'undefined') {
       window.history.pushState({}, '', buildPublicStorePath(storeSlug));
     }
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   }, [handleCloseDetail, storeSlug]);
 
   const goToAbout = useCallback(() => {
@@ -668,7 +681,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     if (storeSlug && typeof window !== 'undefined') {
       window.history.pushState({}, '', buildPublicStorePath(storeSlug, '/about'));
     }
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   }, [handleCloseDetail, storeSlug]);
 
   const handleShareStore = useCallback(() => {

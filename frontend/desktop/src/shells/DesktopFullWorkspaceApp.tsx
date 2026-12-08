@@ -9,6 +9,7 @@ import '../App.css'
 const SharedForgotPasswordModal = React.lazy(() => import('../../../shared/auth/SharedForgotPasswordModal').then(m => ({ default: m.SharedForgotPasswordModal })))
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword'
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton'
+import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop'
 import { extractReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp'
 import { focusFieldByKey, validateRegistrationStep2Fields } from '../../../shared/validation/commonFormValidation'
 
@@ -706,11 +707,9 @@ const {
     };
   }, []);
 
-  // Guarantee auto-scroll to top on page/tab navigation (Desktop & Tablet)
+  // Guarantee auto-scroll to top on page/tab navigation (Desktop)
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    document.body.scrollTop = 0;
-    document.documentElement.scrollTop = 0;
+    return scrollPageToTop({ respectHash: portalTab === 'home' && !storeSlug });
   }, [portalTab, storeSlug, registerStep]);
 
   // Merchant Admin Light/Dark Mode (Default: 'light' = Platform Blue-White; strictly decoupled from Public Storefront theme)
@@ -2154,6 +2153,26 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     showToast,
   };
 
+  // Guarantee every view/tab/detail/subtab transition starts cleanly at top (0, 0)
+  useScrollToTopOnNavigation(
+    [
+      view,
+      adminTab,
+      settingsSubTab,
+      profileSubTab,
+      activePublicTab,
+      desktopSuspendedView,
+      selectedNotificationDetail?.id,
+      selectedTicket?.id,
+    ],
+    { skipInitial: true },
+  );
+  useScrollToTopOnNavigation([isDetailActive, selectedFauna?.id], {
+    enabled: isDetailActive,
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
+
   const handleCatalogDeleted = useCallback((deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
     const safeRemaining = Array.isArray(remainingStores) ? remainingStores : [];
     const deletedStoreMeta = userStores.find(s => s.slug?.toLowerCase() === deletedSlug.toLowerCase());
@@ -2654,7 +2673,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               const nextUrl = nextTab === 'about' ? `${basePath}?tab=about` : basePath;
               window.history.pushState({}, '', nextUrl);
             }
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            scrollPageToTop();
           }}
           goToCatalog={goToCatalog}
           handleShareStore={handleShareStore}

@@ -45,6 +45,7 @@ import {
 } from '../utils/rbac';
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
 import { smartBack, useModalBackHandler } from '../utils/navigation';
+import { useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
@@ -208,6 +209,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
   const [broadcastSubView, setBroadcastSubView] = useState<string>('list');
+
+  // Reset viewport and internal scrollable console panes whenever switching views
+  useScrollToTopOnNavigation([activeView, broadcastSubView], { skipInitial: false });
 
   const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type });

@@ -2,6 +2,7 @@ import React from 'react';
 import '../styles/storefrontAbout.css';
 import '../../../shared/theme/storefrontAboutLayouts.css';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { analyzeAboutContent } from '../../../shared/theme/aboutLayoutIntelligence';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { FormattedText } from '../components/FormattedText';
@@ -35,6 +36,11 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
   storeSlug,
   storefrontWA
 }) => {
+  useScrollToTopOnNavigation([storeSlug], {
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
+
   return (
     ((
             /* PUBLIC ABOUT US PAGE (DESKTOP - 100% DYNAMIC VISIBILITY) */

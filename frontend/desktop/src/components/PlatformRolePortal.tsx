@@ -27,6 +27,7 @@ import {
   getDefaultViewForCapabilities,
 } from '../utils/rbac';
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
+import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { PlatformAdminShell } from './PlatformAdminShell';
 const AdminRBACManagement = React.lazy(() => import('./AdminRBACManagement').then(m => ({ default: m.AdminRBACManagement })));
 const AdminStoresManagement = React.lazy(() => import('./AdminStoresManagement').then(m => ({ default: m.AdminStoresManagement })));
@@ -327,11 +328,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     } else {
       updatePlatformUrl(targetView, null, subView || null);
     }
-    try {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    } catch {
-      window.scrollTo(0, 0);
-    }
+    scrollPageToTop();
   };
 
   const handleSwitchView = (view: ActiveView, subView?: string) => {
@@ -348,11 +345,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleCloseTicketChat = () => {
     setSelectedTicket(null);
     updatePlatformUrl(activeView || 'support', null);
-    try {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    } catch {
-      window.scrollTo(0, 0);
-    }
+    scrollPageToTop();
   };
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -378,6 +371,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   });
   const [cannedTemplates, setCannedTemplates] = useState<any[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
+
+  // Guarantee platform admin tabs/sub-views always open at top (0, 0)
+  useScrollToTopOnNavigation([activeView, masterSubView], { skipInitial: false });
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [showFooterStatusMenu, setShowFooterStatusMenu] = useState(false);
 

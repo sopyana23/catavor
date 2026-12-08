@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { resolvePlatformIdentity } from './companyProfile';
+import { useScrollToTopOnNavigation } from '../navigation/scrollToPageTop';
 
 export interface SharedPublicAboutContactPageProps {
   mode: 'about' | 'contact';
@@ -35,6 +36,11 @@ export const SharedPublicAboutContactPage: React.FC<SharedPublicAboutContactPage
   const isMobile = formFactor === 'mobile';
   const isDesktop = formFactor === 'desktop';
   const identity = resolvePlatformIdentity(platformSettings);
+
+  useScrollToTopOnNavigation([mode], {
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {

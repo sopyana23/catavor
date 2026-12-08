@@ -15,6 +15,7 @@ import {
 import { analyzeAboutContent } from '../../../shared/theme/aboutLayoutIntelligence';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import type { BrandMediaKind } from '../../../shared/media/brandMediaLightbox';
 import { smartBack } from '../utils/navigation';
 import { buildWALink, type ResolvedWAContact } from '../utils/tabletStorefrontContactHelpers';
@@ -51,6 +52,11 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
   onSafeExternalRedirect,
 }) => {
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+
+  useScrollToTopOnNavigation([slug], {
+    skipInitial: false,
+    respectHashOnInitial: false,
+  });
 
   useEffect(() => {
     setIsDescriptionExpanded(false);
