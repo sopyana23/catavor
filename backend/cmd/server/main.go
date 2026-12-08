@@ -479,12 +479,65 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 				}
 			}
 
+			// 3. Zero-404 on-demand 480px WebP thumbnail fallback + lazy backfill for legacy pre-existing products
+			if services.IsProductThumbnailKey(cleanKey) {
+				absLocalRoot := ""
+				if strings.TrimSpace(cfg.StorageLocalRoot) != "" {
+					if abs, err := filepath.Abs(cfg.StorageLocalRoot); err == nil {
+						absLocalRoot = abs
+					}
+				}
+				if absLocalRoot == "" {
+					absLocalRoot, _ = services.GetStorageRootAbs()
+				}
+				if thumbData, thumbCT, thumbErr := services.ResolveOrGenerateProductThumbnail(c.Context(), storageService, absLocalRoot, cleanKey); thumbErr == nil && len(thumbData) > 0 {
+					c.Set("Content-Type", thumbCT)
+					c.Set("X-Content-Type-Options", "nosniff")
+					c.Set("Cache-Control", resolveStorageCacheControl(lowerKey, c.Query("v")))
+					return c.Send(thumbData)
+				}
+			}
+
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan di penyimpanan."})
 		})
 	} else {
 		// PENGAMBILAN DATA LOKAL (HANYA UNTUK MODE PENGEMBANGAN OFFLINE):
 		// Tetap pasang header sandbox + attachment untuk SVG/PDF/HTML/XML agar paritas keamanan terjaga.
 		app.Use("/storage", middleware.StorageSecurityHeaders())
+		// Zero-404 on-demand 480px WebP thumbnail fallback + lazy backfill on local disk too
+		app.Use("/storage", func(c *fiber.Ctx) error {
+			if c.Method() != fiber.MethodGet && c.Method() != fiber.MethodHead {
+				return c.Next()
+			}
+			rawPath := strings.ReplaceAll(strings.TrimPrefix(c.Path(), "/storage"), "\\", "/")
+			cleanKey := strings.TrimLeft(rawPath, "/")
+			if !services.IsProductThumbnailKey(cleanKey) {
+				return c.Next()
+			}
+			absLocalRoot := ""
+			if strings.TrimSpace(cfg.StorageLocalRoot) != "" {
+				if abs, err := filepath.Abs(cfg.StorageLocalRoot); err == nil {
+					absLocalRoot = abs
+				}
+			}
+			if absLocalRoot == "" {
+				absLocalRoot, _ = services.GetStorageRootAbs()
+			}
+			if absLocalRoot != "" {
+				if existingPath, safe := services.ResolveInsideRoot(absLocalRoot, cleanKey); safe {
+					if fi, err := os.Stat(existingPath); err == nil && !fi.IsDir() {
+						return c.Next()
+					}
+				}
+			}
+			if thumbData, thumbCT, thumbErr := services.ResolveOrGenerateProductThumbnail(c.Context(), nil, absLocalRoot, cleanKey); thumbErr == nil && len(thumbData) > 0 {
+				c.Set("Content-Type", thumbCT)
+				c.Set("X-Content-Type-Options", "nosniff")
+				c.Set("Cache-Control", resolveStorageCacheControl(strings.ToLower(cleanKey), c.Query("v")))
+				return c.Send(thumbData)
+			}
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Berkas tidak ditemukan di penyimpanan."})
+		})
 		app.Static("/storage", cfg.StorageLocalRoot, fiber.Static{
 			Compress:  false,
 			ByteRange: true,

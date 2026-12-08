@@ -2303,8 +2303,15 @@ func HardDeleteFile(rawURL string, strg ...storage.StorageService) (int64, error
 	// 1. Delete from Cloud Storage (R2 / S3 / MinIO)
 	// SECURITY (AUDIT-CRIT-01): Never blindly delete "private/"+cleanKey when deleting a public key;
 	// private objects must only be removed via explicit private-namespace deletion flows.
+	thumbKey := ""
+	if !storage.IsPrivateKey(cleanKey) {
+		thumbKey = ProductThumbnailKeyFor(cleanKey)
+	}
 	if activeStrg != nil {
 		_ = activeStrg.Delete(ctx, cleanKey)
+		if thumbKey != "" {
+			_ = activeStrg.Delete(ctx, thumbKey)
+		}
 	}
 
 	// 2. Also remove from local disk if file or gzip twin exists locally (strictly confined inside storage root)
@@ -2317,6 +2324,15 @@ func HardDeleteFile(rawURL string, strg ...storage.StorageService) (int64, error
 				_ = os.Remove(diskPath)
 			}
 			_ = os.Remove(diskPath + ".fiber.gz")
+		}
+		if thumbKey != "" {
+			if thumbDiskPath, safe := ResolveInsideRoot(absRoot, thumbKey); safe {
+				if fi, err := os.Stat(thumbDiskPath); err == nil && !fi.IsDir() {
+					freedBytes += fi.Size()
+					_ = os.Remove(thumbDiskPath)
+				}
+				_ = os.Remove(thumbDiskPath + ".fiber.gz")
+			}
 		}
 	}
 
@@ -2336,6 +2352,9 @@ func collectStoreProductMediaKeys(db *gorm.DB, products []models.Product, unscop
 	registerURL := func(rawURL string) {
 		if cleanKey := ExtractStorageKey(rawURL); cleanKey != "" {
 			dest[normalizeStorageKeyForLookup(cleanKey)] = true
+			if thumbKey := ProductThumbnailKeyFor(cleanKey); thumbKey != "" {
+				dest[normalizeStorageKeyForLookup(thumbKey)] = true
+			}
 		}
 	}
 	for _, p := range products {

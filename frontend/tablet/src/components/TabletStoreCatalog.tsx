@@ -12,6 +12,7 @@ import { buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/cu
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
+import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
@@ -2459,7 +2460,16 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         backgroundColor: 'var(--bg-deep)'
                       }}
                     >
-                      <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img
+                        src={toProductCardThumbnailUrl(img)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        onError={(e) => {
+                          applyThumbnailErrorFallback(e.currentTarget, img);
+                        }}
+                      />
                     </button>
                   ))}
                 </div>
@@ -2951,10 +2961,21 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     }}>
                       <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center' }}>
                         <img
-                          src={currentImageSrc}
+                          src={toProductCardThumbnailUrl(currentImageSrc)}
                           alt=""
+                          loading="lazy"
+                          decoding="async"
                           className="catavor-public-modal-icon"
-                          onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                          onError={(e) => {
+                            const orig = (currentImageSrc || '').trim();
+                            const el = e.currentTarget;
+                            const isSameNode = el.dataset.thumbOrig === orig;
+                            if ((!isSameNode || el.dataset.thumbStage !== 'original') && orig && toProductCardThumbnailUrl(orig) !== orig) {
+                              applyThumbnailErrorFallback(el, orig);
+                            } else {
+                              el.style.visibility = 'hidden';
+                            }
+                          }}
                           style={{ width: '56px', height: '56px', borderRadius: '0.6rem', objectFit: 'cover', flexShrink: 0, backgroundColor: 'var(--bg-card-hover)' }}
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>

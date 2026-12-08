@@ -9,6 +9,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
+	"catavor-backend/internal/services"
 	"catavor-backend/internal/storage"
 
 	"github.com/gofiber/fiber/v2"
@@ -311,15 +313,41 @@ func TestW4StorageHandler_ImageHelpersNilGuardsAndDIRBAC(t *testing.T) {
 		t.Fatalf("over-quota upload status=%d, want 403", resp.StatusCode)
 	}
 	curStore = &activeStore
-	resp, body = w4MultipartReq(t, app, http.MethodPost, "/upload?category=products", "image", "item.jpg", jpgSmall, nil, nil)
+	resp, body = w4MultipartReq(t, app, http.MethodPost, "/upload?category=products", "image", "item.png", pngLarge, nil, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("merchant product upload status=%d body=%s, want 200", resp.StatusCode, body)
 	}
-	merchantProdKey := w4ParseJSONBody(t, body)["key"].(string)
+	prodPayload := w4ParseJSONBody(t, body)
+	merchantProdKey := prodPayload["key"].(string)
+	merchantThumbKey := services.ProductThumbnailKeyFor(merchantProdKey)
+	if merchantThumbKey == "" {
+		t.Fatalf("expected valid thumbnail key for product key %q", merchantProdKey)
+	}
+	if thumbURL, _ := prodPayload["thumbnail_url"].(string); !strings.HasSuffix(thumbURL, "_thumb.webp") {
+		t.Fatalf("expected thumbnail_url ending with _thumb.webp, got %q", thumbURL)
+	}
+	primaryDiskPath := filepath.Join(cfg.StorageLocalRoot, filepath.FromSlash(merchantProdKey))
+	thumbDiskPath := filepath.Join(cfg.StorageLocalRoot, filepath.FromSlash(merchantThumbKey))
+	primaryStat, err := os.Stat(primaryDiskPath)
+	if err != nil || primaryStat.Size() == 0 {
+		t.Fatalf("expected primary webp on disk at %s: %v", primaryDiskPath, err)
+	}
+	thumbRaw, err := os.ReadFile(thumbDiskPath)
+	if err != nil || len(thumbRaw) == 0 {
+		t.Fatalf("expected companion 480px _thumb.webp on disk at %s: %v", thumbDiskPath, err)
+	}
+	thumbImg, _, err := image.Decode(bytes.NewReader(thumbRaw))
+	if err != nil {
+		t.Fatalf("decode companion thumbnail failed: %v", err)
+	}
+	if thumbImg.Bounds().Dx() > services.ProductThumbnailMaxDimension || thumbImg.Bounds().Dy() > services.ProductThumbnailMaxDimension {
+		t.Fatalf("companion thumbnail exceeds 480px bound: got %dx%d", thumbImg.Bounds().Dx(), thumbImg.Bounds().Dy())
+	}
 	var reloadedStore models.Store
 	db.First(&reloadedStore, activeStore.ID)
-	if reloadedStore.StorageUsedBytes <= 0 {
-		t.Fatalf("expected activeStore.StorageUsedBytes > 0 after product upload, got %d", reloadedStore.StorageUsedBytes)
+	wantMinBytes := primaryStat.Size() + int64(len(thumbRaw))
+	if reloadedStore.StorageUsedBytes < wantMinBytes {
+		t.Fatalf("expected activeStore.StorageUsedBytes >= %d (primary+thumb), got %d", wantMinBytes, reloadedStore.StorageUsedBytes)
 	}
 
 	// Billing category: no store & no user -> 400; user-only -> private/billing/users/<uid>/; store -> private/stores/<sid>/billing/
@@ -408,10 +436,16 @@ func TestW4StorageHandler_ImageHelpersNilGuardsAndDIRBAC(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("DeleteFile cross-tenant store status=%d, want 403", resp.StatusCode)
 	}
-	// Merchant deleting own product image -> 200
+	// Merchant deleting own product image -> 200 and cleans BOTH primary .webp and companion _thumb.webp
 	resp, body = doHardeningReq(t, app, http.MethodDelete, "/file", fmt.Sprintf(`{"key":%q}`, merchantProdKey), nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("DeleteFile own product image status=%d body=%s, want 200", resp.StatusCode, body)
+	}
+	if _, err := os.Stat(primaryDiskPath); !os.IsNotExist(err) {
+		t.Fatalf("expected primary file removed after DeleteFile, stat err=%v", err)
+	}
+	if _, err := os.Stat(thumbDiskPath); !os.IsNotExist(err) {
+		t.Fatalf("expected companion thumbnail removed after DeleteFile, stat err=%v", err)
 	}
 
 	// Support staff (no finance/system settings manage) blocked from deleting platform asset

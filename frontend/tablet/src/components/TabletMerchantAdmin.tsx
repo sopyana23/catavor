@@ -5,6 +5,7 @@ import { MerchantSidebarUtilityDock } from '../../../shared/theme/MerchantSideba
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
+import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import { fetchStoreProfileDeduped, invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
@@ -4701,11 +4702,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             <div style={{ width: '46px', height: '40px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               {item.image_url ? (
                                 <img
-                                  src={item.image_url}
+                                  src={toProductCardThumbnailUrl(item.image_url)}
                                   alt={item.name}
+                                  loading="lazy"
+                                  decoding="async"
                                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                   onError={(e) => {
-                                    e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
+                                    applyThumbnailErrorFallback(e.currentTarget, item.image_url, DEFAULT_PRODUCT_PLACEHOLDER);
                                   }}
                                 />
                               ) : (

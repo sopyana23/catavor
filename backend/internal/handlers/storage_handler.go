@@ -217,6 +217,7 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 	buf := new(bytes.Buffer)
 	contentType := "image/webp"
 	ext := ".webp"
+	var decodedProductImg image.Image
 
 	// Special handling: PDF documents are allowed for support tickets only
 	isPDF := bytes.HasPrefix(fileBytes, []byte("%PDF-")) || strings.EqualFold(filepath.Ext(file.Filename), ".pdf")
@@ -309,6 +310,9 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 		}
 		if bounds.Dx() > maxW || bounds.Dy() > maxH {
 			img = fitImageWithinBounds(img, maxW, maxH)
+		}
+		if category == "products" {
+			decodedProductImg = img
 		}
 
 		// 5. Re-encode otomatis ke WebP tanpa EXIF/webshell (lossless untuk gambar ber-alpha, lossy q84 untuk foto/sampul).
@@ -488,9 +492,26 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 		})
 	}
 
+	// 7b. Generate & upload companion 480px WebP card thumbnail for catalog products
+	var thumbURL string
+	totalCountedBytes := uploadSize
+	if category == "products" && decodedProductImg != nil {
+		if thumbKey := services.ProductThumbnailKeyFor(objectKey); thumbKey != "" {
+			if thumbBuf, thumbErr := services.EncodeProductThumbnailWebP(decodedProductImg); thumbErr == nil && thumbBuf.Len() > 0 {
+				thumbSize := int64(thumbBuf.Len())
+				if uploadedThumbURL, upThumbErr := h.storage.Upload(c.Context(), thumbKey, bytes.NewReader(thumbBuf.Bytes()), thumbSize, "image/webp"); upThumbErr == nil {
+					thumbURL = uploadedThumbURL
+					totalCountedBytes += thumbSize
+				} else {
+					log.Warn().Err(upThumbErr).Str("key", thumbKey).Msg("Failed to upload 480px product thumbnail (non-fatal)")
+				}
+			}
+		}
+	}
+
 	// Atomically increment store storage_used_bytes with real upload size (only for counted tenant media)
-	if isQuotaCounted && uploadSize > 0 {
-		h.db.Model(&models.Store{}).Where("id = ?", storeID).UpdateColumn("storage_used_bytes", gorm.Expr("storage_used_bytes + ?", uploadSize))
+	if isQuotaCounted && totalCountedBytes > 0 {
+		h.db.Model(&models.Store{}).Where("id = ?", storeID).UpdateColumn("storage_used_bytes", gorm.Expr("storage_used_bytes + ?", totalCountedBytes))
 		database.InvalidateStoreQuotaCache(context.Background(), storeID)
 		services.SafeGo("broadcast_store_quota_sync", func() {
 			services.BroadcastStoreQuotaSync(h.db, storeID, h.storage)
@@ -526,6 +547,7 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 		// mengambil berkas lewat endpoint ber-otorisasi.
 		"storage_key":    objectKey,
 		"url":            fileURL,
+		"thumbnail_url":  thumbURL,
 		"file_name":      origFileName,
 		"file_size":      file.Size,
 		"file_type":      contentType,
@@ -684,6 +706,16 @@ func (h *StorageHandler) DeleteFile(c *fiber.Ctx) error {
 			"success": false,
 			"message": "Gagal menghapus file dari penyimpanan.",
 		})
+	}
+
+	// Also clean up companion 480px product thumbnail if present (zero orphan leak)
+	if !isPrivate {
+		if thumbKey := services.ProductThumbnailKeyFor(cleanKey); thumbKey != "" {
+			if thumbDiskPath, okThumb := services.ResolveInsidePrefix(absRoot, thumbKey, expectedPrefix); okThumb {
+				_ = os.Remove(thumbDiskPath + ".fiber.gz")
+			}
+			_ = h.storage.Delete(c.Context(), thumbKey)
+		}
 	}
 
 	if isStaffDelete && (expectedPrefix == "platform" || expectedPrefix == "articles") {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
+import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';
 import { PendingPaymentBanner } from '../../../shared/finance/PendingPaymentBanner';
 import { getItemModerationMeta } from '../../../shared/moderation/itemModerationBadge';
@@ -2712,12 +2713,18 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                 <tr key={item.id}>
                                   <td>
                                     <div style={{ width: '54px', height: '42px', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--border-light)' }}>
-                                      <img 
-                                        src={item.image_url} 
-                                        alt={item.name} 
-                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                                      <img
+                                        src={toProductCardThumbnailUrl(item.image_url)}
+                                        alt={item.name}
+                                        loading="lazy"
+                                        decoding="async"
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                         onError={(e) => {
-                                          e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=150&q=80';
+                                          applyThumbnailErrorFallback(
+                                            e.currentTarget,
+                                            item.image_url,
+                                            'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=150&q=80',
+                                          );
                                         }}
                                       />
                                     </div>

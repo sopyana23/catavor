@@ -4,6 +4,7 @@ import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublic
 import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
 import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
+import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../../shared/media/productThumbnailUrl';
 import { DEFAULT_PRODUCT_PLACEHOLDER, getCatalogItemUnit, isNonEmptyValue, resolveProductWAContact, buildWALink, getItemActionConfig } from '../../utils/mobileAppConstants';
 import React from 'react';
 import { ProductDescriptionView, ProductImportantInfoSection } from './MobileStoreSettingsBuilders';
@@ -592,9 +593,11 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                               outline: 'none'
                             }}
                           >
-                            <img 
-                              src={imgUrl} 
-                              alt={`Foto ${idx + 1}`} 
+                            <img
+                              src={toProductCardThumbnailUrl(imgUrl)}
+                              alt={`Foto ${idx + 1}`}
+                              loading="lazy"
+                              decoding="async"
                               style={{
                                 width: '48px',
                                 height: '48px',
@@ -606,8 +609,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                 opacity: isActive ? 1 : 0.65,
                                 transform: isActive ? 'scale(1.04)' : 'scale(1)',
                                 transition: 'all 0.2s ease'
-                              }} 
-                              onError={(e) => { e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER; }}
+                              }}
+                              onError={(e) => {
+                                applyThumbnailErrorFallback(e.currentTarget, imgUrl, DEFAULT_PRODUCT_PLACEHOLDER);
+                              }}
                             />
                           </button>
                         );

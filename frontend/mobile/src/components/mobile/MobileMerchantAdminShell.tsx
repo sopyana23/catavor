@@ -7,6 +7,7 @@ import { formatCompactNumber, DEFAULT_PRODUCT_PLACEHOLDER } from '../../utils/mo
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../../shared/monetization/featureFlags';
 import { MobileQuotaWidget } from '../MobileQuotaWidget';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
+import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../../shared/media/productThumbnailUrl';
 import React from 'react';
 import { API_BASE } from '../../utils/apiClient';
 import { appendViewParam } from '../../utils/authSync';
@@ -2165,8 +2166,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                               onClick={() => openDetailsSheet(item.id)}
                                             >
                                               <img
-                                                src={item.image_url}
+                                                src={toProductCardThumbnailUrl(item.image_url)}
                                                 alt={item.name}
+                                                loading="lazy"
+                                                decoding="async"
                                                 style={{
                                                   width: '48px',
                                                   height: '48px',
@@ -2177,7 +2180,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                   backgroundColor: 'rgba(0,0,0,0.05)'
                                                 }}
                                                 onError={(e) => {
-                                                  e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER;
+                                                  applyThumbnailErrorFallback(e.currentTarget, item.image_url, DEFAULT_PRODUCT_PLACEHOLDER);
                                                 }}
                                               />
                                               <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '0.22rem' }}>

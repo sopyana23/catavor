@@ -5,6 +5,7 @@ import {
   getCatalogStatusBadgeBg,
   type CatalogCardItemLike,
 } from './catalogCardHelpers';
+import { toProductCardThumbnailUrl } from '../media/productThumbnailUrl';
 import './publicProductCard.css';
 
 export interface SharedPublicProductCardProps<T extends CatalogCardItemLike = CatalogCardItemLike> {
@@ -35,15 +36,20 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
   headingLevel = 'h3',
   dataNav = false,
 }: SharedPublicProductCardProps<T>) {
-  const [imgSrc, setImgSrc] = useState<string>(item.image_url || '');
-  const [usedFallbackUrl, setUsedFallbackUrl] = useState<boolean>(false);
-  const [imgHidden, setImgHidden] = useState<boolean>(!item.image_url);
+  const originalSrc = (item.image_url || '').trim();
+  const preferredSrc = toProductCardThumbnailUrl(originalSrc);
+  const hasDistinctThumb = Boolean(preferredSrc && originalSrc && preferredSrc !== originalSrc);
+  const [imgSrc, setImgSrc] = useState<string>(preferredSrc);
+  const [fallbackStage, setFallbackStage] = useState<'thumb' | 'original' | 'fallback'>(
+    hasDistinctThumb ? 'thumb' : 'original',
+  );
+  const [imgHidden, setImgHidden] = useState<boolean>(!preferredSrc);
 
   useEffect(() => {
-    setImgSrc(item.image_url || '');
-    setUsedFallbackUrl(false);
-    setImgHidden(!item.image_url);
-  }, [item.image_url]);
+    setImgSrc(preferredSrc);
+    setFallbackStage(hasDistinctThumb ? 'thumb' : 'original');
+    setImgHidden(!preferredSrc);
+  }, [preferredSrc, hasDistinctThumb]);
 
   const statusBg = getCatalogStatusBadgeBg(item.conservation_status);
   const isArchived = item.is_active === false;
@@ -81,10 +87,14 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
             src={imgSrc}
             alt={item.name || 'Item Katalog'}
             loading="lazy"
+            decoding="async"
             className="catavor-product-card__img"
             onError={() => {
-              if (fallbackImageUrl && !usedFallbackUrl && imgSrc !== fallbackImageUrl) {
-                setUsedFallbackUrl(true);
+              if (fallbackStage === 'thumb' && originalSrc && imgSrc !== originalSrc) {
+                setFallbackStage('original');
+                setImgSrc(originalSrc);
+              } else if (fallbackImageUrl && fallbackStage !== 'fallback' && imgSrc !== fallbackImageUrl) {
+                setFallbackStage('fallback');
                 setImgSrc(fallbackImageUrl);
               } else {
                 setImgHidden(true);

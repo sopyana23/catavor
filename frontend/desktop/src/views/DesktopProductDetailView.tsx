@@ -2,6 +2,7 @@ import React from 'react';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
+import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { ProductDescriptionView, ProductImportantInfoSection } from '../components/ProductDetailSections';
@@ -865,9 +866,11 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                                     transition: 'transform 0.2s ease, opacity 0.2s ease'
                                   }}
                                 >
-                                  <img 
-                                    src={imgUrl} 
-                                    alt={`Foto ${idx + 1}`} 
+                                  <img
+                                    src={toProductCardThumbnailUrl(imgUrl)}
+                                    alt={`Foto ${idx + 1}`}
+                                    loading="lazy"
+                                    decoding="async"
                                     style={{
                                       width: '62px',
                                       height: '62px',
@@ -879,8 +882,14 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                                       opacity: isActive ? 1 : 0.72,
                                       transform: isActive ? 'scale(1.04)' : 'scale(1)',
                                       transition: 'all 0.2s ease'
-                                    }} 
-                                    onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80'; }}
+                                    }}
+                                    onError={(e) => {
+                                      applyThumbnailErrorFallback(
+                                        e.currentTarget,
+                                        imgUrl,
+                                        'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80',
+                                      );
+                                    }}
                                   />
                                 </button>
                               );
