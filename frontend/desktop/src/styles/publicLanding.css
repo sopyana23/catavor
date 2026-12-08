@@ -1,3 +1,13 @@
+/* Metric-matched fallback for Plus Jakarta Sans to prevent font-swap CLS on landing hero */
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Segoe UI'), local('Arial'), local('Helvetica Neue'), local('Roboto');
+  size-adjust: 103.5%;
+  ascent-override: 96%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
 /* Landing Portal Page Styling - Clean Modern Commerce Palette */
 .portal-container {
   min-height: 100vh;
@@ -6,7 +16,7 @@
     radial-gradient(at top center, #eff6ff 0%, #f8fafc 55%),
     radial-gradient(at bottom right, #f1f5f9 0%, transparent 600px);
   color: #0f172a;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .portal-container header {

@@ -56,7 +56,7 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                   Katalog Produk Interaktif untuk <span style={{ color: '#2563eb' }}>Segala Jenis Usaha</span>
                 </h1>
 
-                <p style={{ fontSize: '1.18rem', color: '#475569', lineHeight: 1.65, marginBottom: '2.25rem', maxWidth: '720px', margin: '0 auto 2.25rem auto' }}>
+                <p style={{ fontSize: '1.18rem', color: '#475569', lineHeight: 1.65, maxWidth: '800px', margin: '0 auto 2.25rem auto' }}>
                   Gantikan buku menu fisik dan daftar harga manual. Hadirkan website katalog modern responsif yang terhubung langsung ke WhatsApp tanpa potongan komisi.
                 </p>
 

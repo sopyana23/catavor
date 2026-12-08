@@ -106,7 +106,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
         style={{
           minHeight: '100vh',
           color: '#0f172a',
-          fontFamily: "'Plus Jakarta Sans', sans-serif",
+          fontFamily: "'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           position: 'relative',
         }}
       >
@@ -157,20 +157,28 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
             ) : (
               <>
                 <div
-                  style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    cursor: 'pointer',
+                    width: '180px',
+                    minWidth: '180px',
+                    height: '42px',
+                    flexShrink: 0,
+                  }}
                   onClick={() => setPortalTab('home')}
                 >
                   {dynamicPlatformLandingLogo ? (
                     <img
                       src={dynamicPlatformLandingLogo}
                       alt={identity.brandName}
-                      width={210}
+                      width={180}
                       height={42}
                       decoding="async"
                       style={{
                         height: '42px',
                         width: 'auto',
-                        maxWidth: '210px',
+                        maxWidth: '180px',
                         objectFit: 'contain',
                         display: 'block',
                       }}
@@ -179,6 +187,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
                     <span
                       style={{
                         fontSize: '1.45rem',
+                        lineHeight: '42px',
                         fontWeight: 900,
                         color: '#0f172a',
                         letterSpacing: '-0.02em',

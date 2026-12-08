@@ -10,6 +10,7 @@ import { isCatalogChooserRoute, extractSlugFromPath } from './utils/tabletRouteH
 export { isCatalogChooserRoute, extractSlugFromPath };
 
 const TabletPublicStorefrontApp = React.lazy(() => import('./shells/TabletPublicStorefrontApp'));
+const TabletPublicLandingApp = React.lazy(() => import('./shells/TabletPublicLandingApp'));
 const TabletFullWorkspaceApp = React.lazy(() => import('./shells/TabletFullWorkspaceApp'));
 
 function evaluateTabletRoute(): PublicStorefrontRouteMatch {
@@ -46,6 +47,11 @@ if (typeof window !== 'undefined') {
       void import('./components/TabletProductDetailView');
     } else if (INITIAL_TABLET_ROUTE.initialTab === 'about') {
       void import('./components/TabletStoreAboutView');
+    }
+  } else if (INITIAL_TABLET_ROUTE.isPublicLanding) {
+    void import('./shells/TabletPublicLandingApp');
+    if (INITIAL_TABLET_ROUTE.initialLandingTab === 'home') {
+      void import('./components/TabletPublicLanding');
     }
   } else {
     void import('./shells/TabletFullWorkspaceApp');
@@ -86,14 +92,14 @@ const ThinShellFallback: React.FC = () => (
 export const App: React.FC = () => {
   const [routeMatch, setRouteMatch] = useState<PublicStorefrontRouteMatch>(INITIAL_TABLET_ROUTE);
   const [forceFullWorkspace, setForceFullWorkspace] = useState<boolean>(
-    !INITIAL_TABLET_ROUTE.isPublicStorefront,
+    !INITIAL_TABLET_ROUTE.isPublicStorefront && !INITIAL_TABLET_ROUTE.isPublicLanding,
   );
 
   const handleSwitchToFullWorkspace = useCallback(() => {
     setForceFullWorkspace(true);
   }, []);
 
-  // Automatically hand off to TabletFullWorkspaceApp if another tab authenticates or URL leaves public storefront
+  // Automatically hand off to TabletFullWorkspaceApp if another tab authenticates or URL leaves public thin shells
   useEffect(() => {
     if (forceFullWorkspace) return;
     const onStorage = (e: StorageEvent) => {
@@ -109,7 +115,7 @@ export const App: React.FC = () => {
     };
     const onPopState = () => {
       const next = evaluateTabletRoute();
-      if (!next.isPublicStorefront) {
+      if (!next.isPublicStorefront && !next.isPublicLanding) {
         setForceFullWorkspace(true);
       } else {
         setRouteMatch(next);
@@ -128,6 +134,17 @@ export const App: React.FC = () => {
       <React.Suspense fallback={<ThinShellFallback />}>
         <TabletPublicStorefrontApp
           slug={routeMatch.slug}
+          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+        />
+      </React.Suspense>
+    );
+  }
+
+  if (!forceFullWorkspace && routeMatch.isPublicLanding) {
+    return (
+      <React.Suspense fallback={<ThinShellFallback />}>
+        <TabletPublicLandingApp
+          initialRoute={routeMatch}
           onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
         />
       </React.Suspense>

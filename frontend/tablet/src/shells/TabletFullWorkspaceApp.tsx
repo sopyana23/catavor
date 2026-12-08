@@ -1,3 +1,4 @@
+import '../styles/publicLanding.css';
 import '../styles/tabletWorkspace.css';
 import '../styles/tabletAbout.css';
 import '../../../shared/theme/storefrontAboutLayouts.css';

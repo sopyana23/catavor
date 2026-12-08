@@ -56,7 +56,7 @@ export function extractCleanDomain(rawUrl?: string): string {
 }
 
 export interface UsePublicLandingDataOptions {
-  device: 'desktop' | 'mobile';
+  device: 'desktop' | 'tablet' | 'mobile';
   initialTab: PublicLandingTab;
   onSwitchToFullWorkspace: () => void;
   onSyncAnalytics?: (measurementId: string, enabled: boolean) => void;
@@ -80,7 +80,12 @@ export function usePublicLandingData({
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
   const [landingCategory, setLandingCategory] = useState<string>('physical');
 
-  const preloadUsage = device === 'desktop' ? 'landing_desktop' : 'landing_mobile';
+  const preloadUsage =
+    device === 'desktop'
+      ? 'landing_desktop'
+      : device === 'tablet'
+        ? 'landing_tablet'
+        : 'landing_mobile';
 
   const platformBranding = usePlatformBranding({
     syncHead: true,
@@ -162,14 +167,14 @@ export function usePublicLandingData({
   );
 
   const handleLandingPlanSelect = useCallback(
-    (plan: 'free' | 'pro_starter' | 'pro_business') => {
+    (plan: 'free' | 'pro_starter' | 'pro_business', billing: 'monthly' | 'annual' = 'monthly') => {
       try {
         sessionStorage.setItem('catavor_register_plan', plan);
-        sessionStorage.setItem('catavor_register_billing', 'monthly');
+        sessionStorage.setItem('catavor_register_billing', billing);
       } catch {}
       const target =
         plan && plan !== 'free'
-          ? `/register?plan=${encodeURIComponent(plan)}&billing=monthly`
+          ? `/register?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billing)}`
           : '/register';
       escalateToWorkspace(target);
     },

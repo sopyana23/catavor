@@ -35,7 +35,7 @@ import {
 
 import { ErrorBoundary } from './ErrorBoundary';
 import { PublicFeaturedShowcase } from '../../../shared/monetization/PublicFeaturedShowcase';
-import { checkUrlSecurity } from '../utils/urlSecurity';
+import { sanitizePublicRekberHref } from '../../../shared/platform/usePublicLandingData';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
@@ -199,12 +199,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
   const dynamicLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
   const dynamicLandingTabletLogo = resolveBrandingAssetSrc(platformBranding, 'landing_tablet');
   const effectivePartnerName = (rekberPartnerName || 'Rekber Syariah').trim();
-  const rawRekberUrl = (rekberWebsiteUrl || 'https://rekbersyariah.com').trim();
-  const candidateRekberUrl = /^https?:\/\//i.test(rawRekberUrl) ? rawRekberUrl : `https://${rawRekberUrl}`;
-  const rekberUrlSec = checkUrlSecurity(candidateRekberUrl);
-  const effectiveRekberUrl = (rekberUrlSec.isSafe && rekberUrlSec.sanitizedUrl !== '#')
-    ? rekberUrlSec.sanitizedUrl
-    : 'https://rekbersyariah.com';
+  const effectiveRekberUrl = sanitizePublicRekberHref(rekberWebsiteUrl);
   const effectiveRekberDomain = (() => {
     try {
       return new URL(effectiveRekberUrl).hostname || 'rekbersyariah.com';
@@ -422,7 +417,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         color: '#0f172a',
         display: 'flex',
         flexDirection: 'column',
-        fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        fontFamily: "'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       }}>
       {/* 1. TABLET UNIFIED STICKY TOP CONTAINER (Header + Floating Sub-Nav Always Floating Together) */}
       <div
@@ -448,7 +443,16 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           boxShadow: !showFloatingMenu ? '0 1px 3px 0 rgba(15, 23, 42, 0.04)' : 'none'
         }}>
         {/* Brand */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.65rem',
+            cursor: 'pointer',
+            minHeight: isMiniTablet ? '34px' : '38px',
+          }}
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
           {dynamicLandingTabletLogo ? (
             <img
               src={dynamicLandingTabletLogo}
