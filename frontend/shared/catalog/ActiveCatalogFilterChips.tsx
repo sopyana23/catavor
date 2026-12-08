@@ -1,7 +1,7 @@
 import React from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { CATALOG_PRODUCT_TYPE_DEFS } from './productTypePills';
-import { formatSortOptionLabel } from './CatalogAdvancedFilterPanel';
+import { formatSortOptionLabel } from './catalogSortOptions';
 
 export interface ActiveCatalogFilterChipsProps {
   search: string;

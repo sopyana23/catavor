@@ -6,14 +6,12 @@ import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThem
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
-import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import { buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { fetchPublicPlatformSettings } from '../../../shared/branding/platformBranding';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
-import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
@@ -24,58 +22,28 @@ import {
   Share2,
   MapPin,
   Clock,
-  ShieldCheck,
   ShieldAlert,
   Package,
-  ArrowLeft,
   ChevronRight,
   ChevronLeft,
   Filter,
-  ExternalLink,
-  Tag,
   Info,
   LayoutGrid,
   Layers,
-  Globe,
   Flag,
-  Check,
   CheckCircle2,
-  Copy,
   MoreVertical,
-  Archive,
   Utensils,
   Wrench,
   FileCode,
   PawPrint,
   Sprout,
   Building2,
-  Sparkles,
   X,
-  Lock,
   Compass,
-  Heart,
-  Truck,
-  Star,
-  Download,
-  AlertTriangle,
-  ZoomIn,
-  Image as ImageIcon,
-  ArrowRight,
-  ShoppingBag,
-  ShoppingCart,
-  Minus,
   Plus,
-  Calendar,
-  ChevronDown,
-  ChevronUp,
-  AlertCircle,
-  FileCheck,
-  Briefcase,
-  HelpCircle,
-  Scale,
-  Shield,
   SlidersHorizontal,
-  RotateCcw
+  RotateCcw,
 } from 'lucide-react';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
@@ -85,15 +53,9 @@ import {
   resolveRecommendationsList,
   type CatalogMetricsFacetsPayload,
 } from '../../../shared/catalog/catalogMetricsFacets';
-import { CatalogAdvancedFilterPanel } from '../../../shared/catalog/CatalogAdvancedFilterPanel';
 import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
-import apiClient, { API_BASE } from '../utils/apiClient';
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
-const UnifiedShareModal = React.lazy(() => import('../../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })));
-const TabletReportModal = React.lazy(() => import('./TabletReportModal').then((m) => ({ default: m.TabletReportModal })));
-const TabletImageLightbox = React.lazy(() => import('./TabletImageLightbox').then((m) => ({ default: m.TabletImageLightbox })));
-const VideoPlayerEmbed = React.lazy(() => import('./VideoEmbed').then((m) => ({ default: m.VideoPlayerEmbed })));
-import { useModalBackHandler, smartBack, hasActiveModalOverlay } from '../utils/navigation';
+import { useModalBackHandler, hasActiveModalOverlay } from '../utils/navigation';
 import {
   parseDetailItemIdFromSearch,
   buildItemDetailUrl,
@@ -101,18 +63,65 @@ import {
   shouldDeferCatalogPopstateToModal,
   type ItemDetailHistoryMode,
 } from '../../../shared/navigation/itemDetailHistory';
-const FormattedText = React.lazy(() => import('./FormattedText').then((m) => ({ default: m.FormattedText })));
-const ExternalLinkWarningModal = React.lazy(() => import('./ExternalLinkWarningModal').then((m) => ({ default: m.ExternalLinkWarningModal })));
-import { checkUrlSecurity, safeOpenUrl } from '../utils/urlSecurity';
-import {
-  OperationalHoursCard,
-  WhatsAppContactsCard,
-  OfficialWebsiteCard,
-  SocialMediaSection,
-  ProductImportantInfoSection,
-  cleanEmoji
-} from './TabletAboutComponents';
 import { AdSenseUnit } from './AdSenseUnit';
+import {
+  buildWALink,
+  getCatalogItemUnit,
+  getStorefrontDefaultWA,
+  parseWAContacts,
+  resolveProductWAContact,
+} from '../utils/tabletStorefrontContactHelpers';
+
+const UnifiedShareModal = React.lazy(() => import('../../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })));
+const TabletReportModal = React.lazy(() => import('./TabletReportModal').then((m) => ({ default: m.TabletReportModal })));
+const TabletImageLightbox = React.lazy(() => import('./TabletImageLightbox').then((m) => ({ default: m.TabletImageLightbox })));
+const ExternalLinkWarningModal = React.lazy(() => import('./ExternalLinkWarningModal').then((m) => ({ default: m.ExternalLinkWarningModal })));
+const CatalogAdvancedFilterPanel = React.lazy(() => import('../../../shared/catalog/CatalogAdvancedFilterPanel').then((m) => ({ default: m.CatalogAdvancedFilterPanel })));
+const TabletProductDetailView = React.lazy(() => import('./TabletProductDetailView').then((m) => ({ default: m.TabletProductDetailView })));
+const TabletStoreAboutView = React.lazy(() => import('./TabletStoreAboutView').then((m) => ({ default: m.TabletStoreAboutView })));
+
+const PUBLIC_API_BASE = ((import.meta as any).env?.VITE_API_URL || '/api').replace(/\/+$/, '');
+const publicSwrCache = new Map<string, { data: any; expiresAt: number }>();
+
+async function publicGetJson<T = any>(path: string, slug?: string): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (slug) headers['X-Store-Slug'] = slug;
+  const res = await fetch(`${PUBLIC_API_BASE}${path}`, { headers });
+  const text = await res.text();
+  if (!text) return {} as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return {} as T;
+  }
+}
+
+async function publicSwrGet<T = any>(
+  path: string,
+  opts: { ttlMs: number; slug?: string; forceFresh?: boolean; onFresh?: (fresh: T) => void },
+): Promise<{ data: T }> {
+  const cacheKey = `${opts.slug || ''}|${path}`;
+  const now = Date.now();
+  const cached = publicSwrCache.get(cacheKey);
+  if (!opts.forceFresh && cached && cached.expiresAt > now) {
+    if (opts.onFresh) {
+      void publicGetJson<T>(path, opts.slug)
+        .then((fresh) => {
+          if (fresh) {
+            publicSwrCache.set(cacheKey, { data: fresh, expiresAt: Date.now() + opts.ttlMs });
+            opts.onFresh?.(fresh);
+          }
+        })
+        .catch(() => {});
+    }
+    return { data: cached.data as T };
+  }
+  const fresh = await publicGetJson<T>(path, opts.slug);
+  if (opts.ttlMs > 0 && fresh) {
+    publicSwrCache.set(cacheKey, { data: fresh, expiresAt: Date.now() + opts.ttlMs });
+  }
+  return { data: fresh };
+}
 
 export interface TabletCatalogAdContext {
   itemCount: number;
@@ -126,439 +135,23 @@ export interface TabletStoreCatalogProps {
   slug: string;
   onBackToExplore?: () => void;
   onAdContextChange?: (ctx: TabletCatalogAdContext) => void;
+  onStoreInfoLoaded?: (info: {
+    title?: string;
+    logo_url?: string;
+    theme?: string;
+    theme_config?: any;
+    plan?: string;
+    is_suspended?: boolean;
+    dormancy_status?: string;
+    is_blacklisted?: boolean;
+  }) => void;
 }
-
-export interface WAContactItem {
-  id: string;
-  label: string;
-  number: string;
-  is_default?: boolean;
-  use_for_storefront?: boolean;
-}
-
-export interface ResolvedWAContact {
-  id: string;
-  label: string;
-  number: string;
-  cleanNumber: string;
-  isDefault: boolean;
-}
-
-export function parseWAContacts(raw: string | null | undefined): WAContactItem[] {
-  if (!raw) return [];
-  const trimmed = raw.trim();
-  if (!trimmed) return [];
-
-  if (trimmed.startsWith('[')) {
-    try {
-      const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed
-          .map((item: any, idx: number) => ({
-            id: String(item.id || `wa_${idx + 1}`),
-            label: item.label || item.name || (idx === 0 ? 'WhatsApp Utama' : `WhatsApp CS ${idx + 1}`),
-            number: String(item?.number ?? item?.phone ?? item?.whatsapp ?? '').trim(),
-            is_default: Boolean(item.is_default ?? (idx === 0)),
-            use_for_storefront: Boolean(item.use_for_storefront ?? (idx === 0))
-          }))
-          .filter(item => item.number !== '');
-      }
-    } catch { }
-  }
-
-  // Fallback single number
-  return [{
-    id: 'wa_main',
-    label: 'WhatsApp Toko',
-    number: trimmed,
-    is_default: true,
-    use_for_storefront: true
-  }];
-}
-
-export function getStorefrontDefaultWA(contacts: WAContactItem[], fallbackRaw?: string | null): ResolvedWAContact {
-  const list = contacts && contacts.length > 0 ? contacts : parseWAContacts(fallbackRaw);
-  if (!list || list.length === 0) {
-    return { id: 'default', label: 'WhatsApp', number: '', cleanNumber: '', isDefault: false };
-  }
-
-  let chosen = list.find(c => c.use_for_storefront);
-  if (!chosen) chosen = list.find(c => c.is_default);
-  if (!chosen) chosen = list[0];
-
-  const clean = (chosen.number || '').replace(/\D/g, '');
-  return {
-    id: chosen.id,
-    label: chosen.label || 'WhatsApp Resmi',
-    number: chosen.number,
-    cleanNumber: clean,
-    isDefault: true
-  };
-}
-
-export function resolveProductWAContact(
-  item: any,
-  contacts: WAContactItem[],
-  fallbackRaw?: string | null
-): ResolvedWAContact {
-  const list = contacts && contacts.length > 0 ? contacts : parseWAContacts(fallbackRaw);
-  if (!list || list.length === 0) {
-    return { id: 'default', label: 'WhatsApp', number: '', cleanNumber: '', isDefault: false };
-  }
-
-  const targetId = item?.detailed_info?.whatsapp_contact_id || item?.attributes?.whatsapp_contact_id;
-  if (targetId && targetId !== 'default') {
-    const matched = list.find(c => c.id === targetId);
-    if (matched) {
-      const clean = (matched.number || '').replace(/\D/g, '');
-      if (clean) {
-        return {
-          id: matched.id,
-          label: matched.label || 'WhatsApp CS',
-          number: matched.number,
-          cleanNumber: clean,
-          isDefault: Boolean(matched.is_default || matched.use_for_storefront)
-        };
-      }
-    }
-  }
-
-  return getStorefrontDefaultWA(list, fallbackRaw);
-}
-
-export function buildWALink(phoneNumber: string, messageText: string): string {
-  const cleanNumber = phoneNumber.replace(/\D/g, '');
-  if (!cleanNumber) return '#';
-  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(messageText)}`;
-}
-
-export const isNonEmptyValue = (val: any): boolean => {
-  if (val === null || val === undefined) return false;
-  if (typeof val === 'string') {
-    const s = val.trim().toLowerCase();
-    return s.length > 0 && s !== 'null' && s !== 'undefined' && s !== '-' && s !== 'none';
-  }
-  if (typeof val === 'number') return !isNaN(val);
-  if (typeof val === 'boolean') return true;
-  return false;
-};
-
-export const getCatalogItemUnit = (prod: any): string => {
-  if (prod?.unit) return prod.unit;
-  switch (prod?.product_type) {
-    case 'food': return 'Porsi';
-    case 'service': return 'Sesi';
-    case 'digital': return 'Lisensi';
-    case 'property': return 'Unit';
-    case 'fauna': return 'Ekor';
-    case 'plant': return 'Pot';
-    default: return 'Pcs';
-  }
-};
-
-export const getCleanDomain = (rawUrl?: string): string => {
-  if (!rawUrl) return 'rekbersyariah.com';
-  try {
-    const u = new URL(rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`);
-    return u.hostname || 'rekbersyariah.com';
-  } catch {
-    return rawUrl.replace(/^https?:\/\//i, '').split('/')[0] || 'rekbersyariah.com';
-  }
-};
-
-export interface NormalizedPurchaseLink {
-  platform: string;
-  url: string;
-}
-
-export function getNormalizedPurchaseLinks(item: any): NormalizedPurchaseLink[] {
-  const rawLinks = item?.detailed_info?.purchase_links || [
-    ...(item?.detailed_info?.shopee_url ? [{ platform: 'Shopee', url: item.detailed_info.shopee_url }] : []),
-    ...(item?.detailed_info?.tokopedia_url ? [{ platform: 'Tokopedia', url: item.detailed_info.tokopedia_url }] : []),
-    ...(item?.detailed_info?.lazada_url ? [{ platform: 'Lazada', url: item.detailed_info.lazada_url }] : []),
-    ...(item?.detailed_info?.bukalapak_url ? [{ platform: 'Bukalapak', url: item.detailed_info.bukalapak_url }] : []),
-    ...(item?.detailed_info?.custom_shop_url ? [{ platform: item.detailed_info.custom_shop_name || 'Marketplace', url: item.detailed_info.custom_shop_url }] : [])
-  ];
-  if (!Array.isArray(rawLinks)) return [];
-  return rawLinks.filter((link: any) => Boolean(link?.platform && String(link.url || '').trim()));
-}
-
-export function generateRekberMessage(
-  product: any,
-  shopSettings: any,
-  pSettings: Record<string, any>,
-  formatPrice: (num: number) => string
-): string {
-  const pType = (product?.product_type || 'physical') as string;
-  const storeTitle = shopSettings?.store_title || 'Catavor';
-  const prodName = product?.name || 'Item';
-  const prodPrice = formatPrice(Number(product?.price || 0));
-  const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
-  const rekberDomain = getCleanDomain(rekberUrl);
-  const rekberWA = String(pSettings?.rekber_wa_number || '62811220227').trim();
-  const cleanWA = rekberWA.replace(/\D/g, '') || '62811220227';
-  const waLink = `https://wa.me/${cleanWA}`;
-  const waSection = ` atau hubungi WhatsApp Admin Rekber Syariah di *+${cleanWA}* agar dapat dibuatkan grup transaksi bersama`;
-
-  const typeLabels: Record<string, string> = {
-    physical: 'Barang Fisik',
-    food: 'Menu Kuliner',
-    digital: 'Item Digital',
-    service: 'Layanan Jasa',
-    plant: 'Tanaman',
-    fauna: 'Hewan',
-    property: 'Properti'
-  };
-  const itemTypeLabel = typeLabels[pType] || 'Item';
-
-  let template = '';
-  if (pType === 'food') {
-    template = pSettings?.rekber_template_food || '';
-  } else if (pType === 'digital') {
-    template = pSettings?.rekber_template_digital || '';
-  } else if (pType === 'service') {
-    template = pSettings?.rekber_template_service || '';
-  } else if (pType === 'plant') {
-    template = pSettings?.rekber_template_plant || '';
-  } else if (pType === 'fauna') {
-    template = pSettings?.rekber_template_fauna || '';
-  } else {
-    template = pSettings?.rekber_template_physical || pSettings?.rekber_template_general || '';
-  }
-
-  if (!template) {
-    if (pType === 'food') {
-      template = `Halo *{store_title}*, saya ingin memesan menu kuliner berikut:
-
-*Menu:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi secara aman menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})*.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-    } else if (pType === 'digital') {
-      template = `Halo *{store_title}*, saya ingin membeli item digital berikut:
-
-*Item:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})* agar file dan lisensi terlindungi secara aman.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-    } else if (pType === 'service') {
-      template = `Halo *{store_title}*, saya ingin memesan layanan jasa berikut:
-
-*Layanan:* {item_name}
-*Tarif:* {item_price}
-
-Saya ingin bertransaksi menggunakan perlindungan escrow *Rekening Bersama Syariah ({rekber_website_domain})* agar dana aman selama masa pengerjaan.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-    } else if (pType === 'plant') {
-      template = `Halo *{store_title}*, saya ingin membeli tanaman berikut:
-
-*Tanaman:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi menggunakan perlindungan *Rekening Bersama Syariah ({rekber_website_domain})* agar dana aman hingga tanaman tiba dalam kondisi segar.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-    } else if (pType === 'fauna') {
-      template = `Halo *{store_title}*, saya berminat membeli / mengadopsi hewan berikut:
-
-*Hewan:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})* dengan proteksi garansi hidup & kesehatan saat tiba.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-    } else {
-      template = `Halo *{store_title}*, saya berminat membeli produk berikut:
-
-*Produk:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi secara aman menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})*.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-    }
-  }
-
-  const cleanTemplate = cleanEmoji(template).replace(/^[ \t]+/gm, '');
-
-  return cleanTemplate
-    .replace(/{store_title}/g, storeTitle)
-    .replace(/{item_name}/g, prodName)
-    .replace(/{product_name}/g, prodName)
-    .replace(/{item_price}/g, prodPrice)
-    .replace(/{product_price}/g, prodPrice)
-    .replace(/{item_type_label}/g, itemTypeLabel)
-    .replace(/{rekber_website_url}/g, rekberUrl)
-    .replace(/{rekber_website_domain}/g, rekberDomain)
-    .replace(/{rekber_wa_number}/g, cleanWA)
-    .replace(/{rekber_wa_link}/g, waLink)
-    .replace(/{rekber_wa_section}/g, waSection);
-}
-
-export function getItemActionConfig(item: any) {
-  const pType = (item?.product_type || 'physical');
-
-  if (pType === 'property') {
-    return {
-      type: 'property',
-      shortLabel: 'Hubungi Agen',
-      fullLabel: 'Hubungi Agen / Janji Survey',
-      Icon: MessageCircle,
-      modalTitle: 'Pilih Jalur Komunikasi & Survey',
-      modalSubtitle: 'Pilih jalur komunikasi langsung dengan agen / pemilik properti:',
-      badgeText: 'Listing Properti',
-      directActionTitle: 'Chat WA (Janji Survey & Konsultasi)',
-      directActionSubtitle: 'Hubungi langsung untuk jadwal survey lokasi & info legalitas',
-      marketplaceTitle: 'Buka di Portal / Marketplace Properti',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} platform (${names})`,
-      rekberTitle: 'Escrow / Rekber Syariah Properti',
-      rekberSubtitle: 'Gunakan Rekber Syariah untuk jaminan transaksi properti yang aman'
-    };
-  }
-
-  if (pType === 'food') {
-    return {
-      type: 'food',
-      shortLabel: 'Pesan Menu',
-      fullLabel: 'Pesan Sekarang / Order Menu',
-      Icon: Utensils,
-      modalTitle: 'Pilih Jalur Pemesanan Kuliner',
-      modalSubtitle: 'Pilih jalur pemesanan menu kuliner & katering resmi kami:',
-      badgeText: 'Menu Kuliner',
-      directActionTitle: 'Pesan Antar / Order via WhatsApp',
-      directActionSubtitle: 'Kirim daftar pesanan, varian rasa, dan alamat pengantaran',
-      marketplaceTitle: 'Pesan via Online Food / Marketplace',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} outlet online (${names})`,
-      rekberTitle: 'Order via Rekber Syariah (Katering / Frozen)',
-      rekberSubtitle: 'Gunakan Rekening Bersama Syariah (Aman untuk pesanan katering/frozen)'
-    };
-  }
-
-  if (pType === 'service') {
-    return {
-      type: 'service',
-      shortLabel: 'Pesan Jasa',
-      fullLabel: 'Pesan Layanan / Booking Jasa',
-      Icon: ShieldCheck,
-      modalTitle: 'Pilih Jalur Pemesanan Jasa',
-      modalSubtitle: 'Pilih jalur transaksi yang paling aman dan nyaman untuk layanan ini:',
-      badgeText: 'Layanan Jasa',
-      directActionTitle: 'Chat WA (Konsultasi & Booking Langsung)',
-      directActionSubtitle: 'Konsultasikan kebutuhan, estimasi pengerjaan, & jadwal',
-      marketplaceTitle: 'Order via Platform Freelance Pihak Ketiga',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} platform (${names})`,
-      rekberTitle: 'Pesan via Rekber Syariah (Escrow Aman)',
-      rekberSubtitle: 'Dana ditahan di rekening penampung syariah sampai pengerjaan tuntas & terverifikasi'
-    };
-  }
-
-  if (pType === 'digital') {
-    return {
-      type: 'digital',
-      shortLabel: 'Beli & Unduh',
-      fullLabel: 'Beli & Dapatkan File Digital',
-      Icon: Download,
-      modalTitle: 'Pilih Metode Pembelian File Digital',
-      modalSubtitle: 'Pilih metode pembayaran resmi untuk pengiriman instan file digital:',
-      badgeText: 'Item Digital',
-      directActionTitle: 'Chat WA (Pembelian & Kirim File)',
-      directActionSubtitle: 'Dapatkan invoice pembayaran dan tautan download file berlisensi resmi',
-      marketplaceTitle: 'Beli via Toko Online / Marketplace Digital',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} platform digital (${names})`,
-      rekberTitle: 'Transaksi via Rekber Syariah',
-      rekberSubtitle: 'Dana aman di rekening bersama sampai file diterima & terverifikasi'
-    };
-  }
-
-  if (pType === 'fauna') {
-    return {
-      type: 'fauna',
-      shortLabel: 'Beli / Adopsi',
-      fullLabel: 'Beli / Adopsi Hewan Sekarang',
-      Icon: ShoppingBag,
-      modalTitle: 'Pilih Jalur Transaksi Hewan',
-      modalSubtitle: 'Pilih metode transaksi resmi dan aman untuk hewan ini:',
-      badgeText: 'Hewan Peliharaan',
-      directActionTitle: 'Chat WA (Tanya Hewan & Pembelian)',
-      directActionSubtitle: 'Tanyakan kondisi kesehatan, legalitas, serta garansi pengiriman',
-      marketplaceTitle: 'Beli via Toko Online / Marketplace',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} toko (${names})`,
-      rekberTitle: 'Chat WA & Rekber Syariah (Sangat Aman)',
-      rekberSubtitle: 'Gunakan Rekening Bersama Syariah (Proteksi dana hingga hewan tiba hidup & sehat)'
-    };
-  }
-
-  if (pType === 'plant') {
-    return {
-      type: 'plant',
-      shortLabel: 'Beli Sekarang',
-      fullLabel: 'Beli Tanaman Sekarang',
-      Icon: ShoppingCart,
-      modalTitle: 'Pilih Jalur Pembelian Tanaman',
-      modalSubtitle: 'Pilih metode transaksi resmi dan aman untuk tanaman ini:',
-      badgeText: 'Tanaman',
-      directActionTitle: 'Chat WA (Tanya Tanaman & Pembelian)',
-      directActionSubtitle: 'Tanyakan ketersediaan bibit, kondisi segar, dan opsi packing aman',
-      marketplaceTitle: 'Beli via Toko Online / Marketplace',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} toko (${names})`,
-      rekberTitle: 'Chat WA & Rekber Syariah (Sangat Aman)',
-      rekberSubtitle: 'Gunakan Rekening Bersama Syariah (Proteksi dana hingga tanaman tiba segar & aman)'
-    };
-  }
-
-  return {
-    type: 'physical',
-    shortLabel: 'Beli Sekarang',
-    fullLabel: 'Beli Sekarang / Pilih Pembelian',
-    Icon: ShoppingCart,
-    modalTitle: 'Pilih Metode Pembelian Item',
-    modalSubtitle: 'Pilih metode transaksi resmi kami:',
-    badgeText: 'Item Fisik',
-    directActionTitle: 'Chat WA (Transaksi Langsung)',
-    directActionSubtitle: 'Konsultasi ketersediaan barang dan kirim format order',
-    marketplaceTitle: 'Beli via Online Shop / Marketplace',
-    marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} toko (${names})`,
-    rekberTitle: 'Chat WA & Rekber Syariah',
-    rekberSubtitle: 'Gunakan Rekening Bersama Syariah (Sangat Aman)'
-  };
-}
-
-export const renderAboutIcon = (key: string, size = 20, color = 'var(--primary)') => {
-  switch (key) {
-    case 'shield': return <ShieldCheck size={size} style={{ color }} />;
-    case 'lock': return <Lock size={size} style={{ color }} />;
-    case 'message': return <MessageCircle size={size} style={{ color }} />;
-    case 'heart': return <Heart size={size} style={{ color }} />;
-    case 'truck': return <Truck size={size} style={{ color }} />;
-    case 'sparkles': return <Sparkles size={size} style={{ color }} />;
-    case 'star': return <Star size={size} style={{ color }} />;
-    case 'compass': return <Compass size={size} style={{ color }} />;
-    default: return <Compass size={size} style={{ color }} />;
-  }
-};
-
 
 export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   slug,
   onBackToExplore,
-  onAdContextChange
+  onAdContextChange,
+  onStoreInfoLoaded,
 }) => {
   const [settings, setSettings] = useState<any>(null);
   const [platformSettings, setPlatformSettings] = useState<any>({});
@@ -609,25 +202,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const [isDetailActive, setIsDetailActive] = useState<boolean>(false);
   const [selectedFauna, setSelectedFauna] = useState<any | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
-  const [showLightbox, setShowLightbox] = useState<boolean>(false);
-  const [lightboxIndex, setLightboxIndex] = useState<number>(0);
   const [brandMediaPreview, setBrandMediaPreview] = useState<BrandMediaLightboxItem | null>(null);
   const openBrandMediaPreview = useCallback((kind: BrandMediaKind, rawUrl?: string | null) => {
     const item = buildBrandMediaLightboxItem(kind, rawUrl, settings?.store_title);
     if (item) setBrandMediaPreview(item);
   }, [settings?.store_title]);
-  const [showPurchaseModal, setShowPurchaseModal] = useState<boolean>(false);
-  const [showMarketplacesSubMenu, setShowMarketplacesSubMenu] = useState<boolean>(false);
-  const [showRekberExplainerModal, setShowRekberExplainerModal] = useState<boolean>(false);
-  const [purchaseQty, setPurchaseQty] = useState<number>(1);
-  const [showDetailActionDropdown, setShowDetailActionDropdown] = useState<boolean>(false);
-  const detailActionDropdownRef = useRef<HTMLDivElement>(null);
-
-  // Gesture swipe states for tablet storefront detail media gallery
-  const detailTouchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
-  const detailSwipedRef = useRef<boolean>(false);
-  const [detailDragOffset, setDetailDragOffset] = useState<number>(0);
-  const [isDetailDragging, setIsDetailDragging] = useState<boolean>(false);
 
   // Filters & Search
   const [search, setSearch] = useState<string>('');
@@ -724,30 +303,33 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       e.stopPropagation();
     }
     if (!rawUrl) return;
-    const sec = checkUrlSecurity(rawUrl);
-    if (!sec.isSafe || sec.sanitizedUrl === '#') {
-      showToast('Tautan tidak valid atau diblokir demi keamanan.');
-      return;
-    }
-
-    if (!sec.isExternal) {
-      if (sec.sanitizedUrl.startsWith('mailto:') || sec.sanitizedUrl.startsWith('tel:')) {
-        window.location.href = sec.sanitizedUrl;
-      } else if (sec.sanitizedUrl.startsWith('/')) {
-        window.history.pushState({}, '', sec.sanitizedUrl);
-        window.dispatchEvent(new PopStateEvent('popstate'));
-      } else {
-        window.location.href = sec.sanitizedUrl;
+    void import('../utils/urlSecurity').then(async ({ checkUrlSecurity, loadDynamicSafeDomains }) => {
+      await loadDynamicSafeDomains().catch(() => {});
+      const sec = checkUrlSecurity(rawUrl);
+      if (!sec.isSafe || sec.sanitizedUrl === '#') {
+        showToast('Tautan tidak valid atau diblokir demi keamanan.');
+        return;
       }
-      return;
-    }
 
-    if (sec.requiresWarning) {
-      setExternalUrlWarning(sec.sanitizedUrl);
-    } else {
-      const newWin = window.open(sec.sanitizedUrl, '_blank', 'noopener,noreferrer');
-      if (newWin) newWin.opener = null;
-    }
+      if (!sec.isExternal) {
+        if (sec.sanitizedUrl.startsWith('mailto:') || sec.sanitizedUrl.startsWith('tel:')) {
+          window.location.href = sec.sanitizedUrl;
+        } else if (sec.sanitizedUrl.startsWith('/')) {
+          window.history.pushState({}, '', sec.sanitizedUrl);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        } else {
+          window.location.href = sec.sanitizedUrl;
+        }
+        return;
+      }
+
+      if (sec.requiresWarning) {
+        setExternalUrlWarning(sec.sanitizedUrl);
+      } else {
+        const newWin = window.open(sec.sanitizedUrl, '_blank', 'noopener,noreferrer');
+        if (newWin) newWin.opener = null;
+      }
+    });
   }, []);
 
   // Detect logged-in merchant viewing own storefront preview
@@ -901,7 +483,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       // to avoid a duplicate serial GET /api/u/:slug round-trip on first paint.
       let store: any = await fetchStoreProfileDeduped(slug);
       if (!store) {
-        const { data: storeRes } = await apiClient.swr<any>(`/u/${slug}`, {
+        const { data: storeRes } = await publicSwrGet<any>(`/u/${slug}`, {
           ttlMs: 0,
           forceFresh: true,
           slug,
@@ -931,6 +513,16 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           suspension_reason: store.suspension_reason || 'none'
         };
         setSettings(fetched);
+        onStoreInfoLoaded?.({
+          title: fetched.store_title,
+          logo_url: fetched.store_logo_url,
+          theme: fetched.store_theme,
+          theme_config: fetched.theme_config,
+          plan: fetched.plan,
+          is_suspended: fetched.is_suspended,
+          dormancy_status: fetched.dormancy_status,
+          is_blacklisted: Boolean(fetched.is_blacklisted),
+        });
         const theme = fetched.store_theme || 'navy';
         applyPublicStoreTheme(theme, { isAdminActive: false, forcePublic: true, themeConfig: fetched.theme_config });
         writeCachedPublicStoreTheme(slug, theme, {
@@ -946,7 +538,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         if (isSuspended) {
           setCatalogMetrics({ total_items: 0, by_type: {}, by_category: {}, by_subtype: {} });
         } else {
-          void apiClient.swr<any>(`/u/${slug}/catalog-metrics`, {
+          void publicSwrGet<any>(`/u/${slug}/catalog-metrics`, {
             ttlMs: 30 * 1000,
             slug,
             onFresh: (freshMetrics) => {
@@ -968,7 +560,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [slug]);
+  }, [slug, onStoreInfoLoaded]);
 
   useEffect(() => {
     loadStoreData();
@@ -989,7 +581,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       if (habitatFilter !== 'all') params.set('habitat', habitatFilter);
       if (sortBy) params.set('sort', sortBy);
 
-      const { data: json } = await apiClient.swr<any>(`/u/${slug}/products?${params.toString()}`, {
+      const { data: json } = await publicSwrGet<any>(`/u/${slug}/products?${params.toString()}`, {
         ttlMs: 15 * 1000,
         slug,
         onFresh: (freshData) => {
@@ -1194,11 +786,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     activeDetailRequestIdRef.current = null;
     setIsDetailActive(false);
     setSelectedFauna(null);
-    setShowPurchaseModal(false);
-    setShowMarketplacesSubMenu(false);
-    setShowRekberExplainerModal(false);
-    setShowDetailActionDropdown(false);
-    setShowLightbox(false);
+
     if (wasDetail) {
       const targetY = catalogScrollYRef.current || 0;
       requestAnimationFrame(() => window.scrollTo({ top: targetY, behavior: 'instant' }));
@@ -1231,12 +819,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         }
       } catch { }
 
-      // Close stale detail overlays when transitioning between items
-      setShowPurchaseModal(false);
-      setShowMarketplacesSubMenu(false);
-      setShowRekberExplainerModal(false);
-      setShowDetailActionDropdown(false);
-      setShowLightbox(false);
+
 
       const enteringFromList = !isDetailActiveRef.current;
       if (enteringFromList && typeof window !== 'undefined') {
@@ -1255,8 +838,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
       // Fetch deep product details + SQL recommendations in parallel via apiClient
       const [res, recRes] = await Promise.all([
-        apiClient.get<any>(`/products/${id}`, { slug }),
-        apiClient.get<any>(`/products/${id}/recommendations`, { slug }).catch(() => null),
+        publicGetJson<any>(`/products/${id}`, slug),
+        publicGetJson<any>(`/products/${id}/recommendations`, slug).catch(() => null),
       ]);
       if (activeDetailRequestIdRef.current !== id) return;
       if (recRes && recRes.success && Array.isArray(recRes.data)) {
@@ -1382,16 +965,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     if (newWin) newWin.opener = null;
   };
 
-  const closePurchaseModal = useCallback(() => {
-    setShowPurchaseModal(false);
-    setShowMarketplacesSubMenu(false);
-  }, []);
-
   // Close menus on outside click
   useEffect(() => {
     const handleOutsideClick = () => {
       setOpenCardActionMenuId(null);
-      setShowDetailActionDropdown(false);
     };
     document.addEventListener('click', handleOutsideClick);
     return () => document.removeEventListener('click', handleOutsideClick);
@@ -1423,23 +1000,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     modalId: 'tablet-report-modal'
   });
 
-  useModalBackHandler({
-    isOpen: showPurchaseModal,
-    onClose: closePurchaseModal,
-    modalId: 'tablet-purchase-options-modal'
-  });
 
-  useModalBackHandler({
-    isOpen: showPurchaseModal && showMarketplacesSubMenu,
-    onClose: () => setShowMarketplacesSubMenu(false),
-    modalId: 'tablet-purchase-marketplace-submenu'
-  });
-
-  useModalBackHandler({
-    isOpen: showRekberExplainerModal,
-    onClose: () => setShowRekberExplainerModal(false),
-    modalId: 'tablet-rekber-explainer-modal'
-  });
 
   // -------------------------------------------------------------
   // RENDER: Loading State (unified dynamic themed loading gate)
@@ -1666,232 +1227,6 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     </div>
   ) : null;
 
-  const rekberExplainerModalNode = showRekberExplainerModal ? (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.72)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
-        zIndex: 120000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1.25rem'
-      }}
-      onClick={() => setShowRekberExplainerModal(false)}
-    >
-      <div
-        data-rekber-modal="true"
-        className="catavor-public-modal"
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '100%',
-          maxWidth: '560px',
-          maxHeight: '88vh',
-          display: 'flex',
-          flexDirection: 'column',
-          borderRadius: '1rem',
-          border: '1px solid var(--border-light)',
-          backgroundColor: 'var(--bg-card)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
-          overflow: 'hidden'
-        }}
-      >
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '1rem 1.35rem',
-          borderBottom: '1px solid var(--border-light)',
-          backgroundColor: 'var(--bg-card)',
-          flexShrink: 0
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-            <div className="catavor-public-modal-icon" style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '10px',
-              backgroundColor: 'var(--primary-glow)',
-              border: '1px solid var(--border-light)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--primary-strong, var(--primary))',
-              flexShrink: 0
-            }}>
-              <ShieldCheck size={20} />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <h3 style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-                Mengenal Layanan Rekber Syariah
-              </h3>
-              <p style={{ fontSize: '0.74rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 600, margin: '0.15rem 0 0 0' }}>
-                Transparan - Amanah - Bebas Riba ({getCleanDomain(platformSettings.rekber_website_url)})
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="catavor-public-modal-control"
-            onClick={() => setShowRekberExplainerModal(false)}
-            aria-label="Tutup Modal Rekber Syariah"
-            style={{
-              minWidth: '44px',
-              minHeight: '44px',
-              borderRadius: '10px',
-              border: '1px solid var(--border-light)',
-              backgroundColor: 'var(--bg-card-hover)',
-              color: 'var(--text-secondary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0
-            }}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          padding: '1.25rem 1.35rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '1rem',
-          color: 'var(--text-secondary)',
-          fontSize: '0.84rem',
-          lineHeight: 1.55
-        }}>
-          <div className="catavor-public-modal-card" style={{
-            padding: '0.9rem 1rem',
-            borderRadius: '0.65rem',
-            backgroundColor: 'var(--bg-card-hover)',
-            border: '1px solid var(--border-light)'
-          }}>
-            <p style={{ margin: 0, color: 'var(--text-primary)', fontSize: '0.82rem', lineHeight: 1.55 }}>
-              <strong>Rekening Bersama (Rekber) Syariah</strong> adalah pihak penengah amanah (<em>Escrow Syariah</em>) yang bertugas memegang dana transaksi pembeli secara aman sampai barang/jasa diterima dan diverifikasi sesuai pesanan sebelum diteruskan ke penjual.
-            </p>
-          </div>
-
-          <div>
-            <h4 style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.03em', margin: '0 0 0.55rem 0' }}>
-              Mengapa Menggunakan Rekber Syariah?
-            </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.65rem' }}>
-              <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                  <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
-                  <span>100% Anti-Penipuan</span>
-                </div>
-                <p style={{ margin: 0, fontSize: '0.74rem', lineHeight: 1.4, color: 'var(--text-secondary)' }}>
-                  Uang tidak akan diteruskan ke penjual sebelum pembeli memastikan barang diterima sesuai deskripsi.
-                </p>
-              </div>
-
-              <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                  <Shield size={15} style={{ flexShrink: 0 }} />
-                  <span>Aman untuk Penjual</span>
-                </div>
-                <p style={{ margin: 0, fontSize: '0.74rem', lineHeight: 1.4, color: 'var(--text-secondary)' }}>
-                  Penjual mendapatkan kepastian dana telah disetor pembeli sebelum mengirimkan barang / memulai jasa.
-                </p>
-              </div>
-
-              <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                  <Scale size={15} style={{ flexShrink: 0 }} />
-                  <span>Prinsip Muamalah</span>
-                </div>
-                <p style={{ margin: 0, fontSize: '0.74rem', lineHeight: 1.4, color: 'var(--text-secondary)' }}>
-                  Bebas riba dan spekulasi (<em>gharar</em>), berlandaskan akad amanah yang adil (<em>an taradhin</em>).
-                </p>
-              </div>
-
-              <div className="catavor-public-modal-card" style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                  <MessageCircle size={15} style={{ flexShrink: 0 }} />
-                  <span>Grup WA Resmi</span>
-                </div>
-                <p style={{ margin: 0, fontSize: '0.74rem', lineHeight: 1.4, color: 'var(--text-secondary)' }}>
-                  Koordinasi transaksi dipandu langsung oleh admin Rekber resmi via grup WhatsApp khusus.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="catavor-public-modal-card" style={{ padding: '0.85rem 1rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-            <h4 style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
-              Alur Transaksi 5 Langkah:
-            </h4>
-            <ol style={{ margin: 0, paddingLeft: '1.15rem', fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', color: 'var(--text-secondary)' }}>
-              <li><strong style={{ color: 'var(--text-primary)' }}>Hubungi Penjual:</strong> Pembeli mengontak WhatsApp penjual dengan format pesan resmi permohonan transaksi via Rekber Syariah.</li>
-              <li><strong style={{ color: 'var(--text-primary)' }}>Pendaftaran Transaksi:</strong> Penjual / Pembeli mendaftarkan detail transaksi ke website {getCleanDomain(platformSettings.rekber_website_url)} atau langsung menghubungi admin resmi Rekber Syariah.</li>
-              <li><strong style={{ color: 'var(--text-primary)' }}>Pembuatan Grup WA Resmi:</strong> Admin Rekber Syariah membuat grup WhatsApp khusus yang beranggotakan Admin Rekber, Pembeli, dan Penjual untuk memandu transaksi.</li>
-              <li><strong style={{ color: 'var(--text-primary)' }}>Penyetoran Dana &amp; Pengiriman:</strong> Pembeli menyetorkan dana aman ke Rekening Bersama Syariah, lalu penjual mengirimkan barang / memulai jasa.</li>
-              <li><strong style={{ color: 'var(--text-primary)' }}>Verifikasi &amp; Pencairan Dana:</strong> Barang diterima dan diperiksa pembeli. Setelah sesuai kesepakatan, dana di Rekber Syariah langsung dicairkan ke rekening penjual.</li>
-            </ol>
-          </div>
-        </div>
-
-        <div style={{
-          padding: '0.85rem 1.35rem',
-          borderTop: '1px solid var(--border-light)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '0.75rem',
-          backgroundColor: 'var(--bg-card)',
-          flexShrink: 0
-        }}>
-          <a
-            href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => handleSafeExternalRedirect(platformSettings.rekber_website_url || 'https://rekbersyariah.com', e)}
-            style={{
-              minHeight: '44px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              fontSize: '0.8rem',
-              color: 'var(--primary-strong, var(--primary))',
-              fontWeight: 700,
-              textDecoration: 'none'
-            }}
-          >
-            <span>Kunjungi {getCleanDomain(platformSettings.rekber_website_url)}</span>
-            <ExternalLink size={14} />
-          </a>
-
-          <button
-            type="button"
-            className="catavor-public-modal-control"
-            onClick={() => setShowRekberExplainerModal(false)}
-            style={{
-              minHeight: '44px',
-              padding: '0 1.4rem',
-              borderRadius: '0.55rem',
-              backgroundColor: 'var(--primary)',
-              color: 'var(--on-primary, #ffffff)',
-              border: 'none',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              cursor: 'pointer'
-            }}
-          >
-            Saya Paham
-          </button>
-        </div>
-      </div>
-    </div>
-  ) : null;
 
   const externalWarningModalNode = externalUrlWarning ? (
     <React.Suspense fallback={null}>
@@ -1948,1418 +1283,46 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   ) : null;
 
   // =============================================================
-  // RENDER: FULL-PAGE DETAIL VIEW (PARITY WITH DESKTOP)
+  // =============================================================
+  // RENDER: FULL-PAGE DETAIL VIEW (LAZY CHUNK)
   // =============================================================
   if (isDetailActive && selectedFauna) {
-    const galleryImages: string[] = (selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images) && selectedFauna.detailed_info.images.length > 0)
-      ? selectedFauna.detailed_info.images
-      : (selectedFauna.image_url ? [selectedFauna.image_url] : []);
-    const totalGalleryImages = galleryImages.length;
-    const currentImgIdx = Math.min(activeImageIndex, Math.max(0, totalGalleryImages - 1));
-    const currentImageSrc = galleryImages[currentImgIdx] || selectedFauna.image_url || 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-    const actionConfig = getItemActionConfig(selectedFauna);
-    const ActionIcon = actionConfig.Icon;
-    const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-    const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-    const itemUnit = getCatalogItemUnit(selectedFauna);
-
-    const renderSpecRow = (label: string, value: React.ReactNode, isHighlight = false) => {
-      if (!isNonEmptyValue(value)) return null;
-
-      let renderedValue = value;
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        if (/^(https?:\/\/|www\.)[^\s]+$/i.test(trimmed)) {
-          const fullUrl = trimmed.startsWith('http://') || trimmed.startsWith('https://')
-            ? trimmed
-            : `https://${trimmed}`;
-          renderedValue = (
-            <a
-              href={fullUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => handleSafeExternalRedirect(fullUrl, e)}
-              style={{
-                color: 'var(--primary)',
-                textDecoration: 'underline',
-                textUnderlineOffset: '3px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                cursor: 'pointer',
-                fontWeight: 700
-              }}
-              title={`Buka tautan ${trimmed}`}
-            >
-              <span>{trimmed}</span>
-              <ExternalLink size={12} style={{ flexShrink: 0 }} />
-            </a>
-          );
-        }
-      }
-
-      return (
-        <div
-          key={label}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(120px, 150px) 1fr',
-            gap: '0.85rem',
-            alignItems: 'baseline',
-            padding: '0.55rem 0',
-            borderBottom: '1px solid var(--border-light)',
-            fontSize: '0.86rem',
-            lineHeight: 1.45
-          }}
-        >
-          <span style={{ color: 'var(--text-secondary)', fontWeight: 600, flexShrink: 0 }}>
-            {label}
-          </span>
-          <span style={{
-            fontWeight: 700,
-            color: isHighlight ? 'var(--primary)' : 'var(--text-primary)',
-            textAlign: 'right',
-            wordBreak: 'break-word',
-            letterSpacing: '0.01em'
-          }}>
-            {renderedValue}
-          </span>
-        </div>
-      );
-    };
-
     return (
-      <div
-        className="animate-fade-in"
-        data-detail-context="public"
-        style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)' }}
+      <React.Suspense
+        fallback={
+          <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem' }}>
+            Memuat detail produk...
+          </div>
+        }
       >
-        {/* Sticky Detail Top Bar */}
-        <div style={{
-          position: 'sticky',
-          top: 0,
-          backgroundColor: 'var(--bg-card)',
-          borderBottom: '1px solid var(--border-light)',
-          padding: '0.85rem 1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          zIndex: 100,
-          backdropFilter: 'blur(16px)'
-        }}>
-          {/* Left: Back Button & Breadcrumbs */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <button
-              type="button"
-              onClick={() => smartBack(handleCloseDetail)}
-              aria-label="Kembali"
-              style={{
-                width: '38px',
-                height: '38px',
-                backgroundColor: 'var(--bg-card-hover)',
-                border: '1px solid var(--border-light)',
-                borderRadius: '10px',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                transition: 'all 0.15s ease'
-              }}
-              title="Kembali ke Katalog"
-            >
-              <ArrowLeft size={18} />
-            </button>
-
-            <nav style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem' }}>
-              <span
-                onClick={handleCloseDetail}
-                style={{ color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}
-                title="Ke Katalog Utama"
-              >
-                Katalog
-              </span>
-              <ChevronRight size={13} style={{ color: 'var(--text-muted)' }} />
-              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK'}
-              </span>
-              <ChevronRight size={13} style={{ color: 'var(--text-muted)' }} />
-              <span style={{ color: 'var(--primary)', fontWeight: 800, maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {selectedFauna.name}
-              </span>
-            </nav>
-          </div>
-
-          {/* Right: Actions Menu */}
-          <div style={{ position: 'relative' }} ref={detailActionDropdownRef}>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowDetailActionDropdown(prev => !prev);
-              }}
-              style={{
-                width: '38px',
-                height: '38px',
-                backgroundColor: showDetailActionDropdown ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
-                border: showDetailActionDropdown ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                borderRadius: '10px',
-                color: showDetailActionDropdown ? 'var(--primary)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-              title="Opsi Produk"
-            >
-              <MoreVertical size={18} />
-            </button>
-
-            {showDetailActionDropdown && (
-              <div
-                className="catavor-action-popover"
-                style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 6px)',
-                  right: 0,
-                  width: '180px',
-                  backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--border-light)',
-                  borderRadius: '10px',
-                  boxShadow: '0 10px 25px rgba(0,0,0,0.25)',
-                  padding: '0.35rem',
-                  zIndex: 50,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '2px'
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowDetailActionDropdown(false);
-                    handleShareItem(selectedFauna);
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.55rem',
-                    width: '100%',
-                    padding: '0.55rem 0.65rem',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    color: 'var(--text-primary)',
-                    background: 'none',
-                    border: 'none',
-                    borderRadius: '0.4rem',
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  <Share2 size={14} color="var(--primary-strong, var(--primary))" />
-                  <span>Bagikan Item</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowDetailActionDropdown(false);
-                    handleReportItem(selectedFauna);
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.55rem',
-                    width: '100%',
-                    padding: '0.55rem 0.65rem',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    color: 'var(--status-closed-text, #991b1b)',
-                    background: 'none',
-                    border: 'none',
-                    borderRadius: '0.4rem',
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  <Flag size={14} />
-                  <span>Laporkan Item</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Detail Content (Tablet 2-Column Responsive Flow) */}
-        <div style={{ flex: 1, padding: '1.75rem 1.5rem 120px', maxWidth: '1024px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.15fr)', gap: '2rem', alignItems: 'start' }}>
-            {/* Left Column: Media Gallery */}
-            <div style={{ position: 'sticky', top: '80px' }}>
-              <div 
-                style={{
-                  position: 'relative',
-                  borderRadius: '1.15rem',
-                  overflow: 'hidden',
-                  border: '1px solid var(--border-light)',
-                  backgroundColor: 'var(--bg-deep)',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
-                  touchAction: totalGalleryImages > 1 ? 'pan-y' : 'auto',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none'
-                }}
-                onTouchStart={(e) => {
-                  if (totalGalleryImages > 1 && e.touches.length === 1) {
-                    const touch = e.touches[0];
-                    detailTouchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
-                    detailSwipedRef.current = false;
-                    setIsDetailDragging(true);
-                    setDetailDragOffset(0);
-                  }
-                }}
-                onTouchMove={(e) => {
-                  if (!detailTouchStartRef.current || e.touches.length !== 1) return;
-                  const touch = e.touches[0];
-                  const dx = touch.clientX - detailTouchStartRef.current.x;
-                  const dy = touch.clientY - detailTouchStartRef.current.y;
-                  if (Math.abs(dx) > Math.abs(dy)) {
-                    setDetailDragOffset(dx * 0.42);
-                    if (Math.abs(dx) > 10) {
-                      detailSwipedRef.current = true;
-                    }
-                  }
-                }}
-                onTouchEnd={(e) => {
-                  setIsDetailDragging(false);
-                  setDetailDragOffset(0);
-                  if (detailTouchStartRef.current && totalGalleryImages > 1) {
-                    const touch = e.changedTouches[0];
-                    const dx = touch.clientX - detailTouchStartRef.current.x;
-                    const dy = touch.clientY - detailTouchStartRef.current.y;
-                    const dt = Date.now() - detailTouchStartRef.current.time;
-                    if (Math.abs(dx) >= 35 && Math.abs(dx) > Math.abs(dy) * 1.1 && dt < 600) {
-                      detailSwipedRef.current = true;
-                      if (dx < 0) {
-                        setActiveImageIndex((currentImgIdx + 1) % totalGalleryImages);
-                      } else {
-                        setActiveImageIndex((currentImgIdx - 1 + totalGalleryImages) % totalGalleryImages);
-                      }
-                    }
-                  }
-                  setTimeout(() => {
-                    detailSwipedRef.current = false;
-                  }, 180);
-                  detailTouchStartRef.current = null;
-                }}
-                onTouchCancel={() => {
-                  setIsDetailDragging(false);
-                  setDetailDragOffset(0);
-                  detailTouchStartRef.current = null;
-                  detailSwipedRef.current = false;
-                }}
-                onMouseDown={(e) => {
-                  if (totalGalleryImages > 1) {
-                    detailTouchStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };
-                    detailSwipedRef.current = false;
-                    setIsDetailDragging(true);
-                    setDetailDragOffset(0);
-                  }
-                }}
-                onMouseMove={(e) => {
-                  if (!detailTouchStartRef.current || !isDetailDragging) return;
-                  const dx = e.clientX - detailTouchStartRef.current.x;
-                  const dy = e.clientY - detailTouchStartRef.current.y;
-                  if (Math.abs(dx) > Math.abs(dy)) {
-                    setDetailDragOffset(dx * 0.42);
-                    if (Math.abs(dx) > 10) {
-                      detailSwipedRef.current = true;
-                    }
-                  }
-                }}
-                onMouseUp={(e) => {
-                  if (!isDetailDragging) return;
-                  setIsDetailDragging(false);
-                  setDetailDragOffset(0);
-                  if (detailTouchStartRef.current && totalGalleryImages > 1) {
-                    const dx = e.clientX - detailTouchStartRef.current.x;
-                    const dy = e.clientY - detailTouchStartRef.current.y;
-                    const dt = Date.now() - detailTouchStartRef.current.time;
-                    if (Math.abs(dx) >= 35 && Math.abs(dx) > Math.abs(dy) * 1.1 && dt < 600) {
-                      detailSwipedRef.current = true;
-                      if (dx < 0) {
-                        setActiveImageIndex((currentImgIdx + 1) % totalGalleryImages);
-                      } else {
-                        setActiveImageIndex((currentImgIdx - 1 + totalGalleryImages) % totalGalleryImages);
-                      }
-                    }
-                  }
-                  setTimeout(() => {
-                    detailSwipedRef.current = false;
-                  }, 180);
-                  detailTouchStartRef.current = null;
-                }}
-                onMouseLeave={() => {
-                  if (isDetailDragging) {
-                    setIsDetailDragging(false);
-                    setDetailDragOffset(0);
-                    detailTouchStartRef.current = null;
-                  }
-                }}
-              >
-                <img
-                  src={currentImageSrc}
-                  alt={selectedFauna.name}
-                  loading="eager"
-                  decoding="async"
-                  fetchPriority="high"
-                  style={{
-                    width: '100%',
-                    aspectRatio: '1 / 1',
-                    objectFit: 'cover',
-                    display: 'block',
-                    cursor: 'zoom-in',
-                    transform: detailDragOffset !== 0 ? `translateX(${detailDragOffset}px)` : 'none',
-                    transition: isDetailDragging ? 'none' : 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                    userSelect: 'none',
-                    WebkitUserSelect: 'none'
-                  }}
-                  onClick={() => {
-                    if (detailSwipedRef.current) {
-                      detailSwipedRef.current = false;
-                      return;
-                    }
-                    setLightboxIndex(currentImgIdx);
-                    setShowLightbox(true);
-                  }}
-                  onError={(e) => {
-                    e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-                  }}
-                />
-
-                {/* Floating Prev Button */}
-                {totalGalleryImages > 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveImageIndex((currentImgIdx - 1 + totalGalleryImages) % totalGalleryImages);
-                    }}
-                    style={{
-                      position: 'absolute',
-                      left: '0.75rem',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(15, 23, 42, 0.72)',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      backdropFilter: 'blur(8px)',
-                      zIndex: 5
-                    }}
-                  >
-                    <ChevronLeft size={20} />
-                  </button>
-                )}
-
-                {/* Floating Next Button */}
-                {totalGalleryImages > 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveImageIndex((currentImgIdx + 1) % totalGalleryImages);
-                    }}
-                    style={{
-                      position: 'absolute',
-                      right: '0.75rem',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(15, 23, 42, 0.72)',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      backdropFilter: 'blur(8px)',
-                      zIndex: 5
-                    }}
-                  >
-                    <ChevronRight size={20} />
-                  </button>
-                )}
-
-                {/* Counter Pill */}
-                {totalGalleryImages >= 1 && (
-                  <div style={{
-                    position: 'absolute',
-                    top: '0.75rem',
-                    right: '0.75rem',
-                    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-                    color: '#ffffff',
-                    padding: '0.25rem 0.65rem',
-                    borderRadius: '999px',
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    backdropFilter: 'blur(8px)',
-                    zIndex: 5
-                  }}>
-                    {currentImgIdx + 1} / {totalGalleryImages}
-                  </div>
-                )}
-
-                {/* Zoom Hint */}
-                <div style={{
-                  position: 'absolute',
-                  bottom: '0.75rem',
-                  left: '0.75rem',
-                  backgroundColor: 'rgba(15, 23, 42, 0.65)',
-                  color: '#ffffff',
-                  padding: '0.25rem 0.6rem',
-                  borderRadius: '6px',
-                  fontSize: '0.72rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  backdropFilter: 'blur(8px)',
-                  zIndex: 5
-                }}>
-                  <ZoomIn size={12} />
-                  <span>{totalGalleryImages > 1 ? 'Geser foto atau perbesar' : 'Perbesar Foto'}</span>
-                </div>
-              </div>
-
-              {/* Thumbnail Track */}
-              {totalGalleryImages > 1 && (
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', overflowX: 'auto', paddingBottom: '4px' }}>
-                  {galleryImages.map((img, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveImageIndex(idx)}
-                      style={{
-                        padding: 0,
-                        border: idx === currentImgIdx ? '2px solid var(--primary)' : '1px solid var(--border-light)',
-                        borderRadius: '0.5rem',
-                        overflow: 'hidden',
-                        width: '56px',
-                        height: '56px',
-                        cursor: 'pointer',
-                        flexShrink: 0,
-                        backgroundColor: 'var(--bg-deep)'
-                      }}
-                    >
-                      <img
-                        src={toProductCardThumbnailUrl(img)}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        onError={(e) => {
-                          applyThumbnailErrorFallback(e.currentTarget, img);
-                        }}
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Right Column: Product Info & Specs */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div>
-                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary)', marginBottom: '0.45rem', letterSpacing: '-0.02em' }}>
-                  {formatRupiah(selectedFauna.price)}
-                </div>
-
-                {/* Badges Row */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-                  {selectedFauna.conservation_status && (
-                    <span style={{
-                      fontSize: '0.76rem',
-                      fontWeight: 800,
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '6px',
-                      backgroundColor: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))'
-                        : selectedFauna.conservation_status === 'Pre-Order'
-                          ? 'var(--status-warning-bg, rgba(217, 119, 6, 0.11))'
-                          : 'var(--status-open-bg, rgba(16, 185, 129, 0.12))',
-                      color: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'var(--status-closed-text, #991b1b)'
-                        : selectedFauna.conservation_status === 'Pre-Order'
-                          ? 'var(--status-warning-text, #92400e)'
-                          : 'var(--status-open-text, #065f46)',
-                      border: `1px solid ${selectedFauna.conservation_status === 'Habis Terjual' ? 'var(--status-closed-border, rgba(220, 38, 38, 0.28))' : selectedFauna.conservation_status === 'Pre-Order' ? 'var(--status-warning-border, rgba(217, 119, 6, 0.30))' : 'var(--status-open-border, rgba(5, 150, 105, 0.28))'}`,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem'
-                    }}>
-                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'currentColor' }} />
-                      {selectedFauna.conservation_status}
-                    </span>
-                  )}
-
-                  {minOrderVal > 1 && (
-                    <span style={{
-                      fontSize: '0.76rem',
-                      fontWeight: 700,
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '6px',
-                      backgroundColor: 'var(--status-info-bg, rgba(37, 99, 235, 0.10))',
-                      color: 'var(--status-info-text, #1d4ed8)',
-                      border: '1px solid var(--status-info-border, rgba(37, 99, 235, 0.28))'
-                    }}>
-                      Min. Beli: {minOrderVal} {itemUnit}
-                    </span>
-                  )}
-                </div>
-
-                <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0', lineHeight: 1.3 }}>
-                  {selectedFauna.name}
-                </h1>
-
-                {isNonEmptyValue(selectedFauna.scientific_name) && (
-                  <div style={{ fontStyle: 'italic', fontSize: '0.92rem', color: 'var(--primary)', marginBottom: '0.85rem' }}>
-                    {selectedFauna.scientific_name}
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
-                  <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>Kategori:</span>
-                  <span style={{
-                    color: 'var(--text-primary)',
-                    fontWeight: 700,
-                    fontSize: '0.86rem',
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    padding: '0.15rem 0.55rem',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border-light)'
-                  }}>
-                    {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'UMUM'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Unified Product Specifications (Highlight Strip + Structured Rows) */}
-              <SharedProductSpecPanel item={selectedFauna} variant="tablet-full" />
-
-              {/* Product Description */}
-              <div>
-                <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
-                  Deskripsi Lengkap
-                </h3>
-                <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-                  <React.Suspense fallback={<span>{selectedFauna.description || 'Tidak ada deskripsi rinci untuk produk ini.'}</span>}>
-                    <FormattedText text={selectedFauna.description || 'Tidak ada deskripsi rinci untuk produk ini.'} />
-                  </React.Suspense>
-                </div>
-              </div>
-
-              {/* Important Information with Dynamic Contextual Action Buttons & Policy Guidance */}
-              <ProductImportantInfoSection item={selectedFauna} isMobile={false} />
-
-              <AdSenseUnit
-                storePlan={settings?.plan}
-                isAdminView={false}
-                isPublicCatalog={true}
-                itemCount={selectedFauna ? 1 : 0}
-                isSuspended={isTabletStoreSuspended}
-                dormancyStatus={settings?.dormancy_status}
-                isBlacklisted={Boolean(settings?.is_blacklisted)}
-                slotType="product_detail"
-                settings={adSettings}
-              />
-
-              {/* Video Embed Player if available */}
-              {selectedFauna.video_url && (
-                <div style={{ marginTop: '0.5rem' }}>
-                  <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
-                    Video Preview Produk
-                  </h3>
-                  <React.Suspense fallback={null}>
-                    <VideoPlayerEmbed
-                      url={selectedFauna.video_url}
-                      title={`Video ${selectedFauna.name}`}
-                      onVideoInteract={() => trackAnalytics('video_view', selectedFauna.id, selectedFauna.product_type, selectedFauna.name)}
-                    />
-                  </React.Suspense>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Recommendations Section (Koleksi Serupa) */}
-          {(() => {
-            const recs = getRecommendations(selectedFauna);
-            if (!recs || recs.length === 0) return null;
-            return (
-              <div style={{ marginTop: '3rem', borderTop: '1px solid var(--border-light)', paddingTop: '2rem' }}>
-                <div style={{ marginBottom: '1.25rem' }}>
-                  <div style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    padding: '0.2rem 0.65rem',
-                    borderRadius: '999px',
-                    backgroundColor: 'var(--primary-glow)',
-                    color: 'var(--primary-strong, var(--primary))',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    marginBottom: '0.4rem'
-                  }}>
-                    <Sparkles size={12} />
-                    <span>Koleksi Serupa &amp; Pilihan</span>
-                  </div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                    Rekomendasi Katalog Lainnya
-                  </h3>
-                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem', marginBottom: 0 }}>
-                    Eksplorasi pilihan produk dan layanan menarik lainnya dari toko ini
-                  </p>
-                </div>
-
-                <div className="tablet-recs-grid">
-                  {recs.map(rec => (
-                    <SharedPublicProductCard
-                      key={rec.id}
-                      item={rec}
-                      variant="recommendation"
-                      className="tablet-catalog-card"
-                      headingLevel="h4"
-                      formatPrice={(p) => formatRupiah(Number(p || 0))}
-                      fallbackImageUrl="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
-                      onSelect={(it) => fetchDetails(it.id, { initialItem: it })}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-
-        {/* Sticky Bottom Action Bar (Identical to Desktop) */}
-        <div style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          backgroundColor: 'var(--bg-card)',
-          backdropFilter: 'blur(16px)',
-          borderTop: '1px solid var(--border-light)',
-          padding: '0.85rem 1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          zIndex: 100,
-          boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.08)'
-        }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-              Harga Produk
-            </span>
-            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary)' }}>
-              {formatRupiah(selectedFauna.price)}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <button
-              type="button"
-              onClick={() => smartBack(handleCloseDetail)}
-              aria-label="Kembali"
-              style={{
-                minHeight: '44px',
-                padding: '0 1.25rem',
-                borderRadius: '0.55rem',
-                backgroundColor: 'var(--bg-card-hover)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-light)',
-                fontWeight: 600,
-                fontSize: '0.86rem',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem'
-              }}
-            >
-              <ArrowLeft size={16} />
-              <span>Kembali</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setPurchaseQty(minOrderVal);
-                setShowMarketplacesSubMenu(false);
-                setShowPurchaseModal(true);
-              }}
-              style={{
-                minHeight: '44px',
-                padding: '0 1.65rem',
-                borderRadius: '0.55rem',
-                backgroundColor: 'var(--primary)',
-                color: 'var(--on-primary, #ffffff)',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                boxShadow: '0 4px 14px var(--primary-glow)'
-              }}
-            >
-              <ActionIcon size={17} />
-              <span>{actionConfig.fullLabel}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleShareItem(selectedFauna)}
-              style={{
-                minHeight: '44px',
-                padding: '0 1.15rem',
-                borderRadius: '0.55rem',
-                backgroundColor: 'var(--bg-card-hover)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-light)',
-                fontWeight: 600,
-                fontSize: '0.86rem',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem'
-              }}
-            >
-              <Share2 size={16} />
-              <span>Bagikan</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Purchase Options Dialog (Full Channel Parity + Tablet Ergonomics) */}
-        {showPurchaseModal && (() => {
-          const normalizedLinks = getNormalizedPurchaseLinks(selectedFauna);
-          const isItemWARekberEnabled = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
-            ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
-            : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : true);
-          const isItemWADirectEnabled = selectedFauna.detailed_info?.enable_wa_direct !== undefined
-            ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
-            : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
-          const isProperty = selectedFauna.product_type === 'property';
-          const isService = selectedFauna.product_type === 'service';
-          const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings?.whatsapp_number);
-          const hasPhone = Boolean(itemWA.cleanNumber);
-          const showRekberOption = !isProperty && hasPhone && settings?.enable_wa_rekber !== false && isItemWARekberEnabled && platformSettings?.rekber_enabled !== '0';
-          const showDirectOption = hasPhone && settings?.enable_wa_direct !== false && isItemWADirectEnabled;
-          const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
-          const HeaderIcon = actionConfig.Icon;
-
-          const renderMarketplaceLinkCard = (link: NormalizedPurchaseLink, keyIndex: number, isSubMenu: boolean) => {
-            const fullUrl = link.url.startsWith('http://') || link.url.startsWith('https://') ? link.url : `https://${link.url}`;
-            const sec = checkUrlSecurity(fullUrl);
-            return (
-              <a
-                key={keyIndex}
-                href={sec.isSafe ? sec.sanitizedUrl : '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  if (isCurrentStoreOwner()) {
-                    showToast('Mode Pratinjau: Menguji tautan toko online Anda...', 'info');
-                  } else {
-                    trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, {
-                      product_name: selectedFauna.name,
-                      platform: link.platform
-                    });
-                  }
-                  handleSafeExternalRedirect(link.url, e);
-                }}
-                className="catavor-public-modal-card"
-                style={{
-                  minHeight: '56px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.85rem',
-                  padding: '0.85rem 1.05rem',
-                  borderRadius: '0.75rem',
-                  border: '1px solid var(--border-light)',
-                  backgroundColor: 'var(--bg-card-hover)',
-                  color: 'var(--text-primary)',
-                  textDecoration: 'none',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
-                }}
-              >
-                <div className="catavor-public-modal-icon" style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '0.55rem',
-                  backgroundColor: 'var(--primary-glow)',
-                  color: 'var(--primary-strong, var(--primary))',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}>
-                  {isService ? <Briefcase size={20} /> : <StoreIcon size={20} />}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{
-                    fontSize: '0.9rem',
-                    fontWeight: 700,
-                    display: 'block',
-                    color: 'var(--text-primary)',
-                    lineHeight: 1.25,
-                    whiteSpace: 'normal',
-                    overflowWrap: 'break-word'
-                  }}>
-                    {isService ? `Order di ${link.platform}` : `Beli di ${link.platform}`}
-                  </span>
-                  <span style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--text-secondary)',
-                    display: 'block',
-                    marginTop: '0.15rem',
-                    lineHeight: 1.3,
-                    whiteSpace: 'normal',
-                    overflowWrap: 'break-word'
-                  }}>
-                    {isService
-                      ? `Buka profil / lapak jasa resmi kami di ${link.platform}`
-                      : (isSubMenu ? `Buka halaman produk resmi di ${link.platform}` : `Buka transaksi resmi kami di ${link.platform}`)}
-                  </span>
-                </div>
-                <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
-              </a>
-            );
-          };
-
-          return (
-            <div
-              onClick={closePurchaseModal}
-              style={{
-                position: 'fixed',
-                inset: 0,
-                backgroundColor: 'rgba(0, 0, 0, 0.7)',
-                backdropFilter: 'blur(8px)',
-                WebkitBackdropFilter: 'blur(8px)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 1000,
-                padding: '1.25rem'
-              }}
-            >
-              <div
-                data-purchase-modal="true"
-                className="catavor-public-modal"
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                  width: '100%',
-                  maxWidth: '520px',
-                  maxHeight: '85vh',
-                  backgroundColor: 'var(--bg-card)',
-                  borderRadius: '1.15rem',
-                  border: '1px solid var(--border-light)',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)'
-                }}
-              >
-                {/* Sticky Header */}
-                <div style={{
-                  padding: '1.05rem 1.35rem',
-                  borderBottom: '1px solid var(--border-light)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.75rem',
-                  flexShrink: 0
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0 }}>
-                    <div className="catavor-public-modal-icon" style={{
-                      width: '38px',
-                      height: '38px',
-                      borderRadius: '0.6rem',
-                      backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary-strong, var(--primary))',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}>
-                      {showMarketplacesSubMenu
-                        ? (isService ? <Briefcase size={19} /> : <StoreIcon size={19} />)
-                        : <HeaderIcon size={19} />}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                        {showMarketplacesSubMenu
-                          ? (isService ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
-                          : actionConfig.modalTitle}
-                      </h3>
-                      <span style={{ fontSize: '0.73rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, display: 'block', marginTop: '0.1rem' }}>
-                        {showMarketplacesSubMenu
-                          ? `${normalizedLinks.length} Platform / Toko Online Resmi Tersedia`
-                          : `${actionConfig.badgeText} - Transaksi Resmi & Aman`}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="catavor-public-modal-control"
-                    onClick={closePurchaseModal}
-                    aria-label="Tutup Dialog Pembelian"
-                    style={{
-                      minWidth: '44px',
-                      minHeight: '44px',
-                      borderRadius: '0.55rem',
-                      backgroundColor: 'var(--bg-card-hover)',
-                      border: '1px solid var(--border-light)',
-                      color: 'var(--text-secondary)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                {/* Scrollable Body */}
-                <div style={{
-                  padding: '1.2rem 1.35rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.95rem',
-                  flex: 1,
-                  minHeight: 0,
-                  overflowY: 'auto'
-                }}>
-                  {/* Item Preview & Tablet Quantity Calculator */}
-                  {!showMarketplacesSubMenu && (
-                    <div className="catavor-public-modal-card" style={{
-                      padding: '0.85rem 1rem',
-                      borderRadius: '0.85rem',
-                      backgroundColor: 'var(--bg-deep)',
-                      border: '1px solid var(--border-light)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.8rem'
-                    }}>
-                      <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center' }}>
-                        <img
-                          src={toProductCardThumbnailUrl(currentImageSrc)}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="catavor-public-modal-icon"
-                          onError={(e) => {
-                            const orig = (currentImageSrc || '').trim();
-                            const el = e.currentTarget;
-                            const isSameNode = el.dataset.thumbOrig === orig;
-                            if ((!isSameNode || el.dataset.thumbStage !== 'original') && orig && toProductCardThumbnailUrl(orig) !== orig) {
-                              applyThumbnailErrorFallback(el, orig);
-                            } else {
-                              el.style.visibility = 'hidden';
-                            }
-                          }}
-                          style={{ width: '56px', height: '56px', borderRadius: '0.6rem', objectFit: 'cover', flexShrink: 0, backgroundColor: 'var(--bg-card-hover)' }}
-                        />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <h4 style={{ margin: '0 0 0.2rem 0', fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                            {selectedFauna.name}
-                          </h4>
-                          <div style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))' }}>
-                            {formatRupiah(selectedFauna.price)}
-                          </div>
-                        </div>
-                      </div>
-
-                      {!isProperty && !isService && (
-                        <>
-                          <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            borderTop: '1px solid var(--border-light)',
-                            paddingTop: '0.75rem'
-                          }}>
-                            <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                              Jumlah ({itemUnit}):
-                            </span>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                              <button
-                                type="button"
-                                className="catavor-public-modal-control"
-                                disabled={purchaseQty <= minOrderVal}
-                                onClick={() => setPurchaseQty(prev => Math.max(minOrderVal, prev - 1))}
-                                aria-label="Kurangi jumlah"
-                                style={{
-                                  width: '44px',
-                                  height: '44px',
-                                  borderRadius: '0.55rem',
-                                  backgroundColor: 'var(--bg-card)',
-                                  border: '1px solid var(--border-light)',
-                                  color: 'var(--text-primary)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: purchaseQty <= minOrderVal ? 'not-allowed' : 'pointer',
-                                  opacity: purchaseQty <= minOrderVal ? 0.5 : 1
-                                }}
-                              >
-                                <Minus size={16} />
-                              </button>
-                              <span style={{ minWidth: '34px', textAlign: 'center', fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                                {purchaseQty}
-                              </span>
-                              <button
-                                type="button"
-                                className="catavor-public-modal-control"
-                                disabled={Boolean(maxOrderVal && purchaseQty >= maxOrderVal)}
-                                onClick={() => setPurchaseQty(prev => (maxOrderVal ? Math.min(maxOrderVal, prev + 1) : prev + 1))}
-                                aria-label="Tambah jumlah"
-                                style={{
-                                  width: '44px',
-                                  height: '44px',
-                                  borderRadius: '0.55rem',
-                                  backgroundColor: 'var(--bg-card)',
-                                  border: '1px solid var(--border-light)',
-                                  color: 'var(--text-primary)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: maxOrderVal && purchaseQty >= maxOrderVal ? 'not-allowed' : 'pointer',
-                                  opacity: maxOrderVal && purchaseQty >= maxOrderVal ? 0.5 : 1
-                                }}
-                              >
-                                <Plus size={16} />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Total Estimasi:</span>
-                            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))' }}>
-                              {formatRupiah(Number(selectedFauna.price || 0) * purchaseQty)}
-                            </span>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {showMarketplacesSubMenu ? (
-                    <>
-                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0, lineHeight: 1.45 }}>
-                        {isService
-                          ? 'Pilih platform freelance pihak ketiga resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman pemesanan jasa:'
-                          : 'Pilih toko online atau marketplace resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman produk:'}
-                      </p>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                        {normalizedLinks.map((link, index) => renderMarketplaceLinkCard(link, index, true))}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0, lineHeight: 1.45 }}>
-                        {actionConfig.modalSubtitle}
-                      </p>
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                        {normalizedLinks.length === 1 && renderMarketplaceLinkCard(normalizedLinks[0], 0, false)}
-
-                        {normalizedLinks.length >= 2 && (
-                          <button
-                            type="button"
-                            className="catavor-public-modal-card"
-                            onClick={() => setShowMarketplacesSubMenu(true)}
-                            style={{
-                              minHeight: '56px',
-                              width: '100%',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.85rem',
-                              padding: '0.85rem 1.05rem',
-                              borderRadius: '0.75rem',
-                              border: '1px solid var(--border-light)',
-                              backgroundColor: 'var(--bg-card-hover)',
-                              color: 'var(--text-primary)',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
-                            }}
-                          >
-                            <div className="catavor-public-modal-icon" style={{
-                              width: '40px',
-                              height: '40px',
-                              borderRadius: '0.55rem',
-                              backgroundColor: 'var(--primary-glow)',
-                              color: 'var(--primary-strong, var(--primary))',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0
-                            }}>
-                              {isService ? <Briefcase size={20} /> : <StoreIcon size={20} />}
-                            </div>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                {actionConfig.marketplaceTitle}
-                              </span>
-                              <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                {actionConfig.marketplaceSubtitle(normalizedLinks.length, normalizedLinks.map(l => l.platform).join(', '))}
-                              </span>
-                            </div>
-                            <ChevronRight size={18} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
-                          </button>
-                        )}
-
-                        {showRekberOption && (
-                          <div className="catavor-public-modal-card" style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            borderRadius: '0.75rem',
-                            border: '1px solid var(--border-light)',
-                            backgroundColor: 'var(--bg-card-hover)',
-                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
-                            overflow: 'hidden'
-                          }}>
-                            <a
-                              href={buildWALink(itemWA.cleanNumber, generateRekberMessage(selectedFauna, settings, platformSettings, formatRupiah))}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={() => {
-                                if (isCurrentStoreOwner()) {
-                                  showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
-                                } else {
-                                  trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type, selectedFauna.name);
-                                }
-                              }}
-                              style={{
-                                flex: 1,
-                                minWidth: 0,
-                                minHeight: '56px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.85rem',
-                                padding: '0.85rem 0.65rem 0.85rem 1.05rem',
-                                color: 'var(--text-primary)',
-                                textDecoration: 'none'
-                              }}
-                            >
-                              <div className="catavor-public-modal-icon" style={{
-                                width: '40px',
-                                height: '40px',
-                                borderRadius: '0.55rem',
-                                backgroundColor: 'var(--primary-glow)',
-                                color: 'var(--primary-strong, var(--primary))',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0
-                              }}>
-                                <ShieldCheck size={20} />
-                              </div>
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                  {actionConfig.rekberTitle}
-                                </span>
-                                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                  {actionConfig.rekberSubtitle}
-                                </span>
-                              </div>
-                              <ChevronRight size={18} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
-                            </a>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setShowRekberExplainerModal(true);
-                              }}
-                              title="Pelajari apa itu Rekber Syariah"
-                              aria-label="Pelajari apa itu Rekber Syariah"
-                              style={{
-                                minWidth: '46px',
-                                minHeight: '56px',
-                                background: 'none',
-                                border: 'none',
-                                borderLeft: '1px solid var(--border-light)',
-                                color: 'var(--primary-strong, var(--primary))',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0
-                              }}
-                            >
-                              <HelpCircle size={19} />
-                            </button>
-                          </div>
-                        )}
-
-                        {showDirectOption && (
-                          <button
-                            type="button"
-                            className="catavor-public-modal-card"
-                            onClick={() => handleDirectWhatsAppOrder(selectedFauna, purchaseQty)}
-                            style={{
-                              minHeight: '56px',
-                              width: '100%',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.85rem',
-                              padding: '0.85rem 1.05rem',
-                              borderRadius: '0.75rem',
-                              border: '1px solid var(--border-light)',
-                              backgroundColor: 'var(--bg-card-hover)',
-                              color: 'var(--text-primary)',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
-                            }}
-                          >
-                            <div className="catavor-public-modal-icon" style={{
-                              width: '40px',
-                              height: '40px',
-                              borderRadius: '0.55rem',
-                              backgroundColor: 'var(--primary-glow)',
-                              color: 'var(--primary-strong, var(--primary))',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0
-                            }}>
-                              <MessageCircle size={20} />
-                            </div>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                {actionConfig.directActionTitle}
-                              </span>
-                              <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                {actionConfig.directActionSubtitle}
-                              </span>
-                            </div>
-                            <ChevronRight size={18} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
-                          </button>
-                        )}
-
-                        {!hasAnyOptions && (
-                          <div className="catavor-public-modal-card" style={{
-                            padding: '1.25rem 1rem',
-                            borderRadius: '0.75rem',
-                            backgroundColor: 'var(--bg-card-hover)',
-                            border: '1px solid var(--border-light)',
-                            textAlign: 'center'
-                          }}>
-                            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
-                              Metode pembelian online belum diaktifkan untuk item katalog ini.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Footer Actions */}
-                <div style={{
-                  padding: '0.85rem 1.35rem',
-                  borderTop: '1px solid var(--border-light)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: showMarketplacesSubMenu ? 'space-between' : 'flex-end',
-                  gap: '0.75rem',
-                  flexShrink: 0
-                }}>
-                  {showMarketplacesSubMenu && (
-                    <button
-                      type="button"
-                      className="catavor-public-modal-control"
-                      onClick={() => setShowMarketplacesSubMenu(false)}
-                      style={{
-                        minHeight: '44px',
-                        padding: '0 1rem',
-                        borderRadius: '0.55rem',
-                        border: '1px solid var(--border-light)',
-                        backgroundColor: 'var(--bg-card-hover)',
-                        color: 'var(--text-primary)',
-                        fontWeight: 600,
-                        fontSize: '0.84rem',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.4rem'
-                      }}
-                    >
-                      <ArrowLeft size={16} />
-                      <span>Kembali</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    className="catavor-public-modal-control"
-                    onClick={closePurchaseModal}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 1.25rem',
-                      borderRadius: '0.55rem',
-                      border: '1px solid var(--border-light)',
-                      backgroundColor: 'var(--bg-card-hover)',
-                      color: 'var(--text-primary)',
-                      fontWeight: 600,
-                      fontSize: '0.84rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Tutup
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* Lightbox for zooming photos */}
-        {showLightbox && (
-          <React.Suspense fallback={null}>
-            <TabletImageLightbox
-              isOpen={showLightbox}
-              images={galleryImages}
-              initialIndex={lightboxIndex}
-              productName={selectedFauna.name}
-              onClose={() => setShowLightbox(false)}
-            />
-          </React.Suspense>
-        )}
-        {toastBannerNode}
-        {rekberExplainerModalNode}
-        {externalWarningModalNode}
-        {reportModalNode}
-        {unifiedShareModalNode}
-      </div>
+        <TabletProductDetailView
+          selectedFauna={selectedFauna}
+          settings={settings}
+          platformSettings={platformSettings}
+          adSettings={adSettings}
+          isTabletStoreSuspended={isTabletStoreSuspended}
+          activeImageIndex={activeImageIndex}
+          setActiveImageIndex={setActiveImageIndex}
+          storeWAContacts={storeWAContacts}
+          formatRupiah={formatRupiah}
+          handleCloseDetail={handleCloseDetail}
+          handleSafeExternalRedirect={handleSafeExternalRedirect}
+          handleDirectWhatsAppOrder={handleDirectWhatsAppOrder}
+          handleShareItem={handleShareItem}
+          handleReportItem={handleReportItem}
+          getRecommendations={getRecommendations}
+          fetchDetails={fetchDetails}
+          isCurrentStoreOwner={isCurrentStoreOwner}
+          showToast={showToast}
+          trackAnalytics={trackAnalytics}
+          toastBannerNode={toastBannerNode}
+          externalWarningModalNode={externalWarningModalNode}
+          reportModalNode={reportModalNode}
+          unifiedShareModalNode={unifiedShareModalNode}
+        />
+      </React.Suspense>
     );
   }
-
   // =============================================================
   // RENDER: MAIN PUBLIC STOREFRONT VIEW
   // =============================================================
@@ -4041,393 +2004,26 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       )}
 
       {/* 4. TAB CONTENT: TENTANG KAMI (PARITY WITH DESKTOP + TABLET RESPONSIVE ADAPTATION) */}
-      {!isStoreSuspended && activePublicTab === 'about' && (() => {
-        const parsedCards = (() => {
-          try {
-            return settings.about_cards ? (typeof settings.about_cards === 'string' ? JSON.parse(settings.about_cards) : settings.about_cards) : [];
-          } catch {
-            return [];
-          }
-        })();
-
-        const getPremiumIcon = (card: any) => {
-          if (card.icon) {
-            return renderAboutIcon(card.icon, 22);
-          }
-          const t = (card.title || '').toLowerCase();
-          if (t.includes('sehat') || t.includes('garansi') || t.includes('kesehatan') || t.includes('kualitas')) {
-            return renderAboutIcon('shield', 22);
-          }
-          if (t.includes('aman') || t.includes('transaksi') || t.includes('bayar') || t.includes('percaya')) {
-            return renderAboutIcon('lock', 22);
-          }
-          if (t.includes('tanya') || t.includes('konsultasi') || t.includes('care') || t.includes('layanan') || t.includes('pelanggan')) {
-            return renderAboutIcon('message', 22);
-          }
-          return renderAboutIcon('compass', 22);
-        };
-
-        const hasTitle = Boolean(settings.about_title && settings.about_title.trim());
-        const hasSlogan = Boolean(settings.about_slogan && settings.about_slogan.trim());
-        const hasDescription = Boolean(settings.about_description && settings.about_description.trim());
-        const hasCards = Array.isArray(parsedCards) && parsedCards.length > 0;
-
-        const parsedSocial = (() => {
-          try {
-            return settings.social_links ? (typeof settings.social_links === 'string' ? JSON.parse(settings.social_links) : settings.social_links) : [];
-          } catch {
-            return [];
-          }
-        })();
-
-        const hasLocation = Boolean(settings.about_location && settings.about_location.trim());
-        const hasHours = Boolean(settings.show_hours === true);
-        const hasWhatsapp = Boolean(storefrontWA.cleanNumber);
-        const hasWebsite = Boolean(settings.official_website && settings.official_website.trim());
-        const hasSocial = Array.isArray(parsedSocial) && parsedSocial.length > 0;
-        const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
-
-        return (
-          <div className="animate-fade-in catavor-about-page" style={{ maxWidth: '1024px', margin: '1.2rem auto 2rem auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
-            {/* Borderless Inline Back Navigation & Breadcrumb */}
-            <nav aria-label="Navigasi Tentang Kami" className="catavor-about-topbar">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const currentSlug = slug || settings?.slug || '';
-                    smartBack(() => {
-                      setActivePublicTab('catalog');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                      if (currentSlug) {
-                        window.history.replaceState({}, '', buildPublicStorePath(currentSlug));
-                      }
-                    });
-                  }}
-                  className="catavor-about-back-btn"
-                  style={{ minHeight: '44px', padding: '0.5rem 1.05rem', fontSize: '0.84rem' }}
-                  title="Kembali ke Daftar Katalog Produk"
-                >
-                  <ArrowLeft size={16} />
-                  <span>Kembali ke Katalog</span>
-                </button>
-
-                {!isTabletMini && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Katalog</span>
-                    <span aria-hidden="true">/</span>
-                    <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{settings.store_title || 'Katalog'}</span>
-                    <span aria-hidden="true">/</span>
-                    <span style={{ fontWeight: 700, color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Info size={14} /> Tentang Kami
-                    </span>
-                  </div>
-                )}
-              </div>
-            </nav>
-
-            {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
-            {(() => {
-              const aboutCoverUrl = (settings?.store_cover_url || '').trim();
-              const hasAboutCover = Boolean(aboutCoverUrl);
-              const aboutLogoUrl = (settings?.store_logo_url || '').trim();
-              const hasAboutLogo = Boolean(aboutLogoUrl);
-              const aboutCoverPos = resolveCoverObjectPosition(settings?.store_cover_position);
-              const tabletShowcaseContent = (
-                <>
-                  <div className="catavor-about-showcase-brand" style={{ display: 'flex', alignItems: hasAboutCover ? 'flex-start' : 'center', gap: '1rem', flex: 1, minWidth: '220px' }}>
-                    <div
-                      className={`catavor-about-logo${hasAboutLogo ? ' catavor-brand-media-clickable' : ''}`}
-                      role={hasAboutLogo ? 'button' : undefined}
-                      tabIndex={hasAboutLogo ? 0 : undefined}
-                      aria-label={hasAboutLogo ? `Lihat foto profil ${settings.store_title || 'Katalog Resmi'} ukuran penuh` : undefined}
-                      onClick={hasAboutLogo ? (e) => { e.stopPropagation(); openBrandMediaPreview('logo', aboutLogoUrl); } : undefined}
-                      onKeyDown={hasAboutLogo ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          openBrandMediaPreview('logo', aboutLogoUrl);
-                        }
-                      } : undefined}
-                      style={{ width: '58px', height: '58px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}
-                    >
-                      {hasAboutLogo ? (
-                        <img src={aboutLogoUrl} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (
-                        <Info size={26} />
-                      )}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <h2 className="catavor-about-title" style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
-                          {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
-                        </h2>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
-                          <CheckCircle2 size={12} /> Resmi
-                        </span>
-                      </div>
-                      {hasSlogan && (
-                        <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.28rem 0 0 0', lineHeight: 1.5 }}>
-                          {settings.about_slogan}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  {storefrontWA.cleanNumber && (
-                    <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <a
-                        href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="catavor-about-cta"
-                        style={{
-                          minHeight: '44px',
-                          textDecoration: 'none',
-                          padding: '0.55rem 1.2rem',
-                          fontSize: '0.84rem',
-                          borderRadius: '10px',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          backgroundColor: 'var(--primary)',
-                          color: 'var(--on-primary, #ffffff)',
-                        }}
-                      >
-                        <MessageCircle size={16} />
-                        <span>Hubungi Penjual</span>
-                      </a>
-                    </div>
-                  )}
-                </>
-              );
-
-              return (
-                <div
-                  className={`catavor-about-showcase-banner${hasAboutCover ? ' has-store-cover' : ''}`}
-                  data-has-cover={hasAboutCover ? 'true' : undefined}
-                >
-                  {hasAboutCover ? (
-                    <>
-                      <div
-                        className="catavor-hero-cover-strip catavor-about-cover-strip catavor-brand-media-clickable"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Lihat sampul ${settings.store_title || 'Tentang Kami'} ukuran penuh`}
-                        onClick={() => openBrandMediaPreview('cover', aboutCoverUrl)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            openBrandMediaPreview('cover', aboutCoverUrl);
-                          }
-                        }}
-                      >
-                        <img
-                          src={aboutCoverUrl}
-                          alt={`Sampul ${settings.store_title || 'Tentang Kami'}`}
-                          style={{ objectPosition: aboutCoverPos }}
-                        />
-                      </div>
-                      <div className="catavor-about-showcase-body">
-                        {tabletShowcaseContent}
-                      </div>
-                    </>
-                  ) : (
-                    tabletShowcaseContent
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* Dynamic About Layout Grid with Tablet Mini Fallback */}
-            <div className="tablet-about-bento catavor-about-grid" style={isTabletMini ? { gridTemplateColumns: '1fr', gap: '1.25rem' } : undefined}>
-              {/* LEFT COLUMN: Narrative & Value Cards */}
-              <div className="catavor-about-narrative-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
-                {/* Card 1: Profil & Cerita Toko */}
-                <div className="tablet-bento-card catavor-about-card">
-                  <div className="catavor-about-profile-header catavor-about-profile-header--duplicate" style={{ display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
-                    <div
-                      className={`catavor-about-logo${settings.store_logo_url ? ' catavor-brand-media-clickable' : ''}`}
-                      role={settings.store_logo_url ? 'button' : undefined}
-                      tabIndex={settings.store_logo_url ? 0 : undefined}
-                      aria-label={settings.store_logo_url ? `Lihat foto profil ${settings.store_title || 'Katalog Resmi'} ukuran penuh` : undefined}
-                      onClick={settings.store_logo_url ? () => openBrandMediaPreview('logo', settings.store_logo_url) : undefined}
-                      onKeyDown={settings.store_logo_url ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          openBrandMediaPreview('logo', settings.store_logo_url);
-                        }
-                      } : undefined}
-                      style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}
-                    >
-                      {settings.store_logo_url ? (
-                        <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (
-                        <Info size={24} />
-                      )}
-                    </div>
-                    <div>
-                      <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <h2 className="catavor-about-title" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
-                          {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
-                        </h2>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
-                          <CheckCircle2 size={12} /> Resmi
-                        </span>
-                      </div>
-                      {hasSlogan && (
-                        <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
-                          {settings.about_slogan}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Description with FormattedText for Link Interactivity */}
-                  {hasDescription ? (
-                    <div className="catavor-about-description" style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}>
-                      <React.Suspense fallback={<span>{settings.about_description || ''}</span>}>
-                        <FormattedText text={settings.about_description || ''} />
-                      </React.Suspense>
-                    </div>
-                  ) : (
-                    <div className="catavor-about-description" style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}>
-                      Selamat datang di katalog resmi {settings.store_title || 'kami'}. Jelajahi beragam produk berkualitas terbaik dengan pemesanan langsung melalui WhatsApp.
-                    </div>
-                  )}
-                </div>
-
-                {/* Card 2: Value Cards (Why Choose Us) */}
-                {hasCards && (
-                  <div className="tablet-bento-card catavor-about-card">
-                    <div className="catavor-about-section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                        <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <ShieldCheck size={18} />
-                        </div>
-                        <div>
-                          <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                            Keunggulan &amp; Standar Layanan
-                          </h3>
-                        </div>
-                      </div>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', padding: '0.2rem 0.6rem', borderRadius: '6px', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-                        {parsedCards.length} Komitmen
-                      </span>
-                    </div>
-
-                    <div className="catavor-about-values-grid" style={{ display: 'grid', gridTemplateColumns: isTabletMini ? '1fr' : 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.9rem' }}>
-                      {parsedCards.map((card: any, idx: number) => (
-                        <div key={idx} className="tablet-about-value-card catavor-about-value-card">
-                          <div style={{ backgroundColor: 'var(--primary-glow)', borderRadius: '0.65rem', width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', color: 'var(--primary)' }}>
-                            {getPremiumIcon(card)}
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <h4 style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.25rem', marginTop: '0.1rem' }}>
-                              {cleanEmoji(card.title || '')}
-                            </h4>
-                            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
-                              {card.content || card.description || ''}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Optional Disclaimer Card */}
-                {settings.about_disclaimer && (
-                  <div style={{
-                    backgroundColor: 'rgba(2, 132, 199, 0.04)',
-                    borderRadius: '0.85rem',
-                    border: '1px solid var(--border-light)',
-                    padding: '1.25rem',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.75rem'
-                  }}>
-                    <ShieldCheck size={20} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                      <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.2rem' }}>
-                        Ketentuan &amp; Penafian Resmi
-                      </strong>
-                      <React.Suspense fallback={<span>{settings.about_disclaimer}</span>}>
-                        <FormattedText text={settings.about_disclaimer} />
-                      </React.Suspense>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* RIGHT COLUMN: Official Channels & Quick Actions */}
-              <div className="catavor-about-contact-col" style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
-                {/* Card: Saluran Resmi & Kontak */}
-                {hasAnyContactChannel && (
-                  <div className="tablet-bento-card catavor-about-card">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
-                      <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <MapPin size={18} />
-                      </div>
-                      <div>
-                        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                          Saluran Resmi &amp; Kontak
-                        </h3>
-                        <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                          Informasi alamat, jam buka, dan komunikasi
-                        </span>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                      {/* Lokasi / Alamat */}
-                      {hasLocation && (
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', padding: '0.95rem 1.1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, marginTop: '0.1rem' }}>
-                            <MapPin size={17} />
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, minWidth: 0 }}>
-                            <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                              Lokasi / Alamat Resmi
-                            </span>
-                            <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.5' }}>
-                              <React.Suspense fallback={<span>{settings.about_location || ''}</span>}>
-                                <FormattedText text={settings.about_location || ''} />
-                              </React.Suspense>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Jam Operasional */}
-                      {hasHours && <OperationalHoursCard rawHours={settings.about_hours} />}
-
-                      {/* WhatsApp Contacts */}
-                      {hasWhatsapp && <WhatsAppContactsCard rawWhatsappNumber={settings.whatsapp_number} />}
-
-                      {/* Official Website */}
-                      {hasWebsite && (
-                        <OfficialWebsiteCard
-                          url={settings.official_website}
-                          onSafeRedirect={handleSafeExternalRedirect}
-                        />
-                      )}
-
-                      {/* Social Media Section */}
-                      {hasSocial && (
-                        <SocialMediaSection
-                          rawSocialLinks={settings.social_links}
-                          onSafeRedirect={handleSafeExternalRedirect}
-                        />
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+      {/* 4. TAB CONTENT: TENTANG KAMI (LAZY CHUNK) */}
+      {!isStoreSuspended && activePublicTab === 'about' && (
+        <React.Suspense
+          fallback={
+            <div style={{ maxWidth: '1024px', margin: '2rem auto', padding: '0 1.5rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+              Memuat profil katalog...
             </div>
-          </div>
-        );
-      })()}
-
+          }
+        >
+          <TabletStoreAboutView
+            slug={slug}
+            settings={settings}
+            isTabletMini={isTabletMini}
+            storefrontWA={storefrontWA}
+            onBackToCatalog={() => setActivePublicTab('catalog')}
+            onOpenBrandMediaPreview={openBrandMediaPreview}
+            onSafeExternalRedirect={handleSafeExternalRedirect}
+          />
+        </React.Suspense>
+      )}
       {/* 5. TAB CONTENT: KATALOG PRODUK */}
       {!isStoreSuspended && activePublicTab === 'catalog' && (
         <section style={{ maxWidth: '1024px', margin: '0 auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
@@ -5229,6 +2825,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               overflow: 'hidden'
             }}
           >
+            <React.Suspense fallback={null}>
             <CatalogAdvancedFilterPanel
               variant="tablet-sheet"
               totalItemsCount={totalItemsCount}
@@ -5251,6 +2848,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
               onClose={() => setShowTabletFilterSheet(false)}
             />
+            </React.Suspense>
           </div>
         </div>
       )}
@@ -5260,13 +2858,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         formFactor="tablet"
         visibleWhen={Boolean(
           !isStoreSuspended &&
-          !showLightbox &&
           !brandMediaPreview &&
           !showTabletFilterSheet &&
           !showShareModal &&
           !shareItemTarget &&
-          !showPurchaseModal &&
-          !showRekberExplainerModal &&
           !reportModalData
         )}
       />
@@ -5288,7 +2883,6 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {/* 7. Report Modal (Desktop Parity with Tablet Ergonomics) */}
       {reportModalNode}
       {/* External Link Safety & Rekber Explainer Modals (Tablet) */}
-      {rekberExplainerModalNode}
       {externalWarningModalNode}
     </div>
   );

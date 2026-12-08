@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 const FormattedText = React.lazy(() => import('./FormattedText').then((m) => ({ default: m.FormattedText })));
 import { checkUrlSecurity, safeOpenUrl } from '../utils/urlSecurity';
-import { parseWAContacts } from './TabletStoreCatalog';
+import { parseWAContacts } from '../utils/tabletStorefrontContactHelpers';
 
 export interface DaySchedule {
   open: string;
