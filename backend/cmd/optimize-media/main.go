@@ -33,6 +33,8 @@ func main() {
 	storeID := flag.Uint("store-id", 0, "Target a single store ID (0 = all stores)")
 	includeBranding := flag.Bool("include-branding", true, "Also optimize oversized/non-WebP store branding assets")
 	brandingOnly := flag.Bool("branding-only", false, "Scan only store branding assets (cover, logo, promo banner)")
+	includePlatform := flag.Bool("include-platform", false, "Also optimize platform branding assets (favicon & platform logos in settings)")
+	platformOnly := flag.Bool("platform-only", false, "Scan ONLY platform branding assets (skip stores/products)")
 	rotateKeys := flag.Bool("rotate-keys", false, "Rotate already-optimal WebP storage keys to content-hashed -opt<hash8>.webp to bust stale immutable CDN caches (idempotent)")
 	rebuildThumbs := flag.Bool("rebuild-thumbs", false, "Regenerate existing _thumb.webp companions")
 	syncQuota := flag.Bool("sync-quota", true, "Reconcile stores.storage_used_bytes after apply")
@@ -72,6 +74,8 @@ func main() {
 			StoreID:         *storeID,
 			IncludeBranding: *includeBranding,
 			BrandingOnly:    *brandingOnly,
+			IncludePlatform: *includePlatform,
+			PlatformOnly:    *platformOnly,
 			RotateKeys:      *rotateKeys,
 			RebuildThumbs:   *rebuildThumbs,
 			SyncQuota:       *syncQuota,
@@ -95,6 +99,11 @@ func main() {
 		fmt.Printf("Stores scanned             : %d\n", report.StoresScanned)
 		fmt.Printf("Active product images      : %d\n", report.ActiveProductImages)
 		fmt.Printf("Active branding images     : %d\n", report.ActiveBrandingImages)
+		if report.PlatformBrandingImages > 0 {
+			fmt.Printf("Platform branding images   : %d (optimized %d: %s -> %s)\n",
+				report.PlatformBrandingImages, report.PlatformBrandingOptimized,
+				formatKB(report.PlatformBytesBefore), formatKB(report.PlatformBytesAfter))
+		}
 		fmt.Printf("Non-WebP converted         : %d (%s -> %s)\n",
 			report.NonWebPConverted, formatKB(report.NonWebPBeforeBytes), formatKB(report.NonWebPAfterBytes))
 		fmt.Printf("WebP recompressed          : %d (%s -> %s)\n",
@@ -126,6 +135,10 @@ func main() {
 				case "rotate_key":
 					fmt.Printf("  [ROTATE_KEY] store=%d %s -> %s (%s, %s)\n",
 						act.StoreID, act.Key, act.NewKey, formatKB(act.AfterBytes), act.Reason)
+				case "platform_branding":
+					fmt.Printf("  [PLATFORM]   %s -> %s (%s -> %s, %dx%d -> %dx%d, %s)\n",
+						act.Key, act.NewKey, formatKB(act.BeforeBytes), formatKB(act.AfterBytes),
+						act.WidthBefore, act.HeightBefore, act.WidthAfter, act.HeightAfter, act.Reason)
 				case "create_thumb":
 					fmt.Printf("  [THUMB]      store=%d %s (%s, %dx%d)\n",
 						act.StoreID, act.Key, formatKB(act.AfterBytes), act.WidthAfter, act.HeightAfter)

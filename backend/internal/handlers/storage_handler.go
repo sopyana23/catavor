@@ -83,7 +83,8 @@ func imageHasAlphaTransparency(img image.Image) bool {
 func encodeSanitizedImage(img image.Image, decodedFmt string, forcePNG bool) (*bytes.Buffer, string, string, error) {
 	buf := new(bytes.Buffer)
 	if forcePNG {
-		if err := png.Encode(buf, img); err != nil {
+		enc := png.Encoder{CompressionLevel: png.BestCompression}
+		if err := enc.Encode(buf, img); err != nil {
 			return nil, "", "", err
 		}
 		return buf, "image/png", ".png", nil
@@ -289,7 +290,7 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 		if category == "platform_branding" {
 			switch variant {
 			case "favicon":
-				maxW, maxH = 256, 256
+				maxW, maxH = 192, 192
 			case "email":
 				maxW, maxH = 600, 240
 			case "landing_mobile":

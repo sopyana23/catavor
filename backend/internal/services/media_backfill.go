@@ -11,7 +11,7 @@ import (
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
-	_ "image/png"
+	"image/png"
 	"io"
 	"path/filepath"
 	"sort"
@@ -45,6 +45,8 @@ type MediaBackfillOptions struct {
 	StoreID         uint
 	IncludeBranding bool
 	BrandingOnly    bool
+	IncludePlatform bool
+	PlatformOnly    bool
 	RotateKeys      bool
 	RebuildThumbs   bool
 	SyncQuota       bool
@@ -85,6 +87,10 @@ type MediaBackfillReport struct {
 	StoresScanned             int                   `json:"stores_scanned"`
 	ActiveProductImages       int                   `json:"active_product_images"`
 	ActiveBrandingImages      int                   `json:"active_branding_images"`
+	PlatformBrandingImages    int                   `json:"platform_branding_images"`
+	PlatformBrandingOptimized int                   `json:"platform_branding_optimized"`
+	PlatformBytesBefore       int64                 `json:"platform_bytes_before"`
+	PlatformBytesAfter        int64                 `json:"platform_bytes_after"`
 	NonWebPConverted          int                   `json:"non_webp_converted"`
 	NonWebPBeforeBytes        int64                 `json:"non_webp_before_bytes"`
 	NonWebPAfterBytes         int64                 `json:"non_webp_after_bytes"`
@@ -613,12 +619,14 @@ func RunMediaBackfillAndOptimization(
 	}
 
 	var stores []models.Store
-	q := db.Select("id, slug, store_logo_url, store_cover_url, promo_banner, storage_used_bytes").Order("id ASC")
-	if opts.StoreID > 0 {
-		q = q.Where("id = ?", opts.StoreID)
-	}
-	if err := q.Find(&stores).Error; err != nil {
-		return nil, fmt.Errorf("list stores: %w", err)
+	if !opts.PlatformOnly {
+		q := db.Select("id, slug, store_logo_url, store_cover_url, promo_banner, storage_used_bytes").Order("id ASC")
+		if opts.StoreID > 0 {
+			q = q.Where("id = ?", opts.StoreID)
+		}
+		if err := q.Find(&stores).Error; err != nil {
+			return nil, fmt.Errorf("list stores: %w", err)
+		}
 	}
 	report.StoresScanned = len(stores)
 
@@ -986,6 +994,368 @@ func RunMediaBackfillAndOptimization(
 		}
 	}
 
+	if opts.IncludePlatform || opts.PlatformOnly {
+		runPlatformBrandingOptimization(ctx, db, primary, localFallback, opts, report)
+	}
+
 	report.NetDeltaBytes = report.NetBytesAfter - report.NetBytesBefore
 	return report, nil
+}
+
+type platformBrandingSpec struct {
+	settingKey string
+	maxW       int
+	maxH       int
+	forcePNG   bool
+}
+
+var platformBrandingSpecs = []platformBrandingSpec{
+	{settingKey: "platform_favicon_url", maxW: 192, maxH: 192, forcePNG: true},
+	{settingKey: "platform_logo_email_url", maxW: 600, maxH: 240, forcePNG: true},
+	{settingKey: "platform_logo_primary_url", maxW: 1024, maxH: 512, forcePNG: false},
+	{settingKey: "platform_logo_dark_url", maxW: 1024, maxH: 512, forcePNG: false},
+	{settingKey: "platform_logo_landing_desktop_url", maxW: 1024, maxH: 512, forcePNG: false},
+	{settingKey: "platform_logo_landing_tablet_url", maxW: 768, maxH: 384, forcePNG: false},
+	{settingKey: "platform_logo_landing_mobile_url", maxW: 512, maxH: 256, forcePNG: false},
+}
+
+func buildRotatedPlatformAssetKey(oldKey string, newExt string, payload []byte) string {
+	clean := sanitizeRelativeStorageKey(oldKey)
+	if clean == "" {
+		return ""
+	}
+	ext := filepath.Ext(clean)
+	stem := clean
+	if ext != "" {
+		stem = clean[:len(clean)-len(ext)]
+	}
+	baseStem := stripOptHashSuffix(stem)
+	sum := sha256.Sum256(payload)
+	hash8 := hex.EncodeToString(sum[:4])
+	candidate := baseStem + "-opt" + hash8 + newExt
+	if strings.EqualFold(candidate, clean) {
+		return baseStem + "-opt" + hex.EncodeToString(sum[:6]) + newExt
+	}
+	return candidate
+}
+
+func encodePlatformAsset(img image.Image, spec platformBrandingSpec) ([]byte, string, string, int, int, error) {
+	scaled := scaleImageWithinBounds(img, spec.maxW, spec.maxH)
+	b := scaled.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if spec.forcePNG {
+		var out bytes.Buffer
+		enc := png.Encoder{CompressionLevel: png.BestCompression}
+		if err := enc.Encode(&out, scaled); err != nil {
+			return nil, "", "", 0, 0, err
+		}
+		if out.Len() == 0 {
+			return nil, "", "", 0, 0, errors.New("empty png output")
+		}
+		return out.Bytes(), "image/png", ".png", w, h, nil
+	}
+
+	var lossyBuf bytes.Buffer
+	lossyErr := webp.Encode(&lossyBuf, scaled, webp.Options{
+		Quality:  86,
+		Lossless: false,
+		Method:   4,
+	})
+	var best []byte
+	if lossyErr == nil && lossyBuf.Len() > 0 {
+		best = lossyBuf.Bytes()
+	}
+	if w <= 512 && h <= 512 && hasAlphaTransparency(scaled) {
+		var losslessBuf bytes.Buffer
+		if err := webp.Encode(&losslessBuf, scaled, webp.Options{
+			Lossless: true,
+			Method:   4,
+		}); err == nil && losslessBuf.Len() > 0 {
+			if len(best) == 0 || losslessBuf.Len() < len(best) {
+				best = losslessBuf.Bytes()
+			}
+		}
+	}
+	if len(best) == 0 {
+		if lossyErr != nil {
+			return nil, "", "", 0, 0, lossyErr
+		}
+		return nil, "", "", 0, 0, errors.New("empty webp output")
+	}
+	return best, "image/webp", ".webp", w, h, nil
+}
+
+func rewritePlatformSettingMediaRefsInDB(db *gorm.DB, settingKeys []string, oldKey, newKey string) error {
+	if db == nil || len(settingKeys) == 0 || oldKey == "" || newKey == "" || strings.EqualFold(oldKey, newKey) {
+		return nil
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		var rows []models.Setting
+		if err := tx.Where("key IN ?", settingKeys).Find(&rows).Error; err != nil {
+			return err
+		}
+		for _, r := range rows {
+			if updated, ok := replaceStorageKeyInURL(r.Value, oldKey, newKey); ok {
+				if err := tx.Model(&models.Setting{}).Where("key = ?", r.Key).Update("value", updated).Error; err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
+func runPlatformBrandingOptimization(
+	ctx context.Context,
+	db *gorm.DB,
+	primary storage.StorageService,
+	localFallback storage.StorageService,
+	opts MediaBackfillOptions,
+	report *MediaBackfillReport,
+) {
+	if db == nil || primary == nil || report == nil {
+		return
+	}
+	if !db.Migrator().HasTable(&models.Setting{}) {
+		return
+	}
+
+	keys := make([]string, 0, len(platformBrandingSpecs))
+	specBySetting := make(map[string]platformBrandingSpec, len(platformBrandingSpecs))
+	for _, sp := range platformBrandingSpecs {
+		keys = append(keys, sp.settingKey)
+		specBySetting[sp.settingKey] = sp
+	}
+
+	var rows []models.Setting
+	if err := db.Where("key IN ?", keys).Find(&rows).Error; err != nil {
+		report.ErrorsCount++
+		report.Actions = append(report.Actions, MediaBackfillAction{
+			Kind:  "error",
+			Key:   "platform/branding",
+			Error: fmt.Sprintf("query platform branding settings failed: %v", err),
+		})
+		return
+	}
+
+	type groupedPlatformCandidate struct {
+		storageKey  string
+		settingKeys []string
+		spec        platformBrandingSpec
+	}
+	byStorageKey := make(map[string]*groupedPlatformCandidate)
+	order := make([]string, 0, len(rows))
+
+	for _, r := range rows {
+		rawKey := sanitizeRelativeStorageKey(ExtractStorageKey(r.Value))
+		if rawKey == "" {
+			continue
+		}
+		lower := strings.ToLower(rawKey)
+		if !strings.HasPrefix(lower, "platform/branding/") {
+			continue
+		}
+		if !isBackfillSupportedImageExt(filepath.Ext(lower)) {
+			continue
+		}
+		sp := specBySetting[r.Key]
+		if existing, ok := byStorageKey[rawKey]; ok {
+			existing.settingKeys = append(existing.settingKeys, r.Key)
+			if sp.forcePNG {
+				existing.spec.forcePNG = true
+			}
+			if sp.maxW > existing.spec.maxW {
+				existing.spec.maxW = sp.maxW
+			}
+			if sp.maxH > existing.spec.maxH {
+				existing.spec.maxH = sp.maxH
+			}
+			continue
+		}
+		byStorageKey[rawKey] = &groupedPlatformCandidate{
+			storageKey:  rawKey,
+			settingKeys: []string{r.Key},
+			spec:        sp,
+		}
+		order = append(order, rawKey)
+	}
+	sort.Strings(order)
+
+	for _, storageKey := range order {
+		cand := byStorageKey[storageKey]
+		report.PlatformBrandingImages++
+
+		rawBytes, inPrimary, inLocal, readErr := readMediaObjectHybrid(ctx, primary, localFallback, storageKey)
+		if readErr != nil || len(rawBytes) == 0 {
+			report.MissingObjectsSkipped++
+			report.Actions = append(report.Actions, MediaBackfillAction{
+				Kind:   "missing",
+				Key:    storageKey,
+				Reason: "platform branding object not found in storage",
+			})
+			continue
+		}
+
+		origSize := int64(len(rawBytes))
+		report.PlatformBytesBefore += origSize
+		report.PrimaryBytesBefore += origSize
+		report.NetBytesBefore += origSize
+
+		cfgImg, _, cfgErr := image.DecodeConfig(bytes.NewReader(rawBytes))
+		if cfgErr != nil || cfgImg.Width <= 0 || cfgImg.Height <= 0 || cfgImg.Width > maxBackfillImageDimension || cfgImg.Height > maxBackfillImageDimension || int64(cfgImg.Width)*int64(cfgImg.Height) > maxBackfillImagePixels {
+			report.PlatformBytesAfter += origSize
+			report.PrimaryBytesAfter += origSize
+			report.NetBytesAfter += origSize
+			report.ErrorsCount++
+			report.Actions = append(report.Actions, MediaBackfillAction{
+				Kind:        "error",
+				Key:         storageKey,
+				BeforeBytes: origSize,
+				AfterBytes:  origSize,
+				Error:       "invalid platform branding image dimensions or header",
+			})
+			continue
+		}
+
+		decodedImg, _, decErr := image.Decode(bytes.NewReader(rawBytes))
+		if decErr != nil {
+			report.PlatformBytesAfter += origSize
+			report.PrimaryBytesAfter += origSize
+			report.NetBytesAfter += origSize
+			report.ErrorsCount++
+			report.Actions = append(report.Actions, MediaBackfillAction{
+				Kind:        "error",
+				Key:         storageKey,
+				BeforeBytes: origSize,
+				AfterBytes:  origSize,
+				Error:       fmt.Sprintf("decode platform branding image failed: %v", decErr),
+			})
+			continue
+		}
+
+		encBytes, encCT, encExt, newW, newH, encErr := encodePlatformAsset(decodedImg, cand.spec)
+		if encErr != nil || len(encBytes) == 0 {
+			report.PlatformBytesAfter += origSize
+			report.PrimaryBytesAfter += origSize
+			report.NetBytesAfter += origSize
+			report.ErrorsCount++
+			report.Actions = append(report.Actions, MediaBackfillAction{
+				Kind:        "error",
+				Key:         storageKey,
+				BeforeBytes: origSize,
+				AfterBytes:  origSize,
+				Error:       fmt.Sprintf("encode platform branding image failed: %v", encErr),
+			})
+			continue
+		}
+
+		curExt := strings.ToLower(filepath.Ext(storageKey))
+		newSize := int64(len(encBytes))
+		savedBytes := origSize - newSize
+		savedPct := (float64(savedBytes) / float64(origSize)) * 100.0
+		isOversized := cfgImg.Width > cand.spec.maxW || cfgImg.Height > cand.spec.maxH
+		isFormatUpgrade := curExt != encExt
+
+		shouldOptimize := false
+		reason := ""
+		if isFormatUpgrade && newSize < origSize {
+			shouldOptimize = true
+			reason = fmt.Sprintf("converted platform branding %s -> %s (-%.1f%%)", curExt, encExt, savedPct)
+		} else if isOversized && newSize < origSize {
+			shouldOptimize = true
+			reason = fmt.Sprintf("resized platform branding %dx%d -> %dx%d (-%.1f%%)", cfgImg.Width, cfgImg.Height, newW, newH, savedPct)
+		} else if savedBytes >= 2048 && savedPct >= opts.MinSavingsPct {
+			shouldOptimize = true
+			reason = fmt.Sprintf("recompressed platform branding (-%.1f%%)", savedPct)
+		}
+
+		if !shouldOptimize {
+			report.PlatformBytesAfter += origSize
+			report.PrimaryBytesAfter += origSize
+			report.NetBytesAfter += origSize
+			report.WebPAlreadyOptimalSkipped++
+			continue
+		}
+
+		newKey := buildRotatedPlatformAssetKey(storageKey, encExt, encBytes)
+		if opts.Apply {
+			upCtx, cancelUp := context.WithTimeout(ctx, 20*time.Second)
+			_, upErr := primary.Upload(upCtx, newKey, bytes.NewReader(encBytes), newSize, encCT)
+			cancelUp()
+			if upErr != nil {
+				report.PlatformBytesAfter += origSize
+				report.PrimaryBytesAfter += origSize
+				report.NetBytesAfter += origSize
+				report.ErrorsCount++
+				report.Actions = append(report.Actions, MediaBackfillAction{
+					Kind:        "error",
+					Key:         storageKey,
+					NewKey:      newKey,
+					BeforeBytes: origSize,
+					AfterBytes:  origSize,
+					Error:       fmt.Sprintf("upload platform branding failed: %v", upErr),
+				})
+				continue
+			}
+			uploadedLocal := false
+			if inLocal && localFallback != nil {
+				locCtx, cancelLoc := context.WithTimeout(ctx, 10*time.Second)
+				if _, locErr := localFallback.Upload(locCtx, newKey, bytes.NewReader(encBytes), newSize, encCT); locErr == nil {
+					uploadedLocal = true
+				}
+				cancelLoc()
+			}
+			if dbErr := rewritePlatformSettingMediaRefsInDB(db, cand.settingKeys, storageKey, newKey); dbErr != nil {
+				delCtx, cancelDel := context.WithTimeout(ctx, 10*time.Second)
+				_ = primary.Delete(delCtx, newKey)
+				if uploadedLocal && localFallback != nil {
+					_ = localFallback.Delete(delCtx, newKey)
+				}
+				cancelDel()
+				report.PlatformBytesAfter += origSize
+				report.PrimaryBytesAfter += origSize
+				report.NetBytesAfter += origSize
+				report.ErrorsCount++
+				report.Actions = append(report.Actions, MediaBackfillAction{
+					Kind:        "error",
+					Key:         storageKey,
+					NewKey:      newKey,
+					BeforeBytes: origSize,
+					AfterBytes:  origSize,
+					Error:       fmt.Sprintf("platform setting DB rewrite failed (rolled back): %v", dbErr),
+				})
+				continue
+			}
+			if !strings.EqualFold(storageKey, newKey) {
+				if inPrimary {
+					delCtx, cancelDel := context.WithTimeout(ctx, 10*time.Second)
+					_ = primary.Delete(delCtx, storageKey)
+					cancelDel()
+				}
+				if inLocal && localFallback != nil {
+					delCtx, cancelDel := context.WithTimeout(ctx, 10*time.Second)
+					_ = localFallback.Delete(delCtx, storageKey)
+					cancelDel()
+				}
+			}
+		}
+
+		report.PlatformBrandingOptimized++
+		report.PlatformBytesAfter += newSize
+		report.PrimaryBytesAfter += newSize
+		report.NetBytesAfter += newSize
+		report.Actions = append(report.Actions, MediaBackfillAction{
+			Kind:         "platform_branding",
+			Key:          storageKey,
+			NewKey:       newKey,
+			BeforeBytes:  origSize,
+			AfterBytes:   newSize,
+			DeltaBytes:   newSize - origSize,
+			WidthBefore:  cfgImg.Width,
+			HeightBefore: cfgImg.Height,
+			WidthAfter:   newW,
+			HeightAfter:  newH,
+			Reason:       fmt.Sprintf("%s [%s]", reason, strings.Join(cand.settingKeys, ",")),
+		})
+	}
 }

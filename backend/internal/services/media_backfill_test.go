@@ -539,3 +539,128 @@ func TestSwapStoreWebPObject_RollsBackNewKeyWhenDBRewriteFails(t *testing.T) {
 		t.Fatalf("expected original key %s to remain intact on DB failure", oldKey)
 	}
 }
+
+func TestRunMediaBackfillAndOptimization_PlatformBrandingFaviconAndLogos(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file::memory:"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&models.Setting{}, &models.Store{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	tmpDir := t.TempDir()
+	cfg := &config.Config{
+		AppEnv:             "local",
+		StorageDriver:      "local",
+		StorageLocalRoot:   filepath.Join(tmpDir, "public"),
+		StoragePrivateRoot: filepath.Join(tmpDir, "private"),
+		StoragePublicURL:   "https://catavor.com/storage",
+	}
+	config.AppConfig = cfg
+	t.Cleanup(func() { config.AppConfig = nil })
+
+	localStrg := storage.NewLocalStorageService(cfg)
+	ctx := context.Background()
+
+	// 1. Seed 256x256 uncompressed favicon PNG -> should resize <=192x192 PNG and shrink
+	var favBuf bytes.Buffer
+	if err := png.Encode(&favBuf, makePatternImage(256, 256, true)); err != nil {
+		t.Fatalf("encode favicon png: %v", err)
+	}
+	favKey := "platform/branding/2026/11/fav-legacy.png"
+	if _, err := localStrg.Upload(ctx, favKey, bytes.NewReader(favBuf.Bytes()), int64(favBuf.Len()), "image/png"); err != nil {
+		t.Fatalf("upload favicon: %v", err)
+	}
+
+	// 2. Seed 500x500 primary/dark PNG shared across two settings -> should convert to WebP and update BOTH rows
+	var logoBuf bytes.Buffer
+	if err := png.Encode(&logoBuf, makePatternImage(500, 500, true)); err != nil {
+		t.Fatalf("encode logo png: %v", err)
+	}
+	sharedLogoKey := "platform/branding/2026/11/primary-shared.png"
+	if _, err := localStrg.Upload(ctx, sharedLogoKey, bytes.NewReader(logoBuf.Bytes()), int64(logoBuf.Len()), "image/png"); err != nil {
+		t.Fatalf("upload primary logo: %v", err)
+	}
+
+	// 3. Seed 1024x256 desktop landing PNG -> should convert to WebP
+	var deskBuf bytes.Buffer
+	if err := png.Encode(&deskBuf, makePatternImage(1024, 256, true)); err != nil {
+		t.Fatalf("encode desktop logo png: %v", err)
+	}
+	deskKey := "platform/branding/2026/12/landing-desk.png"
+	if _, err := localStrg.Upload(ctx, deskKey, bytes.NewReader(deskBuf.Bytes()), int64(deskBuf.Len()), "image/png"); err != nil {
+		t.Fatalf("upload desktop logo: %v", err)
+	}
+
+	for _, row := range []models.Setting{
+		{Key: "platform_favicon_url", Value: "https://catavor.com/storage/" + favKey},
+		{Key: "platform_logo_primary_url", Value: "https://catavor.com/storage/" + sharedLogoKey},
+		{Key: "platform_logo_dark_url", Value: "https://catavor.com/storage/" + sharedLogoKey},
+		{Key: "platform_logo_landing_desktop_url", Value: "https://catavor.com/storage/" + deskKey},
+	} {
+		if err := db.Create(&row).Error; err != nil {
+			t.Fatalf("create setting %s: %v", row.Key, err)
+		}
+	}
+
+	// Apply platform-only optimization
+	rep, err := RunMediaBackfillAndOptimization(ctx, db, localStrg, nil, MediaBackfillOptions{
+		Apply:        true,
+		PlatformOnly: true,
+	})
+	if err != nil {
+		t.Fatalf("platform optimize failed: %v", err)
+	}
+	if rep.ErrorsCount != 0 || rep.StoresScanned != 0 || rep.PlatformBrandingImages != 3 || rep.PlatformBrandingOptimized != 3 {
+		t.Fatalf("unexpected platform optimize report: %+v", rep)
+	}
+	if rep.PlatformBytesAfter >= rep.PlatformBytesBefore/2 {
+		t.Fatalf("expected >50%% savings on platform branding assets: before=%d after=%d", rep.PlatformBytesBefore, rep.PlatformBytesAfter)
+	}
+
+	// Verify favicon stayed PNG, resized to <=192x192, and rotated key
+	var favRow, primRow, darkRow, deskRow models.Setting
+	db.Where("key = ?", "platform_favicon_url").First(&favRow)
+	db.Where("key = ?", "platform_logo_primary_url").First(&primRow)
+	db.Where("key = ?", "platform_logo_dark_url").First(&darkRow)
+	db.Where("key = ?", "platform_logo_landing_desktop_url").First(&deskRow)
+
+	if !strings.HasSuffix(favRow.Value, ".png") || !strings.Contains(favRow.Value, "-opt") {
+		t.Fatalf("expected rotated PNG favicon, got %q", favRow.Value)
+	}
+	newFavKey := sanitizeRelativeStorageKey(ExtractStorageKey(favRow.Value))
+	favBytes, err := os.ReadFile(filepath.Join(cfg.StorageLocalRoot, filepath.FromSlash(newFavKey)))
+	if err != nil {
+		t.Fatalf("read optimized favicon: %v", err)
+	}
+	favCfg, favFmt, err := image.DecodeConfig(bytes.NewReader(favBytes))
+	if err != nil || favFmt != "png" || favCfg.Width > 192 || favCfg.Height > 192 {
+		t.Fatalf("unexpected favicon format/dims: fmt=%s %dx%d err=%v", favFmt, favCfg.Width, favCfg.Height, err)
+	}
+
+	// Verify both shared logo settings point to the SAME rotated .webp and old PNG deleted
+	if primRow.Value != darkRow.Value || !strings.HasSuffix(primRow.Value, ".webp") {
+		t.Fatalf("expected shared primary/dark settings rewritten to same .webp: prim=%q dark=%q", primRow.Value, darkRow.Value)
+	}
+	if !strings.HasSuffix(deskRow.Value, ".webp") {
+		t.Fatalf("expected desktop landing logo converted to .webp, got %q", deskRow.Value)
+	}
+	if objectExistsInStorage(ctx, localStrg, favKey) || objectExistsInStorage(ctx, localStrg, sharedLogoKey) || objectExistsInStorage(ctx, localStrg, deskKey) {
+		t.Fatalf("expected legacy platform PNG keys deleted after optimization")
+	}
+
+	// Verify 2nd run is 100% idempotent
+	rep2, err := RunMediaBackfillAndOptimization(ctx, db, localStrg, nil, MediaBackfillOptions{
+		Apply:        true,
+		PlatformOnly: true,
+	})
+	if err != nil {
+		t.Fatalf("2nd platform optimize run failed: %v", err)
+	}
+	if rep2.PlatformBrandingOptimized != 0 || rep2.ErrorsCount != 0 || rep2.WebPAlreadyOptimalSkipped != 3 {
+		t.Fatalf("expected idempotent 2nd platform run, got: %+v", rep2)
+	}
+}
