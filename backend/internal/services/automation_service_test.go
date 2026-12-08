@@ -232,3 +232,29 @@ func TestAutomationTracker_SnapshotLogsDiagnosticsAndManualTriggers(t *testing.T
 	tr.UnlockBot("market_intel_worker")
 	tr.ScheduledMarketRollup(db)
 }
+
+func TestAutomationCatalog_AllEntriesHaveMetadataAndSearchRollup(t *testing.T) {
+	catalog := automationWorkers()
+	if len(catalog) != 26 {
+		t.Fatalf("automationWorkers() len = %d, want 26", len(catalog))
+	}
+	rollup, ok := catalog["search_rollup"]
+	if !ok || rollup == nil {
+		t.Fatal("automationWorkers() missing search_rollup")
+	}
+	if rollup.Category != "analytics" || rollup.Title == "search_rollup" {
+		t.Fatalf("unexpected search_rollup metadata: %+v", rollup)
+	}
+	manual := 0
+	for id, w := range catalog {
+		if w.Title == "" || w.Category == "" || w.IntervalDesc == "" || w.Conditions == "" {
+			t.Errorf("worker %q missing metadata: %+v", id, w)
+		}
+		if w.Manual {
+			manual++
+		}
+	}
+	if manual != 11 {
+		t.Errorf("manual worker count = %d, want 11", manual)
+	}
+}

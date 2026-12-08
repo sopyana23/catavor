@@ -103,15 +103,16 @@ func TestFinancePagesPostgres(t *testing.T) {
 			(store_id,user_id,order_number,type,plan_code,original_amount,final_amount,payment_status,created_at)
 			SELECT ?, ?, 'VOL-' || i,'renewal','pro_starter',12000.15,12000.15,'paid',now()
 			FROM generate_series(1,10000) i`, store.ID, user.ID).Error)
-		must(t, db.Exec(`UPDATE settings SET value = (SELECT jsonb_agg(jsonb_build_object(
-			'code','VOL-' || i, 'type','discount', 'is_active', true) ORDER BY i)::text
-			FROM generate_series(1,10000) i) WHERE key='master_coupons'`).Error)
+		must(t, db.Exec(`INSERT INTO coupons
+			(code,label,type,discount,usage_limit,used_count,max_uses_per_store,is_active,created_at,updated_at)
+			SELECT 'VOL-' || i, 'Kupon Vol ' || i, 'discount', 0, 0, 0, 1, true, now(), now()
+			FROM generate_series(1,10000) i`).Error)
 		for _, tc := range []struct {
 			path        string
 			total, rows int
 		}{
 			{"/orders?page=500&limit=10", 10037, 10},
-			{"/coupons?page=500&limit=10", 10000, 10},
+			{"/coupons?page=500&limit=10", 10037, 10},
 			{"/orders?q=VOL-9999&channel=manual_bank", 1, 1},
 			{"/coupons?q=VOL-9999&type=discount", 1, 1},
 		} {
