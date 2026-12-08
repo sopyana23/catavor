@@ -547,6 +547,20 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	}
 	// Compression ditangani oleh Caddy (`encode zstd gzip`) & Cloudflare; `Compress: false` wajib
 	// agar Fiber tidak menulis file `.fiber.gz` ke direktori public yang read-only (systemd ProtectSystem=strict).
+	// Vite menghasilkan berkas content-hashed di bawah /assets/ (index-<hash>.js/css), sehingga aman
+	// di-cache 1 tahun immutable sementara index.html di root tetap tidak di-cache (MaxAge: 0).
+	frontendAssetsStaticCfg := fiber.Static{
+		Compress:  false,
+		ByteRange: true,
+		MaxAge:    31536000,
+		ModifyResponse: func(c *fiber.Ctx) error {
+			status := c.Response().StatusCode()
+			if status >= 200 && status < 300 {
+				c.Set("Cache-Control", "public, max-age=31536000, immutable")
+			}
+			return nil
+		},
+	}
 	frontendStaticCfg := fiber.Static{
 		Compress:  false,
 		ByteRange: true,
@@ -560,6 +574,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		{"/tablet", cfg.TabletDistDir},
 		{"/mobile", cfg.MobileDistDir},
 	} {
+		app.Static(mount.prefix+"/assets", filepath.Join(mount.dir, "assets"), frontendAssetsStaticCfg)
 		app.Static(mount.prefix, mount.dir, frontendStaticCfg)
 	}
 
