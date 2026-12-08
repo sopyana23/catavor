@@ -134,12 +134,22 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
   }, [selectedFauna?.id]);
 
   useEffect(() => {
+    if (!showDetailActionDropdown) return;
     const handleOutsideClick = () => {
       setShowDetailActionDropdown(false);
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowDetailActionDropdown(false);
+      }
+    };
     document.addEventListener('click', handleOutsideClick);
-    return () => document.removeEventListener('click', handleOutsideClick);
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showDetailActionDropdown]);
 
   const closePurchaseModal = useCallback(() => {
     setShowPurchaseModal(false);
@@ -181,6 +191,9 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
     >
       <div
         data-rekber-modal="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tablet-rekber-modal-title"
         className="catavor-public-modal"
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -221,7 +234,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
               <ShieldCheck size={20} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <h3 style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+              <h3 id="tablet-rekber-modal-title" style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                 Mengenal Layanan Rekber Syariah
               </h3>
               <p style={{ fontSize: '0.74rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 600, margin: '0.15rem 0 0 0' }}>
@@ -1090,7 +1103,9 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
         </div>
 
         {/* Sticky Bottom Action Bar (Identical to Desktop) */}
-        <div style={{
+        <div
+          data-bottom-sticky="true"
+          style={{
           position: 'fixed',
           bottom: 0,
           left: 0,
@@ -1298,12 +1313,15 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                zIndex: 1000,
+                zIndex: 9999,
                 padding: '1.25rem'
               }}
             >
               <div
                 data-purchase-modal="true"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="tablet-purchase-modal-title"
                 className="catavor-public-modal"
                 onClick={(e) => e.stopPropagation()}
                 style={{
@@ -1346,7 +1364,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                         : <HeaderIcon size={19} />}
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+                      <h3 id="tablet-purchase-modal-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
                         {showMarketplacesSubMenu
                           ? (isService ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
                           : actionConfig.modalTitle}

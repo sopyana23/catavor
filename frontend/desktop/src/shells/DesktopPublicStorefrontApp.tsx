@@ -153,12 +153,19 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     return () => window.removeEventListener('scroll', handleSmartScroll);
   }, [ctrl.error, ctrl.activeTab, ctrl.selectedFauna, ctrl.isDetailActive]);
 
-  // Close open card action menu on outside click
+  // Close open card action menu on outside click or Escape
   useEffect(() => {
     if (openCardActionMenuId === null) return;
     const onDocClick = () => setOpenCardActionMenuId(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenCardActionMenuId(null);
+    };
     document.addEventListener('click', onDocClick);
-    return () => document.removeEventListener('click', onDocClick);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [openCardActionMenuId]);
 
   // Close product detail action dropdown on outside click or Escape
@@ -191,7 +198,11 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   });
   useModalBackHandler({
     isOpen: Boolean(ctrl.reportModalData),
-    onClose: () => ctrl.setReportModalData(null),
+    onClose: () => {
+      if (ctrl.isSubmittingReport) return;
+      ctrl.setReportModalData(null);
+      ctrl.setReportFormError(null);
+    },
     modalId: 'desktop_public_report_modal',
   });
   useModalBackHandler({
@@ -201,6 +212,11 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
       ctrl.setShowMarketplacesSubMenu(false);
     },
     modalId: 'desktop_public_purchase_modal',
+  });
+  useModalBackHandler({
+    isOpen: ctrl.showPurchaseOptions && ctrl.showMarketplacesSubMenu,
+    onClose: () => ctrl.setShowMarketplacesSubMenu(false),
+    modalId: 'desktop_public_purchase_marketplace_submenu',
   });
   useModalBackHandler({
     isOpen: ctrl.showRekberExplainerModal,
@@ -216,11 +232,6 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     isOpen: Boolean(ctrl.actionMenuData),
     onClose: () => ctrl.setActionMenuData(null),
     modalId: 'desktop_public_action_menu',
-  });
-  useModalBackHandler({
-    isOpen: Boolean(ctrl.externalUrlWarning),
-    onClose: () => ctrl.setExternalUrlWarning(null),
-    modalId: 'desktop_public_external_warning',
   });
 
   const handleSafeExternalRedirect = useCallback(async (rawUrl?: string, e?: React.MouseEvent) => {

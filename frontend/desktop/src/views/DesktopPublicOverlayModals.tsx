@@ -263,7 +263,7 @@ Terima kasih.`;
     if (!hasOverlay) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (showRekberExplainerModal) {
         setShowRekberExplainerModal(false);
         return;
@@ -280,6 +280,10 @@ Terima kasih.`;
         return;
       }
       if (showPurchaseOptions && selectedFauna) {
+        if (showMarketplacesSubMenu) {
+          setShowMarketplacesSubMenu(false);
+          return;
+        }
         setShowPurchaseOptions(false);
         setShowMarketplacesSubMenu(false);
         return;
@@ -310,6 +314,7 @@ Terima kasih.`;
     setShowPurchaseOptions,
     setShowQuickPolicyModal,
     setShowRekberExplainerModal,
+    showMarketplacesSubMenu,
     showPurchaseOptions,
     showQuickPolicyModal,
     showRekberExplainerModal,
@@ -319,10 +324,17 @@ Terima kasih.`;
     <>
 {activePolicyModal && policies[activePolicyModal] && (
         <div onClick={() => setActivePolicyModal(null)} style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div onClick={(e) => e.stopPropagation()} className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '680px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', borderRadius: '1.25rem', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.12)', boxShadow: '0 25px 60px rgba(0,0,0,0.7)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(10, 15, 26, 0.98) 100%)' }}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catavor-policy-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            className="glass-panel animate-fade-in"
+            style={{ width: '100%', maxWidth: '680px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', borderRadius: '1.25rem', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.12)', boxShadow: '0 25px 60px rgba(0,0,0,0.7)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(10, 15, 26, 0.98) 100%)' }}
+          >
             <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(15, 23, 42, 0.95)' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#ffffff' }}>
+                <h3 id="catavor-policy-modal-title" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#ffffff' }}>
                   {policies[activePolicyModal].title}
                 </h3>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
@@ -336,6 +348,7 @@ Terima kasih.`;
               </div>
               <button 
                 type="button"
+                aria-label="Tutup dokumen kebijakan"
                 onClick={() => setActivePolicyModal(null)} 
                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.4rem', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
@@ -362,16 +375,16 @@ Terima kasih.`;
         </div>
       )}
 {showQuickPolicyModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowQuickPolicyModal(null)}>
-          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '560px', maxHeight: '80vh', display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowQuickPolicyModal(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="catavor-quick-policy-modal-title" className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '560px', maxHeight: '80vh', display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <ShieldCheck size={20} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
+                <span id="catavor-quick-policy-modal-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
                   {showQuickPolicyModal === 'terms' ? 'Syarat & Ketentuan' : showQuickPolicyModal === 'privacy' ? 'Kebijakan Privasi' : 'Ketentuan Penggunaan'}
                 </span>
               </div>
-              <button type="button" onClick={() => setShowQuickPolicyModal(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button type="button" aria-label="Tutup dialog kebijakan" onClick={() => setShowQuickPolicyModal(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <X size={18} />
               </button>
             </div>
@@ -413,8 +426,8 @@ Terima kasih.`;
         const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
 
         return (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }} onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }}>
-            <div data-purchase-modal="true" className="glass-panel animate-scale-up catavor-public-modal" style={{ width: '100%', maxWidth: '520px', padding: '1.75rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.45)', display: 'flex', flexDirection: 'column', maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }} onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }}>
+            <div data-purchase-modal="true" role="dialog" aria-modal="true" aria-labelledby="catavor-purchase-modal-title" className="glass-panel animate-scale-up catavor-public-modal" style={{ width: '100%', maxWidth: '520px', padding: '1.75rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.45)', display: 'flex', flexDirection: 'column', maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
               {/* Standard Header */}
               {(() => {
                 const actionConfig = getItemActionConfig(selectedFauna);
@@ -429,7 +442,7 @@ Terima kasih.`;
                             : <HeaderIcon size={20} />}
                         </div>
                         <div>
-                          <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+                          <h3 id="catavor-purchase-modal-title" style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
                             {showMarketplacesSubMenu 
                               ? (selectedFauna.product_type === 'service' ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
                               : actionConfig.modalTitle}
@@ -441,7 +454,7 @@ Terima kasih.`;
                           </span>
                         </div>
                       </div>
-                      <button type="button" aria-label="Tutup dialog pembelian" onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.2rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.25rem' }}>✕</button>
+                      <button type="button" className="catavor-public-modal-control" aria-label="Tutup dialog pembelian" onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }} style={{ width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'var(--bg-card-hover)', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, flexShrink: 0 }}><X size={16} /></button>
                     </div>
 
                     {/* Scrollable Content */}
@@ -597,6 +610,7 @@ Terima kasih.`;
                                     transition: 'var(--transition-smooth)'
                                   }}
                                   title="Pelajari apa itu Rekber Syariah"
+                                  aria-label="Pelajari apa itu Rekber Syariah"
                                 >
                                   <HelpCircle size={18} />
                                 </button>
@@ -1549,6 +1563,9 @@ Terima kasih.`;
         >
           <div 
             data-rekber-modal="true"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catavor-rekber-modal-title"
             className="glass-panel animate-scale-up catavor-public-modal" 
             style={{ 
               width: '100%', 
@@ -1590,7 +1607,7 @@ Terima kasih.`;
                   <ShieldCheck size={20} />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+                  <h3 id="catavor-rekber-modal-title" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                     Mengenal Layanan Rekber Syariah
                   </h3>
                   <p style={{ fontSize: '0.74rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 600, margin: '0.15rem 0 0 0' }}>
@@ -1602,6 +1619,7 @@ Terima kasih.`;
               <button
                 type="button"
                 className="catavor-public-modal-control"
+                aria-label="Tutup dialog Rekber Syariah"
                 onClick={() => setShowRekberExplainerModal(false)}
                 style={{
                   width: '32px',

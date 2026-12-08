@@ -128,23 +128,41 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     if (!shouldRender || typeof window === 'undefined') return;
     measureBannerAndViewport();
 
+    let pendingFrame: number | null = null;
+    const scheduleMeasure = () => {
+      if (pendingFrame !== null) return;
+      if (typeof window.requestAnimationFrame === 'function') {
+        pendingFrame = window.requestAnimationFrame(() => {
+          pendingFrame = null;
+          measureBannerAndViewport();
+        });
+      } else {
+        measureBannerAndViewport();
+      }
+    };
+
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' && bannerRef.current
-        ? new ResizeObserver(() => measureBannerAndViewport())
+        ? new ResizeObserver(scheduleMeasure)
         : null;
     if (resizeObserver && bannerRef.current) {
       resizeObserver.observe(bannerRef.current);
     }
 
     const domObserver =
-      typeof MutationObserver !== 'undefined' ? new MutationObserver(() => measureBannerAndViewport()) : null;
+      typeof MutationObserver !== 'undefined' ? new MutationObserver(scheduleMeasure) : null;
     if (domObserver && document.body) {
-      domObserver.observe(document.body, { childList: true, subtree: false });
+      domObserver.observe(document.body, { childList: true, subtree: true });
     }
 
-    window.addEventListener('resize', measureBannerAndViewport);
+    window.addEventListener('resize', scheduleMeasure);
+    window.addEventListener('popstate', scheduleMeasure);
     return () => {
-      window.removeEventListener('resize', measureBannerAndViewport);
+      if (pendingFrame !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(pendingFrame);
+      }
+      window.removeEventListener('resize', scheduleMeasure);
+      window.removeEventListener('popstate', scheduleMeasure);
       resizeObserver?.disconnect();
       domObserver?.disconnect();
     };

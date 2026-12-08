@@ -43,7 +43,8 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
   useEffect(() => {
     if (!url) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
         onClose();
       }
     };
@@ -108,6 +109,9 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="desktop-external-link-warning-title"
         onClick={e => e.stopPropagation()}
         style={{
           maxWidth: '460px',
@@ -129,6 +133,7 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
         <button
           type="button"
           onClick={onClose}
+          aria-label="Tutup dialog"
           style={{
             position: 'absolute',
             top: '1.1rem',
@@ -167,7 +172,7 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
             <ShieldAlert size={24} />
           </div>
           <div style={{ minWidth: 0, paddingRight: '2rem' }}>
-            <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary, #ffffff)', letterSpacing: '-0.02em' }}>
+            <h4 id="desktop-external-link-warning-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary, #ffffff)', letterSpacing: '-0.02em' }}>
               Peringatan Tautan Eksternal
             </h4>
             <div style={{ fontSize: '0.74rem', color: '#f59e0b', fontWeight: 700, marginTop: '0.15rem' }}>

@@ -1181,7 +1181,9 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
           </div>
 
           {/* Sticky Bottom Footer - Dynamic Theme & High Contrast */}
-          <div style={{
+          <div
+            data-bottom-sticky="true"
+            style={{
             position: 'fixed',
             bottom: 0,
             left: 0,

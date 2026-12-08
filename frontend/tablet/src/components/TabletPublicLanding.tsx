@@ -376,6 +376,17 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
     }
   }, [activeSection, showFloatingMenu]);
 
+  useEffect(() => {
+    if (!showFloatingMenu) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowFloatingMenu(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showFloatingMenu]);
+
   const handleScrollTo = (e: React.MouseEvent, sectionId: string) => {
     e.preventDefault();
     const target = document.getElementById(sectionId);
@@ -487,6 +498,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           <button
             id="tablet-toggle-floating-nav"
             type="button"
+            aria-expanded={showFloatingMenu}
+            aria-label={showFloatingMenu ? 'Tutup navigasi' : 'Buka navigasi'}
             onClick={() => setShowFloatingMenu(!showFloatingMenu)}
             style={{
               width: '44px',

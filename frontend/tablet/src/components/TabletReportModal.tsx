@@ -135,11 +135,14 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
   return (
     <div 
       className="modal-overlay" 
-      onClick={onClose}
+      onClick={() => {
+        if (isSubmitting) return;
+        onClose();
+      }}
       style={{ 
         position: 'fixed',
         inset: 0,
-        zIndex: 1000, 
+        zIndex: 9999, 
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'center',
@@ -152,6 +155,9 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
       <div 
         className="animate-scale-up catavor-public-modal" 
         data-report-modal="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tablet-report-modal-title"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -193,7 +199,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
               <ShieldAlert size={20} />
             </div>
             <div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+              <h3 id="tablet-report-modal-title" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                 {reportData.type === 'store' ? 'Laporkan Profil Katalog' : 'Laporkan Item Katalog'}
               </h3>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.15rem 0 0 0' }}>
@@ -204,21 +210,27 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
 
           <button 
             type="button" 
-            onClick={onClose}
-            aria-label="Tutup Modal"
+            disabled={isSubmitting}
+            onClick={() => {
+              if (isSubmitting) return;
+              onClose();
+            }}
+            aria-label="Tutup dialog laporan"
             className="catavor-public-modal-control"
             style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '8px',
+              minWidth: '44px',
+              minHeight: '44px',
+              borderRadius: '10px',
               border: '1px solid var(--border-light)',
               background: 'var(--bg-card-hover)',
               color: 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease'
+              cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              opacity: isSubmitting ? 0.5 : 1,
+              transition: 'all 0.15s ease',
+              flexShrink: 0
             }}
           >
             <X size={18} />

@@ -222,3 +222,52 @@ test('activateModalA11yGuard defers Escape when an unmanaged native <dialog open
   assert.equal(called, false);
   cleanup();
 });
+
+test('activateModalA11yGuard ignores non-modal cookie banner even when rendered last in DOM', () => {
+  const doc = new FakeDocument();
+  const triggerBtn = new FakeElement(doc, 'button');
+  triggerBtn.focus();
+
+  const modalDialog = new FakeElement(doc, 'div', { role: 'dialog', 'aria-modal': 'true' });
+  const modalBtn = modalDialog.append(new FakeElement(doc, 'button'));
+
+  const cookieBanner = new FakeElement(doc, 'div', {
+    role: 'dialog',
+    'data-cookie-anchor': 'bottom-center',
+  });
+  const cookieBtn = cookieBanner.append(new FakeElement(doc, 'button'));
+
+  // Cookie banner appears AFTER modal in DOM order (matching DesktopPublicStorefrontApp & TabletPublicStorefrontApp)
+  doc.dialogs.push(modalDialog, cookieBanner);
+
+  const cleanup = activateModalA11yGuard('public-modal', () => {}, {
+    doc,
+    schedule: syncSchedule,
+  });
+
+  assert.equal(doc.activeElement, modalBtn);
+  assert.notEqual(doc.activeElement, cookieBtn);
+
+  // Tab stays trapped inside the real modal, never jumping to cookieBanner
+  doc.dispatchKey('Tab', false);
+  assert.equal(doc.activeElement, modalBtn);
+  cleanup();
+});
+
+test('activateModalA11yGuard prefers aria-modal="true" dialog over non-modal role="dialog"', () => {
+  const doc = new FakeDocument();
+  const realModal = new FakeElement(doc, 'div', { role: 'dialog', 'aria-modal': 'true' });
+  const realBtn = realModal.append(new FakeElement(doc, 'button'));
+  const nonModalPopover = new FakeElement(doc, 'div', { role: 'dialog' });
+  nonModalPopover.append(new FakeElement(doc, 'button'));
+
+  doc.dialogs.push(realModal, nonModalPopover);
+
+  const cleanup = activateModalA11yGuard('real-modal', () => {}, {
+    doc,
+    schedule: syncSchedule,
+  });
+
+  assert.equal(doc.activeElement, realBtn);
+  cleanup();
+});

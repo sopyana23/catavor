@@ -968,12 +968,22 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
   // Close menus on outside click
   useEffect(() => {
+    if (openCardActionMenuId === null) return;
     const handleOutsideClick = () => {
       setOpenCardActionMenuId(null);
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenCardActionMenuId(null);
+      }
+    };
     document.addEventListener('click', handleOutsideClick);
-    return () => document.removeEventListener('click', handleOutsideClick);
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openCardActionMenuId]);
 
   // Back handler for modals (LIFO layered for submenu & explainer)
   useModalBackHandler({
@@ -1516,6 +1526,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         return (
           <aside
             aria-label="Pencarian dan Filter Cepat Tablet"
+            aria-hidden={!showStickyFilterBar}
             style={{
               position: 'fixed',
               top: `${tabletHeaderHeight}px`,
@@ -1529,8 +1540,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               boxShadow: showStickyFilterBar ? '0 10px 26px -6px rgba(15, 23, 42, 0.16)' : 'none',
               transform: showStickyFilterBar ? 'translateY(0)' : 'translateY(-115%)',
               opacity: showStickyFilterBar ? 1 : 0,
+              visibility: showStickyFilterBar ? 'visible' : 'hidden',
               pointerEvents: showStickyFilterBar ? 'auto' : 'none',
-              transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease'
+              transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, visibility 0.2s ease'
             }}
           >
             <div style={{
