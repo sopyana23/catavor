@@ -12,7 +12,7 @@
  * - Debounced search typing (`q`)    -> `replaceState` (avoids polluting Back stack per keystroke)
  */
 
-import { buildPublicStorePath } from '../custom-domain/hostContext';
+import { buildPublicStorePath } from '../custom-domain/hostContext.ts';
 
 export type CatalogSortOption = 'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc';
 
