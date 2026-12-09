@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -630,7 +630,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
 
   // Unsaved-changes confirmation guard & mobile bottom sheet physics
   const [showDiscardConfirm, setShowDiscardConfirm] = useState<boolean>(false);
-  const initialFormSnapshotRef = useRef<string>('');
+  const [initialFormSnapshot, setInitialFormSnapshot] = useState<string>('');
   const formUrlRef = useRef<string>('');
   const pendingExitActionRef = useRef<(() => void) | null>(null);
   const allowDiscardPopRef = useRef<boolean>(false);
@@ -641,12 +641,15 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
   const discardDragStartYRef = useRef<number | null>(null);
 
   const isInForm = subView === 'create' || subView === 'edit';
+  if (isInForm && initialFormSnapshot === '') {
+    setInitialFormSnapshot(serializeFormForDirtyCheck(form));
+  }
   const isFormDirty = useMemo(
     () =>
       isInForm &&
-      initialFormSnapshotRef.current !== '' &&
-      serializeFormForDirtyCheck(form) !== initialFormSnapshotRef.current,
-    [isInForm, form]
+      initialFormSnapshot !== '' &&
+      serializeFormForDirtyCheck(form) !== initialFormSnapshot,
+    [isInForm, form, initialFormSnapshot]
   );
 
   const isInFormRef = useRef<boolean>(isInForm);
@@ -655,12 +658,14 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
   const subViewRef = useRef(subView);
   const editingIdRef = useRef(editingId);
   const showDiscardConfirmRef = useRef<boolean>(showDiscardConfirm);
-  isInFormRef.current = isInForm;
-  isFormDirtyRef.current = isFormDirty;
-  isSubmittingRef.current = isSubmitting;
-  subViewRef.current = subView;
-  editingIdRef.current = editingId;
-  showDiscardConfirmRef.current = showDiscardConfirm;
+  useLayoutEffect(() => {
+    isInFormRef.current = isInForm;
+    isFormDirtyRef.current = isFormDirty;
+    isSubmittingRef.current = isSubmitting;
+    subViewRef.current = subView;
+    editingIdRef.current = editingId;
+    showDiscardConfirmRef.current = showDiscardConfirm;
+  });
 
   useEffect(() => {
     if (!isMobile || !showDiscardConfirm || typeof document === 'undefined') return;
@@ -672,9 +677,6 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
   }, [isMobile, showDiscardConfirm]);
 
   useEffect(() => {
-    if (isInForm && initialFormSnapshotRef.current === '') {
-      initialFormSnapshotRef.current = serializeFormForDirtyCheck(form);
-    }
     if (isInForm && typeof window !== 'undefined') {
       formUrlRef.current = window.location.href;
     }
@@ -732,7 +734,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
   }, []);
 
   const performExitToList = useCallback(() => {
-    initialFormSnapshotRef.current = '';
+    setInitialFormSnapshot('');
     setShowDiscardConfirm(false);
     resetDiscardSheetDrag();
     setSubView('list');
@@ -746,7 +748,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
     const exitAction = pendingExitActionRef.current;
     pendingExitActionRef.current = null;
     allowDiscardPopRef.current = true;
-    initialFormSnapshotRef.current = '';
+    setInitialFormSnapshot('');
     if (typeof window !== 'undefined') {
       delete (window as WindowWithBroadcastGuard).__catavor_broadcast_dirty_guard;
     }
@@ -770,7 +772,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
         return;
       }
       if (onConfirmExit) {
-        initialFormSnapshotRef.current = '';
+        setInitialFormSnapshot('');
         onConfirmExit();
       } else {
         performExitToList();
@@ -894,19 +896,25 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  // Recipient search debounce
-  useEffect(() => {
-    const q = recipientQuery.trim();
-    if (!q || form.target_type !== 'specific') {
+  const trimmedRecipientQuery = form.target_type === 'specific' ? recipientQuery.trim() : '';
+  const [prevRecipientSearchKey, setPrevRecipientSearchKey] = useState(trimmedRecipientQuery);
+  if (prevRecipientSearchKey !== trimmedRecipientQuery) {
+    setPrevRecipientSearchKey(trimmedRecipientQuery);
+    if (!trimmedRecipientQuery) {
       setRecipientResults([]);
       setIsSearchingRecipients(false);
-      return;
+    } else {
+      setIsSearchingRecipients(true);
     }
+  }
+
+  // Recipient search debounce
+  useEffect(() => {
+    if (!trimmedRecipientQuery) return;
     let cancelled = false;
-    setIsSearchingRecipients(true);
     const t = setTimeout(async () => {
       try {
-        const res = await searchBroadcastRecipients(q, token);
+        const res = await searchBroadcastRecipients(trimmedRecipientQuery, token);
         if (!cancelled) setRecipientResults(res);
       } finally {
         if (!cancelled) setIsSearchingRecipients(false);
@@ -916,7 +924,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [recipientQuery, form.target_type, token]);
+  }, [trimmedRecipientQuery, token]);
 
   const loadBroadcasts = useCallback(
     async (targetPage = page, silent = false) => {
@@ -957,14 +965,41 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
     [page, limit, statusFilter, targetFilter, categoryFilter, debouncedSearch, token, isTabletSplit, selectedId, subView, onToast]
   );
 
+  const loadBroadcastsRef = useRef(loadBroadcasts);
+  const pageRef = useRef(page);
+  useLayoutEffect(() => {
+    loadBroadcastsRef.current = loadBroadcasts;
+    pageRef.current = page;
+  });
+
   useEffect(() => {
-    loadBroadcasts(1);
+    void statusFilter;
+    void targetFilter;
+    void categoryFilter;
+    void debouncedSearch;
+    void limit;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void loadBroadcastsRef.current(1);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [statusFilter, targetFilter, categoryFilter, debouncedSearch, limit]);
 
   useEffect(() => {
-    if (refreshRevision > 0) {
-      loadBroadcasts(page, false);
-    }
+    if (refreshRevision <= 0) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void loadBroadcastsRef.current(pageRef.current, false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [refreshRevision]);
 
   useEffect(() => {
@@ -988,22 +1023,42 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
     [token, onToast]
   );
 
-  useEffect(() => {
-    if (selectedId) {
-      const fromList = items.find((i) => i.id === selectedId);
-      if (fromList) {
-        setSelectedDetail(fromList);
-      } else {
-        loadSingleDetail(selectedId);
-      }
+  const selectedFromList = useMemo(
+    () => (selectedId ? items.find((i) => i.id === selectedId) ?? null : null),
+    [selectedId, items]
+  );
+  const [prevDetailSync, setPrevDetailSync] = useState<{
+    selectedId: string | null;
+    selectedFromList: AdminBroadcastRecord | null;
+  }>({ selectedId, selectedFromList });
+  if (
+    prevDetailSync.selectedId !== selectedId ||
+    prevDetailSync.selectedFromList !== selectedFromList
+  ) {
+    setPrevDetailSync({ selectedId, selectedFromList });
+    if (selectedId && selectedFromList) {
+      setSelectedDetail(selectedFromList);
     }
-  }, [selectedId, items, loadSingleDetail]);
+  }
+
+  useEffect(() => {
+    if (!selectedId || selectedFromList) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void loadSingleDetail(selectedId);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, selectedFromList, loadSingleDetail]);
 
   const handleOpenCreate = () => {
     const nextForm = defaultFormState(defaultPlanCode);
     setEditingId(null);
     setForm(nextForm);
-    initialFormSnapshotRef.current = serializeFormForDirtyCheck(nextForm);
+    setInitialFormSnapshot(serializeFormForDirtyCheck(nextForm));
     setIdempotencyKey(newIdempotencyKey());
     setRecipientQuery('');
     setRecipientResults([]);
@@ -1038,7 +1093,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
       expires_in_hours: 0,
     };
     setForm(nextForm);
-    initialFormSnapshotRef.current = serializeFormForDirtyCheck(nextForm);
+    setInitialFormSnapshot(serializeFormForDirtyCheck(nextForm));
     setRecipientQuery('');
     setRecipientResults([]);
     setSubView('edit');
@@ -1128,7 +1183,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
     try {
       if (subView === 'edit' && editingId) {
         const res = await updateAdminBroadcast(editingId, finalPayload, token);
-        initialFormSnapshotRef.current = '';
+        setInitialFormSnapshot('');
         onToast(res.message || 'Perubahan siaran berhasil disimpan', 'success');
         setSelectedDetail(res.notification);
         setSelectedId(res.notification.id);
@@ -1136,7 +1191,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
         pushBroadcastUrl('detail', res.notification.id);
       } else {
         const res = await createAdminBroadcast(finalPayload, idempotencyKey, token);
-        initialFormSnapshotRef.current = '';
+        setInitialFormSnapshot('');
         onToast(res.message || 'Siaran berhasil diproses', 'success');
         setSubView('list');
         setSelectedId(isTabletSplit ? res.notification.id : null);

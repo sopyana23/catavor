@@ -126,20 +126,23 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
 
   useEffect(() => {
     if (!shouldRender || typeof window === 'undefined') return;
-    measureBannerAndViewport();
 
+    let cancelled = false;
     let pendingFrame: number | null = null;
     const scheduleMeasure = () => {
-      if (pendingFrame !== null) return;
+      if (cancelled || pendingFrame !== null) return;
       if (typeof window.requestAnimationFrame === 'function') {
         pendingFrame = window.requestAnimationFrame(() => {
           pendingFrame = null;
-          measureBannerAndViewport();
+          if (!cancelled) measureBannerAndViewport();
         });
       } else {
-        measureBannerAndViewport();
+        void Promise.resolve().then(() => {
+          if (!cancelled) measureBannerAndViewport();
+        });
       }
     };
+    scheduleMeasure();
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' && bannerRef.current
@@ -158,6 +161,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     window.addEventListener('resize', scheduleMeasure);
     window.addEventListener('popstate', scheduleMeasure);
     return () => {
+      cancelled = true;
       if (pendingFrame !== null && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(pendingFrame);
       }

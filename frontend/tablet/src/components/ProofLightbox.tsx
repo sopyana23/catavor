@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAuthenticatedMediaUrl } from '../../../shared/finance/AuthenticatedProofImage';
+import { useAuthenticatedMediaUrl } from '../../../shared/finance/useAuthenticatedMediaUrl';
 import { ResponsiveImageLightbox } from '../../../shared/media/ResponsiveImageLightbox';
 
 export interface ProofLightboxProps {

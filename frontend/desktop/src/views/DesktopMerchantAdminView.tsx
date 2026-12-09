@@ -1,5 +1,6 @@
 import React from 'react';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';

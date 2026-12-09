@@ -1,5 +1,6 @@
 import React from 'react';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
 import { smartBack } from '../utils/navigation';
 import { AlertCircle, ArrowLeft, ArrowRight, Home, Lock, Mail, ShieldAlert, ShieldCheck, Sparkles, Store } from 'lucide-react';

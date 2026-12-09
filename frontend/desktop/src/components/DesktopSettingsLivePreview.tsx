@@ -7,10 +7,8 @@ import {
   resolveCoverObjectPosition,
   sanitizePaletteId,
 } from '../../../shared/theme/storefrontThemeStudio';
-import {
-  SharedAboutPagePreviewCanvas,
-  getAboutLayoutMeta,
-} from '../../../shared/theme/SharedAboutPagePreview';
+import { SharedAboutPagePreviewCanvas } from '../../../shared/theme/SharedAboutPagePreview';
+import { getAboutLayoutMeta } from '../../../shared/theme/aboutPagePreviewHelpers';
 
 export interface DesktopSettingsLivePreviewProps {
   settingsForm: any;

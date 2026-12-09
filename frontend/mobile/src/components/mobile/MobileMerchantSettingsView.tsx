@@ -2,7 +2,8 @@ import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download
 import { SharedThemeStudioPanel, type ThemeStudioFocusRequest } from '../../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutSummaryCard } from '../../../../shared/theme/SharedAboutPagePreview';
 import { SharedStoreCoverField } from '../../../../shared/theme/SharedStoreCoverField';
-import { catalogInvalidInputStyle, CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { getClientSessionMarker, markClientSessionActive, COOKIE_SESSION_MARKER } from '../../../../shared/auth/cookieSession';
 import { exportAuditLogsFile, MERCHANT_AUDIT_CATEGORIES, formatAuditShortDateTimeWIB } from '../../../../shared/audit/auditHelpers';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';

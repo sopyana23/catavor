@@ -3,7 +3,8 @@ import { resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { ShieldAlert, ShieldCheck, AlertCircle, ArrowRight, Sparkles, Lock } from 'lucide-react';
 import { resolveAuthenticatedRedirect } from '../../utils/authSync';
 import { resolveBrandingAssetSrc } from '../../../../shared/branding/platformBranding';
-import { catalogInvalidInputStyle, CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { API_BASE } from '../../utils/apiClient';
 import React from 'react';
 

@@ -2,7 +2,8 @@ import { getItemTypeFormConfig, getAvailabilityStatusOptions, formatPhoneNumber 
 import { smartBack } from '../../utils/navigation';
 import { ChevronLeft, RefreshCw, ShieldAlert, Layers, ChevronDown, CheckCircle, Package, ShieldCheck, MapPin, Home, Award, Compass, Utensils, Sprout, Sun, Droplets, Loader, Upload, Plus, Star, Image, Trash2, Lightbulb, HelpCircle, AlertTriangle, Smartphone, X, MessageCircle, Archive } from 'lucide-react';
 import { snapshotTypeDraft } from '../../utils/catalogDraftBuffer';
-import { catalogInvalidInputStyle, CatalogFieldError, CatalogFreePriceSwitch } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError, CatalogFreePriceSwitch } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { DimensionToggleSection, MeasuredValueInput, SuffixNumberInput } from '../../../../shared/catalog/CatalogMeasurementInputs';
 import {
   AGE_UNITS,

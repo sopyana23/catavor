@@ -1,7 +1,7 @@
-import { useFinancePage } from '../../../shared/finance/FinancePaging';
+import { useFinancePage } from '../../../shared/finance/useFinancePage';
 import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/paymentChannel';
 import { type GatewaySyncFeedback } from '../../../shared/finance/GatewayCheckoutExperience';
-import { useFinanceSection } from '../../../shared/finance/FinanceControls';
+import { useFinanceSection } from '../../../shared/finance/financeControlsHelpers';
 import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
 import { buildPaymentSettingsPayload } from '../../../shared/finance/paymentSettingsHelper';
 

@@ -48,7 +48,8 @@ import { useModalBackHandler } from '../utils/navigation';
 import { TabletCustomSelect } from './TabletCustomSelect';
 import type { StoreQuotaData } from './TabletSubscriptionModal';
 import { CustomDomainSettingsPanel } from '../../../shared/custom-domain/CustomDomainSettingsPanel';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import {
   focusFieldByKey,
   safeParseArrayJson,

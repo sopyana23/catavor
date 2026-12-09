@@ -1,5 +1,6 @@
 import React from 'react';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { deriveAutoStoreSlug } from '../../../../shared/validation/commonFormValidation';
 import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { StoreWhatsAppField } from '../../../../shared/whatsapp/StoreWhatsAppField';

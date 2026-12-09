@@ -111,6 +111,26 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
     setIsDraggingPan(false);
   }, []);
 
+  const [prevLightboxSync, setPrevLightboxSync] = useState({ isOpen, safeIndex });
+  if (prevLightboxSync.isOpen !== isOpen || prevLightboxSync.safeIndex !== safeIndex) {
+    const justOpened = isOpen && !prevLightboxSync.isOpen;
+    setPrevLightboxSync({ isOpen, safeIndex });
+    if (justOpened) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setSwipeOffsetX(0);
+      setDismissOffsetY(0);
+      setIsSwiping(false);
+      setIsDraggingPan(false);
+      setControlsVisible(true);
+    } else if (isOpen) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setSwipeOffsetX(0);
+      setDismissOffsetY(0);
+    }
+  }
+
   useEffect(() => {
     if (!isOpen) {
       clearIdleTimer();
@@ -118,25 +138,14 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
       isHoveringHudRef.current = false;
       return;
     }
-    resetTransform();
     lastTapRef.current = null;
     openedAtRef.current = Date.now();
-    setControlsVisible(true);
     scheduleIdleHide();
     return () => {
       clearIdleTimer();
       clearSingleTapTimer();
     };
-  }, [isOpen, clearIdleTimer, clearSingleTapTimer, resetTransform, scheduleIdleHide]);
-
-  useEffect(() => {
-    if (isOpen) {
-      setZoom(1);
-      setPan({ x: 0, y: 0 });
-      setSwipeOffsetX(0);
-      setDismissOffsetY(0);
-    }
-  }, [safeIndex, isOpen]);
+  }, [isOpen, clearIdleTimer, clearSingleTapTimer, scheduleIdleHide]);
 
   const navigateBy = useCallback(
     (delta: number) => {

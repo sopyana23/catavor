@@ -28,15 +28,7 @@ import {
   type AboutPreviewCardItem,
 } from './aboutPagePreviewHelpers';
 
-export {
-  buildStorefrontCanvasPreviewStyle,
-  getAboutLayoutMeta,
-  parseAboutPreviewCards,
-  resolveAboutPreviewHeadline,
-  resolveAboutPreviewSubtitle,
-  stripPlainTextExcerpt,
-  type AboutPreviewCardItem,
-};
+export type { AboutPreviewCardItem };
 
 export interface SharedAboutPagePreviewCanvasProps {
   themeConfig?: unknown;
@@ -109,7 +101,7 @@ export const SharedAboutPagePreviewCanvas: React.FC<SharedAboutPagePreviewCanvas
 
   const resolvedAccent = useMemo(
     () => resolveAccessibleAccent(cfg.accent_color || palette.primary, cfg.palette),
-    [cfg.accent_color, cfg.palette],
+    [cfg.accent_color, cfg.palette, palette.primary],
   );
 
   const previewPrimary = resolvedAccent ? resolvedAccent.primary : palette.primary;

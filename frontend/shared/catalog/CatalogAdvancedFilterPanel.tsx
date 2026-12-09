@@ -17,13 +17,12 @@ import {
 import { CATALOG_PRODUCT_TYPE_DEFS, type CatalogProductTypeKey } from './productTypePills';
 import {
   CATALOG_SORT_OPTIONS,
-  formatSortOptionLabel,
   type CatalogSortOption,
 } from './catalogSortOptions';
 
-export { CATALOG_SORT_OPTIONS, formatSortOptionLabel, type CatalogSortOption };
+export type { CatalogSortOption };
 
-export function renderCatalogTypeVectorIcon(typeKey: CatalogProductTypeKey, size = 14) {
+function renderCatalogTypeVectorIcon(typeKey: CatalogProductTypeKey, size = 14) {
   switch (typeKey) {
     case 'physical':
       return <Package size={size} />;

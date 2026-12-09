@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import {
   FileText,
   Download,
@@ -309,11 +309,14 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
 
   const containerRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  // Keep token in a ref so auth token refreshes never trigger blob URL revocation
+  // Keep token and pdfjsLib in refs so refreshes never trigger blob URL revocation
   const tokenRef = useRef(token);
-  tokenRef.current = token;
+  const pdfjsLibRef = useRef(pdfjsLib);
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+    tokenRef.current = token;
+    pdfjsLibRef.current = pdfjsLib;
+  });
 
   const isOpen = Boolean(doc?.isOpen);
 
@@ -461,7 +464,7 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
           if (!active) return;
 
           const assetBase = `${import.meta.env.BASE_URL}pdfjs/`;
-          const loadingTask = pdfjsLib.getDocument({
+          const loadingTask = pdfjsLibRef.current.getDocument({
             data: new Uint8Array(arrayBuffer),
             cMapUrl: `${assetBase}cmaps/`,
             cMapPacked: true,

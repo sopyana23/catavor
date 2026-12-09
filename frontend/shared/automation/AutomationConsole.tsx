@@ -54,11 +54,10 @@ export function AutomationConsole({ token, canManage, revision, device, Catalog,
   const [location, setLocation] = useState(readLocation)
   const [refresh, setRefresh] = useState(0)
   const [status, setStatus] = useState<Snapshot | null>(null)
-  const [statusError, setStatusError] = useState('')
-  const [entries, setEntries] = useState<Entry[] | null>(null)
-  const [total, setTotal] = useState(0)
-  const [logError, setLogError] = useState('')
+  const [statusErrorState, setStatusErrorState] = useState<{ key: string, message: string } | null>(null)
+  const [logsState, setLogsState] = useState<{ key: string, entries: Entry[] | null, total: number, error: string } | null>(null)
   const [search, setSearch] = useState(location.search)
+  const [prevLocationSearch, setPrevLocationSearch] = useState(location.search)
   const [selected, setSelected] = useState<Worker | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -66,6 +65,17 @@ export function AutomationConsole({ token, canManage, revision, device, Catalog,
   const [age, setAge] = useState(31)
   const [preview, setPreview] = useState('')
   const { section, page, limit, bot } = location
+  if (prevLocationSearch !== location.search) {
+    setPrevLocationSearch(location.search)
+    setSearch(location.search)
+  }
+  const statusKey = `${token ?? ''}|${revision}|${refresh}`
+  const statusError = statusErrorState?.key === statusKey ? statusErrorState.message : ''
+  const logsKey = `${token ?? ''}|${page}|${limit}|${bot}|${location.search}|${revision}|${refresh}`
+  const currentLogs = logsState?.key === logsKey ? logsState : null
+  const entries = currentLogs ? currentLogs.entries : null
+  const total = currentLogs ? currentLogs.total : 0
+  const logError = currentLogs ? currentLogs.error : ''
   const pages = Math.max(1, Math.ceil(total / limit))
 
   useEffect(() => {
@@ -90,27 +100,41 @@ export function AutomationConsole({ token, canManage, revision, device, Catalog,
   function logsAt(nextPage: number, size = limit) {
     navigate('logs', { page: nextPage, limit: size, bot, q: location.search })
   }
-  useEffect(() => { setSearch(location.search) }, [location.search])
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
-    setStatusError('')
     automationAPI<{ data: Snapshot }>('status', token, { signal: controller.signal })
-      .then(({ data }) => { if (!Array.isArray(data?.workers)) throw Error('Katalog tidak tersedia'); setStatus(data) })
-      .catch(e => { if (!controller.signal.aborted) { setStatus(null); setStatusError(e.message) } })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return
+        if (!Array.isArray(data?.workers)) throw Error('Katalog tidak tersedia')
+        setStatus(data)
+        setStatusErrorState(null)
+      })
+      .catch(e => {
+        if (!controller.signal.aborted) {
+          setStatus(null)
+          setStatusErrorState({ key: statusKey, message: e.message })
+        }
+      })
     return () => controller.abort()
-  }, [token, revision, refresh])
+  }, [token, revision, refresh, statusKey])
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
     const params = new URLSearchParams({ page: String(page), limit: String(limit), bot, q: location.search })
-    setEntries(null)
-    setLogError('')
     automationAPI<{ data: Entry[], total: number }>('logs?' + params, token, { signal: controller.signal })
-      .then(data => { setEntries(data.data); setTotal(data.total) })
-      .catch(e => { if (!controller.signal.aborted) setLogError(e.message) })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setLogsState({ key: logsKey, entries: data.data, total: data.total, error: '' })
+        }
+      })
+      .catch(e => {
+        if (!controller.signal.aborted) {
+          setLogsState({ key: logsKey, entries: null, total: 0, error: e.message })
+        }
+      })
     return () => controller.abort()
-  }, [token, page, limit, bot, location.search, revision, refresh])
+  }, [token, page, limit, bot, location.search, revision, refresh, logsKey])
 
   async function run(action: string) {
     if (!canManage || !token || locked.current) return

@@ -1,5 +1,6 @@
 import React from 'react';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { CustomDomainSettingsPanel } from '../../../shared/custom-domain/CustomDomainSettingsPanel';
 import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePicker';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';

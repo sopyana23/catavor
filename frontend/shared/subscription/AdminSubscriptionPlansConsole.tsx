@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -131,7 +131,7 @@ function getTierAccent(code: string) {
 export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConsoleProps> = ({
   device,
   isDark,
-  token,
+  token: _token,
   theme: rawTheme,
   onToast,
 }) => {
@@ -160,6 +160,11 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
     if (onToast) onToast(msg, type);
   };
 
+  const selectedCodeRef = useRef(selectedCode);
+  useLayoutEffect(() => {
+    selectedCodeRef.current = selectedCode;
+  });
+
   const fetchPlans = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
@@ -175,7 +180,8 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
       }
       setPlans(json.data);
       const target =
-        json.data.find((p: DynamicSubscriptionPlan) => p.code === selectedCode) || json.data[0];
+        json.data.find((p: DynamicSubscriptionPlan) => p.code === selectedCodeRef.current) ||
+        json.data[0];
       if (target) {
         setSelectedCode(target.code);
         setDraft(toDraft(target));
@@ -185,11 +191,19 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
     } finally {
       setLoading(false);
     }
-  }, [selectedCode, token]);
+  }, []);
 
   useEffect(() => {
-    void fetchPlans();
-  }, []);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchPlans();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchPlans]);
 
   const handleSelectPlan = (plan: DynamicSubscriptionPlan) => {
     setSelectedCode(plan.code);

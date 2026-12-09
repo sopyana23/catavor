@@ -1,6 +1,7 @@
 import React from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { CookieConsentBanner } from '../../../shared/monetization/CookieConsentBanner';
 import { hasRegistrationCheckoutDraft } from '../../../shared/navigation/portalTabRoute';
 import { scrollToStickyAnchor } from '../../../shared/navigation/scrollAnchor';

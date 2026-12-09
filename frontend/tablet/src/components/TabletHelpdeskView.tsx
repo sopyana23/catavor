@@ -35,13 +35,14 @@ import {
   SUPPORT_TICKET_CATEGORIES,
   SUPPORT_TICKET_PRIORITIES,
   resolveTicketMessageCount,
+  generateSupportIdempotencyKey,
 } from '../../../shared/support/supportHelpers';
 import {
   SharedHelpKnowledgeBase,
   HelpDeflectionSuggestions,
-  generateSupportIdempotencyKey,
 } from '../../../shared/support/SharedHelpKnowledgeBase';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import {
   focusFieldByKey,
   validateSupportTicketFields,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Ruler } from 'lucide-react';
 import {
   formatMeasuredValue,
@@ -40,12 +40,13 @@ export function MeasuredValueInput<U extends string = string>({
 }: MeasuredValueInputProps<U>) {
   const parsed = parseMeasuredValue(value, units, defaultUnit);
   const [selectedUnit, setSelectedUnit] = useState<U>(parsed.unit);
-
-  useEffect(() => {
+  const [prevValue, setPrevValue] = useState<string>(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
     if (parsed.amount && parsed.unit !== selectedUnit) {
       setSelectedUnit(parsed.unit);
     }
-  }, [value]);
+  }
 
   const activeUnit = parsed.amount ? parsed.unit : selectedUnit;
   const isStackedMobileUnits = compact && units.length >= 4;
@@ -265,12 +266,13 @@ export const DimensionToggleSection: React.FC<DimensionToggleSectionProps> = ({
   children,
 }) => {
   const [expanded, setExpanded] = useState<boolean>(hasValue);
-
-  useEffect(() => {
+  const [prevHasValue, setPrevHasValue] = useState<boolean>(hasValue);
+  if (prevHasValue !== hasValue) {
+    setPrevHasValue(hasValue);
     if (hasValue) {
       setExpanded(true);
     }
-  }, [hasValue]);
+  }
 
   return (
     <div

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import {
   compactToastMessage,
@@ -47,16 +47,32 @@ export const SharedSwipeableToast: React.FC<SharedSwipeableToastProps> = ({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const remainingTimeRef = useRef<number>(3800);
-  const startTimeRef = useRef<number>(Date.now());
+  const startTimeRef = useRef<number>(0);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
   const isExitingRef = useRef(isExiting);
-  isExitingRef.current = isExiting;
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+    isExitingRef.current = isExiting;
+  });
+
+  const [prevToast, setPrevToast] = useState<ToastItem | null>(toast);
+  if (prevToast !== toast) {
+    setPrevToast(toast);
+    if (toast) {
+      setIsLightTheme(detectIsLightTheme());
+      setIsExiting(false);
+      setIsDragging(false);
+      setDragOffset({ x: 0, y: 0 });
+      setExitDirection(null);
+      setIsEntered(false);
+    } else {
+      setIsEntered(false);
+    }
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncViewport = () => setViewportWidth(window.innerWidth);
-    syncViewport();
     window.addEventListener('resize', syncViewport);
     return () => window.removeEventListener('resize', syncViewport);
   }, []);
@@ -64,7 +80,6 @@ export const SharedSwipeableToast: React.FC<SharedSwipeableToastProps> = ({
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const syncTheme = () => setIsLightTheme(detectIsLightTheme());
-    syncTheme();
     const observer = new MutationObserver(syncTheme);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     if (document.body) {
@@ -136,17 +151,11 @@ export const SharedSwipeableToast: React.FC<SharedSwipeableToastProps> = ({
 
   useEffect(() => {
     if (toast) {
-      setIsLightTheme(detectIsLightTheme());
       if (exitTimerRef.current) {
         clearTimeout(exitTimerRef.current);
         exitTimerRef.current = null;
       }
       isExitingRef.current = false;
-      setIsExiting(false);
-      setIsDragging(false);
-      setDragOffset({ x: 0, y: 0 });
-      setExitDirection(null);
-      setIsEntered(false);
       const rafId = requestAnimationFrame(() => setIsEntered(true));
       const defaultDuration = toast.actionLabel ? 6000 : 3800;
       startTimer(toast.duration || defaultDuration);
@@ -156,7 +165,6 @@ export const SharedSwipeableToast: React.FC<SharedSwipeableToastProps> = ({
       };
     }
 
-    setIsEntered(false);
     if (timerRef.current) clearTimeout(timerRef.current);
     if (exitTimerRef.current) {
       clearTimeout(exitTimerRef.current);

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -275,11 +275,13 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string>('');
   const onToastRef = useRef(onToast);
-  onToastRef.current = onToast;
   const selectedSlotCodeRef = useRef(selectedSlotCode);
-  selectedSlotCodeRef.current = selectedSlotCode;
   const tokenRef = useRef(token);
-  tokenRef.current = token;
+  useLayoutEffect(() => {
+    onToastRef.current = onToast;
+    selectedSlotCodeRef.current = selectedSlotCode;
+    tokenRef.current = token;
+  });
   const loadedAdsKeyRef = useRef('');
 
   const notify = useCallback(
@@ -446,17 +448,15 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const activePaymentFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, effectiveSettings);
   const isGatewaySelected = !isMaintenance && activePaymentFamily === 'gateway_aulaa';
 
-  useEffect(() => {
-    const availableManual = resolveAvailableManualMethods(effectiveSettings);
-    if (!availableManual.includes(paymentMethod)) {
-      setPaymentMethod(availableManual[0]);
-    }
-    const availability = resolveAvailableAulaaCategories(effectiveSettings, liveAulaaMethods);
-    const nextChannel = pickFallbackAulaaChannel(aulaaChannel, availability, liveAulaaMethods);
-    if (nextChannel !== aulaaChannel) {
-      setAulaaChannel(nextChannel);
-    }
-  }, [effectiveSettings, liveAulaaMethods, paymentMethod, aulaaChannel]);
+  const availableManual = resolveAvailableManualMethods(effectiveSettings);
+  if (availableManual.length > 0 && !availableManual.includes(paymentMethod)) {
+    setPaymentMethod(availableManual[0]);
+  }
+  const aulaaAvailability = resolveAvailableAulaaCategories(effectiveSettings, liveAulaaMethods);
+  const fallbackAulaaChannel = pickFallbackAulaaChannel(aulaaChannel, aulaaAvailability, liveAulaaMethods);
+  if (fallbackAulaaChannel !== aulaaChannel) {
+    setAulaaChannel(fallbackAulaaChannel);
+  }
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();

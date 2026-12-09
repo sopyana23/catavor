@@ -1,7 +1,8 @@
 import React from 'react';
 import { CATALOG_TYPE_OPTIONS, DEFAULT_MASTER_CATEGORIES, tabletInputStyle } from '../../utils/tabletMerchantAdminHelpers';
 import type { ItemCategoryType } from '../../utils/tabletMerchantAdminHelpers';
-import { CatalogFieldError, CatalogFreePriceSwitch, catalogInvalidInputStyle } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError, CatalogFreePriceSwitch } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { DimensionToggleSection, MeasuredValueInput, SuffixNumberInput } from '../../../../shared/catalog/CatalogMeasurementInputs';
 import {
   AGE_UNITS,

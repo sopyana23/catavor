@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Archive, ArrowRight, Compass, Tag } from 'lucide-react';
 import {
   formatCatalogCardSpecLine,
@@ -47,11 +47,13 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
   );
   const [imgHidden, setImgHidden] = useState<boolean>(!preferredSrc);
 
-  useEffect(() => {
+  const [prevImgKey, setPrevImgKey] = useState({ preferredSrc, hasDistinctThumb });
+  if (prevImgKey.preferredSrc !== preferredSrc || prevImgKey.hasDistinctThumb !== hasDistinctThumb) {
+    setPrevImgKey({ preferredSrc, hasDistinctThumb });
     setImgSrc(preferredSrc);
     setFallbackStage(hasDistinctThumb ? 'thumb' : 'original');
     setImgHidden(!preferredSrc);
-  }, [preferredSrc, hasDistinctThumb]);
+  }
 
   const statusBg = getCatalogStatusBadgeBg(item.conservation_status);
   const isArchived = item.is_active === false;

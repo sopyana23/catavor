@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock, Loader2, Mail, ShieldCheck } from 'lucide-react';
 import {
   getOtpResendCooldownSeconds,
@@ -59,14 +59,28 @@ export const SharedRegistrationOtpPanel: React.FC<SharedRegistrationOtpPanelProp
   const [cooldown, setCooldown] = useState<number>(resolveStartingCooldown);
 
   const onCancelRef = useRef(onCancel);
-  onCancelRef.current = onCancel;
+  useLayoutEffect(() => {
+    onCancelRef.current = onCancel;
+  });
   const isBusyRef = useRef(false);
 
-  useEffect(() => {
+  const [prevOtpReset, setPrevOtpReset] = useState({ email, initialNotice, initialCooldown });
+  if (
+    prevOtpReset.email !== email ||
+    prevOtpReset.initialNotice !== initialNotice ||
+    prevOtpReset.initialCooldown !== initialCooldown
+  ) {
+    setPrevOtpReset({ email, initialNotice, initialCooldown });
     setOtpCode('');
     setErrorMsg(null);
     setInfoMsg(initialNotice || null);
     setCooldown(resolveStartingCooldown());
+  }
+
+  useEffect(() => {
+    void email;
+    void initialNotice;
+    void initialCooldown;
     const focusTimer = setTimeout(() => {
       inputRef.current?.focus();
     }, 60);

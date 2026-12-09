@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
@@ -99,10 +99,8 @@ import {
   type TemplateCategoryId,
 } from './storefrontThemeStudio';
 import { SharedAboutLayoutPicker } from './SharedAboutLayoutPicker';
-import {
-  SharedAboutPagePreviewCanvas,
-  buildStorefrontCanvasPreviewStyle as buildCanvasPreviewStyle,
-} from './SharedAboutPagePreview';
+import { SharedAboutPagePreviewCanvas } from './SharedAboutPagePreview';
+import { buildStorefrontCanvasPreviewStyle as buildCanvasPreviewStyle } from './aboutPagePreviewHelpers';
 
 export type ThemeStudioFormFactor = 'desktop' | 'tablet' | 'mobile';
 export type StudioAxisTab = 'templates' | 'color' | 'typography' | 'surface' | 'layout';
@@ -189,22 +187,33 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   );
   const previewCardRef = useRef<HTMLDivElement | null>(null);
   const aboutLayoutSectionRef = useRef<HTMLDivElement | null>(null);
+  const onConsumeFocusRequestRef = useRef(onConsumeFocusRequest);
+  useLayoutEffect(() => {
+    onConsumeFocusRequestRef.current = onConsumeFocusRequest;
+  });
 
-  useEffect(() => {
-    if (!focusRequest) return;
+  const focusNonce = focusRequest?.nonce ?? null;
+  const [prevFocusNonce, setPrevFocusNonce] = useState<number | null>(null);
+  if (focusRequest && focusNonce !== prevFocusNonce) {
+    setPrevFocusNonce(focusNonce);
     setActiveTab(focusRequest.tab);
     if (focusRequest.previewPage) {
       setPreviewPage(focusRequest.previewPage);
     }
-    if (focusRequest.section === 'about_layout') {
+  }
+
+  const focusSection = focusRequest?.section;
+  useEffect(() => {
+    if (focusNonce === null) return;
+    if (focusSection === 'about_layout') {
       const timer = window.setTimeout(() => {
         aboutLayoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        onConsumeFocusRequest?.();
+        onConsumeFocusRequestRef.current?.();
       }, 110);
       return () => window.clearTimeout(timer);
     }
-    onConsumeFocusRequest?.();
-  }, [focusRequest?.nonce]);
+    onConsumeFocusRequestRef.current?.();
+  }, [focusNonce, focusSection]);
 
   const visibleTemplates = useMemo(
     () =>
@@ -216,12 +225,14 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
   // Sync draft when persisted store settings change (e.g. switching store or initial hydration)
   const persistedKey = JSON.stringify(persistedConfig);
-  useEffect(() => {
+  const [prevPersistedKey, setPrevPersistedKey] = useState(persistedKey);
+  if (prevPersistedKey !== persistedKey) {
+    setPrevPersistedKey(persistedKey);
     setDraft(persistedConfig);
     if (hasAdvancedCardCustomizations(persistedConfig)) {
       setShowAdvancedCardControls(true);
     }
-  }, [persistedKey]);
+  }
 
   // Preload active font pairing for live preview inside studio (isolated to preview container!)
   useEffect(() => {

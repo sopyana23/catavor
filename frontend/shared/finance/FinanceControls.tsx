@@ -1,44 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { ComponentType, CSSProperties } from 'react'
 import { CreditCard, Layers, Settings2, Ticket } from 'lucide-react'
+import {
+  derivePaymentSystemMode,
+  resolvePickerFamilyState,
+  type FinanceSection,
+} from './financeControlsHelpers'
 import './finance.css'
 
 const tabs = { orders: ['Transaksi', CreditCard], plans: ['Paket & Harga', Layers], settings: ['Pengaturan', Settings2], coupons: ['Kupon', Ticket] } as const
-type Section = keyof typeof tabs
-
-export function useFinanceSection(active: boolean, settings: boolean, coupons: boolean, orders = true, plans = false) {
-  function read(): Section {
-    const sub = new URLSearchParams(window.location.search).get('sub')
-    if (sub === 'orders' && orders) return 'orders'
-    if (sub === 'plans' && plans) return 'plans'
-    if (sub === 'settings' && settings) return sub
-    if (sub === 'coupons' && coupons) return sub
-    if (orders) return 'orders'
-    if (plans) return 'plans'
-    if (settings) return 'settings'
-    if (coupons) return 'coupons'
-    return 'orders'
-  }
-  const [section, setSection] = useState<Section>(read)
-  useEffect(() => {
-    if (!active) return
-    const sync = () => setSection(read())
-    sync()
-    window.addEventListener('popstate', sync)
-    return () => window.removeEventListener('popstate', sync)
-  }, [active, settings, coupons, orders, plans])
-  function select(next: Section) {
-    if (section === next) return
-    const url = new URL(window.location.href)
-    url.searchParams.set('tab', 'finance')
-    url.searchParams.set('sub', next)
-    for (const key of ['q','status','channel','type','page','limit']) url.searchParams.delete(key)
-    window.history.pushState(window.history.state, '', url)
-    window.dispatchEvent(new Event('catavor:finance-query'))
-    setSection(next)
-  }
-  return [section, select] as const
-}
+type Section = FinanceSection
 
 export function FinanceNav({ section, select, settings, coupons, pending, orders = true, plans = false }: {
   section: Section, select: (section: Section) => void, settings: boolean, coupons: boolean, pending: number, orders?: boolean, plans?: boolean
@@ -56,38 +27,6 @@ const paymentFamilies = [
   ['gateway_aulaa', 'Gateway Aulaa', 'Pembayaran otomatis via QRIS, VA, E-Wallet, atau Kartu.'],
   ['manual', 'Pembayaran manual', 'Aktifkan 1–3 metode manual (QRIS, Transfer Bank, E-Wallet).'],
 ] as const
-
-export function resolvePickerFamilyState(
-  value: string,
-  gatewayEnabled?: string,
-  manualEnabled?: string,
-) {
-  const cleanMode = String(value || 'gateway_aulaa').trim().toLowerCase()
-  const isMaintenance = cleanMode === 'maintenance'
-  const gwOn = gatewayEnabled === '1' || gatewayEnabled === '0'
-    ? gatewayEnabled === '1'
-    : (cleanMode === 'gateway_aulaa' || cleanMode === 'combined' || cleanMode === 'hybrid' || cleanMode === 'all' || cleanMode === 'maintenance')
-  const manOn = manualEnabled === '1' || manualEnabled === '0'
-    ? manualEnabled === '1'
-    : (cleanMode === 'combined' || cleanMode === 'hybrid' || cleanMode === 'all' || cleanMode.startsWith('manual'))
-  return { isMaintenance, gwOn, manOn }
-}
-
-export function derivePaymentSystemMode(
-  gwOn: boolean,
-  manOn: boolean,
-  isMaintenance: boolean,
-  currentMode?: string,
-): string {
-  if (isMaintenance) return 'maintenance'
-  if (gwOn && manOn) return 'combined'
-  if (gwOn) return 'gateway_aulaa'
-  const clean = String(currentMode || '').trim().toLowerCase()
-  if (clean === 'manual_bank' || clean === 'manual_ewallet' || clean === 'manual_qris') {
-    return clean
-  }
-  return 'manual_qris'
-}
 
 export function PaymentModePicker({
   value,
@@ -165,16 +104,6 @@ export function PaymentModePicker({
       </p>
     )}
   </fieldset>
-}
-
-export function financeColors(isDark: boolean, theme: {
-  card: string, cardAlt: string, border: string, textPrimary: string, textSecondary: string
-}) {
-  return {
-    '--fin-surface': theme.card, '--fin-alt': theme.cardAlt, '--fin-line': theme.border,
-    '--fin-ink': theme.textPrimary, '--fin-muted': theme.textSecondary,
-    '--fin-accent': isDark ? '#6ee7b7' : '#06654e', '--fin-action-text': isDark ? '#0b211a' : '#ffffff'
-  } as CSSProperties
 }
 
 type Option = { value: string, label: string, count: number }

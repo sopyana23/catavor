@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -167,29 +167,34 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         : {}),
       ...(isFallback ? { customDomain: null, customDomainStatus: 'none' } : {}),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [renderKey]);
+  }, [store, verifiedDomainInfo]);
 
-  // Latest store/target refs so effect depends ONLY on primitive renderKey
+  // Latest store/target refs so canvas renderer effect depends ONLY on primitive renderKey
   const storeRef = useRef<ShareStoreContext>(effectiveStore);
   const targetRef = useRef<ShareTarget>(target);
-  storeRef.current = effectiveStore;
-  targetRef.current = target;
+  useLayoutEffect(() => {
+    storeRef.current = effectiveStore;
+    targetRef.current = target;
+  });
 
-  const [storyPreviewUrl, setStoryPreviewUrl] = useState<string>(
-    () => storyPreviewCache.get(renderKey) || '',
-  );
-  const [storyLoading, setStoryLoading] = useState<boolean>(
-    () => !storyPreviewCache.has(renderKey),
-  );
+  const [renderedStory, setRenderedStory] = useState<{
+    key: string;
+    url: string;
+    failed: boolean;
+  } | null>(null);
   const activeKeyRef = useRef<string>('');
   const mobileScrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Stable share bundle keyed by primitive renderKey
+  const cachedStoryUrl = storyPreviewCache.get(renderKey) || '';
+  const storyPreviewUrl =
+    cachedStoryUrl || (renderedStory?.key === renderKey ? renderedStory.url : '');
+  const storyLoading =
+    !storyPreviewUrl && !(renderedStory?.key === renderKey && renderedStory.failed);
+
+  // Share bundle derived directly from current store & target (no ref access during render)
   const bundle = useMemo(
-    () => buildSocialShareBundle(storeRef.current, targetRef.current),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [renderKey],
+    () => buildSocialShareBundle(effectiveStore, target),
+    [effectiveStore, target],
   );
 
   const qrImageUrl = useMemo(
@@ -204,12 +209,30 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
 
   // Reset default tab only when opening or switching between store <-> item (or different item)
   const targetIdentity = target.kind === 'item' ? `item:${itemId}` : 'store';
-  useEffect(() => {
-    if (!isOpen) return;
-    setPreviewTab(target.kind === 'store' ? 'qr' : 'story');
-    setCopiedLink(false);
-    setVerifiedDomainInfo(null);
-  }, [isOpen, targetIdentity, target.kind, store.storeSlug]);
+  const [prevModalTargetKey, setPrevModalTargetKey] = useState({
+    isOpen,
+    targetIdentity,
+    kind: target.kind,
+    storeSlug: store.storeSlug,
+  });
+  if (
+    prevModalTargetKey.isOpen !== isOpen ||
+    prevModalTargetKey.targetIdentity !== targetIdentity ||
+    prevModalTargetKey.kind !== target.kind ||
+    prevModalTargetKey.storeSlug !== store.storeSlug
+  ) {
+    setPrevModalTargetKey({
+      isOpen,
+      targetIdentity,
+      kind: target.kind,
+      storeSlug: store.storeSlug,
+    });
+    if (isOpen) {
+      setPreviewTab(target.kind === 'store' ? 'qr' : 'story');
+      setCopiedLink(false);
+      setVerifiedDomainInfo(null);
+    }
+  }
 
   // Reset mobile full-page scroll to top on open so user starts cleanly at the header
   useEffect(() => {
@@ -242,11 +265,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    const cached = storyPreviewCache.get(renderKey);
-    if (cached) {
+    if (storyPreviewCache.has(renderKey)) {
       activeKeyRef.current = renderKey;
-      setStoryPreviewUrl(cached);
-      setStoryLoading(false);
       return;
     }
 
@@ -255,14 +275,12 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     activeKeyRef.current = renderKey;
 
     let cancelled = false;
-    setStoryLoading(true);
 
     renderShareStoryCard(storeRef.current, targetRef.current)
       .then((res) => {
         setCachedStoryPreview(renderKey, res.dataUrl);
         if (!cancelled) {
-          setStoryPreviewUrl(res.dataUrl);
-          setStoryLoading(false);
+          setRenderedStory({ key: renderKey, url: res.dataUrl, failed: false });
         }
       })
       .catch(() => {
@@ -270,12 +288,15 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           if (activeKeyRef.current === renderKey) {
             activeKeyRef.current = '';
           }
-          setStoryLoading(false);
+          setRenderedStory({ key: renderKey, url: '', failed: true });
         }
       });
 
     return () => {
       cancelled = true;
+      if (activeKeyRef.current === renderKey && !storyPreviewCache.has(renderKey)) {
+        activeKeyRef.current = '';
+      }
     };
   }, [isOpen, renderKey]);
 

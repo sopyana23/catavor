@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_BRANDING_CONFIG,
-  PLATFORM_BRANDING_KEYS,
   PLATFORM_BRANDING_UPDATED_EVENT,
   fetchPublicPlatformBranding,
   getCachedPlatformBranding,
   readBrandingFromStorage,
   resolvePlatformBranding,
-  seedPlatformBrandingCache,
   setCachedPlatformBranding,
   syncDocumentBranding,
   writeBrandingToStorage,
@@ -37,52 +35,82 @@ export function usePlatformBranding(options?: {
   preloadUsage?: 'light' | 'dark' | 'landing_desktop' | 'landing_tablet' | 'landing_mobile' | 'none';
   initialSettings?: Record<string, any> | null;
 }): PlatformBrandingConfig {
+  const initPrimary = options?.initialSettings?.platform_logo_primary_url;
+  const initDark = options?.initialSettings?.platform_logo_dark_url;
+  const initFavicon = options?.initialSettings?.platform_favicon_url;
+  const initEmail = options?.initialSettings?.platform_logo_email_url;
+  const initLandingDesktop = options?.initialSettings?.platform_logo_landing_desktop_url;
+  const initLandingTablet = options?.initialSettings?.platform_logo_landing_tablet_url;
+  const initLandingMobile = options?.initialSettings?.platform_logo_landing_mobile_url;
+  const initStoreTitle = options?.initialSettings?.store_title;
+  const syncHead = options?.syncHead;
+  const isStorefront = options?.isStorefront;
+  const preloadUsage = options?.preloadUsage;
+
+  const hasInitialBrandingKey =
+    typeof initPrimary === 'string' ||
+    typeof initDark === 'string' ||
+    typeof initFavicon === 'string' ||
+    typeof initEmail === 'string' ||
+    typeof initLandingDesktop === 'string' ||
+    typeof initLandingTablet === 'string' ||
+    typeof initLandingMobile === 'string';
+
+  const initialBrandingSnapshot = useMemo<PlatformBrandingConfig | null>(() => {
+    if (!hasInitialBrandingKey) return null;
+    return resolvePlatformBranding({
+      platform_logo_primary_url: initPrimary,
+      platform_logo_dark_url: initDark,
+      platform_favicon_url: initFavicon,
+      platform_logo_email_url: initEmail,
+      platform_logo_landing_desktop_url: initLandingDesktop,
+      platform_logo_landing_tablet_url: initLandingTablet,
+      platform_logo_landing_mobile_url: initLandingMobile,
+      store_title: initStoreTitle,
+    });
+  }, [
+    hasInitialBrandingKey,
+    initPrimary,
+    initDark,
+    initFavicon,
+    initEmail,
+    initLandingDesktop,
+    initLandingTablet,
+    initLandingMobile,
+    initStoreTitle,
+  ]);
+
   const [branding, setBranding] = useState<PlatformBrandingConfig>(() => {
+    if (initialBrandingSnapshot) {
+      return initialBrandingSnapshot;
+    }
     const stored = getCachedPlatformBranding() || readBrandingFromStorage();
     if (stored) {
       setCachedPlatformBranding(stored);
       return stored;
     }
-    if (options?.initialSettings) {
-      const hasAnyKey = PLATFORM_BRANDING_KEYS.some(
-        (key) => typeof options.initialSettings?.[key] === 'string',
-      );
-      if (hasAnyKey) {
-        return seedPlatformBrandingCache(options.initialSettings);
-      }
-    }
     return { ...DEFAULT_BRANDING_CONFIG };
   });
 
+  const [prevInitialBranding, setPrevInitialBranding] = useState<PlatformBrandingConfig | null>(
+    initialBrandingSnapshot,
+  );
+  if (initialBrandingSnapshot && prevInitialBranding !== initialBrandingSnapshot) {
+    setPrevInitialBranding(initialBrandingSnapshot);
+    setBranding(initialBrandingSnapshot);
+  }
+
   useEffect(() => {
-    if (options?.initialSettings) {
-      const hasAnyBrandingKey = PLATFORM_BRANDING_KEYS.some(
-        (key) => typeof options.initialSettings?.[key] === 'string',
-      );
-      if (hasAnyBrandingKey) {
-        const next = seedPlatformBrandingCache(options.initialSettings);
-        setBranding(next);
-        if (options?.syncHead) {
-          syncDocumentBranding(next, {
-            isStorefront: options.isStorefront,
-            preloadUsage: options.preloadUsage,
-          });
-        }
-      }
+    if (!initialBrandingSnapshot) return;
+    setCachedPlatformBranding(initialBrandingSnapshot);
+    writeBrandingToStorage(initialBrandingSnapshot);
+    if (syncHead) {
+      syncDocumentBranding(initialBrandingSnapshot, {
+        isStorefront,
+        preloadUsage,
+      });
     }
-  }, [
-    options?.initialSettings?.platform_logo_primary_url,
-    options?.initialSettings?.platform_logo_dark_url,
-    options?.initialSettings?.platform_favicon_url,
-    options?.initialSettings?.platform_logo_email_url,
-    options?.initialSettings?.platform_logo_landing_desktop_url,
-    options?.initialSettings?.platform_logo_landing_tablet_url,
-    options?.initialSettings?.platform_logo_landing_mobile_url,
-    options?.initialSettings?.store_title,
-    options?.syncHead,
-    options?.isStorefront,
-    options?.preloadUsage,
-  ]);
+  }, [initialBrandingSnapshot, syncHead, isStorefront, preloadUsage]);
 
   useEffect(() => {
     let active = true;

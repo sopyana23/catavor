@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -163,9 +163,11 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
 
   const fileInputRefs = useRef<Partial<Record<PlatformBrandingVariant, HTMLInputElement | null>>>({});
   const showToastRef = useRef(showToast);
-  showToastRef.current = showToast;
   const onSavedRef = useRef(onSaved);
-  onSavedRef.current = onSaved;
+  useLayoutEffect(() => {
+    showToastRef.current = showToast;
+    onSavedRef.current = onSaved;
+  });
 
   const notify = useCallback((type: 'success' | 'error' | 'info', message: string) => {
     setFeedback({ type, message });
@@ -198,14 +200,20 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
   }, [apiBaseUrl, token, notify]);
 
   useEffect(() => {
-    loadSettings();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void loadSettings();
+      }
+    });
     const handleExternalRefresh = () => {
-      loadSettings();
+      void loadSettings();
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('catavor:refresh-branding', handleExternalRefresh);
     }
     return () => {
+      cancelled = true;
       if (typeof window !== 'undefined') {
         window.removeEventListener('catavor:refresh-branding', handleExternalRefresh);
       }
@@ -263,7 +271,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
       setFormValues((prevForm) => ({ ...prevForm, ...payload }));
       notify('success', successMsg);
     },
-    [apiBaseUrl, token, siteTitle, notify],
+    [apiBaseUrl, siteTitle, notify],
   );
 
   const handleUploadFile = async (spec: BrandingSlotSpec, file: File | null) => {

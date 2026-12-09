@@ -1,7 +1,8 @@
 import React from 'react';
 import { exportAuditLogsFile, formatAuditDateTimeWIB, MERCHANT_AUDIT_CATEGORIES } from '../../../shared/audit/auditHelpers';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { API_BASE } from '../utils/apiClient';
 import { isSuperAdmin } from '../utils/rbac';

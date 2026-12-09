@@ -1,7 +1,8 @@
 import React from 'react';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
-import { generateSupportIdempotencyKey, HelpDeflectionSuggestions, SharedHelpKnowledgeBase } from '../../../shared/support/SharedHelpKnowledgeBase';
-import { SUPPORT_TICKET_CATEGORIES, SUPPORT_TICKET_PRIORITIES } from '../../../shared/support/supportHelpers';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
+import { HelpDeflectionSuggestions, SharedHelpKnowledgeBase } from '../../../shared/support/SharedHelpKnowledgeBase';
+import { generateSupportIdempotencyKey, SUPPORT_TICKET_CATEGORIES, SUPPORT_TICKET_PRIORITIES } from '../../../shared/support/supportHelpers';
 import { focusFieldByKey, validateSupportTicketFields } from '../../../shared/validation/commonFormValidation';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { ErrorBoundary } from '../components/ErrorBoundary';

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fetchPublicPlatformSettings, seedPlatformBrandingCache } from '../branding/platformBranding';
 import { deriveCatalogFacets } from '../catalog/catalogMetricsFacets';
 import { buildPublicStorePath } from '../custom-domain/hostContext';
@@ -365,12 +365,19 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     };
   }, [onSyncAnalytics]);
 
+  const [prevProfileSync, setPrevProfileSync] = useState({ apiBase, storeSlug });
+  if (prevProfileSync.apiBase !== apiBase || prevProfileSync.storeSlug !== storeSlug) {
+    setPrevProfileSync({ apiBase, storeSlug });
+    if (storeSlug) {
+      setLoading(true);
+      setError(null);
+    }
+  }
+
   // Hydrate store profile + non-blocking catalog metrics
   useEffect(() => {
     if (!storeSlug) return;
     let active = true;
-    setLoading(true);
-    setError(null);
 
     const loadProfile = async () => {
       try {
@@ -491,11 +498,21 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
   );
 
   useEffect(() => {
-    void fetchServerCatalog(1, false);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchServerCatalog(1, false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchServerCatalog]);
 
   const serverCatalogItemsRef = useRef<any[]>(serverCatalogItems);
-  serverCatalogItemsRef.current = serverCatalogItems;
+  useLayoutEffect(() => {
+    serverCatalogItemsRef.current = serverCatalogItems;
+  });
 
   // Fetch product detail + recommendations (exact backend routes: GET /api/products/:id & /recommendations)
   const fetchDetails = useCallback(
@@ -553,10 +570,17 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
   const bootItemFetchedRef = useRef(false);
   useEffect(() => {
     if (bootItemFetchedRef.current) return;
-    if (initialRoute.initialItemId && storeSlug) {
+    const itemId = initialRoute.initialItemId;
+    if (!itemId || !storeSlug) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled || bootItemFetchedRef.current) return;
       bootItemFetchedRef.current = true;
-      void fetchDetails(initialRoute.initialItemId, { historyMode: 'none' });
-    }
+      void fetchDetails(itemId, { historyMode: 'none' });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [initialRoute.initialItemId, storeSlug, fetchDetails]);
 
   const clearActiveDetailItemId = useCallback(() => {

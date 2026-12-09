@@ -10,6 +10,8 @@ export interface StorefrontAttributionFooterProps {
   onReportStore?: () => void;
 }
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export const StorefrontAttributionFooter: React.FC<StorefrontAttributionFooterProps> = ({
   plan,
   storeTitle,
@@ -22,7 +24,7 @@ export const StorefrontAttributionFooter: React.FC<StorefrontAttributionFooterPr
     isCustomDomain: isOnActiveCustomDomain(storeSlug),
   });
   const displayStore = (storeTitle || '').trim() || 'Katalog Resmi';
-  const year = new Date().getFullYear();
+  const year = CURRENT_YEAR;
 
   return (
     <footer

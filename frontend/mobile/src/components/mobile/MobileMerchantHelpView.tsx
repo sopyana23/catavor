@@ -2,10 +2,11 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { Headphones, Store, User, Tag, Bot, ShieldCheck, Paperclip, FileText, Image, Eye, Download, Star, Loader, Send, Scale, MessageSquare, ShieldAlert, HelpCircle, ChevronDown, AlertCircle, Info, Upload, Search, Plus, Check } from 'lucide-react';
 import { getChatFirstName, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { API_BASE } from '../../utils/apiClient';
-import { generateSupportIdempotencyKey, HelpDeflectionSuggestions, SharedHelpKnowledgeBase } from '../../../../shared/support/SharedHelpKnowledgeBase';
+import { HelpDeflectionSuggestions, SharedHelpKnowledgeBase } from '../../../../shared/support/SharedHelpKnowledgeBase';
 import { validateSupportTicketFields, focusFieldByKey } from '../../../../shared/validation/commonFormValidation';
-import { catalogInvalidInputStyle, CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
-import { resolveTicketStoreTitle, resolveTicketMessageCount } from '../../../../shared/support/supportHelpers';
+import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
+import { generateSupportIdempotencyKey, resolveTicketStoreTitle, resolveTicketMessageCount } from '../../../../shared/support/supportHelpers';
 import React from 'react';
 
 const OfficialContactSheet = React.lazy(() => import('../OfficialContactSheet').then((m) => ({ default: m.OfficialContactSheet })));

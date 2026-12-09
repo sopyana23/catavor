@@ -1,6 +1,7 @@
 import React from 'react';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../../shared/auth/cookieSession';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { AlertCircle, ArrowLeft, Check, CheckCircle2, Eye, EyeOff, FolderMinus, History, Info, Key, Lock, Mail, RefreshCw, Shield, ShieldCheck, Smartphone, UserCheck, X } from 'lucide-react';
 
 const MFASettingsView = React.lazy(() => import('../../components/MFASettingsView').then(m => ({ default: m.MFASettingsView })));

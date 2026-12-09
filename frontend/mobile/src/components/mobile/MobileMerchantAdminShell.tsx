@@ -1,6 +1,7 @@
 import { isPlatformAdmin, isSuperAdmin, getRoleBadge } from '../../utils/rbac';
 import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronRight, Loader, Layers, Package, Database, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
-import { catalogInvalidInputStyle, CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { PendingPaymentBanner } from '../../../../shared/finance/PendingPaymentBanner';
 import { resolveEnabledPaymentFamilies } from '../../../../shared/finance/checkoutPaymentUtils';
 import { formatCompactNumber, DEFAULT_PRODUCT_PLACEHOLDER } from '../../utils/mobileAppConstants';

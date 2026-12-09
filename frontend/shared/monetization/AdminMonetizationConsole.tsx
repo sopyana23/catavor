@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Check,
@@ -150,7 +150,9 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
   const [copiedTxt, setCopiedTxt] = useState(false);
   const [statusBanner, setStatusBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const onToastRef = useRef(onToast);
-  onToastRef.current = onToast;
+  useLayoutEffect(() => {
+    onToastRef.current = onToast;
+  });
   const hasEditedSettingsRef = useRef(false);
   const loadedSessionKeyRef = useRef('');
 
@@ -294,16 +296,28 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
     [token, campPage, campStatusFilter, campQuery, device, notify]
   );
 
+  const loadSponsoredOpsRef = useRef(loadSponsoredOps);
+  useLayoutEffect(() => {
+    loadSponsoredOpsRef.current = loadSponsoredOps;
+  });
+
   useEffect(() => {
     const hasAuth = Boolean(token || hasClientSessionMarker());
     const sessionKey = hasAuth ? 'auth' : 'anon';
     if (loadedSessionKeyRef.current === sessionKey) return;
-    loadedSessionKeyRef.current = sessionKey;
-    void loadSettings(false);
-    if (FEATURE_MERCHANT_SPONSORED_ADS_ENABLED) {
-      loadSponsoredOps(1, 'all', '');
-    }
-  }, [token, loadSettings]); // eslint-disable-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled || loadedSessionKeyRef.current === sessionKey) return;
+      loadedSessionKeyRef.current = sessionKey;
+      void loadSettings(false);
+      if (FEATURE_MERCHANT_SPONSORED_ADS_ENABLED) {
+        void loadSponsoredOpsRef.current(1, 'all', '');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, loadSettings]);
 
   useEffect(() => {
     return () => {

@@ -86,13 +86,28 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
   }, []);
 
   useEffect(() => {
-    fetchPlatformNotifications(false);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchPlatformNotifications(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchPlatformNotifications]);
 
   useEffect(() => {
-    if (refreshSignal > 0) {
-      fetchPlatformNotifications(true);
-    }
+    if (refreshSignal <= 0) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchPlatformNotifications(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [refreshSignal, fetchPlatformNotifications]);
 
   const closePanel = useCallback(() => {

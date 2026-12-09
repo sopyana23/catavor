@@ -54,7 +54,6 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
   }, [threshold, resolvedBaseBottom, buttonWidth, rightPx]);
 
   useEffect(() => {
-    measureLayout();
     let rafId: number | null = null;
     const onScrollOrResize = () => {
       if (rafId !== null) return;
@@ -63,6 +62,7 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
         measureLayout();
       });
     };
+    onScrollOrResize();
     window.addEventListener('scroll', onScrollOrResize, { passive: true });
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('catavor:consent-updated', onScrollOrResize);

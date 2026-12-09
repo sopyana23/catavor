@@ -89,23 +89,29 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [isOpen]);
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       const selectedIdx = orderedVisibleOptions.findIndex((o) => o.value === normalizedValue);
       setActiveIndex(selectedIdx >= 0 ? selectedIdx : 0);
-      const timer = window.setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 10);
-      return () => window.clearTimeout(timer);
+    } else {
+      setSearchQuery('');
     }
-    setSearchQuery('');
-  }, [isOpen]);
+  }
+
+  const maxVisibleIndex = Math.max(0, orderedVisibleOptions.length - 1);
+  if (activeIndex > maxVisibleIndex) {
+    setActiveIndex(maxVisibleIndex);
+  }
 
   useEffect(() => {
-    if (activeIndex >= orderedVisibleOptions.length) {
-      setActiveIndex(Math.max(0, orderedVisibleOptions.length - 1));
-    }
-  }, [orderedVisibleOptions.length, activeIndex]);
+    if (!isOpen) return;
+    const timer = window.setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 10);
+    return () => window.clearTimeout(timer);
+  }, [isOpen]);
 
   const handleSelect = (opt: TimezoneOption) => {
     onChange(opt.value);

@@ -57,8 +57,8 @@ export const SharedAdSenseUnit: React.FC<SharedAdSenseUnitProps> = ({
   isBlacklisted = false,
 }) => {
   const insRef = useRef<HTMLModElement | null>(null);
-  const pushedRef = useRef(false);
-  const [unfilled, setUnfilled] = useState(false);
+  const pushedKeyRef = useRef<string | null>(null);
+  const [unfilledForKey, setUnfilledForKey] = useState<string | null>(null);
   const [bottomDismissed, setBottomDismissed] = useState(() => {
     if (slotType !== 'bottom' || typeof window === 'undefined') return false;
     try {
@@ -94,21 +94,18 @@ export const SharedAdSenseUnit: React.FC<SharedAdSenseUnitProps> = ({
   const rawSlotId = String(settings?.[`ads_slot_${slotType}`] || '').trim();
   const hasValidSlot = isValidAdSenseSlotId(rawSlotId);
 
+  const adConfigKey = `${clientId}|${rawSlotId}|${slotType}|${isTestMode}`;
+  const unfilled = unfilledForKey === adConfigKey;
   const shouldRenderLive = policyAllowed && adsEnabled && !isTestMode && clientId !== '' && hasValidSlot && !unfilled && !(slotType === 'bottom' && bottomDismissed);
   const shouldRenderSandbox = policyAllowed && adsEnabled && isTestMode && !(slotType === 'bottom' && bottomDismissed);
 
   useEffect(() => {
-    setUnfilled(false);
-    pushedRef.current = false;
-  }, [clientId, rawSlotId, slotType, isTestMode]);
-
-  useEffect(() => {
-    if (!shouldRenderLive || !insRef.current || pushedRef.current) return;
+    if (!shouldRenderLive || !insRef.current || pushedKeyRef.current === adConfigKey) return;
 
     const el = insRef.current;
     const observer = new MutationObserver(() => {
       if (el.getAttribute('data-ad-status') === 'unfilled') {
-        setUnfilled(true);
+        setUnfilledForKey(adConfigKey);
       }
     });
     observer.observe(el, { attributes: true, attributeFilter: ['data-ad-status'] });
@@ -117,13 +114,13 @@ export const SharedAdSenseUnit: React.FC<SharedAdSenseUnitProps> = ({
       const w = window as unknown as { adsbygoogle?: any[] };
       w.adsbygoogle = w.adsbygoogle || [];
       w.adsbygoogle.push({});
-      pushedRef.current = true;
+      pushedKeyRef.current = adConfigKey;
     } catch {
       // Ignore AdSense runtime push errors (e.g. adblockers)
     }
 
     return () => observer.disconnect();
-  }, [shouldRenderLive, clientId, rawSlotId]);
+  }, [shouldRenderLive, adConfigKey]);
 
   if (!shouldRenderLive && !shouldRenderSandbox) {
     return null;

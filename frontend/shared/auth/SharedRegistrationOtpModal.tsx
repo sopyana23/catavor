@@ -39,10 +39,17 @@ export const SharedRegistrationOtpModal: React.FC<SharedRegistrationOtpModalProp
   const [isDragging, setIsDragging] = useState(false);
   const dragStartYRef = useRef<number | null>(null);
 
+  const [prevResetKey, setPrevResetKey] = useState({ isOpen, email });
+  if (prevResetKey.isOpen !== isOpen || prevResetKey.email !== email) {
+    setPrevResetKey({ isOpen, email });
+    if (isOpen) {
+      setDragY(0);
+      setIsDragging(false);
+    }
+  }
+
   useEffect(() => {
     if (!isOpen) return;
-    setDragY(0);
-    setIsDragging(false);
     dragStartYRef.current = null;
   }, [isOpen, email]);
 

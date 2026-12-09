@@ -109,7 +109,15 @@ export const PublicFeaturedShowcase: React.FC<PublicFeaturedShowcaseProps> = ({
     if (!FEATURE_MERCHANT_SPONSORED_ADS_ENABLED) {
       return;
     }
-    fetchShowcase(sector);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchShowcase(sector);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [sector, fetchShowcase]);
 
   if (!FEATURE_MERCHANT_SPONSORED_ADS_ENABLED || (!initialHasContent && items.length === 0)) {

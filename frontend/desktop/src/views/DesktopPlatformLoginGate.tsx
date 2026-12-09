@@ -1,6 +1,7 @@
 import React from 'react';
 import { resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { API_BASE } from '../utils/apiClient';
 import { AlertCircle, Home, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 

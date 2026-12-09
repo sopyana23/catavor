@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import {
   HelpCircle,
   Plus,
@@ -41,7 +41,9 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const onNotifyRef = useRef(onNotify);
-  onNotifyRef.current = onNotify;
+  useLayoutEffect(() => {
+    onNotifyRef.current = onNotify;
+  });
   const loadedSessionKeyRef = useRef('');
 
   // Add/Edit form state

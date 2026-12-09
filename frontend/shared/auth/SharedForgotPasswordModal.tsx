@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Key, X } from 'lucide-react';
-import { CatalogFieldError, catalogInvalidInputStyle } from '../catalog/CatalogFieldValidationUI';
+import { CatalogFieldError } from '../catalog/CatalogFieldValidationUI';
+import { catalogInvalidInputStyle } from '../catalog/catalogFieldValidationStyles';
 import {
   focusFieldByKey,
   validateForgotPasswordEmail,
@@ -55,20 +56,37 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
   const dragStartYRef = useRef<number | null>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [prevOpenSync, setPrevOpenSync] = useState({
+    isOpen,
+    initialEmail,
+    initialOtp,
+    initialStep,
+  });
+  if (
+    prevOpenSync.isOpen !== isOpen ||
+    prevOpenSync.initialEmail !== initialEmail ||
+    prevOpenSync.initialOtp !== initialOtp ||
+    prevOpenSync.initialStep !== initialStep
+  ) {
+    setPrevOpenSync({ isOpen, initialEmail, initialOtp, initialStep });
+    if (isOpen) {
+      setStep(initialStep);
+      setEmail(initialEmail || '');
+      setOtp(initialOtp || '');
+      setNewPassword('');
+      setConfirmPassword('');
+      setErrorMsg(null);
+      setSuccessMsg(null);
+      setFieldErrors({});
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+      setDragY(0);
+      setIsDragging(false);
+    }
+  }
+
   useEffect(() => {
     if (!isOpen) return;
-    setStep(initialStep);
-    setEmail(initialEmail || '');
-    setOtp(initialOtp || '');
-    setNewPassword('');
-    setConfirmPassword('');
-    setErrorMsg(null);
-    setSuccessMsg(null);
-    setFieldErrors({});
-    setShowNewPassword(false);
-    setShowConfirmPassword(false);
-    setDragY(0);
-    setIsDragging(false);
     dragStartYRef.current = null;
   }, [isOpen, initialEmail, initialOtp, initialStep]);
 

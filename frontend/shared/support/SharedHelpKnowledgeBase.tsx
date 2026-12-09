@@ -24,8 +24,6 @@ export interface HelpArticleItem {
 type HelpFormFactor = 'desktop' | 'tablet' | 'mobile';
 
 let cachedArticles: HelpArticleItem[] | null = null;
-import { generateSupportIdempotencyKey } from './supportHelpers';
-export { generateSupportIdempotencyKey };
 
 let inflightArticlesPromise: Promise<HelpArticleItem[]> | null = null;
 

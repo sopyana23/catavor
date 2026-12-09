@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useCallback, useRef } from 'react';
 import {
   Building2,
   MapPin,
@@ -61,7 +61,9 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const onNotifyRef = useRef(onNotify);
-  onNotifyRef.current = onNotify;
+  useLayoutEffect(() => {
+    onNotifyRef.current = onNotify;
+  });
   // Mencegah background re-fetch menimpa teks yang sedang diketik user di form
   const hasEditedRef = useRef(false);
   const loadedSessionKeyRef = useRef('');
@@ -111,7 +113,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
     } finally {
       setLoading(false);
     }
-  }, [apiBaseUrl, token]);
+  }, [apiBaseUrl]);
 
   useEffect(() => {
     const sessionKey = `${apiBaseUrl}::${token ? 'auth' : 'anon'}`;
