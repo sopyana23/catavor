@@ -122,10 +122,10 @@ function getTierIcon(code: string) {
   return Package;
 }
 
-function getTierAccent(code: string) {
-  if (code === 'pro_business') return '#d97706';
-  if (code === 'pro_starter') return '#0284c7';
-  return '#16a34a';
+function getTierAccent(code: string, isDark = false) {
+  if (code === 'pro_business') return isDark ? '#fbbf24' : '#b45309';
+  if (code === 'pro_starter') return isDark ? '#38bdf8' : '#0369a1';
+  return isDark ? '#34d399' : '#047857';
 }
 
 export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConsoleProps> = ({
@@ -475,7 +475,7 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                       padding: '0.1rem 0.45rem',
                       borderRadius: '999px',
                       backgroundColor: 'rgba(245, 158, 11, 0.16)',
-                      color: '#d97706',
+                      color: isDark ? '#fbbf24' : '#b45309',
                     }}>
                       <Star size={10} /> Unggulan
                     </span>
@@ -532,7 +532,7 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                 borderRadius: '0.65rem',
                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
                 border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: '#ef4444',
+                color: isDark ? '#fca5a5' : '#b91c1c',
                 fontSize: '0.8rem',
                 fontWeight: 700,
               }}
@@ -672,7 +672,7 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                         style={{
                           fontSize: '0.66rem',
                           fontWeight: 800,
-                          color: '#ef4444',
+                          color: isDark ? '#fca5a5' : '#b91c1c',
                           backgroundColor: 'rgba(239, 68, 68, 0.12)',
                           padding: '0.1rem 0.45rem',
                           borderRadius: '999px',
@@ -682,7 +682,7 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                       </span>
                     </div>
                   )}
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: getTierAccent(draft.code) }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: getTierAccent(draft.code, isDark) }}>
                     {previewPricing.effectivePrice === 0 ? 'Rp 0' : formatRupiahPlain(previewPricing.effectivePrice)}
                     <span style={{ fontSize: '0.76rem', color: theme.textMuted, fontWeight: 500 }}>
                       {draft.code === 'free' ? ' / selamanya' : ' / bulan'}
@@ -923,7 +923,7 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                     fontWeight: 600,
                     color: theme.textPrimary,
                     cursor: 'pointer',
-                    minHeight: '36px',
+                    minHeight: touchBtnH,
                   }}
                 >
                   <input
@@ -1086,7 +1086,7 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                         borderRadius: '0.5rem',
                         border: '1px solid rgba(239, 68, 68, 0.3)',
                         backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                        color: '#ef4444',
+                        color: isDark ? '#fca5a5' : '#b91c1c',
                         cursor: draft.features.length <= 1 ? 'not-allowed' : 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',

@@ -1,12 +1,12 @@
 import { isPlatformAdmin } from '../../utils/rbac';
 import { resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
-import { ShieldAlert, ShieldCheck, AlertCircle, ArrowRight, Sparkles, Lock } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, AlertCircle, ArrowLeft, ArrowRight, Sparkles, Lock } from 'lucide-react';
 import { resolveAuthenticatedRedirect } from '../../utils/authSync';
 import { resolveBrandingAssetSrc } from '../../../../shared/branding/platformBranding';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { API_BASE } from '../../utils/apiClient';
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 
 const MFAChallengeView = React.lazy(() => import('../MFAChallengeView').then((m) => ({ default: m.MFAChallengeView })));
 const MFAOnboardingModal = React.lazy(() => import('../MFAOnboardingModal').then((m) => ({ default: m.MFAOnboardingModal })));
@@ -16,6 +16,12 @@ export interface MobilePlatformLoginGateProps {
 }
 
 export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = ({ ctx }) => {
+  useLayoutEffect(() => {
+    const savedMode = localStorage.getItem('catavor_admin_theme_mode') === 'light' ? 'admin-light' : 'admin-dark';
+    document.documentElement.setAttribute('data-theme', savedMode);
+    document.body.setAttribute('data-theme', savedMode);
+  }, []);
+
   const {
     adminUser,
     currentPath,
@@ -152,16 +158,21 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                     window.history.pushState({}, '', '/');
                   }}
                   style={{
-                    minHeight: '38px',
+                    minHeight: '44px',
                     background: 'transparent',
-                    color: '#94a3b8',
+                    color: '#cbd5e1',
                     border: 'none',
                     fontSize: '0.8rem',
                     cursor: 'pointer',
-                    marginTop: '0.25rem'
+                    marginTop: '0.25rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.4rem'
                   }}
                 >
-                  &larr; Kembali ke Halaman Utama
+                  <ArrowLeft size={14} />
+                  <span>Kembali ke Halaman Utama</span>
                 </button>
               </div>
             </div>
@@ -277,9 +288,10 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                     }}
                     style={{
                       width: '100%',
+                      minHeight: '44px',
                       padding: '0.5rem 0.75rem',
                       borderRadius: '0.5rem',
-                      backgroundColor: '#ef4444',
+                      backgroundColor: '#dc2626',
                       color: '#ffffff',
                       border: 'none',
                       fontWeight: 700,
@@ -314,6 +326,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                 }}
                 style={{
                   width: '100%',
+                  minHeight: '44px',
                   padding: '0.7rem 0.85rem',
                   borderRadius: '0.65rem',
                   background: 'rgba(15, 23, 42, 0.6)',
@@ -341,6 +354,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                 }}
                 style={{
                   width: '100%',
+                  minHeight: '44px',
                   padding: '0.7rem 0.85rem',
                   borderRadius: '0.65rem',
                   background: 'rgba(15, 23, 42, 0.6)',
@@ -360,6 +374,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
               disabled={loginLoading}
               style={{
                 width: '100%',
+                minHeight: '46px',
                 marginTop: '0.45rem',
                 padding: '0.78rem',
                 borderRadius: '0.65rem',
@@ -388,23 +403,29 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
               }}
               style={{
                 width: '100%',
+                minHeight: '44px',
                 padding: '0.65rem',
                 borderRadius: '0.65rem',
                 background: 'transparent',
-                color: '#94a3b8',
-                border: '1px solid rgba(148, 163, 184, 0.15)',
+                color: '#cbd5e1',
+                border: '1px solid rgba(148, 163, 184, 0.25)',
                 fontSize: '0.76rem',
                 fontWeight: 600,
                 cursor: 'pointer',
-                marginTop: '0.2rem'
+                marginTop: '0.2rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem'
               }}
             >
-              ← Kembali ke Beranda Catavor
+              <ArrowLeft size={14} />
+              <span>Kembali ke Beranda Catavor</span>
             </button>
           </form>
 
           <div style={{ marginTop: '1.25rem', textAlign: 'center', borderTop: '1px solid rgba(148, 163, 184, 0.1)', paddingTop: '0.85rem' }}>
-            <span style={{ fontSize: '0.66rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+            <span style={{ fontSize: '0.66rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
               <Lock size={11} style={{ flexShrink: 0 }} />
               <span>Akses terbatas untuk personel pengelola resmi Catavor.</span>
             </span>

@@ -218,7 +218,7 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
           borderRadius: '0.55rem',
           backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5',
           border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.35)' : '#a7f3d0'}`,
-          color: isDark ? '#34d399' : '#059669',
+          color: isDark ? '#34d399' : '#047857',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -368,7 +368,7 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
                       alignItems: 'center',
                       gap: '0.2rem',
                       fontWeight: 700,
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                     }}>
                       <span>Buka</span>
                       <ExternalLink size={10} />
@@ -404,9 +404,9 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
           minWidth: buttonSize,
           minHeight: buttonSize,
           borderRadius: device === 'mobile' ? '0.75rem' : '0.65rem',
-          border: `1px solid ${open ? (isDark ? 'rgba(56, 189, 248, 0.5)' : '#0284c7') : borderCol}`,
+          border: `1px solid ${open ? (isDark ? 'rgba(56, 189, 248, 0.5)' : '#0369a1') : borderCol}`,
           backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : (device === 'mobile' ? '#f1f5f9' : '#ffffff'),
-          color: unreadCount > 0 ? (isDark ? '#38bdf8' : '#0284c7') : textPrimary,
+          color: unreadCount > 0 ? (isDark ? '#38bdf8' : '#0369a1') : textPrimary,
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -426,7 +426,7 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
               height: '18px',
               padding: '0 4px',
               borderRadius: '9999px',
-              backgroundColor: '#ef4444',
+              backgroundColor: '#dc2626',
               color: '#ffffff',
               fontSize: '0.64rem',
               fontWeight: 800,
@@ -473,7 +473,7 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
             gap: '0.5rem',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Bell size={15} style={{ color: isDark ? '#38bdf8' : '#0284c7' }} />
+              <Bell size={15} style={{ color: isDark ? '#38bdf8' : '#0369a1' }} />
               <span style={{ fontSize: '0.84rem', fontWeight: 800, color: textPrimary }}>
                 Notifikasi Platform
               </span>
@@ -496,8 +496,8 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
                 onClick={() => fetchPlatformNotifications(false)}
                 title="Muat ulang notifikasi"
                 style={{
-                  minWidth: '30px',
-                  height: '30px',
+                  minWidth: device === 'tablet' ? '44px' : '30px',
+                  height: device === 'tablet' ? '44px' : '30px',
                   borderRadius: '0.45rem',
                   border: `1px solid ${borderCol}`,
                   backgroundColor: 'transparent',
@@ -516,12 +516,12 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
                   onClick={handleMarkAllRead}
                   disabled={markingAll}
                   style={{
-                    height: '30px',
+                    height: device === 'tablet' ? '44px' : '30px',
                     padding: '0 0.55rem',
                     borderRadius: '0.45rem',
                     border: `1px solid ${borderCol}`,
                     backgroundColor: 'transparent',
-                    color: isDark ? '#38bdf8' : '#0284c7',
+                    color: isDark ? '#38bdf8' : '#0369a1',
                     fontSize: '0.7rem',
                     fontWeight: 700,
                     display: 'inline-flex',
@@ -566,17 +566,22 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
             style={{
               width: '100%',
               maxWidth: '520px',
+              maxHeight: '90dvh',
               backgroundColor: surfaceBg,
-              borderTopLeftRadius: '1.15rem',
-              borderTopRightRadius: '1.15rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               borderTop: `1px solid ${borderCol}`,
               boxShadow: '0 -12px 36px rgba(0, 0, 0, 0.35)',
               transform: `translateY(${dragY}px)`,
               transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              paddingBottom: 'env(safe-area-inset-bottom, 12px)',
-              overflow: 'hidden',
+              paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
             }}
           >
+            {/* Solid bottom apron for upward rubber-band overdrag */}
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: '-40px', height: '40px', backgroundColor: surfaceBg, pointerEvents: 'none' }} />
             {/* Drag Handle & Clean Header (Strictly NO 'X' button per Mobile Native Standard) */}
             <div
               onTouchStart={(e) => {
@@ -586,7 +591,7 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
               onTouchMove={(e) => {
                 if (dragStartYRef.current === null) return;
                 const delta = e.touches[0].clientY - dragStartYRef.current;
-                setDragY(delta < 0 ? delta * 0.18 : delta);
+                setDragY(delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta);
               }}
               onTouchEnd={() => {
                 setIsDragging(false);
@@ -615,7 +620,7 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
               }} />
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Bell size={17} style={{ color: isDark ? '#38bdf8' : '#0284c7' }} />
+                  <Bell size={17} style={{ color: isDark ? '#38bdf8' : '#0369a1' }} />
                   <div>
                     <div style={{ fontSize: '0.9rem', fontWeight: 800, color: textPrimary }}>
                       Notifikasi Platform
@@ -631,12 +636,12 @@ export const PlatformNotificationBell: React.FC<PlatformNotificationBellProps> =
                     onClick={handleMarkAllRead}
                     disabled={markingAll}
                     style={{
-                      minHeight: '36px',
-                      padding: '0 0.65rem',
+                      minHeight: '44px',
+                      padding: '0 0.75rem',
                       borderRadius: '0.55rem',
                       border: `1px solid ${borderCol}`,
                       backgroundColor: cardBg,
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       display: 'inline-flex',

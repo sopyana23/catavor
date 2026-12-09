@@ -66,7 +66,33 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
   const textSecondary = isDark ? '#cbd5e1' : '#334155';
   const textMuted = isDark ? '#94a3b8' : '#475569';
   const modalOverlay = isDark ? 'rgba(0,0,0,0.75)' : 'rgba(15,23,42,0.55)';
-  const accentBtn = isDark ? '#10b981' : '#047857';
+  const accentBtn = '#047857';
+  const accentText = isDark ? '#34d399' : '#047857';
+  const [isMobileSheet, setIsMobileSheet] = useState<boolean>(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const sheetStartYRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsMobileSheet(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!confirmDeleteItem && !confirmResetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving) {
+        setSheetDragY(0);
+        setIsDraggingSheet(false);
+        setConfirmDeleteItem(null);
+        setConfirmResetOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmDeleteItem, confirmResetOpen, saving]);
 
   const authHeaders = useCallback((): HeadersInit => {
     return { Accept: 'application/json' };
@@ -376,8 +402,8 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
               type="button"
               onClick={resetForm}
               style={{
-                minHeight: '36px',
-                padding: '0 0.7rem',
+                minHeight: '44px',
+                padding: '0 0.75rem',
                 borderRadius: '0.5rem',
                 border: `1px solid ${inputBorder}`,
                 backgroundColor: cardAlt,
@@ -423,7 +449,7 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
                     type="button"
                     onClick={() => setCategory(cat.value)}
                     style={{
-                      minHeight: '38px',
+                      minHeight: '44px',
                       padding: '0.35rem 0.75rem',
                       borderRadius: '999px',
                       border: `1px solid ${selected ? accentBtn : inputBorder}`,
@@ -532,7 +558,7 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
                         padding: '0.15rem 0.5rem',
                         borderRadius: '999px',
                         backgroundColor: item.is_active ? (isDark ? 'rgba(16,185,129,0.16)' : '#dcfce7') : cardAlt,
-                        color: item.is_active ? accentBtn : textMuted,
+                        color: item.is_active ? accentText : textMuted,
                       }}
                     >
                       {item.is_active ? 'Aktif' : 'Tersembunyi'}
@@ -653,10 +679,15 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
         )}
       </div>
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Confirmation Modal (Slide-Up Bottom Sheet on Mobile <768px, Centered Dialog on Tablet/Desktop) */}
       {confirmDeleteItem && (
         <div
-          onClick={() => !saving && setConfirmDeleteItem(null)}
+          onClick={() => {
+            if (saving) return;
+            setSheetDragY(0);
+            setIsDraggingSheet(false);
+            setConfirmDeleteItem(null);
+          }}
           style={{
             position: 'fixed',
             inset: 0,
@@ -665,9 +696,9 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
             WebkitBackdropFilter: 'blur(4px)',
             zIndex: 99999,
             display: 'flex',
-            alignItems: 'center',
+            alignItems: isMobileSheet ? 'flex-end' : 'center',
             justifyContent: 'center',
-            padding: '1rem',
+            padding: isMobileSheet ? 0 : '1rem',
           }}
         >
           <div
@@ -678,27 +709,69 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
             style={{
               backgroundColor: surface,
               border: `1px solid ${border}`,
-              borderRadius: '1rem',
-              maxWidth: '440px',
+              borderRadius: isMobileSheet ? '1.5rem 1.5rem 0 0' : '1rem',
+              maxWidth: isMobileSheet ? '100%' : '440px',
+              maxHeight: isMobileSheet ? '90dvh' : undefined,
               width: '100%',
-              padding: '1.35rem',
+              padding: isMobileSheet ? '0 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.35rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.9rem',
+              position: 'relative',
+              transform: isMobileSheet ? `translateY(${sheetDragY}px)` : undefined,
+              transition: isMobileSheet ? (isDraggingSheet ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)') : undefined,
             }}
           >
-            <h4 id="admin-faq-delete-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
-              Hapus Item FAQ?
-            </h4>
+            {isMobileSheet && (
+              <>
+                <div style={{ position: 'absolute', left: 0, right: 0, bottom: '-40px', height: '40px', backgroundColor: surface, pointerEvents: 'none' }} />
+                <div
+                  style={{ touchAction: 'none', paddingTop: '0.65rem', paddingBottom: '0.15rem', cursor: 'grab' }}
+                  onTouchStart={(e) => {
+                    sheetStartYRef.current = e.touches[0].clientY;
+                    setIsDraggingSheet(true);
+                  }}
+                  onTouchMove={(e) => {
+                    if (sheetStartYRef.current === null) return;
+                    const delta = e.touches[0].clientY - sheetStartYRef.current;
+                    setSheetDragY(delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta);
+                  }}
+                  onTouchEnd={() => {
+                    setIsDraggingSheet(false);
+                    sheetStartYRef.current = null;
+                    if (sheetDragY >= 70 && !saving) {
+                      setSheetDragY(0);
+                      setConfirmDeleteItem(null);
+                    } else {
+                      setSheetDragY(0);
+                    }
+                  }}
+                >
+                  <div style={{ width: '40px', height: '4px', borderRadius: '999px', backgroundColor: isDark ? 'rgba(203,213,225,0.45)' : '#cbd5e1', margin: '0 auto 0.65rem' }} />
+                  <h4 id="admin-faq-delete-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
+                    Hapus Item FAQ?
+                  </h4>
+                </div>
+              </>
+            )}
+            {!isMobileSheet && (
+              <h4 id="admin-faq-delete-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
+                Hapus Item FAQ?
+              </h4>
+            )}
             <p style={{ margin: 0, fontSize: '0.8rem', color: textSecondary, lineHeight: 1.5 }}>
               Pertanyaan <strong>&ldquo;{confirmDeleteItem.question}&rdquo;</strong> akan dihapus permanen dari Master FAQ landing page.
             </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: isMobileSheet ? 'stretch' : 'flex-end', gap: '0.5rem' }}>
               <button
                 type="button"
-                onClick={() => setConfirmDeleteItem(null)}
+                onClick={() => {
+                  setSheetDragY(0);
+                  setConfirmDeleteItem(null);
+                }}
                 disabled={saving}
                 style={{
+                  flex: isMobileSheet ? 1 : undefined,
                   minHeight: '44px',
                   padding: '0 1rem',
                   borderRadius: '0.6rem',
@@ -716,6 +789,7 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
                 onClick={handleConfirmDelete}
                 disabled={saving}
                 style={{
+                  flex: isMobileSheet ? 1 : undefined,
                   minHeight: '44px',
                   padding: '0 1rem',
                   borderRadius: '0.6rem',
@@ -733,10 +807,15 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
         </div>
       )}
 
-      {/* Reset Defaults Confirmation Modal */}
+      {/* Reset Defaults Confirmation Modal (Slide-Up Bottom Sheet on Mobile <768px, Centered Dialog on Tablet/Desktop) */}
       {confirmResetOpen && (
         <div
-          onClick={() => !saving && setConfirmResetOpen(false)}
+          onClick={() => {
+            if (saving) return;
+            setSheetDragY(0);
+            setIsDraggingSheet(false);
+            setConfirmResetOpen(false);
+          }}
           style={{
             position: 'fixed',
             inset: 0,
@@ -745,9 +824,9 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
             WebkitBackdropFilter: 'blur(4px)',
             zIndex: 99999,
             display: 'flex',
-            alignItems: 'center',
+            alignItems: isMobileSheet ? 'flex-end' : 'center',
             justifyContent: 'center',
-            padding: '1rem',
+            padding: isMobileSheet ? 0 : '1rem',
           }}
         >
           <div
@@ -758,27 +837,69 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
             style={{
               backgroundColor: surface,
               border: `1px solid ${border}`,
-              borderRadius: '1rem',
-              maxWidth: '460px',
+              borderRadius: isMobileSheet ? '1.5rem 1.5rem 0 0' : '1rem',
+              maxWidth: isMobileSheet ? '100%' : '460px',
+              maxHeight: isMobileSheet ? '90dvh' : undefined,
               width: '100%',
-              padding: '1.35rem',
+              padding: isMobileSheet ? '0 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.35rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.9rem',
+              position: 'relative',
+              transform: isMobileSheet ? `translateY(${sheetDragY}px)` : undefined,
+              transition: isMobileSheet ? (isDraggingSheet ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)') : undefined,
             }}
           >
-            <h4 id="admin-faq-reset-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
-              Reset Master FAQ ke Standar Awal?
-            </h4>
+            {isMobileSheet && (
+              <>
+                <div style={{ position: 'absolute', left: 0, right: 0, bottom: '-40px', height: '40px', backgroundColor: surface, pointerEvents: 'none' }} />
+                <div
+                  style={{ touchAction: 'none', paddingTop: '0.65rem', paddingBottom: '0.15rem', cursor: 'grab' }}
+                  onTouchStart={(e) => {
+                    sheetStartYRef.current = e.touches[0].clientY;
+                    setIsDraggingSheet(true);
+                  }}
+                  onTouchMove={(e) => {
+                    if (sheetStartYRef.current === null) return;
+                    const delta = e.touches[0].clientY - sheetStartYRef.current;
+                    setSheetDragY(delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta);
+                  }}
+                  onTouchEnd={() => {
+                    setIsDraggingSheet(false);
+                    sheetStartYRef.current = null;
+                    if (sheetDragY >= 70 && !saving) {
+                      setSheetDragY(0);
+                      setConfirmResetOpen(false);
+                    } else {
+                      setSheetDragY(0);
+                    }
+                  }}
+                >
+                  <div style={{ width: '40px', height: '4px', borderRadius: '999px', backgroundColor: isDark ? 'rgba(203,213,225,0.45)' : '#cbd5e1', margin: '0 auto 0.65rem' }} />
+                  <h4 id="admin-faq-reset-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
+                    Reset Master FAQ ke Standar Awal?
+                  </h4>
+                </div>
+              </>
+            )}
+            {!isMobileSheet && (
+              <h4 id="admin-faq-reset-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary }}>
+                Reset Master FAQ ke Standar Awal?
+              </h4>
+            )}
             <p style={{ margin: 0, fontSize: '0.8rem', color: textSecondary, lineHeight: 1.5 }}>
               Daftar FAQ saat ini akan diganti dengan 6 pertanyaan standar platform (menggunakan variabel brand &amp; mitra dinamis).
             </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: isMobileSheet ? 'stretch' : 'flex-end', gap: '0.5rem' }}>
               <button
                 type="button"
-                onClick={() => setConfirmResetOpen(false)}
+                onClick={() => {
+                  setSheetDragY(0);
+                  setConfirmResetOpen(false);
+                }}
                 disabled={saving}
                 style={{
+                  flex: isMobileSheet ? 1 : undefined,
                   minHeight: '44px',
                   padding: '0 1rem',
                   borderRadius: '0.6rem',
@@ -796,6 +917,7 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
                 onClick={handleConfirmReset}
                 disabled={saving}
                 style={{
+                  flex: isMobileSheet ? 1 : undefined,
                   minHeight: '44px',
                   padding: '0 1rem',
                   borderRadius: '0.6rem',

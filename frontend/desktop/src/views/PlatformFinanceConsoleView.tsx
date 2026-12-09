@@ -159,7 +159,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                       <span style={{ fontSize: '0.7rem', fontWeight: 800, color: theme.textMuted, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         Total Pesanan Paket
                       </span>
-                      <FileText size={15} color={isDark ? '#38bdf8' : '#0284c7'} />
+                      <FileText size={15} color={isDark ? '#38bdf8' : '#0369a1'} />
                     </div>
                     <div style={{ fontSize: '1.35rem', fontWeight: 900, color: theme.textPrimary }}>
                       {totalOrdersCount}
@@ -177,12 +177,12 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                     boxShadow: theme.cardShadow
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#facc15' : '#d97706', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#facc15' : '#92400e', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         Perlu Tindakan / Pending
                       </span>
-                      <Clock size={15} color={isDark ? '#facc15' : '#d97706'} />
+                      <Clock size={15} color={isDark ? '#facc15' : '#92400e'} />
                     </div>
-                    <div style={{ fontSize: '1.35rem', fontWeight: 900, color: isDark ? '#facc15' : '#d97706' }}>
+                    <div style={{ fontSize: '1.35rem', fontWeight: 900, color: isDark ? '#facc15' : '#92400e' }}>
                       {pendingCount}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: theme.textSecondary }}>
@@ -198,12 +198,12 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                     boxShadow: theme.cardShadow
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         Paket Aktif (Lunas)
                       </span>
                       <CheckCircle2 size={15} color="#10b981" />
                     </div>
-                    <div style={{ fontSize: '1.35rem', fontWeight: 900, color: isDark ? '#34d399' : '#059669' }}>
+                    <div style={{ fontSize: '1.35rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857' }}>
                       {activeCount}
                     </div>
                     <span style={{ fontSize: '0.72rem', color: theme.textSecondary }}>
@@ -219,10 +219,10 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                     boxShadow: theme.cardShadow
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0284c7', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         Pendapatan Terverifikasi
                       </span>
-                      <DollarSign size={15} color={isDark ? '#38bdf8' : '#0284c7'} />
+                      <DollarSign size={15} color={isDark ? '#38bdf8' : '#0369a1'} />
                     </div>
                     <div style={{ fontSize: '1.25rem', fontWeight: 900, color: revenueRedacted ? theme.textMuted : theme.textPrimary }}>
                       {revenueRedacted ? 'Akses Omzet Dibatasi' : `Rp ${totalVerifiedRevenue.toLocaleString('id-ID')}`}
@@ -347,7 +347,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                             fontSize: '0.68rem',
                             fontWeight: 800,
                             backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                            color: isDark ? '#34d399' : '#059669',
+                            color: isDark ? '#34d399' : '#047857',
                             border: '1px solid rgba(16, 185, 129, 0.3)'
                           }}>
                             {desc.planLabel}
@@ -392,7 +392,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                         <div style={{ flex: 1, minWidth: '240px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                            <Store size={16} color={isDark ? '#38bdf8' : '#0284c7'} />
+                            <Store size={16} color={isDark ? '#38bdf8' : '#0369a1'} />
                             <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: theme.textPrimary }}>
                               {desc.storeName}
                             </h4>
@@ -410,16 +410,16 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                         </div>
 
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <span style={{ fontSize: '1.18rem', fontWeight: 900, color: isDark ? '#34d399' : '#059669', display: 'block' }}>
+                          <span style={{ fontSize: '1.18rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857', display: 'block' }}>
                             {desc.finalAmount === 0 ? 'GRATIS (Rp 0)' : `Rp ${desc.finalAmount.toLocaleString('id-ID')}`}
                           </span>
                           <div style={{ fontSize: '0.72rem', color: theme.textMuted, marginTop: '0.15rem' }}>
                             <span>Harga Dasar: Rp {desc.originalAmount.toLocaleString('id-ID')}</span>
                             {desc.discountAmount > 0 && (
-                              <span style={{ color: '#10b981', fontWeight: 700 }}> • Diskon: -Rp {desc.discountAmount.toLocaleString('id-ID')}</span>
+                              <span style={{ color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}> • Diskon: -Rp {desc.discountAmount.toLocaleString('id-ID')}</span>
                             )}
                             {desc.configType === 'manual_bank' && desc.uniqueCode > 0 && (
-                              <span style={{ color: isDark ? '#fbbf24' : '#d97706', fontWeight: 700 }}> • Kode Unik: +{desc.uniqueCode}</span>
+                              <span style={{ color: isDark ? '#fbbf24' : '#92400e', fontWeight: 700 }}> • Kode Unik: +{desc.uniqueCode}</span>
                             )}
                           </div>
                         </div>
@@ -452,7 +452,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               <span style={{ color: theme.textMuted, display: 'block', fontSize: '0.66rem', fontWeight: 700, textTransform: 'uppercase' }}>
                                 Referensi Transaksi Aulaa
                               </span>
-                              <strong style={{ color: desc.isGatewayUninitialized ? '#f87171' : (isDark ? '#38bdf8' : '#0284c7'), fontFamily: desc.gatewayRef ? 'monospace' : 'inherit' }}>
+                              <strong style={{ color: desc.isGatewayUninitialized ? '#f87171' : (isDark ? '#38bdf8' : '#0369a1'), fontFamily: desc.gatewayRef ? 'monospace' : 'inherit' }}>
                                 {desc.gatewayRef || (desc.isGatewayUninitialized ? 'Sesi gagal diterbitkan (pelanggan belum ditagih)' : 'Menunggu inisiasi checkout')}
                               </strong>
                               <div style={{ fontSize: '0.68rem', color: theme.textSecondary, marginTop: '0.1rem' }}>
@@ -463,7 +463,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               <span style={{ color: theme.textMuted, display: 'block', fontSize: '0.66rem', fontWeight: 700, textTransform: 'uppercase' }}>
                                 Tautan Checkout &amp; Webhook
                               </span>
-                              <strong style={{ color: desc.gatewayLink ? '#10b981' : theme.textSecondary }}>
+                              <strong style={{ color: desc.gatewayLink ? (isDark ? '#34d399' : '#047857') : theme.textSecondary }}>
                                 {desc.gatewayLink ? 'Link Pembayaran Tersedia' : 'Tidak ada link aktif'}
                               </strong>
                               <div style={{ fontSize: '0.68rem', color: theme.textSecondary, marginTop: '0.1rem' }}>
@@ -490,7 +490,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               <span style={{ color: theme.textMuted, display: 'block', fontSize: '0.66rem', fontWeight: 700, textTransform: 'uppercase' }}>
                                 Status Bukti Scan QRIS
                               </span>
-                              <strong style={{ color: desc.proofUrl ? '#10b981' : (isDark ? '#facc15' : '#d97706') }}>
+                              <strong style={{ color: desc.proofUrl ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fbbf24' : '#92400e') }}>
                                 {desc.proofUrl ? 'Lampiran Bukti QRIS Tersedia' : 'Belum Unggah Bukti Bayar'}
                               </strong>
                               {desc.notes && (
@@ -511,7 +511,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               <strong style={{ color: theme.textPrimary }}>
                                 {desc.senderAccountName || desc.customerName || 'Belum diisi merchant'}
                               </strong>
-                              <div style={{ fontSize: '0.68rem', color: isDark ? '#fbbf24' : '#d97706', fontWeight: 700, marginTop: '0.1rem' }}>
+                              <div style={{ fontSize: '0.68rem', color: isDark ? '#fbbf24' : '#92400e', fontWeight: 700, marginTop: '0.1rem' }}>
                                 {desc.uniqueCode > 0 ? `Kode Unik 3 Digit: +Rp ${desc.uniqueCode}` : 'Tanpa kode unik tambahan'}
                               </div>
                             </div>
@@ -519,7 +519,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               <span style={{ color: theme.textMuted, display: 'block', fontSize: '0.66rem', fontWeight: 700, textTransform: 'uppercase' }}>
                                 Status Bukti Transfer Bank
                               </span>
-                              <strong style={{ color: desc.proofUrl ? '#10b981' : (isDark ? '#facc15' : '#d97706') }}>
+                              <strong style={{ color: desc.proofUrl ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fbbf24' : '#92400e') }}>
                                 {desc.proofUrl ? 'Bukti Transfer Rekening Tersedia' : 'Belum Unggah Bukti Transfer'}
                               </strong>
                               {desc.notes && (
@@ -537,7 +537,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               <span style={{ color: theme.textMuted, display: 'block', fontSize: '0.66rem', fontWeight: 700, textTransform: 'uppercase' }}>
                                 Kode Kupon Promo Digunakan
                               </span>
-                              <strong style={{ color: isDark ? '#34d399' : '#059669', fontFamily: 'monospace' }}>
+                              <strong style={{ color: isDark ? '#34d399' : '#047857', fontFamily: 'monospace' }}>
                                 {desc.couponCode || 'PROMO-FREE-100'}
                               </strong>
                               <div style={{ fontSize: '0.68rem', color: theme.textSecondary, marginTop: '0.1rem' }}>
@@ -548,7 +548,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               <span style={{ color: theme.textMuted, display: 'block', fontSize: '0.66rem', fontWeight: 700, textTransform: 'uppercase' }}>
                                 Verifikasi Pembayaran
                               </span>
-                              <strong style={{ color: '#10b981' }}>
+                              <strong style={{ color: isDark ? '#34d399' : '#047857' }}>
                                 Bebas Bukti Transfer (Rp 0)
                               </strong>
                             </div>
@@ -563,7 +563,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                           backgroundColor: 'rgba(239, 68, 68, 0.1)',
                           border: '1px solid rgba(239, 68, 68, 0.28)',
                           fontSize: '0.75rem',
-                          color: '#f87171',
+                          color: isDark ? '#fca5a5' : '#b91c1c',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.45rem'
@@ -595,7 +595,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               borderRadius: '0.6rem',
                               backgroundColor: theme.cardAlt,
                               border: `1px solid ${theme.borderStrong}`,
-                              color: isDark ? '#38bdf8' : '#0284c7',
+                              color: isDark ? '#38bdf8' : '#0369a1',
                               fontSize: '0.76rem',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -618,7 +618,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                 borderRadius: '0.6rem',
                                 backgroundColor: 'rgba(56, 189, 248, 0.12)',
                                 border: '1px solid rgba(56, 189, 248, 0.35)',
-                                color: isDark ? '#38bdf8' : '#0284c7',
+                                color: isDark ? '#38bdf8' : '#0369a1',
                                 fontSize: '0.76rem',
                                 fontWeight: 700,
                                 cursor: syncingOrderId === o.id ? 'not-allowed' : 'pointer',
@@ -678,7 +678,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                     borderRadius: '0.6rem',
                                     backgroundColor: 'rgba(239, 68, 68, 0.14)',
                                     border: '1px solid rgba(239, 68, 68, 0.35)',
-                                    color: '#f87171',
+                                    color: isDark ? '#fca5a5' : '#b91c1c',
                                     fontSize: '0.76rem',
                                     fontWeight: 700,
                                     cursor: 'pointer',
@@ -698,7 +698,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                     style={{
                                       padding: '0.48rem 1.05rem',
                                       borderRadius: '0.6rem',
-                                      backgroundColor: '#10b981',
+                                      backgroundColor: '#047857',
                                       color: '#ffffff',
                                       border: 'none',
                                       fontSize: '0.76rem',
@@ -728,7 +728,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                     borderRadius: '0.6rem',
                                     backgroundColor: 'rgba(245, 158, 11, 0.14)',
                                     border: '1px solid rgba(245, 158, 11, 0.35)',
-                                    color: isDark ? '#fbbf24' : '#d97706',
+                                    color: isDark ? '#fbbf24' : '#92400e',
                                     fontSize: '0.74rem',
                                     fontWeight: 700,
                                     cursor: 'pointer',
@@ -752,7 +752,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                     borderRadius: '0.6rem',
                                     backgroundColor: 'rgba(239, 68, 68, 0.14)',
                                     border: '1px solid rgba(239, 68, 68, 0.35)',
-                                    color: '#f87171',
+                                    color: isDark ? '#fca5a5' : '#b91c1c',
                                     fontSize: '0.74rem',
                                     fontWeight: 700,
                                     cursor: 'pointer',
@@ -797,7 +797,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                   style={{
                                     padding: '0.45rem 0.95rem',
                                     borderRadius: '0.6rem',
-                                    backgroundColor: '#10b981',
+                                    backgroundColor: '#047857',
                                     color: '#ffffff',
                                     border: 'none',
                                     fontSize: '0.74rem',
@@ -858,7 +858,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                     alignItems: 'center',
                     gap: '0.45rem',
                     padding: '0.65rem 1.25rem',
-                    backgroundColor: '#10b981',
+                    backgroundColor: '#047857',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '0.65rem',
@@ -916,7 +916,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                       }}>
                         <ShieldAlert size={20} color="#ef4444" />
                         <div>
-                          <strong style={{ fontSize: '0.88rem', color: '#ef4444', display: 'block' }}>
+                          <strong style={{ fontSize: '0.88rem', color: isDark ? '#fca5a5' : '#b91c1c', display: 'block' }}>
                             Pemeliharaan checkout
                           </strong>
                           <span style={{ fontSize: '0.74rem', color: theme.textSecondary }}>
@@ -995,7 +995,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               height: '48px',
                               borderRadius: '50%',
                               backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                              color: '#ef4444',
+                              color: isDark ? '#fca5a5' : '#b91c1c',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center'
@@ -1010,7 +1010,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                 {googleSettings.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.'}
                               </p>
                             </div>
-                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.12)', padding: '0.2rem 0.55rem', borderRadius: '0.35rem' }}>
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: isDark ? '#fca5a5' : '#b91c1c', backgroundColor: 'rgba(239, 68, 68, 0.12)', padding: '0.2rem 0.55rem', borderRadius: '0.35rem' }}>
                               Checkout Dinonaktifkan Sementara
                             </span>
                           </div>
@@ -1060,7 +1060,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                           rel="noreferrer" 
                           style={{ 
                             fontSize: '0.74rem', 
-                            color: '#10b981', 
+                            color: isDark ? '#34d399' : '#047857', 
                             textDecoration: 'none', 
                             fontWeight: 700,
                             padding: '0.35rem 0.75rem',
@@ -1092,7 +1092,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
 
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                             {[
-                              { key: 'payment_aulaa_channel_qris', label: 'QRIS Instan', desc: 'GoPay, OVO, ShopeePay, BCA', icon: QrCode, color: '#10b981' },
+                              { key: 'payment_aulaa_channel_qris', label: 'QRIS Instan', desc: 'GoPay, OVO, ShopeePay, BCA', icon: QrCode, color: isDark ? '#34d399' : '#047857' },
                               { key: 'payment_aulaa_channel_va', label: 'Virtual Account', desc: 'BCA, Mandiri, BRI, BNI', icon: CreditCard, color: '#38bdf8' },
                               { key: 'payment_aulaa_channel_ewallet', label: 'Dompet Digital', desc: 'DANA, LinkAja, AstraPay', icon: Zap, color: '#f59e0b' },
                               { key: 'payment_aulaa_channel_cc', label: 'Kartu Kredit / Debit', desc: 'Visa, Mastercard, JCB', icon: CreditCard, color: '#c084fc' },
@@ -1169,7 +1169,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               <button className="finance-utility"
                                 type="button"
                                 onClick={() => setShowAulaaSecrets(!showAulaaSecrets)}
-                                style={{ background: 'none', border: 'none', color: '#10b981', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                                style={{ background: 'none', border: 'none', color: isDark ? '#34d399' : '#047857', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
                               >
                                 {showAulaaSecrets ? <EyeOff size={13} /> : <Eye size={13} />}
                                 <span>{showAulaaSecrets ? 'Sembunyikan' : 'Tampilkan'}</span>
@@ -1245,7 +1245,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                   padding: '0.55rem 0.95rem',
                                   borderRadius: '0.5rem',
                                   backgroundColor: isTestingAulaa ? theme.cardAlt : 'rgba(16, 185, 129, 0.15)',
-                                  color: '#10b981',
+                                  color: isDark ? '#34d399' : '#047857',
                                   border: '1px solid rgba(16, 185, 129, 0.35)',
                                   fontSize: '0.78rem',
                                   fontWeight: 700,
@@ -1315,7 +1315,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                             flexDirection: 'column',
                             gap: '0.45rem'
                           }}>
-                            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#10b981' }}>
+                            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: isDark ? '#34d399' : '#047857' }}>
                               Webhook Listener URL Platform Catavor:
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
@@ -1384,7 +1384,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               padding: '0.12rem 0.5rem',
                               borderRadius: '0.35rem',
                               backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                              color: '#d97706',
+                              color: isDark ? '#fbbf24' : '#92400e',
                               border: '1px solid rgba(245, 158, 11, 0.3)'
                             }}>
                               Draf Belum Disimpan
@@ -1396,7 +1396,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                               padding: '0.12rem 0.5rem',
                               borderRadius: '0.35rem',
                               backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                              color: '#10b981',
+                              color: isDark ? '#34d399' : '#047857',
                               border: '1px solid rgba(16, 185, 129, 0.25)'
                             }}>
                               Tersimpan Aktif
@@ -1503,7 +1503,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                   borderRadius: '0.45rem',
                                   backgroundColor: 'transparent',
                                   border: `1px solid ${theme.border}`,
-                                  color: '#ef4444',
+                                  color: isDark ? '#fca5a5' : '#b91c1c',
                                   fontSize: '0.74rem',
                                   fontWeight: 700,
                                   cursor: 'pointer'
@@ -1647,7 +1647,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                     <CheckCircle2 size={14} color="#10b981" />
                     <span>Kupon Aktif</span>
                   </div>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#10b981', marginTop: '0.4rem' }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857', marginTop: '0.4rem' }}>
                     {couponPage.summary.active ?? 0}
                   </div>
                 </div>
@@ -1837,7 +1837,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                     padding: '0.2rem 0.6rem',
                                     borderRadius: '999px',
                                     backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                    color: '#10b981',
+                                    color: isDark ? '#34d399' : '#047857',
                                     border: '1px solid rgba(16, 185, 129, 0.3)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -1852,7 +1852,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                     padding: '0.2rem 0.6rem',
                                     borderRadius: '999px',
                                     backgroundColor: 'rgba(2, 132, 199, 0.12)',
-                                    color: '#0284c7',
+                                    color: isDark ? '#38bdf8' : '#0369a1',
                                     border: '1px solid rgba(2, 132, 199, 0.3)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -1865,7 +1865,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
 
                               {/* Kuota */}
                               <td style={{ padding: '0.95rem 1.15rem' }}>
-                                <div style={{ fontSize: '0.78rem', color: isFull ? '#ef4444' : theme.textPrimary, fontWeight: 700 }}>
+                                <div style={{ fontSize: '0.78rem', color: isFull ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textPrimary, fontWeight: 700 }}>
                                   {cItem.usage_limit > 0 ? (
                                     <span>{cItem.used_count || 0} / {cItem.usage_limit} kali</span>
                                   ) : (
@@ -1873,7 +1873,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                   )}
                                 </div>
                                 {isFull && (
-                                  <span style={{ fontSize: '0.66rem', color: '#ef4444', display: 'block', marginTop: '0.15rem' }}>
+                                  <span style={{ fontSize: '0.66rem', color: isDark ? '#fca5a5' : '#b91c1c', display: 'block', marginTop: '0.15rem' }}>
                                     Kuota habis
                                   </span>
                                 )}
@@ -1881,11 +1881,11 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
 
                               {/* Masa Berlaku */}
                               <td style={{ padding: '0.95rem 1.15rem' }}>
-                                <div style={{ fontSize: '0.78rem', color: isExpired ? '#ef4444' : theme.textSecondary }}>
+                                <div style={{ fontSize: '0.78rem', color: isExpired ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textSecondary }}>
                                   {cItem.expires_at ? (
                                     <>
                                       <span>{new Date(cItem.expires_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                                      {isExpired && <span style={{ color: '#ef4444', fontWeight: 700, marginLeft: '0.35rem' }}>(Kedaluwarsa)</span>}
+                                      {isExpired && <span style={{ color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 700, marginLeft: '0.35rem' }}>(Kedaluwarsa)</span>}
                                     </>
                                   ) : (
                                     <span>Berlaku Selamanya</span>
@@ -1908,7 +1908,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                     fontWeight: 800,
                                     border: `1px solid ${cItem.is_active !== false ? 'rgba(16, 185, 129, 0.3)' : 'rgba(148, 163, 184, 0.3)'}`,
                                     backgroundColor: cItem.is_active !== false ? 'rgba(16, 185, 129, 0.12)' : theme.cardAlt,
-                                    color: cItem.is_active !== false ? '#10b981' : theme.textSecondary,
+                                    color: cItem.is_active !== false ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease'
                                   }}
@@ -1960,7 +1960,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                       borderRadius: '0.45rem',
                                       backgroundColor: 'transparent',
                                       border: '1px solid rgba(239, 68, 68, 0.25)',
-                                      color: '#ef4444',
+                                      color: isDark ? '#fca5a5' : '#b91c1c',
                                       fontSize: '0.74rem',
                                       fontWeight: 700,
                                       cursor: 'pointer',

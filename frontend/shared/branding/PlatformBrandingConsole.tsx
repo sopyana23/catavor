@@ -372,7 +372,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
   const borderCol = isDark ? 'rgba(148, 163, 184, 0.16)' : '#e2e8f0';
   const textPri = isDark ? '#f8fafc' : '#0f172a';
   const textSec = isDark ? '#cbd5e1' : '#475569';
-  const textMut = isDark ? '#94a3b8' : '#64748b';
+  const textMut = isDark ? '#94a3b8' : '#475569';
   const accentBg = isDark ? 'rgba(14, 165, 233, 0.14)' : '#e0f2fe';
   const accentText = isDark ? '#38bdf8' : '#0369a1';
 
@@ -503,7 +503,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                 padding: '0 18px',
                 borderRadius: '10px',
                 border: 'none',
-                backgroundColor: '#0284c7',
+                backgroundColor: '#0369a1',
                 color: '#ffffff',
                 fontWeight: 700,
                 fontSize: '0.85rem',
@@ -654,7 +654,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                 )}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>Fitur · Harga</span>
+                <span style={{ fontSize: '0.7rem', color: '#475569', fontWeight: 600 }}>Fitur · Harga</span>
                 <span
                   style={{
                     fontSize: '0.7rem',
@@ -904,7 +904,8 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
             <div
               style={{
                 padding: '14px 16px',
-                background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+                backgroundColor: '#0f172a',
+                backgroundImage: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'flex-start',
@@ -1043,7 +1044,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: '6px',
-                        color: spec.checkerboardHint === 'dark' ? '#94a3b8' : '#64748b',
+                        color: spec.checkerboardHint === 'dark' ? '#cbd5e1' : '#475569',
                         fontSize: '0.78rem',
                         textAlign: 'center',
                       }}
@@ -1107,7 +1108,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                     style={{
                       width: '100%',
                       boxSizing: 'border-box',
-                      minHeight: '38px',
+                      minHeight: '44px',
                       padding: '0 10px',
                       borderRadius: '8px',
                       border: `1px solid ${borderCol}`,

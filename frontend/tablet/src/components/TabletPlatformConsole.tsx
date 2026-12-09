@@ -96,6 +96,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const isDark = themeMode === 'dark';
   usePlatformBranding({ syncHead: true });
 
+  useLayoutEffect(() => {
+    const attr = isDark ? 'admin-dark' : 'admin-light';
+    document.documentElement.setAttribute('data-theme', attr);
+    document.body.setAttribute('data-theme', attr);
+  }, [isDark]);
+
   const theme = useMemo(() => ({
     surface: isDark ? '#111827' : '#ffffff',
     card: isDark ? '#1e293b' : '#ffffff',
@@ -106,8 +112,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     modalOverlay: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.55)',
     textPrimary: isDark ? '#f8fafc' : '#0f172a',
     textSecondary: isDark ? '#94a3b8' : '#475569',
-    textMuted: isDark ? '#64748b' : '#94a3b8',
-    primary: 'var(--primary, #0284c7)',
+    textMuted: isDark ? '#94a3b8' : '#475569',
+    primary: isDark ? '#38bdf8' : '#0369a1',
     chipActiveBg: isDark ? '#6ee7b7' : '#047857'
   }), [isDark]);
 
@@ -1001,7 +1007,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return {
           label: 'Open (Baru)',
           shortLabel: 'Baru',
-          color: '#06b6d4',
+          color: isDark ? '#22d3ee' : '#155e75',
           bg: 'rgba(6, 182, 212, 0.12)',
           border: 'rgba(6, 182, 212, 0.3)'
         };
@@ -1009,7 +1015,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return {
           label: 'Sedang Diproses',
           shortLabel: 'Diproses',
-          color: '#f59e0b',
+          color: isDark ? '#fbbf24' : '#92400e',
           bg: 'rgba(245, 158, 11, 0.12)',
           border: 'rgba(245, 158, 11, 0.3)'
         };
@@ -1017,7 +1023,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return {
           label: 'Menunggu Merchant',
           shortLabel: 'Tunggu Merchant',
-          color: '#a855f7',
+          color: isDark ? '#d8b4fe' : '#7e22ce',
           bg: 'rgba(168, 85, 247, 0.12)',
           border: 'rgba(168, 85, 247, 0.3)'
         };
@@ -1025,7 +1031,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return {
           label: 'Terselesaikan',
           shortLabel: 'Selesai',
-          color: '#10b981',
+          color: isDark ? '#34d399' : '#047857',
           bg: 'rgba(16, 185, 129, 0.12)',
           border: 'rgba(16, 185, 129, 0.3)'
         };
@@ -1033,7 +1039,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return {
           label: 'Ditutup Permanen',
           shortLabel: 'Ditutup',
-          color: '#94a3b8',
+          color: isDark ? '#cbd5e1' : '#475569',
           bg: 'rgba(100, 116, 139, 0.15)',
           border: 'rgba(100, 116, 139, 0.3)'
         };
@@ -1041,12 +1047,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return {
           label: String(status || 'OPEN').toUpperCase(),
           shortLabel: String(status || 'OPEN').toUpperCase(),
-          color: 'var(--primary)',
+          color: isDark ? '#93c5fd' : '#1d4ed8',
           bg: 'rgba(59, 130, 246, 0.12)',
           border: 'rgba(59, 130, 246, 0.3)'
         };
     }
-  }, []);
+  }, [isDark]);
 
   const getStoreDisplayName = useCallback((ticket: any) => resolveTicketStoreTitle(ticket), []);
 
@@ -1700,7 +1706,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   });
 
   // Helper: Normalize & Describe Subscription Order Payment Configuration (100% Parity Across Devices)
-  const describeSubscriptionOrder = useCallback((o: any) => describeSubscriptionOrderHelper(o, googleSettings), [googleSettings]);
+  const describeSubscriptionOrder = useCallback((o: any) => describeSubscriptionOrderHelper(o, googleSettings, isDark), [googleSettings, isDark]);
 
   // Tablet Platform Coupons State
   const [showCouponModal, setShowCouponModal] = useState(false);
@@ -2751,7 +2757,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   };
 
   // Role info badge
-  const roleInfo = getRoleBadge(currentUser?.platform_role || (currentUser?.is_superadmin ? 'superadmin' : 'admin'));
+  const roleInfo = getRoleBadge(currentUser?.platform_role || (currentUser?.is_superadmin ? 'superadmin' : 'admin'), isDark);
 
   return (
     <div data-platform-theme={themeMode} style={{
@@ -2780,7 +2786,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           zIndex: 999999,
           padding: '0.65rem 1.25rem',
           borderRadius: '999px',
-          backgroundColor: toast.type === 'success' ? '#10b981' : '#ef4444',
+          backgroundColor: toast.type === 'success' ? '#047857' : '#dc2626',
           color: '#ffffff',
           fontSize: '0.85rem',
           fontWeight: 700,
@@ -2978,12 +2984,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                           justifyContent: 'space-between'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                            <AlertOctagon size={20} color="#ef4444" />
+                            <AlertOctagon size={20} color={isDark ? '#fca5a5' : '#b91c1c'} />
                             <div>
-                              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ef4444' }}>
+                              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>
                                 {pendingReportsCount} Laporan Kepatuhan Baru
                               </div>
-                              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                              <div style={{ fontSize: '0.72rem', color: isDark ? '#cbd5e1' : '#334155' }}>
                                 Dugaan komoditas terlarang / pelanggaran etalase
                               </div>
                             </div>
@@ -2992,10 +2998,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                             type="button"
                             onClick={() => handleSwitchView('reports')}
                             style={{
-                              padding: '0.4rem 0.85rem',
+                              minHeight: '44px',
+                              padding: '0.45rem 0.95rem',
                               borderRadius: '0.55rem',
                               border: 'none',
-                              backgroundColor: '#ef4444',
+                              backgroundColor: '#dc2626',
                               color: '#ffffff',
                               fontSize: '0.75rem',
                               fontWeight: 800,
@@ -3018,12 +3025,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                           justifyContent: 'space-between'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                            <LifeBuoy size={20} color="#f59e0b" />
+                            <LifeBuoy size={20} color={isDark ? '#fbbf24' : '#92400e'} />
                             <div>
-                              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#f59e0b' }}>
+                              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e' }}>
                                 {urgentTicketsCount} Tiket CS Prioritas Mendesak
                               </div>
-                              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                              <div style={{ fontSize: '0.72rem', color: isDark ? '#cbd5e1' : '#334155' }}>
                                 Kendala transaksi atau teknis merchant
                               </div>
                             </div>
@@ -3032,10 +3039,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                             type="button"
                             onClick={() => handleSwitchView('support')}
                             style={{
-                              padding: '0.4rem 0.85rem',
+                              minHeight: '44px',
+                              padding: '0.45rem 0.95rem',
                               borderRadius: '0.55rem',
                               border: 'none',
-                              backgroundColor: '#f59e0b',
+                              backgroundColor: '#b45309',
                               color: '#ffffff',
                               fontSize: '0.75rem',
                               fontWeight: 800,
@@ -3058,9 +3066,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                           justifyContent: 'space-between'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                            <CreditCard size={20} color="#10b981" />
+                            <CreditCard size={20} color={isDark ? '#34d399' : '#047857'} />
                             <div>
-                              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#10b981' }}>
+                              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857' }}>
                                 {pendingOrdersCount} Verifikasi Pembayaran Pro
                               </div>
                               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
@@ -3072,10 +3080,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                             type="button"
                             onClick={() => handleSwitchView('finance')}
                             style={{
-                              padding: '0.4rem 0.85rem',
+                              minHeight: '44px',
+                              padding: '0.45rem 0.95rem',
                               borderRadius: '0.55rem',
                               border: 'none',
-                              backgroundColor: '#10b981',
+                              backgroundColor: '#047857',
                               color: '#ffffff',
                               fontSize: '0.75rem',
                               fontWeight: 800,
@@ -3098,8 +3107,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     alignItems: 'center',
                     gap: '0.75rem'
                   }}>
-                    <CheckCircle2 size={18} color="#10b981" />
-                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#10b981' }}>
+                    <CheckCircle2 size={18} color={isDark ? '#34d399' : '#047857'} />
+                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: isDark ? '#34d399' : '#047857' }}>
                       Status Operasional Prima: Seluruh laporan kepatuhan, tiket bantuan CS, dan aktivasi billing tertangani dengan baik.
                     </span>
                   </div>
@@ -3125,14 +3134,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)' }}>Direktori Merchant</span>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '0.6rem', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '36px', height: '36px', borderRadius: '0.6rem', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: isDark ? '#93c5fd' : '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <StoreIcon size={18} />
                         </div>
                       </div>
                       <div style={{ fontSize: '1.85rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
                         {metrics.active_stores || metrics.total_stores || 0}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>
+                      <div style={{ fontSize: '0.75rem', color: isDark ? '#34d399' : '#047857', fontWeight: 600 }}>
                         &bull; {metrics.dormant_stores || 0} Merchant Terindikasi Dormansi
                       </div>
                     </div>
@@ -3152,14 +3161,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)' }}>Laporan Kepatuhan</span>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '0.6rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '36px', height: '36px', borderRadius: '0.6rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <AlertOctagon size={18} />
                         </div>
                       </div>
-                      <div style={{ fontSize: '1.85rem', fontWeight: 900, color: pendingReportsCount > 0 ? '#ef4444' : 'var(--text-primary)', marginBottom: '0.25rem' }}>
+                      <div style={{ fontSize: '1.85rem', fontWeight: 900, color: pendingReportsCount > 0 ? (isDark ? '#fca5a5' : '#b91c1c') : 'var(--text-primary)', marginBottom: '0.25rem' }}>
                         {pendingReportsCount}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: pendingReportsCount > 0 ? '#ef4444' : 'var(--text-muted)', fontWeight: 600 }}>
+                      <div style={{ fontSize: '0.75rem', color: pendingReportsCount > 0 ? (isDark ? '#fca5a5' : '#b91c1c') : 'var(--text-muted)', fontWeight: 600 }}>
                         {pendingReportsCount > 0 ? 'Perlu Investigasi Staf' : 'Semua laporan tertangani'}
                       </div>
                     </div>
@@ -3179,14 +3188,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)' }}>Bantuan CS</span>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '0.6rem', backgroundColor: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '36px', height: '36px', borderRadius: '0.6rem', backgroundColor: 'rgba(245, 158, 11, 0.12)', color: isDark ? '#fbbf24' : '#92400e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <LifeBuoy size={18} />
                         </div>
                       </div>
-                      <div style={{ fontSize: '1.85rem', fontWeight: 900, color: urgentTicketsCount > 0 ? '#f59e0b' : 'var(--text-primary)', marginBottom: '0.25rem' }}>
+                      <div style={{ fontSize: '1.85rem', fontWeight: 900, color: urgentTicketsCount > 0 ? (isDark ? '#fbbf24' : '#92400e') : 'var(--text-primary)', marginBottom: '0.25rem' }}>
                         {actionRequiredTicketsCount}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: urgentTicketsCount > 0 ? '#ef4444' : 'var(--text-muted)', fontWeight: 600 }}>
+                      <div style={{ fontSize: '0.75rem', color: urgentTicketsCount > 0 ? (isDark ? '#fca5a5' : '#b91c1c') : 'var(--text-muted)', fontWeight: 600 }}>
                         {urgentTicketsCount > 0 ? `${urgentTicketsCount} Tiket Prioritas Mendesak` : 'Antrean bantuan normal'}
                       </div>
                     </div>
@@ -3206,14 +3215,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)' }}>Order Billing</span>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '0.6rem', backgroundColor: 'rgba(16, 185, 129, 0.12)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '36px', height: '36px', borderRadius: '0.6rem', backgroundColor: 'rgba(16, 185, 129, 0.12)', color: isDark ? '#34d399' : '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <CreditCard size={18} />
                         </div>
                       </div>
-                      <div style={{ fontSize: '1.85rem', fontWeight: 900, color: pendingOrdersCount > 0 ? '#10b981' : 'var(--text-primary)', marginBottom: '0.25rem' }}>
+                      <div style={{ fontSize: '1.85rem', fontWeight: 900, color: pendingOrdersCount > 0 ? (isDark ? '#34d399' : '#047857') : 'var(--text-primary)', marginBottom: '0.25rem' }}>
                         {pendingOrdersCount}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: pendingOrdersCount > 0 ? '#f59e0b' : 'var(--text-muted)', fontWeight: 600 }}>
+                      <div style={{ fontSize: '0.75rem', color: pendingOrdersCount > 0 ? (isDark ? '#fbbf24' : '#92400e') : 'var(--text-muted)', fontWeight: 600 }}>
                         {pendingOrdersCount > 0 ? 'Menunggu Konfirmasi Aktivasi' : 'Tidak ada antrean tertunda'}
                       </div>
                     </div>
@@ -3245,8 +3254,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       const color = !canAccessAutomation
                         ? 'var(--text-muted)'
                         : automationVitals.error || (automationVitals.total > 0 && automationVitals.healthy < automationVitals.total)
-                          ? '#f59e0b'
-                          : '#10b981';
+                          ? (isDark ? '#fbbf24' : '#92400e')
+                          : (isDark ? '#34d399' : '#047857');
                       return (
                         <div style={{ fontSize: '0.9rem', fontWeight: 800, color, marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                           <Cpu size={14} />
@@ -3268,10 +3277,10 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       const color = !canAccessSupport
                         ? 'var(--text-muted)'
                         : sseStatus === 'connected'
-                          ? '#10b981'
+                          ? (isDark ? '#34d399' : '#047857')
                           : sseStatus === 'reconnecting'
-                            ? '#f59e0b'
-                            : '#38bdf8';
+                            ? (isDark ? '#fbbf24' : '#92400e')
+                            : (isDark ? '#38bdf8' : '#0369a1');
                       return (
                         <div style={{ fontSize: '0.9rem', fontWeight: 800, color, marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                           <Radio size={14} />
@@ -3291,7 +3300,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   {canReadRevenue && (
                     <div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Total Omset Langganan</div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem' }}>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857', marginTop: '0.2rem' }}>
                         {`Rp ${(metrics.total_revenue ?? 0).toLocaleString('id-ID')}`}
                       </div>
                     </div>
@@ -3321,36 +3330,36 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       id: 'utama',
                       label: 'Utama & Akses',
                       items: [
-                        { key: 'staff', label: 'Staf & Role RBAC', desc: 'Penugasan hak akses tim', icon: ShieldCheck, color: '#8b5cf6', visible: canAccessRBAC },
-                        { key: 'stores', label: 'Direktori Merchant', desc: 'Audit & kepatuhan katalog', icon: StoreIcon, color: '#3b82f6', visible: canAccessCompliance },
+                        { key: 'staff', label: 'Staf & Role RBAC', desc: 'Penugasan hak akses tim', icon: ShieldCheck, color: isDark ? '#c4b5fd' : '#6d28d9', visible: canAccessRBAC },
+                        { key: 'stores', label: 'Direktori Merchant', desc: 'Audit & kepatuhan katalog', icon: StoreIcon, color: isDark ? '#60a5fa' : '#1d4ed8', visible: canAccessCompliance },
                       ]
                     },
                     {
                       id: 'operasional',
                       label: 'Operasional',
                       items: [
-                        { key: 'reports', label: 'Kepatuhan & Laporan', desc: 'Investigasi komoditas ilegal', icon: AlertOctagon, color: '#ef4444', visible: canAccessCompliance },
-                        { key: 'support', label: 'Bantuan CS', desc: 'Respon tiket merchant', icon: LifeBuoy, color: '#06b6d4', visible: canAccessSupport },
-                        { key: 'finance', label: 'Keuangan & Billing', desc: 'Verifikasi aktivasi paket Pro', icon: CreditCard, color: '#10b981', visible: canAccessFinance },
-                        { key: 'broadcast', label: 'Siaran Broadcast', desc: 'Kirim notifikasi masal', icon: Radio, color: '#ec4899', visible: canAccessBroadcast },
+                        { key: 'reports', label: 'Kepatuhan & Laporan', desc: 'Investigasi komoditas ilegal', icon: AlertOctagon, color: isDark ? '#fca5a5' : '#b91c1c', visible: canAccessCompliance },
+                        { key: 'support', label: 'Bantuan CS', desc: 'Respon tiket merchant', icon: LifeBuoy, color: isDark ? '#22d3ee' : '#0e7490', visible: canAccessSupport },
+                        { key: 'finance', label: 'Keuangan & Billing', desc: 'Verifikasi aktivasi paket Pro', icon: CreditCard, color: isDark ? '#34d399' : '#047857', visible: canAccessFinance },
+                        { key: 'broadcast', label: 'Siaran Broadcast', desc: 'Kirim notifikasi masal', icon: Radio, color: isDark ? '#f9a8d4' : '#be185d', visible: canAccessBroadcast },
                       ]
                     },
                     {
                       id: 'pertumbuhan',
                       label: 'Pertumbuhan & Mesin',
                       items: [
-                        { key: 'market_intel', label: 'Riset Pasar B2B', desc: 'Tren Hype & Demand Gap', icon: TrendingUp, color: '#10b981', visible: canAccessMarketIntel },
-                        { key: 'monetization', label: 'Monetisasi & Iklan', desc: 'Google AdSense & GA4', icon: DollarSign, color: '#eab308', visible: canAccessMonetization },
-                        { key: 'automation', label: 'Mesin Otomatisasi', desc: 'Status bot & scheduler', icon: Cpu, color: '#f97316', visible: canAccessAutomation },
+                        { key: 'market_intel', label: 'Riset Pasar B2B', desc: 'Tren Hype & Demand Gap', icon: TrendingUp, color: isDark ? '#34d399' : '#047857', visible: canAccessMarketIntel },
+                        { key: 'monetization', label: 'Monetisasi & Iklan', desc: 'Google AdSense & GA4', icon: DollarSign, color: isDark ? '#fbbf24' : '#b45309', visible: canAccessMonetization },
+                        { key: 'automation', label: 'Mesin Otomatisasi', desc: 'Status bot & scheduler', icon: Cpu, color: isDark ? '#fb923c' : '#c2410c', visible: canAccessAutomation },
                       ]
                     },
                     {
                       id: 'sistem',
                       label: 'Master & Keamanan',
                       items: [
-                        { key: 'master-data', label: 'Master & Konten', desc: 'Profil PT, branding, FAQ, 7 kebijakan, rekber, domain & CS', icon: Layers, color: '#10b981', visible: canAccessMasterData || canManageSystemSettings },
-                        { key: 'audit', label: 'Audit Trail', desc: 'Log aktivitas forensik sistem', icon: History, color: '#64748b', visible: canAccessAudit },
-                        { key: 'security', label: 'Keamanan & Sesi', desc: 'MFA & perangkat terhubung akun ini', icon: Lock, color: '#0ea5e9', visible: true },
+                        { key: 'master-data', label: 'Master & Konten', desc: 'Profil PT, branding, FAQ, 7 kebijakan, rekber, domain & CS', icon: Layers, color: isDark ? '#34d399' : '#047857', visible: canAccessMasterData || canManageSystemSettings },
+                        { key: 'audit', label: 'Audit Trail', desc: 'Log aktivitas forensik sistem', icon: History, color: isDark ? '#94a3b8' : '#475569', visible: canAccessAudit },
+                        { key: 'security', label: 'Keamanan & Sesi', desc: 'MFA & perangkat terhubung akun ini', icon: Lock, color: isDark ? '#38bdf8' : '#0369a1', visible: true },
                       ]
                     }
                   ].map(group => {
@@ -3418,6 +3427,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               token={token}
               hideHeader={true}
               onLogout={onLogout}
+              isDark={isDark}
             />
 </React.Suspense>
           )}
@@ -3432,7 +3442,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {/* TAB 4: SUPPORT (PUSAT BANTUAN CS) */}
           {activeView === 'support' && canAccessSupport && (
             <React.Suspense fallback={<div style={{ padding: '2rem', color: '#94a3b8' }}>Memuat modul...</div>}>
-              <TabletPlatformSupportView activePresences={visibleActivePresences} activeTabletTriageFilter={activeTabletTriageFilter} assigningTicketId={assigningTicketId} canReplySupport={canReplySupport} currentUser={currentUser} dynamicTicketCategoryOptions={dynamicTicketCategoryOptions} dynamicTicketPriorityOptions={dynamicTicketPriorityOptions} dynamicTicketStatusOptions={dynamicTicketStatusOptions} fetchCannedTemplates={fetchCannedTemplates} fetchTicketDetail={fetchTicketDetail} fetchTickets={fetchTickets} fileInputRef={fileInputRef} formatSupportDateTime={formatSupportDateTime} getStoreDisplayName={getStoreDisplayName} getStorePlanBadge={getStorePlanBadge} getTicketStatusMeta={getTicketStatusMeta} getUserRequesterName={getUserRequesterName} handleAssignTicket={handleAssignTicket} handleDownloadAttachment={handleDownloadAttachment} handleSendTicketReply={handleSendTicketReply} handleTabletTriageFilterChange={handleTabletTriageFilterChange} handleUpdateTicketPriority={handleUpdateTicketPriority} handleUpdateTicketStatus={handleUpdateTicketStatus} handleUploadTicketAttachment={handleUploadTicketAttachment} isInternalNote={isInternalNote} isSendingTicketReply={isSendingTicketReply} isUploadingTicketAttachment={isUploadingTicketAttachment} messagesEndRef={messagesEndRef} openDocumentPreview={openDocumentPreview} resolvedTimeRangeFilter={resolvedTimeRangeFilter} selectedTicketId={selectedTicketId} setIsInternalNote={setIsInternalNote} setResolvedTimeRangeFilter={setResolvedTimeRangeFilter} setSelectedTicketId={setSelectedTicketId} setShowCannedModal={setShowCannedModal} setSupportSearch={setSupportSearch} setTicketAssignedFilter={setTicketAssignedFilter} setTicketCategoryFilter={setTicketCategoryFilter} setTicketDetail={setTicketDetail} setTicketPriorityFilter={setTicketPriorityFilter} setTicketReply={setTicketReply} setTicketReplyAttachments={setTicketReplyAttachments} setTicketSlaFilter={setTicketSlaFilter} supportFilter={supportFilter} supportSearch={supportSearch} ticketAssignedFilter={ticketAssignedFilter} ticketCategoryFilter={ticketCategoryFilter} ticketDetail={ticketDetail} ticketDetailsLoading={ticketDetailsLoading} ticketPriorityFilter={ticketPriorityFilter} ticketReply={ticketReply} ticketReplyAttachments={ticketReplyAttachments} ticketSlaFilter={ticketSlaFilter} tickets={tickets} ticketsLoading={ticketsLoading} ticketsMetrics={ticketsMetrics} ticketsPagination={ticketsPagination} />
+              <TabletPlatformSupportView isDark={isDark} activePresences={visibleActivePresences} activeTabletTriageFilter={activeTabletTriageFilter} assigningTicketId={assigningTicketId} canReplySupport={canReplySupport} currentUser={currentUser} dynamicTicketCategoryOptions={dynamicTicketCategoryOptions} dynamicTicketPriorityOptions={dynamicTicketPriorityOptions} dynamicTicketStatusOptions={dynamicTicketStatusOptions} fetchCannedTemplates={fetchCannedTemplates} fetchTicketDetail={fetchTicketDetail} fetchTickets={fetchTickets} fileInputRef={fileInputRef} formatSupportDateTime={formatSupportDateTime} getStoreDisplayName={getStoreDisplayName} getStorePlanBadge={getStorePlanBadge} getTicketStatusMeta={getTicketStatusMeta} getUserRequesterName={getUserRequesterName} handleAssignTicket={handleAssignTicket} handleDownloadAttachment={handleDownloadAttachment} handleSendTicketReply={handleSendTicketReply} handleTabletTriageFilterChange={handleTabletTriageFilterChange} handleUpdateTicketPriority={handleUpdateTicketPriority} handleUpdateTicketStatus={handleUpdateTicketStatus} handleUploadTicketAttachment={handleUploadTicketAttachment} isInternalNote={isInternalNote} isSendingTicketReply={isSendingTicketReply} isUploadingTicketAttachment={isUploadingTicketAttachment} messagesEndRef={messagesEndRef} openDocumentPreview={openDocumentPreview} resolvedTimeRangeFilter={resolvedTimeRangeFilter} selectedTicketId={selectedTicketId} setIsInternalNote={setIsInternalNote} setResolvedTimeRangeFilter={setResolvedTimeRangeFilter} setSelectedTicketId={setSelectedTicketId} setShowCannedModal={setShowCannedModal} setSupportSearch={setSupportSearch} setTicketAssignedFilter={setTicketAssignedFilter} setTicketCategoryFilter={setTicketCategoryFilter} setTicketDetail={setTicketDetail} setTicketPriorityFilter={setTicketPriorityFilter} setTicketReply={setTicketReply} setTicketReplyAttachments={setTicketReplyAttachments} setTicketSlaFilter={setTicketSlaFilter} supportFilter={supportFilter} supportSearch={supportSearch} ticketAssignedFilter={ticketAssignedFilter} ticketCategoryFilter={ticketCategoryFilter} ticketDetail={ticketDetail} ticketDetailsLoading={ticketDetailsLoading} ticketPriorityFilter={ticketPriorityFilter} ticketReply={ticketReply} ticketReplyAttachments={ticketReplyAttachments} ticketSlaFilter={ticketSlaFilter} tickets={tickets} ticketsLoading={ticketsLoading} ticketsMetrics={ticketsMetrics} ticketsPagination={ticketsPagination} />
             </React.Suspense>
           )}
 
@@ -3497,6 +3507,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                 token={token}
                 showToast={showToast}
                 canTriggerBot={isSuperAdmin(currentUser) || hasPermission(currentUser, 'system:automation:manage')}
+                isDark={isDark}
               />
 </React.Suspense>
             </ErrorBoundary>
@@ -3601,7 +3612,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {/* TAB 11: AUDIT TRAIL (SISTEM & FORENSIK) */}
           {activeView === 'audit' && canAccessAudit && (
             <React.Suspense fallback={<div style={{ padding: '2rem', color: '#94a3b8' }}>Memuat modul...</div>}>
-              <TabletPlatformAuditView auditCategoryFilter={auditCategoryFilter} auditLimit={auditLimit} auditLogs={auditLogs} auditPage={auditPage} auditRoleFilter={auditRoleFilter} auditSearch={auditSearch} auditTotal={auditTotal} auditVerifyReport={auditVerifyReport} authFetch={authFetch} copiedAuditPayload={copiedAuditPayload} debouncedAuditSearch={debouncedAuditSearch} fetchAuditLogs={fetchAuditLogs} isExportingAudit={isExportingAudit} isLoadingAudit={isLoadingAudit} isNarrowScreen={isNarrowScreen} isVerifyingAudit={isVerifyingAudit} quickJumpPageInput={quickJumpPageInput} selectedAuditLog={selectedAuditLog} setAuditCategoryFilter={setAuditCategoryFilter} setAuditLimit={setAuditLimit} setAuditPage={setAuditPage} setAuditRoleFilter={setAuditRoleFilter} setAuditSearch={setAuditSearch} setAuditVerifyReport={setAuditVerifyReport} setCopiedAuditPayload={setCopiedAuditPayload} setIsExportingAudit={setIsExportingAudit} setIsVerifyingAudit={setIsVerifyingAudit} setQuickJumpPageInput={setQuickJumpPageInput} setSelectedAuditLogId={setSelectedAuditLogId} setShowAuditDetailModal={setShowAuditDetailModal} showAuditDetailModal={showAuditDetailModal} showToast={showToast} token={token} />
+              <TabletPlatformAuditView isDark={isDark} auditCategoryFilter={auditCategoryFilter} auditLimit={auditLimit} auditLogs={auditLogs} auditPage={auditPage} auditRoleFilter={auditRoleFilter} auditSearch={auditSearch} auditTotal={auditTotal} auditVerifyReport={auditVerifyReport} authFetch={authFetch} copiedAuditPayload={copiedAuditPayload} debouncedAuditSearch={debouncedAuditSearch} fetchAuditLogs={fetchAuditLogs} isExportingAudit={isExportingAudit} isLoadingAudit={isLoadingAudit} isNarrowScreen={isNarrowScreen} isVerifyingAudit={isVerifyingAudit} quickJumpPageInput={quickJumpPageInput} selectedAuditLog={selectedAuditLog} setAuditCategoryFilter={setAuditCategoryFilter} setAuditLimit={setAuditLimit} setAuditPage={setAuditPage} setAuditRoleFilter={setAuditRoleFilter} setAuditSearch={setAuditSearch} setAuditVerifyReport={setAuditVerifyReport} setCopiedAuditPayload={setCopiedAuditPayload} setIsExportingAudit={setIsExportingAudit} setIsVerifyingAudit={setIsVerifyingAudit} setQuickJumpPageInput={setQuickJumpPageInput} setSelectedAuditLogId={setSelectedAuditLogId} setShowAuditDetailModal={setShowAuditDetailModal} showAuditDetailModal={showAuditDetailModal} showToast={showToast} token={token} />
             </React.Suspense>
           )}
           {/* TAB: KEAMANAN AKUN, MFA & PERANGKAT TERHUBUNG */}

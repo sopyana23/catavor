@@ -249,28 +249,28 @@ function serializeFormForDirtyCheck(f: BroadcastFormPayload): string {
   });
 }
 
-function getCategoryStyle(category: string, urgency?: string): { bg: string; text: string; border: string } {
+function getCategoryStyle(category: string, urgency?: string, isDark = false): { bg: string; text: string; border: string } {
   const cat = String(category || 'PENGUMUMAN').toUpperCase();
   const urg = String(urgency || 'info').toLowerCase();
   if (cat === 'KEAMANAN') {
-    return { bg: 'rgba(244, 63, 94, 0.12)', text: '#f43f5e', border: 'rgba(244, 63, 94, 0.32)' };
+    return { bg: 'rgba(244, 63, 94, 0.12)', text: isDark ? '#fda4af' : '#be123c', border: 'rgba(244, 63, 94, 0.32)' };
   }
   if (cat === 'PEMELIHARAAN' || urg === 'warning') {
-    return { bg: 'rgba(245, 158, 11, 0.14)', text: '#d97706', border: 'rgba(245, 158, 11, 0.34)' };
+    return { bg: 'rgba(245, 158, 11, 0.14)', text: isDark ? '#fbbf24' : '#92400e', border: 'rgba(245, 158, 11, 0.34)' };
   }
   if (cat === 'PROMOSI') {
-    return { bg: 'rgba(168, 85, 247, 0.12)', text: '#a855f7', border: 'rgba(168, 85, 247, 0.32)' };
+    return { bg: 'rgba(168, 85, 247, 0.12)', text: isDark ? '#d8b4fe' : '#7e22ce', border: 'rgba(168, 85, 247, 0.32)' };
   }
   if (cat === 'PANDUAN' || urg === 'success') {
-    return { bg: 'rgba(16, 185, 129, 0.12)', text: '#10b981', border: 'rgba(16, 185, 129, 0.32)' };
+    return { bg: 'rgba(16, 185, 129, 0.12)', text: isDark ? '#34d399' : '#047857', border: 'rgba(16, 185, 129, 0.32)' };
   }
   if (cat === 'SISTEM' || urg === 'system') {
-    return { bg: 'rgba(139, 92, 246, 0.12)', text: '#8b5cf6', border: 'rgba(139, 92, 246, 0.32)' };
+    return { bg: 'rgba(139, 92, 246, 0.12)', text: isDark ? '#c4b5fd' : '#6d28d9', border: 'rgba(139, 92, 246, 0.32)' };
   }
-  return { bg: 'rgba(14, 165, 233, 0.12)', text: '#0284c7', border: 'rgba(14, 165, 233, 0.32)' };
+  return { bg: 'rgba(14, 165, 233, 0.12)', text: isDark ? '#38bdf8' : '#0369a1', border: 'rgba(14, 165, 233, 0.32)' };
 }
 
-function resolveEffectiveStatus(item: AdminBroadcastRecord): {
+function resolveEffectiveStatus(item: AdminBroadcastRecord, isDark = false): {
   key: 'draft' | 'scheduled' | 'active' | 'expired' | 'revoked';
   label: string;
   bg: string;
@@ -282,7 +282,7 @@ function resolveEffectiveStatus(item: AdminBroadcastRecord): {
       key: 'revoked',
       label: 'Dicabut',
       bg: 'rgba(239, 68, 68, 0.12)',
-      color: '#ef4444',
+      color: isDark ? '#fca5a5' : '#b91c1c',
       border: 'rgba(239, 68, 68, 0.3)',
     };
   }
@@ -291,7 +291,7 @@ function resolveEffectiveStatus(item: AdminBroadcastRecord): {
       key: 'draft',
       label: 'Draf',
       bg: 'rgba(100, 116, 139, 0.14)',
-      color: '#64748b',
+      color: isDark ? '#cbd5e1' : '#475569',
       border: 'rgba(100, 116, 139, 0.3)',
     };
   }
@@ -300,7 +300,7 @@ function resolveEffectiveStatus(item: AdminBroadcastRecord): {
       key: 'scheduled',
       label: 'Terjadwal',
       bg: 'rgba(99, 102, 241, 0.14)',
-      color: '#6366f1',
+      color: isDark ? '#a5b4fc' : '#4338ca',
       border: 'rgba(99, 102, 241, 0.3)',
     };
   }
@@ -309,7 +309,7 @@ function resolveEffectiveStatus(item: AdminBroadcastRecord): {
       key: 'expired',
       label: 'Kedaluwarsa',
       bg: 'rgba(148, 163, 184, 0.14)',
-      color: '#64748b',
+      color: isDark ? '#cbd5e1' : '#475569',
       border: 'rgba(148, 163, 184, 0.28)',
     };
   }
@@ -317,7 +317,7 @@ function resolveEffectiveStatus(item: AdminBroadcastRecord): {
     key: 'active',
     label: 'Aktif Tayang',
     bg: 'rgba(16, 185, 129, 0.12)',
-    color: '#10b981',
+    color: isDark ? '#34d399' : '#047857',
     border: 'rgba(16, 185, 129, 0.3)',
   };
 }
@@ -347,14 +347,15 @@ function toLocalDateTimeInputValue(iso?: string | null): string {
 
 function getTargetBadgeMeta(
   item: AdminBroadcastRecord,
-  planMap: Map<string, SubscriptionPlanOption>
+  planMap: Map<string, SubscriptionPlanOption>,
+  isDark = false
 ): { label: string; bg: string; color: string; border: string } {
   const tt = String(item.target_type || 'all').toLowerCase();
   if (tt === 'all') {
     return {
       label: 'SEMUA MERCHANT',
       bg: 'rgba(16, 185, 129, 0.12)',
-      color: '#10b981',
+      color: isDark ? '#34d399' : '#047857',
       border: 'rgba(16, 185, 129, 0.3)',
     };
   }
@@ -365,7 +366,7 @@ function getTargetBadgeMeta(
     return {
       label,
       bg: 'rgba(99, 102, 241, 0.12)',
-      color: '#6366f1',
+      color: isDark ? '#a5b4fc' : '#4338ca',
       border: 'rgba(99, 102, 241, 0.3)',
     };
   }
@@ -374,7 +375,7 @@ function getTargetBadgeMeta(
   return {
     label,
     bg: 'rgba(236, 72, 153, 0.12)',
-    color: '#db2777',
+    color: isDark ? '#f9a8d4' : '#be185d',
     border: 'rgba(236, 72, 153, 0.3)',
   };
 }
@@ -438,7 +439,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
   const inputBorder = theme.inputBorder || borderCol;
   const textPrimary = theme.textPrimary || (isDark ? '#f8fafc' : '#0f172a');
   const textSecondary = theme.textSecondary || (isDark ? '#94a3b8' : '#475569');
-  const textMuted = theme.textMuted || '#64748b';
+  const textMuted = theme.textMuted || (isDark ? '#94a3b8' : '#475569');
   const cardShadow = theme.cardShadow || '0 1px 3px rgba(15, 23, 42, 0.06)';
   const minTouchHeight = isDesktopOrZero(device);
 
@@ -1267,17 +1268,20 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
+              maxHeight: '90dvh',
               backgroundColor: surfaceBg,
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               borderTop: `1px solid ${borderCol}`,
-              padding: '0 1rem 1.25rem',
+              padding: '0 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
               transform: `translateY(${discardSheetDragY}px)`,
               transition: isDraggingDiscardSheet ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               boxShadow: '0 -10px 30px rgba(0,0,0,0.28)',
               boxSizing: 'border-box',
+              position: 'relative',
             }}
           >
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: '-40px', height: '40px', backgroundColor: surfaceBg, pointerEvents: 'none' }} />
             {/* Clean Drag Handle & Header (NO Close/X button per AGENTS.md Rule 7.A.3) */}
             <div
               style={{ touchAction: 'none', cursor: 'grab', userSelect: 'none' }}
@@ -1288,7 +1292,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
               onTouchMove={(e) => {
                 if (discardDragStartYRef.current === null) return;
                 const delta = e.touches[0].clientY - discardDragStartYRef.current;
-                setDiscardSheetDragY(delta < 0 ? delta * 0.18 : delta);
+                setDiscardSheetDragY(delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta);
               }}
               onTouchEnd={() => {
                 if (discardSheetDragY >= 70) {
@@ -1369,7 +1373,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
                   minHeight: '44px',
                   borderRadius: '0.75rem',
                   border: 'none',
-                  backgroundColor: '#ef4444',
+                  backgroundColor: '#dc2626',
                   color: '#ffffff',
                   fontWeight: 800,
                   fontSize: '0.84rem',
@@ -1427,8 +1431,10 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
               onClick={closeDiscardConfirm}
               aria-label="Tutup"
               style={{
-                width: '32px',
-                height: '32px',
+                minWidth: isTablet ? '44px' : '32px',
+                minHeight: isTablet ? '44px' : '32px',
+                width: isTablet ? '44px' : '32px',
+                height: isTablet ? '44px' : '32px',
                 borderRadius: '0.5rem',
                 border: `1px solid ${borderCol}`,
                 backgroundColor: deepBg,
@@ -1530,17 +1536,20 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
+              maxHeight: '90dvh',
               backgroundColor: surfaceBg,
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               borderTop: `1px solid ${borderCol}`,
-              padding: '0 1rem 1.25rem',
+              padding: '0 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
               transform: `translateY(${mobileSheetDragY}px)`,
               transition: isDraggingMobileSheet ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               boxShadow: '0 -10px 30px rgba(0,0,0,0.28)',
               boxSizing: 'border-box',
+              position: 'relative',
             }}
           >
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: '-40px', height: '40px', backgroundColor: surfaceBg, pointerEvents: 'none' }} />
             {/* Clean Drag Handle & Header (NO Close/X button per AGENTS.md Rule 7.A.3) */}
             <div
               style={{ touchAction: 'none', cursor: 'grab', userSelect: 'none' }}
@@ -1551,7 +1560,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
               onTouchMove={(e) => {
                 if (dragStartYRef.current === null) return;
                 const delta = e.touches[0].clientY - dragStartYRef.current;
-                setMobileSheetDragY(delta < 0 ? delta * 0.18 : delta);
+                setMobileSheetDragY(delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta);
               }}
               onTouchEnd={() => {
                 if (mobileSheetDragY >= 70) {
@@ -1695,8 +1704,10 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
               onClick={closeConfirmDialog}
               aria-label="Tutup"
               style={{
-                width: '32px',
-                height: '32px',
+                minWidth: isTablet ? '44px' : '32px',
+                minHeight: isTablet ? '44px' : '32px',
+                width: isTablet ? '44px' : '32px',
+                height: isTablet ? '44px' : '32px',
                 borderRadius: '0.5rem',
                 border: `1px solid ${borderCol}`,
                 backgroundColor: deepBg,
@@ -1758,9 +1769,9 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
   };
 
   const renderDetailPanel = (detail: AdminBroadcastRecord) => {
-    const statusMeta = resolveEffectiveStatus(detail);
-    const targetMeta = getTargetBadgeMeta(detail, planMap);
-    const catStyle = getCategoryStyle(detail.category, detail.type);
+    const statusMeta = resolveEffectiveStatus(detail, isDark);
+    const targetMeta = getTargetBadgeMeta(detail, planMap, isDark);
+    const catStyle = getCategoryStyle(detail.category, detail.type, isDark);
     const recips = Array.isArray(detail.recipients) ? detail.recipients : [];
     const effectiveAction = (detail.action_type || 'none') as BroadcastActionType;
 
@@ -1898,7 +1909,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
                     borderRadius: '0.6rem',
                     border: '1px solid rgba(16, 185, 129, 0.35)',
                     backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                    color: '#10b981',
+                    color: isDark ? '#34d399' : '#047857',
                     fontSize: '0.76rem',
                     fontWeight: 800,
                     cursor: 'pointer',
@@ -1922,7 +1933,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
                     borderRadius: '0.6rem',
                     border: '1px solid rgba(245, 158, 11, 0.35)',
                     backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                    color: '#d97706',
+                    color: isDark ? '#fbbf24' : '#92400e',
                     fontSize: '0.76rem',
                     fontWeight: 800,
                     cursor: 'pointer',
@@ -1952,7 +1963,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
           >
             <div style={{ padding: '0.7rem 0.8rem', borderRadius: '0.75rem', backgroundColor: deepBg, border: `1px solid ${borderCol}` }}>
               <div style={{ fontSize: '0.66rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Keterbacaan</div>
-              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#3b82f6', marginTop: '0.2rem' }}>
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: isDark ? '#93c5fd' : '#1d4ed8', marginTop: '0.2rem' }}>
                 {detail.read_count || 0} / {detail.target_audience_count || '-'}
               </div>
               <div style={{ fontSize: '0.68rem', color: textSecondary }}>
@@ -1962,7 +1973,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
 
             <div style={{ padding: '0.7rem 0.8rem', borderRadius: '0.75rem', backgroundColor: deepBg, border: `1px solid ${borderCol}` }}>
               <div style={{ fontSize: '0.66rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Klik CTA (CTR)</div>
-              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem' }}>
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857', marginTop: '0.2rem' }}>
                 {detail.click_count || 0} Klik
               </div>
               <div style={{ fontSize: '0.68rem', color: textSecondary }}>
@@ -2050,7 +2061,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
           {/* Rich Detail Content */}
           {detail.detail_content && (
             <div style={{ padding: '1rem', borderRadius: '0.85rem', backgroundColor: deepBg, border: `1px solid ${borderCol}` }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#b45309', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
                 <FileText size={15} />
                 <span>Isi Artikel Pengumuman Lengkap</span>
               </div>
@@ -2076,7 +2087,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
                 </div>
               )}
               {effectiveAction === 'external_link' && detail.action_url && (
-                <div style={{ fontSize: '0.76rem', color: '#10b981', wordBreak: 'break-all' }}>
+                <div style={{ fontSize: '0.76rem', color: isDark ? '#34d399' : '#047857', wordBreak: 'break-all' }}>
                   URL Target: {detail.action_url}
                 </div>
               )}
@@ -2107,7 +2118,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
                 borderRadius: '0.7rem',
                 border: '1px solid rgba(239, 68, 68, 0.3)',
                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                color: '#ef4444',
+                color: isDark ? '#fca5a5' : '#b91c1c',
                 fontSize: '0.8rem',
                 fontWeight: 800,
                 cursor: 'pointer',
@@ -2131,7 +2142,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
     const isEditingPublished = isEditMode && selectedDetail?.status === 'published';
     const effectiveAction: BroadcastActionType =
       form.action_enabled && form.action_type !== 'none' ? form.action_type : 'none';
-    const catStyle = getCategoryStyle(form.category, form.type);
+    const catStyle = getCategoryStyle(form.category, form.type, isDark);
     const previewCtaLabel =
       effectiveAction !== 'none'
         ? form.action_label.trim() || getDefaultActionLabel(effectiveAction, form.link_sub_tab, form.action_url)
@@ -2873,7 +2884,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
                 bottom: 0,
                 left: 0,
                 right: 0,
-                padding: '0.7rem 1rem',
+                padding: '0.75rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
                 backgroundColor: surfaceBg,
                 borderTop: `1px solid ${borderCol}`,
                 display: 'flex',
@@ -2984,9 +2995,9 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
   const endEntry = Math.min(totalItems, page * limit);
 
   const renderCard = (b: AdminBroadcastRecord) => {
-    const statusMeta = resolveEffectiveStatus(b);
-    const targetMeta = getTargetBadgeMeta(b, planMap);
-    const catStyle = getCategoryStyle(b.category, b.type);
+    const statusMeta = resolveEffectiveStatus(b, isDark);
+    const targetMeta = getTargetBadgeMeta(b, planMap, isDark);
+    const catStyle = getCategoryStyle(b.category, b.type, isDark);
     const isSelected = selectedId === b.id;
 
     return (
@@ -3090,11 +3101,11 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.72rem', fontWeight: 700 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#3b82f6' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: isDark ? '#93c5fd' : '#1d4ed8' }}>
               <Eye size={13} />
               <span>{b.read_count || 0}{b.target_audience_count > 0 ? `/${b.target_audience_count}` : ''}</span>
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#10b981' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: isDark ? '#34d399' : '#047857' }}>
               <MousePointerClick size={13} />
               <span>{b.click_count || 0}</span>
             </span>
@@ -3136,7 +3147,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
                 borderRadius: '0.55rem',
                 border: '1px solid rgba(239, 68, 68, 0.25)',
                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                color: '#ef4444',
+                color: isDark ? '#fca5a5' : '#b91c1c',
                 fontSize: '0.74rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -3505,23 +3516,23 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
       >
         <div style={{ padding: '0.85rem', borderRadius: '0.9rem', backgroundColor: surfaceBg, border: `1px solid ${borderCol}`, boxShadow: cardShadow }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Total Siaran</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>{metrics.total_broadcasts ?? 0}</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#fbbf24' : '#b45309', marginTop: '0.2rem' }}>{metrics.total_broadcasts ?? 0}</div>
         </div>
         <div style={{ padding: '0.85rem', borderRadius: '0.9rem', backgroundColor: surfaceBg, border: `1px solid ${borderCol}`, boxShadow: cardShadow }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Aktif Tayang</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#10b981', marginTop: '0.2rem' }}>{metrics.active_broadcasts ?? 0}</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857', marginTop: '0.2rem' }}>{metrics.active_broadcasts ?? 0}</div>
         </div>
         <div style={{ padding: '0.85rem', borderRadius: '0.9rem', backgroundColor: surfaceBg, border: `1px solid ${borderCol}`, boxShadow: cardShadow }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Draf / Terjadwal</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#6366f1', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#a5b4fc' : '#4338ca', marginTop: '0.2rem' }}>
             {(metrics.draft_broadcasts ?? 0) + (metrics.scheduled_broadcasts ?? 0)}
           </div>
         </div>
         <div style={{ padding: '0.85rem', borderRadius: '0.9rem', backgroundColor: surfaceBg, border: `1px solid ${borderCol}`, boxShadow: cardShadow }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Total Baca &amp; CTR</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#3b82f6', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#93c5fd' : '#1d4ed8', marginTop: '0.2rem' }}>
             {metrics.total_reads ?? 0}{' '}
-            <span style={{ fontSize: '0.76rem', color: '#10b981', fontWeight: 800 }}>
+            <span style={{ fontSize: '0.76rem', color: isDark ? '#34d399' : '#047857', fontWeight: 800 }}>
               ({(Number(metrics.avg_ctr_pct) || 0).toFixed(1)}%)
             </span>
           </div>
@@ -3566,7 +3577,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
                   borderRadius: '0.6rem',
                   border: `1px solid ${active ? '#f59e0b' : borderCol}`,
                   backgroundColor: active ? 'rgba(245, 158, 11, 0.14)' : 'transparent',
-                  color: active ? '#d97706' : textSecondary,
+                  color: active ? (isDark ? '#fbbf24' : '#92400e') : textSecondary,
                   fontSize: '0.76rem',
                   fontWeight: active ? 800 : 600,
                   cursor: 'pointer',

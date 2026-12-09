@@ -114,25 +114,25 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                   }}>
                     <div style={{ padding: '0.45rem 0.55rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                       <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Menunggu</span>
-                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f59e0b' }}>
+                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e' }}>
                         {reportMetrics ? reportMetrics.pending : reports.filter((r: any) => r.status === 'pending').length}
                       </span>
                     </div>
                     <div style={{ padding: '0.45rem 0.55rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                       <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Investigasi</span>
-                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#38bdf8' }}>
+                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1' }}>
                         {reportMetrics ? reportMetrics.investigating : reports.filter((r: any) => r.status === 'investigating' || r.status === 'in_review').length}
                       </span>
                     </div>
                     <div style={{ padding: '0.45rem 0.55rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                       <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Sanksi Aktif</span>
-                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f43f5e' }}>
+                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#fda4af' : '#be123c' }}>
                         {reportMetrics ? (reportMetrics.action_taken || 0) : reports.filter((r: any) => (r.status === 'action_taken' || (r.action_taken && r.action_taken !== 'none')) && r.status !== 'banned' && r.action_taken !== 'catalog_banned').length}
                       </span>
                     </div>
                     <div style={{ padding: '0.45rem 0.55rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid rgba(239, 68, 68, 0.35)', display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-                      <span style={{ fontSize: '0.62rem', color: '#ef4444', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Banned</span>
-                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ef4444' }}>
+                      <span style={{ fontSize: '0.62rem', color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Banned</span>
+                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>
                         {reportMetrics ? (reportMetrics.banned || 0) : reports.filter((r: any) => r.status === 'banned' || r.action_taken === 'catalog_banned').length}
                       </span>
                     </div>
@@ -150,6 +150,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                         onChange={(e) => setReportsSearchQuery(e.target.value)}
                         style={{
                           width: '100%',
+                          minHeight: '44px',
                           padding: '0.5rem 0.75rem 0.5rem 2.2rem',
                           borderRadius: '0.65rem',
                           border: '1px solid var(--border-light)',
@@ -214,14 +215,14 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                         const isItemBanned = rep.status === 'banned' || rep.action_taken === 'catalog_banned' || rep.action_taken === 'item_banned';
 
                         const statusBadgeMap: Record<string, { label: string; bg: string; text: string; border: string }> = {
-                          pending: { label: 'Menunggu', bg: 'rgba(245, 158, 11, 0.12)', text: '#f59e0b', border: 'rgba(245, 158, 11, 0.3)' },
-                          investigating: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.12)', text: '#38bdf8', border: 'rgba(56, 189, 248, 0.3)' },
-                          in_review: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.12)', text: '#38bdf8', border: 'rgba(56, 189, 248, 0.3)' },
-                          re_review: { label: 'Revisi Masuk', bg: 'rgba(16, 185, 129, 0.12)', text: '#10b981', border: 'rgba(16, 185, 129, 0.35)' },
-                          action_taken: { label: 'Ditindak', bg: 'rgba(244, 63, 94, 0.12)', text: '#f43f5e', border: 'rgba(244, 63, 94, 0.3)' },
-                          banned: { label: 'Banned', bg: 'rgba(239, 68, 68, 0.15)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.45)' },
-                          dismissed: { label: 'Ditolak', bg: 'rgba(148, 163, 184, 0.12)', text: '#64748b', border: 'rgba(148, 163, 184, 0.25)' },
-                          resolved: { label: 'Selesai', bg: 'rgba(16, 185, 129, 0.12)', text: '#10b981', border: 'rgba(16, 185, 129, 0.3)' }
+                          pending: { label: 'Menunggu', bg: 'rgba(245, 158, 11, 0.12)', text: isDark ? '#fbbf24' : '#92400e', border: 'rgba(245, 158, 11, 0.3)' },
+                          investigating: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.12)', text: isDark ? '#38bdf8' : '#0369a1', border: 'rgba(56, 189, 248, 0.3)' },
+                          in_review: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.12)', text: isDark ? '#38bdf8' : '#0369a1', border: 'rgba(56, 189, 248, 0.3)' },
+                          re_review: { label: 'Revisi Masuk', bg: 'rgba(16, 185, 129, 0.12)', text: isDark ? '#34d399' : '#047857', border: 'rgba(16, 185, 129, 0.35)' },
+                          action_taken: { label: 'Ditindak', bg: 'rgba(244, 63, 94, 0.12)', text: isDark ? '#fda4af' : '#be123c', border: 'rgba(244, 63, 94, 0.3)' },
+                          banned: { label: 'Banned', bg: 'rgba(239, 68, 68, 0.15)', text: isDark ? '#fca5a5' : '#b91c1c', border: 'rgba(239, 68, 68, 0.45)' },
+                          dismissed: { label: 'Ditolak', bg: 'rgba(148, 163, 184, 0.12)', text: isDark ? '#cbd5e1' : '#475569', border: 'rgba(148, 163, 184, 0.25)' },
+                          resolved: { label: 'Selesai', bg: 'rgba(16, 185, 129, 0.12)', text: isDark ? '#34d399' : '#047857', border: 'rgba(16, 185, 129, 0.3)' }
                         };
                         const currentBadge = (rep.status === 'banned' || rep.action_taken === 'catalog_banned')
                           ? statusBadgeMap.banned
@@ -289,7 +290,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                   padding: '0.12rem 0.4rem',
                                   borderRadius: '0.35rem',
                                   backgroundColor: isCatalog ? 'rgba(168, 85, 247, 0.12)' : 'rgba(14, 165, 233, 0.12)',
-                                  color: isCatalog ? '#a855f7' : '#0284c7',
+                                  color: isCatalog ? (isDark ? '#d8b4fe' : '#7e22ce') : (isDark ? '#38bdf8' : '#0369a1'),
                                   border: `1px solid ${isCatalog ? 'rgba(168, 85, 247, 0.25)' : 'rgba(14, 165, 233, 0.25)'}`
                                 }}>
                                   {isCatalog ? 'PROFIL' : 'ITEM'}
@@ -301,7 +302,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                     padding: '0.12rem 0.4rem',
                                     borderRadius: '0.35rem',
                                     backgroundColor: 'var(--bg-deep)',
-                                    color: 'var(--text-secondary)',
+                                    color: isDark ? '#cbd5e1' : '#334155',
                                     border: '1px solid var(--border-light)'
                                   }}>
                                     {formatCatalogType(rep.item_type || rep.fauna?.product_type)}
@@ -349,7 +350,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                     ? (rep.store_title || rep.target_store_name || `Katalog /${rep.store_slug || rep.target_store_id}`)
                                     : (rep.item_name || rep.target_item_title || 'Item Produk')}
                                 </div>
-                                <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                <div style={{ fontSize: '0.66rem', color: isDark ? '#cbd5e1' : '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   /{rep.store_slug || rep.target_store_slug || '-'}
                                 </div>
                               </div>
@@ -364,12 +365,12 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                 border: '1px solid rgba(239, 68, 68, 0.25)',
                                 fontSize: '0.66rem',
                                 fontWeight: 700,
-                                color: '#ef4444',
+                                color: isDark ? '#fca5a5' : '#b91c1c',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '0.25rem'
                               }}>
-                                <ShieldAlert size={11} color="#ef4444" />
+                                <ShieldAlert size={11} color={isDark ? '#fca5a5' : '#b91c1c'} />
                                 <span>{rep.reason_label || rep.reason_category || 'Pelanggaran'}</span>
                               </span>
 
@@ -381,7 +382,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                   border: `1px solid ${rep.action_taken === 'catalog_banned' || rep.action_taken === 'item_banned' ? 'rgba(239, 68, 68, 0.35)' : 'rgba(244, 63, 94, 0.25)'}`,
                                   fontSize: '0.66rem',
                                   fontWeight: 800,
-                                  color: rep.action_taken === 'catalog_banned' || rep.action_taken === 'item_banned' ? '#ef4444' : '#f43f5e'
+                                  color: rep.action_taken === 'catalog_banned' || rep.action_taken === 'item_banned' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#fda4af' : '#be123c')
                                 }}>
                                   {actionLabel}
                                 </span>
@@ -396,13 +397,13 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                 backgroundColor: 'rgba(16, 185, 129, 0.1)',
                                 border: '1px solid rgba(16, 185, 129, 0.25)',
                                 fontSize: '0.66rem',
-                                color: '#10b981',
+                                color: isDark ? '#34d399' : '#047857',
                                 fontWeight: 700,
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.3rem'
                               }}>
-                                <RefreshCw size={11} color="#10b981" />
+                                <RefreshCw size={11} color={isDark ? '#34d399' : '#047857'} />
                                 <span>Toko mengajukan revisi</span>
                               </div>
                             )}
@@ -456,26 +457,26 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                   const isCatalog = activeRep.target_type === 'catalog' || activeRep.target_type === 'store';
 
                   const itemOptions: TabletSelectOption[] = [
-                    { value: 'none', label: 'Tanpa Sanksi Otomatis', description: 'Catat temuan investigasi & perbarui status tanpa sanksi otomatis', badge: 'CATATAN', badgeColor: '#64748b' },
-                    { value: 'warning_issued', label: 'Terbitkan Peringatan Resmi', description: 'Kirim surat peringatan resmi kepatuhan ke pengelola', badge: 'PERINGATAN', badgeColor: '#f59e0b' },
-                    { value: 'item_needs_fix', label: 'Nonaktifkan: Beri Kesempatan Edit & Perbaiki', description: 'Sembunyikan dari publik, izinkan pengelola mengedit data untuk diajukan ulang', badge: 'PERLU EDIT', badgeColor: '#f59e0b' },
-                    { value: 'item_locked', label: 'Nonaktifkan & Kunci: Pelanggaran Kebijakan Keras', description: 'Sembunyikan & kunci edit (read-only) karena indikasi pelanggaran berat', badge: 'TERKUNCI', badgeColor: '#ef4444' },
-                    { value: 'item_banned', label: 'Blokir atau Hapus Item (Banned Permanen)', description: 'Hapus permanen dari etalase & pulihkan kuota pengelola seketika', badge: 'BANNED ITEM', badgeColor: '#ef4444' },
-                    { value: 'item_restored', label: 'Pulihkan / Aktifkan Item', description: 'Item dipulihkan dan dapat kembali diakses publik', badge: 'AKTIF', badgeColor: '#10b981' },
+                    { value: 'none', label: 'Tanpa Sanksi Otomatis', description: 'Catat temuan investigasi & perbarui status tanpa sanksi otomatis', badge: 'CATATAN', badgeColor: isDark ? '#cbd5e1' : '#334155' },
+                    { value: 'warning_issued', label: 'Terbitkan Peringatan Resmi', description: 'Kirim surat peringatan resmi kepatuhan ke pengelola', badge: 'PERINGATAN', badgeColor: isDark ? '#fbbf24' : '#92400e' },
+                    { value: 'item_needs_fix', label: 'Nonaktifkan: Beri Kesempatan Edit & Perbaiki', description: 'Sembunyikan dari publik, izinkan pengelola mengedit data untuk diajukan ulang', badge: 'PERLU EDIT', badgeColor: isDark ? '#fbbf24' : '#92400e' },
+                    { value: 'item_locked', label: 'Nonaktifkan & Kunci: Pelanggaran Kebijakan Keras', description: 'Sembunyikan & kunci edit (read-only) karena indikasi pelanggaran berat', badge: 'TERKUNCI', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                    { value: 'item_banned', label: 'Blokir atau Hapus Item (Banned Permanen)', description: 'Hapus permanen dari etalase & pulihkan kuota pengelola seketika', badge: 'BANNED ITEM', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                    { value: 'item_restored', label: 'Pulihkan / Aktifkan Item', description: 'Item dipulihkan dan dapat kembali diakses publik', badge: 'AKTIF', badgeColor: isDark ? '#34d399' : '#047857' },
                     ...(canSuspendStores ? [
-                      { value: 'catalog_suspended', label: 'Bekukan / Suspend Profil Katalog', description: 'Seluruh etalase profil katalog dibekukan sementara', badge: 'SUSPEND', badgeColor: '#dc2626' },
-                      { value: 'catalog_banned', label: 'Blokir / Banned Permanen Profil Katalog', description: 'Tutup akses publik profil katalog dan akun pemilik permanen', badge: 'BANNED', badgeColor: '#b91c1c' },
-                      { value: 'catalog_reactivated', label: 'Pulihkan / Aktifkan Profil Katalog', description: 'Cabut status penangguhan dan buka kembali etalase profil katalog', badge: 'PULIHKAN', badgeColor: '#10b981' },
+                      { value: 'catalog_suspended', label: 'Bekukan / Suspend Profil Katalog', description: 'Seluruh etalase profil katalog dibekukan sementara', badge: 'SUSPEND', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'catalog_banned', label: 'Blokir / Banned Permanen Profil Katalog', description: 'Tutup akses publik profil katalog dan akun pemilik permanen', badge: 'BANNED', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'catalog_reactivated', label: 'Pulihkan / Aktifkan Profil Katalog', description: 'Cabut status penangguhan dan buka kembali etalase profil katalog', badge: 'PULIHKAN', badgeColor: isDark ? '#34d399' : '#047857' },
                     ] : [])
                   ];
 
                   const catalogOptions: TabletSelectOption[] = [
-                    { value: 'none', label: 'Tanpa Sanksi Otomatis', description: 'Catat temuan investigasi & perbarui status tanpa sanksi otomatis', badge: 'CATATAN', badgeColor: '#64748b' },
-                    { value: 'warning_issued', label: 'Terbitkan Peringatan Resmi', description: 'Kirim surat peringatan resmi kepatuhan ke pengelola', badge: 'PERINGATAN', badgeColor: '#f59e0b' },
+                    { value: 'none', label: 'Tanpa Sanksi Otomatis', description: 'Catat temuan investigasi & perbarui status tanpa sanksi otomatis', badge: 'CATATAN', badgeColor: isDark ? '#cbd5e1' : '#334155' },
+                    { value: 'warning_issued', label: 'Terbitkan Peringatan Resmi', description: 'Kirim surat peringatan resmi kepatuhan ke pengelola', badge: 'PERINGATAN', badgeColor: isDark ? '#fbbf24' : '#92400e' },
                     ...(canSuspendStores ? [
-                      { value: 'catalog_suspended', label: 'Bekukan / Suspend Profil Katalog', description: 'Seluruh etalase profil katalog dibekukan sementara dari publik', badge: 'SUSPEND', badgeColor: '#dc2626' },
-                      { value: 'catalog_banned', label: 'Blokir / Banned Permanen Profil Katalog', description: 'Tutup akses publik profil katalog dan akun pemilik permanen', badge: 'BANNED', badgeColor: '#b91c1c' },
-                      { value: 'catalog_reactivated', label: 'Pulihkan / Aktifkan Profil Katalog', description: 'Cabut status penangguhan dan buka kembali etalase profil katalog', badge: 'PULIHKAN', badgeColor: '#10b981' },
+                      { value: 'catalog_suspended', label: 'Bekukan / Suspend Profil Katalog', description: 'Seluruh etalase profil katalog dibekukan sementara dari publik', badge: 'SUSPEND', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'catalog_banned', label: 'Blokir / Banned Permanen Profil Katalog', description: 'Tutup akses publik profil katalog dan akun pemilik permanen', badge: 'BANNED', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'catalog_reactivated', label: 'Pulihkan / Aktifkan Profil Katalog', description: 'Cabut status penangguhan dan buka kembali etalase profil katalog', badge: 'PULIHKAN', badgeColor: isDark ? '#34d399' : '#047857' },
                     ] : [])
                   ];
 
@@ -500,7 +501,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                               padding: '0.2rem 0.55rem',
                               borderRadius: '0.45rem',
                               backgroundColor: isCatalog ? 'rgba(168, 85, 247, 0.15)' : 'rgba(14, 165, 233, 0.15)',
-                              color: isCatalog ? '#a855f7' : '#0284c7',
+                              color: isCatalog ? (isDark ? '#d8b4fe' : '#7e22ce') : (isDark ? '#38bdf8' : '#0369a1'),
                               border: `1px solid ${isCatalog ? 'rgba(168, 85, 247, 0.3)' : 'rgba(14, 165, 233, 0.3)'}`
                             }}>
                               {isCatalog ? 'PROFIL KATALOG' : 'ITEM KATALOG'}
@@ -512,7 +513,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                 padding: '0.2rem 0.55rem',
                                 borderRadius: '0.45rem',
                                 backgroundColor: 'rgba(14, 165, 233, 0.12)',
-                                color: '#0284c7',
+                                color: isDark ? '#38bdf8' : '#0369a1',
                                 border: '1px solid rgba(14, 165, 233, 0.25)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -545,7 +546,8 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '0.35rem',
-                                padding: '0.35rem 0.75rem',
+                                minHeight: '44px',
+                                padding: '0.35rem 0.85rem',
                                 borderRadius: '0.55rem',
                                 backgroundColor: 'rgba(59, 130, 246, 0.1)',
                                 color: 'var(--primary)',
@@ -611,7 +613,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                               <span style={{
                                 fontSize: '0.74rem',
                                 fontWeight: 800,
-                                color: '#0284c7',
+                                color: isDark ? '#38bdf8' : '#0369a1',
                                 backgroundColor: 'rgba(14, 165, 233, 0.1)',
                                 padding: '0.12rem 0.5rem',
                                 borderRadius: '0.4rem',
@@ -634,7 +636,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                           )}
                           <div>
                             <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.15rem' }}>Kategori Pelanggaran</span>
-                            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f43f5e', wordBreak: 'break-word', lineHeight: 1.3 }}>
+                            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c', wordBreak: 'break-word', lineHeight: 1.3 }}>
                               {activeRep.reason_label || activeRep.reason_category || 'Lainnya'}
                             </span>
                           </div>
@@ -666,7 +668,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                             backgroundColor: 'rgba(244, 63, 94, 0.06)',
                             border: '1px solid rgba(244, 63, 94, 0.2)'
                           }}>
-                            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#f43f5e', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                               <AlertCircle size={13} />
                               <span>Kutipan Barang Bukti & Keluhan Pelapor:</span>
                             </div>
@@ -719,11 +721,11 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                             gap: '0.65rem'
                           }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                              <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <div style={{ fontSize: '0.76rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                 <AlertTriangle size={14} />
                                 <span>{reportActiveEvidence.length} Laporan Lain untuk Entitas Ini</span>
                               </div>
-                              <span style={{ fontSize: '0.62rem', padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', fontWeight: 800 }}>
+                              <span style={{ fontSize: '0.62rem', padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 800 }}>
                                 KASUS JAMAK
                               </span>
                             </div>
@@ -749,7 +751,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                       {ae.created_at ? new Date(ae.created_at).toLocaleString('id-ID') : '-'}
                                     </span>
                                   </div>
-                                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#f43f5e' }}>
+                                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c' }}>
                                     {ae.reason_label || ae.reason_category}
                                   </div>
                                   {ae.description && (
@@ -798,14 +800,14 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                 }}>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                                      {ph.report_number || `#RPT-${ph.id}`} • Status: <strong style={{ color: ph.status === 'dismissed' ? '#94a3b8' : (ph.status === 'action_taken' ? '#f43f5e' : '#10b981') }}>{formatReportStatusLabel(ph.status)}</strong>
+                                      {ph.report_number || `#RPT-${ph.id}`} • Status: <strong style={{ color: ph.status === 'dismissed' ? (isDark ? '#cbd5e1' : '#475569') : (ph.status === 'action_taken' ? (isDark ? '#fda4af' : '#be123c') : (isDark ? '#34d399' : '#047857')) }}>{formatReportStatusLabel(ph.status)}</strong>
                                     </span>
                                     <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
                                       {ph.reviewed_at ? new Date(ph.reviewed_at).toLocaleDateString('id-ID') : '-'}
                                     </span>
                                   </div>
                                   {ph.action_taken && ph.action_taken !== 'none' && (
-                                    <div style={{ fontSize: '0.68rem', color: '#f43f5e', fontWeight: 700 }}>
+                                    <div style={{ fontSize: '0.68rem', color: isDark ? '#fda4af' : '#be123c', fontWeight: 700 }}>
                                       Sanksi Diterapkan: {formatReportActionLabel(ph.action_taken)}
                                     </div>
                                   )}
@@ -843,11 +845,11 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.55rem' }}>
                           {[
-                            { value: 'investigating', label: 'Investigasi Aktif', color: '#f59e0b', desc: 'Audit berjalan & verifikasi' },
-                            { value: 'action_taken', label: 'Sanksi Ditindak', color: '#f43f5e', desc: 'Sanksi sementara/peringatan' },
-                            { value: 'banned', label: 'Banned Permanen', color: '#ef4444', desc: 'Blokir permanen katalog/item' },
-                            { value: 'resolved', label: 'Selesai & Pulih', color: '#10b981', desc: 'Kasus tuntas tanpa sanksi' },
-                            { value: 'dismissed', label: 'Ditolak (Dismiss)', color: '#64748b', desc: 'Laporan tidak valid/palsu' }
+                            { value: 'investigating', label: 'Investigasi Aktif', color: isDark ? '#fbbf24' : '#92400e', desc: 'Audit berjalan & verifikasi' },
+                            { value: 'action_taken', label: 'Sanksi Ditindak', color: isDark ? '#fda4af' : '#be123c', desc: 'Sanksi sementara/peringatan' },
+                            { value: 'banned', label: 'Banned Permanen', color: isDark ? '#fca5a5' : '#b91c1c', desc: 'Blokir permanen katalog/item' },
+                            { value: 'resolved', label: 'Selesai & Pulih', color: isDark ? '#34d399' : '#047857', desc: 'Kasus tuntas tanpa sanksi' },
+                            { value: 'dismissed', label: 'Ditolak (Dismiss)', color: isDark ? '#cbd5e1' : '#475569', desc: 'Laporan tidak valid/palsu' }
                           ].map(opt => {
                             const isSelected = moderationStatus === opt.value;
                             return (
@@ -1050,7 +1052,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                             padding: '0 1.35rem',
                             borderRadius: '0.65rem',
                             border: 'none',
-                            backgroundColor: !canManageReports ? (isDark ? '#334155' : '#94a3b8') : '#f43f5e',
+                            backgroundColor: !canManageReports ? (isDark ? '#334155' : '#475569') : '#be123c',
                             color: '#ffffff',
                             fontWeight: 800,
                             fontSize: '0.82rem',

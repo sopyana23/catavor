@@ -109,10 +109,10 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     <div className="finance-summary" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
                       {[
-                        { key: 'all', label: 'Total Transaksi', count: totalCnt, color: '#10b981' },
-                        { key: 'pending', label: 'Perlu Verifikasi', count: pendingCnt, color: '#f59e0b' },
-                        { key: 'paid', label: 'Lunas & Aktif', count: paidCnt, color: '#0284c7' },
-                        { key: 'rejected', label: 'Ditolak / Batal', count: rejectedCnt, color: '#ef4444' }
+                        { key: 'all', label: 'Total Transaksi', count: totalCnt, color: isDark ? '#34d399' : '#047857' },
+                        { key: 'pending', label: 'Perlu Verifikasi', count: pendingCnt, color: isDark ? '#fbbf24' : '#92400e' },
+                        { key: 'paid', label: 'Lunas & Aktif', count: paidCnt, color: isDark ? '#38bdf8' : '#0369a1' },
+                        { key: 'rejected', label: 'Ditolak / Batal', count: rejectedCnt, color: isDark ? '#fca5a5' : '#b91c1c' }
                       ].map(stat => (
                         <button type="button" aria-pressed={ordersFilter === stat.key}
                           key={stat.key}
@@ -150,7 +150,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                         <div style={{ fontSize: '0.68rem', color: theme.textSecondary, fontWeight: 700, textTransform: 'uppercase' }}>
                           Omzet Terverifikasi
                         </div>
-                        <div style={{ fontSize: '1.05rem', fontWeight: 900, color: revenueRedacted ? theme.textMuted : '#10b981', marginTop: '0.1rem' }}>
+                        <div style={{ fontSize: '1.05rem', fontWeight: 900, color: revenueRedacted ? theme.textMuted : (isDark ? '#34d399' : '#047857'), marginTop: '0.1rem' }}>
                           {revenueRedacted ? 'Akses Omzet Dibatasi' : `Rp ${totalVerifiedRevenue.toLocaleString('id-ID')}`}
                         </div>
                       </div>
@@ -173,7 +173,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                   style={{
                     width: '100%',
                     minHeight: '44px',
-                    padding: '0.55rem 2.2rem 0.55rem 2.35rem',
+                    padding: '0.55rem 2.75rem 0.55rem 2.35rem',
                     borderRadius: '0.75rem',
                     backgroundColor: theme.surface,
                     border: `1px solid ${theme.border}`,
@@ -185,8 +185,9 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                 {ordersSearchQuery && (
                   <button
                     type="button"
+                    aria-label="Bersihkan pencarian transaksi"
                     onClick={() => setOrdersSearchQuery('')}
-                    style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: theme.textMuted, cursor: 'pointer', padding: '0.25rem' }}
+                    style={{ position: 'absolute', right: '0.15rem', top: '50%', transform: 'translateY(-50%)', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: theme.textMuted, cursor: 'pointer', padding: 0 }}
                   >
                     <X size={14} />
                   </button>
@@ -212,9 +213,9 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
 
                 return filteredList.map((o: any) => {
                   const d = describeSubscriptionOrder(o);
-                  const statusColor = d.isPaid ? (isDark ? '#34d399' : '#059669') : d.isPending ? (isDark ? '#facc15' : '#d97706') : '#ef4444';
+                  const statusColor = d.isPaid ? (isDark ? '#34d399' : '#047857') : d.isPending ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#fca5a5' : '#b91c1c');
                   const statusBg = d.isPaid ? 'rgba(16, 185, 129, 0.14)' : d.isPending ? 'rgba(245, 158, 11, 0.14)' : 'rgba(239, 68, 68, 0.14)';
-                  const configAccent = d.isAulaaGateway ? '#10b981' : d.isManualQRIS ? '#0284c7' : d.isFreeCoupon ? '#a855f7' : '#3b82f6';
+                  const configAccent = d.isAulaaGateway ? (isDark ? '#34d399' : '#047857') : d.isManualQRIS ? (isDark ? '#38bdf8' : '#0369a1') : d.isFreeCoupon ? (isDark ? '#d8b4fe' : '#7e22ce') : (isDark ? '#93c5fd' : '#1d4ed8');
 
                   return (
                     <div
@@ -241,7 +242,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                             fontSize: '0.64rem',
                             fontWeight: 800,
                             backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                            color: isDark ? '#34d399' : '#059669',
+                            color: isDark ? '#34d399' : '#047857',
                             border: '1px solid rgba(16, 185, 129, 0.3)'
                           }}>
                             {d.planLabel}
@@ -285,11 +286,11 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                         </div>
 
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <span style={{ fontSize: '1.02rem', fontWeight: 900, color: isDark ? '#34d399' : '#059669', display: 'block' }}>
+                          <span style={{ fontSize: '1.02rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857', display: 'block' }}>
                             Rp {d.finalAmount.toLocaleString('id-ID')}
                           </span>
                           {d.isManualBank && d.uniqueCode > 0 && (
-                            <span style={{ fontSize: '0.64rem', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 700, display: 'block' }}>
+                            <span style={{ fontSize: '0.64rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 700, display: 'block' }}>
                               Kode Unik Mutasi: +Rp {d.uniqueCode}
                             </span>
                           )}
@@ -327,8 +328,8 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
 
                         {d.isAulaaGateway && (
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem', color: theme.textSecondary, fontSize: '0.69rem' }}>
-                            <div>Ref Aulaa: <strong style={{ color: d.isGatewayUninitialized ? '#f87171' : theme.textPrimary, fontFamily: d.gatewayReference ? 'monospace' : 'inherit' }}>{d.gatewayReference || (d.isGatewayUninitialized ? 'Sesi Gagal Terbentuk' : 'Menunggu Sesi')}</strong></div>
-                            <div>Link Sesi: <strong style={{ color: d.gatewayPaymentLink ? '#10b981' : theme.textMuted }}>{d.gatewayPaymentLink ? 'Tersedia' : 'Belum Terbit'}</strong></div>
+                            <div>Ref Aulaa: <strong style={{ color: d.isGatewayUninitialized ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textPrimary, fontFamily: d.gatewayReference ? 'monospace' : 'inherit' }}>{d.gatewayReference || (d.isGatewayUninitialized ? 'Sesi Gagal Terbentuk' : 'Menunggu Sesi')}</strong></div>
+                            <div>Link Sesi: <strong style={{ color: d.gatewayPaymentLink ? (isDark ? '#34d399' : '#047857') : theme.textMuted }}>{d.gatewayPaymentLink ? 'Tersedia' : 'Belum Terbit'}</strong></div>
                             {d.gatewayRawSummary && (
                               <div style={{ gridColumn: '1 / -1', color: theme.textMuted }}>Webhook: {d.gatewayRawSummary}</div>
                             )}
@@ -340,7 +341,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                             <div>Pengirim: <strong style={{ color: theme.textPrimary }}>{d.senderAccountName}</strong></div>
                             <div>WA: <strong style={{ color: theme.textPrimary }}>{d.senderPhone || '-'}</strong></div>
                             <div>QRIS Tujuan: <strong style={{ color: theme.textPrimary }}>{d.targetQrisMerchant}</strong></div>
-                            <div>Bukti Scan: <strong style={{ color: d.proofUrl ? '#10b981' : '#f59e0b' }}>{d.proofUrl ? 'Terlampir' : 'Belum Ada'}</strong></div>
+                            <div>Bukti Scan: <strong style={{ color: d.proofUrl ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fbbf24' : '#92400e') }}>{d.proofUrl ? 'Terlampir' : 'Belum Ada'}</strong></div>
                           </div>
                         )}
 
@@ -349,18 +350,18 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                             <div>Rek. Pengirim: <strong style={{ color: theme.textPrimary }}>{d.senderAccountName}</strong></div>
                             <div>WA: <strong style={{ color: theme.textPrimary }}>{d.senderPhone || '-'}</strong></div>
                             <div>Bank Tujuan: <strong style={{ color: theme.textPrimary }}>{d.targetBankName}</strong></div>
-                            <div>Bukti Transfer: <strong style={{ color: d.proofUrl ? '#10b981' : '#f59e0b' }}>{d.proofUrl ? 'Terlampir' : 'Belum Ada'}</strong></div>
+                            <div>Bukti Transfer: <strong style={{ color: d.proofUrl ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fbbf24' : '#92400e') }}>{d.proofUrl ? 'Terlampir' : 'Belum Ada'}</strong></div>
                           </div>
                         )}
 
                         {d.isFreeCoupon && (
                           <div style={{ color: theme.textSecondary, fontSize: '0.69rem' }}>
-                            Kode Promo: <strong style={{ color: theme.textPrimary }}>{d.couponCode || 'FREE'}</strong> • Diskon: <strong style={{ color: '#10b981' }}>-Rp {d.discountAmount.toLocaleString('id-ID')}</strong>
+                            Kode Promo: <strong style={{ color: theme.textPrimary }}>{d.couponCode || 'FREE'}</strong> • Diskon: <strong style={{ color: isDark ? '#34d399' : '#047857' }}>-Rp {d.discountAmount.toLocaleString('id-ID')}</strong>
                           </div>
                         )}
 
                         {d.isRejected && d.rejectionReason && (
-                          <div style={{ color: '#ef4444', fontSize: '0.68rem', fontWeight: 700, paddingTop: '0.2rem', borderTop: `1px dashed ${theme.border}` }}>
+                          <div style={{ color: isDark ? '#fca5a5' : '#b91c1c', fontSize: '0.68rem', fontWeight: 700, paddingTop: '0.2rem', borderTop: `1px dashed ${theme.border}` }}>
                             Alasan Ditolak: {d.rejectionReason}
                           </div>
                         )}
@@ -382,7 +383,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                               borderRadius: '0.65rem',
                               backgroundColor: theme.cardAlt,
                               border: `1px solid ${theme.border}`,
-                              color: isDark ? '#38bdf8' : '#0284c7',
+                              color: isDark ? '#38bdf8' : '#0369a1',
                               fontSize: '0.73rem',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -407,7 +408,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                                 borderRadius: '0.65rem',
                                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
                                 border: '1px solid rgba(16, 185, 129, 0.35)',
-                                color: '#10b981',
+                                color: isDark ? '#34d399' : '#047857',
                                 fontSize: '0.72rem',
                                 fontWeight: 800,
                                 cursor: 'pointer',
@@ -445,7 +446,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                                   borderRadius: '0.65rem',
                                   backgroundColor: 'rgba(239, 68, 68, 0.14)',
                                   border: '1px solid rgba(239, 68, 68, 0.35)',
-                                  color: '#f87171',
+                                  color: isDark ? '#fca5a5' : '#b91c1c',
                                   fontSize: '0.74rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
@@ -466,7 +467,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                                     minHeight: '44px',
                                     padding: '0.45rem',
                                     borderRadius: '0.65rem',
-                                    backgroundColor: '#10b981',
+                                    backgroundColor: '#047857',
                                     color: '#ffffff',
                                     border: 'none',
                                     fontSize: '0.74rem',
@@ -519,7 +520,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                                   borderRadius: '0.6rem',
                                   backgroundColor: 'rgba(239, 68, 68, 0.1)',
                                   border: '1px solid rgba(239, 68, 68, 0.3)',
-                                  color: '#f87171',
+                                  color: isDark ? '#fca5a5' : '#b91c1c',
                                   fontSize: '0.7rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
@@ -622,9 +623,9 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                         alignItems: 'center',
                         gap: '0.5rem'
                       }}>
-                        <ShieldAlert size={18} color="#ef4444" />
+                        <ShieldAlert size={18} color={isDark ? '#fca5a5' : '#b91c1c'} />
                         <div>
-                          <strong style={{ fontSize: '0.8rem', color: '#ef4444', display: 'block' }}>
+                          <strong style={{ fontSize: '0.8rem', color: isDark ? '#fca5a5' : '#b91c1c', display: 'block' }}>
                             Pemeliharaan checkout
                           </strong>
                           <span style={{ fontSize: '0.68rem', color: theme.textSecondary }}>
@@ -754,7 +755,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                           style={{
                             minHeight: '44px',
                             fontSize: '0.68rem',
-                            color: '#10b981',
+                            color: isDark ? '#34d399' : '#047857',
                             textDecoration: 'none',
                             fontWeight: 700,
                             padding: '0 0.6rem',
@@ -855,7 +856,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                           <button className="finance-utility"
                             type="button"
                             onClick={() => setShowAulaaSecrets(!showAulaaSecrets)}
-                            style={{ minHeight: '44px', background: 'none', border: 'none', color: '#10b981', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                            style={{ minHeight: '44px', background: 'none', border: 'none', color: isDark ? '#34d399' : '#047857', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
                           >
                             {showAulaaSecrets ? <EyeOff size={13} /> : <Eye size={13} />}
                             <span>{showAulaaSecrets ? 'Tutup' : 'Lihat'}</span>
@@ -939,7 +940,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                             padding: '0.6rem 0.95rem',
                             borderRadius: '0.55rem',
                             backgroundColor: isTestingAulaa ? theme.cardAlt : 'rgba(16, 185, 129, 0.15)',
-                            color: '#10b981',
+                            color: isDark ? '#34d399' : '#047857',
                             border: '1px solid rgba(16, 185, 129, 0.35)',
                             fontSize: '0.78rem',
                             fontWeight: 700,
@@ -966,7 +967,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                             flexDirection: 'column',
                             gap: '0.4rem'
                           }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, color: aulaaTestResult.success ? '#10b981' : '#ef4444' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, color: aulaaTestResult.success ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c') }}>
                               {aulaaTestResult.success ? <CheckCircle2 size={14} style={{ flexShrink: 0 }} /> : <AlertCircle size={14} style={{ flexShrink: 0 }} />}
                               <span>{aulaaTestResult.message}</span>
                             </div>
@@ -1009,7 +1010,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                         flexDirection: 'column',
                         gap: '0.35rem'
                       }}>
-                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#10b981' }}>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: isDark ? '#34d399' : '#047857' }}>
                           URL Webhook Catavor:
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -1041,7 +1042,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                               minHeight: '44px',
                               padding: '0 0.65rem',
                               borderRadius: '0.4rem',
-                              backgroundColor: copiedWebhookUrl ? '#10b981' : theme.surface,
+                              backgroundColor: copiedWebhookUrl ? '#047857' : theme.surface,
                               color: copiedWebhookUrl ? '#ffffff' : theme.textPrimary,
                               border: `1px solid ${theme.border}`,
                               fontSize: '0.72rem',
@@ -1074,7 +1075,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                               padding: '0.12rem 0.45rem',
                               borderRadius: '0.35rem',
                               backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                              color: '#d97706',
+                              color: isDark ? '#fbbf24' : '#92400e',
                               border: '1px solid rgba(245, 158, 11, 0.3)'
                             }}>
                               Draf Belum Disimpan
@@ -1086,7 +1087,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                               padding: '0.12rem 0.45rem',
                               borderRadius: '0.35rem',
                               backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                              color: '#10b981',
+                              color: isDark ? '#34d399' : '#047857',
                               border: '1px solid rgba(16, 185, 129, 0.25)'
                             }}>
                               Tersimpan Aktif
@@ -1098,6 +1099,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                             type="button"
                             onClick={() => setGoogleSettings((prev: any) => ({ ...prev, payment_qris_manual_image: savedQrisImage }))}
                             style={{
+                              minHeight: '44px',
                               border: 'none',
                               background: 'transparent',
                               color: theme.textSecondary,
@@ -1196,7 +1198,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                                   borderRadius: '0.45rem',
                                   backgroundColor: 'transparent',
                                   border: `1px solid ${theme.border}`,
-                                  color: '#ef4444',
+                                  color: isDark ? '#fca5a5' : '#b91c1c',
                                   fontSize: '0.72rem',
                                   fontWeight: 700,
                                   cursor: 'pointer'
@@ -1268,7 +1270,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                     minHeight: '44px',
                     padding: '0 0.85rem',
                     borderRadius: '0.55rem',
-                    backgroundColor: '#10b981',
+                    backgroundColor: '#047857',
                     border: 'none',
                     color: '#ffffff',
                     fontSize: '0.78rem',
@@ -1351,7 +1353,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                             minHeight: '44px',
                             padding: '0 1rem',
                             borderRadius: '0.55rem',
-                            backgroundColor: '#10b981',
+                            backgroundColor: '#047857',
                             border: 'none',
                             color: '#ffffff',
                             fontSize: '0.78rem',
@@ -1402,9 +1404,9 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                                 fontWeight: 800,
                                 padding: '0.15rem 0.5rem',
                                 borderRadius: '999px',
-                                backgroundColor: isFree ? 'rgba(16, 185, 129, 0.12)' : 'rgba(2, 132, 199, 0.12)',
-                                color: isFree ? '#10b981' : '#0284c7',
-                                border: isFree ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(2, 132, 199, 0.3)'
+                                backgroundColor: isFree ? 'rgba(16, 185, 129, 0.12)' : 'rgba(3, 105, 161, 0.12)',
+                                color: isFree ? (isDark ? '#34d399' : '#047857') : (isDark ? '#38bdf8' : '#0369a1'),
+                                border: isFree ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(3, 105, 161, 0.3)'
                               }}>
                                 {isFree ? '100% GRATIS' : `DISKON Rp ${Number(item.discount || 0).toLocaleString('id-ID')}`}
                               </span>
@@ -1416,7 +1418,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                               padding: '0.15rem 0.5rem',
                               borderRadius: '999px',
                               backgroundColor: !item.is_active ? 'rgba(239, 68, 68, 0.12)' : (isExpired || isLimitReached ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)'),
-                              color: !item.is_active ? '#ef4444' : (isExpired || isLimitReached ? '#f59e0b' : '#10b981'),
+                              color: !item.is_active ? (isDark ? '#fca5a5' : '#b91c1c') : (isExpired || isLimitReached ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#34d399' : '#047857')),
                               border: !item.is_active ? '1px solid rgba(239, 68, 68, 0.25)' : (isExpired || isLimitReached ? '1px solid rgba(245, 158, 11, 0.25)' : '1px solid rgba(16, 185, 129, 0.25)')
                             }}>
                               {!item.is_active ? 'NONAKTIF' : (isExpired ? 'KEDALUWARSA' : (isLimitReached ? 'HABIS' : 'AKTIF'))}
@@ -1477,7 +1479,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                                 borderRadius: '0.45rem',
                                 border: `1px solid ${theme.border}`,
                                 backgroundColor: item.is_active ? 'rgba(239, 68, 68, 0.08)' : 'rgba(16, 185, 129, 0.08)',
-                                color: item.is_active ? '#ef4444' : '#10b981',
+                                color: item.is_active ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#34d399' : '#047857'),
                                 fontSize: '0.72rem',
                                 fontWeight: 700,
                                 cursor: 'pointer'
@@ -1512,6 +1514,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
 
                             <button
                               type="button"
+                              aria-label={`Hapus kupon ${item.code}`}
                               onClick={() => {
                                 setConfirmPortalAction({
                                   title: 'Hapus Kupon Diskon?',
@@ -1532,7 +1535,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                                 borderRadius: '0.45rem',
                                 border: `1px solid ${theme.border}`,
                                 backgroundColor: 'transparent',
-                                color: '#ef4444',
+                                color: isDark ? '#fca5a5' : '#b91c1c',
                                 cursor: 'pointer'
                               }}
                             >
@@ -1559,7 +1562,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
             const onCouponTouchMove = (e: React.TouchEvent) => {
               if (couponTouchStartYRef.current === null) return;
               const rawDelta = e.touches[0].clientY - couponTouchStartYRef.current;
-              const damped = rawDelta < 0 ? rawDelta * 0.18 : rawDelta;
+              const damped = rawDelta < 0 ? -24 * (1 - Math.exp(rawDelta / 120)) : rawDelta;
               couponDragYRef.current = damped;
               setCouponDragY(damped);
             };
@@ -1598,19 +1601,37 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
             >
               <div
                 style={{
+                  position: 'relative',
                   backgroundColor: theme.surface,
-                  borderTopLeftRadius: '1.25rem',
-                  borderTopRightRadius: '1.25rem',
-                  maxHeight: '90vh',
+                  borderTopLeftRadius: '1.5rem',
+                  borderTopRightRadius: '1.5rem',
+                  maxHeight: '90dvh',
                   display: 'flex',
                   flexDirection: 'column',
                   boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.3)',
-                  overflow: 'hidden',
+                  overflow: 'visible',
                   transform: `translateY(${couponDragY}px)`,
                   transition: isDraggingCoupon ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
+                role="dialog"
+                aria-modal="true"
+                aria-label={editingCoupon ? `Edit Kupon ${editingCoupon.code}` : 'Tambah Kupon Baru'}
+                data-mobile-bottom-sheet="true"
                 onClick={(e) => e.stopPropagation()}
               >
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    bottom: '-64px',
+                    height: '64px',
+                    backgroundColor: theme.surface,
+                    pointerEvents: 'none'
+                  }}
+                />
+                <div style={{ overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
                 {/* Drag Handle Bar + Clean Header (Anti-Stiff touchAction: none, no X button) */}
                 <div
                   onTouchStart={onCouponTouchStart}
@@ -1637,7 +1658,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                 </div>
 
                 {/* Body Form */}
-                <form onSubmit={handleSaveCoupon} style={{ padding: '1rem 1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                <form onSubmit={handleSaveCoupon} style={{ padding: '1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px)) 1.25rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                   <div>
                     <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
                       Kode Kupon (Wajib Huruf Besar/Angka) *
@@ -1706,7 +1727,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                           borderRadius: '0.55rem',
                           border: couponForm.type === 'discount' ? '2px solid #10b981' : `1px solid ${theme.border}`,
                           backgroundColor: couponForm.type === 'discount' ? 'rgba(16, 185, 129, 0.12)' : theme.cardAlt,
-                          color: couponForm.type === 'discount' ? '#10b981' : theme.textSecondary,
+                          color: couponForm.type === 'discount' ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                           fontWeight: 700,
                           fontSize: '0.76rem',
                           display: 'flex',
@@ -1728,7 +1749,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                           borderRadius: '0.55rem',
                           border: couponForm.type === 'free' ? '2px solid #10b981' : `1px solid ${theme.border}`,
                           backgroundColor: couponForm.type === 'free' ? 'rgba(16, 185, 129, 0.12)' : theme.cardAlt,
-                          color: couponForm.type === 'free' ? '#10b981' : theme.textSecondary,
+                          color: couponForm.type === 'free' ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                           fontWeight: 700,
                           fontSize: '0.76rem',
                           display: 'flex',
@@ -1887,7 +1908,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                         padding: '0.65rem',
                         borderRadius: '0.55rem',
                         border: 'none',
-                        backgroundColor: '#10b981',
+                        backgroundColor: '#047857',
                         color: '#ffffff',
                         fontSize: '0.8rem',
                         fontWeight: 800,
@@ -1898,6 +1919,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                     </button>
                   </div>
                 </form>
+                </div>
               </div>
             </div>
             );

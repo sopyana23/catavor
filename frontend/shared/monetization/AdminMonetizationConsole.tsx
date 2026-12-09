@@ -202,8 +202,26 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
     inputBorder: theme?.inputBorder || (isDark ? 'rgba(148, 163, 184, 0.3)' : '#cbd5e1'),
     textPrimary: theme?.textPrimary || (isDark ? '#f8fafc' : '#0f172a'),
     textSecondary: theme?.textSecondary || (isDark ? '#cbd5e1' : '#475569'),
-    textMuted: theme?.textMuted || (isDark ? '#94a3b8' : '#64748b'),
+    textMuted: theme?.textMuted || (isDark ? '#94a3b8' : '#475569'),
   };
+  const emeraldText = isDark ? '#34d399' : '#047857';
+  const dangerText = isDark ? '#fca5a5' : '#b91c1c';
+  const [proofDragY, setProofDragY] = useState(0);
+  const [isDraggingProof, setIsDraggingProof] = useState(false);
+  const proofDragStartYRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!proofModal.open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setProofDragY(0);
+        setIsDraggingProof(false);
+        setProofModal({ open: false, url: '', title: '' });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [proofModal.open]);
 
   const notify = useCallback(
     (text: string, type: 'success' | 'error' = 'success') => {
@@ -678,28 +696,41 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                 aria-label="Toggle Google AdSense"
                 onClick={() => updateSettings((p) => ({ ...p, ads_enabled: p.ads_enabled === '1' ? '0' : '1' }))}
                 style={{
-                  width: '48px',
-                  height: '26px',
-                  borderRadius: '999px',
-                  backgroundColor: settings.ads_enabled === '1' ? '#10b981' : '#94a3b8',
+                  minWidth: '48px',
+                  minHeight: touchBtnH,
+                  padding: 0,
+                  backgroundColor: 'transparent',
                   border: 'none',
-                  position: 'relative',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   cursor: 'pointer',
                   flexShrink: 0,
                 }}
               >
                 <span
                   style={{
-                    position: 'absolute',
-                    top: '3px',
-                    left: settings.ads_enabled === '1' ? '24px' : '3px',
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    backgroundColor: '#ffffff',
-                    transition: 'left 0.15s ease',
+                    width: '48px',
+                    height: '26px',
+                    borderRadius: '999px',
+                    backgroundColor: settings.ads_enabled === '1' ? '#047857' : '#64748b',
+                    position: 'relative',
+                    display: 'inline-block',
                   }}
-                />
+                >
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '3px',
+                      left: settings.ads_enabled === '1' ? '24px' : '3px',
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      backgroundColor: '#ffffff',
+                      transition: 'left 0.15s ease',
+                    }}
+                  />
+                </span>
               </button>
             </div>
 
@@ -709,7 +740,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                   Publisher ID Google AdSense (Client ID)
                 </label>
                 {settings.ads_client_id.trim() !== '' && (
-                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: clientValid ? '#10b981' : '#ef4444' }}>
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: clientValid ? emeraldText : dangerText }}>
                     {clientValid ? 'Format Valid' : 'Format Tidak Valid'}
                   </span>
                 )}
@@ -850,8 +881,8 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                   type="button"
                   onClick={handleGenerateAdsTxt}
                   style={{
-                    minHeight: '36px',
-                    padding: '0.35rem 0.7rem',
+                    minHeight: touchBtnH,
+                    padding: '0.35rem 0.75rem',
                     borderRadius: '0.55rem',
                     border: `1px solid ${ui.border}`,
                     backgroundColor: ui.cardAlt,
@@ -867,12 +898,12 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                   type="button"
                   onClick={handleCopyAdsTxt}
                   style={{
-                    minHeight: '36px',
-                    padding: '0.35rem 0.7rem',
+                    minHeight: touchBtnH,
+                    padding: '0.35rem 0.75rem',
                     borderRadius: '0.55rem',
                     border: `1px solid ${ui.border}`,
                     backgroundColor: ui.cardAlt,
-                    color: copiedTxt ? '#10b981' : ui.textSecondary,
+                    color: copiedTxt ? emeraldText : ui.textSecondary,
                     fontSize: '0.73rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -888,7 +919,20 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
             </div>
             <p style={{ margin: 0, fontSize: '0.72rem', color: ui.textSecondary }}>
               Jika kosong, server mengembalikan 404 (tidak membocorkan ID placeholder). Tersedia di{' '}
-              <a href="/ads.txt" target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
+              <a
+                href="/ads.txt"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  color: isDark ? '#93c5fd' : '#1d4ed8',
+                  fontWeight: 700,
+                  textDecoration: 'underline',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  minHeight: touchBtnH,
+                  padding: '0 0.25rem',
+                }}
+              >
                 /ads.txt
               </a>
               .
@@ -966,28 +1010,41 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                 aria-label="Toggle GA4"
                 onClick={() => updateSettings((p) => ({ ...p, ga_enabled: p.ga_enabled === '1' ? '0' : '1' }))}
                 style={{
-                  width: '48px',
-                  height: '26px',
-                  borderRadius: '999px',
-                  backgroundColor: settings.ga_enabled === '1' ? '#0284c7' : '#94a3b8',
+                  minWidth: '48px',
+                  minHeight: touchBtnH,
+                  padding: 0,
+                  backgroundColor: 'transparent',
                   border: 'none',
-                  position: 'relative',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   cursor: 'pointer',
                   flexShrink: 0,
                 }}
               >
                 <span
                   style={{
-                    position: 'absolute',
-                    top: '3px',
-                    left: settings.ga_enabled === '1' ? '24px' : '3px',
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    backgroundColor: '#ffffff',
-                    transition: 'left 0.15s ease',
+                    width: '48px',
+                    height: '26px',
+                    borderRadius: '999px',
+                    backgroundColor: settings.ga_enabled === '1' ? '#0369a1' : '#64748b',
+                    position: 'relative',
+                    display: 'inline-block',
                   }}
-                />
+                >
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '3px',
+                      left: settings.ga_enabled === '1' ? '24px' : '3px',
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      backgroundColor: '#ffffff',
+                      transition: 'left 0.15s ease',
+                    }}
+                  />
+                </span>
               </button>
             </div>
 
@@ -997,7 +1054,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                   GA4 Measurement ID
                 </label>
                 {settings.ga_measurement_id.trim() !== '' && (
-                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: gaValid ? '#10b981' : '#ef4444' }}>
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: gaValid ? emeraldText : dangerText }}>
                     {gaValid ? 'Format Valid' : 'Harus G-XXXXXXXXXX'}
                   </span>
                 )}
@@ -1048,7 +1105,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                 padding: '0.65rem 1.35rem',
                 borderRadius: '0.7rem',
                 border: 'none',
-                backgroundColor: '#0284c7',
+                backgroundColor: '#0369a1',
                 color: '#ffffff',
                 fontSize: '0.82rem',
                 fontWeight: 700,
@@ -1175,7 +1232,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                         )}
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#10b981' }}>
+                        <div style={{ fontSize: '0.86rem', fontWeight: 800, color: emeraldText }}>
                           {formatRupiah(ord.final_amount)}
                         </div>
                         <div style={{ fontSize: '0.68rem', color: ui.textMuted }}>
@@ -1281,7 +1338,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                           padding: '0.45rem 0.85rem',
                           borderRadius: '0.55rem',
                           border: 'none',
-                          backgroundColor: '#059669',
+                          backgroundColor: '#047857',
                           color: '#ffffff',
                           fontSize: '0.74rem',
                           fontWeight: 700,
@@ -1303,7 +1360,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                           borderRadius: '0.55rem',
                           border: '1px solid rgba(220, 38, 38, 0.35)',
                           backgroundColor: 'transparent',
-                          color: '#ef4444',
+                          color: dangerText,
                           fontSize: '0.74rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1659,7 +1716,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                           padding: '0.2rem 0.55rem',
                           borderRadius: '999px',
                           backgroundColor: camp.status === 'active' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(148, 163, 184, 0.2)',
-                          color: camp.status === 'active' ? '#10b981' : ui.textSecondary,
+                          color: camp.status === 'active' ? emeraldText : ui.textSecondary,
                         }}
                       >
                         {camp.status}
@@ -1670,7 +1727,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                           onClick={() => handleModerateCampaign(camp.id, 'pause')}
                           disabled={busyActionId === `mod-${camp.id}`}
                           style={{
-                            minHeight: '36px',
+                            minHeight: touchBtnH,
                             padding: '0.35rem 0.65rem',
                             borderRadius: '0.5rem',
                             border: `1px solid ${ui.border}`,
@@ -1693,11 +1750,11 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                           onClick={() => handleModerateCampaign(camp.id, 'resume')}
                           disabled={busyActionId === `mod-${camp.id}`}
                           style={{
-                            minHeight: '36px',
+                            minHeight: touchBtnH,
                             padding: '0.35rem 0.65rem',
                             borderRadius: '0.5rem',
                             border: 'none',
-                            backgroundColor: '#059669',
+                            backgroundColor: '#047857',
                             color: '#ffffff',
                             fontSize: '0.72rem',
                             fontWeight: 700,
@@ -1769,10 +1826,14 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
         </div>
       )}
 
-      {/* Proof Preview Modal (Compliant: backdrop tap + footer close button, no header X on mobile) */}
+      {/* Proof Preview Modal (Compliant Slide-Up Sheet on Mobile, Centered Dialog on Tablet/Desktop) */}
       {proofModal.open && (
         <div
-          onClick={() => setProofModal({ open: false, url: '', title: '' })}
+          onClick={() => {
+            setProofDragY(0);
+            setIsDraggingProof(false);
+            setProofModal({ open: false, url: '', title: '' });
+          }}
           style={{
             position: 'fixed',
             inset: 0,
@@ -1795,19 +1856,57 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
               width: '100%',
               maxWidth: device === 'mobile' ? '100%' : '520px',
               backgroundColor: ui.surface,
-              borderRadius: device === 'mobile' ? '1rem 1rem 0 0' : '0.95rem',
+              borderRadius: device === 'mobile' ? '1.5rem 1.5rem 0 0' : '1rem',
               border: `1px solid ${ui.border}`,
-              padding: '1.1rem',
+              padding: device === 'mobile' ? '0 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.15rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.85rem',
-              maxHeight: '85vh',
+              maxHeight: device === 'mobile' ? '90dvh' : '85vh',
               overflowY: 'auto',
+              overscrollBehavior: 'contain',
+              position: 'relative',
+              transform: device === 'mobile' ? `translateY(${proofDragY}px)` : undefined,
+              transition: device === 'mobile'
+                ? (isDraggingProof ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)')
+                : undefined,
             }}
           >
-            <div style={{ fontSize: '0.9rem', fontWeight: 800, color: ui.textPrimary }}>{proofModal.title}</div>
+            {device === 'mobile' && (
+              <>
+                <div style={{ position: 'absolute', left: 0, right: 0, bottom: '-40px', height: '40px', backgroundColor: ui.surface, pointerEvents: 'none' }} />
+                <div
+                  style={{ touchAction: 'none', paddingTop: '0.65rem', paddingBottom: '0.2rem', cursor: 'grab' }}
+                  onTouchStart={(e) => {
+                    proofDragStartYRef.current = e.touches[0].clientY;
+                    setIsDraggingProof(true);
+                  }}
+                  onTouchMove={(e) => {
+                    if (proofDragStartYRef.current === null) return;
+                    const delta = e.touches[0].clientY - proofDragStartYRef.current;
+                    setProofDragY(delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta);
+                  }}
+                  onTouchEnd={() => {
+                    setIsDraggingProof(false);
+                    proofDragStartYRef.current = null;
+                    if (proofDragY >= 70) {
+                      setProofDragY(0);
+                      setProofModal({ open: false, url: '', title: '' });
+                    } else {
+                      setProofDragY(0);
+                    }
+                  }}
+                >
+                  <div style={{ width: '40px', height: '4px', borderRadius: '999px', backgroundColor: isDark ? 'rgba(203, 213, 225, 0.45)' : '#cbd5e1', margin: '0 auto 0.65rem' }} />
+                  <div style={{ fontSize: '0.9rem', fontWeight: 800, color: ui.textPrimary }}>{proofModal.title}</div>
+                </div>
+              </>
+            )}
+            {device !== 'mobile' && (
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: ui.textPrimary }}>{proofModal.title}</div>
+            )}
             {proofModal.error ? (
-              <div style={{ fontSize: '0.8rem', color: '#ef4444' }}>{proofModal.error}</div>
+              <div style={{ fontSize: '0.8rem', color: dangerText }}>{proofModal.error}</div>
             ) : proofModal.url ? (
               <img src={proofModal.url} alt={proofModal.title} style={{ width: '100%', borderRadius: '0.65rem', objectFit: 'contain', maxHeight: '55vh' }} />
             ) : (
@@ -1815,7 +1914,11 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
             )}
             <button
               type="button"
-              onClick={() => setProofModal({ open: false, url: '', title: '' })}
+              onClick={() => {
+                setProofDragY(0);
+                setIsDraggingProof(false);
+                setProofModal({ open: false, url: '', title: '' });
+              }}
               style={{
                 minHeight: '44px',
                 width: '100%',

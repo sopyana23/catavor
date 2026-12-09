@@ -40,15 +40,15 @@ interface AdminSafeDomainsManagementProps {
   onClose?: () => void;
 }
 
-const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  Google: { bg: 'rgba(59, 130, 246, 0.12)', text: '#3b82f6', border: 'rgba(59, 130, 246, 0.3)' },
-  Komunikasi: { bg: 'rgba(16, 185, 129, 0.12)', text: '#10b981', border: 'rgba(16, 185, 129, 0.3)' },
-  'Media Sosial': { bg: 'rgba(236, 72, 153, 0.12)', text: '#ec4899', border: 'rgba(236, 72, 153, 0.3)' },
-  Platform: { bg: 'rgba(14, 165, 233, 0.12)', text: '#0ea5e9', border: 'rgba(14, 165, 233, 0.3)' },
-  Produktivitas: { bg: 'rgba(168, 85, 247, 0.12)', text: '#a855f7', border: 'rgba(168, 85, 247, 0.3)' },
-  Finansial: { bg: 'rgba(245, 158, 11, 0.12)', text: '#f59e0b', border: 'rgba(245, 158, 11, 0.3)' },
-  Mitra: { bg: 'rgba(99, 102, 241, 0.12)', text: '#6366f1', border: 'rgba(99, 102, 241, 0.3)' },
-  Umum: { bg: 'rgba(100, 116, 139, 0.12)', text: '#94a3b8', border: 'rgba(100, 116, 139, 0.3)' }
+const CATEGORY_COLORS: Record<string, { bg: string; lightText: string; darkText: string; border: string }> = {
+  Google: { bg: 'rgba(59, 130, 246, 0.12)', lightText: '#1d4ed8', darkText: '#93c5fd', border: 'rgba(59, 130, 246, 0.3)' },
+  Komunikasi: { bg: 'rgba(16, 185, 129, 0.12)', lightText: '#047857', darkText: '#34d399', border: 'rgba(16, 185, 129, 0.3)' },
+  'Media Sosial': { bg: 'rgba(236, 72, 153, 0.12)', lightText: '#be185d', darkText: '#f9a8d4', border: 'rgba(236, 72, 153, 0.3)' },
+  Platform: { bg: 'rgba(14, 165, 233, 0.12)', lightText: '#0369a1', darkText: '#38bdf8', border: 'rgba(14, 165, 233, 0.3)' },
+  Produktivitas: { bg: 'rgba(168, 85, 247, 0.12)', lightText: '#7e22ce', darkText: '#d8b4fe', border: 'rgba(168, 85, 247, 0.3)' },
+  Finansial: { bg: 'rgba(245, 158, 11, 0.12)', lightText: '#92400e', darkText: '#fbbf24', border: 'rgba(245, 158, 11, 0.3)' },
+  Mitra: { bg: 'rgba(99, 102, 241, 0.12)', lightText: '#4338ca', darkText: '#a5b4fc', border: 'rgba(99, 102, 241, 0.3)' },
+  Umum: { bg: 'rgba(100, 116, 139, 0.12)', lightText: '#475569', darkText: '#cbd5e1', border: 'rgba(100, 116, 139, 0.3)' }
 };
 
 const SAFE_DOMAIN_CATEGORY_OPTIONS: TabletSelectOption[] = [
@@ -78,7 +78,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
     borderStrong: isDark ? 'rgba(255, 255, 255, 0.16)' : '#cbd5e1',
     textPrimary: isDark ? '#f8fafc' : '#0f172a',
     textSecondary: isDark ? '#cbd5e1' : '#475569',
-    textMuted: isDark ? '#94a3b8' : '#64748b',
+    textMuted: isDark ? '#94a3b8' : '#475569',
     inputBg: isDark ? '#0f172a' : '#ffffff',
     modalBg: isDark ? '#0f172a' : '#ffffff'
   };
@@ -446,7 +446,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
           zIndex: 99999,
           padding: '0.52rem 1.05rem',
           borderRadius: '1.15rem',
-          backgroundColor: toastMsg.type === 'success' ? '#10b981' : toastMsg.type === 'error' ? '#ef4444' : '#3b82f6',
+          backgroundColor: toastMsg.type === 'success' ? '#047857' : toastMsg.type === 'error' ? '#dc2626' : '#2563eb',
           color: '#ffffff',
           fontSize: '0.78rem',
           fontWeight: 700,
@@ -487,7 +487,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: isDark ? '#38bdf8' : '#0284c7',
+              color: isDark ? '#38bdf8' : '#0369a1',
               flexShrink: 0
             }}>
               <Globe size={22} />
@@ -535,7 +535,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 borderRadius: '0.65rem',
                 backgroundColor: 'rgba(245, 158, 11, 0.1)',
                 border: '1px solid rgba(245, 158, 11, 0.28)',
-                color: '#d97706',
+                color: isDark ? '#fbbf24' : '#92400e',
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -554,7 +554,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 minHeight: '44px',
                 padding: '0.55rem 1rem',
                 borderRadius: '0.65rem',
-                backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                backgroundColor: '#0369a1',
                 border: 'none',
                 color: '#ffffff',
                 fontSize: '0.78rem',
@@ -584,16 +584,16 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
             <strong style={{ fontSize: '1.1rem', color: theme.textPrimary, fontWeight: 900 }}>{stats.total}</strong>
           </div>
           <div style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
-            <span style={{ fontSize: '0.66rem', color: '#10b981', display: 'block', fontWeight: 700 }}>STATUS AKTIF</span>
-            <strong style={{ fontSize: '1.1rem', color: '#10b981', fontWeight: 900 }}>{stats.active}</strong>
+            <span style={{ fontSize: '0.66rem', color: isDark ? '#34d399' : '#047857', display: 'block', fontWeight: 700 }}>STATUS AKTIF</span>
+            <strong style={{ fontSize: '1.1rem', color: isDark ? '#34d399' : '#047857', fontWeight: 900 }}>{stats.active}</strong>
           </div>
           <div style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
-            <span style={{ fontSize: '0.66rem', color: isDark ? '#38bdf8' : '#0284c7', display: 'block', fontWeight: 700 }}>DEFAULT SISTEM</span>
-            <strong style={{ fontSize: '1.1rem', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 900 }}>{stats.system}</strong>
+            <span style={{ fontSize: '0.66rem', color: isDark ? '#38bdf8' : '#0369a1', display: 'block', fontWeight: 700 }}>DEFAULT SISTEM</span>
+            <strong style={{ fontSize: '1.1rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 900 }}>{stats.system}</strong>
           </div>
           <div style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
-            <span style={{ fontSize: '0.66rem', color: '#a855f7', display: 'block', fontWeight: 700 }}>KUSTOM ADMIN</span>
-            <strong style={{ fontSize: '1.1rem', color: '#a855f7', fontWeight: 900 }}>{stats.custom}</strong>
+            <span style={{ fontSize: '0.66rem', color: isDark ? '#d8b4fe' : '#7e22ce', display: 'block', fontWeight: 700 }}>KUSTOM ADMIN</span>
+            <strong style={{ fontSize: '1.1rem', color: isDark ? '#d8b4fe' : '#7e22ce', fontWeight: 900 }}>{stats.custom}</strong>
           </div>
         </div>
       </div>
@@ -609,7 +609,8 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
             placeholder="Cari domain aman, kategori, atau catatan (misal: gemini, wa.me, google)..."
             style={{
               width: '100%',
-              padding: '0.65rem 0.85rem 0.65rem 2.35rem',
+              minHeight: '44px',
+              padding: '0.65rem 2.75rem 0.65rem 2.35rem',
               borderRadius: '0.75rem',
               backgroundColor: theme.surface,
               border: `1px solid ${theme.border}`,
@@ -626,13 +627,19 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
               aria-label="Bersihkan pencarian domain"
               style={{
                 position: 'absolute',
-                right: '0.75rem',
+                right: '0.15rem',
                 top: '50%',
                 transform: 'translateY(-50%)',
                 background: 'none',
                 border: 'none',
                 color: theme.textMuted,
-                cursor: 'pointer'
+                cursor: 'pointer',
+                minWidth: '44px',
+                minHeight: '44px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 0
               }}
             >
               <X size={14} />
@@ -684,9 +691,10 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 type="button"
                 onClick={handleOpenAdd}
                 style={{
+                  minHeight: '44px',
                   padding: '0.5rem 1rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                  backgroundColor: '#0369a1',
                   border: 'none',
                   color: '#ffffff',
                   fontSize: '0.76rem',
@@ -743,7 +751,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                       padding: '0.12rem 0.45rem',
                       borderRadius: '0.35rem',
                       backgroundColor: catStyle.bg,
-                      color: catStyle.text,
+                      color: isDark ? catStyle.darkText : catStyle.lightText,
                       border: `1px solid ${catStyle.border}`
                     }}>
                       {item.category}
@@ -772,22 +780,28 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 </div>
 
                 {/* Right Action Controls */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0, flexWrap: 'wrap' }}>
                   {/* Copy Button */}
                   <button
                     type="button"
                     onClick={(e) => handleCopy(item.domain, e)}
                     title="Salin domain"
+                    aria-label={`Salin domain ${item.domain}`}
                     style={{
-                      padding: '0.35rem',
-                      borderRadius: '0.45rem',
+                      minWidth: '44px',
+                      minHeight: '44px',
+                      padding: 0,
+                      borderRadius: '0.55rem',
                       backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9',
                       border: 'none',
-                      color: copiedDomain === item.domain ? '#10b981' : theme.textSecondary,
-                      cursor: 'pointer'
+                      color: copiedDomain === item.domain ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
                     }}
                   >
-                    {copiedDomain === item.domain ? <Check size={13} /> : <Copy size={13} />}
+                    {copiedDomain === item.domain ? <Check size={15} /> : <Copy size={15} />}
                   </button>
 
                   {/* Test Visit External Link */}
@@ -796,17 +810,21 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`Uji buka https://${item.domain}`}
+                    aria-label={`Uji buka ${item.domain}`}
                     style={{
-                      padding: '0.35rem',
-                      borderRadius: '0.45rem',
+                      minWidth: '44px',
+                      minHeight: '44px',
+                      padding: 0,
+                      borderRadius: '0.55rem',
                       backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9',
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       display: 'inline-flex',
                       alignItems: 'center',
+                      justifyContent: 'center',
                       textDecoration: 'none'
                     }}
                   >
-                    <ExternalLink size={13} />
+                    <ExternalLink size={15} />
                   </a>
 
                   {/* Active Toggle Switch */}
@@ -815,14 +833,19 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                     onClick={() => handleToggleActive(item)}
                     title={item.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'}
                     style={{
-                      padding: '0.22rem 0.5rem',
+                      minHeight: '44px',
+                      minWidth: '44px',
+                      padding: '0 0.85rem',
                       borderRadius: '999px',
-                      fontSize: '0.65rem',
+                      fontSize: '0.72rem',
                       fontWeight: 800,
                       border: 'none',
                       cursor: 'pointer',
                       backgroundColor: item.is_active ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                      color: item.is_active ? '#10b981' : '#ef4444'
+                      color: item.is_active ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c'),
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
                     }}
                   >
                     {item.is_active ? 'Aktif' : 'Nonaktif'}
@@ -833,16 +856,22 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                     type="button"
                     onClick={() => handleOpenEdit(item)}
                     title="Edit domain"
+                    aria-label={`Edit domain ${item.domain}`}
                     style={{
-                      padding: '0.35rem',
-                      borderRadius: '0.45rem',
+                      minWidth: '44px',
+                      minHeight: '44px',
+                      padding: 0,
+                      borderRadius: '0.55rem',
                       backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9',
                       border: 'none',
                       color: theme.textSecondary,
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
                     }}
                   >
-                    <Edit2 size={13} />
+                    <Edit2 size={15} />
                   </button>
 
                   {/* Delete Button (Allowed for all or custom) */}
@@ -851,16 +880,22 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                       type="button"
                       onClick={() => handleDelete(item)}
                       title="Hapus domain"
+                      aria-label={`Hapus domain ${item.domain}`}
                       style={{
-                        padding: '0.35rem',
-                        borderRadius: '0.45rem',
-                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        minWidth: '44px',
+                        minHeight: '44px',
+                        padding: 0,
+                        borderRadius: '0.55rem',
+                        backgroundColor: 'rgba(239, 68, 68, 0.12)',
                         border: 'none',
-                        color: '#ef4444',
-                        cursor: 'pointer'
+                        color: isDark ? '#fca5a5' : '#b91c1c',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
                       }}
                     >
-                      <Trash2 size={13} />
+                      <Trash2 size={15} />
                     </button>
                   )}
                 </div>
@@ -899,6 +934,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.3rem',
+                minHeight: '44px',
                 padding: '0.45rem 0.85rem',
                 borderRadius: '0.65rem',
                 border: `1px solid ${theme.border}`,
@@ -925,7 +961,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
               borderRadius: '0.65rem',
               backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
               border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)'}`,
-              color: isDark ? '#38bdf8' : '#0284c7',
+              color: isDark ? '#38bdf8' : '#0369a1',
               fontSize: '0.78rem',
               fontWeight: 800,
               letterSpacing: '0.02em'
@@ -946,6 +982,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.3rem',
+                minHeight: '44px',
                 padding: '0.45rem 0.85rem',
                 borderRadius: '0.65rem',
                 border: `1px solid ${theme.border}`,
@@ -1079,7 +1116,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: isDark ? '#38bdf8' : '#0284c7',
+                color: isDark ? '#38bdf8' : '#0369a1',
                 flexShrink: 0
               }}>
                 <Globe size={18} />
@@ -1097,7 +1134,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
             <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
                 <label style={{ fontSize: '0.74rem', fontWeight: 800, color: theme.textSecondary, display: 'block', marginBottom: '0.3rem' }}>
-                  Nama Host / Domain <span style={{ color: '#ef4444' }}>*</span>
+                  Nama Host / Domain <span style={{ color: isDark ? '#fca5a5' : '#b91c1c' }}>*</span>
                 </label>
                 <input
                   type="text"
@@ -1107,6 +1144,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                   required
                   style={{
                     width: '100%',
+                    minHeight: '44px',
                     padding: '0.6rem 0.8rem',
                     borderRadius: '0.65rem',
                     backgroundColor: theme.cardAlt,
@@ -1182,7 +1220,8 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                     type="button"
                     onClick={() => setShowFormModal(false)}
                     style={{
-                      padding: '0.45rem 0.85rem',
+                      minHeight: '44px',
+                      padding: '0.45rem 0.95rem',
                       borderRadius: '0.55rem',
                       backgroundColor: 'transparent',
                       border: `1px solid ${theme.border}`,
@@ -1198,9 +1237,10 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                     type="submit"
                     disabled={savingDomain}
                     style={{
+                      minHeight: '44px',
                       padding: '0.45rem 1.15rem',
                       borderRadius: '0.55rem',
-                      backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                      backgroundColor: '#0369a1',
                       border: 'none',
                       color: '#ffffff',
                       fontSize: '0.76rem',
@@ -1318,7 +1358,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                   minHeight: '44px',
                   padding: '0.55rem 1.05rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: confirmDialog.mode === 'delete' ? '#ef4444' : '#f59e0b',
+                  backgroundColor: confirmDialog.mode === 'delete' ? '#dc2626' : '#b45309',
                   border: 'none',
                   color: '#ffffff',
                   fontSize: '0.8rem',

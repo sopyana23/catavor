@@ -2670,7 +2670,22 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
 
   // Multi-Tenant Store Theme Syncing Engine (Strictly scoped to Unique Store Routes)
   useEffect(() => {
-    const currentActiveSlug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUserRef.current) ? (storeSlug || adminStoreSlug) : null);
+    const curPath = window.location.pathname.toLowerCase();
+    const isPlatformStaffConsole =
+      !isCatalogChooserRoute(curPath) &&
+      (curPath === '/admin' ||
+        curPath.startsWith('/admin/') ||
+        curPath === '/platform' ||
+        curPath.startsWith('/platform/') ||
+        curPath === '/ops' ||
+        curPath.startsWith('/ops/'));
+    if (isPlatformStaffConsole) {
+      const savedAdminMode = localStorage.getItem('catavor_admin_theme_mode') === 'light' ? 'admin-light' : 'admin-dark';
+      document.documentElement.setAttribute('data-theme', savedAdminMode);
+      document.body.setAttribute('data-theme', savedAdminMode);
+      return;
+    }
+    const currentActiveSlug = getStoreSlug() || (curPath.includes('/admin') && !isPlatformAdmin(adminUserRef.current) ? (storeSlug || adminStoreSlug) : null);
     if (currentActiveSlug) {
       const activeTheme = settingsStoreTheme || settingsFormStoreTheme || adminStoreTheme || 'navy';
       document.documentElement.setAttribute('data-theme', activeTheme);

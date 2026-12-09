@@ -129,7 +129,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                       padding: '0.25rem 0.6rem',
                       borderRadius: '0.45rem',
                       backgroundColor: 'rgba(14, 165, 233, 0.12)',
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(14, 165, 233, 0.25)'}`,
                       letterSpacing: '0.02em',
                       display: 'inline-flex',
@@ -166,7 +166,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                       padding: '0.35rem 0.75rem',
                       borderRadius: '0.55rem',
                       backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(2, 132, 199, 0.2)'}`,
                       fontSize: '0.75rem',
                       fontWeight: 700,
@@ -201,7 +201,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                     </>
                   ) : (
                     <>
-                      <Store size={18} style={{ color: '#a855f7', flexShrink: 0, marginTop: '2px' }} />
+                      <Store size={18} style={{ color: isDark ? '#d8b4fe' : '#7e22ce', flexShrink: 0, marginTop: '2px' }} />
                       <span>{moderationModalReport.store_title || moderationModalReport.store_slug || 'Profil Katalog'}</span>
                     </>
                   )}
@@ -230,7 +230,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                     <span style={{ 
                       fontSize: '0.76rem', 
                       fontWeight: 800, 
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(14, 165, 233, 0.1)',
                       padding: '0.12rem 0.5rem',
                       borderRadius: '0.4rem',
@@ -247,7 +247,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                 )}
                 <div>
                   <span style={{ fontSize: '0.66rem', color: theme.textMuted, display: 'block', marginBottom: '0.15rem' }}>Kategori Pelanggaran</span>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f43f5e', wordBreak: 'break-word', lineHeight: 1.3 }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c', wordBreak: 'break-word', lineHeight: 1.3 }}>
                     {moderationModalReport.reason_label || moderationModalReport.reason_category || 'Lainnya'}
                   </span>
                 </div>
@@ -279,7 +279,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                   backgroundColor: isDark ? 'rgba(244, 63, 94, 0.08)' : 'rgba(244, 63, 94, 0.04)',
                   border: `1px solid ${isDark ? 'rgba(244, 63, 94, 0.25)' : 'rgba(244, 63, 94, 0.15)'}`
                 }}>
-                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#f43f5e', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <AlertCircle size={14} />
                     <span>Kutipan Barang Bukti & Keluhan Pelapor:</span>
                   </div>
@@ -301,11 +301,11 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                   gap: '0.65rem'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                    <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <div style={{ fontSize: '0.74rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <AlertTriangle size={14} />
                       <span>{reportActiveEvidence.length} Laporan Lain untuk Entitas Ini</span>
                     </div>
-                    <span style={{ fontSize: '0.64rem', padding: '0.1rem 0.4rem', borderRadius: '0.35rem', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', fontWeight: 800 }}>
+                    <span style={{ fontSize: '0.64rem', padding: '0.1rem 0.4rem', borderRadius: '0.35rem', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 800 }}>
                       KASUS JAMAK
                     </span>
                   </div>
@@ -331,7 +331,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                             {ae.created_at ? new Date(ae.created_at).toLocaleString('id-ID') : '-'}
                           </span>
                         </div>
-                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#f43f5e' }}>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c' }}>
                           {ae.reason_label || ae.reason_category}
                         </div>
                         {ae.description && (
@@ -359,7 +359,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                   flexDirection: 'column',
                   gap: '0.55rem'
                 }}>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0284c7', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Clock size={14} />
                     <span>Rekam Jejak Peninjauan Terdahulu ({reportPriorHistory.length})</span>
                   </div>
@@ -387,7 +387,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                           </span>
                         </div>
                         {ph.action_taken && ph.action_taken !== 'none' && (
-                          <div style={{ fontSize: '0.68rem', color: '#f43f5e', fontWeight: 700 }}>
+                          <div style={{ fontSize: '0.68rem', color: isDark ? '#fda4af' : '#be123c', fontWeight: 700 }}>
                             Sanksi Diterapkan: {formatReportActionLabel(ph.action_taken)}
                           </div>
                         )}
@@ -427,9 +427,9 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.55rem' }}>
                 {[
                   { value: 'investigating', label: 'Investigasi Aktif', color: '#f59e0b', desc: 'Audit sedang berjalan & verifikasi bukti' },
-                  { value: 'action_taken', label: 'Sanksi Ditindak', color: '#f43f5e', desc: 'Sanksi sementara/teguran dijatuhkan' },
-                  { value: 'banned', label: 'Banned Permanen', color: '#ef4444', desc: 'Blokir permanen seluruh akses merchant/item' },
-                  { value: 'resolved', label: 'Diselesaikan', color: '#10b981', desc: 'Ditutup/dipulihkan tanpa sanksi lanjutan' },
+                  { value: 'action_taken', label: 'Sanksi Ditindak', color: isDark ? '#fda4af' : '#be123c', desc: 'Sanksi sementara/teguran dijatuhkan' },
+                  { value: 'banned', label: 'Banned Permanen', color: isDark ? '#fca5a5' : '#b91c1c', desc: 'Blokir permanen seluruh akses merchant/item' },
+                  { value: 'resolved', label: 'Diselesaikan', color: isDark ? '#34d399' : '#047857', desc: 'Ditutup/dipulihkan tanpa sanksi lanjutan' },
                   { value: 'dismissed', label: 'Ditolak (Dismiss)', color: '#64748b', desc: 'Laporan tidak valid atau palsu' }
                 ].map(opt => {
                   const isSelected = moderationStatus === opt.value;
@@ -509,7 +509,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
             }}>
               <div>
                 <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <ShieldAlert size={16} style={{ color: '#f43f5e' }} />
+                  <ShieldAlert size={16} style={{ color: isDark ? '#fda4af' : '#be123c' }} />
                   <span>Tindakan Penegakan Sistem (Real-time Enforcement)</span>
                 </h4>
                 <p style={{ margin: '0.2rem 0 0', fontSize: '0.74rem', color: theme.textMuted }}>
@@ -547,7 +547,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                         label: 'Nonaktifkan & Kunci: Pelanggaran Keras',
                         desc: 'Disembunyikan & kunci edit (read-only), hanya klarifikasi banding atau hapus',
                         icon: XCircle,
-                        color: '#ef4444',
+                        color: isDark ? '#fca5a5' : '#b91c1c',
                         badge: 'TERKUNCI',
                         badgeColor: '#ef4444',
                         info: 'Item dinonaktifkan dan dikunci permanen (ModerationStatus=locked) karena terindikasi komoditas terlarang/berbahaya. Pengelola dilarang mengedit item untuk mencegah peredaran materi terlarang. Hanya tersedia hak banding resmi atau hapus item.'
@@ -557,7 +557,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                         label: 'Blokir & Hapus Item (Banned Permanen)',
                         desc: 'Hapus permanen dari inventaris katalog & pulihkan kuota pengelola seketika',
                         icon: ShieldAlert,
-                        color: '#ef4444',
+                        color: isDark ? '#fca5a5' : '#b91c1c',
                         badge: 'BANNED ITEM',
                         badgeColor: '#ef4444',
                         info: 'Item diblokir dan dihapus seketika dari inventaris profil katalog. Beban kuota item dan storage katalog langsung dipulihkan (0 byte terhitung). Dokumen & berkas digital diarsipkan 90 hari di vault forensik kepatuhan (PP 71/2019) dan tidak dapat diajukan banding.'
@@ -567,7 +567,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                         label: 'Pulihkan / Aktifkan Item',
                         desc: 'Item dipulihkan dan dapat kembali diakses publik',
                         icon: CheckCircle2,
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         badge: 'AKTIF',
                         badgeColor: '#10b981',
                         info: 'Seketika mengubah database item menjadi IsActive=True. Item dipulihkan dan dapat kembali diakses serta ditampilkan secara publik seperti biasa.'
@@ -597,7 +597,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                         label: 'Pulihkan / Aktifkan Profil Katalog',
                         desc: 'Cabut sanksi penangguhan dan buka etalase profil katalog',
                         icon: Store,
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         badge: 'PULIHKAN',
                         badgeColor: '#10b981',
                         info: 'Seketika memulihkan status dormansi profil katalog menjadi Active. Mencabut status pembekuan dan membuka kembali seluruh etalase profil katalog ke publik.'
@@ -782,7 +782,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                 alignItems: 'center',
                 gap: '0.55rem'
               }}>
-                <Info size={16} style={{ color: isDark ? '#38bdf8' : '#0284c7', flexShrink: 0 }} />
+                <Info size={16} style={{ color: isDark ? '#38bdf8' : '#0369a1', flexShrink: 0 }} />
                 <span style={{ fontSize: '0.72rem', color: theme.textSecondary, lineHeight: 1.45 }}>
                   Eksekusi sanksi bersifat seketika (instan). Pemilik merchant akan melihat status item/katalog terbarui di portal mereka.
                 </span>
@@ -959,13 +959,13 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
             </div>
             <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.9rem', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
               <span style={{ fontSize: '0.66rem', color: theme.textSecondary, fontWeight: 700 }}>Sanksi Ditindak</span>
-              <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f43f5e' }}>
+              <span style={{ fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#fda4af' : '#be123c' }}>
                 {reportMetrics ? (reportMetrics.action_taken || 0) : reports.filter(r => (r.status === 'action_taken' || (r.action_taken && r.action_taken !== 'none')) && r.action_taken !== 'catalog_banned' && r.status !== 'banned').length}
               </span>
             </div>
             <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.9rem', backgroundColor: theme.surface, border: '1px solid rgba(239, 68, 68, 0.35)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              <span style={{ fontSize: '0.66rem', color: '#ef4444', fontWeight: 700 }}>Banned Permanen</span>
-              <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ef4444' }}>
+              <span style={{ fontSize: '0.66rem', color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 700 }}>Banned Permanen</span>
+              <span style={{ fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>
                 {reportMetrics ? (reportMetrics.banned || 0) : reports.filter(r => r.status === 'banned' || r.action_taken === 'catalog_banned').length}
               </span>
             </div>
@@ -1099,14 +1099,14 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
               .map(r => {
                 const isCatalog = r.target_type === 'catalog' || r.target_type === 'store';
                 const statusBadgeMap: Record<string, { label: string; bg: string; text: string; border: string }> = {
-                  pending: { label: 'Menunggu Review', bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#d97706', border: 'rgba(245, 158, 11, 0.35)' },
-                  re_review: { label: 'Revisi Masuk', bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#059669', border: 'rgba(16, 185, 129, 0.35)' },
-                  investigating: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0284c7', border: 'rgba(56, 189, 248, 0.35)' },
-                  in_review: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0284c7', border: 'rgba(56, 189, 248, 0.35)' },
-                  action_taken: { label: 'Ditindak Sanksi', bg: 'rgba(244, 63, 94, 0.15)', text: '#f43f5e', border: 'rgba(244, 63, 94, 0.35)' },
-                  banned: { label: 'Banned Permanen', bg: 'rgba(239, 68, 68, 0.2)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.55)' },
-                  dismissed: { label: 'Laporan Ditolak', bg: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(100, 116, 139, 0.1)', text: isDark ? '#94a3b8' : '#64748b', border: 'rgba(148, 163, 184, 0.25)' },
-                  resolved: { label: 'Selesai', bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#059669', border: 'rgba(16, 185, 129, 0.35)' }
+                  pending: { label: 'Menunggu Review', bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#92400e', border: 'rgba(245, 158, 11, 0.35)' },
+                  re_review: { label: 'Revisi Masuk', bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#047857', border: 'rgba(16, 185, 129, 0.35)' },
+                  investigating: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0369a1', border: 'rgba(56, 189, 248, 0.35)' },
+                  in_review: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0369a1', border: 'rgba(56, 189, 248, 0.35)' },
+                  action_taken: { label: 'Ditindak Sanksi', bg: 'rgba(244, 63, 94, 0.15)', text: isDark ? '#fda4af' : '#be123c', border: 'rgba(244, 63, 94, 0.35)' },
+                  banned: { label: 'Banned Permanen', bg: 'rgba(239, 68, 68, 0.2)', text: isDark ? '#fca5a5' : '#b91c1c', border: 'rgba(239, 68, 68, 0.55)' },
+                  dismissed: { label: 'Laporan Ditolak', bg: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(100, 116, 139, 0.1)', text: isDark ? '#cbd5e1' : '#475569', border: 'rgba(148, 163, 184, 0.25)' },
+                  resolved: { label: 'Selesai', bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#047857', border: 'rgba(16, 185, 129, 0.35)' }
                 };
                 const currentBadge = (r.status === 'banned' || r.action_taken === 'catalog_banned')
                   ? statusBadgeMap.banned
@@ -1177,7 +1177,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                           padding: '0.15rem 0.45rem',
                           borderRadius: '0.4rem',
                           backgroundColor: isCatalog ? 'rgba(168, 85, 247, 0.12)' : 'rgba(14, 165, 233, 0.12)',
-                          color: isCatalog ? (isDark ? '#c084fc' : '#9333ea') : (isDark ? '#38bdf8' : '#0284c7'),
+                          color: isCatalog ? (isDark ? '#c084fc' : '#9333ea') : (isDark ? '#38bdf8' : '#0369a1'),
                           border: `1px solid ${isCatalog ? 'rgba(168, 85, 247, 0.25)' : 'rgba(14, 165, 233, 0.25)'}`
                         }}>
                           {isCatalog ? 'PROFIL KATALOG' : 'ITEM KATALOG'}
@@ -1254,7 +1254,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                           border: '1px solid rgba(239, 68, 68, 0.25)',
                           fontSize: '0.72rem',
                           fontWeight: 700,
-                          color: '#ef4444',
+                          color: isDark ? '#fca5a5' : '#b91c1c',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.35rem'
@@ -1276,7 +1276,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                             fontSize: '0.72rem',
                             fontWeight: 800,
                             color: isRestored 
-                              ? (isDark ? '#34d399' : '#059669') 
+                              ? (isDark ? '#34d399' : '#047857') 
                               : (r.action_taken === 'catalog_banned' ? '#ef4444' : '#f43f5e'),
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -1300,7 +1300,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                         gap: '0.45rem'
                       }}>
                         <RefreshCw size={13} color="#10b981" />
-                        <span style={{ fontSize: '0.72rem', color: isDark ? '#34d399' : '#059669', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#34d399' : '#047857', fontWeight: 600 }}>
                           Pemilik merchant telah mengajukan perbaikan item/katalog dan siap ditinjau ulang.
                         </span>
                       </div>
@@ -1345,7 +1345,7 @@ export const PlatformReportsComplianceView: React.FC<PlatformReportsComplianceVi
                         style={{
                           padding: '0.35rem 0.75rem',
                           borderRadius: '0.55rem',
-                          backgroundColor: '#f43f5e',
+                          backgroundColor: '#be123c',
                           border: '1px solid #f43f5e',
                           color: '#ffffff',
                           fontSize: '0.72rem',

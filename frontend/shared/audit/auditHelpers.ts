@@ -81,10 +81,25 @@ export async function verifyAuditChainApi(
     },
   });
   const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.success || !json?.data) {
+  if (!res.ok || !json?.success || !json?.data || typeof json.data.intact !== 'boolean') {
     throw new Error(json?.message || `Gagal memverifikasi rantai audit (HTTP ${res.status})`);
   }
-  return json.data as AuditChainVerifyReport;
+  const raw = json.data as Partial<AuditChainVerifyReport>;
+  return {
+    intact: Boolean(raw.intact),
+    checked_count: Number(raw.checked_count ?? 0),
+    chained_count: Number(raw.chained_count ?? 0),
+    unchained_legacy_count: Number(raw.unchained_legacy_count ?? 0),
+    last_chain_seq: Number(raw.last_chain_seq ?? 0),
+    head_hash: raw.head_hash ? String(raw.head_hash) : undefined,
+    broken_at_id: typeof raw.broken_at_id === 'number' ? raw.broken_at_id : undefined,
+    reason: String(
+      raw.reason ||
+      (raw.intact
+        ? 'Seluruh rantai hash SHA-256 terverifikasi utuh.'
+        : 'Terdeteksi anomali pada verifikasi integritas rantai audit.')
+    ),
+  };
 }
 
 export interface ExportAuditLogsOptions {

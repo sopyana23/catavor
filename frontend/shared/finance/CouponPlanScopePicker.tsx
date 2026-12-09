@@ -43,9 +43,9 @@ export const CouponPlanScopePicker: React.FC<CouponPlanScopePickerProps> = ({
   const textPrimary = textPrimaryColor ?? 'var(--text-primary, #0f172a)';
   const textSecondary = textSecondaryColor ?? 'var(--text-muted, #64748b)';
 
-  const activeAccent = isDark ? '#38bdf8' : '#0284c7';
-  const activeBg = isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(2, 132, 199, 0.1)';
-  const allAccent = isDark ? '#34d399' : '#059669';
+  const activeAccent = isDark ? '#38bdf8' : '#0369a1';
+  const activeBg = isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(3, 105, 161, 0.1)';
+  const allAccent = isDark ? '#34d399' : '#047857';
   const allBg = isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.1)';
 
   const handleTogglePlan = (code: string) => {
@@ -202,9 +202,9 @@ export const CouponPlanBadges: React.FC<{
             fontWeight: 800,
             padding: '0.14rem 0.5rem',
             borderRadius: '999px',
-            backgroundColor: isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(2, 132, 199, 0.1)',
-            color: isDark ? '#38bdf8' : '#0284c7',
-            border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(2, 132, 199, 0.28)'}`,
+            backgroundColor: isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(3, 105, 161, 0.1)',
+            color: isDark ? '#38bdf8' : '#0369a1',
+            border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(3, 105, 161, 0.28)'}`,
             display: 'inline-flex',
             alignItems: 'center',
           }}

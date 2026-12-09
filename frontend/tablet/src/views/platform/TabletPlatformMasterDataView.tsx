@@ -126,9 +126,9 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       gap: '0.5rem',
                       padding: '0.55rem 1.05rem',
                       borderRadius: '0.75rem',
-                      border: `1.5px solid ${masterSubTab === 'company' ? '#2563eb' : 'var(--border-light)'}`,
+                      border: `1.5px solid ${masterSubTab === 'company' ? (isDark ? '#60a5fa' : '#1d4ed8') : 'var(--border-light)'}`,
                       backgroundColor: masterSubTab === 'company' ? 'rgba(37, 99, 235, 0.15)' : 'var(--bg-card)',
-                      color: masterSubTab === 'company' ? '#2563eb' : 'var(--text-muted)',
+                      color: masterSubTab === 'company' ? (isDark ? '#93c5fd' : '#1d4ed8') : 'var(--text-muted)',
                       fontSize: '0.82rem',
                       fontWeight: masterSubTab === 'company' ? 800 : 600,
                       cursor: 'pointer',
@@ -151,9 +151,9 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       gap: '0.5rem',
                       padding: '0.55rem 1.05rem',
                       borderRadius: '0.75rem',
-                      border: `1.5px solid ${masterSubTab === 'branding' ? '#0284c7' : 'var(--border-light)'}`,
+                      border: `1.5px solid ${masterSubTab === 'branding' ? (isDark ? '#38bdf8' : '#0369a1') : 'var(--border-light)'}`,
                       backgroundColor: masterSubTab === 'branding' ? 'rgba(2, 132, 199, 0.15)' : 'var(--bg-card)',
-                      color: masterSubTab === 'branding' ? '#0284c7' : 'var(--text-muted)',
+                      color: masterSubTab === 'branding' ? (isDark ? '#38bdf8' : '#0369a1') : 'var(--text-muted)',
                       fontSize: '0.82rem',
                       fontWeight: masterSubTab === 'branding' ? 800 : 600,
                       cursor: 'pointer',
@@ -176,9 +176,9 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       gap: '0.5rem',
                       padding: '0.55rem 1.05rem',
                       borderRadius: '0.75rem',
-                      border: `1.5px solid ${masterSubTab === 'faq' ? '#d97706' : 'var(--border-light)'}`,
+                      border: `1.5px solid ${masterSubTab === 'faq' ? (isDark ? '#fbbf24' : '#92400e') : 'var(--border-light)'}`,
                       backgroundColor: masterSubTab === 'faq' ? 'rgba(217, 119, 6, 0.15)' : 'var(--bg-card)',
-                      color: masterSubTab === 'faq' ? '#d97706' : 'var(--text-muted)',
+                      color: masterSubTab === 'faq' ? (isDark ? '#fbbf24' : '#92400e') : 'var(--text-muted)',
                       fontSize: '0.82rem',
                       fontWeight: masterSubTab === 'faq' ? 800 : 600,
                       cursor: 'pointer',
@@ -201,9 +201,9 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       gap: '0.5rem',
                       padding: '0.55rem 1.15rem',
                       borderRadius: '0.75rem',
-                      border: `1.5px solid ${masterSubTab === 'rekber' ? '#10b981' : 'var(--border-light)'}`,
+                      border: `1.5px solid ${masterSubTab === 'rekber' ? (isDark ? '#34d399' : '#047857') : 'var(--border-light)'}`,
                       backgroundColor: masterSubTab === 'rekber' ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-card)',
-                      color: masterSubTab === 'rekber' ? '#10b981' : 'var(--text-muted)',
+                      color: masterSubTab === 'rekber' ? (isDark ? '#34d399' : '#047857') : 'var(--text-muted)',
                       fontSize: '0.82rem',
                       fontWeight: masterSubTab === 'rekber' ? 800 : 600,
                       cursor: 'pointer',
@@ -218,8 +218,10 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       padding: '0.1rem 0.45rem',
                       borderRadius: '999px',
                       fontWeight: 700,
-                      backgroundColor: googleSettings.rekber_enabled !== '0' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                      color: googleSettings.rekber_enabled !== '0' ? '#10b981' : '#ef4444'
+                      backgroundColor: googleSettings.rekber_enabled !== '0'
+                        ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.85)')
+                        : (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(255, 255, 255, 0.85)'),
+                      color: googleSettings.rekber_enabled !== '0' ? (isDark ? '#34d399' : '#065f46') : (isDark ? '#fca5a5' : '#b91c1c')
                     }}>
                       {googleSettings.rekber_enabled !== '0' ? 'Aktif' : 'Nonaktif'}
                     </span>
@@ -261,9 +263,9 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       gap: '0.5rem',
                       padding: '0.55rem 1.15rem',
                       borderRadius: '0.75rem',
-                      border: `1.5px solid ${masterSubTab === 'templates' ? '#8b5cf6' : 'var(--border-light)'}`,
+                      border: `1.5px solid ${masterSubTab === 'templates' ? (isDark ? '#c4b5fd' : '#6d28d9') : 'var(--border-light)'}`,
                       backgroundColor: masterSubTab === 'templates' ? 'rgba(139, 92, 246, 0.15)' : 'var(--bg-card)',
-                      color: masterSubTab === 'templates' ? '#8b5cf6' : 'var(--text-muted)',
+                      color: masterSubTab === 'templates' ? (isDark ? '#c4b5fd' : '#6d28d9') : 'var(--text-muted)',
                       fontSize: '0.82rem',
                       fontWeight: masterSubTab === 'templates' ? 800 : 600,
                       cursor: 'pointer',
@@ -279,7 +281,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       borderRadius: '999px',
                       fontWeight: 700,
                       backgroundColor: 'rgba(139, 92, 246, 0.2)',
-                      color: '#8b5cf6'
+                      color: isDark ? '#c4b5fd' : '#6d28d9'
                     }}>
                       {templatePagination.total || cannedTemplates.length}
                     </span>
@@ -296,9 +298,9 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       gap: '0.5rem',
                       padding: '0.55rem 1.15rem',
                       borderRadius: '0.75rem',
-                      border: `1.5px solid ${masterSubTab === 'policies' ? '#10b981' : 'var(--border-light)'}`,
+                      border: `1.5px solid ${masterSubTab === 'policies' ? (isDark ? '#34d399' : '#047857') : 'var(--border-light)'}`,
                       backgroundColor: masterSubTab === 'policies' ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-card)',
-                      color: masterSubTab === 'policies' ? '#10b981' : 'var(--text-muted)',
+                      color: masterSubTab === 'policies' ? (isDark ? '#34d399' : '#047857') : 'var(--text-muted)',
                       fontSize: '0.82rem',
                       fontWeight: masterSubTab === 'policies' ? 800 : 600,
                       cursor: 'pointer',
@@ -314,7 +316,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                       borderRadius: '999px',
                       fontWeight: 700,
                       backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                      color: '#10b981'
+                      color: isDark ? '#34d399' : '#047857'
                     }}>
                       7 Dokumen
                     </span>
@@ -352,7 +354,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                           height: '36px',
                           borderRadius: '0.65rem',
                           backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                          color: '#10b981',
+                          color: isDark ? '#34d399' : '#047857',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -361,7 +363,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                           <Lock size={18} />
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                          <strong style={{ fontSize: '0.88rem', color: '#10b981' }}>
+                          <strong style={{ fontSize: '0.88rem', color: isDark ? '#34d399' : '#047857' }}>
                             Otoritas Terpusat Platform
                           </strong>
                           <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -401,7 +403,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                 backgroundColor: googleSettings.rekber_enabled !== '0'
                                   ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.12)')
                                   : (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.12)'),
-                                color: googleSettings.rekber_enabled !== '0' ? '#10b981' : '#ef4444',
+                                color: googleSettings.rekber_enabled !== '0' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c'),
                                 border: `1px solid ${googleSettings.rekber_enabled !== '0' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`
                               }}>
                                 {googleSettings.rekber_enabled !== '0' ? 'Aktif' : 'Nonaktif'}
@@ -433,6 +435,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   placeholder="Contoh: Rekber Syariah"
                                   style={{
                                     width: '100%',
+                                    minHeight: '44px',
                                     padding: '0.65rem 0.85rem',
                                     borderRadius: '0.65rem',
                                     border: '1px solid var(--border-light)',
@@ -460,8 +463,10 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         gap: '0.25rem',
-                                        fontSize: '0.72rem',
-                                        color: '#10b981',
+                                        minHeight: '44px',
+                                        padding: '0 0.45rem',
+                                        fontSize: '0.74rem',
+                                        color: isDark ? '#34d399' : '#047857',
                                         fontWeight: 700,
                                         textDecoration: 'none'
                                       }}
@@ -478,6 +483,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   placeholder="https://rekbersyariah.com"
                                   style={{
                                     width: '100%',
+                                    minHeight: '44px',
                                     padding: '0.65rem 0.85rem',
                                     borderRadius: '0.65rem',
                                     border: '1px solid var(--border-light)',
@@ -505,6 +511,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   placeholder="Contoh: 62811220227 (Default resmi)"
                                   style={{
                                     width: '100%',
+                                    minHeight: '44px',
                                     padding: '0.65rem 0.85rem',
                                     borderRadius: '0.65rem',
                                     border: '1px solid var(--border-light)',
@@ -581,7 +588,8 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                           display: 'inline-flex',
                                           alignItems: 'center',
                                           gap: '0.4rem',
-                                          padding: '0.5rem 0.85rem',
+                                          minHeight: '44px',
+                                          padding: '0.5rem 0.9rem',
                                           fontSize: '0.78rem',
                                           fontWeight: 700,
                                           borderRadius: '0.55rem',
@@ -616,13 +624,14 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                             display: 'inline-flex',
                                             alignItems: 'center',
                                             gap: '0.35rem',
-                                            padding: '0.5rem 0.75rem',
+                                            minHeight: '44px',
+                                            padding: '0.5rem 0.85rem',
                                             fontSize: '0.78rem',
                                             fontWeight: 700,
                                             borderRadius: '0.55rem',
                                             border: '1px solid rgba(239, 68, 68, 0.3)',
                                             backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                                            color: '#ef4444',
+                                            color: isDark ? '#fca5a5' : '#b91c1c',
                                             cursor: 'pointer'
                                           }}
                                         >
@@ -645,6 +654,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   placeholder="Atau tempel URL gambar (https://...)"
                                   style={{
                                     width: '100%',
+                                    minHeight: '44px',
                                     padding: '0.55rem 0.75rem',
                                     borderRadius: '0.55rem',
                                     border: '1px solid var(--border-light)',
@@ -721,10 +731,11 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   style={{
                                     fontSize: '0.72rem',
                                     fontWeight: 600,
-                                    padding: '0.2rem 0.55rem',
-                                    borderRadius: '0.45rem',
+                                    minHeight: '44px',
+                                    padding: '0.25rem 0.65rem',
+                                    borderRadius: '0.5rem',
                                     backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-                                    color: isDark ? '#38bdf8' : '#0284c7',
+                                    color: isDark ? '#38bdf8' : '#0369a1',
                                     border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`,
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -754,13 +765,14 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                 type="button"
                                 onClick={() => setRekberActiveTemplateTab(tab.key as any)}
                                 style={{
+                                  minHeight: '44px',
                                   padding: '0.45rem 0.85rem',
                                   borderRadius: '0.55rem',
-                                  border: `1px solid ${rekberActiveTemplateTab === tab.key ? '#10b981' : 'transparent'}`,
+                                  border: `1px solid ${rekberActiveTemplateTab === tab.key ? (isDark ? '#34d399' : '#047857') : 'transparent'}`,
                                   backgroundColor: rekberActiveTemplateTab === tab.key
                                     ? (isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)')
                                     : 'transparent',
-                                  color: rekberActiveTemplateTab === tab.key ? '#10b981' : 'var(--text-muted)',
+                                  color: rekberActiveTemplateTab === tab.key ? (isDark ? '#34d399' : '#047857') : 'var(--text-muted)',
                                   fontSize: '0.78rem',
                                   fontWeight: rekberActiveTemplateTab === tab.key ? 800 : 600,
                                   cursor: 'pointer',
@@ -770,7 +782,6 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                   gap: '0.4rem',
-                                  minHeight: '44px',
                                   minWidth: '44px'
                                 }}
                               >
@@ -820,7 +831,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
 
                             {/* Right: Real-Time WhatsApp Live Simulation Preview */}
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                              <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <label style={{ fontSize: '0.76rem', fontWeight: 700, color: isDark ? '#34d399' : '#047857', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                 <MessageSquare size={13} />
                                 <span>Pratinjau Balon Pesan WhatsApp (Simulasi Nyata):</span>
                               </label>
@@ -912,7 +923,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                               borderRadius: '0.65rem',
                               border: '1px solid rgba(239, 68, 68, 0.3)',
                               backgroundColor: 'transparent',
-                              color: '#ef4444',
+                              color: isDark ? '#fca5a5' : '#b91c1c',
                               fontSize: '0.8rem',
                               fontWeight: 700,
                               cursor: isSavingSettings ? 'not-allowed' : 'pointer',
@@ -929,7 +940,8 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                               padding: '0.65rem 1.5rem',
                               borderRadius: '0.65rem',
                               border: 'none',
-                              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                              backgroundColor: '#047857',
+                              backgroundImage: 'linear-gradient(135deg, #047857 0%, #065f46 100%)',
                               color: '#ffffff',
                               fontSize: '0.82rem',
                               fontWeight: 800,
@@ -987,7 +999,8 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                               placeholder="Cari judul, shortcut (/salam), atau isi template..."
                               style={{
                                 width: '100%',
-                                padding: '0.65rem 2.2rem 0.65rem 2.4rem',
+                                minHeight: '44px',
+                                padding: '0.65rem 2.75rem 0.65rem 2.4rem',
                                 borderRadius: '0.65rem',
                                 backgroundColor: 'var(--bg-deep)',
                                 border: '1px solid var(--border-light)',
@@ -1000,21 +1013,26 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                             {templateSearchQuery && (
                               <button
                                 type="button"
+                                aria-label="Bersihkan pencarian template"
                                 onClick={() => setTemplateSearchQuery('')}
                                 style={{
                                   position: 'absolute',
-                                  right: '0.75rem',
+                                  right: '0.15rem',
                                   top: '50%',
                                   transform: 'translateY(-50%)',
                                   background: 'none',
                                   border: 'none',
                                   color: 'var(--text-muted)',
                                   cursor: 'pointer',
-                                  fontSize: '0.85rem',
-                                  padding: '0.2rem'
+                                  minWidth: '44px',
+                                  minHeight: '44px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  padding: 0
                                 }}
                               >
-                                ✕
+                                <X size={14} />
                               </button>
                             )}
                           </div>
@@ -1066,7 +1084,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                 padding: '0.6rem 1.15rem',
                                 borderRadius: '0.65rem',
                                 border: 'none',
-                                backgroundColor: '#8b5cf6',
+                                backgroundColor: '#6d28d9',
                                 color: '#ffffff',
                                 fontSize: '0.82rem',
                                 fontWeight: 800,
@@ -1113,9 +1131,10 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                             type="button"
                             onClick={handleOpenCreateTemplate}
                             style={{
+                              minHeight: '44px',
                               padding: '0.55rem 1.15rem',
                               borderRadius: '0.65rem',
-                              backgroundColor: '#8b5cf6',
+                              backgroundColor: '#6d28d9',
                               border: 'none',
                               color: '#fff',
                               fontSize: '0.8rem',
@@ -1130,13 +1149,13 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '1rem' }}>
                           {cannedTemplates.map((tmpl: any) => {
                             const catColors: Record<string, { bg: string; text: string; label: string }> = {
-                              general: { bg: 'rgba(56, 189, 248, 0.15)', text: '#0284c7', label: 'Umum' },
-                              billing: { bg: 'rgba(16, 185, 129, 0.15)', text: '#059669', label: 'Keuangan' },
-                              technical: { bg: 'rgba(245, 158, 11, 0.15)', text: '#d97706', label: 'Teknis' },
-                              closing: { bg: 'rgba(168, 85, 247, 0.15)', text: '#9333ea', label: 'Penutupan' },
-                              account: { bg: 'rgba(244, 63, 94, 0.15)', text: '#e11d48', label: 'Akun' }
+                              general: { bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0369a1', label: 'Umum' },
+                              billing: { bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#047857', label: 'Keuangan' },
+                              technical: { bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#92400e', label: 'Teknis' },
+                              closing: { bg: 'rgba(168, 85, 247, 0.15)', text: isDark ? '#d8b4fe' : '#7e22ce', label: 'Penutupan' },
+                              account: { bg: 'rgba(244, 63, 94, 0.15)', text: isDark ? '#fda4af' : '#be123c', label: 'Akun' }
                             };
-                            const catInfo = catColors[tmpl.category] || { bg: 'rgba(148, 163, 184, 0.15)', text: '#64748b', label: tmpl.category || 'Umum' };
+                            const catInfo = catColors[tmpl.category] || { bg: 'rgba(148, 163, 184, 0.15)', text: isDark ? '#cbd5e1' : '#475569', label: tmpl.category || 'Umum' };
                             const isCopied = copiedTemplateId === tmpl.id;
 
                             return (
@@ -1175,7 +1194,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                           padding: '0.12rem 0.45rem',
                                           borderRadius: '0.35rem',
                                           backgroundColor: 'rgba(139, 92, 246, 0.12)',
-                                          color: '#8b5cf6'
+                                          color: isDark ? '#c4b5fd' : '#6d28d9'
                                         }}>
                                           /{tmpl.shortcut || tmpl.shortcut_code}
                                         </span>
@@ -1187,7 +1206,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                         padding: '0.1rem 0.4rem',
                                         borderRadius: '0.35rem',
                                         backgroundColor: tmpl.is_active !== false ? 'rgba(16, 185, 129, 0.12)' : 'rgba(148, 163, 184, 0.12)',
-                                        color: tmpl.is_active !== false ? '#10b981' : '#94a3b8'
+                                        color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#047857') : (isDark ? '#cbd5e1' : '#475569')
                                       }}>
                                         {tmpl.is_active !== false ? 'Aktif' : 'Nonaktif'}
                                       </span>
@@ -1202,13 +1221,14 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
                                     <button
                                       type="button"
+                                      aria-label={`Salin isi template ${tmpl.title}`}
                                       onClick={() => handleCopyTemplate(tmpl)}
                                       style={{
                                         padding: '0.4rem',
                                         borderRadius: '0.45rem',
                                         backgroundColor: 'var(--bg-deep)',
                                         border: '1px solid var(--border-light)',
-                                        color: isCopied ? '#10b981' : 'var(--text-muted)',
+                                        color: isCopied ? (isDark ? '#34d399' : '#047857') : 'var(--text-muted)',
                                         cursor: 'pointer',
                                         minWidth: '44px',
                                         minHeight: '44px',
@@ -1223,13 +1243,14 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
 
                                     <button
                                       type="button"
+                                      aria-label={tmpl.is_active !== false ? `Nonaktifkan template ${tmpl.title}` : `Aktifkan template ${tmpl.title}`}
                                       onClick={() => handleToggleTemplateActive(tmpl)}
                                       style={{
                                         padding: '0.4rem',
                                         borderRadius: '0.45rem',
                                         backgroundColor: 'var(--bg-deep)',
                                         border: '1px solid var(--border-light)',
-                                        color: tmpl.is_active !== false ? '#10b981' : 'var(--text-muted)',
+                                        color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#047857') : 'var(--text-muted)',
                                         cursor: 'pointer',
                                         minWidth: '44px',
                                         minHeight: '44px',
@@ -1244,13 +1265,14 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
 
                                     <button
                                       type="button"
+                                      aria-label={`Edit template ${tmpl.title}`}
                                       onClick={() => handleOpenEditTemplate(tmpl)}
                                       style={{
                                         padding: '0.4rem',
                                         borderRadius: '0.45rem',
                                         backgroundColor: 'var(--bg-deep)',
                                         border: '1px solid var(--border-light)',
-                                        color: '#3b82f6',
+                                        color: isDark ? '#60a5fa' : '#1d4ed8',
                                         cursor: 'pointer',
                                         minWidth: '44px',
                                         minHeight: '44px',
@@ -1265,13 +1287,14 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
 
                                     <button
                                       type="button"
+                                      aria-label={`Hapus template ${tmpl.title}`}
                                       onClick={() => handleDeleteTemplate(tmpl.id, tmpl.title)}
                                       style={{
                                         padding: '0.4rem',
                                         borderRadius: '0.45rem',
                                         backgroundColor: 'rgba(239, 68, 68, 0.1)',
                                         border: '1px solid rgba(239, 68, 68, 0.25)',
-                                        color: '#ef4444',
+                                        color: isDark ? '#fca5a5' : '#b91c1c',
                                         cursor: 'pointer',
                                         minWidth: '44px',
                                         minHeight: '44px',
@@ -1372,7 +1395,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                               borderRadius: '0.55rem',
                               backgroundColor: 'rgba(139, 92, 246, 0.12)',
                               border: '1px solid rgba(139, 92, 246, 0.25)',
-                              color: '#8b5cf6',
+                              color: isDark ? '#c4b5fd' : '#6d28d9',
                               fontSize: '0.8rem',
                               fontWeight: 800,
                               minHeight: '44px'

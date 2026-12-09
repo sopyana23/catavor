@@ -113,11 +113,11 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
     textPrimary: theme?.textPrimary || (effectiveIsDark ? '#ffffff' : '#0f172a'),
     textSecondary: theme?.textSecondary || (effectiveIsDark ? '#cbd5e1' : '#334155'),
     textMuted: effectiveIsDark ? '#94a3b8' : '#475569',
-    emeraldText: effectiveIsDark ? '#10b981' : '#047857',
-    emeraldBtnBg: effectiveIsDark ? '#10b981' : '#047857',
+    emeraldText: effectiveIsDark ? '#34d399' : '#047857',
+    emeraldBtnBg: '#047857',
     activePillarBg: effectiveIsDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5',
     activePillarText: effectiveIsDark ? '#ffffff' : '#065f46',
-    activePillarIconBg: effectiveIsDark ? '#10b981' : '#047857',
+    activePillarIconBg: '#047857',
     publishBg: effectiveIsDark ? 'rgba(16, 185, 129, 0.08)' : '#f0fdf4',
     publishBorder: effectiveIsDark ? 'rgba(16, 185, 129, 0.3)' : '#a7f3d0',
     modalOverlay: theme?.modalOverlay || (effectiveIsDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.55)'),
@@ -845,6 +845,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <button
                       type="button"
+                      aria-label={`Pindahkan pasal ${aIdx + 1} ke atas`}
                       onClick={() => handleMoveArticle(aIdx, 'up')}
                       disabled={aIdx === 0}
                       style={{
@@ -865,6 +866,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                     </button>
                     <button
                       type="button"
+                      aria-label={`Pindahkan pasal ${aIdx + 1} ke bawah`}
                       onClick={() => handleMoveArticle(aIdx, 'down')}
                       disabled={aIdx === editableDoc.articles.length - 1}
                       style={{
@@ -885,6 +887,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                     </button>
                     <button
                       type="button"
+                      aria-label={`Hapus pasal ${aIdx + 1}`}
                       onClick={() => handleDeleteArticle(aIdx)}
                       style={{
                         minWidth: '44px',
@@ -892,7 +895,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                         borderRadius: '0.45rem',
                         backgroundColor: 'rgba(239, 68, 68, 0.12)',
                         border: '1px solid rgba(239, 68, 68, 0.25)',
-                        color: '#ef4444',
+                        color: effectiveIsDark ? '#fca5a5' : '#b91c1c',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -974,13 +977,14 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                       />
                       <button
                         type="button"
+                        aria-label={`Hapus butir sorotan ${hlIdx + 1}`}
                         onClick={() => handleDeleteHighlight(aIdx, hlIdx)}
                         style={{
                           minWidth: '44px',
                           minHeight: '44px',
                           background: 'none',
                           border: 'none',
-                          color: '#ef4444',
+                          color: effectiveIsDark ? '#fca5a5' : '#b91c1c',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -1310,7 +1314,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
               borderRadius: '0.75rem',
               backgroundColor: 'rgba(239, 68, 68, 0.12)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: effectiveIsDark ? '#ef4444' : '#b91c1c',
+              color: effectiveIsDark ? '#fca5a5' : '#b91c1c',
               cursor: 'pointer',
               fontSize: '0.78rem',
               fontWeight: 700,
@@ -1660,7 +1664,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                 style={{
                   padding: '0.5rem 0.95rem',
                   borderRadius: '0.55rem',
-                  backgroundColor: '#ef4444',
+                  backgroundColor: '#dc2626',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '0.78rem',

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
@@ -48,6 +48,15 @@ export const DesktopPlatformLoginGate: React.FC<DesktopPlatformLoginGateProps> =
   setMfaChallenge,
   setMfaSetupPending
 }) => {
+  useLayoutEffect(() => {
+    try {
+      const mode = localStorage.getItem('catavor_admin_theme_mode');
+      const attr = mode === 'light' ? 'admin-light' : 'admin-dark';
+      document.documentElement.setAttribute('data-theme', attr);
+      document.body.setAttribute('data-theme', attr);
+    } catch {}
+  }, []);
+
   return (
     (
       <main style={{

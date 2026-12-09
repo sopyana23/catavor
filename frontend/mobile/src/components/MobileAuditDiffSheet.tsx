@@ -1,6 +1,7 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { History, Copy, Check } from 'lucide-react';
 import { formatAuditDateTimeWIB } from '../../../shared/audit/auditHelpers';
+import { useModalBackHandler } from '../utils/navigation';
 
 export interface MobileAuditDiffSheetProps {
   logItem: any | null;
@@ -18,6 +19,7 @@ export const MobileAuditDiffSheet: React.FC<MobileAuditDiffSheetProps> = ({
   const [isClosing, setIsClosing] = useState(false);
   const [copied, setCopied] = useState(false);
   const startYRef = useRef<number | null>(null);
+  const dragYRef = useRef(0);
 
   const [prevLogItem, setPrevLogItem] = useState(logItem);
   if (prevLogItem !== logItem) {
@@ -30,15 +32,31 @@ export const MobileAuditDiffSheet: React.FC<MobileAuditDiffSheetProps> = ({
     }
   }
 
-  if (!logItem) return null;
-
-  const triggerSmoothClose = () => {
+  const triggerSmoothClose = useCallback(() => {
     setIsDragging(false);
     setIsClosing(true);
     window.setTimeout(() => {
+      dragYRef.current = 0;
       onClose();
     }, 240);
-  };
+  }, [onClose]);
+
+  useModalBackHandler({
+    isOpen: Boolean(logItem),
+    onClose: triggerSmoothClose,
+    modalId: 'mobile-audit-diff-sheet',
+  });
+
+  useEffect(() => {
+    if (!logItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') triggerSmoothClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [logItem, triggerSmoothClose]);
+
+  if (!logItem) return null;
 
   const handleTouchStart = (e: React.TouchEvent) => {
     startYRef.current = e.touches[0].clientY;
@@ -48,19 +66,18 @@ export const MobileAuditDiffSheet: React.FC<MobileAuditDiffSheetProps> = ({
   const handleTouchMove = (e: React.TouchEvent) => {
     if (startYRef.current === null) return;
     const delta = e.touches[0].clientY - startYRef.current;
-    if (delta < 0) {
-      setDragY(0);
-    } else {
-      setDragY(delta);
-    }
+    const nextY = delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta;
+    dragYRef.current = nextY;
+    setDragY(nextY);
   };
 
   const handleTouchEnd = () => {
     setIsDragging(false);
     startYRef.current = null;
-    if (dragY >= 70) {
+    if (dragYRef.current >= 70) {
       triggerSmoothClose();
     } else {
+      dragYRef.current = 0;
       setDragY(0);
     }
   };
@@ -83,24 +100,41 @@ export const MobileAuditDiffSheet: React.FC<MobileAuditDiffSheetProps> = ({
       onClick={triggerSmoothClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Detail jejak aktivitas"
+        data-mobile-bottom-sheet="true"
         className="glass-panel"
         onClick={(e) => e.stopPropagation()}
         style={{
+          position: 'relative',
           width: '100%',
-          maxHeight: '88vh',
-          borderTopLeftRadius: '1.35rem',
-          borderTopRightRadius: '1.35rem',
+          maxHeight: '90dvh',
+          borderTopLeftRadius: '1.5rem',
+          borderTopRightRadius: '1.5rem',
           border: '1px solid var(--border-light)',
           borderBottom: 'none',
           background: 'var(--card-bg-gradient, var(--bg-card))',
           boxShadow: '0 -12px 40px rgba(0, 0, 0, 0.5)',
           display: 'flex',
           flexDirection: 'column',
-          overflow: 'hidden',
+          overflow: 'visible',
           transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: '-64px',
+            height: '64px',
+            background: 'var(--bg-deep)',
+            pointerEvents: 'none',
+          }}
+        />
         {/* Drag Handle & Clean Header (No Close X per mobile standards) */}
         <div
           onTouchStart={handleTouchStart}
@@ -208,10 +242,10 @@ export const MobileAuditDiffSheet: React.FC<MobileAuditDiffSheetProps> = ({
                     }
                   }}
                   style={{
-                    minHeight: '36px',
+                    minHeight: '44px',
                     background: 'none',
                     border: 'none',
-                    color: copied ? '#10b981' : 'var(--primary)',
+                    color: copied ? '#047857' : 'var(--primary)',
                     fontSize: '0.72rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -249,7 +283,7 @@ export const MobileAuditDiffSheet: React.FC<MobileAuditDiffSheetProps> = ({
         {/* Footer Action */}
         <div
           style={{
-            padding: '0.85rem 1.15rem',
+            padding: '0.85rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
             borderTop: '1px solid var(--border-light)',
             backgroundColor: 'var(--bg-deep)',
           }}

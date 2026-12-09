@@ -136,7 +136,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   type="button"
                   onClick={() => smartBack('/')}
                   style={{
-                    minHeight: '38px',
+                    minHeight: '44px',
                     background: 'transparent',
                     color: 'var(--text-muted)',
                     border: 'none',
@@ -372,6 +372,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
               }}
               style={{
                 width: '100%',
+                minHeight: '44px',
                 padding: '0.75rem',
                 borderRadius: '0.75rem',
                 background: 'transparent',

@@ -309,12 +309,12 @@ export const ManualPaymentSettingsPanel: React.FC<ManualPaymentSettingsPanelProp
                       type="button"
                       onClick={() => onChange({ payment_ewallet_provider: preset })}
                       style={{
-                        minHeight: '36px',
-                        padding: '0.3rem 0.7rem',
+                        minHeight: isMobile || device === 'tablet' ? '44px' : '36px',
+                        padding: '0.3rem 0.75rem',
                         borderRadius: '0.45rem',
-                        border: `1px solid ${active ? '#059669' : border}`,
-                        backgroundColor: active ? 'rgba(5, 150, 105, 0.14)' : fieldBg,
-                        color: active ? '#059669' : textPrimary,
+                        border: `1px solid ${active ? (isDark ? '#34d399' : '#047857') : border}`,
+                        backgroundColor: active ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(4, 120, 87, 0.1)') : fieldBg,
+                        color: active ? (isDark ? '#34d399' : '#047857') : textPrimary,
                         fontSize: '0.74rem',
                         fontWeight: 700,
                         cursor: 'pointer',

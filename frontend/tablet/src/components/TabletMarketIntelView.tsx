@@ -58,14 +58,26 @@ export interface TabletMarketIntelViewProps {
   showToast?: (msg: string, type?: 'success' | 'error') => void;
   canTriggerBot?: boolean;
   revision?: number;
+  isDark?: boolean;
 }
 
 export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
   token,
   showToast,
   canTriggerBot = false,
-  revision = 0
+  revision = 0,
+  isDark: isDarkProp
 }) => {
+  const isDark = typeof isDarkProp === 'boolean'
+    ? isDarkProp
+    : (typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') !== 'admin-light' : true);
+  const emText = isDark ? '#34d399' : '#047857';
+  const bluText = isDark ? '#93c5fd' : '#1d4ed8';
+  const ambText = isDark ? '#fbbf24' : '#92400e';
+  const redText = isDark ? '#fca5a5' : '#b91c1c';
+  const vioText = isDark ? '#c4b5fd' : '#6d28d9';
+  const indText = isDark ? '#a5b4fc' : '#4338ca';
+  const pnkText = isDark ? '#f9a8d4' : '#be185d';
   const [data, setData] = useState<MarketIntelligenceData | null>(null);
   const [trendingKeywords, setTrendingKeywords] = useState<TrendingKeywordItem[]>([]);
   const [demandGaps, setDemandGaps] = useState<DemandGapItem[]>([]);
@@ -219,7 +231,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
               height: '44px',
               borderRadius: '0.65rem',
               backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              color: '#10b981',
+              color: emText,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -233,10 +245,10 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                 Riset Pasar B2B
               </h3>
-              <span style={{ fontSize: '0.64rem', fontWeight: 800, padding: '0.15rem 0.45rem', borderRadius: '4px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>
+              <span style={{ fontSize: '0.64rem', fontWeight: 800, padding: '0.15rem 0.45rem', borderRadius: '4px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: emText }}>
                 UU PDP ZERO-PII
               </span>
-              <span style={{ fontSize: '0.64rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6' }}>
+              <span style={{ fontSize: '0.64rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: bluText }}>
                 {PRIVACY_BADGE_LABEL}
               </span>
             </div>
@@ -335,7 +347,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
               minHeight: '44px',
               padding: '0 1rem',
               borderRadius: '0.6rem',
-              backgroundColor: '#059669',
+              backgroundColor: '#047857',
               border: 'none',
               color: '#ffffff',
               fontSize: '0.76rem',
@@ -368,9 +380,9 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
       >
         {([
           { key: 'overview', label: 'Ringkasan & Tren', color: 'var(--primary)' },
-          { key: 'demand_gap', label: `Hype & Gap (${demandGaps.length})`, color: '#f59e0b' },
-          { key: 'benchmarks', label: 'Harga Pasar', color: '#10b981' },
-          { key: 'telemetry', label: 'Telemetri Global', color: '#3b82f6' }
+          { key: 'demand_gap', label: `Hype & Gap (${demandGaps.length})`, color: ambText },
+          { key: 'benchmarks', label: 'Harga Pasar', color: emText },
+          { key: 'telemetry', label: 'Telemetri Global', color: bluText }
         ] as const).map((tab) => {
           const isActive = activeSegment === tab.key;
           return (
@@ -413,7 +425,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
             borderRadius: '0.75rem',
             backgroundColor: 'rgba(245, 158, 11, 0.1)',
             border: '1px solid rgba(245, 158, 11, 0.3)',
-            color: '#d97706',
+            color: ambText,
             display: 'flex',
             alignItems: 'center',
             gap: '0.55rem',
@@ -469,7 +481,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                       borderRadius: '0.45rem',
                       border: 'none',
                       borderBottom: telemetryPeriod === p ? '3px solid #1d4ed8' : '3px solid transparent',
-                      backgroundColor: telemetryPeriod === p ? '#3b82f6' : 'transparent',
+                      backgroundColor: telemetryPeriod === p ? '#2563eb' : 'transparent',
                       color: telemetryPeriod === p ? '#ffffff' : 'var(--text-secondary)',
                       fontSize: '0.74rem',
                       fontWeight: 700,
@@ -506,13 +518,13 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
           </div>
 
           {telemetryError && (
-            <div role="alert" style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <div role="alert" style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: redText, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <AlertCircle size={18} />
               <span style={{ fontSize: '0.8rem', flex: 1 }}>{telemetryError}</span>
               <button
                 type="button"
                 onClick={() => loadGlobalTelemetry(telemetryPeriod)}
-                style={{ minHeight: '44px', padding: '0 0.9rem', borderRadius: '0.5rem', backgroundColor: '#ef4444', color: '#ffffff', border: 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                style={{ minHeight: '44px', padding: '0 0.9rem', borderRadius: '0.5rem', backgroundColor: '#dc2626', color: '#ffffff', border: 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
               >
                 Coba Lagi
               </button>
@@ -544,9 +556,9 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                 <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Pengunjung Unik Terverifikasi</span>
-                    <Users size={16} style={{ color: '#10b981' }} />
+                    <Users size={16} style={{ color: emText }} />
                   </div>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#10b981', marginTop: '0.3rem' }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: emText, marginTop: '0.3rem' }}>
                     {formatNumber(telemetryData.total_unique_visitors)}
                   </div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
@@ -557,9 +569,9 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                 <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Rasio Pantulan (Bounce Rate)</span>
-                    <TrendingUp size={16} style={{ color: '#f59e0b' }} />
+                    <TrendingUp size={16} style={{ color: ambText }} />
                   </div>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.3rem' }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: ambText, marginTop: '0.3rem' }}>
                     {formatPercent(telemetryData.bounce_rate_percent, 1)}
                   </div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
@@ -570,9 +582,9 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                 <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Tindakan &amp; Konversi</span>
-                    <CheckCircle2 size={16} style={{ color: '#8b5cf6' }} />
+                    <CheckCircle2 size={16} style={{ color: vioText }} />
                   </div>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#8b5cf6', marginTop: '0.3rem' }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: vioText, marginTop: '0.3rem' }}>
                     {formatNumber(telemetryData.total_actions)}
                   </div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
@@ -628,20 +640,20 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                           const ctr = st.views > 0 ? Math.min(100, (st.total_actions / st.views) * 100) : 0;
                           return (
                             <tr key={st.store_id || idx} style={{ borderBottom: '1px dashed var(--border-light)' }}>
-                              <td style={{ padding: '0.55rem 0.65rem', fontWeight: 800, color: idx < 3 ? '#10b981' : 'var(--text-secondary)' }}>
+                              <td style={{ padding: '0.55rem 0.65rem', fontWeight: 800, color: idx < 3 ? emText : 'var(--text-secondary)' }}>
                                 #{idx + 1}
                               </td>
                               <td style={{ padding: '0.55rem 0.65rem' }}>
                                 <span style={{ fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>{st.store_title}</span>
                                 <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>/{st.slug}</span>
                               </td>
-                              <td style={{ padding: '0.55rem 0.65rem', textAlign: 'right', fontWeight: 800, color: '#3b82f6' }}>
+                              <td style={{ padding: '0.55rem 0.65rem', textAlign: 'right', fontWeight: 800, color: bluText }}>
                                 {formatNumber(st.views)}
                               </td>
-                              <td style={{ padding: '0.55rem 0.65rem', textAlign: 'right', fontWeight: 700, color: '#10b981' }}>
+                              <td style={{ padding: '0.55rem 0.65rem', textAlign: 'right', fontWeight: 700, color: emText }}>
                                 {formatNumber(st.total_actions)}
                               </td>
-                              <td style={{ padding: '0.55rem 0.65rem', textAlign: 'right', fontWeight: 700, color: ctr > 0 ? '#10b981' : 'var(--text-secondary)' }}>
+                              <td style={{ padding: '0.55rem 0.65rem', textAlign: 'right', fontWeight: 700, color: ctr > 0 ? emText : 'var(--text-secondary)' }}>
                                 {formatPercent(ctr, 1)}
                               </td>
                             </tr>
@@ -721,7 +733,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                                   });
                                   setDimensionSheetOpen(true);
                                 }}
-                                style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: '#3b82f6', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
+                                style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: bluText, fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
                               >
                                 Lihat Semua
                               </button>
@@ -737,7 +749,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setIsOsExpanded(true)}
-                                style={{ minHeight: '44px', fontSize: '0.7rem', padding: '0 0.75rem', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', color: '#3b82f6', fontWeight: 700, cursor: 'pointer' }}
+                                style={{ minHeight: '44px', fontSize: '0.7rem', padding: '0 0.75rem', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', color: bluText, fontWeight: 700, cursor: 'pointer' }}
                               >
                                 +{remainingOsCount} Lainnya
                               </button>
@@ -765,7 +777,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                               });
                               setDimensionSheetOpen(true);
                             }}
-                            style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)', color: '#3b82f6', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
+                            style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)', color: bluText, fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
                           >
                             Lihat Semua ({browsersResult.totalItemsCount})
                           </button>
@@ -795,10 +807,10 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                                 }}
                               >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                                  <span style={{ fontWeight: 600, color: isOthers ? '#3b82f6' : 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                  <span style={{ fontWeight: 600, color: isOthers ? bluText : 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                     <span>{b.name}</span>
                                     {isInApp && (
-                                      <span style={{ fontSize: '0.6rem', padding: '0.05rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: '#ec4899', fontWeight: 700 }}>
+                                      <span style={{ fontSize: '0.6rem', padding: '0.05rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: pnkText, fontWeight: 700 }}>
                                         In-App
                                       </span>
                                     )}
@@ -837,7 +849,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                               });
                               setDimensionSheetOpen(true);
                             }}
-                            style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)', color: '#f59e0b', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
+                            style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)', color: ambText, fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
                           >
                             Lihat Semua ({locationsResult.totalItemsCount})
                           </button>
@@ -866,7 +878,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                                 }}
                               >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                                  <span style={{ fontWeight: 600, color: isOthers ? '#f59e0b' : 'var(--text-primary)' }}>
+                                  <span style={{ fontWeight: 600, color: isOthers ? ambText : 'var(--text-primary)' }}>
                                     {loc.name}
                                   </span>
                                   <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{loc.percentage.toFixed(0)}% ({formatNumber(loc.views)})</span>
@@ -901,14 +913,14 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setHeatmapViewMode('24h')}
-                            style={{ minHeight: '44px', padding: '0 0.6rem', fontSize: '0.68rem', fontWeight: 700, border: 'none', borderRadius: '4px', backgroundColor: heatmapViewMode === '24h' ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: heatmapViewMode === '24h' ? '#8b5cf6' : 'var(--text-secondary)', cursor: 'pointer' }}
+                            style={{ minHeight: '44px', padding: '0 0.6rem', fontSize: '0.68rem', fontWeight: 700, border: 'none', borderRadius: '4px', backgroundColor: heatmapViewMode === '24h' ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: heatmapViewMode === '24h' ? vioText : 'var(--text-secondary)', cursor: 'pointer' }}
                           >
                             24 Jam
                           </button>
                           <button
                             type="button"
                             onClick={() => setHeatmapViewMode('time_bands')}
-                            style={{ minHeight: '44px', padding: '0 0.6rem', fontSize: '0.68rem', fontWeight: 700, border: 'none', borderRadius: '4px', backgroundColor: heatmapViewMode === 'time_bands' ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: heatmapViewMode === 'time_bands' ? '#8b5cf6' : 'var(--text-secondary)', cursor: 'pointer' }}
+                            style={{ minHeight: '44px', padding: '0 0.6rem', fontSize: '0.68rem', fontWeight: 700, border: 'none', borderRadius: '4px', backgroundColor: heatmapViewMode === 'time_bands' ? 'rgba(139, 92, 246, 0.2)' : 'transparent', color: heatmapViewMode === 'time_bands' ? vioText : 'var(--text-secondary)', cursor: 'pointer' }}
                           >
                             4 Blok
                           </button>
@@ -947,7 +959,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                             <div key={band.key} style={{ padding: '0.6rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                                 <span>{band.label}</span>
-                                <span style={{ color: '#8b5cf6' }}>{band.percentage.toFixed(0)}%</span>
+                                <span style={{ color: vioText }}>{band.percentage.toFixed(0)}%</span>
                               </div>
                               <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
                                 {band.range} &bull; {formatNumber(band.views)}
@@ -987,9 +999,9 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                           minHeight: '44px',
                           padding: '0 0.75rem',
                           borderRadius: '0.45rem',
-                          border: `1px solid ${liveEventFilter === f.key ? '#10b981' : 'var(--border-light)'}`,
+                          border: `1px solid ${liveEventFilter === f.key ? emText : 'var(--border-light)'}`,
                           backgroundColor: liveEventFilter === f.key ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-deep)',
-                          color: liveEventFilter === f.key ? '#10b981' : 'var(--text-secondary)',
+                          color: liveEventFilter === f.key ? emText : 'var(--text-secondary)',
                           fontSize: '0.72rem',
                           fontWeight: liveEventFilter === f.key ? 700 : 500,
                           cursor: 'pointer'
@@ -1046,13 +1058,13 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
           <p style={{ fontSize: '0.85rem', fontWeight: 600 }}>Memuat intelijen pasar B2B...</p>
         </div>
       ) : error ? (
-        <div role="alert" style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <div role="alert" style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: redText, display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           <AlertCircle size={18} />
           <span style={{ fontSize: '0.8rem', flex: 1 }}>{error}</span>
           <button
             type="button"
             onClick={() => loadMarketIntel()}
-            style={{ minHeight: '44px', padding: '0 0.9rem', borderRadius: '0.5rem', backgroundColor: '#ef4444', color: '#ffffff', border: 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+            style={{ minHeight: '44px', padding: '0 0.9rem', borderRadius: '0.5rem', backgroundColor: '#dc2626', color: '#ffffff', border: 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
           >
             Coba Lagi
           </button>
@@ -1073,7 +1085,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
 
                 <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)' }}>
                   <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Interaksi 30 Hari</span>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#10b981', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: emText, marginTop: '0.2rem' }}>
                     {formatNumber(data.total_views_30d)}
                   </div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{formatNumber(data.total_actions_30d)} Tindakan</span>
@@ -1081,7 +1093,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
 
                 <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)' }}>
                   <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Rasio Konversi</span>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: ambText, marginTop: '0.2rem' }}>
                     {formatPercent(data.overall_conversion_rate, 1)}
                   </div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Kunjungan ke transaksi</span>
@@ -1089,7 +1101,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
 
                 <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)' }}>
                   <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700 }}>Demand Gaps</span>
-                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#ef4444', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: redText, marginTop: '0.2rem' }}>
                     {formatNumber(demandGaps.length)} Tren
                   </div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Pencarian nihil hasil</span>
@@ -1114,28 +1126,28 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                       <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', flexShrink: 0 }} />
                       WA Direct ({formatNumber(data.channel_breakdown.direct_wa_clicks)})
                     </span>
-                    <strong style={{ fontSize: '0.78rem', color: '#10b981' }}>{formatPercent(data.channel_breakdown.direct_wa_percent, 1)}</strong>
+                    <strong style={{ fontSize: '0.78rem', color: emText }}>{formatPercent(data.channel_breakdown.direct_wa_percent, 1)}</strong>
                   </div>
                   <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#3b82f6', flexShrink: 0 }} />
                       Rekber ({formatNumber(data.channel_breakdown.rekber_clicks)})
                     </span>
-                    <strong style={{ fontSize: '0.78rem', color: '#3b82f6' }}>{formatPercent(data.channel_breakdown.rekber_percent, 1)}</strong>
+                    <strong style={{ fontSize: '0.78rem', color: bluText }}>{formatPercent(data.channel_breakdown.rekber_percent, 1)}</strong>
                   </div>
                   <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#f59e0b', flexShrink: 0 }} />
                       Marketplace ({formatNumber(data.channel_breakdown.marketplace_clicks)})
                     </span>
-                    <strong style={{ fontSize: '0.78rem', color: '#f59e0b' }}>{formatPercent(data.channel_breakdown.marketplace_percent, 1)}</strong>
+                    <strong style={{ fontSize: '0.78rem', color: ambText }}>{formatPercent(data.channel_breakdown.marketplace_percent, 1)}</strong>
                   </div>
                   <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#8b5cf6', flexShrink: 0 }} />
                       Video Review ({formatNumber(data.channel_breakdown.video_views)})
                     </span>
-                    <strong style={{ fontSize: '0.78rem', color: '#8b5cf6' }}>{formatPercent(data.channel_breakdown.video_views_percent, 1)}</strong>
+                    <strong style={{ fontSize: '0.78rem', color: vioText }}>{formatPercent(data.channel_breakdown.video_views_percent, 1)}</strong>
                   </div>
                 </div>
               </div>
@@ -1160,7 +1172,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                           </div>
                         </div>
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#10b981' }}>{formatPercent(cat.conversion_rate, 1)}</div>
+                          <div style={{ fontSize: '0.74rem', fontWeight: 800, color: emText }}>{formatPercent(cat.conversion_rate, 1)}</div>
                           <div style={{ fontSize: '0.66rem', color: 'var(--text-secondary)' }}>{formatIDR(cat.average_price)}</div>
                         </div>
                       </div>
@@ -1182,19 +1194,19 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                 <div style={{ display: 'grid', gridTemplateColumns: isTabletMini ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: '0.55rem' }}>
                   <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)' }}>
                     <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Konversi 4+ Foto vs 1 Foto</div>
-                    <strong style={{ fontSize: '0.82rem', color: '#10b981' }}>
+                    <strong style={{ fontSize: '0.82rem', color: emText }}>
                       {formatPercent(data.catalog_quality_benchmarks.multi_photo_conversion_rate)} vs {formatPercent(data.catalog_quality_benchmarks.single_photo_conversion_rate)}
                     </strong>
                   </div>
                   <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)' }}>
                     <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Multiplier Video Produk</div>
-                    <strong style={{ fontSize: '0.82rem', color: '#3b82f6' }}>
+                    <strong style={{ fontSize: '0.82rem', color: bluText }}>
                       {data.catalog_quality_benchmarks.video_boost_multiplier.toFixed(2)}x konversi
                     </strong>
                   </div>
                   <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)' }}>
                     <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Adopsi Rekber Syariah</div>
-                    <strong style={{ fontSize: '0.82rem', color: '#6366f1' }}>
+                    <strong style={{ fontSize: '0.82rem', color: indText }}>
                       {formatPercent(data.catalog_quality_benchmarks.rekber_trust_adoption_rate)} produk aktif
                     </strong>
                   </div>
@@ -1212,7 +1224,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                   </div>
                   <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)' }}>
                     <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Rata-rata Laku Terjual</div>
-                    <strong style={{ fontSize: '0.82rem', color: '#f59e0b' }}>
+                    <strong style={{ fontSize: '0.82rem', color: ambText }}>
                       {data.supply_side_dynamics.sold_out_velocity_avg_days > 0
                         ? `${data.supply_side_dynamics.sold_out_velocity_avg_days.toFixed(1)} hari`
                         : 'Belum ada sampel'}
@@ -1242,7 +1254,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                             {item.zero_count > 0 ? ` • ${formatNumber(item.zero_count)}x nihil` : ''}
                           </span>
                         </div>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '0.18rem 0.45rem', borderRadius: '4px', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6', flexShrink: 0 }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '0.18rem 0.45rem', borderRadius: '4px', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: bluText, flexShrink: 0 }}>
                           {formatNumber(item.search_volume)}x
                         </span>
                       </div>
@@ -1269,11 +1281,11 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                       <div key={idx} style={{ padding: '0.65rem 0.85rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)', border: '1px solid rgba(245, 158, 11, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                         <div style={{ minWidth: 0 }}>
                           <span style={{ fontSize: '0.78rem', fontWeight: 700, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{gap.keyword}</span>
-                          <span style={{ fontSize: '0.65rem', color: '#f59e0b' }}>
+                          <span style={{ fontSize: '0.65rem', color: ambText }}>
                             {formatProductTypeLabel(gap.product_type)} &bull; {formatPercent(computeGapRatio(gap.zero_result_count, gap.total_searches), 0)} nihil
                           </span>
                         </div>
-                        <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '0.18rem 0.45rem', borderRadius: '4px', backgroundColor: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b', flexShrink: 0 }}>
+                        <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '0.18rem 0.45rem', borderRadius: '4px', backgroundColor: 'rgba(245, 158, 11, 0.12)', color: ambText, flexShrink: 0 }}>
                           {formatNumber(gap.zero_result_count)}x nihil
                         </span>
                       </div>
@@ -1339,8 +1351,8 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
                           <td style={{ padding: '0.55rem 0.65rem', color: 'var(--text-secondary)', borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap' }}>{formatProductTypeLabel(pb.product_type)}</td>
                           <td style={{ padding: '0.55rem 0.65rem', color: 'var(--text-secondary)', borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatIDR(pb.min_price)}</td>
                           <td style={{ padding: '0.55rem 0.65rem', color: 'var(--text-secondary)', borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatIDR(pb.p25_price)}</td>
-                          <td style={{ padding: '0.55rem 0.65rem', fontWeight: 700, color: '#3b82f6', borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatIDR(pb.median_price)}</td>
-                          <td style={{ padding: '0.55rem 0.65rem', fontWeight: 800, color: '#10b981', borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatIDR(pb.avg_price)}</td>
+                          <td style={{ padding: '0.55rem 0.65rem', fontWeight: 700, color: bluText, borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatIDR(pb.median_price)}</td>
+                          <td style={{ padding: '0.55rem 0.65rem', fontWeight: 800, color: emText, borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatIDR(pb.avg_price)}</td>
                           <td style={{ padding: '0.55rem 0.65rem', color: 'var(--text-secondary)', borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatIDR(pb.p75_price)}</td>
                           <td style={{ padding: '0.55rem 0.65rem', color: 'var(--text-secondary)', borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatIDR(pb.max_price)}</td>
                           <td style={{ padding: '0.55rem 0.65rem', color: 'var(--text-muted)', borderBottom: '1px dashed var(--border-light)', whiteSpace: 'nowrap', textAlign: 'right' }}>

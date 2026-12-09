@@ -79,7 +79,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
     borderStrong: isDark ? 'rgba(148, 163, 184, 0.22)' : '#cbd5e1',
     textPrimary: isDark ? '#f8fafc' : '#0f172a',
     textSecondary: isDark ? '#94a3b8' : '#475569',
-    textMuted: isDark ? '#64748b' : '#94a3b8',
+    textMuted: isDark ? '#94a3b8' : '#475569',
     inputBg: isDark ? 'rgba(15, 23, 42, 0.75)' : '#ffffff',
     inputBorder: isDark ? 'rgba(148, 163, 184, 0.2)' : '#cbd5e1',
     tableHeaderBg: isDark ? 'rgba(30, 41, 59, 0.4)' : '#f8fafc',
@@ -87,17 +87,17 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
     tabTrackBg: isDark ? 'rgba(15, 23, 42, 0.75)' : '#f1f5f9',
     tabActiveBg: isDark ? 'rgba(255, 255, 255, 0.12)' : '#0f172a',
     tabActiveText: '#ffffff',
-    tabInactiveText: isDark ? '#94a3b8' : '#64748b',
+    tabInactiveText: isDark ? '#94a3b8' : '#475569',
     tabActiveShadow: isDark ? '0 2px 8px rgba(0, 0, 0, 0.35)' : '0 2px 10px rgba(15, 23, 42, 0.15)',
     primaryActionBg: '#2563eb',
     primaryActionHover: '#1d4ed8',
     primaryActionShadow: '0 4px 14px rgba(37, 99, 235, 0.25)',
-    saveActionBg: '#059669',
-    saveActionHover: '#047857',
+    saveActionBg: '#047857',
+    saveActionHover: '#065f46',
     saveActionShadow: '0 4px 14px rgba(5, 150, 105, 0.25)',
     accentBadgeBg: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
     accentBadgeBorder: isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(2, 132, 199, 0.2)',
-    accentBadgeColor: isDark ? '#38bdf8' : '#0284c7',
+    accentBadgeColor: isDark ? '#38bdf8' : '#0369a1',
     shadow: isDark ? '0 10px 30px -10px rgba(0, 0, 0, 0.5)' : '0 4px 20px -2px rgba(15, 23, 42, 0.06)',
     modalBg: isDark ? '#0f172a' : '#ffffff',
     btnSecondaryBg: isDark ? 'rgba(30, 41, 59, 0.85)' : '#ffffff',
@@ -466,7 +466,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
     <div style={{
       backgroundColor: 'rgba(239, 68, 68, 0.12)',
       border: '1px solid rgba(239, 68, 68, 0.28)',
-      color: '#f87171',
+      color: isDark ? '#fca5a5' : '#b91c1c',
       padding: '0.75rem 1rem',
       borderRadius: '0.75rem',
       display: 'flex',
@@ -714,7 +714,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Status Kebijakan
             </div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#10b981', lineHeight: 1.2, marginTop: '0.25rem' }}>
+            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857', lineHeight: 1.2, marginTop: '0.25rem' }}>
               Aktif Realtime
             </div>
             <div style={{ fontSize: '0.72rem', color: colors.textSecondary, marginTop: '0.2rem' }}>
@@ -851,7 +851,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                 gap: '0.25rem',
                 padding: '0.15rem 0.45rem',
                 borderRadius: '999px',
-                backgroundColor: '#f59e0b',
+                backgroundColor: '#b45309',
                 color: '#ffffff',
                 fontSize: '0.68rem',
                 fontWeight: 800
@@ -1065,7 +1065,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                   </tr>
                 ) : (
                   filteredStaff.map((staff) => {
-                    const badge = getRoleBadge(staff.platform_role);
+                    const badge = getRoleBadge(staff.platform_role, isDark);
                     const isSelf = (typeof currentUserId === 'number' && currentUserId > 0 && staff.id === currentUserId) || (Boolean(currentUserEmail) && staff.email.toLowerCase() === currentUserEmail!.toLowerCase());
                     const isLastSuperadmin = normalizeRoleSlug(staff.platform_role) === 'superadmin' && superadminCount <= 1;
                     const isLockedSuperadmin = isSelf || isLastSuperadmin;
@@ -1107,7 +1107,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                                     padding: '0.1rem 0.45rem',
                                     borderRadius: '999px',
                                     backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                    color: '#60a5fa',
+                                    color: isDark ? '#93c5fd' : '#1d4ed8',
                                     fontSize: '0.68rem',
                                     fontWeight: 800
                                   }}>
@@ -1134,7 +1134,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: copiedEmail === staff.email ? '#10b981' : colors.textMuted,
+                                color: copiedEmail === staff.email ? (isDark ? '#34d399' : '#047857') : colors.textMuted,
                                 cursor: 'pointer',
                                 padding: '0.2rem',
                                 display: 'flex',
@@ -1221,7 +1221,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                                   fontWeight: 700,
                                   border: '1px solid rgba(239, 68, 68, 0.3)',
                                   backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                                  color: isDark ? '#fca5a5' : '#dc2626',
+                                  color: isDark ? '#fca5a5' : '#b91c1c',
                                   cursor: 'pointer',
                                   display: 'inline-flex',
                                   alignItems: 'center',
@@ -1330,7 +1330,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                     Katalog Izin &amp; Domain Hak Akses
                   </th>
                   {roles.map((r) => {
-                    const badge = getRoleBadge(r.slug);
+                    const badge = getRoleBadge(r.slug, isDark);
                     const isSaving = savingMatrix === r.slug;
 
                     return (
@@ -1407,7 +1407,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                                   borderRadius: '0.45rem',
                                   border: '1px solid #059669',
                                   backgroundColor: isDark ? 'rgba(5, 150, 105, 0.15)' : '#ecfdf5',
-                                  color: isDark ? '#34d399' : '#059669',
+                                  color: isDark ? '#34d399' : '#047857',
                                   cursor: !canMutate ? 'not-allowed' : 'pointer',
                                   opacity: !canMutate ? 0.5 : 1,
                                   fontWeight: 700,
@@ -1467,7 +1467,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                                       borderRadius: '0.4rem',
                                       border: '1px solid rgba(239, 68, 68, 0.3)',
                                       backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                                      color: isDark ? '#fca5a5' : '#dc2626',
+                                      color: isDark ? '#fca5a5' : '#b91c1c',
                                       fontWeight: 700,
                                       cursor: 'pointer',
                                       display: 'inline-flex',
@@ -1493,7 +1493,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                               backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#ecfdf5',
                               border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.28)' : '#a7f3d0'}`,
                               fontSize: '0.7rem',
-                              color: isDark ? '#34d399' : '#059669',
+                              color: isDark ? '#34d399' : '#047857',
                               fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -1610,7 +1610,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                                       height: '24px',
                                       borderRadius: '0.35rem',
                                       backgroundColor: isSuper ? 'rgba(16, 185, 129, 0.12)' : colors.cardAlt,
-                                      color: isSuper ? '#10b981' : colors.textMuted
+                                      color: isSuper ? (isDark ? '#34d399' : '#047857') : colors.textMuted
                                     }}
                                     title={isSuper ? 'Superadmin memiliki akses absolut tidak terbatas' : 'Eksklusif Superadmin: tidak dapat diberikan ke role lain'}
                                   >

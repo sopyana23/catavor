@@ -190,7 +190,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           sublabel: 'Penertiban & Investigasi',
           icon: <AlertTriangle size={18} strokeWidth={1.75} />,
           badge: pendingReportsCount,
-          badgeColor: '#ef4444',
+          badgeColor: '#dc2626',
           visible: canAccessCompliance
         },
         {
@@ -199,7 +199,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           sublabel: 'Helpdesk & Percakapan',
           icon: <MessageSquare size={18} strokeWidth={1.75} />,
           badge: urgentTicketsCount > 0 ? urgentTicketsCount : actionRequiredTicketsCount,
-          badgeColor: urgentTicketsCount > 0 ? '#ef4444' : '#0284c7',
+          badgeColor: urgentTicketsCount > 0 ? '#dc2626' : '#0369a1',
           visible: canAccessSupport
         },
         {
@@ -208,7 +208,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           sublabel: 'Langganan & Invoice',
           icon: <CreditCard size={18} strokeWidth={1.75} />,
           badge: pendingOrdersCount,
-          badgeColor: '#10b981',
+          badgeColor: '#047857',
           visible: canAccessFinance
         },
         {
@@ -332,10 +332,10 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
   const borderCol = isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0';
   const textPri = isDark ? '#f8fafc' : '#0f172a';
   const textSec = isDark ? '#cbd5e1' : '#475569';
-  const textMut = isDark ? '#94a3b8' : '#64748b';
-  const activeNavBg = isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)';
-  const activeNavBorder = isDark ? '#38bdf8' : '#0284c7';
-  const activeNavText = isDark ? '#38bdf8' : '#0284c7';
+  const textMut = isDark ? '#94a3b8' : '#475569';
+  const activeNavBg = isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(3, 105, 161, 0.09)';
+  const activeNavBorder = isDark ? '#38bdf8' : '#0369a1';
+  const activeNavText = isDark ? '#38bdf8' : '#0369a1';
   const hoverNavBg = isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)';
 
   return (
@@ -593,10 +593,10 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
                   gap: '4px',
                   fontSize: '0.66rem',
                   fontWeight: 700,
-                  color: '#10b981'
+                  color: isDark ? '#34d399' : '#047857'
                 }}
               >
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10b981' }} />
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: isDark ? '#34d399' : '#047857' }} />
                 Online
               </span>
             </div>
@@ -717,7 +717,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
                             minWidth: isCollapsed ? '16px' : '18px',
                             height: isCollapsed ? '16px' : '18px',
                             borderRadius: '999px',
-                            backgroundColor: item.badgeColor || '#ef4444',
+                            backgroundColor: item.badgeColor || '#dc2626',
                             color: '#ffffff',
                             fontSize: '0.62rem',
                             fontWeight: 900,
@@ -774,7 +774,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
               transition: 'all 0.15s ease'
             }}
           >
-            {isDark ? <Sun size={16} strokeWidth={2} style={{ color: '#f59e0b' }} /> : <Moon size={16} strokeWidth={2} style={{ color: '#0284c7' }} />}
+            {isDark ? <Sun size={16} strokeWidth={2} style={{ color: '#fbbf24' }} /> : <Moon size={16} strokeWidth={2} style={{ color: '#0369a1' }} />}
             {!isCollapsed && <span>{isDark ? 'Mode Terang' : 'Mode Gelap'}</span>}
           </button>
 
@@ -793,7 +793,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
                 borderRadius: '0.65rem',
                 border: 'none',
                 backgroundColor: 'transparent',
-                color: '#ef4444',
+                color: isDark ? '#f87171' : '#b91c1c',
                 fontSize: '0.78rem',
                 fontWeight: 700,
                 cursor: 'pointer',

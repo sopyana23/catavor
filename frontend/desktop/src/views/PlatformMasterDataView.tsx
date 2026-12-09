@@ -166,7 +166,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         borderRadius: '0.85rem',
                         backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)',
                         border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)'}`,
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -180,7 +180,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                             Master Domain Aman
                           </h4>
                         </div>
-                        <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                           Whitelist URL & Ekosistem
                         </span>
                       </div>
@@ -192,7 +192,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       padding: '0.15rem 0.55rem',
                       borderRadius: '999px',
                       backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
-                      color: '#10b981',
+                      color: isDark ? '#34d399' : '#047857',
                       border: '1px solid rgba(16, 185, 129, 0.3)',
                       whiteSpace: 'nowrap'
                     }}>
@@ -217,7 +217,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: '#10b981'
+                    color: isDark ? '#34d399' : '#047857'
                   }}>
                     <span>Buka Master Domain</span>
                     <div style={{
@@ -284,7 +284,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         borderRadius: '0.85rem',
                         backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
                         border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)'}`,
-                        color: isDark ? '#38bdf8' : '#0284c7',
+                        color: isDark ? '#38bdf8' : '#0369a1',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -298,7 +298,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                             Template Pesan Cepat CS
                           </h4>
                         </div>
-                        <span style={{ fontSize: '0.72rem', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 700 }}>
                           Canned Responses & Makro Tiket
                         </span>
                       </div>
@@ -310,7 +310,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       padding: '0.15rem 0.55rem',
                       borderRadius: '999px',
                       backgroundColor: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(2, 132, 199, 0.1)',
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`,
                       whiteSpace: 'nowrap'
                     }}>
@@ -335,7 +335,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: isDark ? '#38bdf8' : '#0284c7'
+                    color: isDark ? '#38bdf8' : '#0369a1'
                   }}>
                     <span>Buka Template CS</span>
                     <div style={{
@@ -400,7 +400,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         borderRadius: '0.85rem',
                         backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : 'rgba(16, 185, 129, 0.25)'}`,
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -414,7 +414,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                             Mitra Rekber Syariah
                           </h4>
                         </div>
-                        <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                           Integrasi Escrow Amanah
                         </span>
                       </div>
@@ -428,11 +428,15 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       backgroundColor: googleSettings.rekber_enabled !== '0'
                         ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)')
                         : (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.1)'),
-                      color: googleSettings.rekber_enabled !== '0' ? '#10b981' : '#ef4444',
+                      color: googleSettings.rekber_enabled !== '0' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c'),
                       border: `1px solid ${googleSettings.rekber_enabled !== '0' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-                      whiteSpace: 'nowrap'
+                      whiteSpace: 'nowrap',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem'
                     }}>
-                      {googleSettings.rekber_enabled !== '0' ? '● Aktif' : '○ Nonaktif'}
+                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: googleSettings.rekber_enabled !== '0' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c') }} />
+                      {googleSettings.rekber_enabled !== '0' ? 'Aktif' : 'Nonaktif'}
                     </span>
                   </div>
 
@@ -453,7 +457,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: '#10b981'
+                    color: isDark ? '#34d399' : '#047857'
                   }}>
                     <span>Buka Pengaturan Rekber</span>
                     <div style={{
@@ -532,7 +536,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                             Profil Perusahaan &amp; Kontak
                           </h4>
                         </div>
-                        <span style={{ fontSize: '0.72rem', color: '#2563eb', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#93c5fd' : '#1d4ed8', fontWeight: 700 }}>
                           Identitas PT, Alamat, Telp &amp; Hak Cipta
                         </span>
                       </div>
@@ -544,7 +548,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       padding: '0.15rem 0.55rem',
                       borderRadius: '999px',
                       backgroundColor: isDark ? 'rgba(59, 130, 246, 0.2)' : 'rgba(37, 99, 235, 0.1)',
-                      color: '#2563eb',
+                      color: isDark ? '#93c5fd' : '#1d4ed8',
                       border: '1px solid rgba(59, 130, 246, 0.3)',
                       whiteSpace: 'nowrap'
                     }}>
@@ -569,7 +573,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: '#2563eb'
+                    color: isDark ? '#93c5fd' : '#1d4ed8'
                   }}>
                     <span>Kelola Profil &amp; Kontak</span>
                     <div style={{
@@ -634,7 +638,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         borderRadius: '0.85rem',
                         backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : 'rgba(16, 185, 129, 0.25)'}`,
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -648,7 +652,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                             Kebijakan &amp; Legalitas Platform
                           </h4>
                         </div>
-                        <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                           7 Pilar Regulasi &amp; Kontrol Versi
                         </span>
                       </div>
@@ -660,7 +664,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       padding: '0.15rem 0.55rem',
                       borderRadius: '999px',
                       backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
-                      color: '#10b981',
+                      color: isDark ? '#34d399' : '#047857',
                       border: '1px solid rgba(16, 185, 129, 0.3)',
                       whiteSpace: 'nowrap'
                     }}>
@@ -685,7 +689,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: '#10b981'
+                    color: isDark ? '#34d399' : '#047857'
                   }}>
                     <span>Buka Pengaturan Kebijakan</span>
                     <div style={{
@@ -742,7 +746,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         borderRadius: '0.85rem',
                         backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.4)' : 'rgba(245, 158, 11, 0.25)'}`,
-                        color: '#d97706',
+                        color: isDark ? '#fbbf24' : '#92400e',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -754,7 +758,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: theme.textPrimary }}>
                           Master FAQ &amp; Tanya Jawab
                         </h4>
-                        <span style={{ fontSize: '0.72rem', color: '#d97706', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#fbbf24' : '#92400e', fontWeight: 700 }}>
                           Konten FAQ Landing Page Dinamis
                         </span>
                       </div>
@@ -771,7 +775,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: '#d97706'
+                    color: isDark ? '#fbbf24' : '#92400e'
                   }}>
                     <span>Kelola Master FAQ</span>
                     <div style={{
@@ -828,7 +832,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         borderRadius: '0.85rem',
                         backgroundColor: isDark ? 'rgba(14, 165, 233, 0.18)' : 'rgba(14, 165, 233, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(14, 165, 233, 0.4)' : 'rgba(14, 165, 233, 0.25)'}`,
-                        color: '#0284c7',
+                        color: isDark ? '#38bdf8' : '#0369a1',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -840,7 +844,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: theme.textPrimary }}>
                           Branding &amp; Logo Platform
                         </h4>
-                        <span style={{ fontSize: '0.72rem', color: '#0284c7', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 700 }}>
                           Logo Header, Favicon &amp; Email
                         </span>
                       </div>
@@ -857,7 +861,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: '#0284c7'
+                    color: isDark ? '#38bdf8' : '#0369a1'
                   }}>
                     <span>Kelola Branding &amp; Logo</span>
                     <div style={{
@@ -1042,7 +1046,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       borderRadius: '0.75rem',
                       border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0.25)'}`,
                       backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.08)',
-                      color: '#ef4444',
+                      color: isDark ? '#fca5a5' : '#b91c1c',
                       fontSize: '0.76rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1062,7 +1066,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     style={{
                       padding: '0.45rem 0.9rem',
                       borderRadius: '0.75rem',
-                      backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                      backgroundColor: '#0369a1',
                       border: 'none',
                       color: '#ffffff',
                       fontSize: '0.78rem',
@@ -1116,13 +1120,16 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         transform: 'translateY(-50%)',
                         background: 'none',
                         border: 'none',
-                        color: isDark ? '#94a3b8' : '#64748b',
+                        color: isDark ? '#94a3b8' : '#475569',
                         cursor: 'pointer',
-                        fontSize: '0.8rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                         padding: '0.2rem'
                       }}
+                      aria-label="Bersihkan pencarian template"
                     >
-                      ✕
+                      <X size={14} />
                     </button>
                   )}
                 </div>
@@ -1144,7 +1151,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
               {/* Template Cards List */}
               {loadingTemplates ? (
                 <div style={{ padding: '3rem', textAlign: 'center', color: theme.textSecondary }}>
-                  <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 0.5rem', display: 'block', color: isDark ? '#38bdf8' : '#0284c7' }} />
+                  <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 0.5rem', display: 'block', color: isDark ? '#38bdf8' : '#0369a1' }} />
                   <span style={{ fontSize: '0.8rem' }}>Memuat master template...</span>
                 </div>
               ) : cannedTemplates.length === 0 ? (
@@ -1169,7 +1176,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     style={{
                       padding: '0.45rem 0.9rem',
                       borderRadius: '0.5rem',
-                      backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                      backgroundColor: '#0369a1',
                       border: 'none',
                       color: '#fff',
                       fontSize: '0.78rem',
@@ -1184,13 +1191,13 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {cannedTemplates.map(tmpl => {
                       const catColors: Record<string, { bg: string; text: string; label: string }> = {
-                        general: { bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0284c7', label: 'Umum' },
-                        billing: { bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#059669', label: 'Keuangan' },
-                        technical: { bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#d97706', label: 'Teknis' },
-                        closing: { bg: 'rgba(168, 85, 247, 0.15)', text: isDark ? '#c084fc' : '#9333ea', label: 'Penutupan' },
-                        account: { bg: 'rgba(244, 63, 94, 0.15)', text: isDark ? '#fb7185' : '#e11d48', label: 'Akun' }
+                        general: { bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0369a1', label: 'Umum' },
+                        billing: { bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#047857', label: 'Keuangan' },
+                        technical: { bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#92400e', label: 'Teknis' },
+                        closing: { bg: 'rgba(168, 85, 247, 0.15)', text: isDark ? '#d8b4fe' : '#7e22ce', label: 'Penutupan' },
+                        account: { bg: 'rgba(244, 63, 94, 0.15)', text: isDark ? '#fda4af' : '#be123c', label: 'Akun' }
                       };
-                      const catInfo = catColors[tmpl.category] || { bg: 'rgba(148, 163, 184, 0.15)', text: '#94a3b8', label: tmpl.category };
+                      const catInfo = catColors[tmpl.category] || { bg: 'rgba(148, 163, 184, 0.15)', text: isDark ? '#cbd5e1' : '#475569', label: tmpl.category };
 
                       return (
                         <div
@@ -1228,7 +1235,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                                     padding: '0.1rem 0.4rem',
                                     borderRadius: '0.35rem',
                                     backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.1)',
-                                    color: isDark ? '#38bdf8' : '#0284c7'
+                                    color: isDark ? '#38bdf8' : '#0369a1'
                                   }}>
                                     /{tmpl.shortcut}
                                   </span>
@@ -1240,7 +1247,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                                   padding: '0.08rem 0.35rem',
                                   borderRadius: '0.3rem',
                                   backgroundColor: tmpl.is_active !== false ? 'rgba(16, 185, 129, 0.12)' : 'rgba(148, 163, 184, 0.12)',
-                                  color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#059669') : '#94a3b8'
+                                  color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#047857') : theme.textMuted
                                 }}>
                                   {tmpl.is_active !== false ? 'Aktif' : 'Nonaktif'}
                                 </span>
@@ -1260,7 +1267,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                                   borderRadius: '0.4rem',
                                   backgroundColor: theme.cardAlt,
                                   border: `1px solid ${theme.border}`,
-                                  color: tmpl.is_active !== false ? '#10b981' : '#94a3b8',
+                                  color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#047857') : theme.textMuted,
                                   cursor: 'pointer'
                                 }}
                                 title={tmpl.is_active !== false ? 'Nonaktifkan' : 'Aktifkan'}
@@ -1275,7 +1282,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                                   borderRadius: '0.4rem',
                                   backgroundColor: theme.cardAlt,
                                   border: `1px solid ${theme.border}`,
-                                  color: isDark ? '#38bdf8' : '#0284c7',
+                                  color: isDark ? '#38bdf8' : '#0369a1',
                                   cursor: 'pointer'
                                 }}
                                 title="Edit Template"
@@ -1290,7 +1297,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                                   borderRadius: '0.4rem',
                                   backgroundColor: 'rgba(239, 68, 68, 0.1)',
                                   border: '1px solid rgba(239, 68, 68, 0.25)',
-                                  color: '#ef4444',
+                                  color: isDark ? '#fca5a5' : '#b91c1c',
                                   cursor: 'pointer'
                                 }}
                                 title="Hapus Template"
@@ -1377,7 +1384,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       borderRadius: '0.65rem',
                       backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
                       border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)'}`,
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       fontSize: '0.78rem',
                       fontWeight: 800,
                       letterSpacing: '0.02em'
@@ -1506,7 +1513,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       borderRadius: '0.75rem',
                       border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0.25)'}`,
                       backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.08)',
-                      color: '#ef4444',
+                      color: isDark ? '#fca5a5' : '#b91c1c',
                       fontSize: '0.76rem',
                       fontWeight: 700,
                       cursor: savingSettings ? 'not-allowed' : 'pointer',
@@ -1528,7 +1535,8 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       padding: '0.55rem 1.15rem',
                       borderRadius: '0.75rem',
                       border: 'none',
-                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                      backgroundColor: '#047857',
+                      backgroundImage: 'linear-gradient(135deg, #047857 0%, #065f46 100%)',
                       color: '#ffffff',
                       fontSize: '0.76rem',
                       fontWeight: 800,
@@ -1561,7 +1569,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                   height: '32px',
                   borderRadius: '0.65rem',
                   backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                  color: '#10b981',
+                  color: isDark ? '#34d399' : '#047857',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1570,7 +1578,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                   <Lock size={16} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  <strong style={{ fontSize: '0.8rem', color: '#10b981' }}>
+                  <strong style={{ fontSize: '0.8rem', color: isDark ? '#34d399' : '#047857' }}>
                     Perlindungan Keamanan Otoritas Terpusat Platform
                   </strong>
                   <p style={{ margin: 0, fontSize: '0.74rem', color: theme.textSecondary, lineHeight: 1.45 }}>
@@ -1611,7 +1619,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         backgroundColor: googleSettings.rekber_enabled !== '0'
                           ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.12)')
                           : (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.12)'),
-                        color: googleSettings.rekber_enabled !== '0' ? '#10b981' : '#ef4444',
+                        color: googleSettings.rekber_enabled !== '0' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c'),
                         border: `1px solid ${googleSettings.rekber_enabled !== '0' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`
                       }}>
                         {googleSettings.rekber_enabled !== '0' ? 'Aktif Global' : 'Nonaktif Global'}
@@ -1676,7 +1684,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                               alignItems: 'center',
                               gap: '0.25rem',
                               fontSize: '0.68rem',
-                              color: '#10b981',
+                              color: isDark ? '#34d399' : '#047857',
                               fontWeight: 700,
                               textDecoration: 'none'
                             }}
@@ -1746,7 +1754,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     {/* Partner Logo / Icon */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', gridColumn: '1 / -1' }}>
                       <label style={{ fontSize: '0.76rem', fontWeight: 700, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <ImageIcon size={14} style={{ color: '#10b981' }} />
+                        <ImageIcon size={14} style={{ color: isDark ? '#34d399' : '#047857' }} />
                         <span>Logo / Ikon Resmi Partner Rekber</span>
                       </label>
 
@@ -1841,7 +1849,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                                   gap: '0.35rem',
                                   padding: '0.45rem 0.75rem',
                                   fontSize: '0.74rem',
-                                  color: '#ef4444',
+                                  color: isDark ? '#fca5a5' : '#b91c1c',
                                   borderRadius: '0.5rem',
                                   border: '1px solid rgba(239, 68, 68, 0.3)'
                                 }}
@@ -1916,7 +1924,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     gap: '0.45rem'
                   }}>
                     <span style={{ fontSize: '0.7rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Tag size={13} style={{ color: '#0284c7' }} />
+                      <Tag size={13} style={{ color: isDark ? '#38bdf8' : '#0369a1' }} />
                       <span>Variabel Dinamis yang Didukung:</span>
                     </span>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
@@ -1938,7 +1946,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                             padding: '0.2rem 0.5rem',
                             borderRadius: '0.45rem',
                             backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.08)',
-                            color: isDark ? '#38bdf8' : '#0284c7',
+                            color: isDark ? '#38bdf8' : '#0369a1',
                             border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`,
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -1973,7 +1981,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                           backgroundColor: rekberActiveTemplateTab === tab.key
                             ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.12)')
                             : 'transparent',
-                          color: rekberActiveTemplateTab === tab.key ? '#10b981' : theme.textSecondary,
+                          color: rekberActiveTemplateTab === tab.key ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                           fontSize: '0.76rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1996,7 +2004,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Package size={13} style={{ color: '#10b981' }} />
+                            <Package size={13} style={{ color: isDark ? '#34d399' : '#047857' }} />
                             <span>Template Pemesanan Barang Fisik:</span>
                           </label>
                           <span style={{ fontSize: '0.67rem', color: theme.textMuted }}>
@@ -2034,7 +2042,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Utensils size={13} style={{ color: '#10b981' }} />
+                            <Utensils size={13} style={{ color: isDark ? '#34d399' : '#047857' }} />
                             <span>Template Pemesanan Menu Kuliner / F&B:</span>
                           </label>
                           <span style={{ fontSize: '0.67rem', color: theme.textMuted }}>
@@ -2071,7 +2079,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <FileCode size={13} style={{ color: '#10b981' }} />
+                            <FileCode size={13} style={{ color: isDark ? '#34d399' : '#047857' }} />
                             <span>Template Pemesanan Item Digital & Lisensi:</span>
                           </label>
                           <span style={{ fontSize: '0.67rem', color: theme.textMuted }}>
@@ -2108,7 +2116,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Briefcase size={13} style={{ color: '#10b981' }} />
+                            <Briefcase size={13} style={{ color: isDark ? '#34d399' : '#047857' }} />
                             <span>Template Pemesanan Jasa & Layanan (Escrow Pengerjaan):</span>
                           </label>
                           <span style={{ fontSize: '0.67rem', color: theme.textMuted }}>
@@ -2145,7 +2153,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Sprout size={13} style={{ color: '#10b981' }} />
+                            <Sprout size={13} style={{ color: isDark ? '#34d399' : '#047857' }} />
                             <span>Template Pemesanan Tanaman Hias & Bibit:</span>
                           </label>
                           <span style={{ fontSize: '0.67rem', color: theme.textMuted }}>
@@ -2182,7 +2190,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <PawPrint size={13} style={{ color: '#10b981' }} />
+                            <PawPrint size={13} style={{ color: isDark ? '#34d399' : '#047857' }} />
                             <span>Template Transaksi Hewan (Garansi Hidup):</span>
                           </label>
                           <span style={{ fontSize: '0.67rem', color: theme.textMuted }}>
@@ -2228,7 +2236,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     gap: '0.5rem'
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                         <MessageSquare size={13} /> Pratinjau Teks WhatsApp Pembeli ({(() => {
                           switch (rekberActiveTemplateTab) {
                             case 'physical': return 'Barang Fisik';
@@ -2338,7 +2346,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       borderRadius: '0.75rem',
                       border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0.25)'}`,
                       backgroundColor: 'transparent',
-                      color: '#ef4444',
+                      color: isDark ? '#fca5a5' : '#b91c1c',
                       fontSize: '0.78rem',
                       fontWeight: 700,
                       cursor: savingSettings ? 'not-allowed' : 'pointer'
@@ -2354,7 +2362,8 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       padding: '0.65rem 1.45rem',
                       borderRadius: '0.75rem',
                       border: 'none',
-                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                      backgroundColor: '#047857',
+                      backgroundImage: 'linear-gradient(135deg, #047857 0%, #065f46 100%)',
                       color: '#ffffff',
                       fontSize: '0.8rem',
                       fontWeight: 800,

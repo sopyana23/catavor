@@ -62,8 +62,8 @@ function useBottomSheetDrag(onDismiss: () => void, isBlocked = false) {
   const handleMove = (clientY: number) => {
     if (!isDragging || isBlocked) return;
     const delta = clientY - touchStartY.current;
-    // Elastic rubber-banding when pulling upward past resting detent
-    const nextY = delta > 0 ? delta : 0;
+    // Asymptotic elastic rubber-banding (-24px max) when pulling upward past resting detent
+    const nextY = delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120));
     dragYRef.current = nextY;
     setDragY(nextY);
   };
@@ -120,8 +120,8 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
     border: isDark ? 'rgba(148, 163, 184, 0.12)' : '#e2e8f0',
     borderStrong: isDark ? 'rgba(148, 163, 184, 0.22)' : '#cbd5e1',
     textPrimary: isDark ? '#f8fafc' : '#0f172a',
-    textSecondary: isDark ? '#94a3b8' : '#475569',
-    textMuted: isDark ? '#64748b' : '#94a3b8',
+    textSecondary: isDark ? '#cbd5e1' : '#475569',
+    textMuted: isDark ? '#94a3b8' : '#475569',
     inputBg: isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
     inputBorder: isDark ? 'rgba(148, 163, 184, 0.2)' : '#cbd5e1',
     modalBg: isDark ? '#0f172a' : '#ffffff',
@@ -130,15 +130,15 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
     tabTrackBg: isDark ? 'rgba(15, 23, 42, 0.75)' : '#f1f5f9',
     tabActiveBg: isDark ? 'rgba(255, 255, 255, 0.12)' : '#0f172a',
     tabActiveText: '#ffffff',
-    tabInactiveText: isDark ? '#94a3b8' : '#64748b',
+    tabInactiveText: isDark ? '#94a3b8' : '#475569',
     tabActiveShadow: isDark ? '0 2px 6px rgba(0, 0, 0, 0.3)' : '0 2px 8px rgba(15, 23, 42, 0.12)',
     primaryActionBg: '#2563eb',
     primaryActionShadow: '0 2px 10px rgba(37, 99, 235, 0.25)',
-    saveActionBg: '#059669',
-    saveActionShadow: '0 2px 10px rgba(5, 150, 105, 0.25)',
-    accentBadgeBg: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-    accentBadgeBorder: isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(2, 132, 199, 0.2)',
-    accentBadgeColor: isDark ? '#38bdf8' : '#0284c7',
+    saveActionBg: '#047857',
+    saveActionShadow: '0 2px 10px rgba(4, 120, 87, 0.25)',
+    accentBadgeBg: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(3, 105, 161, 0.08)',
+    accentBadgeBorder: isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(3, 105, 161, 0.2)',
+    accentBadgeColor: isDark ? '#38bdf8' : '#0369a1',
     btnSecondaryBg: isDark ? 'rgba(30, 41, 59, 0.85)' : '#ffffff',
     btnSecondaryBorder: isDark ? 'rgba(148, 163, 184, 0.32)' : '#cbd5e1',
     btnSecondaryText: isDark ? '#f1f5f9' : '#1e293b',
@@ -548,7 +548,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
         <div style={{
           padding: '0.8rem 1rem',
           borderRadius: '0.75rem',
-          backgroundColor: '#10b981',
+          backgroundColor: '#047857',
           color: '#ffffff',
           fontSize: '0.8rem',
           fontWeight: 700,
@@ -565,7 +565,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
         <div style={{
           padding: '0.8rem 1rem',
           borderRadius: '0.75rem',
-          backgroundColor: '#ef4444',
+          backgroundColor: '#dc2626',
           color: '#ffffff',
           fontSize: '0.8rem',
           fontWeight: 700,
@@ -584,7 +584,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           borderRadius: '0.75rem',
           backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb',
           border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.3)' : '#fde68a'}`,
-          color: isDark ? '#fbbf24' : '#b45309',
+          color: isDark ? '#fbbf24' : '#92400e',
           fontSize: '0.76rem',
           fontWeight: 700,
           display: 'flex',
@@ -739,7 +739,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
             <div style={{
               fontSize: '0.78rem',
               fontWeight: 800,
-              color: '#10b981',
+              color: isDark ? '#34d399' : '#047857',
               lineHeight: 1.2,
               marginTop: '0.08rem',
               display: 'flex',
@@ -751,7 +751,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                 width: '6px',
                 height: '6px',
                 borderRadius: '50%',
-                backgroundColor: '#10b981',
+                backgroundColor: isDark ? '#34d399' : '#047857',
                 display: 'inline-block',
                 boxShadow: '0 0 6px rgba(16, 185, 129, 0.6)'
               }} />
@@ -931,7 +931,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
             </div>
           ) : (
             filteredStaff.map((staff) => {
-              const badge = getRoleBadge(staff.platform_role);
+              const badge = getRoleBadge(staff.platform_role, isDark);
               const isSelf = (typeof currentUserId === 'number' && currentUserId > 0 && staff.id === currentUserId) || (Boolean(currentUserEmail) && staff.email.toLowerCase() === currentUserEmail!.toLowerCase());
               const isLastSuperadmin = normalizeRoleSlug(staff.platform_role) === 'superadmin' && superadminCount <= 1;
               const isLockedSuperadmin = isSelf || isLastSuperadmin;
@@ -979,7 +979,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                               padding: '0.05rem 0.35rem',
                               borderRadius: '4px',
                               backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(37, 99, 235, 0.1)',
-                              color: isDark ? '#60a5fa' : '#2563eb',
+                              color: isDark ? '#93c5fd' : '#1d4ed8',
                               fontSize: '0.62rem',
                               fontWeight: 800,
                               flexShrink: 0
@@ -988,16 +988,30 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                             </span>
                           )}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.1rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', marginTop: '0.1rem' }}>
                           <span style={{ fontSize: '0.7rem', color: theme.textSecondary, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {staff.email}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleCopy(staff.email)}
-                            style={{ background: 'none', border: 'none', color: copiedEmail === staff.email ? '#10b981' : theme.textMuted, cursor: 'pointer', padding: 0 }}
+                            aria-label={`Salin email ${staff.email}`}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: copiedEmail === staff.email ? (isDark ? '#34d399' : '#047857') : theme.textMuted,
+                              cursor: 'pointer',
+                              padding: 0,
+                              minWidth: '44px',
+                              minHeight: '44px',
+                              margin: '-10px -8px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0
+                            }}
                           >
-                            {copiedEmail === staff.email ? <CheckCheck size={11} /> : <Copy size={11} />}
+                            {copiedEmail === staff.email ? <CheckCheck size={13} /> : <Copy size={13} />}
                           </button>
                         </div>
                       </div>
@@ -1031,7 +1045,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                     </span>
 
                     {isLockedSuperadmin ? (
-                      <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span style={{ fontSize: '0.7rem', color: isDark ? '#34d399' : '#047857', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                         <Lock size={11} />
                         <span>{isSelf ? 'Akun Anda (Terkunci)' : 'Superadmin Terakhir'}</span>
                       </span>
@@ -1081,7 +1095,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                             fontWeight: 700,
                             border: '1px solid rgba(239, 68, 68, 0.3)',
                             backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#fff1f2',
-                            color: isDark ? '#f87171' : '#dc2626',
+                            color: isDark ? '#fca5a5' : '#b91c1c',
                             cursor: canMutate ? 'pointer' : 'not-allowed',
                             opacity: canMutate ? 1 : 0.45,
                             display: 'inline-flex',
@@ -1169,7 +1183,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                     borderRadius: '0.65rem',
                     border: '1px solid rgba(239, 68, 68, 0.3)',
                     backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#fff1f2',
-                    color: isDark ? '#f87171' : '#dc2626',
+                    color: isDark ? '#fca5a5' : '#b91c1c',
                     fontSize: '0.76rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -1283,7 +1297,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                             <div style={{ fontSize: '0.66rem', color: theme.textMuted, marginTop: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                               <code>{perm.key}</code>
                               {isAssignLocked && (
-                                <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#f59e0b' }}>
+                                <span style={{ fontSize: '0.62rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e' }}>
                                   Hanya Superadmin
                                 </span>
                               )}
@@ -1291,7 +1305,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                           </div>
 
                           {isSuper || isAssignLocked ? (
-                            <span style={{ fontSize: '0.68rem', color: isAssignLocked ? '#f59e0b' : '#10b981', fontWeight: 800, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                            <span style={{ fontSize: '0.68rem', color: isAssignLocked ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#34d399' : '#047857'), fontWeight: 800, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                               <Lock size={13} />
                             </span>
                           ) : (
@@ -1525,7 +1539,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                                 return next;
                               });
                             }}
-                            style={{ background: 'none', border: 'none', color: theme.textSecondary, fontSize: '0.68rem', fontWeight: 700, cursor: canMutate ? 'pointer' : 'not-allowed', textDecoration: 'underline', minHeight: '28px' }}
+                            style={{ background: 'none', border: 'none', color: theme.textSecondary, fontSize: '0.68rem', fontWeight: 700, cursor: canMutate ? 'pointer' : 'not-allowed', textDecoration: 'underline', minHeight: '44px', padding: '0 0.4rem' }}
                           >
                             {allGrpSelected ? 'Kosongkan' : 'Pilih Domain'}
                           </button>
@@ -1574,7 +1588,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                                 {p.name}
                               </div>
                               {permLocked && (
-                                <div style={{ fontSize: '0.62rem', color: '#f59e0b', fontWeight: 700 }}>
+                                <div style={{ fontSize: '0.62rem', color: isDark ? '#fbbf24' : '#92400e', fontWeight: 700 }}>
                                   Hanya Superadmin
                                 </div>
                               )}
@@ -1643,24 +1657,43 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           onClick={() => setShowAssignModal(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Penugasan Peran Staf"
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
-              maxHeight: '90vh',
+              maxHeight: '90dvh',
               backgroundColor: theme.modalBg,
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
               border: `1px solid ${theme.borderStrong}`,
+              borderBottom: 'none',
               boxShadow: theme.cardShadow,
               padding: '0.75rem 0 0 0',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.5rem',
-              overflow: 'hidden',
-              transform: `translateY(${Math.max(0, assignSheetDrag.dragY)}px)`,
+              overflow: 'visible',
+              transform: `translateY(${assignSheetDrag.dragY}px)`,
               transition: assignSheetDrag.isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '-1px',
+                right: '-1px',
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.modalBg,
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1, minHeight: 0 }}>
             {/* Sheet Drag Handle Bar (touchAction: none) */}
             <div
               style={{
@@ -1765,7 +1798,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                   />
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.65rem', marginTop: '0.5rem' }}>
+                <div style={{ display: 'flex', gap: '0.65rem', marginTop: '0.5rem', paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}>
                   <button
                     type="button"
                     onClick={() => setShowAssignModal(false)}
@@ -1811,6 +1844,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                 </div>
               </form>
             </MobileSheetStack>
+            </div>
           </div>
         </div>
       )}
@@ -1833,24 +1867,43 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           onClick={() => setShowCreateStaffModal(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tambah Akun Petugas Baru"
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
-              maxHeight: '90vh',
+              maxHeight: '90dvh',
               backgroundColor: theme.modalBg,
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
               border: `1px solid ${theme.borderStrong}`,
+              borderBottom: 'none',
               boxShadow: theme.cardShadow,
               padding: '0.75rem 0 0 0',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.5rem',
-              overflow: 'hidden',
-              transform: `translateY(${Math.max(0, createSheetDrag.dragY)}px)`,
+              overflow: 'visible',
+              transform: `translateY(${createSheetDrag.dragY}px)`,
               transition: createSheetDrag.isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '-1px',
+                right: '-1px',
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.modalBg,
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1, minHeight: 0 }}>
             {/* Sheet Drag Handle Bar (touchAction: none) */}
             <div
               style={{
@@ -1993,16 +2046,22 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowStaffPassword(!showStaffPassword)}
+                      aria-label={showStaffPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                       style={{
                         position: 'absolute',
-                        right: '0.85rem',
+                        right: '0.15rem',
                         top: '50%',
                         transform: 'translateY(-50%)',
                         background: 'none',
                         border: 'none',
                         color: theme.textMuted,
                         cursor: 'pointer',
-                        padding: 0
+                        padding: 0,
+                        minWidth: '44px',
+                        minHeight: '44px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
                       }}
                     >
                       {showStaffPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -2029,7 +2088,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                   />
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.65rem', marginTop: '0.5rem' }}>
+                <div style={{ display: 'flex', gap: '0.65rem', marginTop: '0.5rem', paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}>
                   <button
                     type="button"
                     onClick={() => setShowCreateStaffModal(false)}
@@ -2084,6 +2143,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                 </div>
               </form>
             </MobileSheetStack>
+            </div>
           </div>
         </div>
       )}
@@ -2106,25 +2166,44 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           onClick={() => { if (!updatingRole) setEditingRole(null); }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Edit Custom Role ${editingRole.slug}`}
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
-              maxHeight: '90vh',
+              maxHeight: '90dvh',
               backgroundColor: theme.modalBg,
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
               border: `1px solid ${theme.borderStrong}`,
+              borderBottom: 'none',
               boxShadow: theme.cardShadow,
-              padding: '0.75rem 1.25rem 2rem 1.25rem',
+              padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px)) 1.25rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '1rem',
               overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch',
               overscrollBehavior: 'contain',
-              transform: `translateY(${Math.max(0, editRoleSheetDrag.dragY)}px)`,
+              transform: `translateY(${editRoleSheetDrag.dragY}px)`,
               transition: editRoleSheetDrag.isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '-1px',
+                right: '-1px',
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.modalBg,
+                pointerEvents: 'none'
+              }}
+            />
             <div
               style={{ display: 'flex', justifyContent: 'center', padding: '0.25rem 0 0.5rem 0', cursor: 'grab', touchAction: 'none' }}
               {...editRoleSheetDrag.handleProps}
@@ -2331,23 +2410,42 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           onClick={() => { if (!confirmLoading) setConfirmDialog(null); }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={confirmDialog.type === 'revoke_staff' ? 'Cabut Hak Akses Staf' : 'Hapus Custom Role'}
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
+              maxHeight: '90dvh',
               backgroundColor: theme.modalBg,
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
               border: `1px solid ${theme.borderStrong}`,
+              borderBottom: 'none',
               boxShadow: theme.cardShadow,
-              padding: '0.75rem 1.25rem 2rem 1.25rem',
+              padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px)) 1.25rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.95rem',
               overscrollBehavior: 'contain',
-              transform: `translateY(${Math.max(0, confirmSheetDrag.dragY)}px)`,
+              transform: `translateY(${confirmSheetDrag.dragY}px)`,
               transition: confirmSheetDrag.isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '-1px',
+                right: '-1px',
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.modalBg,
+                pointerEvents: 'none'
+              }}
+            />
             <div
               style={{ display: 'flex', justifyContent: 'center', padding: '0.25rem 0 0.35rem 0', cursor: 'grab', touchAction: 'none' }}
               {...confirmSheetDrag.handleProps}

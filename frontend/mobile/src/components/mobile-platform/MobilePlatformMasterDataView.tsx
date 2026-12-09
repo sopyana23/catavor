@@ -115,9 +115,9 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                       padding: '0.1rem 0.45rem',
                       borderRadius: '999px',
                       fontWeight: 700,
-                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(2, 132, 199, 0.12)',
-                      color: isDark ? '#38bdf8' : '#0284c7',
-                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`
+                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(3, 105, 161, 0.12)',
+                      color: isDark ? '#38bdf8' : '#0369a1',
+                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(3, 105, 161, 0.2)'}`
                     }}>
                       Pilihan Master
                     </span>
@@ -186,7 +186,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         borderRadius: '0.85rem',
                         backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)',
                         border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)'}`,
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -200,7 +200,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                             Master Domain Aman
                           </h4>
                         </div>
-                        <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.7rem', color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                           Whitelist URL & Ekosistem
                         </span>
                       </div>
@@ -212,7 +212,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                       padding: '0.15rem 0.5rem',
                       borderRadius: '999px',
                       backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
-                      color: '#10b981',
+                      color: isDark ? '#34d399' : '#047857',
                       border: '1px solid rgba(16, 185, 129, 0.3)',
                       whiteSpace: 'nowrap'
                     }}>
@@ -237,7 +237,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: '#10b981'
+                    color: isDark ? '#34d399' : '#047857'
                   }}>
                     <span>Buka Master Domain</span>
                     <div style={{
@@ -304,7 +304,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         borderRadius: '0.85rem',
                         backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
                         border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)'}`,
-                        color: isDark ? '#38bdf8' : '#0284c7',
+                        color: isDark ? '#38bdf8' : '#0369a1',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -318,7 +318,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                             Template Pesan Cepat CS
                           </h4>
                         </div>
-                        <span style={{ fontSize: '0.7rem', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.7rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 700 }}>
                           Canned Responses & Makro Tiket
                         </span>
                       </div>
@@ -329,9 +329,9 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                       fontWeight: 700,
                       padding: '0.15rem 0.5rem',
                       borderRadius: '999px',
-                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(2, 132, 199, 0.1)',
-                      color: isDark ? '#38bdf8' : '#0284c7',
-                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`,
+                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(3, 105, 161, 0.1)',
+                      color: isDark ? '#38bdf8' : '#0369a1',
+                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(3, 105, 161, 0.2)'}`,
                       whiteSpace: 'nowrap'
                     }}>
                       {cannedTemplates.length} Template
@@ -355,7 +355,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: isDark ? '#38bdf8' : '#0284c7'
+                    color: isDark ? '#38bdf8' : '#0369a1'
                   }}>
                     <span>Buka Template CS</span>
                     <div style={{
@@ -412,7 +412,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         borderRadius: '0.8rem',
                         backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : 'rgba(16, 185, 129, 0.25)'}`,
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -424,7 +424,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
                           Mitra Rekber Syariah
                         </h4>
-                        <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.7rem', color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                           Integrasi Escrow Amanah
                         </span>
                       </div>
@@ -438,11 +438,15 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                       backgroundColor: googleSettings.rekber_enabled !== '0'
                         ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)')
                         : (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.1)'),
-                      color: googleSettings.rekber_enabled !== '0' ? '#10b981' : '#ef4444',
+                      color: googleSettings.rekber_enabled !== '0' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c'),
                       border: `1px solid ${googleSettings.rekber_enabled !== '0' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-                      whiteSpace: 'nowrap'
+                      whiteSpace: 'nowrap',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem'
                     }}>
-                      {googleSettings.rekber_enabled !== '0' ? '● Aktif' : '○ Nonaktif'}
+                      <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'currentColor', display: 'inline-block' }} />
+                      <span>{googleSettings.rekber_enabled !== '0' ? 'Aktif' : 'Nonaktif'}</span>
                     </span>
                   </div>
 
@@ -463,7 +467,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: '#10b981'
+                    color: isDark ? '#34d399' : '#047857'
                   }}>
                     <span>Buka Pengaturan Rekber</span>
                     <div style={{
@@ -520,7 +524,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         borderRadius: '0.8rem',
                         backgroundColor: isDark ? 'rgba(37, 99, 235, 0.18)' : 'rgba(37, 99, 235, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(37, 99, 235, 0.4)' : 'rgba(37, 99, 235, 0.25)'}`,
-                        color: '#2563eb',
+                        color: isDark ? '#93c5fd' : '#1d4ed8',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -532,7 +536,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
                           Profil Perusahaan &amp; Kontak
                         </h4>
-                        <span style={{ fontSize: '0.7rem', color: '#2563eb', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.7rem', color: isDark ? '#93c5fd' : '#1d4ed8', fontWeight: 700 }}>
                           PT, Alamat, Telp, WA &amp; Copyright
                         </span>
                       </div>
@@ -544,7 +548,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                       padding: '0.15rem 0.5rem',
                       borderRadius: '999px',
                       backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : 'rgba(37, 99, 235, 0.1)',
-                      color: '#2563eb',
+                      color: isDark ? '#93c5fd' : '#1d4ed8',
                       border: '1px solid rgba(37, 99, 235, 0.3)',
                       whiteSpace: 'nowrap'
                     }}>
@@ -569,7 +573,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: '#2563eb'
+                    color: isDark ? '#93c5fd' : '#1d4ed8'
                   }}>
                     <span>Kelola Profil &amp; Kontak</span>
                     <div style={{
@@ -626,7 +630,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         borderRadius: '0.8rem',
                         backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : 'rgba(16, 185, 129, 0.25)'}`,
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -638,7 +642,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
                           Kebijakan &amp; Legalitas Platform
                         </h4>
-                        <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.7rem', color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                           6 Pilar Regulasi &amp; Kontrol Versi
                         </span>
                       </div>
@@ -650,7 +654,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                       padding: '0.15rem 0.5rem',
                       borderRadius: '999px',
                       backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
-                      color: '#10b981',
+                      color: isDark ? '#34d399' : '#047857',
                       border: '1px solid rgba(16, 185, 129, 0.3)',
                       whiteSpace: 'nowrap'
                     }}>
@@ -675,7 +679,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: '#10b981'
+                    color: isDark ? '#34d399' : '#047857'
                   }}>
                     <span>Buka Pengaturan Kebijakan</span>
                     <div style={{
@@ -733,7 +737,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         borderRadius: '0.8rem',
                         backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.4)' : 'rgba(245, 158, 11, 0.25)'}`,
-                        color: '#d97706',
+                        color: isDark ? '#fbbf24' : '#92400e',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -745,7 +749,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
                           Master FAQ &amp; Tanya Jawab
                         </h4>
-                        <span style={{ fontSize: '0.7rem', color: '#d97706', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.7rem', color: isDark ? '#fbbf24' : '#92400e', fontWeight: 700 }}>
                           Pertanyaan Umum Landing Page
                         </span>
                       </div>
@@ -762,7 +766,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: '#d97706'
+                    color: isDark ? '#fbbf24' : '#92400e'
                   }}>
                     <span>Buka Master FAQ</span>
                     <div style={{
@@ -819,7 +823,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         borderRadius: '0.8rem',
                         backgroundColor: isDark ? 'rgba(14, 165, 233, 0.18)' : 'rgba(14, 165, 233, 0.12)',
                         border: `1px solid ${isDark ? 'rgba(14, 165, 233, 0.4)' : 'rgba(14, 165, 233, 0.25)'}`,
-                        color: '#0284c7',
+                        color: isDark ? '#38bdf8' : '#0369a1',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -831,7 +835,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
                           Branding &amp; Logo Platform
                         </h4>
-                        <span style={{ fontSize: '0.7rem', color: '#0284c7', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.7rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 700 }}>
                           Logo Header, Favicon &amp; Email
                         </span>
                       </div>
@@ -848,7 +852,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     borderTop: `1px solid ${theme.border}`,
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: '#0284c7'
+                    color: isDark ? '#38bdf8' : '#0369a1'
                   }}>
                     <span>Buka Branding &amp; Logo</span>
                     <div style={{
@@ -927,7 +931,8 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     placeholder="Cari judul, shortcut (/salam), atau isi..."
                     style={{
                       width: '100%',
-                      padding: '0.65rem 2.2rem 0.65rem 2.5rem',
+                      minHeight: '44px',
+                      padding: '0.65rem 2.75rem 0.65rem 2.5rem',
                       borderRadius: '0.85rem',
                       backgroundColor: isDark ? '#0f172a' : '#ffffff',
                       border: `1.5px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)'}`,
@@ -943,20 +948,24 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     <button
                       type="button"
                       onClick={() => setTemplateSearchQuery('')}
+                      aria-label="Bersihkan pencarian template"
                       style={{
                         position: 'absolute',
-                        right: '0.75rem',
+                        right: '0.15rem',
                         top: '50%',
                         transform: 'translateY(-50%)',
+                        minWidth: '44px',
+                        minHeight: '44px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                         background: 'none',
                         border: 'none',
-                        color: isDark ? '#94a3b8' : '#64748b',
-                        cursor: 'pointer',
-                        fontSize: '0.8rem',
-                        padding: '0.2rem'
+                        color: isDark ? '#94a3b8' : '#475569',
+                        cursor: 'pointer'
                       }}
                     >
-                      ✕
+                      <X size={14} />
                     </button>
                   )}
                 </div>
@@ -1004,11 +1013,12 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     type="button"
                     onClick={handleOpenCreateTemplate}
                     style={{
+                      minHeight: '44px',
                       padding: '0.45rem 0.9rem',
                       borderRadius: '0.5rem',
-                      backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                      backgroundColor: '#0369a1',
                       border: 'none',
-                      color: '#fff',
+                      color: '#ffffff',
                       fontSize: '0.78rem',
                       fontWeight: 700,
                       cursor: 'pointer'
@@ -1021,13 +1031,13 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {cannedTemplates.map((tmpl: any) => {
                     const catColors: Record<string, { bg: string; text: string; label: string }> = {
-                      general: { bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0284c7', label: 'Umum' },
-                      billing: { bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#059669', label: 'Keuangan' },
-                      technical: { bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#d97706', label: 'Teknis' },
-                      closing: { bg: 'rgba(168, 85, 247, 0.15)', text: isDark ? '#c084fc' : '#9333ea', label: 'Penutupan' },
-                      account: { bg: 'rgba(244, 63, 94, 0.15)', text: isDark ? '#fb7185' : '#e11d48', label: 'Akun' }
+                      general: { bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0369a1', label: 'Umum' },
+                      billing: { bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#047857', label: 'Keuangan' },
+                      technical: { bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#92400e', label: 'Teknis' },
+                      closing: { bg: 'rgba(168, 85, 247, 0.15)', text: isDark ? '#d8b4fe' : '#7e22ce', label: 'Penutupan' },
+                      account: { bg: 'rgba(244, 63, 94, 0.15)', text: isDark ? '#fda4af' : '#be123c', label: 'Akun' }
                     };
-                    const catInfo = catColors[tmpl.category] || { bg: 'rgba(148, 163, 184, 0.15)', text: '#94a3b8', label: tmpl.category };
+                    const catInfo = catColors[tmpl.category] || { bg: 'rgba(148, 163, 184, 0.15)', text: isDark ? '#cbd5e1' : '#475569', label: tmpl.category };
 
                     return (
                       <div
@@ -1064,8 +1074,8 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                                   fontWeight: 800,
                                   padding: '0.1rem 0.4rem',
                                   borderRadius: '0.35rem',
-                                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.1)',
-                                  color: isDark ? '#38bdf8' : '#0284c7'
+                                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(3, 105, 161, 0.1)',
+                                  color: isDark ? '#38bdf8' : '#0369a1'
                                 }}>
                                   /{tmpl.shortcut}
                                 </span>
@@ -1077,7 +1087,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                                 padding: '0.08rem 0.35rem',
                                 borderRadius: '0.3rem',
                                 backgroundColor: tmpl.is_active !== false ? 'rgba(16, 185, 129, 0.12)' : 'rgba(148, 163, 184, 0.12)',
-                                color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#059669') : '#94a3b8'
+                                color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#047857') : (isDark ? '#cbd5e1' : '#475569')
                               }}>
                                 {tmpl.is_active !== false ? 'Aktif' : 'Nonaktif'}
                               </span>
@@ -1092,47 +1102,62 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                             <button
                               type="button"
                               onClick={() => handleToggleTemplateActive(tmpl)}
+                              aria-label={tmpl.is_active !== false ? `Nonaktifkan template ${tmpl.title}` : `Aktifkan template ${tmpl.title}`}
                               style={{
-                                padding: '0.35rem',
-                                borderRadius: '0.4rem',
+                                minWidth: '44px',
+                                minHeight: '44px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: '0.5rem',
                                 backgroundColor: theme.cardAlt,
                                 border: `1px solid ${theme.border}`,
-                                color: tmpl.is_active !== false ? '#10b981' : '#94a3b8',
+                                color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#047857') : (isDark ? '#94a3b8' : '#475569'),
                                 cursor: 'pointer'
                               }}
                               title={tmpl.is_active !== false ? 'Nonaktifkan' : 'Aktifkan'}
                             >
-                              {tmpl.is_active !== false ? <Check size={12} /> : <X size={12} />}
+                              {tmpl.is_active !== false ? <Check size={14} /> : <X size={14} />}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleOpenEditTemplate(tmpl)}
+                              aria-label={`Edit template ${tmpl.title}`}
                               style={{
-                                padding: '0.35rem',
-                                borderRadius: '0.4rem',
+                                minWidth: '44px',
+                                minHeight: '44px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: '0.5rem',
                                 backgroundColor: theme.cardAlt,
                                 border: `1px solid ${theme.border}`,
-                                color: isDark ? '#38bdf8' : '#0284c7',
+                                color: isDark ? '#38bdf8' : '#0369a1',
                                 cursor: 'pointer'
                               }}
                               title="Edit Template"
                             >
-                              <Sliders size={12} />
+                              <Sliders size={14} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteTemplate(tmpl.id, tmpl.title)}
+                              aria-label={`Hapus template ${tmpl.title}`}
                               style={{
-                                padding: '0.35rem',
-                                borderRadius: '0.4rem',
+                                minWidth: '44px',
+                                minHeight: '44px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: '0.5rem',
                                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
                                 border: '1px solid rgba(239, 68, 68, 0.25)',
-                                color: '#ef4444',
+                                color: isDark ? '#fca5a5' : '#b91c1c',
                                 cursor: 'pointer'
                               }}
                               title="Hapus Template"
                             >
-                              <Trash2 size={12} />
+                              <Trash2 size={14} />
                             </button>
                           </div>
                         </div>
@@ -1188,6 +1213,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.3rem',
+                        minHeight: '44px',
                         padding: '0.45rem 0.85rem',
                         borderRadius: '0.65rem',
                         border: `1px solid ${theme.border}`,
@@ -1210,11 +1236,12 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                       alignItems: 'center',
                       justifyContent: 'center',
                       minWidth: '58px',
+                      minHeight: '44px',
                       padding: '0.45rem 0.75rem',
                       borderRadius: '0.65rem',
-                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
-                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)'}`,
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(3, 105, 161, 0.1)',
+                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(3, 105, 161, 0.25)'}`,
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       fontSize: '0.78rem',
                       fontWeight: 800,
                       letterSpacing: '0.02em'
@@ -1235,6 +1262,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.3rem',
+                        minHeight: '44px',
                         padding: '0.45rem 0.85rem',
                         borderRadius: '0.65rem',
                         border: `1px solid ${theme.border}`,
@@ -1305,7 +1333,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                   <Lock size={15} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  <strong style={{ fontSize: '0.78rem', color: '#10b981' }}>
+                  <strong style={{ fontSize: '0.78rem', color: isDark ? '#34d399' : '#047857' }}>
                     Otoritas Terpusat Platform
                   </strong>
                   <p style={{ margin: 0, fontSize: '0.72rem', color: theme.textSecondary, lineHeight: 1.4 }}>
@@ -1346,7 +1374,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         backgroundColor: googleSettings.rekber_enabled !== '0'
                           ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.12)')
                           : (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.12)'),
-                        color: googleSettings.rekber_enabled !== '0' ? '#10b981' : '#ef4444',
+                        color: googleSettings.rekber_enabled !== '0' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c'),
                         border: `1px solid ${googleSettings.rekber_enabled !== '0' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`
                       }}>
                         {googleSettings.rekber_enabled !== '0' ? 'Aktif' : 'Nonaktif'}
@@ -1380,6 +1408,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
                         style={{
                           width: '100%',
+                          minHeight: '44px',
                           padding: '0.6rem 0.75rem',
                           borderRadius: '0.65rem',
                           border: `1px solid ${theme.border}`,
@@ -1407,14 +1436,16 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '0.2rem',
-                              fontSize: '0.68rem',
-                              color: '#10b981',
+                              minHeight: '44px',
+                              padding: '0 0.35rem',
+                              fontSize: '0.72rem',
+                              color: isDark ? '#34d399' : '#047857',
                               fontWeight: 700,
                               textDecoration: 'none'
                             }}
                           >
                             <span>Tes Buka</span>
-                            <ExternalLink size={10} />
+                            <ExternalLink size={11} />
                           </a>
                         )}
                       </div>
@@ -1429,6 +1460,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
                         style={{
                           width: '100%',
+                          minHeight: '44px',
                           padding: '0.6rem 0.75rem',
                           borderRadius: '0.65rem',
                           border: `1px solid ${theme.border}`,
@@ -1457,6 +1489,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
                         style={{
                           width: '100%',
+                          minHeight: '44px',
                           padding: '0.6rem 0.75rem',
                           borderRadius: '0.65rem',
                           border: `1px solid ${theme.border}`,
@@ -1534,7 +1567,8 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '0.35rem',
-                                  padding: '0.4rem 0.75rem',
+                                  minHeight: '44px',
+                                  padding: '0.4rem 0.85rem',
                                   fontSize: '0.72rem',
                                   fontWeight: 700,
                                   borderRadius: '0.5rem',
@@ -1567,9 +1601,10 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.3rem',
-                                    padding: '0.4rem 0.65rem',
+                                    minHeight: '44px',
+                                    padding: '0.4rem 0.75rem',
                                     fontSize: '0.72rem',
-                                    color: '#ef4444',
+                                    color: isDark ? '#fca5a5' : '#b91c1c',
                                     borderRadius: '0.5rem',
                                     border: '1px solid rgba(239, 68, 68, 0.3)'
                                   }}
@@ -1594,6 +1629,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                           className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
                           style={{
                             width: '100%',
+                            minHeight: '44px',
                             padding: '0.45rem 0.75rem',
                             borderRadius: '0.5rem',
                             border: `1px solid ${theme.border}`,
@@ -1665,9 +1701,9 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                             fontWeight: 600,
                             padding: '0.15rem 0.4rem',
                             borderRadius: '0.35rem',
-                            backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.08)',
-                            color: isDark ? '#38bdf8' : '#0284c7',
-                            border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`,
+                            backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(3, 105, 161, 0.08)',
+                            color: isDark ? '#38bdf8' : '#0369a1',
+                            border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(3, 105, 161, 0.2)'}`,
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.25rem'
@@ -1695,13 +1731,14 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         type="button"
                         onClick={() => setRekberActiveTemplateTab(tab.key as any)}
                         style={{
-                          padding: '0.35rem 0.65rem',
+                          minHeight: '44px',
+                          padding: '0.35rem 0.75rem',
                           borderRadius: '0.5rem',
                           border: 'none',
                           backgroundColor: rekberActiveTemplateTab === tab.key
                             ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.12)')
                             : 'transparent',
-                          color: rekberActiveTemplateTab === tab.key ? '#10b981' : theme.textSecondary,
+                          color: rekberActiveTemplateTab === tab.key ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                           fontSize: '0.72rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1957,11 +1994,12 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     onClick={handleResetRekberDefaults}
                     disabled={savingSettings}
                     style={{
+                      minHeight: '44px',
                       padding: '0.6rem 0.95rem',
                       borderRadius: '0.65rem',
                       border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0.25)'}`,
                       backgroundColor: 'transparent',
-                      color: '#ef4444',
+                      color: isDark ? '#fca5a5' : '#b91c1c',
                       fontSize: '0.74rem',
                       fontWeight: 700,
                       cursor: savingSettings ? 'not-allowed' : 'pointer'
@@ -1974,10 +2012,12 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     type="submit"
                     disabled={savingSettings}
                     style={{
+                      minHeight: '44px',
                       padding: '0.6rem 1.25rem',
                       borderRadius: '0.65rem',
                       border: 'none',
-                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                      backgroundColor: '#047857',
+                      backgroundImage: 'linear-gradient(135deg, #047857 0%, #065f46 100%)',
                       color: '#ffffff',
                       fontSize: '0.76rem',
                       fontWeight: 800,
@@ -1985,7 +2025,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.4rem',
-                      boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)'
+                      boxShadow: '0 4px 14px rgba(4, 120, 87, 0.35)'
                     }}
                   >
                     {savingSettings ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}

@@ -160,7 +160,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                       alignItems: 'center',
                       gap: '0.45rem',
                       padding: '0 1.25rem',
-                      backgroundColor: '#10b981',
+                      backgroundColor: '#047857',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '0.65rem',
@@ -168,7 +168,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                       fontWeight: 800,
                       cursor: isSavingSettings ? 'not-allowed' : 'pointer',
                       opacity: isSavingSettings ? 0.7 : 1,
-                      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
+                      boxShadow: '0 4px 12px rgba(4, 120, 87, 0.25)'
                     }}
                   >
                     {isSavingSettings ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
@@ -187,14 +187,14 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                       alignItems: 'center',
                       gap: '0.45rem',
                       padding: '0 1.25rem',
-                      backgroundColor: '#10b981',
+                      backgroundColor: '#047857',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '0.65rem',
                       fontSize: '0.82rem',
                       fontWeight: 800,
                       cursor: 'pointer',
-                      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
+                      boxShadow: '0 4px 12px rgba(4, 120, 87, 0.25)'
                     }}
                   >
                     <Plus size={16} />
@@ -224,7 +224,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                           <span style={{ fontSize: '0.72rem', fontWeight: 700, color: theme.textSecondary, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             Omzet Terverifikasi
                           </span>
-                          <span style={{ fontSize: '1.15rem', fontWeight: 900, color: revenueRedacted ? theme.textMuted : '#10b981' }}>
+                          <span style={{ fontSize: '1.15rem', fontWeight: 900, color: revenueRedacted ? theme.textMuted : (isDark ? '#34d399' : '#047857') }}>
                             {revenueRedacted ? 'Akses Omzet Dibatasi' : `Rp ${totalVerifiedRevenue.toLocaleString('id-ID')}`}
                           </span>
                         </div>
@@ -275,17 +275,23 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                               {ordersSearchQuery && (
                                 <button
                                   type="button"
+                                  aria-label="Bersihkan pencarian pesanan"
                                   onClick={() => setOrdersSearchQuery('')}
                                   style={{
                                     position: 'absolute',
-                                    right: '0.5rem',
+                                    right: '0.15rem',
                                     top: '50%',
                                     transform: 'translateY(-50%)',
                                     background: 'none',
                                     border: 'none',
                                     color: 'var(--text-muted)',
                                     cursor: 'pointer',
-                                    padding: '0.2rem'
+                                    minWidth: '44px',
+                                    minHeight: '44px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0
                                   }}
                                 >
                                   <X size={14} />
@@ -294,6 +300,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                             </div>
                             <button
                               type="button"
+                              aria-label="Segarkan Data Pesanan"
                               onClick={() => fetchOrders()}
                               title="Segarkan Data Pesanan"
                               style={{
@@ -345,7 +352,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                 >
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                                      <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#10b981' }}>
+                                      <span style={{ fontSize: '0.66rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857' }}>
                                         {desc.planLabel}
                                       </span>
                                       <span style={{
@@ -375,7 +382,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                       </div>
                                     </div>
                                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                                      <span style={{ fontSize: '0.88rem', fontWeight: 900, color: '#10b981', display: 'block' }}>
+                                      <span style={{ fontSize: '0.88rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857', display: 'block' }}>
                                         {desc.finalAmount === 0 ? 'GRATIS' : `Rp ${desc.finalAmount.toLocaleString('id-ID')}`}
                                       </span>
                                       <span style={{
@@ -416,7 +423,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                         borderRadius: '0.5rem',
                                         backgroundColor: 'var(--bg-deep)',
                                         border: '1px solid var(--border-light)',
-                                        color: '#38bdf8',
+                                        color: isDark ? '#38bdf8' : '#0369a1',
                                         fontSize: '0.68rem',
                                         fontWeight: 700,
                                         cursor: 'pointer',
@@ -446,7 +453,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                               borderRadius: '0.5rem',
                                               backgroundColor: 'rgba(239, 68, 68, 0.12)',
                                               border: '1px solid rgba(239, 68, 68, 0.3)',
-                                              color: '#ef4444',
+                                              color: isDark ? '#fca5a5' : '#b91c1c',
                                               fontSize: '0.68rem',
                                               fontWeight: 700,
                                               cursor: 'pointer'
@@ -464,7 +471,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                               minHeight: '44px',
                                               padding: '0.25rem 0.65rem',
                                               borderRadius: '0.5rem',
-                                              backgroundColor: '#10b981',
+                                              backgroundColor: '#047857',
                                               border: 'none',
                                               color: '#ffffff',
                                               fontSize: '0.68rem',
@@ -486,7 +493,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                               borderRadius: '0.5rem',
                                               backgroundColor: 'rgba(245, 158, 11, 0.12)',
                                               border: '1px solid rgba(245, 158, 11, 0.3)',
-                                              color: '#f59e0b',
+                                              color: isDark ? '#fbbf24' : '#92400e',
                                               fontSize: '0.68rem',
                                               fontWeight: 700,
                                               cursor: 'pointer'
@@ -523,7 +530,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                             }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#10b981', fontFamily: 'monospace' }}>
+                                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857', fontFamily: 'monospace' }}>
                                     Invoice #{desc.orderNumber}
                                   </span>
                                   <span style={{
@@ -544,7 +551,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                     type="button"
                                     onClick={() => setSelectedReceiptOrder(selectedOrder)}
                                     style={{
-                                      minHeight: '38px',
+                                      minHeight: '44px',
                                       padding: '0.35rem 0.75rem',
                                       borderRadius: '0.5rem',
                                       border: '1px solid var(--border-light)',
@@ -578,7 +585,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                               {/* 1. Identitas Toko & Pelanggan + 2. Rincian Paket & Tagihan */}
                               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.85rem' }}>
                                 <div style={{ padding: '0.85rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)', fontSize: '0.78rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase', marginBottom: '0.15rem' }}>
+                                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1', textTransform: 'uppercase', marginBottom: '0.15rem' }}>
                                     1. Identitas Toko &amp; Pelanggan
                                   </div>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
@@ -588,7 +595,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                   {desc.storeSlug && (
                                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                                       <span style={{ color: 'var(--text-muted)' }}>Slug Katalog:</span>
-                                      <a href={`/${desc.storeSlug}`} target="_blank" rel="noreferrer" style={{ color: '#38bdf8', fontWeight: 700, textDecoration: 'none' }}>
+                                      <a href={`/${desc.storeSlug}`} target="_blank" rel="noreferrer" style={{ color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 700, textDecoration: 'none' }}>
                                         /{desc.storeSlug}
                                       </a>
                                     </div>
@@ -610,12 +617,12 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                 </div>
 
                                 <div style={{ padding: '0.85rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)', fontSize: '0.78rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', marginBottom: '0.15rem' }}>
+                                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857', textTransform: 'uppercase', marginBottom: '0.15rem' }}>
                                     2. Rincian Paket &amp; Tagihan
                                   </div>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                                     <span style={{ color: 'var(--text-muted)' }}>Paket:</span>
-                                    <strong style={{ color: '#10b981' }}>{desc.planLabel}</strong>
+                                    <strong style={{ color: isDark ? '#34d399' : '#047857' }}>{desc.planLabel}</strong>
                                   </div>
                                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                                     <span style={{ color: 'var(--text-muted)' }}>Harga Dasar:</span>
@@ -624,18 +631,18 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                   {desc.discountAmount > 0 && (
                                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                                       <span style={{ color: 'var(--text-muted)' }}>Diskon {desc.couponCode ? `(${desc.couponCode})` : ''}:</span>
-                                      <strong style={{ color: '#10b981' }}>-Rp {desc.discountAmount.toLocaleString('id-ID')}</strong>
+                                      <strong style={{ color: isDark ? '#34d399' : '#047857' }}>-Rp {desc.discountAmount.toLocaleString('id-ID')}</strong>
                                     </div>
                                   )}
                                   {desc.configType === 'manual_bank' && desc.uniqueCode > 0 && (
                                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                                       <span style={{ color: 'var(--text-muted)' }}>Kode Unik 3 Digit:</span>
-                                      <strong style={{ color: '#f59e0b' }}>+Rp {desc.uniqueCode}</strong>
+                                      <strong style={{ color: isDark ? '#fbbf24' : '#92400e' }}>+Rp {desc.uniqueCode}</strong>
                                     </div>
                                   )}
                                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', paddingTop: '0.35rem', borderTop: '1px dashed var(--border-light)' }}>
                                     <strong style={{ color: 'var(--text-primary)' }}>Total Tagihan:</strong>
-                                    <strong style={{ fontSize: '0.96rem', color: '#10b981' }}>
+                                    <strong style={{ fontSize: '0.96rem', color: isDark ? '#34d399' : '#047857' }}>
                                       {desc.finalAmount === 0 ? 'GRATIS (Rp 0)' : `Rp ${desc.finalAmount.toLocaleString('id-ID')}`}
                                     </strong>
                                   </div>
@@ -682,14 +689,14 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                       </div>
                                       <div>
                                         <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', display: 'block' }}>Referensi Aulaa</span>
-                                        <strong style={{ color: desc.isGatewayUninitialized ? '#ef4444' : '#38bdf8', fontFamily: desc.gatewayRef ? 'monospace' : 'inherit' }}>
+                                        <strong style={{ color: desc.isGatewayUninitialized ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#38bdf8' : '#0369a1'), fontFamily: desc.gatewayRef ? 'monospace' : 'inherit' }}>
                                           {desc.gatewayRef || (desc.isGatewayUninitialized ? 'Sesi gagal diterbitkan (pelanggan belum ditagih)' : 'Belum tersedia')}
                                         </strong>
                                       </div>
                                       <div>
                                         <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', display: 'block' }}>Link Checkout</span>
                                         {desc.gatewayLink ? (
-                                          <a href={desc.gatewayLink} target="_blank" rel="noreferrer" style={{ color: '#10b981', fontWeight: 700, textDecoration: 'none' }}>
+                                          <a href={desc.gatewayLink} target="_blank" rel="noreferrer" style={{ color: isDark ? '#34d399' : '#047857', fontWeight: 700, textDecoration: 'none' }}>
                                             Buka Link Pembayaran
                                           </a>
                                         ) : (
@@ -803,7 +810,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                             });
                                           }}
                                           style={{
-                                            minHeight: '42px',
+                                            minHeight: '44px',
                                             padding: '0.5rem 0.9rem',
                                             borderRadius: '0.55rem',
                                             border: '1px solid var(--border-light)',
@@ -862,7 +869,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                 {selectedOrder.paid_at && (
                                   <div>
                                     <span style={{ color: 'var(--text-muted)' }}>Diverifikasi: </span>
-                                    <strong style={{ color: '#10b981' }}>{new Date(selectedOrder.paid_at).toLocaleString('id-ID')}</strong>
+                                    <strong style={{ color: isDark ? '#34d399' : '#047857' }}>{new Date(selectedOrder.paid_at).toLocaleString('id-ID')}</strong>
                                   </div>
                                 )}
                                 {desc.approvedByName && (
@@ -872,7 +879,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                   </div>
                                 )}
                                 {desc.rejectionReason && (
-                                  <div style={{ width: '100%', color: '#ef4444', paddingTop: '0.3rem', borderTop: '1px dashed var(--border-light)' }}>
+                                  <div style={{ width: '100%', color: isDark ? '#fca5a5' : '#b91c1c', paddingTop: '0.3rem', borderTop: '1px dashed var(--border-light)' }}>
                                     <strong>Alasan Penolakan:</strong> {desc.rejectionReason}
                                   </div>
                                 )}
@@ -900,7 +907,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                         borderRadius: '0.6rem',
                                         backgroundColor: 'rgba(56, 189, 248, 0.14)',
                                         border: '1px solid rgba(56, 189, 248, 0.35)',
-                                        color: '#38bdf8',
+                                        color: isDark ? '#38bdf8' : '#0369a1',
                                         fontSize: '0.76rem',
                                         fontWeight: 700,
                                         whiteSpace: 'nowrap',
@@ -954,7 +961,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                           borderRadius: '0.6rem',
                                           backgroundColor: 'rgba(245, 158, 11, 0.14)',
                                           border: '1px solid rgba(245, 158, 11, 0.35)',
-                                          color: '#f59e0b',
+                                          color: isDark ? '#fbbf24' : '#92400e',
                                           fontSize: '0.76rem',
                                           fontWeight: 700,
                                           whiteSpace: 'nowrap',
@@ -983,7 +990,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                           borderRadius: '0.6rem',
                                           border: '1px solid rgba(239, 68, 68, 0.35)',
                                           backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                          color: '#ef4444',
+                                          color: isDark ? '#fca5a5' : '#b91c1c',
                                           fontWeight: 700,
                                           fontSize: '0.78rem',
                                           whiteSpace: 'nowrap',
@@ -1008,7 +1015,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                           padding: '0.55rem 1.15rem',
                                           borderRadius: '0.6rem',
                                           border: 'none',
-                                          backgroundColor: '#10b981',
+                                          backgroundColor: '#047857',
                                           color: '#ffffff',
                                           fontWeight: 800,
                                           fontSize: '0.78rem',
@@ -1074,9 +1081,9 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                             alignItems: 'center',
                             gap: '0.65rem'
                           }}>
-                            <ShieldAlert size={20} color="#ef4444" />
+                            <ShieldAlert size={20} color={isDark ? '#fca5a5' : '#b91c1c'} />
                             <div>
-                              <strong style={{ fontSize: '0.88rem', color: '#ef4444', display: 'block' }}>
+                              <strong style={{ fontSize: '0.88rem', color: isDark ? '#fca5a5' : '#b91c1c', display: 'block' }}>
                                 Pemeliharaan checkout
                               </strong>
                               <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
@@ -1227,7 +1234,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                               style={{
                                 minHeight: '44px',
                                 fontSize: '0.74rem',
-                                color: '#10b981',
+                                color: isDark ? '#34d399' : '#047857',
                                 textDecoration: 'none',
                                 fontWeight: 700,
                                 padding: '0 0.75rem',
@@ -1311,7 +1318,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                     borderRadius: '0.65rem',
                                     backgroundColor: 'rgba(245, 158, 11, 0.14)',
                                     border: '1px solid rgba(245, 158, 11, 0.42)',
-                                    color: '#d97706',
+                                    color: isDark ? '#fbbf24' : '#92400e',
                                     fontSize: '0.74rem',
                                     lineHeight: 1.48,
                                     display: 'flex',
@@ -1336,7 +1343,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                   <button className="finance-utility"
                                     type="button"
                                     onClick={() => setShowAulaaSecrets(!showAulaaSecrets)}
-                                    style={{ minHeight: '44px', background: 'none', border: 'none', color: '#10b981', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                                    style={{ minHeight: '44px', background: 'none', border: 'none', color: isDark ? '#34d399' : '#047857', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
                                   >
                                     {showAulaaSecrets ? <EyeOff size={13} /> : <Eye size={13} />}
                                     <span>{showAulaaSecrets ? 'Sembunyikan' : 'Tampilkan'}</span>
@@ -1418,7 +1425,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                       padding: '0.55rem 0.95rem',
                                       borderRadius: '0.5rem',
                                       backgroundColor: isTestingAulaa ? 'var(--bg-main)' : 'rgba(16, 185, 129, 0.15)',
-                                      color: '#10b981',
+                                      color: isDark ? '#34d399' : '#047857',
                                       border: '1px solid rgba(16, 185, 129, 0.35)',
                                       fontSize: '0.78rem',
                                       fontWeight: 700,
@@ -1445,7 +1452,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                     flexDirection: 'column',
                                     gap: '0.35rem'
                                   }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', fontWeight: 700, color: aulaaTestResult.success ? '#10b981' : '#ef4444' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', fontWeight: 700, color: aulaaTestResult.success ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c') }}>
                                       {aulaaTestResult.success ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
                                       <span>{aulaaTestResult.message}</span>
                                     </div>
@@ -1488,7 +1495,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                 flexDirection: 'column',
                                 gap: '0.35rem'
                               }}>
-                                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#10b981' }}>
+                                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: isDark ? '#34d399' : '#047857' }}>
                                   URL Webhook Catavor:
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -1520,7 +1527,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                       minHeight: '44px',
                                       padding: '0 0.65rem',
                                       borderRadius: '0.4rem',
-                                      backgroundColor: copiedWebhookUrl ? '#10b981' : 'var(--bg-card)',
+                                      backgroundColor: copiedWebhookUrl ? '#047857' : 'var(--bg-card)',
                                       color: copiedWebhookUrl ? '#ffffff' : 'var(--text-primary)',
                                       border: '1px solid var(--border-light)',
                                       fontSize: '0.72rem',
@@ -1555,7 +1562,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                   padding: '0.12rem 0.45rem',
                                   borderRadius: '0.35rem',
                                   backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                                  color: '#d97706',
+                                  color: isDark ? '#fbbf24' : '#92400e',
                                   border: '1px solid rgba(245, 158, 11, 0.3)'
                                 }}>
                                   Draf Belum Disimpan
@@ -1567,7 +1574,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                   padding: '0.12rem 0.45rem',
                                   borderRadius: '0.35rem',
                                   backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                  color: '#10b981',
+                                  color: isDark ? '#34d399' : '#047857',
                                   border: '1px solid rgba(16, 185, 129, 0.25)'
                                 }}>
                                   Tersimpan Aktif
@@ -1579,13 +1586,14 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                 type="button"
                                 onClick={() => setGoogleSettings((prev: any) => ({ ...prev, payment_qris_manual_image: savedQrisImage }))}
                                 style={{
+                                  minHeight: '44px',
                                   border: 'none',
                                   background: 'transparent',
                                   color: 'var(--text-muted)',
-                                  fontSize: '0.7rem',
+                                  fontSize: '0.72rem',
                                   fontWeight: 600,
                                   cursor: 'pointer',
-                                  padding: '0.1rem 0.35rem',
+                                  padding: '0.1rem 0.45rem',
                                   textDecoration: 'underline'
                                 }}
                                 title="Kembalikan ke gambar QRIS yang terakhir disimpan"
@@ -1676,7 +1684,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                       borderRadius: '0.45rem',
                                       backgroundColor: 'transparent',
                                       border: '1px solid var(--border-light)',
-                                      color: '#ef4444',
+                                      color: isDark ? '#fca5a5' : '#b91c1c',
                                       fontSize: '0.72rem',
                                       fontWeight: 700,
                                       cursor: 'pointer'
@@ -1755,16 +1763,16 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                         <strong style={{ color: 'var(--text-primary)' }}>{couponPage.summary.total ?? 0}</strong>
                       </div>
                       <div style={{ padding: '0.45rem 0.85rem', borderRadius: '0.55rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', fontSize: '0.75rem' }}>
-                        <span style={{ color: '#10b981' }}>Aktif: </span>
-                        <strong style={{ color: '#10b981' }}>{couponPage.summary.active ?? 0}</strong>
+                        <span style={{ color: isDark ? '#34d399' : '#047857' }}>Aktif: </span>
+                        <strong style={{ color: isDark ? '#34d399' : '#047857' }}>{couponPage.summary.active ?? 0}</strong>
                       </div>
                       <div style={{ padding: '0.45rem 0.85rem', borderRadius: '0.55rem', backgroundColor: 'rgba(2, 132, 199, 0.1)', border: '1px solid rgba(2, 132, 199, 0.25)', fontSize: '0.75rem' }}>
-                        <span style={{ color: '#0284c7' }}>Diskon: </span>
-                        <strong style={{ color: '#0284c7' }}>{couponPage.summary.discount ?? 0}</strong>
+                        <span style={{ color: isDark ? '#38bdf8' : '#0369a1' }}>Diskon: </span>
+                        <strong style={{ color: isDark ? '#38bdf8' : '#0369a1' }}>{couponPage.summary.discount ?? 0}</strong>
                       </div>
                       <div style={{ padding: '0.45rem 0.85rem', borderRadius: '0.55rem', backgroundColor: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.25)', fontSize: '0.75rem' }}>
-                        <span style={{ color: '#f59e0b' }}>Gratis: </span>
-                        <strong style={{ color: '#f59e0b' }}>{couponPage.summary.free ?? 0}</strong>
+                        <span style={{ color: isDark ? '#fbbf24' : '#92400e' }}>Gratis: </span>
+                        <strong style={{ color: isDark ? '#fbbf24' : '#92400e' }}>{couponPage.summary.free ?? 0}</strong>
                       </div>
                     </div>
                   </div>
@@ -1811,7 +1819,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                 minHeight: '44px',
                                 padding: '0 1.25rem',
                                 borderRadius: '0.65rem',
-                                backgroundColor: '#10b981',
+                                backgroundColor: '#047857',
                                 border: 'none',
                                 color: '#ffffff',
                                 fontSize: '0.82rem',
@@ -1884,7 +1892,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                         padding: '0.2rem 0.6rem',
                                         borderRadius: '999px',
                                         backgroundColor: isFree ? 'rgba(16, 185, 129, 0.12)' : 'rgba(2, 132, 199, 0.12)',
-                                        color: isFree ? '#10b981' : '#0284c7',
+                                        color: isFree ? (isDark ? '#34d399' : '#047857') : (isDark ? '#38bdf8' : '#0369a1'),
                                         border: isFree ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(2, 132, 199, 0.3)'
                                       }}>
                                         {isFree ? '100% GRATIS' : `Rp ${Number(item.discount || 0).toLocaleString('id-ID')}`}
@@ -1906,7 +1914,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                         padding: '0.2rem 0.55rem',
                                         borderRadius: '999px',
                                         backgroundColor: !item.is_active ? 'rgba(239, 68, 68, 0.12)' : (isExpired || isLimitReached ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)'),
-                                        color: !item.is_active ? '#ef4444' : (isExpired || isLimitReached ? '#f59e0b' : '#10b981'),
+                                        color: !item.is_active ? (isDark ? '#fca5a5' : '#b91c1c') : (isExpired || isLimitReached ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#34d399' : '#047857')),
                                         border: !item.is_active ? '1px solid rgba(239, 68, 68, 0.25)' : (isExpired || isLimitReached ? '1px solid rgba(245, 158, 11, 0.25)' : '1px solid rgba(16, 185, 129, 0.25)')
                                       }}>
                                         {!item.is_active ? 'NONAKTIF' : (isExpired ? 'KEDALUWARSA' : (isLimitReached ? 'HABIS' : 'AKTIF'))}
@@ -1916,6 +1924,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                                         <button
                                           type="button"
+                                          aria-label={item.is_active ? `Nonaktifkan kupon ${item.code}` : `Aktifkan kupon ${item.code}`}
                                           onClick={() => handleToggleCoupon(item.code)}
                                           disabled={togglingCouponCode === item.code}
                                           title={item.is_active ? 'Nonaktifkan kupon' : 'Aktifkan kupon'}
@@ -1925,7 +1934,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                             borderRadius: '0.45rem',
                                             border: '1px solid var(--border-light)',
                                             backgroundColor: item.is_active ? 'rgba(239, 68, 68, 0.08)' : 'rgba(16, 185, 129, 0.08)',
-                                            color: item.is_active ? '#ef4444' : '#10b981',
+                                            color: item.is_active ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#34d399' : '#047857'),
                                             cursor: 'pointer',
                                             display: 'inline-flex',
                                             alignItems: 'center',
@@ -1936,6 +1945,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                         </button>
                                         <button
                                           type="button"
+                                          aria-label={`Edit kupon ${item.code}`}
                                           onClick={() => handleOpenEditCouponModal(item)}
                                           title="Edit kupon"
                                           style={{
@@ -1955,6 +1965,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                         </button>
                                         <button
                                           type="button"
+                                          aria-label={`Hapus kupon ${item.code}`}
                                           onClick={() => {
                                             setConfirmPortalAction({
                                               title: 'Hapus Kupon Promosi?',
@@ -1972,7 +1983,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                             borderRadius: '0.45rem',
                                             border: '1px solid var(--border-light)',
                                             backgroundColor: 'transparent',
-                                            color: '#ef4444',
+                                            color: isDark ? '#fca5a5' : '#b91c1c',
                                             cursor: 'pointer',
                                             display: 'inline-flex',
                                             alignItems: 'center',

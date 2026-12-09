@@ -77,7 +77,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                     padding: '0.22rem 0.55rem',
                     borderRadius: '0.45rem',
                     backgroundColor: moderationModalReport.target_type === 'catalog' ? 'rgba(168, 85, 247, 0.15)' : 'rgba(14, 165, 233, 0.15)',
-                    color: moderationModalReport.target_type === 'catalog' ? (isDark ? '#c084fc' : '#9333ea') : (isDark ? '#38bdf8' : '#0ea5e9'),
+                    color: moderationModalReport.target_type === 'catalog' ? (isDark ? '#d8b4fe' : '#7e22ce') : (isDark ? '#38bdf8' : '#0369a1'),
                     border: `1px solid ${moderationModalReport.target_type === 'catalog' ? 'rgba(168, 85, 247, 0.3)' : 'rgba(14, 165, 233, 0.3)'}`,
                     letterSpacing: '0.02em'
                   }}>
@@ -90,7 +90,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                       padding: '0.22rem 0.55rem',
                       borderRadius: '0.45rem',
                       backgroundColor: 'rgba(14, 165, 233, 0.12)',
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(14, 165, 233, 0.25)'}`,
                       letterSpacing: '0.02em',
                       display: 'inline-flex',
@@ -124,11 +124,12 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem',
-                      padding: '0.3rem 0.65rem',
+                      minHeight: '44px',
+                      padding: '0.3rem 0.75rem',
                       borderRadius: '0.55rem',
-                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-                      color: isDark ? '#38bdf8' : '#0284c7',
-                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(2, 132, 199, 0.2)'}`,
+                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(3, 105, 161, 0.08)',
+                      color: isDark ? '#38bdf8' : '#0369a1',
+                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(3, 105, 161, 0.2)'}`,
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       textDecoration: 'none',
@@ -191,7 +192,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                     <span style={{
                       fontSize: '0.76rem',
                       fontWeight: 800,
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(14, 165, 233, 0.1)',
                       padding: '0.12rem 0.5rem',
                       borderRadius: '0.4rem',
@@ -215,7 +216,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                 )}
                 <div>
                   <span style={{ fontSize: '0.66rem', color: theme.textMuted, display: 'block', marginBottom: '0.15rem' }}>Kategori Pelanggaran</span>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f43f5e', wordBreak: 'break-word', lineHeight: 1.3 }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c', wordBreak: 'break-word', lineHeight: 1.3 }}>
                     {moderationModalReport.reason_label || moderationModalReport.reason_category || 'Lainnya'}
                   </span>
                 </div>
@@ -247,7 +248,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                   backgroundColor: isDark ? 'rgba(244, 63, 94, 0.08)' : 'rgba(244, 63, 94, 0.04)',
                   border: `1px solid ${isDark ? 'rgba(244, 63, 94, 0.25)' : 'rgba(244, 63, 94, 0.15)'}`
                 }}>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#f43f5e', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <AlertCircle size={13} />
                     <span>Kutipan Barang Bukti & Keluhan Pelapor:</span>
                   </div>
@@ -269,11 +270,11 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                   gap: '0.65rem'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                    <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <div style={{ fontSize: '0.74rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <AlertTriangle size={14} />
                       <span>{reportActiveEvidence.length} Laporan Lain untuk Entitas Ini</span>
                     </div>
-                    <span style={{ fontSize: '0.64rem', padding: '0.1rem 0.4rem', borderRadius: '0.35rem', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', fontWeight: 800 }}>
+                    <span style={{ fontSize: '0.64rem', padding: '0.1rem 0.4rem', borderRadius: '0.35rem', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 800 }}>
                       KASUS JAMAK
                     </span>
                   </div>
@@ -299,7 +300,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                             {ae.created_at ? new Date(ae.created_at).toLocaleString('id-ID') : '-'}
                           </span>
                         </div>
-                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#f43f5e' }}>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: isDark ? '#fda4af' : '#be123c' }}>
                           {ae.reason_label || ae.reason_category}
                         </div>
                         {ae.description && (
@@ -327,7 +328,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                   flexDirection: 'column',
                   gap: '0.55rem'
                 }}>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0284c7', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Clock size={14} />
                     <span>Rekam Jejak Peninjauan Terdahulu ({reportPriorHistory.length})</span>
                   </div>
@@ -348,14 +349,14 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontWeight: 700, color: theme.textPrimary }}>
-                            {ph.report_number || `#RPT-${ph.id}`} • Status: <strong style={{ color: ph.status === 'dismissed' ? '#94a3b8' : (ph.status === 'action_taken' ? '#f43f5e' : '#10b981') }}>{formatReportStatusLabel(ph.status)}</strong>
+                            {ph.report_number || `#RPT-${ph.id}`} • Status: <strong style={{ color: ph.status === 'dismissed' ? (isDark ? '#cbd5e1' : '#475569') : (ph.status === 'action_taken' ? (isDark ? '#fda4af' : '#be123c') : (isDark ? '#34d399' : '#047857')) }}>{formatReportStatusLabel(ph.status)}</strong>
                           </span>
                           <span style={{ fontSize: '0.65rem', color: theme.textMuted }}>
                             {ph.reviewed_at ? new Date(ph.reviewed_at).toLocaleDateString('id-ID') : '-'}
                           </span>
                         </div>
                         {ph.action_taken && ph.action_taken !== 'none' && (
-                          <div style={{ fontSize: '0.68rem', color: '#f43f5e', fontWeight: 700 }}>
+                          <div style={{ fontSize: '0.68rem', color: isDark ? '#fda4af' : '#be123c', fontWeight: 700 }}>
                             Sanksi Diterapkan: {formatReportActionLabel(ph.action_taken)}
                           </div>
                         )}
@@ -394,11 +395,11 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.55rem' }}>
                 {[
-                  { value: 'investigating', label: 'Investigasi Aktif', color: '#f59e0b', desc: 'Audit sedang berjalan & verifikasi bukti' },
-                  { value: 'action_taken', label: 'Sanksi Sementara', color: '#f43f5e', desc: 'Penangguhan sementara / peringatan dijatuhkan' },
-                  { value: 'banned', label: 'Banned Permanen', color: '#ef4444', desc: 'Sanksi final pemblokiran permanen katalog & akun' },
-                  { value: 'resolved', label: 'Selesai & Pulih', color: '#10b981', desc: 'Kasus selesai & sanksi dipulihkan' },
-                  { value: 'dismissed', label: 'Ditolak (Dismiss)', color: '#64748b', desc: 'Laporan tidak valid atau palsu' }
+                  { value: 'investigating', label: 'Investigasi Aktif', color: isDark ? '#fbbf24' : '#92400e', desc: 'Audit sedang berjalan & verifikasi bukti' },
+                  { value: 'action_taken', label: 'Sanksi Sementara', color: isDark ? '#fda4af' : '#be123c', desc: 'Penangguhan sementara / peringatan dijatuhkan' },
+                  { value: 'banned', label: 'Banned Permanen', color: isDark ? '#fca5a5' : '#b91c1c', desc: 'Sanksi final pemblokiran permanen katalog & akun' },
+                  { value: 'resolved', label: 'Selesai & Pulih', color: isDark ? '#34d399' : '#047857', desc: 'Kasus selesai & sanksi dipulihkan' },
+                  { value: 'dismissed', label: 'Ditolak (Dismiss)', color: isDark ? '#cbd5e1' : '#475569', desc: 'Laporan tidak valid atau palsu' }
                 ].map(opt => {
                   const isSelected = moderationStatus === opt.value;
                   const isItem = moderationModalReport?.target_type === 'item';
@@ -868,7 +869,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                   padding: '0.75rem 1rem',
                   borderRadius: '0.75rem',
                   border: 'none',
-                  backgroundColor: !canManageReports ? (isDark ? '#334155' : '#94a3b8') : '#f43f5e',
+                  backgroundColor: !canManageReports ? (isDark ? '#334155' : '#475569') : '#be123c',
                   color: '#ffffff',
                   fontSize: '0.82rem',
                   fontWeight: 800,
@@ -878,7 +879,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                   justifyContent: 'center',
                   gap: '0.45rem',
                   opacity: (isSubmittingModeration || !canManageReports) ? 0.7 : 1,
-                  boxShadow: !canManageReports ? 'none' : '0 4px 16px rgba(244, 63, 94, 0.35)'
+                  boxShadow: !canManageReports ? 'none' : '0 4px 16px rgba(190, 18, 60, 0.35)'
                 }}
               >
                 {isSubmittingModeration ? (
@@ -899,25 +900,25 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.45rem' }}>
               <div data-testid="mobile-metric-pending" style={{ padding: '0.55rem 0.65rem', borderRadius: '0.85rem', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                 <span style={{ fontSize: '0.62rem', color: theme.textSecondary, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Menunggu</span>
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f59e0b' }}>
+                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e' }}>
                   {reportMetrics ? (reportMetrics.pending || 0) : reports.filter((r: any) => r.status === 'pending').length}
                 </span>
               </div>
               <div data-testid="mobile-metric-investigating" style={{ padding: '0.55rem 0.65rem', borderRadius: '0.85rem', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                 <span style={{ fontSize: '0.62rem', color: theme.textSecondary, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Investigasi</span>
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#38bdf8' }}>
+                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1' }}>
                   {reportMetrics ? ((reportMetrics.investigating || 0) + (reportMetrics.re_review || 0)) : reports.filter((r: any) => r.status === 'investigating' || r.status === 'in_review' || r.status === 're_review').length}
                 </span>
               </div>
               <div data-testid="mobile-metric-action" style={{ padding: '0.55rem 0.65rem', borderRadius: '0.85rem', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                 <span style={{ fontSize: '0.62rem', color: theme.textSecondary, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Sanksi Aktif</span>
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f43f5e' }}>
+                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#fda4af' : '#be123c' }}>
                   {reportMetrics ? (reportMetrics.action_taken || 0) : reports.filter((r: any) => (r.status === 'action_taken' || (r.action_taken && r.action_taken !== 'none')) && r.status !== 'banned' && r.action_taken !== 'catalog_banned').length}
                 </span>
               </div>
               <div data-testid="mobile-metric-banned" style={{ padding: '0.55rem 0.65rem', borderRadius: '0.85rem', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                 <span style={{ fontSize: '0.62rem', color: theme.textSecondary, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Banned</span>
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ef4444' }}>
+                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>
                   {reportMetrics ? (reportMetrics.banned || 0) : reports.filter((r: any) => r.status === 'banned' || r.action_taken === 'catalog_banned').length}
                 </span>
               </div>
@@ -933,6 +934,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                 onChange={(e) => setReportsSearchQuery(e.target.value)}
                 style={{
                   width: '100%',
+                  minHeight: '44px',
                   padding: '0.65rem 0.85rem 0.65rem 2.35rem',
                   borderRadius: '0.75rem',
                   border: `1px solid ${theme.border}`,
@@ -1048,14 +1050,14 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                 .map((r: any) => {
                   const isCatalog = r.target_type === 'catalog' || r.target_type === 'store';
                   const statusBadgeMap: Record<string, { label: string; bg: string; text: string; border: string }> = {
-                    pending: { label: 'Menunggu Review', bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#d97706', border: 'rgba(245, 158, 11, 0.35)' },
-                    investigating: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0284c7', border: 'rgba(56, 189, 248, 0.35)' },
-                    in_review: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0284c7', border: 'rgba(56, 189, 248, 0.35)' },
-                    re_review: { label: 'Revisi Masuk', bg: 'rgba(16, 185, 129, 0.18)', text: isDark ? '#34d399' : '#059669', border: 'rgba(16, 185, 129, 0.45)' },
-                    action_taken: { label: 'Ditindak Sanksi', bg: 'rgba(244, 63, 94, 0.15)', text: '#f43f5e', border: 'rgba(244, 63, 94, 0.35)' },
-                    banned: { label: 'Banned Permanen', bg: 'rgba(239, 68, 68, 0.2)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.55)' },
-                    dismissed: { label: 'Laporan Ditolak', bg: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(100, 116, 139, 0.1)', text: isDark ? '#94a3b8' : '#64748b', border: 'rgba(148, 163, 184, 0.25)' },
-                    resolved: { label: 'Selesai', bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#059669', border: 'rgba(16, 185, 129, 0.35)' }
+                    pending: { label: 'Menunggu Review', bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#92400e', border: 'rgba(245, 158, 11, 0.35)' },
+                    investigating: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0369a1', border: 'rgba(56, 189, 248, 0.35)' },
+                    in_review: { label: 'Investigasi', bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0369a1', border: 'rgba(56, 189, 248, 0.35)' },
+                    re_review: { label: 'Revisi Masuk', bg: 'rgba(16, 185, 129, 0.18)', text: isDark ? '#34d399' : '#047857', border: 'rgba(16, 185, 129, 0.45)' },
+                    action_taken: { label: 'Ditindak Sanksi', bg: 'rgba(244, 63, 94, 0.15)', text: isDark ? '#fda4af' : '#be123c', border: 'rgba(244, 63, 94, 0.35)' },
+                    banned: { label: 'Banned Permanen', bg: 'rgba(239, 68, 68, 0.2)', text: isDark ? '#fca5a5' : '#b91c1c', border: 'rgba(239, 68, 68, 0.55)' },
+                    dismissed: { label: 'Laporan Ditolak', bg: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(100, 116, 139, 0.1)', text: isDark ? '#cbd5e1' : '#475569', border: 'rgba(148, 163, 184, 0.25)' },
+                    resolved: { label: 'Selesai', bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#047857', border: 'rgba(16, 185, 129, 0.35)' }
                   };
                   const currentBadge = (r.status === 'banned' || r.action_taken === 'catalog_banned')
                     ? statusBadgeMap.banned
@@ -1126,7 +1128,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                             padding: '0.15rem 0.45rem',
                             borderRadius: '0.4rem',
                             backgroundColor: isCatalog ? 'rgba(168, 85, 247, 0.12)' : 'rgba(14, 165, 233, 0.12)',
-                            color: isCatalog ? (isDark ? '#c084fc' : '#9333ea') : (isDark ? '#38bdf8' : '#0284c7'),
+                            color: isCatalog ? (isDark ? '#d8b4fe' : '#7e22ce') : (isDark ? '#38bdf8' : '#0369a1'),
                             border: `1px solid ${isCatalog ? 'rgba(168, 85, 247, 0.25)' : 'rgba(14, 165, 233, 0.25)'}`
                           }}>
                             {isCatalog ? 'PROFIL KATALOG' : 'ITEM KATALOG'}
@@ -1203,12 +1205,12 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                             border: '1px solid rgba(239, 68, 68, 0.25)',
                             fontSize: '0.7rem',
                             fontWeight: 700,
-                            color: '#ef4444',
+                            color: isDark ? '#fca5a5' : '#b91c1c',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.3rem'
                           }}>
-                            <ShieldAlert size={12} color="#ef4444" />
+                            <ShieldAlert size={12} color={isDark ? '#fca5a5' : '#b91c1c'} />
                             <span>{r.reason_label || r.reason_category || 'Pelanggaran Aturan'}</span>
                           </span>
 
@@ -1225,8 +1227,8 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                               fontSize: '0.7rem',
                               fontWeight: 800,
                               color: isRestored
-                                ? (isDark ? '#34d399' : '#059669')
-                                : (r.action_taken === 'catalog_banned' ? '#ef4444' : '#f43f5e'),
+                                ? (isDark ? '#34d399' : '#047857')
+                                : (r.action_taken === 'catalog_banned' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#fda4af' : '#be123c')),
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '0.25rem'
@@ -1247,8 +1249,8 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                           alignItems: 'center',
                           gap: '0.45rem'
                         }}>
-                          <RefreshCw size={13} color="#10b981" />
-                          <span style={{ fontSize: '0.72rem', color: isDark ? '#34d399' : '#059669', fontWeight: 600 }}>
+                          <RefreshCw size={13} color={isDark ? '#34d399' : '#047857'} />
+                          <span style={{ fontSize: '0.72rem', color: isDark ? '#34d399' : '#047857', fontWeight: 600 }}>
                             Pemilik toko telah mengajukan perbaikan item/katalog dan siap ditinjau ulang.
                           </span>
                         </div>
@@ -1269,7 +1271,8 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{
-                              padding: '0.35rem 0.65rem',
+                              minHeight: '44px',
+                              padding: '0.35rem 0.75rem',
                               borderRadius: '0.55rem',
                               backgroundColor: isDark ? '#334155' : '#f1f5f9',
                               border: `1px solid ${theme.border}`,
@@ -1289,12 +1292,14 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                         )}
 
                         <button
+                          type="button"
                           onClick={() => handleOpenModerationPage(r)}
                           style={{
-                            padding: '0.35rem 0.75rem',
+                            minHeight: '44px',
+                            padding: '0.35rem 0.85rem',
                             borderRadius: '0.55rem',
-                            backgroundColor: '#f43f5e',
-                            border: '1px solid #f43f5e',
+                            backgroundColor: '#be123c',
+                            border: '1px solid #be123c',
                             color: '#ffffff',
                             fontSize: '0.72rem',
                             fontWeight: 800,
@@ -1302,7 +1307,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.35rem',
-                            boxShadow: '0 2px 8px rgba(244, 63, 94, 0.25)',
+                            boxShadow: '0 2px 8px rgba(190, 18, 60, 0.25)',
                             transition: 'transform 0.15s ease, box-shadow 0.15s ease'
                           }}
                         >
@@ -1332,6 +1337,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                   disabled={reportsPagination.page <= 1}
                   onClick={() => fetchReportsList(reportsPagination.page - 1)}
                   style={{
+                    minHeight: '44px',
                     padding: '0.4rem 0.8rem',
                     borderRadius: '0.55rem',
                     border: `1px solid ${theme.border}`,
@@ -1353,6 +1359,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                   disabled={reportsPagination.page >= reportsPagination.total_pages}
                   onClick={() => fetchReportsList(reportsPagination.page + 1)}
                   style={{
+                    minHeight: '44px',
                     padding: '0.4rem 0.8rem',
                     borderRadius: '0.55rem',
                     border: `1px solid ${theme.border}`,

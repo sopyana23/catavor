@@ -296,22 +296,52 @@ export function formatRoleDisplayLabel(roleSlug?: string | null): string {
   }
 }
 
-export function getRoleBadge(roleSlug?: string | null): { label: string; color: string; bg: string; border: string } {
+export function getRoleBadge(roleSlug?: string | null, isDark = false): { label: string; color: string; bg: string; border: string } {
   const norm = normalizeRoleSlug(roleSlug);
   const label = formatRoleDisplayLabel(norm);
   switch (norm) {
     case 'superadmin':
-      return { label, color: '#f43f5e', bg: 'rgba(244, 63, 94, 0.12)', border: 'rgba(244, 63, 94, 0.3)' };
+      return {
+        label,
+        color: isDark ? '#fda4af' : '#be123c',
+        bg: isDark ? 'rgba(244, 63, 94, 0.16)' : 'rgba(244, 63, 94, 0.1)',
+        border: isDark ? 'rgba(251, 113, 133, 0.35)' : 'rgba(190, 18, 60, 0.28)',
+      };
     case 'compliance':
-      return { label, color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.12)', border: 'rgba(139, 92, 246, 0.3)' };
+      return {
+        label,
+        color: isDark ? '#c4b5fd' : '#6d28d9',
+        bg: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(139, 92, 246, 0.1)',
+        border: isDark ? 'rgba(167, 139, 250, 0.35)' : 'rgba(109, 40, 217, 0.28)',
+      };
     case 'support':
-      return { label, color: '#06b6d4', bg: 'rgba(6, 182, 212, 0.12)', border: 'rgba(6, 182, 212, 0.3)' };
+      return {
+        label,
+        color: isDark ? '#38bdf8' : '#0369a1',
+        bg: isDark ? 'rgba(14, 165, 233, 0.16)' : 'rgba(2, 132, 199, 0.1)',
+        border: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(3, 105, 161, 0.28)',
+      };
     case 'finance':
-      return { label, color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)', border: 'rgba(16, 185, 129, 0.3)' };
+      return {
+        label,
+        color: isDark ? '#34d399' : '#047857',
+        bg: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)',
+        border: isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(4, 120, 87, 0.28)',
+      };
     case 'content':
-      return { label, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.3)' };
+      return {
+        label,
+        color: isDark ? '#fbbf24' : '#b45309',
+        bg: isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.12)',
+        border: isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(180, 83, 9, 0.28)',
+      };
     default:
-      return { label, color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.12)', border: 'rgba(148, 163, 184, 0.3)' };
+      return {
+        label,
+        color: isDark ? '#cbd5e1' : '#475569',
+        bg: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.12)',
+        border: isDark ? 'rgba(148, 163, 184, 0.3)' : 'rgba(100, 116, 139, 0.3)',
+      };
   }
 }
 

@@ -87,6 +87,7 @@ interface TabletPlatformStoresViewProps {
   onNavigateToTab?: (tab: string) => void;
   hideHeader?: boolean;
   onLogout?: () => void;
+  isDark?: boolean;
 }
 
 const formatBytes = formatStorageBytes;
@@ -161,8 +162,17 @@ const STORE_SORT_BANNED_OPTIONS: TabletSelectOption[] = [
 export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> = ({
   token,
   hideHeader = true,
-  onLogout
+  onLogout,
+  isDark: isDarkProp
 }) => {
+  const isDark = typeof isDarkProp === 'boolean'
+    ? isDarkProp
+    : (typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') !== 'admin-light' : true);
+  const emText = isDark ? '#34d399' : '#047857';
+  const redText = isDark ? '#fca5a5' : '#b91c1c';
+  const ambText = isDark ? '#fbbf24' : '#92400e';
+  const bluText = isDark ? '#93c5fd' : '#1d4ed8';
+  const purText = isDark ? '#d8b4fe' : '#7e22ce';
   // Sub-tab: strictly separated Active Profiles vs Banned/Suspended Profiles
   const [subTab, setSubTab] = useState<'active' | 'banned'>('active');
 
@@ -590,8 +600,8 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 gap: '0.5rem'
               }}
             >
-              <ShieldAlert size={16} color="#ef4444" />
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#ef4444' }}>
+              <ShieldAlert size={16} color={redText} />
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: redText }}>
                 {stats.total_banned} Banned
               </div>
             </div>
@@ -621,7 +631,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 padding: '0 1.25rem',
                 borderRadius: '0.65rem',
                 border: 'none',
-                backgroundColor: subTab === 'active' ? '#10b981' : 'var(--bg-card)',
+                backgroundColor: subTab === 'active' ? '#047857' : 'var(--bg-card)',
                 color: subTab === 'active' ? '#ffffff' : 'var(--text-secondary)',
                 fontWeight: 700,
                 fontSize: '0.88rem',
@@ -643,7 +653,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 padding: '0 1.25rem',
                 borderRadius: '0.65rem',
                 border: 'none',
-                backgroundColor: subTab === 'banned' ? '#ef4444' : 'var(--bg-card)',
+                backgroundColor: subTab === 'banned' ? '#dc2626' : 'var(--bg-card)',
                 color: subTab === 'banned' ? '#ffffff' : 'var(--text-secondary)',
                 fontWeight: 700,
                 fontSize: '0.88rem',
@@ -679,7 +689,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 padding: '0 0.85rem',
                 borderRadius: '0.5rem',
                 border: 'none',
-                backgroundColor: viewMode === 'table' ? (subTab === 'active' ? '#10b981' : '#ef4444') : 'transparent',
+                backgroundColor: viewMode === 'table' ? (subTab === 'active' ? '#047857' : '#dc2626') : 'transparent',
                 color: viewMode === 'table' ? '#ffffff' : 'var(--text-secondary)',
                 fontWeight: 700,
                 fontSize: '0.82rem',
@@ -702,7 +712,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 padding: '0 0.85rem',
                 borderRadius: '0.5rem',
                 border: 'none',
-                backgroundColor: viewMode === 'grid' ? (subTab === 'active' ? '#10b981' : '#ef4444') : 'transparent',
+                backgroundColor: viewMode === 'grid' ? (subTab === 'active' ? '#047857' : '#dc2626') : 'transparent',
                 color: viewMode === 'grid' ? '#ffffff' : 'var(--text-secondary)',
                 fontWeight: 700,
                 fontSize: '0.82rem',
@@ -776,7 +786,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
             >
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Alert FUP &ge;70%</div>
-                <div style={{ fontSize: '0.92rem', fontWeight: 800, color: (stats.total_fup_alert || 0) > 0 ? '#d97706' : 'var(--text-primary)' }}>{stats.total_fup_alert || 0} Toko</div>
+                <div style={{ fontSize: '0.92rem', fontWeight: 800, color: (stats.total_fup_alert || 0) > 0 ? ambText : 'var(--text-primary)' }}>{stats.total_fup_alert || 0} Toko</div>
               </div>
               <AlertTriangle size={16} color="#f59e0b" style={{ flexShrink: 0 }} />
             </button>
@@ -800,7 +810,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
             >
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Kritis &ge;90%</div>
-                <div style={{ fontSize: '0.92rem', fontWeight: 800, color: (stats.total_fup_critical || 0) > 0 ? '#ef4444' : 'var(--text-primary)' }}>{stats.total_fup_critical || 0} Toko</div>
+                <div style={{ fontSize: '0.92rem', fontWeight: 800, color: (stats.total_fup_critical || 0) > 0 ? redText : 'var(--text-primary)' }}>{stats.total_fup_critical || 0} Toko</div>
               </div>
               <ShieldAlert size={16} color="#ef4444" style={{ flexShrink: 0 }} />
             </button>
@@ -856,6 +866,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   background: 'transparent',
                   border: 'none',
                   outline: 'none',
@@ -866,8 +877,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
               {searchQuery && (
                 <button
                   type="button"
+                  aria-label="Bersihkan pencarian merchant"
                   onClick={() => setSearchQuery('')}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                 >
                   <X size={16} />
                 </button>
@@ -889,7 +901,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   ? (subTab === 'active' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)')
                   : 'var(--bg-card)',
                 color: activeFilterCount > 0
-                  ? (subTab === 'active' ? '#10b981' : '#ef4444')
+                  ? (subTab === 'active' ? emText : redText)
                   : 'var(--text-primary)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
@@ -908,7 +920,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   style={{
                     padding: '0.15rem 0.5rem',
                     borderRadius: '9999px',
-                    backgroundColor: subTab === 'active' ? '#10b981' : '#ef4444',
+                    backgroundColor: subTab === 'active' ? '#047857' : '#dc2626',
                     color: '#ffffff',
                     fontSize: '0.72rem',
                     fontWeight: 800
@@ -1036,7 +1048,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   borderRadius: '0.65rem',
                   border: `1px solid ${subTab === 'active' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`,
                   backgroundColor: subTab === 'active' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                  color: subTab === 'active' ? '#10b981' : '#ef4444',
+                  color: subTab === 'active' ? emText : redText,
                   fontWeight: 700,
                   fontSize: '0.82rem',
                   display: 'inline-flex',
@@ -1053,7 +1065,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   style={{
                     padding: '0.1rem 0.45rem',
                     borderRadius: '999px',
-                    backgroundColor: subTab === 'active' ? '#10b981' : '#ef4444',
+                    backgroundColor: subTab === 'active' ? '#047857' : '#dc2626',
                     color: '#ffffff',
                     fontSize: '0.7rem',
                     fontWeight: 800
@@ -1089,7 +1101,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 fontSize: '0.78rem',
                 fontWeight: 700,
                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                color: '#ef4444',
+                color: redText,
                 border: 'none',
                 cursor: 'pointer'
               }}
@@ -1117,8 +1129,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 Paket: {planFilter === 'free' ? 'Gratis' : planFilter === 'pro_starter' ? 'Pro Starter' : 'Pro Business'}
                 <button
                   type="button"
+                  aria-label="Hapus filter paket"
                   onClick={() => { setPlanFilter('all'); setPage(1); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
                 </button>
@@ -1144,8 +1157,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 Status: {planStatusFilter === 'active' ? 'Aktif Normal' : planStatusFilter === 'grace_period' ? 'Masa Tenggang' : 'Kedaluwarsa'}
                 <button
                   type="button"
+                  aria-label="Hapus filter status paket"
                   onClick={() => { setPlanStatusFilter('all'); setPage(1); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
                 </button>
@@ -1171,8 +1185,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 Kesehatan: {dormancyLevelFilter === 'active' ? 'Sehat' : dormancyLevelFilter === 'warning_1' ? 'Peringatan 1' : 'Peringatan 2'}
                 <button
                   type="button"
+                  aria-label="Hapus filter kesehatan"
                   onClick={() => { setDormancyLevelFilter('all'); setPage(1); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
                 </button>
@@ -1198,8 +1213,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 Item: {productFilter === 'has_products' ? 'Ada Item (>0)' : 'Belum Ada Item (0)'}
                 <button
                   type="button"
+                  aria-label="Hapus filter item"
                   onClick={() => { setProductFilter('all'); setPage(1); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
                 </button>
@@ -1225,8 +1241,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 Domain: {customDomainFilter === 'with_domain' ? 'Custom Domain' : 'Subdomain'}
                 <button
                   type="button"
+                  aria-label="Hapus filter domain"
                   onClick={() => { setCustomDomainFilter('all'); setPage(1); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
                 </button>
@@ -1245,14 +1262,15 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   fontSize: '0.78rem',
                   fontWeight: 600,
                   backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                  color: '#ef4444'
+                  color: redText
                 }}
               >
                 Sanksi: {violationTypeFilter === 'moderation' ? 'Moderasi Konten' : violationTypeFilter === 'dormancy' ? 'Dormancy' : violationTypeFilter === 'blacklisted' ? 'Blacklist Permanen' : violationTypeFilter === 'suspended' ? 'Suspended' : 'Dihapus'}
                 <button
                   type="button"
+                  aria-label="Hapus filter sanksi"
                   onClick={() => { setViolationTypeFilter('all'); setPage(1); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
                 </button>
@@ -1271,14 +1289,15 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   fontSize: '0.78rem',
                   fontWeight: 600,
                   backgroundColor: storageFilter === 'critical' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(245, 158, 11, 0.12)',
-                  color: storageFilter === 'critical' ? '#ef4444' : '#d97706'
+                  color: storageFilter === 'critical' ? redText : ambText
                 }}
               >
                 Storage FUP: {getStorageFilterLabel(storageFilter)}
                 <button
                   type="button"
+                  aria-label="Hapus filter storage FUP"
                   onClick={() => { setStorageFilter('all'); setPage(1); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
                 </button>
@@ -1304,8 +1323,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                 Urut: {getStorageSortLabel(sortFilter) || (sortFilter === 'products_desc' ? 'Item Terbanyak' : sortFilter === 'title_asc' ? 'Nama A-Z' : sortFilter === 'title_desc' ? 'Nama Z-A' : sortFilter === 'activity_desc' ? 'Terakhir Aktif' : 'Terlama')}
                 <button
                   type="button"
+                  aria-label="Hapus pengurutan"
                   onClick={() => { setSortFilter('created_at_desc'); setPage(1); }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
                 </button>
@@ -1636,7 +1656,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                   rel="noopener noreferrer"
                                   style={{
                                     fontSize: '0.78rem',
-                                    color: '#10b981',
+                                    color: emText,
                                     textDecoration: 'none',
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -1711,7 +1731,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                   style={{
                                     minHeight: '44px',
                                     fontSize: '0.78rem',
-                                    color: '#10b981',
+                                    color: emText,
                                     textDecoration: 'none',
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -1756,9 +1776,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                       : 'var(--bg-deep)',
                                   color:
                                     item.plan === 'pro_business'
-                                      ? '#a855f7'
+                                      ? purText
                                       : item.plan === 'pro_starter'
-                                      ? '#3b82f6'
+                                      ? bluText
                                       : 'var(--text-muted)'
                                 }}
                               >
@@ -1776,7 +1796,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                     fontSize: '0.64rem',
                                     fontWeight: 800,
                                     backgroundColor: fup.badgeBgDark,
-                                    color: fup.barColor,
+                                    color: fup.status === 'critical' ? redText : ambText,
                                     border: `1px solid ${fup.badgeBorder}`,
                                     whiteSpace: 'nowrap'
                                   }}
@@ -1788,7 +1808,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                             {/* Internal FUP Storage Meter */}
                             <div style={{ width: '132px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem', marginBottom: '0.2rem' }}>
-                                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: fup.status === 'normal' ? 'var(--text-secondary)' : fup.barColor }}>
+                                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: fup.status === 'normal' ? 'var(--text-secondary)' : (fup.status === 'critical' ? redText : ambText) }}>
                                   {formatStoragePercent(fup.usagePercent)} FUP
                                 </span>
                               </div>
@@ -1912,7 +1932,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                 fontWeight: 700,
                                 whiteSpace: 'nowrap',
                                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                color: '#10b981',
+                                color: emText,
                                 border: '1px solid rgba(16, 185, 129, 0.3)'
                               }}
                             >
@@ -1931,7 +1951,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                   fontSize: '0.75rem',
                                   fontWeight: 700,
                                   backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                  color: '#ef4444',
+                                  color: redText,
                                   border: '1px solid rgba(239, 68, 68, 0.3)'
                                 }}
                               >
@@ -1942,7 +1962,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                 <div
                                   style={{
                                     fontSize: '0.72rem',
-                                    color: '#ef4444',
+                                    color: redText,
                                     maxWidth: '180px',
                                     whiteSpace: 'nowrap',
                                     overflow: 'hidden',
@@ -1983,7 +2003,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                               borderRadius: '0.55rem',
                               backgroundColor: 'rgba(16, 185, 129, 0.15)',
                               border: '1px solid rgba(16, 185, 129, 0.35)',
-                              color: '#10b981',
+                              color: emText,
                               fontSize: '0.82rem',
                               fontWeight: 700,
                               display: 'inline-flex',
@@ -2082,9 +2102,9 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                   : 'var(--bg-deep)',
                               color:
                                 item.plan === 'pro_business'
-                                  ? '#a855f7'
+                                  ? purText
                                   : item.plan === 'pro_starter'
-                                  ? '#3b82f6'
+                                  ? bluText
                                   : 'var(--text-muted)'
                             }}
                           >
@@ -2098,7 +2118,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                             rel="noopener noreferrer"
                             style={{
                               fontSize: '0.8rem',
-                              color: '#10b981',
+                              color: emText,
                               textDecoration: 'none',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -2147,7 +2167,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                               target="_blank"
                               rel="noopener noreferrer"
                               title={wa.label}
-                              style={{ minHeight: '44px', color: '#10b981', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', whiteSpace: 'nowrap' }}
+                              style={{ minHeight: '44px', color: emText, textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', whiteSpace: 'nowrap' }}
                             >
                               <Phone size={12} />
                               <span>{wa.displayText}{wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}</span>
@@ -2157,14 +2177,14 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                       })()}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ color: 'var(--text-muted)' }}>Katalog:</span>
-                        <span style={{ color: '#10b981', fontWeight: 700 }}>
+                        <span style={{ color: emText, fontWeight: 700 }}>
                           {item.products_count} Item
                         </span>
                       </div>
                       <div style={{ marginTop: '0.2rem', paddingTop: '0.35rem', borderTop: '1px solid var(--border-light)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
                           <span style={{ color: 'var(--text-muted)' }}>Storage FUP:</span>
-                          <span style={{ fontWeight: 700, color: fup.status === 'normal' ? 'var(--text-primary)' : fup.barColor }}>
+                          <span style={{ fontWeight: 700, color: fup.status === 'normal' ? 'var(--text-primary)' : (fup.status === 'critical' ? redText : ambText) }}>
                             {formatBytes(fup.usedBytes)} / {formatBytes(fup.limitBytes)} ({formatStoragePercent(fup.usagePercent)})
                           </span>
                         </div>
@@ -2198,7 +2218,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                           style={{
                             fontSize: '0.74rem',
                             fontWeight: 700,
-                            color: '#10b981',
+                            color: emText,
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.3rem'
@@ -2212,7 +2232,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                           style={{
                             fontSize: '0.74rem',
                             fontWeight: 700,
-                            color: '#ef4444',
+                            color: redText,
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.3rem'
@@ -2232,7 +2252,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                         borderRadius: '0.55rem',
                         backgroundColor: 'rgba(16, 185, 129, 0.15)',
                         border: '1px solid rgba(16, 185, 129, 0.35)',
-                        color: '#10b981',
+                        color: emText,
                         fontSize: '0.82rem',
                         fontWeight: 700,
                         display: 'inline-flex',
@@ -3020,7 +3040,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   minHeight: '44px',
                   borderRadius: '0.65rem',
                   border: 'none',
-                  backgroundColor: subTab === 'active' ? '#10b981' : '#ef4444',
+                  backgroundColor: subTab === 'active' ? '#047857' : '#dc2626',
                   color: '#ffffff',
                   fontWeight: 800,
                   fontSize: '0.88rem',
@@ -3167,7 +3187,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                             rel="noopener noreferrer"
                             style={{
                               fontSize: '0.82rem',
-                              color: '#10b981',
+                              color: emText,
                               textDecoration: 'none',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -3221,7 +3241,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                           <Package size={15} color="#10b981" />
                           Metrik & Kapasitas
                         </div>
-                        <div>Total Item: <strong style={{ color: '#10b981' }}>{storeDetail.products_count} Item</strong></div>
+                        <div>Total Item: <strong style={{ color: emText }}>{storeDetail.products_count} Item</strong></div>
                         <div>Total Kategori: <strong>{storeDetail.categories_count}</strong></div>
                         {(() => {
                           const detailFup = resolveStoreFupMetrics({
@@ -3242,7 +3262,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                     fontSize: '0.7rem',
                                     fontWeight: 800,
                                     backgroundColor: detailFup.badgeBgDark,
-                                    color: detailFup.barColor,
+                                    color: detailFup.status === 'critical' ? redText : detailFup.status === 'warning' ? ambText : emText,
                                     border: `1px solid ${detailFup.badgeBorder}`
                                   }}
                                 >
@@ -3301,7 +3321,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                     {p.name}
                                   </span>
                                 </div>
-                                <span style={{ color: '#10b981', fontWeight: 700, flexShrink: 0 }}>
+                                <span style={{ color: emText, fontWeight: 700, flexShrink: 0 }}>
                                   {formatCurrency(p.price || 0)}
                                 </span>
                               </div>
@@ -3339,7 +3359,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                     minHeight: '44px',
                     padding: '0 1.25rem',
                     borderRadius: '0.65rem',
-                    backgroundColor: '#10b981',
+                    backgroundColor: '#047857',
                     color: '#ffffff',
                     fontWeight: 700,
                     fontSize: '0.85rem',

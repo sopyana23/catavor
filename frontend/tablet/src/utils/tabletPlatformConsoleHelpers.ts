@@ -43,7 +43,7 @@ export const TICKET_PRIORITY_FILTER_OPTIONS: TabletSelectOption[] = [
   { value: 'low', label: 'Low', badge: 'Rendah', badgeBg: 'rgba(16, 185, 129, 0.15)', badgeColor: '#10b981' },
 ];
 
-export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
+export function describeSubscriptionOrderHelper(o: any, googleSettings: any, isDark = false) {
     const rawStatus = (o?.payment_status || o?.status || 'pending').toLowerCase();
     const isPending = rawStatus === 'pending' || rawStatus === 'pending_payment' || rawStatus === 'pending_verification';
     const isActive = rawStatus === 'paid' || rawStatus === 'active';
@@ -83,7 +83,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
           label: 'AULAA PAYMENT GATEWAY',
           shortLabel: 'Aulaa Gateway',
           modeDesc: 'Otomatis via Webhook & API Aulaa.co',
-          color: '#38bdf8',
+          color: isDark ? '#38bdf8' : '#0369a1',
           bg: 'rgba(56, 189, 248, 0.14)',
           border: 'rgba(56, 189, 248, 0.35)'
         }
@@ -93,7 +93,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
             label: 'QRIS MERCHANT MANUAL',
             shortLabel: 'QRIS Manual',
             modeDesc: 'Verifikasi Bukti Scan QRIS Statis (Nominal Pas)',
-            color: '#a78bfa',
+            color: isDark ? '#c4b5fd' : '#6d28d9',
             bg: 'rgba(139, 92, 246, 0.14)',
             border: 'rgba(139, 92, 246, 0.35)'
           }
@@ -103,7 +103,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
               label: 'KUPON GRATIS 100%',
               shortLabel: 'Kupon Gratis',
               modeDesc: 'Bebas Biaya Tagihan (Rp 0)',
-              color: '#10b981',
+              color: isDark ? '#34d399' : '#047857',
               bg: 'rgba(16, 185, 129, 0.14)',
               border: 'rgba(16, 185, 129, 0.35)'
             }
@@ -112,7 +112,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
               label: 'TRANSFER BANK MANUAL',
               shortLabel: 'Transfer Bank',
               modeDesc: 'Verifikasi Mutasi Rekening & Kode Unik',
-              color: '#f59e0b',
+              color: isDark ? '#fbbf24' : '#92400e',
               bg: 'rgba(245, 158, 11, 0.14)',
               border: 'rgba(245, 158, 11, 0.35)'
             };
@@ -124,7 +124,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
         ? {
           label: 'SESI GATEWAY GAGAL TERBENTUK',
           shortLabel: 'Sesi Gateway Gagal',
-          color: '#ef4444',
+          color: isDark ? '#fca5a5' : '#b91c1c',
           bg: 'rgba(239, 68, 68, 0.14)',
           border: 'rgba(239, 68, 68, 0.38)'
         }
@@ -132,7 +132,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
           ? {
             label: 'MENUNGGU VERIFIKASI BUKTI',
             shortLabel: 'Verifikasi Bukti',
-            color: '#38bdf8',
+            color: isDark ? '#38bdf8' : '#0369a1',
             bg: 'rgba(56, 189, 248, 0.15)',
             border: 'rgba(56, 189, 248, 0.35)'
           }
@@ -140,7 +140,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
             ? {
               label: 'MENUNGGU PEMBAYARAN DI AULAA',
               shortLabel: 'Menunggu Aulaa',
-              color: '#f59e0b',
+              color: isDark ? '#fbbf24' : '#92400e',
               bg: 'rgba(245, 158, 11, 0.15)',
               border: 'rgba(245, 158, 11, 0.35)'
             }
@@ -148,7 +148,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
               ? {
                 label: 'MENUNGGU PEMBAYARAN',
                 shortLabel: 'Pending Bayar',
-                color: '#f59e0b',
+                color: isDark ? '#fbbf24' : '#92400e',
                 bg: 'rgba(245, 158, 11, 0.15)',
                 border: 'rgba(245, 158, 11, 0.35)'
               }
@@ -156,7 +156,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
             ? {
               label: 'LUNAS & PAKET AKTIF',
               shortLabel: 'Aktif / Lunas',
-              color: '#10b981',
+              color: isDark ? '#34d399' : '#047857',
               bg: 'rgba(16, 185, 129, 0.15)',
               border: 'rgba(16, 185, 129, 0.35)'
             }
@@ -164,7 +164,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
               ? {
                 label: 'KEDALUWARSA',
                 shortLabel: 'Kedaluwarsa',
-                color: '#94a3b8',
+                color: isDark ? '#cbd5e1' : '#475569',
                 bg: 'rgba(148, 163, 184, 0.15)',
                 border: 'rgba(148, 163, 184, 0.35)'
               }
@@ -172,7 +172,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
                 ? {
                   label: 'PEMBAYARAN GAGAL',
                   shortLabel: 'Gagal Bayar',
-                  color: '#ef4444',
+                  color: isDark ? '#fca5a5' : '#b91c1c',
                   bg: 'rgba(239, 68, 68, 0.15)',
                   border: 'rgba(239, 68, 68, 0.35)'
                 }
@@ -180,14 +180,14 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any) {
                   ? {
                     label: 'DIBATALKAN',
                     shortLabel: 'Dibatalkan',
-                    color: '#94a3b8',
+                    color: isDark ? '#cbd5e1' : '#475569',
                     bg: 'rgba(148, 163, 184, 0.15)',
                     border: 'rgba(148, 163, 184, 0.35)'
                   }
                   : {
                     label: 'DITOLAK / DIBATALKAN',
                     shortLabel: 'Ditolak',
-                    color: '#ef4444',
+                    color: isDark ? '#fca5a5' : '#b91c1c',
                     bg: 'rgba(239, 68, 68, 0.15)',
                     border: 'rgba(239, 68, 68, 0.35)'
                   };

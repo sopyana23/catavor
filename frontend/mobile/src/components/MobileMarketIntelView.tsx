@@ -191,9 +191,17 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
     cardAlt: isDark ? 'rgba(15, 23, 42, 0.6)' : '#f8fafc',
     border: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)',
     textPrimary: isDark ? '#f8fafc' : '#0f172a',
-    textSecondary: isDark ? '#94a3b8' : '#64748b',
-    accent: '#0284c7'
+    textSecondary: isDark ? '#94a3b8' : '#475569',
+    accent: isDark ? '#38bdf8' : '#0369a1'
   };
+  const cSky = isDark ? '#38bdf8' : '#0369a1';
+  const cBlue = isDark ? '#93c5fd' : '#1d4ed8';
+  const cEmerald = isDark ? '#34d399' : '#047857';
+  const cAmber = isDark ? '#fbbf24' : '#92400e';
+  const cRed = isDark ? '#fca5a5' : '#b91c1c';
+  const cViolet = isDark ? '#c4b5fd' : '#6d28d9';
+  const cIndigo = isDark ? '#a5b4fc' : '#4338ca';
+  const cPink = isDark ? '#f9a8d4' : '#be185d';
 
   const kMinStores = data?.k_anonymity_min_stores || 3;
 
@@ -203,7 +211,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
       <div style={{ backgroundColor: theme.surface, borderRadius: '1rem', border: `1px solid ${theme.border}`, padding: '0.95rem' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.65rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '0.75rem', backgroundColor: isDark ? 'rgba(2, 132, 199, 0.2)' : 'rgba(2, 132, 199, 0.1)', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '0.75rem', backgroundColor: isDark ? 'rgba(2, 132, 199, 0.2)' : 'rgba(3, 105, 161, 0.1)', color: cSky, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <TrendingUp size={20} />
             </div>
             <div style={{ minWidth: 0 }}>
@@ -275,7 +283,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
             Interaksi (30 Hari)
           </span>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '1.2rem', fontWeight: 900, color: '#0284c7' }}>
+            <span style={{ fontSize: '1.2rem', fontWeight: 900, color: cSky }}>
               {data ? formatNumber(data.total_views_30d) : '-'}
             </span>
             <span style={{ fontSize: '0.65rem', color: theme.textSecondary }}>
@@ -289,7 +297,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
             Rerata Konversi
           </span>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem' }}>
-            <span style={{ fontSize: '1.2rem', fontWeight: 900, color: '#10b981' }}>
+            <span style={{ fontSize: '1.2rem', fontWeight: 900, color: cEmerald }}>
               {data ? formatPercent(data.overall_conversion_rate, 1) : '-'}
             </span>
             <span style={{ fontSize: '0.65rem', color: theme.textSecondary }}>dari views</span>
@@ -301,7 +309,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
             Demand Gap Nihil
           </span>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem' }}>
-            <span style={{ fontSize: '1.2rem', fontWeight: 900, color: demandGaps.length > 0 ? '#ef4444' : theme.textPrimary }}>
+            <span style={{ fontSize: '1.2rem', fontWeight: 900, color: demandGaps.length > 0 ? cRed : theme.textPrimary }}>
               {formatNumber(demandGaps.length)}
             </span>
             <span style={{ fontSize: '0.65rem', color: theme.textSecondary }}>kata kunci</span>
@@ -320,7 +328,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
               minHeight: '44px',
               borderRadius: '0.75rem',
               border: 'none',
-              backgroundColor: '#0284c7',
+              backgroundColor: '#0369a1',
               color: '#ffffff',
               fontSize: '0.76rem',
               fontWeight: 700,
@@ -429,8 +437,8 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                 scrollSnapAlign: 'start',
                 borderRadius: '0.65rem',
                 border: 'none',
-                borderBottom: isActive ? '3px solid #0369a1' : '3px solid transparent',
-                backgroundColor: isActive ? '#0284c7' : 'transparent',
+                borderBottom: isActive ? '3px solid #075985' : '3px solid transparent',
+                backgroundColor: isActive ? '#0369a1' : 'transparent',
                 color: isActive ? '#ffffff' : theme.textSecondary,
                 fontWeight: isActive ? 800 : 600,
                 fontSize: '0.74rem',
@@ -458,7 +466,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
             borderRadius: '0.75rem',
             backgroundColor: 'rgba(245, 158, 11, 0.12)',
             border: '1px solid rgba(245, 158, 11, 0.3)',
-            color: isDark ? '#fbbf24' : '#b45309',
+            color: isDark ? '#fbbf24' : '#92400e',
             display: 'flex',
             alignItems: 'center',
             gap: '0.5rem',
@@ -486,7 +494,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
             <AlertCircle size={18} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
             <div style={{ flex: 1 }}>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#ef4444', display: 'block' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: cRed, display: 'block' }}>
                 Gagal Memuat Riset
               </span>
               <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.74rem', color: theme.textSecondary }}>
@@ -497,7 +505,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
           <button
             type="button"
             onClick={() => loadMarketIntel()}
-            style={{ minHeight: '44px', width: '100%', borderRadius: '0.65rem', border: 'none', backgroundColor: '#ef4444', color: '#ffffff', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
+            style={{ minHeight: '44px', width: '100%', borderRadius: '0.65rem', border: 'none', backgroundColor: '#dc2626', color: '#ffffff', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
           >
             Muat Ulang Data Riset
           </button>
@@ -519,10 +527,10 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
             {data.channel_breakdown.total_actions > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {[
-                  { label: 'Klik WhatsApp Direct', percent: data.channel_breakdown.direct_wa_percent, count: data.channel_breakdown.direct_wa_clicks, color: '#10b981' },
-                  { label: 'Kunjungan Marketplace', percent: data.channel_breakdown.marketplace_percent, count: data.channel_breakdown.marketplace_clicks, color: '#f59e0b' },
-                  { label: 'Eksplorasi Rekber Syariah', percent: data.channel_breakdown.rekber_percent, count: data.channel_breakdown.rekber_clicks, color: '#6366f1' },
-                  { label: 'Pemutaran Video Katalog', percent: data.channel_breakdown.video_views_percent, count: data.channel_breakdown.video_views, color: '#ec4899' }
+                  { label: 'Klik WhatsApp Direct', percent: data.channel_breakdown.direct_wa_percent, count: data.channel_breakdown.direct_wa_clicks, color: cEmerald, bar: '#10b981' },
+                  { label: 'Kunjungan Marketplace', percent: data.channel_breakdown.marketplace_percent, count: data.channel_breakdown.marketplace_clicks, color: cAmber, bar: '#f59e0b' },
+                  { label: 'Eksplorasi Rekber Syariah', percent: data.channel_breakdown.rekber_percent, count: data.channel_breakdown.rekber_clicks, color: cIndigo, bar: '#6366f1' },
+                  { label: 'Pemutaran Video Katalog', percent: data.channel_breakdown.video_views_percent, count: data.channel_breakdown.video_views, color: cPink, bar: '#ec4899' }
                 ].map((ch) => (
                   <div key={ch.label} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
@@ -530,7 +538,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                       <span style={{ fontWeight: 800, color: ch.color }}>{formatPercent(ch.percent, 1)} ({formatNumber(ch.count)})</span>
                     </div>
                     <div style={{ width: '100%', height: '6px', backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)', borderRadius: '999px', overflow: 'hidden' }}>
-                      <div style={{ width: `${Math.min(100, Math.max(0, ch.percent))}%`, height: '100%', backgroundColor: ch.color, borderRadius: '999px' }} />
+                      <div style={{ width: `${Math.min(100, Math.max(0, ch.percent))}%`, height: '100%', backgroundColor: ch.bar, borderRadius: '999px' }} />
                     </div>
                   </div>
                 ))}
@@ -567,7 +575,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                       </span>
                     </div>
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#10b981', display: 'block' }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 800, color: cEmerald, display: 'block' }}>
                         {formatPercent(cat.conversion_rate, 1)} CTR
                       </span>
                       <span style={{ fontSize: '0.68rem', color: theme.textSecondary }}>
@@ -595,13 +603,13 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.55rem' }}>
               <div style={{ padding: '0.7rem', borderRadius: '0.75rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
                 <span style={{ fontSize: '0.66rem', color: theme.textSecondary, display: 'block' }}>4+ Foto vs 1 Foto</span>
-                <strong style={{ fontSize: '0.8rem', color: '#10b981' }}>
+                <strong style={{ fontSize: '0.8rem', color: cEmerald }}>
                   {formatPercent(data.catalog_quality_benchmarks.multi_photo_conversion_rate)} vs {formatPercent(data.catalog_quality_benchmarks.single_photo_conversion_rate)}
                 </strong>
               </div>
               <div style={{ padding: '0.7rem', borderRadius: '0.75rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
                 <span style={{ fontSize: '0.66rem', color: theme.textSecondary, display: 'block' }}>Video Boost &amp; Rekber</span>
-                <strong style={{ fontSize: '0.8rem', color: '#0284c7' }}>
+                <strong style={{ fontSize: '0.8rem', color: cSky }}>
                   {data.catalog_quality_benchmarks.video_boost_multiplier.toFixed(2)}x &bull; {formatPercent(data.catalog_quality_benchmarks.rekber_trust_adoption_rate)}
                 </strong>
               </div>
@@ -653,7 +661,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                       {item.keyword}
                     </span>
                   </div>
-                  <span style={{ padding: '0.15rem 0.5rem', borderRadius: '999px', fontSize: '0.64rem', fontWeight: 700, backgroundColor: isDark ? 'rgba(2, 132, 199, 0.2)' : 'rgba(2, 132, 199, 0.1)', color: '#0284c7', flexShrink: 0 }}>
+                  <span style={{ padding: '0.15rem 0.5rem', borderRadius: '999px', fontSize: '0.64rem', fontWeight: 700, backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(3, 105, 161, 0.1)', color: cSky, flexShrink: 0 }}>
                     {formatProductTypeLabel(item.product_type)}
                   </span>
                 </div>
@@ -665,13 +673,13 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                   </div>
                   <div>
                     <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block' }}>Nihil (0)</span>
-                    <strong style={{ fontSize: '0.78rem', color: item.zero_count > 0 ? '#ef4444' : theme.textPrimary }}>
+                    <strong style={{ fontSize: '0.78rem', color: item.zero_count > 0 ? cRed : theme.textPrimary }}>
                       {formatNumber(item.zero_count)}x
                     </strong>
                   </div>
                   <div>
                     <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block' }}>CTR Estimasi</span>
-                    <strong style={{ fontSize: '0.78rem', color: '#10b981' }}>{formatPercent(item.ctr, 1)}</strong>
+                    <strong style={{ fontSize: '0.78rem', color: cEmerald }}>{formatPercent(item.ctr, 1)}</strong>
                   </div>
                 </div>
               </div>
@@ -712,14 +720,14 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                   <span style={{ fontSize: '0.86rem', fontWeight: 800, color: theme.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {gap.keyword}
                   </span>
-                  <span style={{ padding: '0.15rem 0.5rem', borderRadius: '999px', fontSize: '0.64rem', fontWeight: 700, backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.1)', color: '#ef4444', flexShrink: 0 }}>
+                  <span style={{ padding: '0.15rem 0.5rem', borderRadius: '999px', fontSize: '0.64rem', fontWeight: 700, backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.1)', color: cRed, flexShrink: 0 }}>
                     {formatNumber(gap.zero_result_count)}x nihil ({formatPercent(computeGapRatio(gap.zero_result_count, gap.total_searches), 0)})
                   </span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.35rem', borderTop: `1px dashed ${theme.border}`, fontSize: '0.72rem' }}>
                   <span style={{ color: theme.textSecondary }}>Industri:</span>
-                  <span style={{ fontWeight: 700, color: '#0284c7' }}>
+                  <span style={{ fontWeight: 700, color: cSky }}>
                     {formatProductTypeLabel(gap.product_type)}
                   </span>
                 </div>
@@ -764,11 +772,11 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                 <div style={{ padding: '0.65rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}`, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
                   <div>
                     <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block' }}>Rerata Pasar</span>
-                    <strong style={{ fontSize: '0.88rem', color: '#10b981', fontWeight: 900 }}>{formatIDR(b.avg_price)}</strong>
+                    <strong style={{ fontSize: '0.88rem', color: cEmerald, fontWeight: 900 }}>{formatIDR(b.avg_price)}</strong>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block' }}>Median (P50)</span>
-                    <strong style={{ fontSize: '0.88rem', color: '#3b82f6', fontWeight: 800 }}>{formatIDR(b.median_price)}</strong>
+                    <strong style={{ fontSize: '0.88rem', color: cBlue, fontWeight: 800 }}>{formatIDR(b.median_price)}</strong>
                   </div>
                   <div>
                     <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block' }}>Kuartil Bawah (P25)</span>
@@ -839,8 +847,8 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                       minHeight: '44px',
                       borderRadius: '0.65rem',
                       border: 'none',
-                      borderBottom: isActive ? '3px solid #1d4ed8' : '3px solid transparent',
-                      backgroundColor: isActive ? '#3b82f6' : theme.cardAlt,
+                      borderBottom: isActive ? '3px solid #1e40af' : '3px solid transparent',
+                      backgroundColor: isActive ? '#2563eb' : theme.cardAlt,
                       color: isActive ? '#ffffff' : theme.textSecondary,
                       fontSize: '0.74rem',
                       fontWeight: isActive ? 800 : 600,
@@ -856,11 +864,11 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
 
           {telemetryError && (
             <div role="alert" style={{ padding: '1rem', borderRadius: '0.85rem', backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#ef4444' }}>{telemetryError}</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: cRed }}>{telemetryError}</span>
               <button
                 type="button"
                 onClick={() => loadGlobalTelemetry(telemetryPeriod)}
-                style={{ minHeight: '44px', width: '100%', borderRadius: '0.65rem', border: 'none', backgroundColor: '#ef4444', color: '#ffffff', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer' }}
+                style={{ minHeight: '44px', width: '100%', borderRadius: '0.65rem', border: 'none', backgroundColor: '#dc2626', color: '#ffffff', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer' }}
               >
                 Muat Ulang Telemetri
               </button>
@@ -896,7 +904,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                     <span style={{ fontSize: '0.68rem', fontWeight: 600, color: theme.textSecondary }}>Pengunjung Unik</span>
                     <Users size={14} style={{ color: '#10b981' }} />
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#10b981', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 900, color: cEmerald, marginTop: '0.2rem' }}>
                     {formatNumber(telemetryData.total_unique_visitors)}
                   </div>
                   <span style={{ fontSize: '0.64rem', color: theme.textSecondary }}>Zero-PII daily salt</span>
@@ -905,9 +913,9 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                 <div style={{ backgroundColor: theme.surface, borderRadius: '0.85rem', padding: '0.85rem', border: `1px solid ${theme.border}` }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.68rem', fontWeight: 600, color: theme.textSecondary }}>Bounce Rate</span>
-                    <TrendingUp size={14} style={{ color: '#f59e0b' }} />
+                    <TrendingUp size={14} style={{ color: cAmber }} />
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 900, color: cAmber, marginTop: '0.2rem' }}>
                     {formatPercent(telemetryData.bounce_rate_percent, 1)}
                   </div>
                   <span style={{ fontSize: '0.64rem', color: theme.textSecondary }}>
@@ -918,9 +926,9 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                 <div style={{ backgroundColor: theme.surface, borderRadius: '0.85rem', padding: '0.85rem', border: `1px solid ${theme.border}` }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.68rem', fontWeight: 600, color: theme.textSecondary }}>Aksi Konversi</span>
-                    <CheckCircle2 size={14} style={{ color: '#8b5cf6' }} />
+                    <CheckCircle2 size={14} style={{ color: cViolet }} />
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#8b5cf6', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 900, color: cViolet, marginTop: '0.2rem' }}>
                     {formatNumber(telemetryData.total_actions)}
                   </div>
                   <span style={{ fontSize: '0.64rem', color: theme.textSecondary }}>
@@ -969,7 +977,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                       return (
                         <div key={st.store_id || idx} style={{ padding: '0.65rem 0.85rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
-                            <span style={{ width: '26px', height: '26px', borderRadius: '0.45rem', backgroundColor: idx < 3 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(100, 116, 139, 0.2)', color: idx < 3 ? '#10b981' : theme.textSecondary, fontWeight: 900, fontSize: '0.72rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <span style={{ width: '26px', height: '26px', borderRadius: '0.45rem', backgroundColor: idx < 3 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(100, 116, 139, 0.2)', color: idx < 3 ? cEmerald : theme.textSecondary, fontWeight: 900, fontSize: '0.72rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                               #{idx + 1}
                             </span>
                             <div style={{ minWidth: 0 }}>
@@ -983,10 +991,10 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                           </div>
 
                           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                            <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#3b82f6', display: 'block' }}>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 800, color: cBlue, display: 'block' }}>
                               {formatNumber(st.views)} views
                             </span>
-                            <span style={{ fontSize: '0.66rem', color: '#10b981', fontWeight: 700 }}>
+                            <span style={{ fontSize: '0.66rem', color: cEmerald, fontWeight: 700 }}>
                               {formatNumber(st.total_actions)} aksi &bull; {formatPercent(ctr, 1)} CTR
                             </span>
                           </div>
@@ -1034,7 +1042,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                             <div key={d.dimension_value} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem' }}>
                                 <span style={{ fontWeight: 700, color: theme.textPrimary }}>{d.name}</span>
-                                <span style={{ fontWeight: 800, color: '#10b981' }}>{d.percentage.toFixed(0)}% ({formatNumber(d.views)})</span>
+                                <span style={{ fontWeight: 800, color: cEmerald }}>{d.percentage.toFixed(0)}% ({formatNumber(d.views)})</span>
                               </div>
                               <div style={{ width: '100%', height: '5px', borderRadius: '3px', backgroundColor: theme.cardAlt, overflow: 'hidden' }}>
                                 <div style={{ width: `${Math.max(4, Math.min(100, d.percentage))}%`, height: '100%', backgroundColor: '#10b981', borderRadius: '3px' }} />
@@ -1063,7 +1071,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                                   });
                                   setDimensionSheetOpen(true);
                                 }}
-                                style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}`, color: '#3b82f6', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
+                                style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}`, color: cBlue, fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
                               >
                                 Lihat Semua
                               </button>
@@ -1079,7 +1087,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setIsOsExpanded(true)}
-                                style={{ minHeight: '44px', fontSize: '0.7rem', padding: '0 0.7rem', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', color: '#3b82f6', fontWeight: 700, cursor: 'pointer' }}
+                                style={{ minHeight: '44px', fontSize: '0.7rem', padding: '0 0.7rem', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', color: cBlue, fontWeight: 700, cursor: 'pointer' }}
                               >
                                 +{remainingOsCount} Lainnya
                               </button>
@@ -1109,7 +1117,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                               });
                               setDimensionSheetOpen(true);
                             }}
-                            style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: theme.cardAlt, color: '#3b82f6', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
+                            style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: theme.cardAlt, color: cBlue, fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
                           >
                             Lihat ({browsersResult.totalItemsCount})
                           </button>
@@ -1139,15 +1147,15 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                                 }}
                               >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                                  <span style={{ fontWeight: 700, color: isOthers ? '#3b82f6' : theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                  <span style={{ fontWeight: 700, color: isOthers ? cBlue : theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                                     <span>{b.name}</span>
                                     {isInApp && (
-                                      <span style={{ fontSize: '0.58rem', padding: '0.05rem 0.3rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: '#ec4899', fontWeight: 700 }}>
+                                      <span style={{ fontSize: '0.58rem', padding: '0.05rem 0.3rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: cPink, fontWeight: 700 }}>
                                         In-App
                                       </span>
                                     )}
                                   </span>
-                                  <span style={{ fontWeight: 800, color: '#3b82f6' }}>{b.percentage.toFixed(0)}% ({formatNumber(b.views)})</span>
+                                  <span style={{ fontWeight: 800, color: cBlue }}>{b.percentage.toFixed(0)}% ({formatNumber(b.views)})</span>
                                 </div>
                                 <div style={{ width: '100%', height: '5px', borderRadius: '3px', backgroundColor: theme.cardAlt, overflow: 'hidden' }}>
                                   <div style={{ width: `${Math.max(4, Math.min(100, b.percentage))}%`, height: '100%', backgroundColor: isInApp ? '#ec4899' : '#3b82f6', borderRadius: '3px' }} />
@@ -1181,7 +1189,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                               });
                               setDimensionSheetOpen(true);
                             }}
-                            style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: theme.cardAlt, color: '#f59e0b', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
+                            style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: theme.cardAlt, color: cAmber, fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}
                           >
                             Lihat ({locationsResult.totalItemsCount})
                           </button>
@@ -1210,10 +1218,10 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                                 }}
                               >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                                  <span style={{ fontWeight: 700, color: isOthers ? '#f59e0b' : theme.textPrimary }}>
+                                  <span style={{ fontWeight: 700, color: isOthers ? cAmber : theme.textPrimary }}>
                                     {loc.name}
                                   </span>
-                                  <span style={{ fontWeight: 800, color: '#f59e0b' }}>{loc.percentage.toFixed(0)}% ({formatNumber(loc.views)})</span>
+                                  <span style={{ fontWeight: 800, color: cAmber }}>{loc.percentage.toFixed(0)}% ({formatNumber(loc.views)})</span>
                                 </div>
                                 <div style={{ width: '100%', height: '5px', borderRadius: '3px', backgroundColor: theme.cardAlt, overflow: 'hidden' }}>
                                   <div style={{ width: `${Math.max(4, Math.min(100, loc.percentage))}%`, height: '100%', backgroundColor: '#f59e0b', borderRadius: '3px' }} />
@@ -1253,7 +1261,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                                 border: 'none',
                                 borderRadius: '6px',
                                 backgroundColor: heatmapViewMode === m ? 'rgba(139, 92, 246, 0.2)' : 'transparent',
-                                color: heatmapViewMode === m ? '#8b5cf6' : theme.textSecondary,
+                                color: heatmapViewMode === m ? cViolet : theme.textSecondary,
                                 cursor: 'pointer'
                               }}
                             >
@@ -1297,7 +1305,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                             <div key={band.key} style={{ padding: '0.55rem', borderRadius: '0.55rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', fontWeight: 700, color: theme.textPrimary }}>
                                 <span>{band.label}</span>
-                                <span style={{ color: '#8b5cf6' }}>{band.percentage.toFixed(0)}%</span>
+                                <span style={{ color: cViolet }}>{band.percentage.toFixed(0)}%</span>
                               </div>
                               <div style={{ fontSize: '0.62rem', color: theme.textSecondary, marginTop: '0.15rem' }}>
                                 {band.range} &bull; {formatNumber(band.views)}
@@ -1320,7 +1328,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                       Live Stream Telemetri
                     </h4>
                   </div>
-                  <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#10b981' }}>LIVE</span>
+                  <span style={{ fontSize: '0.66rem', fontWeight: 800, color: cEmerald }}>LIVE</span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', overflowX: 'auto', paddingBottom: '0.35rem', marginBottom: '0.45rem' }}>
@@ -1341,7 +1349,7 @@ export const MobileMarketIntelView: React.FC<MobileMarketIntelViewProps> = ({
                         borderRadius: '0.5rem',
                         border: `1px solid ${liveEventFilter === f.key ? '#10b981' : theme.border}`,
                         backgroundColor: liveEventFilter === f.key ? 'rgba(16, 185, 129, 0.15)' : theme.cardAlt,
-                        color: liveEventFilter === f.key ? '#10b981' : theme.textSecondary,
+                        color: liveEventFilter === f.key ? cEmerald : theme.textSecondary,
                         fontSize: '0.7rem',
                         fontWeight: liveEventFilter === f.key ? 700 : 500,
                         cursor: 'pointer',

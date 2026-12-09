@@ -37,6 +37,7 @@ export interface TabletPlatformAuditViewProps {
   showAuditDetailModal: any;
   showToast: any;
   token: any;
+  isDark?: boolean;
 }
 
 export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = ({
@@ -73,7 +74,11 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
   showAuditDetailModal,
   showToast,
   token,
+  isDark: isDarkProp,
 }) => {
+  const isDark = typeof isDarkProp === 'boolean'
+    ? isDarkProp
+    : (typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') !== 'admin-light' : true);
   return (
     (
             <div style={{
@@ -130,10 +135,11 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                   {auditSearch && (
                     <button
                       type="button"
+                      aria-label="Bersihkan pencarian audit"
                       onClick={() => setAuditSearch('')}
                       style={{
                         position: 'absolute',
-                        right: '0.65rem',
+                        right: '0.15rem',
                         top: '50%',
                         transform: 'translateY(-50%)',
                         background: 'none',
@@ -142,7 +148,10 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        padding: '0.2rem'
+                        justifyContent: 'center',
+                        minWidth: '44px',
+                        minHeight: '44px',
+                        padding: 0
                       }}
                     >
                       <X size={15} />
@@ -227,7 +236,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                       minHeight: '44px',
                       padding: '0.45rem 0.85rem',
                       borderRadius: '0.65rem',
-                      border: `1px solid ${auditVerifyReport ? (auditVerifyReport.intact ? '#10b981' : '#ef4444') : 'var(--border-light)'}`,
+                      border: `1px solid ${auditVerifyReport ? (auditVerifyReport.intact ? (isDark ? '#34d399' : '#047857') : (isDark ? '#f87171' : '#dc2626')) : 'var(--border-light)'}`,
                       backgroundColor: 'var(--bg-deep)',
                       color: 'var(--text-primary)',
                       fontSize: '0.76rem',
@@ -237,7 +246,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                       whiteSpace: 'nowrap'
                     }}
                   >
-                    <ShieldCheck size={14} color={auditVerifyReport?.intact === false ? '#ef4444' : '#10b981'} />
+                    <ShieldCheck size={14} color={auditVerifyReport?.intact === false ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#34d399' : '#047857')} />
                     <span>{isVerifyingAudit ? 'Memverifikasi...' : 'Verifikasi'}</span>
                   </button>
 
@@ -328,9 +337,9 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     {auditVerifyReport.intact
-                      ? <CheckCircle2 size={15} color="#10b981" />
-                      : <AlertTriangle size={15} color="#ef4444" />}
-                    <span style={{ fontSize: '0.76rem', fontWeight: 800, color: auditVerifyReport.intact ? '#10b981' : '#ef4444' }}>
+                      ? <CheckCircle2 size={15} color={isDark ? '#34d399' : '#047857'} />
+                      : <AlertTriangle size={15} color={isDark ? '#fca5a5' : '#b91c1c'} />}
+                    <span style={{ fontSize: '0.76rem', fontWeight: 800, color: auditVerifyReport.intact ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c') }}>
                       {auditVerifyReport.intact ? 'Rantai Audit Utuh' : 'Anomali Rantai Terdeteksi'}
                     </span>
                     <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
@@ -340,7 +349,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                   <button
                     type="button"
                     onClick={() => setAuditVerifyReport(null)}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.2rem', display: 'flex' }}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     aria-label="Tutup banner verifikasi"
                   >
                     <X size={14} />
@@ -378,15 +387,15 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                   (() => {
                     const getCatMeta = (rawCat: string) => {
                       const cat = (rawCat || '').toLowerCase();
-                      if (cat === 'security') return { color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)', icon: Shield, label: 'Keamanan' };
-                      if (cat === 'catalog') return { color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)', icon: ShoppingBag, label: 'Katalog' };
-                      if (cat === 'store') return { color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.15)', icon: StoreIcon, label: 'Toko' };
-                      if (cat === 'billing') return { color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.15)', icon: CreditCard, label: 'Finansial' };
-                      if (cat === 'moderation') return { color: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)', icon: AlertTriangle, label: 'Moderasi' };
-                      if (cat === 'superadmin') return { color: '#dc2626', bg: 'rgba(220, 38, 38, 0.15)', icon: ShieldAlert, label: 'Superadmin' };
-                      if (cat === 'market_intel') return { color: '#0284c7', bg: 'rgba(2, 132, 199, 0.15)', icon: TrendingUp, label: 'Riset Pasar' };
-                      if (cat === 'system') return { color: '#06b6d4', bg: 'rgba(6, 182, 212, 0.15)', icon: Server, label: 'Sistem' };
-                      return { color: '#64748b', bg: 'rgba(100, 116, 139, 0.15)', icon: Activity, label: 'Aktivitas' };
+                      if (cat === 'security') return { color: isDark ? '#fbbf24' : '#92400e', bg: isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.14)', icon: Shield, label: 'Keamanan' };
+                      if (cat === 'catalog') return { color: isDark ? '#34d399' : '#047857', bg: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.12)', icon: ShoppingBag, label: 'Katalog' };
+                      if (cat === 'store') return { color: isDark ? '#93c5fd' : '#1d4ed8', bg: isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(59, 130, 246, 0.12)', icon: StoreIcon, label: 'Toko' };
+                      if (cat === 'billing') return { color: isDark ? '#c4b5fd' : '#6d28d9', bg: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(139, 92, 246, 0.12)', icon: CreditCard, label: 'Finansial' };
+                      if (cat === 'moderation') return { color: isDark ? '#fca5a5' : '#b91c1c', bg: isDark ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.12)', icon: AlertTriangle, label: 'Moderasi' };
+                      if (cat === 'superadmin') return { color: isDark ? '#fca5a5' : '#b91c1c', bg: isDark ? 'rgba(220, 38, 38, 0.18)' : 'rgba(220, 38, 38, 0.12)', icon: ShieldAlert, label: 'Superadmin' };
+                      if (cat === 'market_intel') return { color: isDark ? '#38bdf8' : '#0369a1', bg: isDark ? 'rgba(2, 132, 199, 0.16)' : 'rgba(2, 132, 199, 0.12)', icon: TrendingUp, label: 'Riset Pasar' };
+                      if (cat === 'system') return { color: isDark ? '#22d3ee' : '#0e7490', bg: isDark ? 'rgba(6, 182, 212, 0.16)' : 'rgba(6, 182, 212, 0.12)', icon: Server, label: 'Sistem' };
+                      return { color: isDark ? '#cbd5e1' : '#475569', bg: 'rgba(100, 116, 139, 0.14)', icon: Activity, label: 'Aktivitas' };
                     };
 
                     if (isNarrowScreen) {
@@ -454,7 +463,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                     <span style={{
                                       padding: '0.1rem 0.38rem', borderRadius: '4px', fontSize: '0.62rem', fontWeight: 800,
                                       backgroundColor: log.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                                      color: log.actor_role === 'superadmin' ? '#ef4444' : '#3b82f6'
+                                      color: log.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8')
                                     }}>
                                       {log.actor_role || 'staf'}
                                     </span>
@@ -533,7 +542,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                     <CatIconComp size={11} color={meta.color} />
                                     <span>{meta.label}</span>
                                   </span>
-                                  <span style={{ fontSize: '0.68rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
+                                  <span style={{ fontSize: '0.68rem', fontFamily: 'monospace', color: isDark ? '#cbd5e1' : '#334155' }}>
                                     {log.created_at ? new Date(log.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}
                                   </span>
                                 </div>
@@ -546,7 +555,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                 }}>
                                   {log.description || log.entity_title || 'Tindakan sistem'}
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: 'var(--text-muted)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: isDark ? '#cbd5e1' : '#334155' }}>
                                   <span>{log.actor_name || log.actor_email || 'Sistem'}</span>
                                   <span style={{ fontFamily: 'monospace' }}>{log.ip_address || '127.0.0.1'}</span>
                                 </div>
@@ -570,11 +579,14 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                 </div>
                                 <button
                                   type="button"
-                                  onClick={() => setShowAuditDetailModal(true)}
+                                  onClick={() => {
+                                    setSelectedAuditLogId(activeDetail.id ?? activeDetail.created_at);
+                                    setShowAuditDetailModal(true);
+                                  }}
                                   style={{
                                     display: 'inline-flex', alignItems: 'center', gap: '0.35rem', minHeight: '44px',
                                     padding: '0.4rem 0.8rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)',
-                                    backgroundColor: 'var(--bg-deep)', color: 'var(--primary)', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer'
+                                    backgroundColor: 'var(--bg-deep)', color: isDark ? '#93c5fd' : '#1d4ed8', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer'
                                   }}
                                 >
                                   <Eye size={14} />
@@ -605,7 +617,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                     {activeDetail.ip_address || '127.0.0.1'}
                                   </div>
                                   {activeDetail.chain_seq ? (
-                                    <div style={{ fontSize: '0.68rem', color: '#10b981', fontFamily: 'monospace' }}>
+                                    <div style={{ fontSize: '0.68rem', color: isDark ? '#34d399' : '#047857', fontFamily: 'monospace' }}>
                                       Chain Seq #{activeDetail.chain_seq}
                                     </div>
                                   ) : null}
@@ -625,15 +637,15 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                         showToast('Payload audit disalin ke clipboard');
                                         setTimeout(() => setCopiedAuditPayload(false), 2000);
                                       }}
-                                      style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                                      style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', minHeight: '44px', padding: '0 0.5rem' }}
                                     >
-                                      {copiedAuditPayload ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
+                                      {copiedAuditPayload ? <Check size={13} color={isDark ? '#34d399' : '#047857'} /> : <Copy size={13} />}
                                       <span>{copiedAuditPayload ? 'Tersalin' : 'Salin JSON'}</span>
                                     </button>
                                   </div>
                                   <pre style={{
                                     margin: 0, padding: '0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)',
-                                    color: '#38bdf8', border: '1px solid var(--border-light)', fontSize: '0.72rem', fontFamily: 'monospace',
+                                    color: isDark ? '#38bdf8' : '#0369a1', border: '1px solid var(--border-light)', fontSize: '0.72rem', fontFamily: 'monospace',
                                     overflowX: 'auto', maxHeight: '220px'
                                   }}>
                                     {typeof (activeDetail.changes || activeDetail.payload) === 'string'
@@ -740,6 +752,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                         transition: 'all 0.15s ease'
                       }}
                       title="Halaman Pertama"
+                      aria-label="Halaman Pertama"
                     >
                       <ChevronsLeft size={16} />
                     </button>
@@ -767,6 +780,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                         transition: 'all 0.15s ease'
                       }}
                       title="Halaman Sebelumnya"
+                      aria-label="Halaman Sebelumnya"
                     >
                       <ChevronLeft size={16} />
                     </button>
@@ -805,8 +819,8 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                               minWidth: '44px',
                               height: '44px',
                               borderRadius: '0.55rem',
-                              border: `1px solid ${isCur ? 'var(--primary)' : 'var(--border-light)'}`,
-                              backgroundColor: isCur ? 'var(--primary)' : 'var(--bg-card)',
+                              border: `1px solid ${isCur ? '#2563eb' : 'var(--border-light)'}`,
+                              backgroundColor: isCur ? '#2563eb' : 'var(--bg-card)',
                               color: isCur ? '#ffffff' : 'var(--text-primary)',
                               fontSize: '0.78rem',
                               fontWeight: isCur ? 800 : 600,
@@ -846,6 +860,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                         transition: 'all 0.15s ease'
                       }}
                       title="Halaman Selanjutnya"
+                      aria-label="Halaman Selanjutnya"
                     >
                       <ChevronRight size={16} />
                     </button>
@@ -873,6 +888,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                         transition: 'all 0.15s ease'
                       }}
                       title="Halaman Terakhir"
+                      aria-label="Halaman Terakhir"
                     >
                       <ChevronsRight size={16} />
                     </button>
@@ -900,8 +916,9 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                           }
                         }}
                         placeholder="Hal"
+                        aria-label="Lompat ke halaman"
                         style={{
-                          width: '48px',
+                          width: '62px',
                           minHeight: '44px',
                           padding: '0.25rem 0.4rem',
                           borderRadius: '0.55rem',
@@ -991,6 +1008,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
 
                       <button
                         type="button"
+                        aria-label="Tutup detail log audit"
                         onClick={() => setShowAuditDetailModal(false)}
                         style={{
                           background: 'none',
@@ -1002,8 +1020,8 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          minHeight: '40px',
-                          minWidth: '40px'
+                          minHeight: '44px',
+                          minWidth: '44px'
                         }}
                       >
                         <X size={18} />
@@ -1058,7 +1076,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                               fontSize: '0.64rem',
                               fontWeight: 800,
                               backgroundColor: selectedAuditLog.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                              color: selectedAuditLog.actor_role === 'superadmin' ? '#ef4444' : '#3b82f6'
+                              color: selectedAuditLog.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8')
                             }}>
                               Role: {selectedAuditLog.actor_role || 'staf'}
                             </span>
@@ -1101,7 +1119,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                               fontSize: '0.72rem',
                               fontWeight: 800,
                               backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                              color: '#10b981'
+                              color: isDark ? '#34d399' : '#047857'
                             }}>
                               {selectedAuditLog.entity_type || 'Entity'}
                             </span>
@@ -1164,10 +1182,12 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '0.3rem'
+                                gap: '0.3rem',
+                                minHeight: '44px',
+                                padding: '0 0.55rem'
                               }}
                             >
-                              {copiedAuditPayload ? <Check size={14} color="#10b981" /> : <Copy size={14} />}
+                              {copiedAuditPayload ? <Check size={14} color={isDark ? '#34d399' : '#047857'} /> : <Copy size={14} />}
                               <span>{copiedAuditPayload ? 'Tersalin' : 'Salin JSON'}</span>
                             </button>
                           </div>
@@ -1176,7 +1196,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                             padding: '0.95rem',
                             borderRadius: '0.65rem',
                             backgroundColor: 'var(--bg-deep)',
-                            color: '#38bdf8',
+                            color: isDark ? '#38bdf8' : '#0369a1',
                             border: '1px solid var(--border-light)',
                             fontSize: '0.74rem',
                             fontFamily: 'monospace',

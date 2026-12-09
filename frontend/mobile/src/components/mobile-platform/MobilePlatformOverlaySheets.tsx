@@ -1,9 +1,9 @@
-import { LayoutDashboard, ChevronRight, Sun, Moon, LogOut, Layers, Check, Zap, QrCode, Tag, CreditCard, AlertTriangle, Copy, MessageSquare, Store, ExternalLink, RefreshCw, Eye, XCircle, CheckCircle2, RotateCcw, AlertCircle, Search, Activity, SlidersHorizontal, ShieldAlert, Package, Trash2, Database, Lock, Globe } from 'lucide-react';
+import { LayoutDashboard, ChevronRight, Sun, Moon, LogOut, Layers, Check, Zap, QrCode, Tag, CreditCard, AlertTriangle, Copy, MessageSquare, Store, ExternalLink, RefreshCw, Eye, XCircle, CheckCircle2, RotateCcw, AlertCircle, Search, Activity, SlidersHorizontal, ShieldAlert, Package, Trash2, Database, Lock, Globe, X } from 'lucide-react';
 import React from 'react';
 import { hasClientSessionMarker, COOKIE_SESSION_MARKER } from '../../../../shared/auth/cookieSession';
 import { UninitializedGatewayOrderNotice, GatewaySyncFeedbackBanner } from '../../../../shared/finance/GatewayCheckoutExperience';
 import { AuthenticatedProofImage } from '../../../../shared/finance/AuthenticatedProofImage';
-import { MobileCustomSelect } from '../MobileCustomSelect';
+import { MobileCustomSelect, MobileSheetStack } from '../MobileCustomSelect';
 import { SUPPORT_TEMPLATE_CATEGORIES } from '../../../../shared/support/supportHelpers';
 
 const DocumentPreviewModal = React.lazy(() => import('../DocumentPreviewModal').then((m) => ({ default: m.DocumentPreviewModal })));
@@ -169,24 +169,43 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           onMouseUp={handleTouchEnd}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={headerConfig.title || 'Opsi Modul'}
+            data-mobile-bottom-sheet="true"
             style={{
+              position: 'relative',
               width: '100%',
               maxWidth: '480px',
+              maxHeight: '90dvh',
               backgroundColor: isDark ? '#0f172a' : '#ffffff',
-              borderTopLeftRadius: '1.6rem',
-              borderTopRightRadius: '1.6rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               borderTop: `1px solid ${theme.borderStrong}`,
-              padding: '0.65rem 1.25rem 2.25rem 1.25rem',
+              padding: '0.65rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px)) 1.25rem',
               boxShadow: '0 -10px 40px rgba(0,0,0,0.5)',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.65rem',
-              transform: `translateY(${sheetDragY < 0 ? sheetDragY * 0.16 : sheetDragY}px)`,
-              transition: isDraggingSheet ? 'none' : 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-              animation: isDraggingSheet ? 'none' : 'slideUp 0.25s ease-out'
+              overflow: 'visible',
+              transform: `translateY(${sheetDragY}px)`,
+              transition: isDraggingSheet ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              animation: isDraggingSheet ? 'none' : 'slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                pointerEvents: 'none'
+              }}
+            />
             {/* Interactive Drag Handle (Drag Up/Down to Dismiss) */}
             <div
               onTouchStart={handleTouchStart}
@@ -223,7 +242,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             </div>
 
             {/* Menu Options List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', maxHeight: '70vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', maxHeight: '70vh', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
               {/* Contextual Action Items */}
               {headerConfig.items.map((item: any) => (
                 <button
@@ -238,6 +257,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     }
                   }}
                   style={{
+                    minHeight: '44px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -249,7 +269,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     border: item.variant === 'danger'
                       ? (isDark ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(239, 68, 68, 0.2)')
                       : `1px solid ${theme.border}`,
-                    color: item.variant === 'danger' ? '#ef4444' : theme.textPrimary,
+                    color: item.variant === 'danger' ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textPrimary,
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'all 0.15s ease'
@@ -261,7 +281,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       height: '36px',
                       borderRadius: '0.7rem',
                       backgroundColor: item.iconBg || (isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(56, 189, 248, 0.1)'),
-                      color: item.iconColor || (isDark ? '#38bdf8' : '#0284c7'),
+                      color: item.iconColor || (isDark ? '#38bdf8' : '#0369a1'),
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -274,14 +294,14 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         {item.label}
                       </div>
                       {item.description && (
-                        <div style={{ fontSize: '0.68rem', color: item.variant === 'danger' ? '#ef4444' : theme.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div style={{ fontSize: '0.68rem', color: item.variant === 'danger' ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {item.description}
                         </div>
                       )}
                     </div>
                   </div>
                   {item.badge && (
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '999px', backgroundColor: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', flexShrink: 0 }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '999px', backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(3, 105, 161, 0.1)', color: isDark ? '#38bdf8' : '#0369a1', flexShrink: 0 }}>
                       {item.badge}
                     </span>
                   )}
@@ -313,7 +333,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     borderRadius: '0.8rem',
                     backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.08)',
                     border: '1px solid rgba(16, 185, 129, 0.3)',
-                    color: '#10b981',
+                    color: isDark ? '#34d399' : '#047857',
                     cursor: 'pointer',
                     textAlign: 'left',
                     fontSize: '0.78rem',
@@ -371,7 +391,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                               <span style={{
                                 padding: '0.1rem 0.35rem',
                                 borderRadius: '999px',
-                                backgroundColor: '#ef4444',
+                                backgroundColor: '#dc2626',
                                 color: '#ffffff',
                                 fontSize: '0.58rem',
                                 fontWeight: 800,
@@ -408,6 +428,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       showToast(`Tema dialihkan ke mode ${isDark ? 'terang' : 'gelap'}`, 'info');
                     }}
                     style={{
+                      minHeight: '44px',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -426,7 +447,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         height: '36px',
                         borderRadius: '0.7rem',
                         backgroundColor: isDark ? 'rgba(250, 204, 21, 0.15)' : 'rgba(250, 204, 21, 0.1)',
-                        color: isDark ? '#facc15' : '#d97706',
+                        color: isDark ? '#fbbf24' : '#92400e',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -443,7 +464,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         </div>
                       </div>
                     </div>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#38bdf8' }}>Ganti</span>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: isDark ? '#38bdf8' : '#0369a1' }}>Ganti</span>
                   </button>
 
                   {/* Logout Action */}
@@ -455,6 +476,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         onLogout();
                       }}
                       style={{
+                        minHeight: '44px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -462,7 +484,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         borderRadius: '0.9rem',
                         backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.06)',
                         border: isDark ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(239, 68, 68, 0.2)',
-                        color: '#ef4444',
+                        color: isDark ? '#fca5a5' : '#b91c1c',
                         cursor: 'pointer',
                         textAlign: 'left'
                       }}
@@ -473,7 +495,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           height: '36px',
                           borderRadius: '0.7rem',
                           backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                          color: '#ef4444',
+                          color: isDark ? '#fca5a5' : '#b91c1c',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -482,13 +504,13 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           <LogOut size={18} />
                         </div>
                         <div>
-                          <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#ef4444' }}>Keluar Akun Admin</div>
+                          <div style={{ fontSize: '0.84rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>Keluar Akun Admin</div>
                           <div style={{ fontSize: '0.68rem', color: theme.textMuted }}>
                             Akhiri sesi pengelolaan platform
                           </div>
                         </div>
                       </div>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#ef4444' }}>Keluar</span>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, color: isDark ? '#fca5a5' : '#b91c1c' }}>Keluar</span>
                     </button>
                   )}
                 </>
@@ -517,16 +539,38 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           onClick={() => setCrudDropdownPicker(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={crudDropdownPicker.title || 'Pilih Opsi'}
+            data-mobile-bottom-sheet="true"
             className={`bottom-sheet-content ${isDropdownDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               backgroundColor: theme.surface,
               borderColor: theme.border,
               color: theme.textPrimary,
-              transform: `translateY(${Math.max(0, dropdownDragY)}px)`,
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
+              maxHeight: '90dvh',
+              overflow: 'visible',
+              transform: `translateY(${dropdownDragY}px)`,
               transition: isDropdownDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.surface,
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, maxHeight: '90dvh', overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem' }}>
             {/* Smooth Drag Handle Bar */}
             <div
               className="bottom-sheet-handle-bar"
@@ -554,9 +598,9 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             >
               <div className="bottom-sheet-title-box">
                 {crudDropdownPicker.icon ? (
-                  <crudDropdownPicker.icon size={18} style={{ color: 'var(--primary, #f59e0b)', flexShrink: 0 }} />
+                  <crudDropdownPicker.icon size={18} style={{ color: isDark ? '#fbbf24' : '#92400e', flexShrink: 0 }} />
                 ) : (
-                  <Layers size={18} style={{ color: 'var(--primary, #f59e0b)', flexShrink: 0 }} />
+                  <Layers size={18} style={{ color: isDark ? '#fbbf24' : '#92400e', flexShrink: 0 }} />
                 )}
                 <div>
                   <h3 className="bottom-sheet-title" style={{ color: theme.textPrimary }}>{crudDropdownPicker.title}</h3>
@@ -570,7 +614,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             </div>
 
             {/* Scrollable Body */}
-            <div className="bottom-sheet-scrollable-body" style={{ maxHeight: '60vh', padding: '0.5rem 1rem 1.25rem' }}>
+            <div className="bottom-sheet-scrollable-body" style={{ maxHeight: '60vh', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', padding: '0.5rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}>
               {crudDropdownPicker.options.map((opt: any) => {
                 const isSelected = crudDropdownPicker.selectedValue === opt.value;
                 return (
@@ -579,15 +623,16 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     type="button"
                     className={`bottom-sheet-item ${isSelected ? 'active' : ''}`}
                     style={{
+                      minHeight: '44px',
                       backgroundColor: isSelected
                         ? (isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(245, 158, 11, 0.08)')
                         : opt.isAction
                           ? (isDark ? 'rgba(245, 158, 11, 0.08)' : 'rgba(245, 158, 11, 0.04)')
                           : (isDark ? 'rgba(255,255,255,0.02)' : '#ffffff'),
                       borderColor: isSelected
-                        ? 'var(--primary, #f59e0b)'
+                        ? (isDark ? '#fbbf24' : '#b45309')
                         : opt.isAction
-                          ? 'var(--primary, #f59e0b)'
+                          ? (isDark ? '#fbbf24' : '#b45309')
                           : theme.border,
                       borderStyle: opt.isAction ? 'dashed' : 'solid',
                       color: theme.textPrimary,
@@ -618,7 +663,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: isSelected ? '#f59e0b' : theme.textSecondary,
+                          color: isSelected ? (isDark ? '#fbbf24' : '#92400e') : theme.textSecondary,
                           flexShrink: 0
                         }}>
                           <opt.icon size={16} />
@@ -626,7 +671,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       )}
                       <div className="bottom-sheet-item-col" style={{ display: 'flex', flexDirection: 'column', textAlign: 'left', flex: 1, minWidth: 0, gap: '0.2rem' }}>
                         <span className="bottom-sheet-item-name" style={{
-                          color: opt.isAction ? 'var(--primary, #f59e0b)' : (isSelected ? 'var(--primary, #f59e0b)' : theme.textPrimary),
+                          color: opt.isAction ? (isDark ? '#fbbf24' : '#92400e') : (isSelected ? (isDark ? '#fbbf24' : '#92400e') : theme.textPrimary),
                           fontWeight: isSelected || opt.isAction ? 800 : 700,
                           fontSize: '0.88rem',
                           lineHeight: 1.35,
@@ -673,8 +718,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         width: '20px',
                         height: '20px',
                         borderRadius: '50%',
-                        border: `2px solid ${isSelected ? 'var(--primary, #f59e0b)' : theme.borderStrong}`,
-                        backgroundColor: isSelected ? 'var(--primary, #f59e0b)' : 'transparent',
+                        border: `2px solid ${isSelected ? '#b45309' : theme.borderStrong}`,
+                        backgroundColor: isSelected ? '#b45309' : 'transparent',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -689,15 +734,16 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 );
               })}
             </div>
+            </div>
           </div>
         </div>
       )}
 
 {selectedProofOrder && (() => {
         const d = describeSubscriptionOrder(selectedProofOrder);
-        const statusColor = d.isPaid ? (isDark ? '#34d399' : '#059669') : d.isPending ? (isDark ? '#facc15' : '#d97706') : '#ef4444';
+        const statusColor = d.isPaid ? (isDark ? '#34d399' : '#047857') : d.isPending ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#fca5a5' : '#b91c1c');
         const statusBg = d.isPaid ? 'rgba(16, 185, 129, 0.14)' : d.isPending ? 'rgba(245, 158, 11, 0.14)' : 'rgba(239, 68, 68, 0.14)';
-        const configAccent = d.isAulaaGateway ? '#10b981' : d.isManualQRIS ? '#0284c7' : d.isFreeCoupon ? '#a855f7' : '#3b82f6';
+        const configAccent = d.isAulaaGateway ? (isDark ? '#34d399' : '#047857') : d.isManualQRIS ? (isDark ? '#38bdf8' : '#0369a1') : d.isFreeCoupon ? (isDark ? '#d8b4fe' : '#7e22ce') : (isDark ? '#93c5fd' : '#1d4ed8');
         const cleanWaPhone = d.senderPhone.replace(/[^0-9]/g, '').replace(/^0/, '62');
 
         return (
@@ -716,11 +762,16 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             justifyContent: 'flex-end'
           }} onClick={() => setSelectedProofOrder(null)}>
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Detail Transaksi #${d.orderNumber}`}
+              data-mobile-bottom-sheet="true"
               onClick={e => e.stopPropagation()}
               style={{
+                position: 'relative',
                 maxWidth: '520px',
                 width: '100%',
-                maxHeight: '90vh',
+                maxHeight: '90dvh',
                 backgroundColor: theme.modalBg,
                 borderTopLeftRadius: '1.5rem',
                 borderTopRightRadius: '1.5rem',
@@ -729,11 +780,24 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 boxShadow: theme.shadow,
                 display: 'flex',
                 flexDirection: 'column',
-                overflow: 'hidden',
-                transform: `translateY(${Math.max(0, proofSheetDragY)}px)`,
+                overflow: 'visible',
+                transform: `translateY(${proofSheetDragY}px)`,
                 transition: isProofSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
               }}
             >
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: '-64px',
+                  height: '64px',
+                  backgroundColor: theme.modalBg,
+                  pointerEvents: 'none'
+                }}
+              />
+              <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, maxHeight: '90dvh', overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem' }}>
               {/* Drag Handle & Clean Header (No X button per Mobile Native Standard) */}
               <div
                 style={{
@@ -811,7 +875,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     backgroundColor: 'rgba(239, 68, 68, 0.1)',
                     border: '1px solid rgba(239, 68, 68, 0.35)',
                     fontSize: '0.75rem',
-                    color: '#f87171',
+                    color: isDark ? '#fca5a5' : '#b91c1c',
                     display: 'flex',
                     alignItems: 'flex-start',
                     gap: '0.5rem'
@@ -845,19 +909,20 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         <strong style={{ color: theme.textPrimary, fontFamily: 'monospace' }}>#{d.orderNumber}</strong>
                         <button
                           type="button"
+                          aria-label="Salin nomor invoice"
                           onClick={() => {
                             navigator.clipboard.writeText(d.orderNumber);
                             showToast('Nomor invoice disalin', 'success');
                           }}
-                          style={{ background: 'none', border: 'none', color: '#10b981', cursor: 'pointer', padding: '2px' }}
+                          style={{ background: 'none', border: 'none', color: isDark ? '#34d399' : '#047857', cursor: 'pointer', padding: '2px', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                         >
-                          <Copy size={12} />
+                          <Copy size={13} />
                         </button>
                       </div>
                     </div>
                     <div>
                       <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Paket &amp; Siklus</span>
-                      <strong style={{ color: '#10b981' }}>{d.planLabel} ({d.billingCycle})</strong>
+                      <strong style={{ color: isDark ? '#34d399' : '#047857' }}>{d.planLabel} ({d.billingCycle})</strong>
                     </div>
                     <div>
                       <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Jenis Transaksi</span>
@@ -870,7 +935,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     {d.paidAt && (
                       <div>
                         <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Waktu Lunas</span>
-                        <strong style={{ color: '#10b981' }}>{new Date(d.paidAt).toLocaleString('id-ID')}</strong>
+                        <strong style={{ color: isDark ? '#34d399' : '#047857' }}>{new Date(d.paidAt).toLocaleString('id-ID')}</strong>
                       </div>
                     )}
                     <div>
@@ -913,12 +978,12 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         target="_blank"
                         rel="noreferrer"
                         style={{
-                          minHeight: '38px',
+                          minHeight: '44px',
                           padding: '0.35rem 0.75rem',
                           borderRadius: '0.55rem',
                           backgroundColor: 'rgba(16, 185, 129, 0.14)',
                           border: '1px solid rgba(16, 185, 129, 0.35)',
-                          color: '#10b981',
+                          color: isDark ? '#34d399' : '#047857',
                           fontSize: '0.7rem',
                           fontWeight: 700,
                           textDecoration: 'none',
@@ -937,7 +1002,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         target="_blank"
                         rel="noreferrer"
                         style={{
-                          minHeight: '38px',
+                          minHeight: '44px',
                           padding: '0.35rem 0.75rem',
                           borderRadius: '0.55rem',
                           backgroundColor: theme.surface,
@@ -993,7 +1058,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         </div>
                         <div>
                           <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Status Sesi / Webhook</span>
-                          <strong style={{ color: d.isPaid ? '#10b981' : '#f59e0b' }}>
+                          <strong style={{ color: d.isPaid ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fbbf24' : '#92400e') }}>
                             {d.isPaid ? 'Webhook Terverifikasi Lunas' : 'Menunggu Pembayaran / Callback'}
                           </strong>
                         </div>
@@ -1010,7 +1075,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                             target="_blank"
                             rel="noreferrer"
                             style={{
-                              minHeight: '38px',
+                              minHeight: '44px',
                               padding: '0.4rem 0.75rem',
                               borderRadius: '0.55rem',
                               backgroundColor: theme.surface,
@@ -1033,10 +1098,10 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           disabled={syncingOrderId === selectedProofOrder.id}
                           onClick={() => handleSyncOrderWithAulaa(selectedProofOrder.id)}
                           style={{
-                            minHeight: '38px',
+                            minHeight: '44px',
                             padding: '0.4rem 0.75rem',
                             borderRadius: '0.55rem',
-                            backgroundColor: '#10b981',
+                            backgroundColor: '#047857',
                             color: '#ffffff',
                             border: 'none',
                             fontSize: '0.7rem',
@@ -1137,7 +1202,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       </div>
                       <div>
                         <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Potongan Diskon</span>
-                        <strong style={{ color: '#10b981' }}>100% (-Rp {d.discountAmount.toLocaleString('id-ID')})</strong>
+                        <strong style={{ color: isDark ? '#34d399' : '#047857' }}>100% (-Rp {d.discountAmount.toLocaleString('id-ID')})</strong>
                       </div>
                     </div>
                   )}
@@ -1167,7 +1232,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           type="button"
                           onClick={() => openAttachmentLightbox([{ file_url: d.proofUrl, file_name: `Bukti_Bayar_${d.orderNumber}.jpg` }])}
                           style={{
-                            minHeight: '38px',
+                            minHeight: '44px',
                             padding: '0.35rem 0.75rem',
                             borderRadius: '0.55rem',
                             backgroundColor: theme.surface,
@@ -1209,13 +1274,13 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     <strong style={{ color: theme.textPrimary }}>Rp {d.originalAmount.toLocaleString('id-ID')}</strong>
                   </div>
                   {d.discountAmount > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#10b981' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: isDark ? '#34d399' : '#047857' }}>
                       <span>Potongan Kupon {d.couponCode ? `(${d.couponCode})` : ''}</span>
                       <strong>-Rp {d.discountAmount.toLocaleString('id-ID')}</strong>
                     </div>
                   )}
                   {d.isManualBank && d.uniqueCode > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: isDark ? '#38bdf8' : '#0284c7' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: isDark ? '#38bdf8' : '#0369a1' }}>
                       <span>Kode Unik Mutasi Rekening (3-Digit)</span>
                       <strong>+Rp {d.uniqueCode.toLocaleString('id-ID')}</strong>
                     </div>
@@ -1223,18 +1288,19 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.4rem', borderTop: `1px dashed ${theme.border}`, fontSize: '0.84rem' }}>
                     <strong style={{ color: theme.textPrimary }}>Total Tagihan Akhir</strong>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <strong style={{ fontSize: '0.96rem', fontWeight: 900, color: '#10b981' }}>
+                      <strong style={{ fontSize: '0.96rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857' }}>
                         Rp {d.finalAmount.toLocaleString('id-ID')}
                       </strong>
                       <button
                         type="button"
+                        aria-label="Salin nominal tagihan"
                         onClick={() => {
                           navigator.clipboard.writeText(String(d.finalAmount));
                           showToast('Nominal tagihan disalin', 'success');
                         }}
-                        style={{ background: 'none', border: 'none', color: '#10b981', cursor: 'pointer', padding: '2px' }}
+                        style={{ background: 'none', border: 'none', color: isDark ? '#34d399' : '#047857', cursor: 'pointer', padding: '2px', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                       >
-                        <Copy size={13} />
+                        <Copy size={14} />
                       </button>
                     </div>
                   </div>
@@ -1243,7 +1309,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
 
               {/* SECTION 5: Sticky Action Triggers Footer */}
               <div style={{
-                padding: '0.75rem 1.25rem 1.25rem',
+                padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
                 borderTop: `1px solid ${theme.border}`,
                 backgroundColor: theme.surface,
                 display: 'flex',
@@ -1266,7 +1332,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           borderRadius: '0.65rem',
                           backgroundColor: 'rgba(239, 68, 68, 0.15)',
                           border: '1px solid rgba(239, 68, 68, 0.35)',
-                          color: '#f87171',
+                          color: isDark ? '#fca5a5' : '#b91c1c',
                           fontSize: '0.78rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1288,7 +1354,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                             minHeight: '44px',
                             padding: '0.6rem',
                             borderRadius: '0.65rem',
-                            backgroundColor: '#10b981',
+                            backgroundColor: '#047857',
                             color: '#ffffff',
                             border: 'none',
                             fontSize: '0.78rem',
@@ -1343,7 +1409,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           borderRadius: '0.65rem',
                           backgroundColor: 'rgba(239, 68, 68, 0.14)',
                           border: '1px solid rgba(239, 68, 68, 0.35)',
-                          color: '#f87171',
+                          color: isDark ? '#fca5a5' : '#b91c1c',
                           fontSize: '0.75rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1390,7 +1456,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           minHeight: '44px',
                           padding: '0.6rem',
                           borderRadius: '0.65rem',
-                          backgroundColor: '#10b981',
+                          backgroundColor: '#047857',
                           color: '#ffffff',
                           border: 'none',
                           fontSize: '0.78rem',
@@ -1427,6 +1493,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   Tutup Rincian
                 </button>
               </div>
+              </div>
             </div>
           </div>
         );
@@ -1448,26 +1515,45 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           onClick={() => setRejectingOrder(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Tolak atau Batalkan Pesanan #${rejectingOrder.order_number || rejectingOrder.id}`}
+            data-mobile-bottom-sheet="true"
             onClick={e => e.stopPropagation()}
             style={{
+              position: 'relative',
               maxWidth: '500px',
               width: '100%',
+              maxHeight: '90dvh',
               backgroundColor: theme.modalBg,
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
               border: `1px solid ${theme.borderStrong}`,
               borderBottom: 'none',
-              padding: '0.85rem 1.25rem 1.5rem',
+              padding: '0.85rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px))',
               display: 'flex',
               flexDirection: 'column',
-              gap: '0.85rem'
+              gap: '0.85rem',
+              overflow: 'visible'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.modalBg,
+                pointerEvents: 'none'
+              }}
+            />
             <div style={{ display: 'flex', justifyContent: 'center', touchAction: 'none' }}>
               <div style={{ width: '44px', height: '5px', borderRadius: '3px', backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : '#cbd5e1' }} />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div style={{ width: '36px', height: '36px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <AlertTriangle size={18} />
               </div>
               <div>
@@ -1492,12 +1578,12 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   type="button"
                   onClick={() => setRejectReasonInput(preset)}
                   style={{
-                    minHeight: '42px',
+                    minHeight: '44px',
                     padding: '0.5rem 0.75rem',
                     borderRadius: '0.6rem',
                     backgroundColor: rejectReasonInput === preset ? 'rgba(239, 68, 68, 0.12)' : theme.cardAlt,
-                    border: `1px solid ${rejectReasonInput === preset ? '#ef4444' : theme.border}`,
-                    color: rejectReasonInput === preset ? '#f87171' : theme.textSecondary,
+                    border: `1px solid ${rejectReasonInput === preset ? (isDark ? '#fca5a5' : '#b91c1c') : theme.border}`,
+                    color: rejectReasonInput === preset ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textSecondary,
                     fontSize: '0.73rem',
                     fontWeight: 600,
                     textAlign: 'left',
@@ -1552,7 +1638,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   minHeight: '44px',
                   padding: '0.6rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: '#ef4444',
+                  backgroundColor: '#dc2626',
                   border: 'none',
                   color: '#ffffff',
                   fontSize: '0.78rem',
@@ -1584,25 +1670,43 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           onClick={() => setActiveFilterModal(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeFilterModal === 'category' ? 'Pilih Kategori Tiket' : 'Pilih Tingkat Prioritas'}
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, filterSheetDragY)}px)`,
+              position: 'relative',
+              transform: `translateY(${filterSheetDragY}px)`,
               transition: isFilterSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '78vh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
-              padding: '0.65rem 0 0 0',
+              padding: 0,
               backgroundColor: theme.surface,
               borderTop: `1px solid ${theme.borderStrong}`,
-              borderTopLeftRadius: '1.6rem',
-              borderTopRightRadius: '1.6rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               boxShadow: isDark ? '0 -12px 48px rgba(0, 0, 0, 0.6)' : '0 -10px 35px rgba(0, 0, 0, 0.12)',
               color: theme.textPrimary,
               boxSizing: 'border-box',
               width: '100%',
-              overflow: 'hidden'
+              overflow: 'visible'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.surface,
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, maxHeight: '90dvh', paddingTop: '0.65rem', overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem' }}>
             {/* Smooth Drag Handle Area (Clean Touch & Mouse Dismiss) */}
             <div
               style={{
@@ -1640,7 +1744,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 justifyContent: 'space-between',
                 width: '100%',
                 boxSizing: 'border-box',
-                flexShrink: 0
+                flexShrink: 0,
+                touchAction: 'none'
               }}
               onTouchStart={(e) => handleFilterSheetDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleFilterSheetDragMove(e.touches[0].clientY)}
@@ -1651,9 +1756,9 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
                 {activeFilterModal === 'category' ? (
-                  <Tag size={18} style={{ color: 'var(--primary, #10b981)', flexShrink: 0 }} />
+                  <Tag size={18} style={{ color: isDark ? '#34d399' : '#047857', flexShrink: 0 }} />
                 ) : (
-                  <AlertCircle size={18} style={{ color: 'var(--primary, #10b981)', flexShrink: 0 }} />
+                  <AlertCircle size={18} style={{ color: isDark ? '#34d399' : '#047857', flexShrink: 0 }} />
                 )}
                 <h3 style={{
                   fontSize: '0.98rem',
@@ -1674,7 +1779,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             {activeFilterModal === 'category' && availableCategories.length > 4 && (
               <div style={{ padding: '0.65rem 1.25rem 0.25rem', flexShrink: 0 }}>
                 <div style={{ position: 'relative', width: '100%' }}>
-                  <Search size={14} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#94a3b8' : '#64748b', pointerEvents: 'none' }} />
+                  <Search size={14} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#94a3b8' : '#475569', pointerEvents: 'none' }} />
                   <input
                     type="text"
                     className={`filter-search-input ${isDark ? 'dark-input' : 'light-input'}`}
@@ -1683,7 +1788,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     onChange={(e) => setFilterSearchQuery(e.target.value)}
                     style={{
                       width: '100%',
-                      padding: '0.6rem 2rem 0.6rem 2.25rem',
+                      minHeight: '44px',
+                      padding: '0.6rem 2.75rem 0.6rem 2.25rem',
                       borderRadius: '0.75rem',
                       border: `1.5px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)'}`,
                       backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : '#ffffff',
@@ -1698,10 +1804,11 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   {filterSearchQuery && (
                     <button
                       type="button"
+                      aria-label="Hapus pencarian kategori"
                       onClick={() => setFilterSearchQuery('')}
-                      style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', fontSize: '0.75rem' }}
+                      style={{ position: 'absolute', right: '0.15rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#475569', cursor: 'pointer', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                     >
-                      ✕
+                      <X size={14} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -1731,15 +1838,16 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     }}
                     style={{
                       width: '100%',
+                      minHeight: '44px',
                       padding: '0.8rem 0.95rem',
                       borderRadius: '0.75rem',
                       backgroundColor: ticketCategoryFilter === 'all'
                         ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)')
                         : theme.cardAlt,
                       border: ticketCategoryFilter === 'all'
-                        ? '1.5px solid var(--primary, #10b981)'
+                        ? `1.5px solid ${isDark ? '#34d399' : '#047857'}`
                         : `1px solid ${theme.border}`,
-                      color: ticketCategoryFilter === 'all' ? 'var(--primary, #10b981)' : theme.textPrimary,
+                      color: ticketCategoryFilter === 'all' ? (isDark ? '#34d399' : '#047857') : theme.textPrimary,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -1752,7 +1860,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
-                      <span style={{ fontSize: '0.86rem', fontWeight: ticketCategoryFilter === 'all' ? 800 : 600, color: ticketCategoryFilter === 'all' ? 'var(--primary, #10b981)' : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: ticketCategoryFilter === 'all' ? 800 : 600, color: ticketCategoryFilter === 'all' ? (isDark ? '#34d399' : '#047857') : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         Semua Kategori
                       </span>
                       <span style={{
@@ -1761,7 +1869,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         padding: '0.12rem 0.45rem',
                         borderRadius: '999px',
                         backgroundColor: ticketCategoryFilter === 'all' ? (isDark ? 'rgba(0,0,0,0.3)' : 'rgba(16, 185, 129, 0.15)') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
-                        color: ticketCategoryFilter === 'all' ? 'var(--primary, #10b981)' : theme.textSecondary,
+                        color: ticketCategoryFilter === 'all' ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                         flexShrink: 0
                       }}>
                         {tickets.length} tiket
@@ -1771,8 +1879,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       width: '22px',
                       height: '22px',
                       borderRadius: '50%',
-                      border: ticketCategoryFilter === 'all' ? '1.5px solid var(--primary, #10b981)' : `1.5px solid ${theme.borderStrong}`,
-                      backgroundColor: ticketCategoryFilter === 'all' ? 'var(--primary, #10b981)' : 'transparent',
+                      border: ticketCategoryFilter === 'all' ? '1.5px solid #047857' : `1.5px solid ${theme.borderStrong}`,
+                      backgroundColor: ticketCategoryFilter === 'all' ? '#047857' : 'transparent',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1800,15 +1908,16 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           }}
                           style={{
                             width: '100%',
+                            minHeight: '44px',
                             padding: '0.8rem 0.95rem',
                             borderRadius: '0.75rem',
                             backgroundColor: isSelected
                               ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)')
                               : theme.cardAlt,
                             border: isSelected
-                              ? '1.5px solid var(--primary, #10b981)'
+                              ? `1.5px solid ${isDark ? '#34d399' : '#047857'}`
                               : `1px solid ${theme.border}`,
-                            color: isSelected ? 'var(--primary, #10b981)' : theme.textPrimary,
+                            color: isSelected ? (isDark ? '#34d399' : '#047857') : theme.textPrimary,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
@@ -1821,7 +1930,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
-                            <span style={{ fontSize: '0.86rem', fontWeight: isSelected ? 800 : 600, color: isSelected ? 'var(--primary, #10b981)' : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <span style={{ fontSize: '0.86rem', fontWeight: isSelected ? 800 : 600, color: isSelected ? (isDark ? '#34d399' : '#047857') : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {cat.label}
                             </span>
                             <span style={{
@@ -1830,7 +1939,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                               padding: '0.12rem 0.45rem',
                               borderRadius: '999px',
                               backgroundColor: isSelected ? (isDark ? 'rgba(0,0,0,0.3)' : 'rgba(16, 185, 129, 0.15)') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
-                              color: isSelected ? 'var(--primary, #10b981)' : theme.textSecondary,
+                              color: isSelected ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                               flexShrink: 0
                             }}>
                               {cat.count} tiket
@@ -1840,8 +1949,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                             width: '22px',
                             height: '22px',
                             borderRadius: '50%',
-                            border: isSelected ? '1.5px solid var(--primary, #10b981)' : `1.5px solid ${theme.borderStrong}`,
-                            backgroundColor: isSelected ? 'var(--primary, #10b981)' : 'transparent',
+                            border: isSelected ? '1.5px solid #047857' : `1.5px solid ${theme.borderStrong}`,
+                            backgroundColor: isSelected ? '#047857' : 'transparent',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1867,15 +1976,16 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     }}
                     style={{
                       width: '100%',
+                      minHeight: '44px',
                       padding: '0.8rem 0.95rem',
                       borderRadius: '0.75rem',
                       backgroundColor: ticketPriorityFilter === 'all'
                         ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)')
                         : theme.cardAlt,
                       border: ticketPriorityFilter === 'all'
-                        ? '1.5px solid var(--primary, #10b981)'
+                        ? `1.5px solid ${isDark ? '#34d399' : '#047857'}`
                         : `1px solid ${theme.border}`,
-                      color: ticketPriorityFilter === 'all' ? 'var(--primary, #10b981)' : theme.textPrimary,
+                      color: ticketPriorityFilter === 'all' ? (isDark ? '#34d399' : '#047857') : theme.textPrimary,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -1888,7 +1998,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
-                      <span style={{ fontSize: '0.86rem', fontWeight: ticketPriorityFilter === 'all' ? 800 : 600, color: ticketPriorityFilter === 'all' ? 'var(--primary, #10b981)' : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: ticketPriorityFilter === 'all' ? 800 : 600, color: ticketPriorityFilter === 'all' ? (isDark ? '#34d399' : '#047857') : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         Semua Tingkat Prioritas
                       </span>
                       <span style={{
@@ -1897,7 +2007,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         padding: '0.12rem 0.45rem',
                         borderRadius: '999px',
                         backgroundColor: ticketPriorityFilter === 'all' ? (isDark ? 'rgba(0,0,0,0.3)' : 'rgba(16, 185, 129, 0.15)') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
-                        color: ticketPriorityFilter === 'all' ? 'var(--primary, #10b981)' : theme.textSecondary,
+                        color: ticketPriorityFilter === 'all' ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                         flexShrink: 0
                       }}>
                         {tickets.length} tiket
@@ -1907,8 +2017,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       width: '22px',
                       height: '22px',
                       borderRadius: '50%',
-                      border: ticketPriorityFilter === 'all' ? '1.5px solid var(--primary, #10b981)' : `1.5px solid ${theme.borderStrong}`,
-                      backgroundColor: ticketPriorityFilter === 'all' ? 'var(--primary, #10b981)' : 'transparent',
+                      border: ticketPriorityFilter === 'all' ? '1.5px solid #047857' : `1.5px solid ${theme.borderStrong}`,
+                      backgroundColor: ticketPriorityFilter === 'all' ? '#047857' : 'transparent',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1934,15 +2044,16 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         }}
                         style={{
                           width: '100%',
+                          minHeight: '44px',
                           padding: '0.8rem 0.95rem',
                           borderRadius: '0.75rem',
                           backgroundColor: isSelected
                             ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)')
                             : theme.cardAlt,
                           border: isSelected
-                            ? '1.5px solid var(--primary, #10b981)'
+                            ? `1.5px solid ${isDark ? '#34d399' : '#047857'}`
                             : `1px solid ${theme.border}`,
-                          color: isSelected ? 'var(--primary, #10b981)' : theme.textPrimary,
+                          color: isSelected ? (isDark ? '#34d399' : '#047857') : theme.textPrimary,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
@@ -1956,7 +2067,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
                           <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: prio.color, flexShrink: 0 }} />
-                          <span style={{ fontSize: '0.86rem', fontWeight: isSelected ? 800 : 600, color: isSelected ? 'var(--primary, #10b981)' : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <span style={{ fontSize: '0.86rem', fontWeight: isSelected ? 800 : 600, color: isSelected ? (isDark ? '#34d399' : '#047857') : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {prio.label}
                           </span>
                           <span style={{
@@ -1965,7 +2076,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                             padding: '0.12rem 0.45rem',
                             borderRadius: '999px',
                             backgroundColor: isSelected ? (isDark ? 'rgba(0,0,0,0.3)' : 'rgba(16, 185, 129, 0.15)') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
-                            color: isSelected ? 'var(--primary, #10b981)' : theme.textSecondary,
+                            color: isSelected ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                             flexShrink: 0
                           }}>
                             {prio.count} tiket
@@ -1975,8 +2086,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           width: '22px',
                           height: '22px',
                           borderRadius: '50%',
-                          border: isSelected ? '1.5px solid var(--primary, #10b981)' : `1.5px solid ${theme.borderStrong}`,
-                          backgroundColor: isSelected ? 'var(--primary, #10b981)' : 'transparent',
+                          border: isSelected ? '1.5px solid #047857' : `1.5px solid ${theme.borderStrong}`,
+                          backgroundColor: isSelected ? '#047857' : 'transparent',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -1996,7 +2107,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
 
             {/* Sticky Footer */}
             <div style={{
-              padding: '0.75rem 1.25rem max(1.15rem, env(safe-area-inset-bottom))',
+              padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
               borderTop: `1px solid ${theme.border}`,
               backgroundColor: theme.surface,
               display: 'flex',
@@ -2018,6 +2129,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 }}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   padding: '0.75rem',
                   fontSize: '0.82rem',
                   fontWeight: 700,
@@ -2036,11 +2148,12 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 onClick={() => setActiveFilterModal(null)}
                 style={{
                   flex: 2,
+                  minHeight: '44px',
                   padding: '0.75rem',
                   fontSize: '0.84rem',
                   fontWeight: 800,
                   borderRadius: '0.75rem',
-                  backgroundColor: 'var(--primary, #10b981)',
+                  backgroundColor: '#047857',
                   color: '#ffffff',
                   border: 'none',
                   cursor: 'pointer',
@@ -2050,6 +2163,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
               >
                 Tutup
               </button>
+            </div>
             </div>
           </div>
         </div>
@@ -2075,25 +2189,43 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Status Pengerjaan Tiket"
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, statusSheetDragY)}px)`,
+              position: 'relative',
+              transform: `translateY(${statusSheetDragY}px)`,
               transition: isStatusSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '82vh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
-              padding: '0.65rem 0 0 0',
+              padding: 0,
               backgroundColor: theme.surface,
               borderTop: `1px solid ${theme.borderStrong}`,
-              borderTopLeftRadius: '1.6rem',
-              borderTopRightRadius: '1.6rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               boxShadow: isDark ? '0 -12px 48px rgba(0, 0, 0, 0.6)' : '0 -10px 35px rgba(0, 0, 0, 0.12)',
               color: theme.textPrimary,
               boxSizing: 'border-box',
               width: '100%',
-              overflow: 'hidden'
+              overflow: 'visible'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.surface,
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, maxHeight: '90dvh', paddingTop: '0.65rem', overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem' }}>
             {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
             <div
               style={{
@@ -2143,7 +2275,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <Activity size={18} style={{ color: isDark ? '#38bdf8' : '#0284c7' }} />
+                  <Activity size={18} style={{ color: isDark ? '#38bdf8' : '#0369a1' }} />
                   <h3 style={{
                     fontSize: '1.02rem',
                     fontWeight: 800,
@@ -2161,35 +2293,39 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             </div>
 
             {/* Scrollable Body: Standard Selection List */}
-            <div style={{ padding: '1rem 1.15rem 1.75rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', overflowY: 'auto' }}>
+            <div style={{ padding: '1rem 1.15rem calc(1.5rem + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', gap: '0.65rem', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
               {[
                 { id: 'open', label: 'Open (Baru)', desc: 'Tiket baru masuk dari merchant, menunggu respons pertama tim CS.', color: '#06b6d4' },
-                { id: 'waiting_agent', label: 'Butuh Respon CS', desc: 'Merchant telah membalas, menunggu tanggapan staf CS.', color: isDark ? '#38bdf8' : '#0284c7' },
-                { id: 'in_progress', label: 'Proses (In Progress)', desc: 'Sedang dalam penanganan / investigasi aktif oleh staf CS.', color: isDark ? '#fbbf24' : '#d97706' },
-                { id: 'waiting_user', label: 'Tunggu User (Pending)', desc: 'CS telah membalas, menunggu tanggapan merchant (Otomatis saat membalas).', color: isDark ? '#c084fc' : '#9333ea' },
-                { id: 'resolved', label: 'Selesai (Resolved)', desc: 'Kendala tuntas diselesaikan. Tiket masuk masa sanggah 7 hari sebelum ditutup.', color: isDark ? '#34d399' : '#059669' },
-                { id: 'closed', label: 'Tutup (Closed)', desc: 'Tiket ditutup permanen dan diarsipkan secara Read-Only.', color: '#94a3b8' }
+                { id: 'waiting_agent', label: 'Butuh Respon CS', desc: 'Merchant telah membalas, menunggu tanggapan staf CS.', color: isDark ? '#38bdf8' : '#0369a1' },
+                { id: 'in_progress', label: 'Proses (In Progress)', desc: 'Sedang dalam penanganan / investigasi aktif oleh staf CS.', color: isDark ? '#fbbf24' : '#92400e' },
+                { id: 'waiting_user', label: 'Tunggu User (Pending)', desc: 'CS telah membalas, menunggu tanggapan merchant (Otomatis saat membalas).', color: isDark ? '#d8b4fe' : '#7e22ce' },
+                { id: 'resolved', label: 'Selesai (Resolved)', desc: 'Kendala tuntas diselesaikan. Tiket masuk masa sanggah 7 hari sebelum ditutup.', color: isDark ? '#34d399' : '#047857' },
+                { id: 'closed', label: 'Tutup (Closed)', desc: 'Tiket ditutup permanen dan diarsipkan secara Read-Only.', color: '#64748b' }
               ].map(st => {
                 const isSelected = selectedTicket.status === st.id;
                 return (
-                  <div
+                  <button
                     key={st.id}
+                    type="button"
                     onClick={async () => {
                       setShowFooterStatusMenu(false);
                       setStatusSheetDragY(0);
                       await handleUpdateTicketStatus(selectedTicket.id, st.id);
                     }}
                     style={{
+                      width: '100%',
+                      minHeight: '44px',
+                      textAlign: 'left',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       padding: '0.85rem 1rem',
                       borderRadius: '0.95rem',
                       backgroundColor: isSelected
-                        ? (isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.07)')
+                        ? (isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(3, 105, 161, 0.07)')
                         : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'),
                       border: isSelected
-                        ? `1.5px solid ${isDark ? '#38bdf8' : '#0284c7'}`
+                        ? `1.5px solid ${isDark ? '#38bdf8' : '#0369a1'}`
                         : `1px solid ${theme.border}`,
                       cursor: 'pointer',
                       transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -2209,7 +2345,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         <div style={{
                           fontSize: '0.86rem',
                           fontWeight: isSelected ? 800 : 700,
-                          color: isSelected ? (isDark ? '#38bdf8' : '#0284c7') : theme.textPrimary,
+                          color: isSelected ? (isDark ? '#38bdf8' : '#0369a1') : theme.textPrimary,
                           marginBottom: '0.15rem'
                         }}>
                           {st.label}
@@ -2225,8 +2361,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       width: '22px',
                       height: '22px',
                       borderRadius: '50%',
-                      border: isSelected ? `2px solid ${isDark ? '#38bdf8' : '#0284c7'}` : `2px solid ${theme.borderStrong}`,
-                      backgroundColor: isSelected ? (isDark ? '#38bdf8' : '#0284c7') : 'transparent',
+                      border: isSelected ? '2px solid #0369a1' : `2px solid ${theme.borderStrong}`,
+                      backgroundColor: isSelected ? '#0369a1' : 'transparent',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -2234,9 +2370,10 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     }}>
                       {isSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
+            </div>
             </div>
           </div>
         </div>
@@ -2262,25 +2399,43 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Template Balasan Cepat"
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, templateSheetDragY)}px)`,
+              position: 'relative',
+              transform: `translateY(${templateSheetDragY}px)`,
               transition: isTemplateSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '82vh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
-              padding: '0.65rem 0 0 0',
+              padding: 0,
               backgroundColor: theme.surface,
               borderTop: `1px solid ${theme.borderStrong}`,
-              borderTopLeftRadius: '1.6rem',
-              borderTopRightRadius: '1.6rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               boxShadow: isDark ? '0 -12px 48px rgba(0, 0, 0, 0.6)' : '0 -10px 35px rgba(0, 0, 0, 0.12)',
               color: theme.textPrimary,
               boxSizing: 'border-box',
               width: '100%',
-              overflow: 'hidden'
+              overflow: 'visible'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.surface,
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, maxHeight: '90dvh', paddingTop: '0.65rem', overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem' }}>
             {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
             <div
               style={{
@@ -2348,14 +2503,15 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 type="button"
                 onClick={handleNavigateToTemplatesMaster}
                 style={{
+                  minHeight: '44px',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
                   padding: '0.42rem 0.85rem',
                   borderRadius: '999px',
-                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-                  color: isDark ? '#38bdf8' : '#0284c7',
-                  border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(2, 132, 199, 0.22)'}`,
+                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(3, 105, 161, 0.08)',
+                  color: isDark ? '#38bdf8' : '#0369a1',
+                  border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(3, 105, 161, 0.22)'}`,
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -2373,7 +2529,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             {/* Search Bar */}
             <div style={{ padding: '0.75rem 1.25rem 0.35rem', flexShrink: 0 }}>
               <div style={{ position: 'relative', width: '100%' }}>
-                <Search size={14} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#94a3b8' : '#64748b', pointerEvents: 'none' }} />
+                <Search size={14} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#94a3b8' : '#475569', pointerEvents: 'none' }} />
                 <input
                   type="text"
                   className={`filter-search-input ${isDark ? 'dark-input' : 'light-input'}`}
@@ -2382,7 +2538,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   onChange={(e) => setTemplateSearchQuery(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '0.55rem 2rem 0.55rem 2.3rem',
+                    minHeight: '44px',
+                    padding: '0.55rem 2.75rem 0.55rem 2.3rem',
                     borderRadius: '0.75rem',
                     backgroundColor: isDark ? '#0f172a' : '#ffffff',
                     border: `1px solid ${theme.border}`,
@@ -2395,10 +2552,11 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 {templateSearchQuery && (
                   <button
                     type="button"
+                    aria-label="Hapus pencarian template"
                     onClick={() => setTemplateSearchQuery('')}
-                    style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', fontSize: '0.75rem' }}
+                    style={{ position: 'absolute', right: '0.15rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#475569', cursor: 'pointer', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                   >
-                    ✕
+                    <X size={14} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -2419,12 +2577,13 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   type="button"
                   onClick={() => setTemplateCategoryFilter(cat.id)}
                   style={{
-                    padding: '0.3rem 0.7rem',
+                    minHeight: '44px',
+                    padding: '0.45rem 0.85rem',
                     borderRadius: '999px',
                     fontSize: '0.72rem',
                     fontWeight: templateCategoryFilter === cat.id ? 800 : 600,
                     backgroundColor: templateCategoryFilter === cat.id
-                      ? (isDark ? '#38bdf8' : '#0284c7')
+                      ? '#0369a1'
                       : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'),
                     color: templateCategoryFilter === cat.id ? '#ffffff' : theme.textSecondary,
                     border: 'none',
@@ -2442,7 +2601,9 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             <div style={{
               flex: 1,
               overflowY: 'auto',
-              padding: '0.5rem 1.25rem 1.5rem',
+              overscrollBehavior: 'contain',
+              WebkitOverflowScrolling: 'touch',
+              padding: '0.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px))',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.65rem',
@@ -2450,7 +2611,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             }}>
               {loadingTemplates ? (
                 <div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.8rem' }}>
-                  <RefreshCw size={18} className="animate-spin" style={{ margin: '0 auto 0.4rem', display: 'block', color: '#0284c7' }} />
+                  <RefreshCw size={18} className="animate-spin" style={{ margin: '0 auto 0.4rem', display: 'block', color: isDark ? '#38bdf8' : '#0369a1' }} />
                   Memuat template balasan...
                 </div>
               ) : cannedTemplates.filter((t: any) => {
@@ -2504,8 +2665,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                               fontWeight: 800,
                               padding: '0.1rem 0.4rem',
                               borderRadius: '0.4rem',
-                              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.1)',
-                              color: isDark ? '#38bdf8' : '#0284c7'
+                              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(3, 105, 161, 0.1)',
+                              color: isDark ? '#38bdf8' : '#0369a1'
                             }}>
                               /{tmpl.shortcut}
                             </span>
@@ -2536,6 +2697,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   ))
               )}
             </div>
+            </div>
           </div>
         </div>
       )}
@@ -2560,25 +2722,43 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingTemplate ? 'Edit Template Balasan' : 'Tambah Template Balasan'}
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, templateFormDragY)}px)`,
+              position: 'relative',
+              transform: `translateY(${templateFormDragY}px)`,
               transition: isTemplateFormDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '90vh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
-              padding: '0.65rem 0 0 0',
+              padding: 0,
               backgroundColor: theme.surface,
               borderTop: `1px solid ${theme.borderStrong}`,
-              borderTopLeftRadius: '1.6rem',
-              borderTopRightRadius: '1.6rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               boxShadow: isDark ? '0 -12px 48px rgba(0, 0, 0, 0.6)' : '0 -10px 35px rgba(0, 0, 0, 0.12)',
               color: theme.textPrimary,
               boxSizing: 'border-box',
               width: '100%',
-              overflow: 'hidden'
+              overflow: 'visible'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.surface,
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, maxHeight: '90dvh', paddingTop: '0.65rem', overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem' }}>
             {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
             <div
               style={{
@@ -2641,11 +2821,12 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSaveTemplate} style={{ padding: '1rem 1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', overflowY: 'auto' }}>
+            <MobileSheetStack isDark={isDark}>
+            <form onSubmit={handleSaveTemplate} style={{ padding: '1rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', gap: '0.85rem', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', maxHeight: '72dvh' }}>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
                   <label style={{ fontSize: '0.74rem', fontWeight: 800, color: theme.textSecondary }}>
-                    Judul Template <span style={{ color: '#ef4444' }}>*</span>
+                    Judul Template <span style={{ color: isDark ? '#fca5a5' : '#b91c1c' }}>*</span>
                   </label>
                   <span style={{ fontSize: '0.68rem', color: theme.textMuted }}>
                     {templateForm.title.length}/60
@@ -2660,6 +2841,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   required
                   style={{
                     width: '100%',
+                    minHeight: '44px',
                     padding: '0.55rem 0.8rem',
                     borderRadius: '0.65rem',
                     backgroundColor: theme.cardAlt,
@@ -2678,7 +2860,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     Shortcut
                   </label>
                   <div style={{ position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 800, fontSize: '0.82rem' }}>
+                    <span style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 800, fontSize: '0.82rem' }}>
                       /
                     </span>
                     <input
@@ -2688,6 +2870,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       placeholder="salam"
                       style={{
                         width: '100%',
+                        minHeight: '44px',
                         padding: '0.55rem 0.75rem 0.55rem 1.4rem',
                         borderRadius: '0.65rem',
                         backgroundColor: theme.cardAlt,
@@ -2719,7 +2902,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
                   <label style={{ fontSize: '0.74rem', fontWeight: 800, color: theme.textSecondary }}>
-                    Isi Template Pesan <span style={{ color: '#ef4444' }}>*</span>
+                    Isi Template Pesan <span style={{ color: isDark ? '#fca5a5' : '#b91c1c' }}>*</span>
                   </label>
                   <span style={{ fontSize: '0.65rem', color: theme.textMuted }}>
                     Klik tag di bawah untuk sisipkan
@@ -2727,7 +2910,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 </div>
 
                 {/* Variable Tag Inserters */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginBottom: '0.45rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.45rem' }}>
                   {[
                     { tag: '{{merchant_name}}', label: 'Merchant' },
                     { tag: '{{store_name}}', label: 'Toko' },
@@ -2739,13 +2922,14 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       type="button"
                       onClick={() => setTemplateForm((prev: any) => ({ ...prev, content: prev.content + v.tag }))}
                       style={{
-                        padding: '0.2rem 0.45rem',
-                        borderRadius: '0.35rem',
-                        fontSize: '0.65rem',
+                        minHeight: '44px',
+                        padding: '0.35rem 0.65rem',
+                        borderRadius: '0.45rem',
+                        fontSize: '0.7rem',
                         fontWeight: 700,
-                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-                        border: `1px dashed ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.35)'}`,
-                        color: isDark ? '#38bdf8' : '#0284c7',
+                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(3, 105, 161, 0.08)',
+                        border: `1px dashed ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(3, 105, 161, 0.35)'}`,
+                        color: isDark ? '#38bdf8' : '#0369a1',
                         cursor: 'pointer'
                       }}
                     >
@@ -2781,10 +2965,10 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 <div style={{
                   padding: '0.65rem 0.8rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(2, 132, 199, 0.05)',
-                  border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(2, 132, 199, 0.2)'}`
+                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(3, 105, 161, 0.05)',
+                  border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(3, 105, 161, 0.2)'}`
                 }}>
-                  <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0284c7', display: 'block', marginBottom: '0.2rem' }}>
+                  <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1', display: 'block', marginBottom: '0.2rem' }}>
                     Pratinjau Teks (Variabel Terisi):
                   </span>
                   <p style={{
@@ -2805,7 +2989,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.4rem', borderTop: `1px solid ${theme.border}` }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', color: theme.textPrimary, cursor: 'pointer' }}>
+                <label style={{ minHeight: '44px', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', color: theme.textPrimary, cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={templateForm.is_active}
@@ -2819,7 +3003,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     type="button"
                     onClick={() => setShowTemplateFormModal(false)}
                     style={{
-                      padding: '0.45rem 0.85rem',
+                      minHeight: '44px',
+                      padding: '0.5rem 0.95rem',
                       borderRadius: '0.55rem',
                       backgroundColor: 'transparent',
                       border: `1px solid ${theme.border}`,
@@ -2835,9 +3020,10 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     type="submit"
                     disabled={savingTemplate}
                     style={{
-                      padding: '0.45rem 1.15rem',
+                      minHeight: '44px',
+                      padding: '0.5rem 1.15rem',
                       borderRadius: '0.55rem',
-                      backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                      backgroundColor: '#0369a1',
                       border: 'none',
                       color: '#ffffff',
                       fontSize: '0.76rem',
@@ -2855,6 +3041,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 </div>
               </div>
             </form>
+            </MobileSheetStack>
+            </div>
           </div>
         </div>
       )}
@@ -2881,14 +3069,19 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Banned Permanen"
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
-              maxHeight: '90vh',
-              transform: `translateY(${Math.max(0, bannedConfirmDragY)}px)`,
+              maxHeight: '90dvh',
+              transform: `translateY(${bannedConfirmDragY}px)`,
               transition: isBannedConfirmDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              borderTopLeftRadius: '1.6rem',
-              borderTopRightRadius: '1.6rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               backgroundColor: isDark ? '#0f172a' : '#ffffff',
               borderTop: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.45)' : 'rgba(239, 68, 68, 0.25)'}`,
               boxShadow: isDark
@@ -2896,10 +3089,23 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 : '0 -10px 40px rgba(0, 0, 0, 0.16)',
               display: 'flex',
               flexDirection: 'column',
-              overflow: 'hidden',
+              overflow: 'visible',
               boxSizing: 'border-box'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, maxHeight: '90dvh', overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem' }}>
             {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
             <div
               style={{
@@ -2929,6 +3135,12 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
 
             {/* Modal Header Bar (Professional & Elegant Enterprise Grade) */}
             <div
+              onTouchStart={(e) => handleBannedConfirmDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleBannedConfirmDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleBannedConfirmDragEnd}
+              onMouseDown={(e) => handleBannedConfirmDragStart(e.clientY)}
+              onMouseMove={(e) => handleBannedConfirmDragMove(e.clientY)}
+              onMouseUp={handleBannedConfirmDragEnd}
               style={{
                 padding: '0.65rem 1.25rem 0.9rem',
                 background: isDark
@@ -2940,7 +3152,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 justifyContent: 'space-between',
                 gap: '0.75rem',
                 flexShrink: 0,
-                position: 'relative'
+                position: 'relative',
+                touchAction: 'none'
               }}
             >
               {(() => {
@@ -2958,7 +3171,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#ef4444',
+                      color: isDark ? '#fca5a5' : '#b91c1c',
                       boxShadow: isDark
                         ? '0 4px 14px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
                         : '0 4px 12px rgba(239, 68, 68, 0.15)',
@@ -2986,14 +3199,14 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                           borderRadius: '999px',
                           backgroundColor: isDark ? 'rgba(239, 68, 68, 0.22)' : 'rgba(239, 68, 68, 0.12)',
                           border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.4)' : 'rgba(239, 68, 68, 0.25)'}`,
-                          color: '#ef4444',
+                          color: isDark ? '#fca5a5' : '#b91c1c',
                           fontSize: '0.65rem',
                           fontWeight: 800,
                           letterSpacing: '0.02em',
                           textTransform: 'uppercase',
                           whiteSpace: 'nowrap'
                         }}>
-                          <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#ef4444' }} />
+                          <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: isDark ? '#fca5a5' : '#b91c1c' }} />
                           Permanen
                         </span>
                       </div>
@@ -3028,6 +3241,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   flexDirection: 'column',
                   gap: '1rem',
                   overflowY: 'auto',
+                  overscrollBehavior: 'contain',
+                  WebkitOverflowScrolling: 'touch',
                   flex: 1
                 }}>
                   {/* Target Metadata Card */}
@@ -3049,7 +3264,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         padding: '0.15rem 0.5rem',
                         borderRadius: '0.35rem',
                         backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                        color: '#ef4444',
+                        color: isDark ? '#fca5a5' : '#b91c1c',
                         fontWeight: 800,
                         letterSpacing: '0.02em',
                         fontFamily: 'monospace',
@@ -3069,7 +3284,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#ef4444',
+                        color: isDark ? '#fca5a5' : '#b91c1c',
                         flexShrink: 0,
                         marginTop: '2px'
                       }}>
@@ -3186,7 +3401,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
             <div style={{
               display: 'flex',
               gap: '0.65rem',
-              padding: '0.85rem 1.25rem calc(0.85rem + env(safe-area-inset-bottom, 0px))',
+              padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
               borderTop: `1px solid ${theme.border}`,
               backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.95)',
               flexShrink: 0
@@ -3197,6 +3412,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 onClick={handleDismissBannedConfirmModal}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   padding: '0.78rem 1rem',
                   borderRadius: '0.75rem',
                   border: `1px solid ${theme.border}`,
@@ -3229,11 +3445,12 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 }}
                 style={{
                   flex: 1.25,
+                  minHeight: '44px',
                   padding: '0.78rem 1rem',
                   borderRadius: '0.75rem',
                   border: 'none',
-                  backgroundColor: bannedConfirmAcknowledged ? '#ef4444' : (isDark ? '#334155' : '#cbd5e1'),
-                  color: bannedConfirmAcknowledged ? '#ffffff' : (isDark ? '#94a3b8' : '#64748b'),
+                  backgroundColor: bannedConfirmAcknowledged ? '#dc2626' : (isDark ? '#334155' : '#cbd5e1'),
+                  color: bannedConfirmAcknowledged ? '#ffffff' : (isDark ? '#94a3b8' : '#475569'),
                   fontSize: '0.82rem',
                   fontWeight: 800,
                   cursor: (!bannedConfirmAcknowledged || isSubmittingModeration) ? 'not-allowed' : 'pointer',
@@ -3242,7 +3459,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   justifyContent: 'center',
                   gap: '0.45rem',
                   whiteSpace: 'nowrap',
-                  boxShadow: bannedConfirmAcknowledged ? '0 4px 16px rgba(239, 68, 68, 0.35)' : 'none',
+                  boxShadow: bannedConfirmAcknowledged ? '0 4px 16px rgba(220, 38, 38, 0.35)' : 'none',
                   transition: 'all 0.18s ease'
                 }}
               >
@@ -3253,6 +3470,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 )}
                 <span>{((bannedConfirmModalReport?.target_type === 'item') || (moderationModalReport?.target_type === 'item') || (moderationAction === 'item_banned')) ? 'Ya, Banned & Hapus Item' : 'Ya, Banned Katalog'}</span>
               </button>
+            </div>
             </div>
           </div>
         </div>
@@ -3276,19 +3494,38 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reset Konfigurasi Rekber Syariah"
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
+              maxHeight: '90dvh',
               backgroundColor: theme.surface,
               borderTop: `1px solid ${theme.border}`,
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
-              transform: `translateY(${Math.max(0, resetRekberSheetDragY)}px)`,
+              overflow: 'visible',
+              transform: `translateY(${resetRekberSheetDragY}px)`,
               transition: isResetRekberDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               boxShadow: '0 -12px 36px rgba(0,0,0,0.35)'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: theme.surface,
+                pointerEvents: 'none'
+              }}
+            />
             {/* Drag Handle & Header (Clean, No X button) */}
             <div
               onTouchStart={(e) => {
@@ -3298,12 +3535,12 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
               onTouchMove={(e) => {
                 if (!isResetRekberDragging) return;
                 const delta = e.touches[0].clientY - resetRekberStartYRef.current;
-                setResetRekberSheetDragY(delta > 0 ? delta : 0);
+                setResetRekberSheetDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
               }}
               onTouchEnd={() => {
                 if (!isResetRekberDragging) return;
                 setIsResetRekberDragging(false);
-                if (resetRekberSheetDragY > 70) {
+                if (resetRekberSheetDragY >= 70) {
                   setShowResetRekberConfirmModal(false);
                 }
                 setResetRekberSheetDragY(0);
@@ -3318,7 +3555,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : '#cbd5e1' }} />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ width: '38px', height: '38px', borderRadius: '0.7rem', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div style={{ width: '38px', height: '38px', borderRadius: '0.7rem', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: isDark ? '#fbbf24' : '#92400e', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <AlertTriangle size={19} />
                 </div>
                 <div>
@@ -3368,7 +3605,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   minHeight: '44px',
                   borderRadius: '0.7rem',
                   border: 'none',
-                  backgroundColor: '#d97706',
+                  backgroundColor: '#b45309',
                   color: '#ffffff',
                   fontSize: '0.85rem',
                   fontWeight: 800,

@@ -214,7 +214,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                   height: '36px',
                   padding: '0 0.8rem',
                   borderRadius: '0.65rem',
-                  border: `1px solid ${auditVerifyReport ? (auditVerifyReport.intact ? '#10b981' : '#ef4444') : theme.border}`,
+                  border: `1px solid ${auditVerifyReport ? (auditVerifyReport.intact ? '#047857' : '#dc2626') : theme.border}`,
                   backgroundColor: theme.surface,
                   color: theme.textPrimary,
                   fontSize: '0.76rem',
@@ -224,7 +224,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                   whiteSpace: 'nowrap'
                 }}
               >
-                <ShieldCheck size={14} color={auditVerifyReport?.intact === false ? '#ef4444' : '#10b981'} />
+                <ShieldCheck size={14} color={auditVerifyReport?.intact === false ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#34d399' : '#047857')} />
                 <span>{isVerifyingAudit ? 'Memverifikasi...' : 'Verifikasi Rantai'}</span>
               </button>
 
@@ -291,9 +291,9 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                 {auditVerifyReport.intact
-                  ? <CheckCircle2 size={16} color="#10b981" />
-                  : <AlertTriangle size={16} color="#ef4444" />}
-                <span style={{ fontSize: '0.78rem', fontWeight: 800, color: auditVerifyReport.intact ? '#10b981' : '#ef4444' }}>
+                  ? <CheckCircle2 size={16} color={isDark ? '#34d399' : '#047857'} />
+                  : <AlertTriangle size={16} color={isDark ? '#fca5a5' : '#b91c1c'} />}
+                <span style={{ fontSize: '0.78rem', fontWeight: 800, color: auditVerifyReport.intact ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c') }}>
                   {auditVerifyReport.intact ? 'Integritas Rantai Audit Terverifikasi' : 'Anomali Integritas Rantai Terdeteksi'}
                 </span>
                 <span style={{ fontSize: '0.76rem', color: theme.textSecondary }}>
@@ -327,7 +327,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
             flexDirection: 'column'
           }}>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
+              <table style={{ width: '100%', minWidth: '900px', tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
                 <thead>
                   <tr style={{
                     backgroundColor: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
@@ -338,13 +338,13 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                     textTransform: 'uppercase',
                     letterSpacing: '0.03em'
                   }}>
-                    <th style={{ padding: '0.85rem 0.75rem', width: '110px' }}>Waktu &amp; Tanggal</th>
-                    <th style={{ padding: '0.85rem 0.65rem', width: '168px' }}>Kode Aksi</th>
+                    <th style={{ padding: '0.85rem 0.75rem', width: '106px' }}>Waktu &amp; Tanggal</th>
+                    <th style={{ padding: '0.85rem 0.65rem', width: '166px' }}>Kode Aksi</th>
                     <th style={{ padding: '0.85rem 0.65rem', width: '112px' }}>Kategori</th>
-                    <th style={{ padding: '0.85rem 0.65rem', width: '168px' }}>Aktor Pelaksana</th>
+                    <th style={{ padding: '0.85rem 0.65rem', width: '164px' }}>Aktor Pelaksana</th>
                     <th style={{ padding: '0.85rem 0.65rem' }}>Deskripsi &amp; Target</th>
-                    <th style={{ padding: '0.85rem 0.65rem', width: '100px' }}>Alamat IP</th>
-                    <th style={{ padding: '0.85rem 0.75rem', width: '92px', textAlign: 'center' }}>Tindakan</th>
+                    <th style={{ padding: '0.85rem 0.65rem', width: '104px' }}>Alamat IP</th>
+                    <th style={{ padding: '0.85rem 0.75rem', width: '112px', textAlign: 'center' }}>Tindakan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -371,48 +371,48 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                   ) : (
                     auditLogs.map((log) => {
                       const cat = (log.category || '').toLowerCase();
-                      let catColor = '#64748b';
+                      let catColor = isDark ? '#cbd5e1' : '#475569';
                       let catBg = isDark ? 'rgba(100, 116, 139, 0.15)' : '#f1f5f9';
                       let catIcon = Activity;
                       let catLabel = 'Aktivitas';
 
                       if (cat === 'security') {
-                        catColor = '#f59e0b';
+                        catColor = isDark ? '#fbbf24' : '#92400e';
                         catBg = isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7';
                         catIcon = Shield;
                         catLabel = 'Keamanan';
                       } else if (cat === 'catalog') {
-                        catColor = '#10b981';
+                        catColor = isDark ? '#34d399' : '#065f46';
                         catBg = isDark ? 'rgba(16, 185, 129, 0.18)' : '#d1fae5';
                         catIcon = ShoppingBag;
                         catLabel = 'Katalog';
                       } else if (cat === 'store') {
-                        catColor = '#3b82f6';
+                        catColor = isDark ? '#93c5fd' : '#1d4ed8';
                         catBg = isDark ? 'rgba(59, 130, 246, 0.18)' : '#dbeafe';
                         catIcon = Store;
                         catLabel = 'Toko';
                       } else if (cat === 'billing') {
-                        catColor = '#8b5cf6';
+                        catColor = isDark ? '#c4b5fd' : '#6d28d9';
                         catBg = isDark ? 'rgba(139, 92, 246, 0.18)' : '#ede9fe';
                         catIcon = CreditCard;
                         catLabel = 'Finansial';
                       } else if (cat === 'moderation') {
-                        catColor = '#ef4444';
+                        catColor = isDark ? '#fca5a5' : '#b91c1c';
                         catBg = isDark ? 'rgba(239, 68, 68, 0.18)' : '#fee2e2';
                         catIcon = AlertTriangle;
                         catLabel = 'Moderasi';
                       } else if (cat === 'superadmin') {
-                        catColor = '#dc2626';
+                        catColor = isDark ? '#fca5a5' : '#b91c1c';
                         catBg = isDark ? 'rgba(220, 38, 38, 0.18)' : '#fee2e2';
                         catIcon = ShieldAlert;
                         catLabel = 'Superadmin';
                       } else if (cat === 'market_intel') {
-                        catColor = '#0284c7';
+                        catColor = isDark ? '#38bdf8' : '#0369a1';
                         catBg = isDark ? 'rgba(2, 132, 199, 0.18)' : '#e0f2fe';
                         catIcon = TrendingUp;
                         catLabel = 'Riset Pasar';
                       } else if (cat === 'system') {
-                        catColor = '#06b6d4';
+                        catColor = isDark ? '#67e8f9' : '#0e7490';
                         catBg = isDark ? 'rgba(6, 182, 212, 0.18)' : '#cffafe';
                         catIcon = Server;
                         catLabel = 'Sistem';
@@ -447,7 +447,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                           <td style={{ padding: '0.8rem 0.65rem', wordBreak: 'break-word' }}>
                             <span style={{
                               fontWeight: 800,
-                              color: '#3b82f6',
+                              color: isDark ? '#93c5fd' : '#1d4ed8',
                               fontFamily: 'monospace',
                               fontSize: '0.72rem',
                               backgroundColor: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.08)',
@@ -509,7 +509,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                                 fontSize: '0.6rem',
                                 fontWeight: 800,
                                 backgroundColor: log.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                                color: log.actor_role === 'superadmin' ? '#ef4444' : '#3b82f6',
+                                color: log.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8'),
                                 flexShrink: 0
                               }}>
                                 {log.actor_role || 'staf'}
@@ -552,7 +552,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                                 borderRadius: '0.5rem',
                                 border: `1px solid ${theme.border}`,
                                 backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#f8fafc',
-                                color: '#3b82f6',
+                                color: isDark ? '#93c5fd' : '#1d4ed8',
                                 fontSize: '0.72rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
@@ -568,7 +568,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                                 e.currentTarget.style.borderColor = theme.border;
                               }}
                             >
-                              <Eye size={13} color="#3b82f6" />
+                              <Eye size={13} color={isDark ? '#93c5fd' : '#1d4ed8'} />
                               <span>Inspeksi</span>
                             </button>
                           </td>
@@ -705,8 +705,8 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                           minWidth: '32px',
                           height: '32px',
                           borderRadius: '0.5rem',
-                          border: `1px solid ${isCur ? '#3b82f6' : theme.border}`,
-                          backgroundColor: isCur ? '#3b82f6' : 'transparent',
+                          border: `1px solid ${isCur ? '#2563eb' : theme.border}`,
+                          backgroundColor: isCur ? '#2563eb' : 'transparent',
                           color: isCur ? '#ffffff' : theme.textPrimary,
                           fontSize: '0.76rem',
                           fontWeight: isCur ? 800 : 600,
@@ -782,8 +782,8 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                     }}
                     placeholder="Hal"
                     style={{
-                      width: '44px',
-                      padding: '0.25rem 0.4rem',
+                      width: '62px',
+                      padding: '0.25rem 0.45rem',
                       borderRadius: '0.45rem',
                       border: `1px solid ${theme.border}`,
                       backgroundColor: theme.surface,
@@ -848,7 +848,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                     <span style={{
                       fontSize: '1rem',
                       fontWeight: 800,
-                      color: '#3b82f6',
+                      color: isDark ? '#93c5fd' : '#1d4ed8',
                       fontFamily: 'monospace'
                     }}>
                       [{selectedAuditLog.action || 'system.log'}]
@@ -859,7 +859,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                       padding: '0.15rem 0.55rem',
                       borderRadius: '999px',
                       backgroundColor: isDark ? 'rgba(59,130,246,0.18)' : '#dbeafe',
-                      color: '#3b82f6'
+                      color: isDark ? '#93c5fd' : '#1d4ed8'
                     }}>
                       Log #{selectedAuditLog.id}
                     </span>
@@ -870,6 +870,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
 
                   <button
                     type="button"
+                    aria-label="Tutup detail log audit"
                     onClick={() => setShowAuditDetailModal(false)}
                     style={{
                       background: 'none',
@@ -933,7 +934,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                           fontSize: '0.66rem',
                           fontWeight: 800,
                           backgroundColor: selectedAuditLog.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                          color: selectedAuditLog.actor_role === 'superadmin' ? '#ef4444' : '#3b82f6'
+                          color: selectedAuditLog.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8')
                         }}>
                           Role: {selectedAuditLog.actor_role || 'staf'}
                         </span>
@@ -976,7 +977,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                           fontSize: '0.74rem',
                           fontWeight: 800,
                           backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#d1fae5',
-                          color: '#10b981'
+                          color: isDark ? '#34d399' : '#065f46'
                         }}>
                           {selectedAuditLog.entity_type || 'Entity'}
                         </span>
@@ -1033,7 +1034,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                           style={{
                             background: 'none',
                             border: 'none',
-                            color: '#3b82f6',
+                            color: isDark ? '#93c5fd' : '#1d4ed8',
                             fontSize: '0.76rem',
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -1042,7 +1043,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                             gap: '0.3rem'
                           }}
                         >
-                          {copiedAuditPayload ? <Check size={14} color="#10b981" /> : <Copy size={14} />}
+                          {copiedAuditPayload ? <Check size={14} color={isDark ? '#34d399' : '#047857'} /> : <Copy size={14} />}
                           <span>{copiedAuditPayload ? 'Tersalin' : 'Salin JSON'}</span>
                         </button>
                       </div>

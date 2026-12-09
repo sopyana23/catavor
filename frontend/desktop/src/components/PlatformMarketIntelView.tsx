@@ -198,7 +198,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
               height: '46px',
               borderRadius: '0.75rem',
               backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              color: '#10b981',
+              color: isDark ? '#34d399' : '#047857',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -219,7 +219,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                   padding: '0.2rem 0.55rem',
                   borderRadius: '0.35rem',
                   backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                  color: '#10b981',
+                  color: isDark ? '#34d399' : '#047857',
                   border: '1px solid rgba(16, 185, 129, 0.25)',
                   letterSpacing: '0.04em'
                 }}
@@ -233,7 +233,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                   padding: '0.2rem 0.55rem',
                   borderRadius: '0.35rem',
                   backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                  color: '#3b82f6',
+                  color: isDark ? '#93c5fd' : '#1d4ed8',
                   border: '1px solid rgba(59, 130, 246, 0.2)'
                 }}
               >
@@ -292,7 +292,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                 gap: '0.45rem'
               }}
             >
-              <Zap size={14} style={{ color: '#f59e0b' }} className={isTriggeringBot ? 'animate-spin' : ''} />
+              <Zap size={14} style={{ color: isDark ? '#fbbf24' : '#92400e' }} className={isTriggeringBot ? 'animate-spin' : ''} />
               <span>{isTriggeringBot ? 'Memproses...' : 'Picu Agregasi Sekarang'}</span>
             </button>
           )}
@@ -326,7 +326,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             style={{
               padding: '0.55rem 1.15rem',
               borderRadius: '0.65rem',
-              backgroundColor: '#059669',
+              backgroundColor: '#047857',
               color: '#ffffff',
               border: 'none',
               fontSize: '0.78rem',
@@ -372,7 +372,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
               borderRadius: '0.5rem',
               border: 'none',
               borderBottom: activeSection === 'market_intel' ? '3px solid #047857' : '3px solid transparent',
-              backgroundColor: activeSection === 'market_intel' ? '#10b981' : 'transparent',
+              backgroundColor: activeSection === 'market_intel' ? '#047857' : 'transparent',
               color: activeSection === 'market_intel' ? '#ffffff' : theme.textSecondary,
               fontWeight: 700,
               fontSize: '0.8rem',
@@ -401,7 +401,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
               borderRadius: '0.5rem',
               border: 'none',
               borderBottom: activeSection === 'global_telemetry' ? '3px solid #1d4ed8' : '3px solid transparent',
-              backgroundColor: activeSection === 'global_telemetry' ? '#3b82f6' : 'transparent',
+              backgroundColor: activeSection === 'global_telemetry' ? '#2563eb' : 'transparent',
               color: activeSection === 'global_telemetry' ? '#ffffff' : theme.textSecondary,
               fontWeight: 700,
               fontSize: '0.8rem',
@@ -426,7 +426,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                     borderRadius: '0.4rem',
                     border: 'none',
                     borderBottom: telemetryPeriod === p ? '2px solid #1d4ed8' : '2px solid transparent',
-                    backgroundColor: telemetryPeriod === p ? '#3b82f6' : 'transparent',
+                    backgroundColor: telemetryPeriod === p ? '#2563eb' : 'transparent',
                     color: telemetryPeriod === p ? '#ffffff' : theme.textSecondary,
                     fontSize: '0.72rem',
                     fontWeight: 700,
@@ -493,7 +493,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                 borderRadius: '0.85rem',
                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
                 border: '1px solid rgba(239, 68, 68, 0.3)',
-                color: '#ef4444',
+                color: isDark ? '#fca5a5' : '#b91c1c',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.75rem'
@@ -507,7 +507,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
               <button
                 type="button"
                 onClick={() => loadGlobalTelemetry(telemetryPeriod)}
-                style={{ padding: '0.45rem 0.9rem', borderRadius: '0.5rem', backgroundColor: '#ef4444', color: '#ffffff', border: 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+                style={{ padding: '0.45rem 0.9rem', borderRadius: '0.5rem', backgroundColor: '#dc2626', color: '#ffffff', border: 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
               >
                 Muat Ulang
               </button>
@@ -516,7 +516,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
 
           {telemetryLoading && !telemetryData ? (
             <div style={{ textAlign: 'center', padding: '4rem 1rem', color: theme.textSecondary }}>
-              <RefreshCw size={28} className="animate-spin" style={{ color: '#3b82f6', margin: '0 auto 0.75rem' }} />
+              <RefreshCw size={28} className="animate-spin" style={{ color: isDark ? '#93c5fd' : '#1d4ed8', margin: '0 auto 0.75rem' }} />
               <p style={{ margin: 0, fontSize: '0.88rem', fontWeight: 600 }}>Memuat telemetri audiens global...</p>
             </div>
           ) : telemetryData ? (
@@ -526,7 +526,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                 <div style={{ padding: '1.15rem 1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary }}>Total Tayangan Platform</span>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: isDark ? '#93c5fd' : '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Globe size={16} />
                     </div>
                   </div>
@@ -541,11 +541,11 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                 <div style={{ padding: '1.15rem 1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary }}>Pengunjung Unik Global</span>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: isDark ? '#34d399' : '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Users size={16} />
                     </div>
                   </div>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#10b981', letterSpacing: '-0.02em' }}>
+                  <div style={{ fontSize: '1.75rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857', letterSpacing: '-0.02em' }}>
                     {formatNumber(telemetryData.total_unique_visitors)}
                   </div>
                   <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>
@@ -556,7 +556,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                 <div style={{ padding: '1.15rem 1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary }}>Rasio Pentalan (Bounce Rate)</span>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(139, 92, 246, 0.1)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(139, 92, 246, 0.1)', color: isDark ? '#c4b5fd' : '#6d28d9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Activity size={16} />
                     </div>
                   </div>
@@ -571,14 +571,14 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                 <div style={{ padding: '1.15rem 1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary }}>Total Tindakan / Leads</span>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: isDark ? '#fbbf24' : '#92400e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Zap size={16} />
                     </div>
                   </div>
                   <div style={{ fontSize: '1.75rem', fontWeight: 900, color: theme.textPrimary, letterSpacing: '-0.02em' }}>
                     {formatNumber(telemetryData.total_actions)}
                   </div>
-                  <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.7rem', color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                     {formatPercent(telemetryData.conversion_rate, 1)} Rasio Konversi Platform
                   </span>
                 </div>
@@ -588,7 +588,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
               <div style={{ padding: '1.35rem 1.65rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Store size={17} style={{ color: '#3b82f6' }} />
+                    <Store size={17} style={{ color: isDark ? '#93c5fd' : '#1d4ed8' }} />
                     <span>Toko Terpopuler Berdasarkan Lalu Lintas Kunjungan</span>
                   </h4>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -602,7 +602,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                           borderRadius: '0.4rem',
                           border: `1px solid ${topStoresLimit === cnt ? '#3b82f6' : theme.border}`,
                           backgroundColor: topStoresLimit === cnt ? (isDark ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)') : 'transparent',
-                          color: topStoresLimit === cnt ? (isDark ? '#60a5fa' : '#2563eb') : theme.textSecondary,
+                          color: topStoresLimit === cnt ? (isDark ? '#93c5fd' : '#1d4ed8') : theme.textSecondary,
                           fontSize: '0.72rem',
                           fontWeight: topStoresLimit === cnt ? 700 : 500,
                           cursor: 'pointer'
@@ -641,10 +641,10 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                               <td style={{ padding: '0.75rem 0.85rem', color: theme.textSecondary }}>
                                 <code>/{st.slug}</code>
                               </td>
-                              <td style={{ padding: '0.75rem 0.85rem', textAlign: 'right', fontWeight: 800, color: '#3b82f6' }}>
+                              <td style={{ padding: '0.75rem 0.85rem', textAlign: 'right', fontWeight: 800, color: isDark ? '#93c5fd' : '#1d4ed8' }}>
                                 {formatNumber(st.views)}
                               </td>
-                              <td style={{ padding: '0.75rem 0.85rem', textAlign: 'right', fontWeight: 800, color: '#10b981' }}>
+                              <td style={{ padding: '0.75rem 0.85rem', textAlign: 'right', fontWeight: 800, color: isDark ? '#34d399' : '#047857' }}>
                                 {formatNumber(st.total_actions)}
                               </td>
                               <td style={{ padding: '0.75rem 0.85rem', textAlign: 'right', fontWeight: 700, color: ctr > 0 ? '#10b981' : theme.textSecondary }}>
@@ -682,7 +682,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                     <div style={{ padding: '1rem 1.25rem', borderRadius: '0.75rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.75rem', minHeight: '340px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Smartphone size={15} style={{ color: '#3b82f6' }} />
+                          <Smartphone size={15} style={{ color: isDark ? '#93c5fd' : '#1d4ed8' }} />
                           <span>Sebaran Perangkat Platform</span>
                         </span>
                         <span style={{ fontSize: '0.68rem', color: theme.textMuted }}>
@@ -727,7 +727,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                                   });
                                   setDimensionModalOpen(true);
                                 }}
-                                style={{ background: 'none', border: 'none', color: '#3b82f6', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                                style={{ background: 'none', border: 'none', color: isDark ? '#93c5fd' : '#1d4ed8', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                               >
                                 Lihat Semua
                               </button>
@@ -743,7 +743,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                               <button
                                 type="button"
                                 onClick={() => setIsOsExpanded(true)}
-                                style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', color: '#3b82f6', fontWeight: 700, cursor: 'pointer' }}
+                                style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', color: isDark ? '#93c5fd' : '#1d4ed8', fontWeight: 700, cursor: 'pointer' }}
                               >
                                 +{remainingOsCount} Lainnya
                               </button>
@@ -757,7 +757,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                     <div style={{ padding: '1rem 1.25rem', borderRadius: '0.75rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.75rem', minHeight: '340px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Globe size={15} style={{ color: '#10b981' }} />
+                          <Globe size={15} style={{ color: isDark ? '#34d399' : '#047857' }} />
                           <span>Peramban &amp; Webview In-App Sosial</span>
                         </span>
                         {browsersResult.totalItemsCount > 5 ? (
@@ -771,7 +771,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                               });
                               setDimensionModalOpen(true);
                             }}
-                            style={{ padding: '0.15rem 0.5rem', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: subSurfaceBg, color: '#10b981', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
+                            style={{ padding: '0.15rem 0.5rem', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: subSurfaceBg, color: isDark ? '#34d399' : '#047857', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
                           >
                             Lihat Semua ({browsersResult.totalItemsCount})
                           </button>
@@ -829,7 +829,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                     <div style={{ padding: '1rem 1.25rem', borderRadius: '0.75rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.75rem', minHeight: '340px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Compass size={15} style={{ color: '#f59e0b' }} />
+                          <Compass size={15} style={{ color: isDark ? '#fbbf24' : '#92400e' }} />
                           <span>Sebaran Kota Konsumen</span>
                         </span>
                         {locationsResult.totalItemsCount > 5 ? (
@@ -843,7 +843,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                               });
                               setDimensionModalOpen(true);
                             }}
-                            style={{ padding: '0.15rem 0.5rem', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: subSurfaceBg, color: '#f59e0b', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
+                            style={{ padding: '0.15rem 0.5rem', borderRadius: '6px', border: `1px solid ${theme.border}`, backgroundColor: subSurfaceBg, color: isDark ? '#fbbf24' : '#92400e', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
                           >
                             Lihat Semua ({locationsResult.totalItemsCount})
                           </button>
@@ -896,7 +896,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
                         <div>
                           <span style={{ fontSize: '0.82rem', fontWeight: 700, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                            <Clock size={15} style={{ color: '#8b5cf6' }} />
+                            <Clock size={15} style={{ color: isDark ? '#c4b5fd' : '#6d28d9' }} />
                             <span>Puncak Beban Server 24-Jam</span>
                           </span>
                           <span style={{ fontSize: '0.66rem', color: theme.textSecondary, display: 'block', marginTop: '0.1rem' }}>
@@ -958,7 +958,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                             <div key={band.key} style={{ padding: '0.6rem', borderRadius: '0.55rem', backgroundColor: subSurfaceBg, border: `1px solid ${theme.border}` }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontWeight: 700, color: theme.textPrimary }}>
                                 <span>{band.label}</span>
-                                <span style={{ color: '#8b5cf6' }}>{band.percentage.toFixed(0)}%</span>
+                                <span style={{ color: isDark ? '#c4b5fd' : '#6d28d9' }}>{band.percentage.toFixed(0)}%</span>
                               </div>
                               <div style={{ fontSize: '0.65rem', color: theme.textMuted, marginTop: '0.15rem' }}>
                                 {band.range} &bull; {formatNumber(band.views)} tayangan
@@ -977,10 +977,10 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span style={{ fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Radio size={16} style={{ color: '#10b981' }} />
+                      <Radio size={16} style={{ color: isDark ? '#34d399' : '#047857' }} />
                       <span>Aktivitas Pengunjung Platform Terkini (Live Stream)</span>
                     </span>
-                    <span style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                       Ring Buffer 50 Event
                     </span>
                   </div>
@@ -1050,7 +1050,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
               </div>
 
               <div style={{ padding: '1rem 1.35rem', borderRadius: '0.75rem', backgroundColor: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.2)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <ShieldCheck size={20} style={{ color: '#3b82f6', flexShrink: 0 }} />
+                <ShieldCheck size={20} style={{ color: isDark ? '#93c5fd' : '#1d4ed8', flexShrink: 0 }} />
                 <div style={{ fontSize: '0.72rem', color: theme.textSecondary, lineHeight: 1.45 }}>
                   {TELEMETRY_PRIVACY_SUMMARY}
                 </div>
@@ -1060,11 +1060,11 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
         </div>
       ) : loading ? (
         <div style={{ textAlign: 'center', padding: '4rem 1rem', color: theme.textSecondary }}>
-          <RefreshCw size={32} className="animate-spin" style={{ color: '#10b981', margin: '0 auto 1rem' }} />
+          <RefreshCw size={32} className="animate-spin" style={{ color: isDark ? '#34d399' : '#047857', margin: '0 auto 1rem' }} />
           <p style={{ fontSize: '0.92rem', fontWeight: 600 }}>Mengompilasi dataset intelijen pasar nasional...</p>
         </div>
       ) : error ? (
-        <div role="alert" style={{ padding: '1.25rem', borderRadius: '0.85rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <div role="alert" style={{ padding: '1.25rem', borderRadius: '0.85rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           <AlertCircle size={20} />
           <div>
             <h4 style={{ margin: '0 0 0.25rem 0', fontWeight: 800, fontSize: '0.9rem' }}>Gagal Mengambil Data Riset</h4>
@@ -1073,7 +1073,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
           <button
             type="button"
             onClick={() => loadMarketIntel()}
-            style={{ marginLeft: 'auto', padding: '0.45rem 0.9rem', borderRadius: '0.5rem', backgroundColor: '#ef4444', color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
+            style={{ marginLeft: 'auto', padding: '0.45rem 0.9rem', borderRadius: '0.5rem', backgroundColor: '#dc2626', color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}
           >
             Coba Lagi
           </button>
@@ -1085,7 +1085,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             <div style={{ padding: '1.15rem 1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary }}>Basis Data Katalog Aktif</span>
-                <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: isDark ? '#93c5fd' : '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Layers size={16} />
                 </div>
               </div>
@@ -1100,11 +1100,11 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             <div style={{ padding: '1.15rem 1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary }}>Interaksi Konsumen 30 Hari</span>
-                <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: isDark ? '#34d399' : '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <TrendingUp size={16} />
                 </div>
               </div>
-              <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#10b981', letterSpacing: '-0.02em' }}>
+              <div style={{ fontSize: '1.65rem', fontWeight: 900, color: isDark ? '#34d399' : '#047857', letterSpacing: '-0.02em' }}>
                 {formatNumber(data.total_views_30d)}
               </div>
               <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>
@@ -1115,11 +1115,11 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             <div style={{ padding: '1.15rem 1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary }}>Rasio Konversi Rata-rata</span>
-                <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: isDark ? '#fbbf24' : '#92400e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Zap size={16} />
                 </div>
               </div>
-              <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#f59e0b', letterSpacing: '-0.02em' }}>
+              <div style={{ fontSize: '1.65rem', fontWeight: 900, color: isDark ? '#fbbf24' : '#92400e', letterSpacing: '-0.02em' }}>
                 {formatPercent(data.overall_conversion_rate, 1)}
               </div>
               <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>
@@ -1130,11 +1130,11 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             <div style={{ padding: '1.15rem 1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textSecondary }}>Peluang Pasokan (Demand Gap)</span>
-                <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: '32px', height: '32px', borderRadius: '0.5rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <ArrowUpRight size={16} />
                 </div>
               </div>
-              <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#ef4444', letterSpacing: '-0.02em' }}>
+              <div style={{ fontSize: '1.65rem', fontWeight: 900, color: isDark ? '#fca5a5' : '#b91c1c', letterSpacing: '-0.02em' }}>
                 {formatNumber(demandGaps.length)} Tren
               </div>
               <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>
@@ -1146,7 +1146,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
           {/* Saluran Minat Konsumen (Channel Breakdown) */}
           <div style={{ padding: '1.25rem 1.5rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}` }}>
             <h4 style={{ fontSize: '0.92rem', fontWeight: 800, color: theme.textPrimary, margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <BarChart3 size={17} style={{ color: '#3b82f6' }} />
+              <BarChart3 size={17} style={{ color: isDark ? '#93c5fd' : '#1d4ed8' }} />
               <span>Distribusi Preferensi Transaksi Konsumen (Saluran Minat Belanja)</span>
             </h4>
 
@@ -1159,10 +1159,10 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
               {[
-                { label: 'Chat WhatsApp Langsung', count: data.channel_breakdown.direct_wa_clicks, pct: data.channel_breakdown.direct_wa_percent, color: '#10b981' },
-                { label: 'Escrow Rekber Syariah', count: data.channel_breakdown.rekber_clicks, pct: data.channel_breakdown.rekber_percent, color: '#3b82f6' },
-                { label: 'Tautan Marketplace Luar', count: data.channel_breakdown.marketplace_clicks, pct: data.channel_breakdown.marketplace_percent, color: '#f59e0b' },
-                { label: 'Tontonan Video Katalog', count: data.channel_breakdown.video_views, pct: data.channel_breakdown.video_views_percent, color: '#8b5cf6' }
+                { label: 'Chat WhatsApp Langsung', count: data.channel_breakdown.direct_wa_clicks, pct: data.channel_breakdown.direct_wa_percent, color: isDark ? '#34d399' : '#047857' },
+                { label: 'Escrow Rekber Syariah', count: data.channel_breakdown.rekber_clicks, pct: data.channel_breakdown.rekber_percent, color: isDark ? '#93c5fd' : '#1d4ed8' },
+                { label: 'Tautan Marketplace Luar', count: data.channel_breakdown.marketplace_clicks, pct: data.channel_breakdown.marketplace_percent, color: isDark ? '#fbbf24' : '#92400e' },
+                { label: 'Tontonan Video Katalog', count: data.channel_breakdown.video_views, pct: data.channel_breakdown.video_views_percent, color: isDark ? '#c4b5fd' : '#6d28d9' }
               ].map((ch) => (
                 <div key={ch.label} style={{ padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: subSurfaceBg, border: `1px solid ${theme.border}`, display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                   <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: ch.color, flexShrink: 0 }} />
@@ -1183,7 +1183,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             <div style={{ padding: '1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Layers size={17} style={{ color: '#8b5cf6' }} />
+                  <Layers size={17} style={{ color: isDark ? '#c4b5fd' : '#6d28d9' }} />
                   <span>Kategori Paling Diminati</span>
                 </h4>
                 <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>K-Anonymity &ge; {kMinStores} toko</span>
@@ -1200,7 +1200,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                         </div>
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#10b981' }}>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857' }}>
                           {formatPercent(cat.conversion_rate, 1)} CTR
                         </div>
                         <div style={{ fontSize: '0.7rem', color: theme.textSecondary }}>
@@ -1221,7 +1221,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             <div style={{ padding: '1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <ShieldCheck size={17} style={{ color: '#10b981' }} />
+                  <ShieldCheck size={17} style={{ color: isDark ? '#34d399' : '#047857' }} />
                   <span>Wawasan Kualitas Katalog &amp; Dinamika Suplai</span>
                 </h4>
                 <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>Periode 30 Hari</span>
@@ -1230,19 +1230,19 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.65rem' }}>
                 <div style={{ padding: '0.8rem', borderRadius: '0.65rem', backgroundColor: subSurfaceBg, border: `1px solid ${theme.border}` }}>
                   <div style={{ fontSize: '0.7rem', color: theme.textSecondary }}>Konversi 4+ Foto vs 1 Foto</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857', marginTop: '0.2rem' }}>
                     {formatPercent(data.catalog_quality_benchmarks.multi_photo_conversion_rate)} vs {formatPercent(data.catalog_quality_benchmarks.single_photo_conversion_rate)}
                   </div>
                 </div>
                 <div style={{ padding: '0.8rem', borderRadius: '0.65rem', backgroundColor: subSurfaceBg, border: `1px solid ${theme.border}` }}>
                   <div style={{ fontSize: '0.7rem', color: theme.textSecondary }}>Multiplier Video Produk</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#3b82f6', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: isDark ? '#93c5fd' : '#1d4ed8', marginTop: '0.2rem' }}>
                     {data.catalog_quality_benchmarks.video_boost_multiplier.toFixed(2)}x konversi
                   </div>
                 </div>
                 <div style={{ padding: '0.8rem', borderRadius: '0.65rem', backgroundColor: subSurfaceBg, border: `1px solid ${theme.border}` }}>
                   <div style={{ fontSize: '0.7rem', color: theme.textSecondary }}>Adopsi Rekber Syariah</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#6366f1', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: isDark ? '#a5b4fc' : '#4338ca', marginTop: '0.2rem' }}>
                     {formatPercent(data.catalog_quality_benchmarks.rekber_trust_adoption_rate)} produk aktif
                   </div>
                 </div>
@@ -1260,7 +1260,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                 </div>
                 <div style={{ padding: '0.8rem', borderRadius: '0.65rem', backgroundColor: subSurfaceBg, border: `1px solid ${theme.border}` }}>
                   <div style={{ fontSize: '0.7rem', color: theme.textSecondary }}>Rata-rata Laku Terjual</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#f59e0b', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e', marginTop: '0.2rem' }}>
                     {data.supply_side_dynamics.sold_out_velocity_avg_days > 0
                       ? `${data.supply_side_dynamics.sold_out_velocity_avg_days.toFixed(1)} hari`
                       : 'Belum ada sampel'}
@@ -1275,7 +1275,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             <div style={{ padding: '1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                 <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Search size={17} style={{ color: '#3b82f6' }} />
+                  <Search size={17} style={{ color: isDark ? '#93c5fd' : '#1d4ed8' }} />
                   <span>Kata Kunci Paling Dicari (Tren Hype Pasar)</span>
                 </h4>
                 <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>Top 12 Pencarian</span>
@@ -1296,7 +1296,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                           {formatProductTypeLabel(item.product_type)} &bull; CTR {formatPercent(item.ctr, 1)}
                         </span>
                       </div>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '0.4rem', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6', flexShrink: 0 }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '0.4rem', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: isDark ? '#93c5fd' : '#1d4ed8', flexShrink: 0 }}>
                         {formatNumber(item.search_volume)}x
                       </span>
                     </div>
@@ -1312,10 +1312,10 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
             <div style={{ padding: '1.35rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: '1px solid rgba(245, 158, 11, 0.25)', display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                 <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <ArrowUpRight size={17} style={{ color: '#f59e0b' }} />
+                  <ArrowUpRight size={17} style={{ color: isDark ? '#fbbf24' : '#92400e' }} />
                   <span>Peluang Pasokan Baru (Demand Gap Nihil Hasil)</span>
                 </h4>
-                <span style={{ fontSize: '0.7rem', color: '#f59e0b', fontWeight: 700 }}>Zero-Result Sensor</span>
+                <span style={{ fontSize: '0.7rem', color: isDark ? '#fbbf24' : '#92400e', fontWeight: 700 }}>Zero-Result Sensor</span>
               </div>
               <p style={{ fontSize: '0.72rem', color: theme.textSecondary, margin: '0 0 1rem 0', lineHeight: 1.45 }}>
                 Pencarian konsumen yang belum terpenuhi oleh stok katalog merchant saat ini.
@@ -1329,11 +1329,11 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                         <span style={{ fontSize: '0.8rem', fontWeight: 700, color: theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {gap.keyword}
                         </span>
-                        <span style={{ fontSize: '0.66rem', color: '#f59e0b' }}>
+                        <span style={{ fontSize: '0.66rem', color: isDark ? '#fbbf24' : '#92400e' }}>
                           {formatProductTypeLabel(gap.product_type)} &bull; {formatPercent(computeGapRatio(gap.zero_result_count, gap.total_searches), 0)} nihil
                         </span>
                       </div>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '0.4rem', backgroundColor: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b', flexShrink: 0 }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '0.4rem', backgroundColor: 'rgba(245, 158, 11, 0.12)', color: isDark ? '#fbbf24' : '#92400e', flexShrink: 0 }}>
                         {formatNumber(gap.zero_result_count)}x
                       </span>
                     </div>
@@ -1351,7 +1351,7 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
           <div style={{ padding: '1.35rem 1.65rem', borderRadius: '0.85rem', backgroundColor: surfaceBg, border: `1px solid ${theme.border}` }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Layers size={17} style={{ color: '#10b981' }} />
+                <Layers size={17} style={{ color: isDark ? '#34d399' : '#047857' }} />
                 <span>Benchmark Kuartil Harga Pasar per Kategori</span>
               </h4>
               <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>K-Anonymity &ge; {kMinStores} Toko Unik</span>
@@ -1391,10 +1391,10 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
                         <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', color: theme.textSecondary, whiteSpace: 'nowrap' }}>
                           {formatIDR(pb.p25_price)}
                         </td>
-                        <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', fontWeight: 700, color: '#3b82f6', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', fontWeight: 700, color: isDark ? '#93c5fd' : '#1d4ed8', whiteSpace: 'nowrap' }}>
                           {formatIDR(pb.median_price)}
                         </td>
-                        <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', fontWeight: 800, color: '#10b981', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', fontWeight: 800, color: isDark ? '#34d399' : '#047857', whiteSpace: 'nowrap' }}>
                           {formatIDR(pb.avg_price)}
                         </td>
                         <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', color: theme.textSecondary, whiteSpace: 'nowrap' }}>
@@ -1432,9 +1432,9 @@ export const PlatformMarketIntelView: React.FC<PlatformMarketIntelViewProps> = (
               gap: '0.75rem'
             }}
           >
-            <ShieldCheck size={20} style={{ color: '#10b981', flexShrink: 0 }} />
+            <ShieldCheck size={20} style={{ color: isDark ? '#34d399' : '#047857', flexShrink: 0 }} />
             <div style={{ fontSize: '0.72rem', color: theme.textSecondary, lineHeight: 1.45 }}>
-              <strong style={{ color: '#10b981' }}>Kepatuhan UU No. 27 Tahun 2022 (UU PDP):</strong>{' '}
+              <strong style={{ color: isDark ? '#34d399' : '#047857' }}>Kepatuhan UU No. 27 Tahun 2022 (UU PDP):</strong>{' '}
               {data.data_privacy_notice || PRIVACY_COMPLIANCE_SUMMARY}
             </div>
           </div>

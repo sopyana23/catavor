@@ -158,7 +158,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.6rem',
-                color: '#ef4444',
+                color: isDark ? '#fca5a5' : '#b91c1c',
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 boxShadow: '0 2px 10px rgba(239, 68, 68, 0.15)'
@@ -221,7 +221,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'rgba(6, 182, 212, 0.1)', padding: '0.15rem 0.45rem', borderRadius: '4px', border: '1px solid rgba(6, 182, 212, 0.25)', marginBottom: '0.25rem' }}>
-                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#06b6d4', letterSpacing: '0.02em', textTransform: 'uppercase', fontFamily: 'monospace' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#22d3ee' : '#0e7490', letterSpacing: '0.02em', textTransform: 'uppercase', fontFamily: 'monospace' }}>
                       {selectedTicket.ticket_number || `#TCK-${selectedTicket.id}`}
                     </span>
                   </div>
@@ -244,7 +244,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                   padding: '0.22rem 0.6rem',
                   borderRadius: '0.5rem',
                   backgroundColor: 'rgba(56, 189, 248, 0.12)',
-                  color: isDark ? '#38bdf8' : '#0284c7',
+                  color: isDark ? '#38bdf8' : '#0369a1',
                   border: '1px solid rgba(56, 189, 248, 0.3)',
                   fontSize: '0.68rem',
                   fontWeight: 800
@@ -430,10 +430,10 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                   gap: '0.25rem'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                       <Star size={13} fill="#f59e0b" color="#f59e0b" /> Ulasan Kepuasan Merchant (CSAT)
                     </span>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 900, color: '#f59e0b' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 900, color: isDark ? '#fbbf24' : '#92400e' }}>
                       {selectedTicket.rating} / 5 Bintang
                     </span>
                   </div>
@@ -457,7 +457,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                   justifyContent: 'space-between',
                   fontSize: '0.68rem',
                   fontWeight: 700,
-                  color: selectedTicket.sla_breached ? '#ef4444' : (selectedTicket.first_response_at ? '#10b981' : (isDark ? '#38bdf8' : '#0284c7'))
+                  color: selectedTicket.sla_breached ? '#ef4444' : (selectedTicket.first_response_at ? '#10b981' : (isDark ? '#38bdf8' : '#0369a1'))
                 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <Clock size={12} /> Target Respon Pertama:
@@ -565,7 +565,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                       borderRadius: '0.45rem',
                       backgroundColor: isDark ? 'rgba(6, 182, 212, 0.15)' : 'rgba(6, 182, 212, 0.1)',
                       border: '1px solid rgba(6, 182, 212, 0.3)',
-                      color: '#06b6d4',
+                      color: isDark ? '#22d3ee' : '#0e7490',
                       fontSize: '0.68rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -622,7 +622,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                             <span style={{
                               fontSize: '0.64rem',
                               fontWeight: 800,
-                              color: isDark ? '#38bdf8' : '#0284c7',
+                              color: isDark ? '#38bdf8' : '#0369a1',
                               backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
                               padding: '0.15rem 0.55rem',
                               borderRadius: '999px',
@@ -667,8 +667,8 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                             }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                  <Bot size={14} color={isDark ? '#38bdf8' : '#0284c7'} />
-                                  <strong style={{ fontSize: '0.74rem', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 800 }}>
+                                  <Bot size={14} color={isDark ? '#38bdf8' : '#0369a1'} />
+                                  <strong style={{ fontSize: '0.74rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 800 }}>
                                     Sistem Otomatis Catavor
                                   </strong>
                                 </div>
@@ -698,7 +698,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                             }}
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#d97706', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                              <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                                 <Lock size={12} /> CATATAN INTERNAL CS (Hanya Terlihat Oleh Tim Admin)
                               </span>
                               <span style={{ fontSize: '0.62rem', color: theme.textMuted, fontWeight: 600 }}>
@@ -777,9 +777,9 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                                   {isAgent ? (
                                     <ShieldCheck size={13} color="#06b6d4" />
                                   ) : (
-                                    <Store size={13} color={isDark ? '#38bdf8' : '#0284c7'} />
+                                    <Store size={13} color={isDark ? '#38bdf8' : '#0369a1'} />
                                   )}
-                                  <strong style={{ fontSize: '0.74rem', color: isAgent ? '#06b6d4' : (isDark ? '#38bdf8' : '#0284c7'), fontWeight: 800 }}>
+                                  <strong style={{ fontSize: '0.74rem', color: isAgent ? '#06b6d4' : (isDark ? '#38bdf8' : '#0369a1'), fontWeight: 800 }}>
                                     {isAgent ? (msg.sender?.name || 'Catavor Support (Staf)') : getStoreDisplayName(selectedTicket)}
                                   </strong>
                                   {!isAgent && (
@@ -871,7 +871,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                                               {isPDF ? (
                                                 <FileText size={18} color={isDark ? '#f87171' : '#dc2626'} />
                                               ) : (
-                                                <ImageIcon size={18} color={isDark ? '#38bdf8' : '#0284c7'} />
+                                                <ImageIcon size={18} color={isDark ? '#38bdf8' : '#0369a1'} />
                                               )}
                                             </div>
                                             <div style={{ minWidth: 0, flex: 1 }}>
@@ -1057,7 +1057,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                     fontSize: '0.74rem',
                     fontWeight: !isInternalNote ? 800 : 600,
                     backgroundColor: !isInternalNote ? (isDark ? '#1e293b' : '#ffffff') : 'transparent',
-                    color: !isInternalNote ? (isDark ? '#38bdf8' : '#0284c7') : theme.textSecondary,
+                    color: !isInternalNote ? (isDark ? '#38bdf8' : '#0369a1') : theme.textSecondary,
                     boxShadow: !isInternalNote ? (isDark ? '0 2px 6px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.06)') : 'none',
                     border: !isInternalNote ? `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(0,0,0,0.06)'}` : '1px solid transparent',
                     cursor: 'pointer',
@@ -1155,8 +1155,9 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                           cursor: 'pointer',
                           padding: 0
                         }}
+                        aria-label="Hapus lampiran foto"
                       >
-                        ✕
+                        <X size={12} />
                       </button>
                     </div>
                   ))}
@@ -1239,7 +1240,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                     padding: '0 0.65rem',
                     borderRadius: '999px',
                     backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-                    color: isDark ? '#38bdf8' : '#0284c7',
+                    color: isDark ? '#38bdf8' : '#0369a1',
                     border: `1.5px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.22)'}`,
                     fontSize: '0.72rem',
                     fontWeight: 700,
@@ -1355,7 +1356,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                       width: '36px',
                       height: '36px',
                       borderRadius: '50%',
-                      backgroundColor: isInternalNote ? '#f59e0b' : (isDark ? '#38bdf8' : '#0284c7'),
+                      backgroundColor: isInternalNote ? '#f59e0b' : (isDark ? '#38bdf8' : '#0369a1'),
                       color: isInternalNote ? '#000000' : '#ffffff',
                       border: 'none',
                       display: 'flex',
@@ -1391,14 +1392,14 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                 </span>
               </div>
               <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.9rem', backgroundColor: theme.surface, border: '1px solid rgba(239, 68, 68, 0.35)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                <span style={{ fontSize: '0.66rem', color: '#ef4444', fontWeight: 700 }}>Perlu Respon</span>
-                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ef4444' }}>
+                <span style={{ fontSize: '0.66rem', color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 700 }}>Perlu Respon</span>
+                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>
                   {actionRequiredTicketsCount}
                 </span>
               </div>
               <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.9rem', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                 <span style={{ fontSize: '0.66rem', color: theme.textSecondary, fontWeight: 700 }}>Diproses</span>
-                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f59e0b' }}>
+                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e' }}>
                   {inProgressTicketsCount}
                 </span>
               </div>
@@ -1410,7 +1411,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
               </div>
               <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.9rem', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                 <span style={{ fontSize: '0.66rem', color: theme.textSecondary, fontWeight: 700 }}>Tiket Urgent</span>
-                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ef4444' }}>
+                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>
                   {urgentTicketsCount}
                 </span>
               </div>
@@ -1456,13 +1457,16 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                     transform: 'translateY(-50%)',
                     background: 'none',
                     border: 'none',
-                    color: isDark ? '#94a3b8' : '#64748b',
+                    color: isDark ? '#94a3b8' : '#475569',
                     cursor: 'pointer',
-                    fontSize: '0.8rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     padding: '0.2rem'
                   }}
+                  aria-label="Bersihkan pencarian tiket"
                 >
-                  ✕
+                  <X size={14} />
                 </button>
               )}
             </div>
@@ -1740,10 +1744,10 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                     t.status === 'waiting_user' ? 'rgba(168, 85, 247, 0.15)' :
                     t.status === 'resolved' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(100, 116, 139, 0.15)';
                   const statusColor =
-                    t.status === 'open' ? '#06b6d4' :
-                    t.status === 'in_progress' ? (isDark ? '#fbbf24' : '#d97706') :
-                    t.status === 'waiting_user' ? (isDark ? '#c084fc' : '#9333ea') :
-                    t.status === 'resolved' ? (isDark ? '#34d399' : '#059669') : '#94a3b8';
+                    t.status === 'open' ? (isDark ? '#22d3ee' : '#155e75') :
+                    t.status === 'in_progress' ? (isDark ? '#fbbf24' : '#92400e') :
+                    t.status === 'waiting_user' ? (isDark ? '#d8b4fe' : '#7e22ce') :
+                    t.status === 'resolved' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#cbd5e1' : '#475569');
                   const statusBorder =
                     t.status === 'open' ? 'rgba(6, 182, 212, 0.35)' :
                     t.status === 'in_progress' ? 'rgba(245, 158, 11, 0.35)' :
@@ -1816,7 +1820,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                             border: '1px solid rgba(6, 182, 212, 0.22)',
                             flexShrink: 0
                           }}>
-                            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0284c7', fontFamily: 'monospace', whiteSpace: 'nowrap', letterSpacing: '0.01em' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1', fontFamily: 'monospace', whiteSpace: 'nowrap', letterSpacing: '0.01em' }}>
                               {t.ticket_number || `#TCK-${t.id}`}
                             </span>
                           </div>
@@ -1848,7 +1852,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                           margin: '0 0 0.3rem 0', 
                           fontSize: '0.92rem', 
                           fontWeight: isUnread ? 900 : 700, 
-                          color: isUnread ? (isDark ? '#38bdf8' : '#0284c7') : theme.textPrimary, 
+                          color: isUnread ? (isDark ? '#38bdf8' : '#0369a1') : theme.textPrimary, 
                           letterSpacing: '-0.01em', 
                           lineHeight: 1.35 
                         }}>
@@ -1881,7 +1885,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                               padding: '0.12rem 0.38rem',
                               borderRadius: '4px',
                               backgroundColor: (t.priority === 'urgent' || t.priority === 'high') ? (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.12)') : theme.cardAlt,
-                              color: (t.priority === 'urgent' || t.priority === 'high') ? '#ef4444' : theme.textSecondary,
+                              color: (t.priority === 'urgent' || t.priority === 'high') ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textSecondary,
                               border: `1px solid ${(t.priority === 'urgent' || t.priority === 'high') ? 'rgba(239, 68, 68, 0.35)' : theme.border}`,
                               textTransform: 'uppercase'
                             }}>
@@ -1895,7 +1899,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                             padding: '0.12rem 0.4rem',
                             borderRadius: '4px',
                             backgroundColor: t.assigned_agent_id ? 'rgba(16, 185, 129, 0.1)' : theme.cardAlt,
-                            color: t.assigned_agent_id ? '#10b981' : theme.textMuted,
+                            color: t.assigned_agent_id ? (isDark ? '#34d399' : '#047857') : theme.textMuted,
                             border: `1px solid ${t.assigned_agent_id ? 'rgba(16, 185, 129, 0.25)' : theme.border}`,
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -1913,7 +1917,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                               padding: '0.12rem 0.42rem', 
                               borderRadius: '4px', 
                               backgroundColor: isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.12)', 
-                              color: '#ef4444', 
+                              color: isDark ? '#fca5a5' : '#b91c1c', 
                               border: '1px solid rgba(239, 68, 68, 0.35)',
                               whiteSpace: 'nowrap',
                               display: 'inline-flex',
@@ -1934,7 +1938,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                                     padding: '0.12rem 0.42rem', 
                                     borderRadius: '4px', 
                                     backgroundColor: isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.12)', 
-                                    color: '#ef4444', 
+                                    color: isDark ? '#fca5a5' : '#b91c1c', 
                                     border: '1px solid rgba(239, 68, 68, 0.35)',
                                     whiteSpace: 'nowrap',
                                     display: 'inline-flex',
@@ -1956,7 +1960,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                                   padding: '0.12rem 0.42rem',
                                   borderRadius: '4px',
                                   backgroundColor: isClose ? (isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)') : (isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)'),
-                                  color: isClose ? '#f59e0b' : '#10b981',
+                                  color: isClose ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#34d399' : '#047857'),
                                   border: `1px solid ${isClose ? 'rgba(245, 158, 11, 0.35)' : 'rgba(16, 185, 129, 0.35)'}`,
                                   display: 'inline-flex',
                                   alignItems: 'center',
@@ -1975,7 +1979,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                             <span style={{ 
                               fontSize: '0.62rem', 
                               fontWeight: 800, 
-                              color: '#f59e0b', 
+                              color: isDark ? '#fbbf24' : '#92400e', 
                               display: 'inline-flex', 
                               alignItems: 'center', 
                               gap: '0.15rem' 
@@ -2101,7 +2105,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                           {/* Timestamp with Clock Icon */}
                           <span style={{
                             fontSize: '0.64rem',
-                            color: isUnread ? (isDark ? '#38bdf8' : '#0284c7') : theme.textMuted,
+                            color: isUnread ? (isDark ? '#38bdf8' : '#0369a1') : theme.textMuted,
                             fontWeight: isUnread ? 700 : 500,
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -2120,7 +2124,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                             borderRadius: '0.5rem',
                             backgroundColor: isDark ? 'rgba(6, 182, 212, 0.12)' : 'rgba(6, 182, 212, 0.08)',
                             border: '1px solid rgba(6, 182, 212, 0.25)',
-                            color: '#06b6d4',
+                            color: isDark ? '#22d3ee' : '#0e7490',
                             fontSize: '0.68rem',
                             fontWeight: 800
                           }}>

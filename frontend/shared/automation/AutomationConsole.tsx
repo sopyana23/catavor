@@ -164,7 +164,7 @@ export function AutomationConsole({ token, canManage, revision, device, Catalog,
     colorScheme: isDark ? 'dark' : 'light',
     '--auto-card': theme.card, '--auto-alt': theme.cardAlt, '--auto-surface': theme.surface,
     '--auto-line': theme.border, '--auto-text': theme.textPrimary, '--auto-secondary': theme.textSecondary,
-    '--auto-input': theme.inputBg, '--auto-accent': theme.chipActiveBg ?? (isDark ? '#38bdf8' : '#0284c7')
+    '--auto-input': theme.inputBg, '--auto-accent': theme.chipActiveBg ?? (isDark ? '#38bdf8' : '#0369a1')
   } as CSSProperties
   return <section className={'automation-console auto-' + device} data-theme={isDark ? 'dark' : 'light'} style={colors} aria-label="Mesin otomasi">
     <nav aria-label="Bagian mesin otomasi">{(Object.keys(sections) as Section[]).map(key => {

@@ -152,6 +152,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   const isDark = themeMode === 'dark';
 
+  useLayoutEffect(() => {
+    const attr = isDark ? 'admin-dark' : 'admin-light';
+    document.documentElement.setAttribute('data-theme', attr);
+    document.body.setAttribute('data-theme', attr);
+  }, [isDark]);
+
   // Strict 2-Theme Design System Tokens
   const theme = {
     bg: isDark ? '#090d16' : '#f8fafc',
@@ -163,7 +169,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     borderStrong: isDark ? 'rgba(255, 255, 255, 0.16)' : '#cbd5e1',
     textPrimary: isDark ? '#f8fafc' : '#0f172a',
     textSecondary: isDark ? '#cbd5e1' : '#475569',
-    textMuted: isDark ? '#94a3b8' : '#64748b',
+    textMuted: isDark ? '#94a3b8' : '#475569',
     inputBg: isDark ? '#0f172a' : '#ffffff',
     inputBorder: isDark ? 'rgba(255, 255, 255, 0.14)' : '#cbd5e1',
     quoteBg: isDark ? 'rgba(0, 0, 0, 0.3)' : '#f1f5f9',
@@ -171,14 +177,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     modalOverlay: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.45)',
     shadow: isDark ? '0 8px 25px rgba(0, 0, 0, 0.35)' : '0 4px 20px rgba(0, 0, 0, 0.06)',
     cardShadow: isDark ? '0 4px 15px rgba(0, 0, 0, 0.2)' : '0 2px 10px rgba(0, 0, 0, 0.04)',
-    chipActiveBg: isDark ? '#38bdf8' : '#0284c7',
+    chipActiveBg: isDark ? '#38bdf8' : '#0369a1',
     chipActiveText: isDark ? '#000000' : '#ffffff',
     chipInactiveBg: isDark ? '#1e293b' : '#f1f5f9',
-    chipInactiveText: isDark ? '#94a3b8' : '#64748b'
+    chipInactiveText: isDark ? '#94a3b8' : '#475569'
   };
 
   const roleSlug = currentUser?.platform_role || (currentUser?.is_superadmin ? 'superadmin' : 'merchant');
-  const roleBadge = getRoleBadge(roleSlug);
+  const roleBadge = getRoleBadge(roleSlug, isDark);
 
   // Granular Permission Checks (SSOT from shared rbac/model.ts)
   const caps = derivePortalCapabilities(currentUser);
@@ -382,7 +388,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'open',
           label: 'Open (Baru)',
           shortLabel: 'Baru',
-          color: '#06b6d4',
+          color: isDark ? '#22d3ee' : '#155e75',
           bg: isDark ? 'rgba(6, 182, 212, 0.16)' : 'rgba(6, 182, 212, 0.1)',
           border: isDark ? 'rgba(6, 182, 212, 0.35)' : 'rgba(6, 182, 212, 0.25)',
           desc: 'Tiket baru, menunggu respons pertama CS'
@@ -392,7 +398,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'waiting_agent',
           label: 'Butuh Respon CS',
           shortLabel: 'Respon CS',
-          color: isDark ? '#38bdf8' : '#0284c7',
+          color: isDark ? '#38bdf8' : '#0369a1',
           bg: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
           border: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)',
           desc: 'Merchant telah membalas, menunggu respons tim CS'
@@ -402,7 +408,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'in_progress',
           label: 'Proses (In Progress)',
           shortLabel: 'Proses',
-          color: isDark ? '#fbbf24' : '#d97706',
+          color: isDark ? '#fbbf24' : '#92400e',
           bg: isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.1)',
           border: isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)',
           desc: 'Sedang diinvestigasi / dikerjakan oleh tim CS'
@@ -422,7 +428,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'resolved',
           label: 'Selesai (Resolved)',
           shortLabel: 'Selesai',
-          color: isDark ? '#34d399' : '#059669',
+          color: isDark ? '#34d399' : '#047857',
           bg: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)',
           border: isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)',
           desc: 'Kendala tuntas diselesaikan oleh CS'
@@ -2812,7 +2818,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             label: 'AULAA PAYMENT GATEWAY',
             shortLabel: 'Aulaa Gateway',
             modeDesc: 'Otomatis via Webhook & API Aulaa.co',
-            color: isDark ? '#38bdf8' : '#0284c7',
+            color: isDark ? '#38bdf8' : '#0369a1',
             bg: 'rgba(56, 189, 248, 0.14)',
             border: 'rgba(56, 189, 248, 0.35)'
           }
@@ -2832,7 +2838,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 label: 'KUPON GRATIS 100%',
                 shortLabel: 'Kupon Gratis',
                 modeDesc: 'Bebas Biaya Tagihan (Rp 0)',
-                color: isDark ? '#34d399' : '#059669',
+                color: isDark ? '#34d399' : '#047857',
                 bg: 'rgba(16, 185, 129, 0.14)',
                 border: 'rgba(16, 185, 129, 0.35)'
               }
@@ -2841,7 +2847,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 label: 'TRANSFER BANK MANUAL',
                 shortLabel: 'Transfer Bank',
                 modeDesc: 'Verifikasi Mutasi Rekening & Kode Unik',
-                color: isDark ? '#fbbf24' : '#d97706',
+                color: isDark ? '#fbbf24' : '#92400e',
                 bg: 'rgba(245, 158, 11, 0.14)',
                 border: 'rgba(245, 158, 11, 0.35)'
               };
@@ -2861,7 +2867,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           ? {
               label: 'MENUNGGU VERIFIKASI BUKTI',
               shortLabel: 'Verifikasi Bukti',
-              color: isDark ? '#38bdf8' : '#0284c7',
+              color: isDark ? '#38bdf8' : '#0369a1',
               bg: 'rgba(56, 189, 248, 0.15)',
               border: 'rgba(56, 189, 248, 0.35)'
             }
@@ -2869,7 +2875,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             ? {
                 label: 'MENUNGGU PEMBAYARAN DI AULAA',
                 shortLabel: 'Menunggu Aulaa',
-                color: isDark ? '#fbbf24' : '#d97706',
+                color: isDark ? '#fbbf24' : '#92400e',
                 bg: 'rgba(245, 158, 11, 0.15)',
                 border: 'rgba(245, 158, 11, 0.35)'
               }
@@ -2877,7 +2883,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               ? {
                   label: 'MENUNGGU PEMBAYARAN',
                   shortLabel: 'Pending Bayar',
-                  color: isDark ? '#facc15' : '#d97706',
+                  color: isDark ? '#facc15' : '#92400e',
                   bg: 'rgba(250, 204, 21, 0.15)',
                   border: 'rgba(250, 204, 21, 0.35)'
                 }
@@ -2885,7 +2891,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             ? {
                 label: 'LUNAS & PAKET AKTIF',
                 shortLabel: 'Aktif / Lunas',
-                color: isDark ? '#34d399' : '#059669',
+                color: isDark ? '#34d399' : '#047857',
                 bg: 'rgba(16, 185, 129, 0.15)',
                 border: 'rgba(16, 185, 129, 0.35)'
               }
@@ -2893,7 +2899,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               ? {
                   label: 'KEDALUWARSA',
                   shortLabel: 'Kedaluwarsa',
-                  color: '#94a3b8',
+                  color: isDark ? '#cbd5e1' : '#475569',
                   bg: 'rgba(148, 163, 184, 0.15)',
                   border: 'rgba(148, 163, 184, 0.35)'
                 }
@@ -2901,7 +2907,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 ? {
                     label: 'PEMBAYARAN GAGAL',
                     shortLabel: 'Gagal Bayar',
-                    color: '#f87171',
+                    color: isDark ? '#fca5a5' : '#b91c1c',
                     bg: 'rgba(239, 68, 68, 0.15)',
                     border: 'rgba(239, 68, 68, 0.35)'
                   }
@@ -2909,14 +2915,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   ? {
                       label: 'DIBATALKAN',
                       shortLabel: 'Dibatalkan',
-                      color: '#94a3b8',
+                      color: isDark ? '#cbd5e1' : '#475569',
                       bg: 'rgba(148, 163, 184, 0.15)',
                       border: 'rgba(148, 163, 184, 0.35)'
                     }
                   : {
                       label: 'DITOLAK / DIBATALKAN',
                       shortLabel: 'Ditolak',
-                      color: '#f87171',
+                      color: isDark ? '#fca5a5' : '#b91c1c',
                       bg: 'rgba(239, 68, 68, 0.15)',
                       border: 'rgba(239, 68, 68, 0.35)'
                     };
@@ -3523,7 +3529,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       title: 'Staf & RBAC',
       subtitle: 'Matriks & Izin Akses',
       icon: <Users size={20} />,
-      color: '#6366f1',
+      color: isDark ? '#a5b4fc' : '#4338ca',
       bg: isDark ? 'rgba(99, 102, 241, 0.15)' : 'rgba(99, 102, 241, 0.1)',
       border: isDark ? 'rgba(99, 102, 241, 0.3)' : 'rgba(99, 102, 241, 0.25)',
       badge: 0,
@@ -4315,7 +4321,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           zIndex: 99999,
           padding: '0.58rem 1rem',
           borderRadius: '1.15rem',
-          backgroundColor: toastMsg.type === 'success' ? '#10b981' : toastMsg.type === 'error' ? '#ef4444' : '#3b82f6',
+          backgroundColor: toastMsg.type === 'success' ? '#047857' : toastMsg.type === 'error' ? '#dc2626' : '#2563eb',
           color: '#ffffff',
           fontSize: '0.78rem',
           fontWeight: 700,
@@ -4452,7 +4458,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     border: item.variant === 'danger'
                       ? (isDark ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(239, 68, 68, 0.2)')
                       : `1px solid ${theme.border}`,
-                    color: item.variant === 'danger' ? '#ef4444' : theme.textPrimary,
+                    color: item.variant === 'danger' ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textPrimary,
                     cursor: 'pointer',
                     textAlign: 'left',
                     transition: 'all 0.15s ease'
@@ -4464,7 +4470,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       height: '36px',
                       borderRadius: '0.7rem',
                       backgroundColor: item.iconBg || (isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(56, 189, 248, 0.1)'),
-                      color: item.iconColor || (isDark ? '#38bdf8' : '#0284c7'),
+                      color: item.iconColor || (isDark ? '#38bdf8' : '#0369a1'),
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -4477,7 +4483,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                         {item.label}
                       </div>
                       {item.description && (
-                        <div style={{ fontSize: '0.68rem', color: item.variant === 'danger' ? '#ef4444' : theme.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div style={{ fontSize: '0.68rem', color: item.variant === 'danger' ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {item.description}
                         </div>
                       )}
@@ -4529,7 +4535,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                         height: '36px',
                         borderRadius: '0.7rem',
                         backgroundColor: isDark ? 'rgba(250, 204, 21, 0.15)' : 'rgba(250, 204, 21, 0.1)',
-                        color: isDark ? '#facc15' : '#d97706',
+                        color: isDark ? '#facc15' : '#92400e',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -4585,13 +4591,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                           <LogOut size={18} />
                         </div>
                         <div>
-                          <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#ef4444' }}>Keluar Akun Admin</div>
+                          <div style={{ fontSize: '0.84rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>Keluar Akun Admin</div>
                           <div style={{ fontSize: '0.68rem', color: theme.textMuted }}>
                             Akhiri sesi pengelolaan platform
                           </div>
                         </div>
                       </div>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#ef4444' }}>Keluar</span>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, color: isDark ? '#fca5a5' : '#b91c1c' }}>Keluar</span>
                     </button>
                   )}
                 </>
@@ -4612,25 +4618,25 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               {canAccessCompliance && (
                 <div style={{ backgroundColor: theme.surface, padding: '0.7rem 0.25rem', borderRadius: '0.85rem', textAlign: 'center', border: `1px solid ${theme.border}`, boxShadow: theme.cardShadow }}>
                   <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', marginBottom: '0.2rem' }}>Merchant</span>
-                  <strong style={{ fontSize: '1.1rem', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 900 }}>{dormancyMetrics?.active_stores ?? 0}</strong>
+                  <strong style={{ fontSize: '1.1rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 900 }}>{dormancyMetrics?.active_stores ?? 0}</strong>
                 </div>
               )}
               {canAccessFinance && (
                 <div style={{ backgroundColor: theme.surface, padding: '0.7rem 0.25rem', borderRadius: '0.85rem', textAlign: 'center', border: `1px solid ${theme.border}`, boxShadow: theme.cardShadow }}>
                   <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', marginBottom: '0.2rem' }}>Order</span>
-                  <strong style={{ fontSize: '1.1rem', color: isDark ? '#34d399' : '#059669', fontWeight: 900 }}>{financeSummary.total}</strong>
+                  <strong style={{ fontSize: '1.1rem', color: isDark ? '#34d399' : '#047857', fontWeight: 900 }}>{financeSummary.total}</strong>
                 </div>
               )}
               {canAccessCompliance && (
                 <div style={{ backgroundColor: theme.surface, padding: '0.7rem 0.25rem', borderRadius: '0.85rem', textAlign: 'center', border: `1px solid ${theme.border}`, boxShadow: theme.cardShadow }}>
                   <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', marginBottom: '0.2rem' }}>Laporan</span>
-                  <strong style={{ fontSize: '1.1rem', color: pendingReportsCount > 0 ? '#f43f5e' : (isDark ? '#fbbf24' : '#d97706'), fontWeight: 900 }}>{reports.length}</strong>
+                  <strong style={{ fontSize: '1.1rem', color: pendingReportsCount > 0 ? (isDark ? '#fda4af' : '#be123c') : (isDark ? '#fbbf24' : '#92400e'), fontWeight: 900 }}>{reports.length}</strong>
                 </div>
               )}
               {canAccessSupport && (
                 <div style={{ backgroundColor: theme.surface, padding: '0.7rem 0.25rem', borderRadius: '0.85rem', textAlign: 'center', border: `1px solid ${theme.border}`, boxShadow: theme.cardShadow }}>
                   <span style={{ fontSize: '0.64rem', color: theme.textSecondary, display: 'block', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', marginBottom: '0.2rem' }}>Tiket</span>
-                  <strong style={{ fontSize: '1.1rem', color: openTicketsCount > 0 ? '#06b6d4' : theme.textPrimary, fontWeight: 900 }}>{tickets.length}</strong>
+                  <strong style={{ fontSize: '1.1rem', color: openTicketsCount > 0 ? (isDark ? '#22d3ee' : '#0e7490') : theme.textPrimary, fontWeight: 900 }}>{tickets.length}</strong>
                 </div>
               )}
             </div>
@@ -4659,7 +4665,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   backgroundColor: (pendingReportsCount > 0 || actionRequiredTicketsCount > 0 || openTicketsCount > 0 || pendingOrdersCount > 0)
                     ? 'rgba(239, 68, 68, 0.15)'
                     : (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.1)'),
-                  color: (pendingReportsCount > 0 || actionRequiredTicketsCount > 0 || openTicketsCount > 0 || pendingOrdersCount > 0) ? '#ef4444' : '#10b981',
+                  color: (pendingReportsCount > 0 || actionRequiredTicketsCount > 0 || openTicketsCount > 0 || pendingOrdersCount > 0) ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#34d399' : '#047857'),
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -4688,7 +4694,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   <span style={{
                     padding: '0.2rem 0.55rem',
                     borderRadius: '999px',
-                    backgroundColor: '#ef4444',
+                    backgroundColor: '#dc2626',
                     color: '#ffffff',
                     fontSize: '0.65rem',
                     fontWeight: 900,
@@ -4701,7 +4707,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     padding: '0.2rem 0.55rem',
                     borderRadius: '999px',
                     backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : '#ecfdf5',
-                    color: isDark ? '#34d399' : '#059669',
+                    color: isDark ? '#34d399' : '#047857',
                     fontSize: '0.65rem',
                     fontWeight: 800,
                     border: isDark ? '1px solid rgba(52, 211, 153, 0.3)' : '1px solid #a7f3d0'
@@ -4735,7 +4741,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       height: '28px',
                       borderRadius: '0.5rem',
                       backgroundColor: isDark ? 'rgba(2, 132, 199, 0.25)' : '#e0f2fe',
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -4753,7 +4759,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0284c7' }}>Buka</span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0369a1' }}>Buka</span>
                     <ChevronRight size={14} color={isDark ? '#38bdf8' : '#0284c7'} />
                   </div>
                 </div>
@@ -4780,7 +4786,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       height: '28px',
                       borderRadius: '0.5rem',
                       backgroundColor: isDark ? 'rgba(244, 63, 94, 0.25)' : '#ffe4e6',
-                      color: isDark ? '#fb7185' : '#e11d48',
+                      color: isDark ? '#fda4af' : '#be123c',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -4798,8 +4804,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#fb7185' : '#e11d48' }}>Tinjau</span>
-                    <ChevronRight size={14} color={isDark ? '#fb7185' : '#e11d48'} />
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#fda4af' : '#be123c' }}>Tinjau</span>
+                    <ChevronRight size={14} color={isDark ? '#fda4af' : '#be123c'} />
                   </div>
                 </div>
               )}
@@ -4825,7 +4831,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       height: '28px',
                       borderRadius: '0.5rem',
                       backgroundColor: isDark ? 'rgba(16, 185, 129, 0.25)' : '#d1fae5',
-                      color: isDark ? '#34d399' : '#059669',
+                      color: isDark ? '#34d399' : '#047857',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -4843,8 +4849,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669' }}>Proses</span>
-                    <ChevronRight size={14} color={isDark ? '#34d399' : '#059669'} />
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857' }}>Proses</span>
+                    <ChevronRight size={14} color={isDark ? '#34d399' : '#047857'} />
                   </div>
                 </div>
               )}
@@ -4936,7 +4942,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       <span style={{
                         padding: '0.15rem 0.45rem',
                         borderRadius: '999px',
-                        backgroundColor: '#ef4444',
+                        backgroundColor: '#dc2626',
                         color: '#ffffff',
                         fontSize: '0.62rem',
                         fontWeight: 800,
@@ -5611,7 +5617,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             height: '42px',
             borderRadius: '50%',
             backgroundColor: isDark ? 'rgba(30, 41, 59, 0.94)' : 'rgba(255, 255, 255, 0.95)',
-            color: isDark ? '#38bdf8' : '#0284c7',
+            color: isDark ? '#38bdf8' : '#0369a1',
             border: `1.5px solid ${isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(2, 132, 199, 0.35)'}`,
             boxShadow: '0 6px 20px rgba(0, 0, 0, 0.28)',
             backdropFilter: 'blur(12px)',

@@ -113,16 +113,18 @@ export const MobilePlatformHeader: React.FC<{ ctx: Record<string, any> }> = ({ c
               </div>
 
               {/* Identity Stack */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', minWidth: 0, flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'nowrap' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', minWidth: 0, flex: 1, overflow: 'hidden' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'nowrap', minWidth: 0 }}>
                   <h1 style={{
-                    fontSize: '0.9rem',
+                    fontSize: '0.86rem',
                     fontWeight: 800,
                     margin: 0,
                     color: theme.textPrimary,
                     letterSpacing: '-0.01em',
                     whiteSpace: 'nowrap',
-                    flexShrink: 0
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    minWidth: 0
                   }}>
                     Catavor Executive
                   </h1>
@@ -134,6 +136,7 @@ export const MobilePlatformHeader: React.FC<{ ctx: Record<string, any> }> = ({ c
                     backgroundColor: roleBadge.bg,
                     color: roleBadge.color,
                     border: `1px solid ${roleBadge.border}`,
+                    whiteSpace: 'nowrap',
                     flexShrink: 0
                   }}>
                     {roleBadge.label}
@@ -170,13 +173,14 @@ export const MobilePlatformHeader: React.FC<{ ctx: Record<string, any> }> = ({ c
                     type="button"
                     onClick={headerConfig.primaryAction.onClick}
                     title={headerConfig.primaryAction.title}
+                    aria-label={headerConfig.primaryAction.title}
                     style={{
-                      width: '34px',
-                      height: '34px',
+                      width: '44px',
+                      height: '44px',
                       borderRadius: '0.75rem',
                       backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#e0f2fe',
                       border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(56, 189, 248, 0.3)'}`,
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -191,6 +195,7 @@ export const MobilePlatformHeader: React.FC<{ ctx: Record<string, any> }> = ({ c
                   type="button"
                   onClick={() => setShowOptionsMenu(true)}
                   title={headerConfig.title || "Menu Opsi"}
+                  aria-label={headerConfig.title || "Menu Opsi"}
                   style={{
                     width: '44px',
                     height: '44px',
@@ -290,6 +295,8 @@ export const MobilePlatformHeader: React.FC<{ ctx: Record<string, any> }> = ({ c
                 </div>
               ) : (
                 <button
+                  type="button"
+                  aria-label="Kembali"
                   onClick={() => {
                     if (activeView === 'reports' && moderationModalReport) {
                       handleCloseModerationPage();
@@ -329,7 +336,7 @@ export const MobilePlatformHeader: React.FC<{ ctx: Record<string, any> }> = ({ c
                     border: `1px solid ${(activeView === 'broadcast' && broadcastSubViewState !== 'list')
                       ? (isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)')
                       : (isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(2, 132, 199, 0.2)')}`,
-                    color: (activeView === 'broadcast' && broadcastSubViewState !== 'list') ? '#f59e0b' : (isDark ? '#38bdf8' : '#0284c7'),
+                    color: (activeView === 'broadcast' && broadcastSubViewState !== 'list') ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#38bdf8' : '#0369a1'),
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -429,13 +436,14 @@ export const MobilePlatformHeader: React.FC<{ ctx: Record<string, any> }> = ({ c
                       type="button"
                       onClick={headerConfig.primaryAction.onClick}
                       title={headerConfig.primaryAction.title}
+                      aria-label={headerConfig.primaryAction.title}
                       style={{
                         width: '44px',
                         height: '44px',
                         borderRadius: '0.75rem',
                         backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#e0f2fe',
                         border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(56, 189, 248, 0.3)'}`,
-                        color: isDark ? '#38bdf8' : '#0284c7',
+                        color: isDark ? '#38bdf8' : '#0369a1',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -451,6 +459,7 @@ export const MobilePlatformHeader: React.FC<{ ctx: Record<string, any> }> = ({ c
                       type="button"
                       onClick={() => setShowOptionsMenu(true)}
                       title={headerConfig.title || "Menu Opsi"}
+                      aria-label={headerConfig.title || "Menu Opsi"}
                       style={{
                         width: '44px',
                         height: '44px',

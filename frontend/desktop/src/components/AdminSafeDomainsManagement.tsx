@@ -41,15 +41,15 @@ interface AdminSafeDomainsManagementProps {
   hideHeaderTitle?: boolean;
 }
 
-const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  Google: { bg: 'rgba(59, 130, 246, 0.12)', text: '#3b82f6', border: 'rgba(59, 130, 246, 0.3)' },
-  Komunikasi: { bg: 'rgba(16, 185, 129, 0.12)', text: '#10b981', border: 'rgba(16, 185, 129, 0.3)' },
-  'Media Sosial': { bg: 'rgba(236, 72, 153, 0.12)', text: '#ec4899', border: 'rgba(236, 72, 153, 0.3)' },
-  Platform: { bg: 'rgba(14, 165, 233, 0.12)', text: '#0ea5e9', border: 'rgba(14, 165, 233, 0.3)' },
-  Produktivitas: { bg: 'rgba(168, 85, 247, 0.12)', text: '#a855f7', border: 'rgba(168, 85, 247, 0.3)' },
-  Finansial: { bg: 'rgba(245, 158, 11, 0.12)', text: '#f59e0b', border: 'rgba(245, 158, 11, 0.3)' },
-  Mitra: { bg: 'rgba(99, 102, 241, 0.12)', text: '#6366f1', border: 'rgba(99, 102, 241, 0.3)' },
-  Umum: { bg: 'rgba(100, 116, 139, 0.12)', text: '#94a3b8', border: 'rgba(100, 116, 139, 0.3)' }
+const CATEGORY_COLORS: Record<string, { bg: string; lightText: string; darkText: string; border: string }> = {
+  Google: { bg: 'rgba(59, 130, 246, 0.12)', lightText: '#1d4ed8', darkText: '#93c5fd', border: 'rgba(59, 130, 246, 0.3)' },
+  Komunikasi: { bg: 'rgba(16, 185, 129, 0.12)', lightText: '#047857', darkText: '#34d399', border: 'rgba(16, 185, 129, 0.3)' },
+  'Media Sosial': { bg: 'rgba(236, 72, 153, 0.12)', lightText: '#be185d', darkText: '#f9a8d4', border: 'rgba(236, 72, 153, 0.3)' },
+  Platform: { bg: 'rgba(14, 165, 233, 0.12)', lightText: '#0369a1', darkText: '#38bdf8', border: 'rgba(14, 165, 233, 0.3)' },
+  Produktivitas: { bg: 'rgba(168, 85, 247, 0.12)', lightText: '#7e22ce', darkText: '#d8b4fe', border: 'rgba(168, 85, 247, 0.3)' },
+  Finansial: { bg: 'rgba(245, 158, 11, 0.12)', lightText: '#92400e', darkText: '#fbbf24', border: 'rgba(245, 158, 11, 0.3)' },
+  Mitra: { bg: 'rgba(99, 102, 241, 0.12)', lightText: '#4338ca', darkText: '#a5b4fc', border: 'rgba(99, 102, 241, 0.3)' },
+  Umum: { bg: 'rgba(100, 116, 139, 0.12)', lightText: '#475569', darkText: '#cbd5e1', border: 'rgba(100, 116, 139, 0.3)' }
 };
 
 export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProps> = ({
@@ -69,7 +69,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
     borderStrong: isDark ? 'rgba(255, 255, 255, 0.16)' : '#cbd5e1',
     textPrimary: isDark ? '#f8fafc' : '#0f172a',
     textSecondary: isDark ? '#cbd5e1' : '#475569',
-    textMuted: isDark ? '#94a3b8' : '#64748b',
+    textMuted: isDark ? '#94a3b8' : '#475569',
     inputBg: isDark ? '#0f172a' : '#ffffff',
     modalBg: isDark ? '#0f172a' : '#ffffff'
   };
@@ -410,7 +410,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
           zIndex: 99999,
           padding: '0.58rem 1rem',
           borderRadius: '1.15rem',
-          backgroundColor: toastMsg.type === 'success' ? '#10b981' : toastMsg.type === 'error' ? '#ef4444' : '#3b82f6',
+          backgroundColor: toastMsg.type === 'success' ? '#047857' : toastMsg.type === 'error' ? '#dc2626' : '#2563eb',
           color: '#ffffff',
           fontSize: '0.78rem',
           fontWeight: 700,
@@ -499,7 +499,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 borderRadius: '0.6rem',
                 backgroundColor: 'rgba(245, 158, 11, 0.1)',
                 border: '1px solid rgba(245, 158, 11, 0.28)',
-                color: '#d97706',
+                color: isDark ? '#fbbf24' : '#92400e',
                 fontSize: '0.74rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -517,7 +517,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
               style={{
                 padding: '0.48rem 0.9rem',
                 borderRadius: '0.6rem',
-                backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                backgroundColor: '#0369a1',
                 border: 'none',
                 color: '#ffffff',
                 fontSize: '0.75rem',
@@ -547,16 +547,16 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
             <strong style={{ fontSize: '1.1rem', color: theme.textPrimary, fontWeight: 900 }}>{stats.total}</strong>
           </div>
           <div style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
-            <span style={{ fontSize: '0.66rem', color: '#10b981', display: 'block', fontWeight: 700 }}>STATUS AKTIF</span>
-            <strong style={{ fontSize: '1.1rem', color: '#10b981', fontWeight: 900 }}>{stats.active}</strong>
+            <span style={{ fontSize: '0.66rem', color: isDark ? '#34d399' : '#047857', display: 'block', fontWeight: 700 }}>STATUS AKTIF</span>
+            <strong style={{ fontSize: '1.1rem', color: isDark ? '#34d399' : '#047857', fontWeight: 900 }}>{stats.active}</strong>
           </div>
           <div style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
-            <span style={{ fontSize: '0.66rem', color: isDark ? '#38bdf8' : '#0284c7', display: 'block', fontWeight: 700 }}>DEFAULT SISTEM</span>
-            <strong style={{ fontSize: '1.1rem', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 900 }}>{stats.system}</strong>
+            <span style={{ fontSize: '0.66rem', color: isDark ? '#38bdf8' : '#0369a1', display: 'block', fontWeight: 700 }}>DEFAULT SISTEM</span>
+            <strong style={{ fontSize: '1.1rem', color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 900 }}>{stats.system}</strong>
           </div>
           <div style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
-            <span style={{ fontSize: '0.66rem', color: '#a855f7', display: 'block', fontWeight: 700 }}>KUSTOM ADMIN</span>
-            <strong style={{ fontSize: '1.1rem', color: '#a855f7', fontWeight: 900 }}>{stats.custom}</strong>
+            <span style={{ fontSize: '0.66rem', color: isDark ? '#d8b4fe' : '#7e22ce', display: 'block', fontWeight: 700 }}>KUSTOM ADMIN</span>
+            <strong style={{ fontSize: '1.1rem', color: isDark ? '#d8b4fe' : '#7e22ce', fontWeight: 900 }}>{stats.custom}</strong>
           </div>
         </div>
       </div>
@@ -704,7 +704,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                       padding: '0.12rem 0.45rem',
                       borderRadius: '0.35rem',
                       backgroundColor: catStyle.bg,
-                      color: catStyle.text,
+                      color: isDark ? catStyle.darkText : catStyle.lightText,
                       border: `1px solid ${catStyle.border}`
                     }}>
                       {item.category}
@@ -761,7 +761,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                       padding: '0.35rem',
                       borderRadius: '0.45rem',
                       backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9',
-                      color: isDark ? '#38bdf8' : '#0284c7',
+                      color: isDark ? '#38bdf8' : '#0369a1',
                       display: 'inline-flex',
                       alignItems: 'center',
                       textDecoration: 'none'
@@ -783,7 +783,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                       border: 'none',
                       cursor: 'pointer',
                       backgroundColor: item.is_active ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                      color: item.is_active ? '#10b981' : '#ef4444'
+                      color: item.is_active ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c')
                     }}
                   >
                     {item.is_active ? 'Aktif' : 'Nonaktif'}
@@ -1195,7 +1195,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                   height: '36px',
                   borderRadius: '0.75rem',
                   backgroundColor: confirmDialog.mode === 'delete' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.14)',
-                  color: confirmDialog.mode === 'delete' ? '#ef4444' : '#f59e0b',
+                  color: confirmDialog.mode === 'delete' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#fbbf24' : '#92400e'),
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
@@ -1246,7 +1246,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
                 style={{
                   padding: '0.5rem 1.05rem',
                   borderRadius: '0.55rem',
-                  backgroundColor: confirmDialog.mode === 'delete' ? '#ef4444' : '#f59e0b',
+                  backgroundColor: confirmDialog.mode === 'delete' ? '#dc2626' : '#b45309',
                   border: 'none',
                   color: '#ffffff',
                   fontSize: '0.78rem',

@@ -66,6 +66,7 @@ export interface TabletPlatformSupportViewProps {
   ticketsLoading: any;
   ticketsMetrics: any;
   ticketsPagination: any;
+  isDark?: boolean;
 }
 
 export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps> = ({
@@ -126,7 +127,16 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
   ticketsLoading,
   ticketsMetrics,
   ticketsPagination,
+  isDark: isDarkProp,
 }) => {
+  const isDark = typeof isDarkProp === 'boolean'
+    ? isDarkProp
+    : (typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') !== 'admin-light' : true);
+  const emText = isDark ? '#34d399' : '#047857';
+  const redText = isDark ? '#fca5a5' : '#b91c1c';
+  const ambText = isDark ? '#fbbf24' : '#92400e';
+  const bluText = isDark ? '#93c5fd' : '#1d4ed8';
+  const skyText = isDark ? '#38bdf8' : '#0369a1';
   return (
     (
             <ErrorBoundary sectionName="Pusat Bantuan & Helpdesk CS">
@@ -161,7 +171,8 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                         placeholder="Cari nomor tiket, subjek, merchant..."
                         style={{
                           width: '100%',
-                          padding: '0.5rem 2rem 0.5rem 2.2rem',
+                          minHeight: '44px',
+                          padding: '0.5rem 2.75rem 0.5rem 2.2rem',
                           borderRadius: '0.55rem',
                           border: '1px solid var(--border-light)',
                           backgroundColor: 'var(--bg-deep)',
@@ -174,19 +185,23 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                       {supportSearch && (
                         <button
                           type="button"
+                          aria-label="Bersihkan pencarian tiket"
                           onClick={() => setSupportSearch('')}
                           style={{
                             position: 'absolute',
-                            right: '0.6rem',
+                            right: '0.15rem',
                             top: '50%',
                             transform: 'translateY(-50%)',
                             background: 'none',
                             border: 'none',
                             color: 'var(--text-muted)',
                             cursor: 'pointer',
-                            padding: '0.2rem',
+                            minWidth: '44px',
+                            minHeight: '44px',
+                            padding: 0,
                             display: 'flex',
-                            alignItems: 'center'
+                            alignItems: 'center',
+                            justifyContent: 'center'
                           }}
                         >
                           <X size={14} />
@@ -250,7 +265,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           minHeight: '44px',
                           fontSize: '0.74rem',
                           padding: '0.25rem 0.65rem',
-                          color: ticketPriorityFilter === 'urgent' ? '#ef4444' : (ticketPriorityFilter !== 'all' ? 'var(--primary)' : undefined)
+                          color: ticketPriorityFilter === 'urgent' ? redText : (ticketPriorityFilter !== 'all' ? 'var(--primary)' : undefined)
                         }}
                         menuWidth={220}
                         ariaLabel="Filter Prioritas Tiket"
@@ -267,8 +282,8 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           fontSize: '0.74rem',
                           fontWeight: 700,
                           backgroundColor: ticketSlaFilter === 'breached' ? 'rgba(239, 68, 68, 0.15)' : 'var(--bg-deep)',
-                          color: ticketSlaFilter === 'breached' ? '#ef4444' : 'var(--text-muted)',
-                          border: `1px solid ${ticketSlaFilter === 'breached' ? '#ef4444' : 'var(--border-light)'}`,
+                          color: ticketSlaFilter === 'breached' ? redText : 'var(--text-muted)',
+                          border: `1px solid ${ticketSlaFilter === 'breached' ? redText : 'var(--border-light)'}`,
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -286,8 +301,8 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                             fontSize: '0.62rem',
                             padding: '0.05rem 0.35rem',
                             borderRadius: '999px',
-                            backgroundColor: ticketSlaFilter === 'breached' ? '#ef4444' : 'rgba(239, 68, 68, 0.2)',
-                            color: ticketSlaFilter === 'breached' ? '#ffffff' : '#ef4444',
+                            backgroundColor: ticketSlaFilter === 'breached' ? '#dc2626' : 'rgba(239, 68, 68, 0.2)',
+                            color: ticketSlaFilter === 'breached' ? '#ffffff' : redText,
                             fontWeight: 800
                           }}>
                             {ticketsMetrics?.sla_breached}
@@ -306,8 +321,8 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           fontSize: '0.74rem',
                           fontWeight: 700,
                           backgroundColor: ticketAssignedFilter === 'me' ? 'rgba(59, 130, 246, 0.16)' : 'var(--bg-deep)',
-                          color: ticketAssignedFilter === 'me' ? '#3b82f6' : 'var(--text-muted)',
-                          border: `1px solid ${ticketAssignedFilter === 'me' ? '#3b82f6' : 'var(--border-light)'}`,
+                          color: ticketAssignedFilter === 'me' ? bluText : 'var(--text-muted)',
+                          border: `1px solid ${ticketAssignedFilter === 'me' ? bluText : 'var(--border-light)'}`,
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -328,8 +343,8 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           fontSize: '0.74rem',
                           fontWeight: 700,
                           backgroundColor: ticketAssignedFilter === 'unassigned' ? 'rgba(245, 158, 11, 0.16)' : 'var(--bg-deep)',
-                          color: ticketAssignedFilter === 'unassigned' ? '#f59e0b' : 'var(--text-muted)',
-                          border: `1px solid ${ticketAssignedFilter === 'unassigned' ? '#f59e0b' : 'var(--border-light)'}`,
+                          color: ticketAssignedFilter === 'unassigned' ? ambText : 'var(--text-muted)',
+                          border: `1px solid ${ticketAssignedFilter === 'unassigned' ? ambText : 'var(--border-light)'}`,
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -357,8 +372,8 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                 fontSize: '0.72rem',
                                 fontWeight: 700,
                                 backgroundColor: resolvedTimeRangeFilter === tr ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-deep)',
-                                color: resolvedTimeRangeFilter === tr ? '#10b981' : 'var(--text-muted)',
-                                border: `1px solid ${resolvedTimeRangeFilter === tr ? '#10b981' : 'var(--border-light)'}`,
+                                color: resolvedTimeRangeFilter === tr ? emText : 'var(--text-muted)',
+                                border: `1px solid ${resolvedTimeRangeFilter === tr ? emText : 'var(--border-light)'}`,
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -470,7 +485,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                 <span style={{
                                   fontSize: '0.72rem',
                                   fontWeight: 800,
-                                  color: t.priority === 'urgent' ? '#ef4444' : 'var(--primary)',
+                                  color: t.priority === 'urgent' ? redText : 'var(--primary)',
                                   fontFamily: 'monospace',
                                   padding: '0.1rem 0.35rem',
                                   borderRadius: '0.3rem',
@@ -488,7 +503,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                     padding: '0.1rem 0.4rem',
                                     borderRadius: '999px',
                                     backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                                    color: '#ef4444',
+                                    color: redText,
                                     border: '1px solid rgba(239, 68, 68, 0.3)'
                                   }}>
                                     URGENT
@@ -528,7 +543,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                     padding: '0.06rem 0.35rem',
                                     borderRadius: '4px',
                                     backgroundColor: ['ENTERPRISE', 'PRO BISNIS'].includes(planBadge) ? 'rgba(245, 158, 11, 0.15)' : 'rgba(2, 132, 199, 0.15)',
-                                    color: ['ENTERPRISE', 'PRO BISNIS'].includes(planBadge) ? '#f59e0b' : '#0284c7',
+                                    color: ['ENTERPRISE', 'PRO BISNIS'].includes(planBadge) ? ambText : skyText,
                                     border: `1px solid ${['ENTERPRISE', 'PRO BISNIS'].includes(planBadge) ? 'rgba(245, 158, 11, 0.3)' : 'rgba(2, 132, 199, 0.3)'}`
                                   }}>
                                     {planBadge}
@@ -577,7 +592,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                   padding: '0.1rem 0.38rem',
                                   borderRadius: '4px',
                                   backgroundColor: t.assigned_agent_id ? 'rgba(16, 185, 129, 0.12)' : 'var(--bg-deep)',
-                                  color: t.assigned_agent_id ? '#10b981' : 'var(--text-muted)',
+                                  color: t.assigned_agent_id ? emText : 'var(--text-muted)',
                                   border: `1px solid ${t.assigned_agent_id ? 'rgba(16, 185, 129, 0.28)' : 'var(--border-light)'}`,
                                   display: 'inline-flex',
                                   alignItems: 'center',
@@ -660,7 +675,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.5rem',
-                          color: '#ef4444',
+                          color: redText,
                           fontSize: '0.75rem',
                           fontWeight: 700
                         }}>
@@ -710,7 +725,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                             fontSize: '0.58rem',
                             padding: '0.08rem 0.35rem',
                             borderRadius: '4px',
-                            backgroundColor: ['ENTERPRISE', 'PRO BISNIS'].includes(getStorePlanBadge(ticketDetail)) ? '#d97706' : ['PRO', 'PRO STARTER'].includes(getStorePlanBadge(ticketDetail)) ? '#0284c7' : 'rgba(100, 116, 139, 0.2)',
+                            backgroundColor: ['ENTERPRISE', 'PRO BISNIS'].includes(getStorePlanBadge(ticketDetail)) ? '#b45309' : ['PRO', 'PRO STARTER'].includes(getStorePlanBadge(ticketDetail)) ? '#0369a1' : '#475569',
                             color: '#ffffff',
                             fontWeight: 800
                           }}>
@@ -786,7 +801,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                 minWidth: '125px',
                                 fontSize: '0.75rem',
                                 padding: '0.25rem 0.6rem',
-                                color: ticketDetail.priority === 'urgent' ? '#ef4444' : undefined
+                                color: ticketDetail.priority === 'urgent' ? redText : undefined
                               }}
                               menuWidth={230}
                               ariaLabel="Perbarui Prioritas Tiket"
@@ -797,7 +812,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                             <span style={{ padding: '0.22rem 0.6rem', borderRadius: '0.45rem', fontSize: '0.7rem', fontWeight: 700, backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-secondary)' }}>
                               Status: {getTicketStatusMeta(ticketDetail.status).label}
                             </span>
-                            <span style={{ padding: '0.22rem 0.6rem', borderRadius: '0.45rem', fontSize: '0.7rem', fontWeight: 700, backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: ticketDetail.priority === 'urgent' ? '#ef4444' : 'var(--text-secondary)' }}>
+                            <span style={{ padding: '0.22rem 0.6rem', borderRadius: '0.45rem', fontSize: '0.7rem', fontWeight: 700, backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: ticketDetail.priority === 'urgent' ? redText : 'var(--text-secondary)' }}>
                               Prioritas: {String(ticketDetail.priority || 'medium').toUpperCase()}
                             </span>
                           </>
@@ -818,7 +833,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                   padding: '0.22rem 0.6rem',
                                   borderRadius: '0.5rem',
                                   backgroundColor: assignedId ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-deep)',
-                                  color: assignedId ? '#10b981' : 'var(--text-muted)',
+                                  color: assignedId ? emText : 'var(--text-muted)',
                                   border: `1px solid ${assignedId ? 'rgba(16, 185, 129, 0.3)' : 'var(--border-light)'}`,
                                   display: 'inline-flex',
                                   alignItems: 'center',
@@ -846,7 +861,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                     fontWeight: 800,
                                     border: `1px solid ${isAssignedToMe ? 'rgba(239, 68, 68, 0.35)' : 'rgba(59, 130, 246, 0.4)'}`,
                                     backgroundColor: isAssignedToMe ? 'rgba(239, 68, 68, 0.12)' : 'rgba(59, 130, 246, 0.16)',
-                                    color: isAssignedToMe ? '#ef4444' : '#3b82f6',
+                                    color: isAssignedToMe ? redText : bluText,
                                     cursor: assigningTicketId === Number(ticketDetail.id) ? 'wait' : 'pointer',
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -924,10 +939,10 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           gap: '0.25rem'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                              <Star size={13} fill="#f59e0b" color="#f59e0b" /> Ulasan Kepuasan Merchant (CSAT)
+                            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: ambText, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                              <Star size={13} fill={ambText} color={ambText} /> Ulasan Kepuasan Merchant (CSAT)
                             </span>
-                            <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#f59e0b' }}>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 900, color: ambText }}>
                               {ticketDetail.rating} / 5 Bintang
                             </span>
                           </div>
@@ -951,7 +966,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           justifyContent: 'space-between',
                           fontSize: '0.72rem',
                           fontWeight: 700,
-                          color: ticketDetail.sla_breached ? '#ef4444' : (ticketDetail.first_response_at ? '#10b981' : 'var(--primary)')
+                          color: ticketDetail.sla_breached ? redText : (ticketDetail.first_response_at ? emText : 'var(--primary)')
                         }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <Clock size={13} /> Target Respon Pertama:
@@ -969,14 +984,14 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           borderRadius: '0.65rem',
                           backgroundColor: 'rgba(16, 185, 129, 0.08)',
                           border: '1px solid rgba(16, 185, 129, 0.3)',
-                          color: '#10b981',
+                          color: emText,
                           fontSize: '0.74rem',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: '0.35rem'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800 }}>
-                            <CheckCircle2 size={14} color="#10b981" />
+                            <CheckCircle2 size={14} color={emText} />
                             <span>Tiket Terselesaikan (Masa Sanggah 7 Hari)</span>
                           </div>
                           <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--text-muted)' }}>
@@ -988,12 +1003,13 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                               type="button"
                               onClick={() => handleUpdateTicketStatus('closed')}
                               style={{
-                                padding: '0.35rem 0.65rem',
+                                minHeight: '44px',
+                                padding: '0.35rem 0.75rem',
                                 borderRadius: '0.45rem',
                                 backgroundColor: 'rgba(100, 116, 139, 0.15)',
                                 border: '1px solid var(--border-light)',
                                 color: 'var(--text-primary)',
-                                fontSize: '0.7rem',
+                                fontSize: '0.72rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 display: 'inline-flex',
@@ -1008,12 +1024,13 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                               type="button"
                               onClick={() => handleUpdateTicketStatus('in_progress')}
                               style={{
-                                padding: '0.35rem 0.65rem',
+                                minHeight: '44px',
+                                padding: '0.35rem 0.75rem',
                                 borderRadius: '0.45rem',
                                 backgroundColor: 'transparent',
                                 border: '1px solid var(--border-light)',
                                 color: 'var(--text-muted)',
-                                fontSize: '0.7rem',
+                                fontSize: '0.72rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 display: 'inline-flex',
@@ -1051,12 +1068,13 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                             type="button"
                             onClick={() => handleUpdateTicketStatus('in_progress')}
                             style={{
-                              padding: '0.25rem 0.6rem',
+                              minHeight: '44px',
+                              padding: '0.25rem 0.75rem',
                               borderRadius: '0.45rem',
                               backgroundColor: 'rgba(59, 130, 246, 0.15)',
                               border: '1px solid rgba(59, 130, 246, 0.3)',
                               color: 'var(--primary)',
-                              fontSize: '0.7rem',
+                              fontSize: '0.72rem',
                               fontWeight: 700,
                               cursor: 'pointer',
                               display: 'inline-flex',
@@ -1183,7 +1201,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                       boxSizing: 'border-box'
                                     }}>
                                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                        <span style={{ fontSize: '0.7rem', fontWeight: 800, color: ambText, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                                           <Lock size={12} /> CATATAN INTERNAL CS (Hanya Terlihat Oleh Tim Admin)
                                         </span>
                                         <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>
@@ -1200,7 +1218,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                       ) : null}
                                       {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
                                         <div style={{ marginTop: '0.5rem', paddingTop: '0.45rem', borderTop: '1px dashed rgba(245, 158, 11, 0.3)', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                                          <div style={{ fontSize: '0.67rem', fontWeight: 700, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                          <div style={{ fontSize: '0.67rem', fontWeight: 700, color: ambText, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                                             <Paperclip size={11} /> {msg.attachments.length} Lampiran Internal:
                                           </div>
                                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
@@ -1208,10 +1226,10 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                               const isPdf = (att.file_type || '').includes('pdf') || (att.file_name || '').toLowerCase().endsWith('.pdf') || (att.file_url || '').toLowerCase().endsWith('.pdf');
                                               return (
                                                 <div key={aIdx} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.4rem 0.6rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(245, 158, 11, 0.35)', fontSize: '0.74rem' }}>
-                                                  {isPdf ? <FileText size={14} color="#ef4444" /> : <ImageIcon size={14} color="#f59e0b" />}
+                                                  {isPdf ? <FileText size={14} color={redText} /> : <ImageIcon size={14} color={ambText} />}
                                                   <span style={{ maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700 }}>{att.file_name || 'Lampiran'}</span>
-                                                  <button type="button" onClick={(e) => { e.stopPropagation(); openDocumentPreview(att); }} style={{ padding: '0.2rem 0.45rem', borderRadius: '0.35rem', border: 'none', backgroundColor: 'var(--primary, #0284c7)', color: '#ffffff', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}>Preview</button>
-                                                  <button type="button" onClick={(e) => handleDownloadAttachment(att, e)} style={{ padding: '0.2rem 0.45rem', borderRadius: '0.35rem', border: '1px solid var(--border-light)', backgroundColor: 'transparent', color: 'var(--text-primary)', fontSize: '0.68rem', fontWeight: 600, cursor: 'pointer' }}>Unduh</button>
+                                                  <button type="button" onClick={(e) => { e.stopPropagation(); openDocumentPreview(att); }} style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '0.45rem', border: 'none', backgroundColor: '#0369a1', color: '#ffffff', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}>Preview</button>
+                                                  <button type="button" onClick={(e) => handleDownloadAttachment(att, e)} style={{ minHeight: '44px', padding: '0 0.65rem', borderRadius: '0.45rem', border: '1px solid var(--border-light)', backgroundColor: 'transparent', color: 'var(--text-primary)', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}>Unduh</button>
                                                 </div>
                                               );
                                             })}
@@ -1369,9 +1387,10 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                                           alignItems: 'center',
                                                           justifyContent: 'center',
                                                           gap: '0.35rem',
+                                                          minHeight: '44px',
                                                           padding: '0.42rem 0.65rem',
                                                           borderRadius: '0.5rem',
-                                                          backgroundColor: 'var(--primary, #0284c7)',
+                                                          backgroundColor: '#0369a1',
                                                           color: '#ffffff',
                                                           border: 'none',
                                                           fontSize: '0.74rem',
@@ -1391,6 +1410,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                                           alignItems: 'center',
                                                           justifyContent: 'center',
                                                           gap: '0.35rem',
+                                                          minHeight: '44px',
                                                           padding: '0.42rem 0.65rem',
                                                           borderRadius: '0.5rem',
                                                           backgroundColor: 'var(--bg-deep)',
@@ -1471,7 +1491,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                 borderRadius: '0.45rem',
                                 fontSize: '0.74rem',
                                 fontWeight: !isInternalNote ? 800 : 600,
-                                backgroundColor: !isInternalNote ? 'var(--primary)' : 'transparent',
+                                backgroundColor: !isInternalNote ? '#0369a1' : 'transparent',
                                 color: !isInternalNote ? '#ffffff' : 'var(--text-muted)',
                                 border: 'none',
                                 cursor: 'pointer',
@@ -1493,7 +1513,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                 borderRadius: '0.45rem',
                                 fontSize: '0.74rem',
                                 fontWeight: isInternalNote ? 800 : 600,
-                                backgroundColor: isInternalNote ? '#f59e0b' : 'transparent',
+                                backgroundColor: isInternalNote ? '#b45309' : 'transparent',
                                 color: isInternalNote ? '#ffffff' : 'var(--text-muted)',
                                 border: 'none',
                                 cursor: 'pointer',
@@ -1512,52 +1532,57 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           {/* Attachment Previews */}
                           {ticketReplyAttachments.length > 0 && (
                             <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', padding: '0.2rem 0', alignItems: 'center' }}>
-                              {ticketReplyAttachments.map((att: any, idx: any) => (
+                                {ticketReplyAttachments.map((att: any, idx: any) => (
                                 <div key={idx} style={{
-                                  position: 'relative',
-                                  width: '42px',
-                                  height: '42px',
-                                  borderRadius: '0.5rem',
-                                  overflow: 'hidden',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem',
+                                  padding: '0.2rem 0.25rem 0.2rem 0.35rem',
+                                  borderRadius: '0.6rem',
                                   border: '1px solid var(--border-light)',
                                   flexShrink: 0,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
                                   backgroundColor: 'var(--bg-deep)'
                                 }}>
-                                  {(att.file_type === 'application/pdf' || att.file_name?.toLowerCase().endsWith('.pdf')) ? (
-                                    <div
-                                      onClick={() => openDocumentPreview(att)}
-                                      style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}
-                                      title="Klik untuk melihat pratinjau dokumen PDF"
-                                    >
-                                      <FileText size={20} color="#ef4444" />
-                                    </div>
-                                  ) : (
-                                    <SafeImage
-                                      src={att.blob_url || att.file_url}
-                                      alt="Attachment"
-                                      compact
-                                      onClick={() => openDocumentPreview(att)}
-                                      style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }}
-                                      title="Klik untuk melihat pratinjau gambar"
-                                    />
-                                  )}
+                                  <div style={{
+                                    width: '36px',
+                                    height: '36px',
+                                    borderRadius: '0.4rem',
+                                    overflow: 'hidden',
+                                    flexShrink: 0,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}>
+                                    {(att.file_type === 'application/pdf' || att.file_name?.toLowerCase().endsWith('.pdf')) ? (
+                                      <div
+                                        onClick={() => openDocumentPreview(att)}
+                                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}
+                                        title="Klik untuk melihat pratinjau dokumen PDF"
+                                      >
+                                        <FileText size={20} color={redText} />
+                                      </div>
+                                    ) : (
+                                      <SafeImage
+                                        src={att.blob_url || att.file_url}
+                                        alt="Attachment"
+                                        compact
+                                        onClick={() => openDocumentPreview(att)}
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }}
+                                        title="Klik untuk melihat pratinjau gambar"
+                                      />
+                                    )}
+                                  </div>
                                   <button
                                     type="button"
+                                    aria-label={`Hapus lampiran ${att.file_name || idx + 1}`}
                                     onClick={() => setTicketReplyAttachments((prev: any) => prev.filter((_: any, i: any) => i !== idx))}
                                     style={{
-                                      position: 'absolute',
-                                      top: 2,
-                                      right: 2,
-                                      width: '16px',
-                                      height: '16px',
-                                      borderRadius: '50%',
-                                      backgroundColor: 'rgba(15, 23, 42, 0.85)',
-                                      color: '#ffffff',
+                                      minWidth: '44px',
+                                      minHeight: '44px',
+                                      borderRadius: '0.45rem',
+                                      backgroundColor: 'transparent',
+                                      color: 'var(--text-muted)',
                                       border: 'none',
-                                      fontSize: '0.6rem',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
@@ -1565,7 +1590,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                       padding: 0
                                     }}
                                   >
-                                    ✕
+                                    <X size={14} />
                                   </button>
                                 </div>
                               ))}
@@ -1648,7 +1673,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                     borderRadius: '0.55rem',
                                     border: '1px solid var(--border-light)',
                                     backgroundColor: 'var(--bg-deep)',
-                                    color: '#f59e0b',
+                                    color: ambText,
                                     cursor: 'pointer',
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -1658,7 +1683,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                     fontWeight: 700
                                   }}
                                 >
-                                  <Zap size={14} color="#f59e0b" />
+                                  <Zap size={14} color={ambText} />
                                   <span>Template CS</span>
                                 </button>
                               </div>
@@ -1693,7 +1718,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                     padding: '0 1.25rem',
                                     borderRadius: '0.55rem',
                                     border: 'none',
-                                    backgroundColor: isInternalNote ? '#f59e0b' : 'var(--primary)',
+                                    backgroundColor: isInternalNote ? '#b45309' : '#0369a1',
                                     color: '#ffffff',
                                     fontWeight: 700,
                                     fontSize: '0.82rem',

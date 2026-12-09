@@ -79,7 +79,7 @@ export const AccessDeniedPanel: React.FC<AccessDeniedPanelProps> = ({
         <span
           style={{
             fontSize: '0.74rem',
-            color: isDark ? '#94a3b8' : '#64748b',
+            color: isDark ? '#94a3b8' : '#475569',
           }}
         >
           Seluruh permintaan ke API dilindungi oleh RBAC server-side. Hubungi Superadmin jika Anda memerlukan penyesuaian hak akses.

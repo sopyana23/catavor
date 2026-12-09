@@ -1,6 +1,7 @@
 import { RefreshCw, ShieldCheck, Download, CheckCircle2, AlertTriangle, X, Search, History, Shield, ShoppingBag, Store, CreditCard, ShieldAlert, TrendingUp, Server, Activity, User, Loader2, ArrowDown, Check, Copy } from 'lucide-react';
 import { verifyAuditChainApi, exportAuditLogsFile, PLATFORM_AUDIT_CATEGORIES, PLATFORM_AUDIT_ROLES } from '../../../../shared/audit/auditHelpers';
-import React from 'react';
+import { useModalBackHandler } from '../../utils/navigation';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 
 export interface MobilePlatformAuditViewProps {
   ctx: Record<string, any>;
@@ -41,6 +42,68 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
     theme,
     token,
   } = ctx;
+
+  const [auditSheetDragY, setAuditSheetDragY] = useState(0);
+  const [isAuditSheetDragging, setIsAuditSheetDragging] = useState(false);
+  const [isClosingAuditSheet, setIsClosingAuditSheet] = useState(false);
+  const auditTouchStartYRef = useRef<number | null>(null);
+  const auditSheetDragYRef = useRef(0);
+  const isAuditSheetOpen = Boolean(showAuditDetailSheet && selectedAuditLog);
+
+  const closeAuditSheet = useCallback(() => {
+    if (isClosingAuditSheet) return;
+    setIsAuditSheetDragging(false);
+    setIsClosingAuditSheet(true);
+    window.setTimeout(() => {
+      setShowAuditDetailSheet(false);
+      setIsClosingAuditSheet(false);
+      setAuditSheetDragY(0);
+      auditSheetDragYRef.current = 0;
+    }, 240);
+  }, [isClosingAuditSheet, setShowAuditDetailSheet]);
+
+  useModalBackHandler({
+    isOpen: isAuditSheetOpen,
+    onClose: closeAuditSheet,
+    modalId: 'mobile-platform-audit-forensic-sheet'
+  });
+
+  useEffect(() => {
+    if (!isAuditSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAuditSheet();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAuditSheetOpen, closeAuditSheet]);
+
+  const handleAuditDragStart = (clientY: number) => {
+    auditTouchStartYRef.current = clientY;
+    setIsAuditSheetDragging(true);
+  };
+
+  const handleAuditDragMove = (clientY: number) => {
+    if (auditTouchStartYRef.current === null) return;
+    const delta = clientY - auditTouchStartYRef.current;
+    const nextY = delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta;
+    auditSheetDragYRef.current = nextY;
+    setAuditSheetDragY(nextY);
+  };
+
+  const handleAuditDragEnd = () => {
+    setIsAuditSheetDragging(false);
+    auditTouchStartYRef.current = null;
+    if (auditSheetDragYRef.current >= 70) {
+      closeAuditSheet();
+    } else {
+      auditSheetDragYRef.current = 0;
+      setAuditSheetDragY(0);
+    }
+  };
+
+  const emText = isDark ? '#34d399' : '#047857';
+  const redText = isDark ? '#fca5a5' : '#b91c1c';
+  const bluText = isDark ? '#93c5fd' : '#1d4ed8';
 
   return (
     <>
@@ -115,7 +178,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                   gap: '0.35rem',
                   padding: '0.45rem 0.75rem',
                   borderRadius: '0.75rem',
-                  border: `1px solid ${auditVerifyReport ? (auditVerifyReport.intact ? '#10b981' : '#ef4444') : theme.border}`,
+                  border: `1px solid ${auditVerifyReport ? (auditVerifyReport.intact ? emText : redText) : theme.border}`,
                   backgroundColor: theme.surface,
                   color: theme.textPrimary,
                   fontSize: '0.72rem',
@@ -125,7 +188,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                   boxShadow: theme.cardShadow
                 }}
               >
-                <ShieldCheck size={14} color={auditVerifyReport?.intact === false ? '#ef4444' : '#10b981'} />
+                <ShieldCheck size={14} color={auditVerifyReport?.intact === false ? redText : emText} />
                 <span>{isVerifyingAudit ? 'Verifikasi...' : 'Verifikasi Rantai'}</span>
               </button>
               <button
@@ -191,10 +254,10 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
                 {auditVerifyReport.intact
-                  ? <CheckCircle2 size={15} color="#10b981" style={{ flexShrink: 0 }} />
-                  : <AlertTriangle size={15} color="#ef4444" style={{ flexShrink: 0 }} />}
+                  ? <CheckCircle2 size={15} color={emText} style={{ flexShrink: 0 }} />
+                  : <AlertTriangle size={15} color={redText} style={{ flexShrink: 0 }} />}
                 <div style={{ fontSize: '0.7rem', color: theme.textPrimary, lineHeight: 1.35 }}>
-                  <strong style={{ color: auditVerifyReport.intact ? '#10b981' : '#ef4444' }}>
+                  <strong style={{ color: auditVerifyReport.intact ? emText : redText }}>
                     {auditVerifyReport.intact ? 'Rantai Utuh' : 'Rantai Bermasalah'}
                   </strong>
                   {' · '}
@@ -204,7 +267,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
               <button
                 type="button"
                 onClick={() => setAuditVerifyReport(null)}
-                style={{ background: 'none', border: 'none', color: theme.textMuted, cursor: 'pointer', padding: '0.2rem', display: 'flex', flexShrink: 0 }}
+                style={{ background: 'none', border: 'none', color: theme.textMuted, cursor: 'pointer', padding: 0, minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                 aria-label="Tutup banner verifikasi"
               >
                 <X size={14} />
@@ -222,7 +285,8 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
               placeholder="Cari aksi, deskripsi, atau email aktor..."
               style={{
                 width: '100%',
-                padding: '0.55rem 2.2rem 0.55rem 2.25rem',
+                minHeight: '44px',
+                padding: '0.55rem 2.75rem 0.55rem 2.25rem',
                 borderRadius: '0.75rem',
                 border: `1px solid ${theme.border}`,
                 backgroundColor: theme.surface,
@@ -236,18 +300,22 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
             {auditSearchInput && (
               <button
                 type="button"
+                aria-label="Bersihkan pencarian audit"
                 onClick={() => setAuditSearchInput('')}
                 style={{
                   position: 'absolute',
-                  right: '0.65rem',
+                  right: '0.15rem',
                   top: '50%',
                   transform: 'translateY(-50%)',
                   background: 'none',
                   border: 'none',
-                  padding: '0.2rem',
+                  padding: 0,
+                  minWidth: '44px',
+                  minHeight: '44px',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   color: theme.textMuted
                 }}
               >
@@ -291,9 +359,9 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                     gap: '0.35rem',
                     padding: '0.45rem 0.8rem',
                     borderRadius: '999px',
-                    border: `1.5px solid ${isActive ? '#3b82f6' : theme.border}`,
+                    border: `1.5px solid ${isActive ? bluText : theme.border}`,
                     backgroundColor: isActive ? (isDark ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)') : theme.surface,
-                    color: isActive ? '#3b82f6' : theme.textSecondary,
+                    color: isActive ? bluText : theme.textSecondary,
                     fontSize: '0.72rem',
                     fontWeight: isActive ? 800 : 600,
                     cursor: 'pointer',
@@ -302,7 +370,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                     transition: 'all 0.15s ease'
                   }}
                 >
-                  <IconComp size={13} color={isActive ? '#3b82f6' : theme.textMuted} />
+                  <IconComp size={13} color={isActive ? bluText : theme.textMuted} />
                   <span>{cat.shortLabel || cat.label}</span>
                 </button>
               );
@@ -335,7 +403,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                     borderRadius: '0.5rem',
                     border: `1px solid ${isActive ? (isDark ? '#60a5fa' : '#3b82f6') : theme.border}`,
                     backgroundColor: isActive ? (isDark ? 'rgba(59, 130, 246, 0.25)' : 'rgba(59, 130, 246, 0.12)') : 'transparent',
-                    color: isActive ? (isDark ? '#93c5fd' : '#2563eb') : theme.textMuted,
+                    color: isActive ? (isDark ? '#93c5fd' : '#1d4ed8') : theme.textMuted,
                     fontSize: '0.68rem',
                     fontWeight: isActive ? 800 : 600,
                     cursor: 'pointer',
@@ -388,48 +456,48 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               {auditLogs.map((log: any) => {
                 const cat = (log.category || '').toLowerCase();
-                let catColor = '#64748b';
+                let catColor = isDark ? '#cbd5e1' : '#475569';
                 let catBg = isDark ? 'rgba(100, 116, 139, 0.15)' : '#f1f5f9';
                 let catIcon = Activity;
                 let catLabel = 'Aktivitas';
 
                 if (cat === 'security') {
-                  catColor = '#f59e0b';
+                  catColor = isDark ? '#fbbf24' : '#92400e';
                   catBg = isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7';
                   catIcon = Shield;
                   catLabel = 'Keamanan';
                 } else if (cat === 'catalog') {
-                  catColor = '#10b981';
+                  catColor = isDark ? '#34d399' : '#065f46';
                   catBg = isDark ? 'rgba(16, 185, 129, 0.18)' : '#d1fae5';
                   catIcon = ShoppingBag;
                   catLabel = 'Katalog';
                 } else if (cat === 'store') {
-                  catColor = '#3b82f6';
+                  catColor = isDark ? '#93c5fd' : '#1d4ed8';
                   catBg = isDark ? 'rgba(59, 130, 246, 0.18)' : '#dbeafe';
                   catIcon = Store;
                   catLabel = 'Toko';
                 } else if (cat === 'billing') {
-                  catColor = '#8b5cf6';
+                  catColor = isDark ? '#c4b5fd' : '#6d28d9';
                   catBg = isDark ? 'rgba(139, 92, 246, 0.18)' : '#ede9fe';
                   catIcon = CreditCard;
                   catLabel = 'Finansial';
                 } else if (cat === 'moderation') {
-                  catColor = '#ef4444';
+                  catColor = isDark ? '#fca5a5' : '#b91c1c';
                   catBg = isDark ? 'rgba(239, 68, 68, 0.18)' : '#fee2e2';
                   catIcon = AlertTriangle;
                   catLabel = 'Moderasi';
                 } else if (cat === 'superadmin') {
-                  catColor = '#dc2626';
+                  catColor = isDark ? '#fca5a5' : '#b91c1c';
                   catBg = isDark ? 'rgba(220, 38, 38, 0.18)' : '#fee2e2';
                   catIcon = ShieldAlert;
                   catLabel = 'Superadmin';
                 } else if (cat === 'market_intel') {
-                  catColor = '#0284c7';
+                  catColor = isDark ? '#38bdf8' : '#0369a1';
                   catBg = isDark ? 'rgba(2, 132, 199, 0.18)' : '#e0f2fe';
                   catIcon = TrendingUp;
                   catLabel = 'Riset Pasar';
                 } else if (cat === 'system') {
-                  catColor = '#06b6d4';
+                  catColor = isDark ? '#22d3ee' : '#0e7490';
                   catBg = isDark ? 'rgba(6, 182, 212, 0.18)' : '#cffafe';
                   catIcon = Server;
                   catLabel = 'Sistem';
@@ -478,7 +546,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                         <span style={{
                           fontSize: '0.74rem',
                           fontWeight: 800,
-                          color: '#3b82f6',
+                          color: bluText,
                           fontFamily: 'monospace'
                         }}>
                           {log.action || 'system.activity'}
@@ -535,7 +603,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                           fontSize: '0.6rem',
                           fontWeight: 800,
                           backgroundColor: log.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(59, 130, 246, 0.12)',
-                          color: log.actor_role === 'superadmin' ? '#ef4444' : '#3b82f6'
+                          color: log.actor_role === 'superadmin' ? redText : bluText
                         }}>
                           {log.actor_role || 'staf'}
                         </span>
@@ -567,7 +635,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                       borderRadius: '0.85rem',
                       border: `1.5px solid ${theme.border}`,
                       backgroundColor: theme.surface,
-                      color: '#3b82f6',
+                      color: bluText,
                       fontSize: '0.78rem',
                       fontWeight: 800,
                       cursor: 'pointer',
@@ -580,12 +648,12 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                   >
                     {isLoadingMoreAudit ? (
                       <>
-                        <Loader2 size={15} className="animate-spin" color="#3b82f6" />
+                        <Loader2 size={15} className="animate-spin" color={bluText} />
                         <span>Memuat Rekaman Berikutnya...</span>
                       </>
                     ) : (
                       <>
-                        <ArrowDown size={15} color="#3b82f6" />
+                        <ArrowDown size={15} color={bluText} />
                         <span>Muat 15 Log Berikutnya</span>
                       </>
                     )}
@@ -612,76 +680,112 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
               style={{
                 position: 'fixed',
                 inset: 0,
-                backgroundColor: 'rgba(0, 0, 0, 0.65)',
-                backdropFilter: 'blur(4px)',
+                backgroundColor: isClosingAuditSheet ? 'rgba(0, 0, 0, 0)' : 'rgba(0, 0, 0, 0.65)',
+                backdropFilter: 'blur(6px)',
+                WebkitBackdropFilter: 'blur(6px)',
                 zIndex: 99999,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'flex-end',
+                transition: 'background-color 0.24s ease',
                 animation: 'fadeIn 0.2s ease-out'
               }}
-              onClick={() => setShowAuditDetailSheet(false)}
+              onClick={closeAuditSheet}
             >
               <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Detail inspeksi log audit"
+                data-mobile-bottom-sheet="true"
                 style={{
+                  position: 'relative',
                   backgroundColor: theme.surface,
-                  borderTopLeftRadius: '1.35rem',
-                  borderTopRightRadius: '1.35rem',
+                  borderTopLeftRadius: '1.5rem',
+                  borderTopRightRadius: '1.5rem',
                   border: `1px solid ${theme.border}`,
                   borderBottom: 'none',
-                  maxHeight: '88vh',
+                  maxHeight: '90dvh',
                   display: 'flex',
                   flexDirection: 'column',
-                  overflow: 'hidden',
+                  overflow: 'visible',
                   boxShadow: '0 -10px 40px rgba(0,0,0,0.4)',
-                  animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
+                  transform: isClosingAuditSheet ? 'translateY(100%)' : `translateY(${auditSheetDragY}px)`,
+                  transition: isAuditSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+                  willChange: 'transform'
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
-                {/* Drag Handle Bar (Touch Action Isolation) */}
+                {/* Solid Bottom Apron for Upward Overdrag Rubber-Banding */}
                 <div
+                  aria-hidden="true"
                   style={{
-                    padding: '0.65rem 0 0.35rem',
-                    display: 'flex',
-                    justifyContent: 'center',
-                    touchAction: 'none'
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    bottom: '-64px',
+                    height: '64px',
+                    backgroundColor: theme.surface,
+                    pointerEvents: 'none'
+                  }}
+                />
+                {/* Drag Handle + Clean Header (Zero X per Mobile Standard) */}
+                <div
+                  data-sheet-drag-handle="true"
+                  onTouchStart={(e) => handleAuditDragStart(e.touches[0].clientY)}
+                  onTouchMove={(e) => handleAuditDragMove(e.touches[0].clientY)}
+                  onTouchEnd={handleAuditDragEnd}
+                  onMouseDown={(e) => handleAuditDragStart(e.clientY)}
+                  onMouseMove={(e) => { if (isAuditSheetDragging) handleAuditDragMove(e.clientY); }}
+                  onMouseUp={handleAuditDragEnd}
+                  style={{
+                    touchAction: 'none',
+                    userSelect: 'none',
+                    cursor: 'grab'
                   }}
                 >
-                  <div style={{ width: '40px', height: '4px', borderRadius: '999px', backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)' }} />
-                </div>
+                  <div
+                    style={{
+                      padding: '0.65rem 0 0.35rem',
+                      display: 'flex',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    <div style={{ width: '40px', height: '4px', borderRadius: '999px', backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.18)' }} />
+                  </div>
 
-                {/* Sheet Header */}
-                <div style={{
-                  padding: '0.65rem 1.15rem 0.85rem',
-                  borderBottom: `1px solid ${theme.border}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.75rem'
-                }}>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                      <span style={{
-                        fontSize: '0.85rem',
-                        fontWeight: 800,
-                        color: '#3b82f6',
-                        fontFamily: 'monospace'
-                      }}>
-                        [{selectedAuditLog.action || 'system.log'}]
-                      </span>
-                      <span style={{
-                        fontSize: '0.64rem',
-                        fontWeight: 800,
-                        padding: '0.1rem 0.45rem',
-                        borderRadius: '999px',
-                        backgroundColor: isDark ? 'rgba(59,130,246,0.18)' : '#dbeafe',
-                        color: '#3b82f6'
-                      }}>
-                        ID #{selectedAuditLog.id}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.68rem', color: theme.textMuted, marginTop: '0.15rem', fontFamily: 'monospace' }}>
-                      {selectedAuditLog.created_at ? new Date(selectedAuditLog.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'medium' }) : '-'}
+                  {/* Sheet Header */}
+                  <div style={{
+                    padding: '0.65rem 1.15rem 0.85rem',
+                    borderBottom: `1px solid ${theme.border}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem'
+                  }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        <span style={{
+                          fontSize: '0.85rem',
+                          fontWeight: 800,
+                          color: bluText,
+                          fontFamily: 'monospace'
+                        }}>
+                          [{selectedAuditLog.action || 'system.log'}]
+                        </span>
+                        <span style={{
+                          fontSize: '0.64rem',
+                          fontWeight: 800,
+                          padding: '0.1rem 0.45rem',
+                          borderRadius: '999px',
+                          backgroundColor: isDark ? 'rgba(59,130,246,0.18)' : '#dbeafe',
+                          color: bluText
+                        }}>
+                          ID #{selectedAuditLog.id}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.68rem', color: theme.textMuted, marginTop: '0.15rem', fontFamily: 'monospace' }}>
+                        {selectedAuditLog.created_at ? new Date(selectedAuditLog.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'medium' }) : '-'}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -733,7 +837,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                           fontSize: '0.6rem',
                           fontWeight: 800,
                           backgroundColor: selectedAuditLog.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                          color: selectedAuditLog.actor_role === 'superadmin' ? '#ef4444' : '#3b82f6'
+                          color: selectedAuditLog.actor_role === 'superadmin' ? redText : bluText
                         }}>
                           {selectedAuditLog.actor_role || 'staf'}
                         </span>
@@ -774,7 +878,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                           fontSize: '0.68rem',
                           fontWeight: 800,
                           backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#d1fae5',
-                          color: '#10b981'
+                          color: isDark ? '#34d399' : '#065f46'
                         }}>
                           {selectedAuditLog.entity_type || 'Entity'}
                         </span>
@@ -831,16 +935,18 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                           style={{
                             background: 'none',
                             border: 'none',
-                            color: '#3b82f6',
-                            fontSize: '0.7rem',
+                            color: bluText,
+                            fontSize: '0.72rem',
                             fontWeight: 700,
                             cursor: 'pointer',
+                            minHeight: '44px',
+                            padding: '0 0.5rem',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.25rem'
                           }}
                         >
-                          {copiedAuditPayload ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+                          {copiedAuditPayload ? <Check size={12} color={emText} /> : <Copy size={12} />}
                           <span>{copiedAuditPayload ? 'Tersalin' : 'Salin JSON'}</span>
                         </button>
                       </div>
@@ -866,15 +972,16 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
 
                 {/* Sheet Footer: Dismiss Button */}
                 <div style={{
-                  padding: '0.85rem 1.15rem',
+                  padding: '0.85rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
                   borderTop: `1px solid ${theme.border}`,
                   backgroundColor: theme.surface
                 }}>
                   <button
                     type="button"
-                    onClick={() => setShowAuditDetailSheet(false)}
+                    onClick={closeAuditSheet}
                     style={{
                       width: '100%',
+                      minHeight: '44px',
                       padding: '0.75rem',
                       borderRadius: '0.85rem',
                       border: `1px solid ${theme.border}`,

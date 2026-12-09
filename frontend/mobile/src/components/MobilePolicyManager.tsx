@@ -100,7 +100,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
 }) => {
   const effectiveIsDark = typeof isDark === 'boolean'
     ? isDark
-    : (typeof window !== 'undefined' && localStorage.getItem('catavor_admin_theme_mode') === 'dark');
+    : (typeof window !== 'undefined' && localStorage.getItem('catavor_admin_theme_mode') !== 'light');
 
   const mt = useMemo(() => ({
     cardBg: theme?.card || theme?.surface || (effectiveIsDark ? '#1e293b' : '#ffffff'),
@@ -111,8 +111,8 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
     textPrimary: theme?.textPrimary || (effectiveIsDark ? '#f8fafc' : '#0f172a'),
     textSecondary: theme?.textSecondary || (effectiveIsDark ? '#cbd5e1' : '#334155'),
     textMuted: theme?.textMuted || (effectiveIsDark ? '#94a3b8' : '#475569'),
-    emeraldText: effectiveIsDark ? '#10b981' : '#047857',
-    emeraldBtnBg: effectiveIsDark ? '#10b981' : '#047857',
+    emeraldText: effectiveIsDark ? '#34d399' : '#047857',
+    emeraldBtnBg: '#047857',
     sheetOverlay: theme?.modalOverlay || (effectiveIsDark ? 'rgba(2, 6, 23, 0.78)' : 'rgba(15, 23, 42, 0.52)'),
     sheetBg: theme?.modalBg || (effectiveIsDark ? '#0f172a' : '#ffffff'),
     sheetBorder: effectiveIsDark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0',
@@ -653,7 +653,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
               borderRadius: '0.6rem',
               backgroundColor: 'rgba(239, 68, 68, 0.12)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#ef4444',
+              color: effectiveIsDark ? '#fca5a5' : '#b91c1c',
               fontSize: '0.74rem',
               fontWeight: 700,
               cursor: 'pointer'
@@ -839,7 +839,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                 padding: '0.55rem 0.5rem',
                 borderRadius: '0.65rem',
                 border: 'none',
-                backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
+                backgroundColor: isActive ? '#1d4ed8' : 'var(--bg-deep)',
                 color: isActive ? '#ffffff' : 'var(--text-secondary)',
                 fontSize: '0.76rem',
                 fontWeight: 700,
@@ -886,7 +886,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                       padding: '0.15rem 0.5rem',
                       borderRadius: '999px',
                       backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                      color: '#10b981',
+                      color: isDark ? '#34d399' : '#047857',
                       fontWeight: 700
                     }}
                   >
@@ -1048,6 +1048,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                         <button
                           type="button"
+                          aria-label={`Pindahkan pasal ${aIdx + 1} ke atas`}
                           onClick={() => handleMoveArticle(aIdx, 'up')}
                           disabled={aIdx === 0}
                           style={{
@@ -1068,6 +1069,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                         </button>
                         <button
                           type="button"
+                          aria-label={`Pindahkan pasal ${aIdx + 1} ke bawah`}
                           onClick={() => handleMoveArticle(aIdx, 'down')}
                           disabled={aIdx === editableDoc.articles.length - 1}
                           style={{
@@ -1088,6 +1090,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                         </button>
                         <button
                           type="button"
+                          aria-label={`Hapus pasal ${aIdx + 1}`}
                           onClick={() => handleDeleteArticle(aIdx)}
                           style={{
                             minWidth: '44px',
@@ -1095,7 +1098,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                             borderRadius: '0.5rem',
                             border: '1px solid rgba(239, 68, 68, 0.3)',
                             backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                            color: '#ef4444',
+                            color: effectiveIsDark ? '#fca5a5' : '#b91c1c',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1204,6 +1207,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                           />
                           <button
                             type="button"
+                            aria-label={`Hapus butir sorotan ${hlIdx + 1}`}
                             onClick={() => handleDeleteHighlight(aIdx, hlIdx)}
                             style={{
                               minWidth: '44px',
@@ -1211,7 +1215,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                               borderRadius: '0.45rem',
                               border: 'none',
                               backgroundColor: 'transparent',
-                              color: '#ef4444',
+                              color: effectiveIsDark ? '#fca5a5' : '#b91c1c',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -1551,32 +1555,50 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi reset kebijakan"
+            data-mobile-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
-              maxHeight: '85vh',
+              maxHeight: '90dvh',
               backgroundColor: mt.sheetBg,
               borderTop: `1px solid ${mt.sheetBorder}`,
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               display: 'flex',
               flexDirection: 'column',
+              overflow: 'visible',
               boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.35)',
               transform: isClosingResetSheet ? 'translateY(100%)' : `translateY(${resetDragY}px)`,
               transition: isResetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              willChange: 'transform',
-              paddingBottom: 'env(safe-area-inset-bottom, 0px)'
+              willChange: 'transform'
             }}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: mt.sheetBg,
+                pointerEvents: 'none'
+              }}
+            />
             {/* Clean Drag Handle + Header (Zero 'X' button per AGENTS.md Rule 7.A.3) */}
             <div
+              data-sheet-drag-handle="true"
               onTouchStart={(e) => {
                 resetTouchStartY.current = e.touches[0].clientY;
                 setIsResetDragging(true);
               }}
               onTouchMove={(e) => {
                 const delta = e.touches[0].clientY - resetTouchStartY.current;
-                setResetDragY(delta > 0 ? delta : 0);
+                setResetDragY(delta < 0 ? -24 * (1 - Math.exp(delta / 120)) : delta);
               }}
               onTouchEnd={() => {
                 setIsResetDragging(false);
@@ -1603,7 +1625,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                   margin: '0 auto 0.75rem auto'
                 }}
               />
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ef4444' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: effectiveIsDark ? '#fca5a5' : '#b91c1c' }}>
                 <AlertTriangle size={19} strokeWidth={1.75} />
                 <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: mt.textPrimary }}>
                   Konfirmasi Reset ke Standar Resmi
@@ -1669,7 +1691,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                   minHeight: '52px',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.7rem',
-                  border: resetScope === 'all' ? '1.5px solid #ef4444' : `1px solid ${mt.optionBorder}`,
+                  border: resetScope === 'all' ? `1.5px solid ${effectiveIsDark ? '#fca5a5' : '#b91c1c'}` : `1px solid ${mt.optionBorder}`,
                   backgroundColor: resetScope === 'all' ? (effectiveIsDark ? 'rgba(239, 68, 68, 0.14)' : '#fef2f2') : mt.optionBg,
                   color: mt.textPrimary,
                   cursor: 'pointer',
@@ -1684,12 +1706,12 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                     Kembalikan semua dokumen ke standar bawaan v2.0
                   </span>
                 </div>
-                {resetScope === 'all' && <Check size={17} strokeWidth={2} style={{ color: '#ef4444', flexShrink: 0 }} />}
+                {resetScope === 'all' && <Check size={17} strokeWidth={2} style={{ color: effectiveIsDark ? '#fca5a5' : '#b91c1c', flexShrink: 0 }} />}
               </button>
             </div>
 
             {/* Footer Actions */}
-            <div style={{ display: 'flex', gap: '0.55rem', padding: '0.85rem 1.15rem 1rem 1.15rem', borderTop: `1px solid ${mt.sheetBorder}` }}>
+            <div style={{ display: 'flex', gap: '0.55rem', padding: '0.85rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px)) 1.15rem', borderTop: `1px solid ${mt.sheetBorder}` }}>
               <button
                 type="button"
                 onClick={closeResetSheet}
@@ -1718,7 +1740,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.65rem',
                   border: 'none',
-                  backgroundColor: '#ef4444',
+                  backgroundColor: '#dc2626',
                   color: '#ffffff',
                   fontSize: '0.8rem',
                   fontWeight: 800,

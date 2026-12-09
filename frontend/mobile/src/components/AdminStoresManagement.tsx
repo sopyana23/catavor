@@ -202,17 +202,13 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   const handleFilterDragMove = (clientY: number) => {
     if (!isFilterSheetDragging) return;
     const delta = clientY - filterTouchStartY.current;
-    if (delta > 0) {
-      setFilterSheetDragY(delta);
-    } else {
-      setFilterSheetDragY(0);
-    }
+    setFilterSheetDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleFilterDragEnd = () => {
     if (!isFilterSheetDragging) return;
     setIsFilterSheetDragging(false);
-    if (filterSheetDragY > 70) {
+    if (filterSheetDragY >= 70) {
       setIsFilterSheetOpen(false);
     }
     setFilterSheetDragY(0);
@@ -241,17 +237,13 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   const handleDetailDragMove = (clientY: number) => {
     if (!isDetailSheetDragging) return;
     const delta = clientY - detailTouchStartY.current;
-    if (delta > 0) {
-      setDetailSheetDragY(delta);
-    } else {
-      setDetailSheetDragY(0);
-    }
+    setDetailSheetDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleDetailDragEnd = () => {
     if (!isDetailSheetDragging) return;
     setIsDetailSheetDragging(false);
-    if (detailSheetDragY > 70) {
+    if (detailSheetDragY >= 70) {
       setSelectedStoreID(null);
       setStoreDetail(null);
     }
@@ -555,12 +547,12 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             gap: '0.65rem'
           }}
         >
-          <CheckCircle2 size={20} color="#10b981" />
+          <CheckCircle2 size={20} color={isDark ? '#34d399' : '#047857'} />
           <div>
-            <div style={{ fontSize: '0.72rem', color: isDark ? '#9ca3af' : '#6b7280', fontWeight: 600 }}>
+            <div style={{ fontSize: '0.72rem', color: isDark ? '#94a3b8' : '#475569', fontWeight: 600 }}>
               Profil Aktif
             </div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#10b981' }}>
+            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: isDark ? '#34d399' : '#047857' }}>
               {stats.total_active}
             </div>
           </div>
@@ -577,12 +569,12 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             gap: '0.65rem'
           }}
         >
-          <ShieldAlert size={20} color="#ef4444" />
+          <ShieldAlert size={20} color={isDark ? '#fca5a5' : '#b91c1c'} />
           <div>
-            <div style={{ fontSize: '0.72rem', color: isDark ? '#9ca3af' : '#6b7280', fontWeight: 600 }}>
+            <div style={{ fontSize: '0.72rem', color: isDark ? '#94a3b8' : '#475569', fontWeight: 600 }}>
               Banned / Suspend
             </div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ef4444' }}>
+            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: isDark ? '#fca5a5' : '#b91c1c' }}>
               {stats.total_banned}
             </div>
           </div>
@@ -600,14 +592,15 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
         }}
       >
         <button
+          type="button"
           onClick={() => handleTabChange('active')}
           style={{
             flex: 1,
             minHeight: '44px',
             borderRadius: '0.6rem',
             border: 'none',
-            backgroundColor: subTab === 'active' ? '#10b981' : 'transparent',
-            color: subTab === 'active' ? '#ffffff' : isDark ? '#9ca3af' : '#4b5563',
+            backgroundColor: subTab === 'active' ? '#047857' : 'transparent',
+            color: subTab === 'active' ? '#ffffff' : isDark ? '#cbd5e1' : '#475569',
             fontSize: '0.85rem',
             fontWeight: 700,
             display: 'inline-flex',
@@ -623,14 +616,15 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
         </button>
 
         <button
+          type="button"
           onClick={() => handleTabChange('banned')}
           style={{
             flex: 1,
             minHeight: '44px',
             borderRadius: '0.6rem',
             border: 'none',
-            backgroundColor: subTab === 'banned' ? '#ef4444' : 'transparent',
-            color: subTab === 'banned' ? '#ffffff' : isDark ? '#9ca3af' : '#4b5563',
+            backgroundColor: subTab === 'banned' ? '#dc2626' : 'transparent',
+            color: subTab === 'banned' ? '#ffffff' : isDark ? '#cbd5e1' : '#475569',
             fontSize: '0.85rem',
             fontWeight: 700,
             display: 'inline-flex',
@@ -682,10 +676,10 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>Total Storage</div>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569', textTransform: 'uppercase' }}>Total Storage</div>
               <div style={{ fontSize: '0.9rem', fontWeight: 800, color: isDark ? '#f3f4f6' : '#0f172a' }}>{formatBytes(stats.total_storage_used_bytes || 0)}</div>
             </div>
-            <HardDrive size={15} color="#3b82f6" style={{ flexShrink: 0 }} />
+            <HardDrive size={15} color={isDark ? '#60a5fa' : '#1d4ed8'} style={{ flexShrink: 0 }} />
           </button>
 
           <button
@@ -710,10 +704,10 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>Alert FUP &ge;70%</div>
-              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: (stats.total_fup_alert || 0) > 0 ? '#d97706' : (isDark ? '#f3f4f6' : '#0f172a') }}>{stats.total_fup_alert || 0} Toko</div>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569', textTransform: 'uppercase' }}>Alert FUP &ge;70%</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: (stats.total_fup_alert || 0) > 0 ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#f3f4f6' : '#0f172a') }}>{stats.total_fup_alert || 0} Toko</div>
             </div>
-            <AlertTriangle size={15} color="#f59e0b" style={{ flexShrink: 0 }} />
+            <AlertTriangle size={15} color={isDark ? '#fbbf24' : '#92400e'} style={{ flexShrink: 0 }} />
           </button>
 
           <button
@@ -738,10 +732,10 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>Kritis &ge;90%</div>
-              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: (stats.total_fup_critical || 0) > 0 ? '#ef4444' : (isDark ? '#f3f4f6' : '#0f172a') }}>{stats.total_fup_critical || 0} Toko</div>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569', textTransform: 'uppercase' }}>Kritis &ge;90%</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: (stats.total_fup_critical || 0) > 0 ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#f3f4f6' : '#0f172a') }}>{stats.total_fup_critical || 0} Toko</div>
             </div>
-            <ShieldAlert size={15} color="#ef4444" style={{ flexShrink: 0 }} />
+            <ShieldAlert size={15} color={isDark ? '#fca5a5' : '#b91c1c'} style={{ flexShrink: 0 }} />
           </button>
 
           <button
@@ -766,10 +760,10 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>Besar &ge;50 MB</div>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#475569', textTransform: 'uppercase' }}>Besar &ge;50 MB</div>
               <div style={{ fontSize: '0.9rem', fontWeight: 800, color: isDark ? '#f3f4f6' : '#0f172a' }}>{stats.total_heavy_storage || 0} Toko</div>
             </div>
-            <Layers size={15} color="#10b981" style={{ flexShrink: 0 }} />
+            <Layers size={15} color={isDark ? '#34d399' : '#047857'} style={{ flexShrink: 0 }} />
           </button>
         </div>
       )}
@@ -795,6 +789,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
           onChange={(e) => setSearchQuery(e.target.value)}
           style={{
             flex: 1,
+            minHeight: '44px',
             background: 'transparent',
             border: 'none',
             outline: 'none',
@@ -804,8 +799,21 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
         />
         {searchQuery && (
           <button
+            type="button"
             onClick={() => setSearchQuery('')}
-            style={{ background: 'none', border: 'none', color: isDark ? '#9ca3af' : '#6b7280', cursor: 'pointer' }}
+            aria-label="Bersihkan pencarian merchant"
+            style={{
+              minWidth: '44px',
+              minHeight: '44px',
+              marginRight: '-0.5rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'none',
+              border: 'none',
+              color: isDark ? '#94a3b8' : '#475569',
+              cursor: 'pointer'
+            }}
           >
             <X size={16} />
           </button>
@@ -831,7 +839,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   : (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)'))
               : (isDark ? 'rgba(0,0,0,0.25)' : '#ffffff'),
             color: activeFilterCount > 0
-              ? (subTab === 'active' ? '#10b981' : '#ef4444')
+              ? (subTab === 'active' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c'))
               : (isDark ? '#f3f4f6' : '#111827'),
             display: 'flex',
             alignItems: 'center',
@@ -853,7 +861,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 padding: '0.15rem 0.5rem',
                 borderRadius: '9999px',
-                backgroundColor: subTab === 'active' ? '#10b981' : '#ef4444',
+                backgroundColor: subTab === 'active' ? '#047857' : '#dc2626',
                 color: '#ffffff',
                 fontSize: '0.72rem',
                 fontWeight: 800
@@ -897,12 +905,13 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.25rem',
-              padding: '0.3rem 0.65rem',
+              minHeight: '44px',
+              padding: '0 0.75rem',
               borderRadius: '9999px',
               fontSize: '0.72rem',
               fontWeight: 700,
-              backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.1)',
-              color: '#ef4444',
+              backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2',
+              color: isDark ? '#fca5a5' : '#b91c1c',
               border: 'none',
               cursor: 'pointer',
               flexShrink: 0
@@ -917,8 +926,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.3rem 0.6rem',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
                 borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 600,
@@ -930,10 +940,11 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               Paket: {planFilter}
               <button
                 type="button"
+                aria-label="Hapus filter paket"
                 onClick={() => { setPlanFilter('all'); setPage(1); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -943,8 +954,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.3rem 0.6rem',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
                 borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 600,
@@ -956,10 +968,11 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               Status: {planStatusFilter}
               <button
                 type="button"
+                aria-label="Hapus filter status paket"
                 onClick={() => { setPlanStatusFilter('all'); setPage(1); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -969,8 +982,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.3rem 0.6rem',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
                 borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 600,
@@ -982,10 +996,11 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               Dormancy: {dormancyLevelFilter}
               <button
                 type="button"
+                aria-label="Hapus filter dormancy"
                 onClick={() => { setDormancyLevelFilter('all'); setPage(1); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -995,8 +1010,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.3rem 0.6rem',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
                 borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 600,
@@ -1008,10 +1024,11 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               {productFilter === 'has_products' ? 'Ada Item' : 'Tanpa Item'}
               <button
                 type="button"
+                aria-label="Hapus filter ketersediaan item"
                 onClick={() => { setProductFilter('all'); setPage(1); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -1021,8 +1038,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.3rem 0.6rem',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
                 borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 600,
@@ -1034,10 +1052,11 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               {customDomainFilter === 'with_domain' ? 'Custom Domain' : 'Subdomain'}
               <button
                 type="button"
+                aria-label="Hapus filter domain"
                 onClick={() => { setCustomDomainFilter('all'); setPage(1); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -1047,23 +1066,25 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.3rem 0.6rem',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
                 borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 600,
                 backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : '#fee2e2',
-                color: '#ef4444',
+                color: isDark ? '#fca5a5' : '#b91c1c',
                 flexShrink: 0
               }}
             >
               Sanksi: {violationTypeFilter}
               <button
                 type="button"
+                aria-label="Hapus filter sanksi"
                 onClick={() => { setViolationTypeFilter('all'); setPage(1); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -1073,25 +1094,27 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.3rem 0.6rem',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
                 borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 600,
                 backgroundColor: storageFilter === 'critical'
                   ? (isDark ? 'rgba(239, 68, 68, 0.16)' : '#fef2f2')
                   : (isDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb'),
-                color: storageFilter === 'critical' ? '#ef4444' : '#d97706',
+                color: storageFilter === 'critical' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#fbbf24' : '#92400e'),
                 flexShrink: 0
               }}
             >
               FUP: {getStorageFilterLabel(storageFilter)}
               <button
                 type="button"
+                aria-label="Hapus filter storage FUP"
                 onClick={() => { setStorageFilter('all'); setPage(1); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -1101,8 +1124,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.3rem 0.6rem',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
                 borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 600,
@@ -1114,10 +1138,11 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               Urut: {getStorageSortLabel(sortFilter) || (sortFilter === 'products_desc' ? 'Item Terbanyak' : sortFilter === 'title_asc' ? 'Nama A-Z' : sortFilter === 'title_desc' ? 'Nama Z-A' : sortFilter === 'activity_desc' ? 'Terakhir Aktif' : 'Terlama')}
               <button
                 type="button"
+                aria-label="Hapus filter urutan"
                 onClick={() => { setSortFilter('created_at_desc'); setPage(1); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex' }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -1218,15 +1243,15 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                             ? 'rgba(168, 85, 247, 0.15)'
                             : item.plan === 'pro_starter'
                             ? 'rgba(59, 130, 246, 0.15)'
-                            : 'rgba(255,255,255,0.08)',
+                            : isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9',
                         color:
                           item.plan === 'pro_business'
-                            ? '#a855f7'
+                            ? (isDark ? '#d8b4fe' : '#7e22ce')
                             : item.plan === 'pro_starter'
-                            ? '#3b82f6'
+                            ? (isDark ? '#93c5fd' : '#1d4ed8')
                             : isDark
-                            ? '#9ca3af'
-                            : '#6b7280'
+                            ? '#cbd5e1'
+                            : '#475569'
                       }}
                     >
                       {item.plan || 'Free'}
@@ -1240,7 +1265,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                       style={{
                         minHeight: '44px',
                         fontSize: '0.78rem',
-                        color: '#10b981',
+                        color: isDark ? '#34d399' : '#047857',
                         textDecoration: 'none',
                         fontWeight: 600,
                         display: 'inline-flex',
@@ -1268,7 +1293,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>Pemilik:</span>
+                  <span style={{ color: isDark ? '#94a3b8' : '#475569' }}>Pemilik:</span>
                   <strong style={{ color: isDark ? '#f3f4f6' : '#111827' }}>{item.user_name || '-'}</strong>
                 </div>
                 {(() => {
@@ -1276,13 +1301,13 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   if (!wa) return null;
                   return (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>WhatsApp:</span>
+                      <span style={{ color: isDark ? '#94a3b8' : '#475569' }}>WhatsApp:</span>
                       <a
                         href={`https://wa.me/${wa.cleanDigits}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         title={wa.label}
-                        style={{ minHeight: '44px', color: '#10b981', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', whiteSpace: 'nowrap' }}
+                        style={{ minHeight: '44px', color: isDark ? '#34d399' : '#047857', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', whiteSpace: 'nowrap' }}
                       >
                         <Phone size={11} />
                         <span>{wa.displayText}{wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}</span>
@@ -1291,17 +1316,17 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   );
                 })()}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>Item Terdaftar:</span>
-                  <span style={{ color: '#10b981', fontWeight: 700 }}>
+                  <span style={{ color: isDark ? '#94a3b8' : '#475569' }}>Item Terdaftar:</span>
+                  <span style={{ color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>
                     {item.products_count} Item
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>Status:</span>
+                  <span style={{ color: isDark ? '#94a3b8' : '#475569' }}>Status:</span>
                   {subTab === 'active' ? (
-                    <span style={{ color: '#10b981', fontWeight: 700 }}>Aktif Normal</span>
+                    <span style={{ color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>Aktif Normal</span>
                   ) : (
-                    <span style={{ color: '#ef4444', fontWeight: 700 }}>
+                    <span style={{ color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 700 }}>
                       {item.is_suspended ? 'Ditangguhkan' : 'Banned'}
                     </span>
                   )}
@@ -1311,8 +1336,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   return (
                     <div style={{ marginTop: '0.25rem', paddingTop: '0.35rem', borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : '#e5e7eb'}` }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', marginBottom: '0.25rem' }}>
-                        <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>Storage FUP:</span>
-                        <span style={{ fontWeight: 700, color: fup.status === 'normal' ? (isDark ? '#e5e7eb' : '#111827') : fup.barColor }}>
+                        <span style={{ color: isDark ? '#94a3b8' : '#475569' }}>Storage FUP:</span>
+                        <span style={{ fontWeight: 700, color: fup.status === 'normal' ? (isDark ? '#e5e7eb' : '#111827') : (fup.status === 'critical' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#fbbf24' : '#92400e')) }}>
                           {formatBytes(fup.usedBytes)} / {formatBytes(fup.limitBytes)} ({formatStoragePercent(fup.usagePercent)})
                         </span>
                       </div>
@@ -1350,6 +1375,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
 
               {/* Action Button (Min touch target 44px) */}
               <button
+                type="button"
                 onClick={() => fetchStoreDetail(item.id)}
                 style={{
                   minHeight: '44px',
@@ -1357,7 +1383,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   borderRadius: '0.6rem',
                   backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5',
                   border: '1px solid rgba(16, 185, 129, 0.35)',
-                  color: '#10b981',
+                  color: isDark ? '#34d399' : '#047857',
                   fontWeight: 700,
                   fontSize: '0.85rem',
                   display: 'flex',
@@ -1389,6 +1415,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
           }}
         >
           <button
+            type="button"
+            aria-label="Halaman sebelumnya"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1 || loading}
             style={{
@@ -1408,13 +1436,15 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             <ChevronLeft size={18} />
           </button>
 
-          <div style={{ textAlign: 'center', fontSize: '0.82rem', color: isDark ? '#9ca3af' : '#6b7280' }}>
+          <div style={{ textAlign: 'center', fontSize: '0.82rem', color: isDark ? '#94a3b8' : '#475569' }}>
             Hal <strong style={{ color: isDark ? '#f3f4f6' : '#111827' }}>{page}</strong> dari{' '}
             <strong style={{ color: isDark ? '#f3f4f6' : '#111827' }}>{pagination.total_pages || 1}</strong>
-            <div style={{ fontSize: '0.72rem', opacity: 0.8 }}>({pagination.total} merchant)</div>
+            <div style={{ fontSize: '0.72rem', opacity: 0.9 }}>({pagination.total} merchant)</div>
           </div>
 
           <button
+            type="button"
+            aria-label="Halaman berikutnya"
             onClick={() => setPage((p) => Math.min(pagination.total_pages, p + 1))}
             disabled={page >= pagination.total_pages || loading}
             style={{
@@ -1452,23 +1482,41 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
           onClick={() => setIsFilterSheetOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={subTab === 'active' ? 'Filter Detail Profil Aktif' : 'Filter Detail Pelanggaran dan Sanksi'}
+            data-mobile-bottom-sheet="true"
             style={{
+              position: 'relative',
               width: '100%',
-              maxHeight: '88vh',
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
+              maxHeight: '90dvh',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               backgroundColor: isDark ? '#18181b' : '#ffffff',
               border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'}`,
               borderBottom: 'none',
               boxShadow: '0 -8px 32px rgba(0,0,0,0.3)',
               display: 'flex',
               flexDirection: 'column',
-              overflow: 'hidden',
-              transform: `translateY(${Math.max(0, filterSheetDragY)}px)`,
+              overflow: 'visible',
+              transform: `translateY(${filterSheetDragY}px)`,
               transition: isFilterSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '-1px',
+                right: '-1px',
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: isDark ? '#18181b' : '#ffffff',
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
             {/* Sheet Drag Handle Bar (Touch & Mouse Drag-Down to Dismiss) */}
             <div
               style={{
@@ -1530,6 +1578,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 flex: 1,
                 overflowY: 'auto',
+                WebkitOverflowScrolling: 'touch',
+                overscrollBehavior: 'contain',
                 padding: '1rem 1.25rem',
                 display: 'flex',
                 flexDirection: 'column',
@@ -1596,7 +1646,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                                 : (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)'))
                             : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
                           color: isSelected
-                            ? (subTab === 'active' ? '#10b981' : '#ef4444')
+                            ? (subTab === 'active' ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fca5a5' : '#b91c1c'))
                             : (isDark ? '#e5e7eb' : '#374151'),
                           cursor: 'pointer'
                         }}
@@ -1648,7 +1698,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                           backgroundColor: isSelected
                             ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)')
                             : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                          color: isSelected ? '#10b981' : (isDark ? '#e5e7eb' : '#374151'),
+                          color: isSelected ? (isDark ? '#34d399' : '#047857') : (isDark ? '#e5e7eb' : '#374151'),
                           cursor: 'pointer'
                         }}
                       >
@@ -1706,7 +1756,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#10b981' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#34d399' : '#047857') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -1761,7 +1811,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#10b981' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#34d399' : '#047857') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -1816,7 +1866,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#10b981' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#34d399' : '#047857') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -1871,7 +1921,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#10b981' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#34d399' : '#047857') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -1925,7 +1975,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#10b981' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#34d399' : '#047857') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -1984,7 +2034,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#ef4444' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -2039,7 +2089,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#ef4444' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -2094,7 +2144,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#ef4444' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -2149,7 +2199,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#ef4444' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -2203,7 +2253,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               backgroundColor: isSelected
                                 ? (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)')
                                 : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                              color: isSelected ? '#ef4444' : (isDark ? '#e5e7eb' : '#374151'),
+                              color: isSelected ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#e5e7eb' : '#374151'),
                               cursor: 'pointer'
                             }}
                           >
@@ -2222,7 +2272,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               style={{
                 display: 'flex',
                 gap: '0.75rem',
-                padding: '0.85rem 1.25rem',
+                padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px)) 1.25rem',
                 borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#e5e7eb'}`,
                 backgroundColor: isDark ? '#18181b' : '#ffffff'
               }}
@@ -2257,7 +2307,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   minHeight: '44px',
                   borderRadius: '0.65rem',
                   border: 'none',
-                  backgroundColor: subTab === 'active' ? '#10b981' : '#ef4444',
+                  backgroundColor: subTab === 'active' ? '#047857' : '#dc2626',
                   color: '#ffffff',
                   fontWeight: 800,
                   fontSize: '0.85rem',
@@ -2267,13 +2317,14 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   gap: '0.45rem',
                   cursor: 'pointer',
                   boxShadow: subTab === 'active'
-                    ? '0 4px 14px rgba(16, 185, 129, 0.35)'
-                    : '0 4px 14px rgba(239, 68, 68, 0.35)'
+                    ? '0 4px 14px rgba(4, 120, 87, 0.35)'
+                    : '0 4px 14px rgba(220, 38, 38, 0.35)'
                 }}
               >
                 <Check size={16} strokeWidth={3} />
                 Terapkan Filter
               </button>
+            </div>
             </div>
           </div>
         </div>
@@ -2295,23 +2346,41 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
           onClick={() => setSelectedStoreID(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail Profil Katalog"
+            data-mobile-bottom-sheet="true"
             style={{
+              position: 'relative',
               width: '100%',
-              maxHeight: '85vh',
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
+              maxHeight: '90dvh',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               backgroundColor: isDark ? '#18181b' : '#ffffff',
               border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'}`,
               borderBottom: 'none',
               boxShadow: '0 -8px 32px rgba(0,0,0,0.3)',
               display: 'flex',
               flexDirection: 'column',
-              overflow: 'hidden',
-              transform: `translateY(${Math.max(0, detailSheetDragY)}px)`,
+              overflow: 'visible',
+              transform: `translateY(${detailSheetDragY}px)`,
               transition: isDetailSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '-1px',
+                right: '-1px',
+                bottom: '-64px',
+                height: '64px',
+                backgroundColor: isDark ? '#18181b' : '#ffffff',
+                pointerEvents: 'none'
+              }}
+            />
+            <div style={{ overflow: 'hidden', borderTopLeftRadius: '1.5rem', borderTopRightRadius: '1.5rem', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
             {/* Sheet Drag Handle Bar (Touch & Mouse Drag-Down to Dismiss) */}
             <div
               style={{
@@ -2369,7 +2438,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             </div>
 
             {/* Content Area */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem' }}>
+            <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '1.25rem' }}>
               {detailLoading ? (
                 <div style={{ padding: '2.5rem 1rem', textAlign: 'center' }}>
                   <RefreshCw size={28} className="animate-spin" color="#10b981" style={{ margin: '0 auto 0.5rem auto' }} />
@@ -2422,12 +2491,13 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                             rel="noopener noreferrer"
                             style={{
                               fontSize: '0.8rem',
-                              color: '#10b981',
+                              color: isDark ? '#34d399' : '#047857',
                               textDecoration: 'none',
                               fontWeight: 600,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '0.2rem',
+                              minHeight: '44px',
                               marginTop: '0.15rem'
                             }}
                           >
@@ -2474,7 +2544,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                           <Package size={14} color="#10b981" />
                           Metrik & Kapasitas
                         </div>
-                        <div>Total Item: <strong style={{ color: '#10b981' }}>{storeDetail.products_count} Item</strong></div>
+                        <div>Total Item: <strong style={{ color: isDark ? '#34d399' : '#047857' }}>{storeDetail.products_count} Item</strong></div>
                         <div>Total Kategori: <strong>{storeDetail.categories_count}</strong></div>
                         {(() => {
                           const detailFup = resolveStoreFupMetrics({
@@ -2555,7 +2625,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                                     {p.name}
                                   </span>
                                 </div>
-                                <span style={{ color: '#10b981', fontWeight: 700, flexShrink: 0 }}>
+                                <span style={{ color: isDark ? '#34d399' : '#047857', fontWeight: 700, flexShrink: 0 }}>
                                   {formatCurrency(p.price || 0)}
                                 </span>
                               </div>
@@ -2576,7 +2646,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
             {/* Bottom Sheet Sticky Action Bar (Min touch target 44px) */}
             <div
               style={{
-                padding: '0.85rem 1.25rem',
+                padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px)) 1.25rem',
                 borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#e5e7eb'}`,
                 display: 'flex',
                 gap: '0.65rem'
@@ -2591,7 +2661,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                     flex: 1,
                     minHeight: '44px',
                     borderRadius: '0.65rem',
-                    backgroundColor: '#10b981',
+                    backgroundColor: '#047857',
                     color: '#ffffff',
                     fontWeight: 700,
                     fontSize: '0.88rem',
@@ -2607,6 +2677,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                 </a>
               )}
               <button
+                type="button"
                 onClick={() => setSelectedStoreID(null)}
                 style={{
                   minHeight: '44px',
@@ -2622,6 +2693,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               >
                 Tutup
               </button>
+            </div>
             </div>
           </div>
         </div>

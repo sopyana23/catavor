@@ -87,7 +87,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.6rem',
-                color: '#ef4444',
+                color: isDark ? '#fca5a5' : '#b91c1c',
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 boxShadow: '0 2px 10px rgba(239, 68, 68, 0.15)'
@@ -117,7 +117,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'rgba(6, 182, 212, 0.1)', padding: '0.15rem 0.45rem', borderRadius: '4px', border: '1px solid rgba(6, 182, 212, 0.25)', marginBottom: '0.25rem' }}>
-                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#06b6d4', letterSpacing: '0.02em', textTransform: 'uppercase', fontFamily: 'monospace' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#22d3ee' : '#0e7490', letterSpacing: '0.02em', textTransform: 'uppercase', fontFamily: 'monospace' }}>
                       {selectedTicket.ticket_number || `#TCK-${selectedTicket.id}`}
                     </span>
                   </div>
@@ -140,7 +140,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   padding: '0.22rem 0.6rem',
                   borderRadius: '0.5rem',
                   backgroundColor: 'rgba(56, 189, 248, 0.12)',
-                  color: isDark ? '#38bdf8' : '#0284c7',
+                  color: isDark ? '#38bdf8' : '#0369a1',
                   border: '1px solid rgba(56, 189, 248, 0.3)',
                   fontSize: '0.68rem',
                   fontWeight: 800
@@ -152,11 +152,11 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                     padding: '0.06rem 0.35rem',
                     borderRadius: '4px',
                     background: ['ENTERPRISE', 'PRO_BUSINESS'].includes(getStorePlanBadge(selectedTicket))
-                      ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
+                      ? 'linear-gradient(135deg, #b45309 0%, #92400e 100%)'
                       : ['PRO', 'PRO_STARTER'].includes(getStorePlanBadge(selectedTicket))
-                        ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)'
+                        ? 'linear-gradient(135deg, #0369a1 0%, #075985 100%)'
                         : (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(100, 116, 139, 0.15)'),
-                    color: ['ENTERPRISE', 'PRO_BUSINESS', 'PRO', 'PRO_STARTER'].includes(getStorePlanBadge(selectedTicket)) ? '#ffffff' : (isDark ? '#94a3b8' : '#475569'),
+                    color: ['ENTERPRISE', 'PRO_BUSINESS', 'PRO', 'PRO_STARTER'].includes(getStorePlanBadge(selectedTicket)) ? '#ffffff' : (isDark ? '#cbd5e1' : '#334155'),
                     fontWeight: 800,
                     letterSpacing: '0.03em',
                     boxShadow: ['ENTERPRISE', 'PRO_BUSINESS'].includes(getStorePlanBadge(selectedTicket))
@@ -214,7 +214,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   padding: '0.2rem 0.55rem',
                   borderRadius: '0.5rem',
                   backgroundColor: selectedTicket.priority === 'urgent' || selectedTicket.priority === 'high' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(6, 182, 212, 0.12)',
-                  color: selectedTicket.priority === 'urgent' || selectedTicket.priority === 'high' ? '#ef4444' : '#06b6d4',
+                  color: selectedTicket.priority === 'urgent' || selectedTicket.priority === 'high' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#22d3ee' : '#0e7490'),
                   border: `1px solid ${selectedTicket.priority === 'urgent' || selectedTicket.priority === 'high' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(6, 182, 212, 0.25)'}`
                 }}>
                   Urgensi: {String(selectedTicket.priority || 'medium').toUpperCase()}
@@ -229,10 +229,11 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                       disabled={!canReplySupport}
                       onClick={() => { if (canReplySupport) setShowFooterStatusMenu(true); }}
                       style={{
+                        minHeight: '44px',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.35rem',
-                        padding: '0.2rem 0.55rem',
+                        padding: '0.2rem 0.65rem',
                         borderRadius: '0.5rem',
                         backgroundColor: statusMeta.bg,
                         color: statusMeta.color,
@@ -271,7 +272,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                           padding: '0.22rem 0.55rem',
                           borderRadius: '0.5rem',
                           backgroundColor: assignedId ? 'rgba(16, 185, 129, 0.12)' : theme.surface,
-                          color: assignedId ? '#10b981' : theme.textMuted,
+                          color: assignedId ? (isDark ? '#34d399' : '#047857') : theme.textMuted,
                           border: `1px solid ${assignedId ? 'rgba(16, 185, 129, 0.3)' : theme.border}`,
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -299,7 +300,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                             fontWeight: 800,
                             border: `1px solid ${isAssignedToMe ? 'rgba(239, 68, 68, 0.35)' : 'rgba(59, 130, 246, 0.4)'}`,
                             backgroundColor: isAssignedToMe ? 'rgba(239, 68, 68, 0.12)' : 'rgba(59, 130, 246, 0.15)',
-                            color: isAssignedToMe ? '#ef4444' : '#3b82f6',
+                            color: isAssignedToMe ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8'),
                             cursor: assigningTicketId === Number(selectedTicket.id) ? 'wait' : 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -327,10 +328,10 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   gap: '0.25rem'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Star size={13} fill="#f59e0b" color="#f59e0b" /> Ulasan Kepuasan Merchant (CSAT)
+                    <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <Star size={13} fill={isDark ? '#fbbf24' : '#92400e'} color={isDark ? '#fbbf24' : '#92400e'} /> Ulasan Kepuasan Merchant (CSAT)
                     </span>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 900, color: '#f59e0b' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 900, color: isDark ? '#fbbf24' : '#92400e' }}>
                       {selectedTicket.rating} / 5 Bintang
                     </span>
                   </div>
@@ -354,7 +355,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   justifyContent: 'space-between',
                   fontSize: '0.68rem',
                   fontWeight: 700,
-                  color: selectedTicket.sla_breached ? '#ef4444' : (selectedTicket.first_response_at ? '#10b981' : (isDark ? '#38bdf8' : '#0284c7'))
+                  color: selectedTicket.sla_breached ? (isDark ? '#fca5a5' : '#b91c1c') : (selectedTicket.first_response_at ? (isDark ? '#34d399' : '#047857') : (isDark ? '#38bdf8' : '#0369a1'))
                 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <Clock size={12} /> Target Respon Pertama:
@@ -393,7 +394,8 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                       type="button"
                       onClick={() => handleUpdateTicketStatus(selectedTicket.id, 'closed')}
                       style={{
-                        padding: '0.35rem 0.65rem',
+                        minHeight: '44px',
+                        padding: '0.35rem 0.75rem',
                         borderRadius: '0.45rem',
                         backgroundColor: isDark ? 'rgba(100, 116, 139, 0.2)' : 'rgba(100, 116, 139, 0.1)',
                         border: `1px solid ${isDark ? 'rgba(100, 116, 139, 0.4)' : 'rgba(100, 116, 139, 0.25)'}`,
@@ -413,7 +415,8 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                       type="button"
                       onClick={() => handleUpdateTicketStatus(selectedTicket.id, 'in_progress')}
                       style={{
-                        padding: '0.35rem 0.65rem',
+                        minHeight: '44px',
+                        padding: '0.35rem 0.75rem',
                         borderRadius: '0.45rem',
                         backgroundColor: 'transparent',
                         border: `1px solid ${theme.border}`,
@@ -458,11 +461,12 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                     type="button"
                     onClick={() => handleUpdateTicketStatus(selectedTicket.id, 'in_progress')}
                     style={{
-                      padding: '0.25rem 0.6rem',
+                      minHeight: '44px',
+                      padding: '0.25rem 0.75rem',
                       borderRadius: '0.45rem',
                       backgroundColor: isDark ? 'rgba(6, 182, 212, 0.15)' : 'rgba(6, 182, 212, 0.1)',
                       border: '1px solid rgba(6, 182, 212, 0.3)',
-                      color: '#06b6d4',
+                      color: isDark ? '#22d3ee' : '#0e7490',
                       fontSize: '0.68rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -485,7 +489,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
               {/* Interactive Message Bubbles Feed */}
               {ticketDetailsLoading ? (
                 <div style={{ padding: '2.5rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.8rem' }}>
-                  <RefreshCw size={22} className="animate-spin" style={{ margin: '0 auto 0.5rem', display: 'block', color: '#06b6d4' }} />
+                  <RefreshCw size={22} className="animate-spin" style={{ margin: '0 auto 0.5rem', display: 'block', color: isDark ? '#22d3ee' : '#0e7490' }} />
                   Memuat riwayat percakapan tiket...
                 </div>
               ) : (!selectedTicket.messages || selectedTicket.messages.length === 0) ? (
@@ -595,7 +599,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                             }}
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
-                              <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#d97706', display: 'flex', alignItems: 'center', gap: '0.3rem', flex: '1 1 auto', minWidth: 0 }}>
+                              <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e', display: 'flex', alignItems: 'center', gap: '0.3rem', flex: '1 1 auto', minWidth: 0 }}>
                                 <Lock size={12} style={{ flexShrink: 0 }} /> CATATAN INTERNAL CS (Hanya Terlihat Oleh Tim Admin)
                               </span>
                               <span style={{ fontSize: '0.62rem', color: theme.textMuted, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
@@ -622,8 +626,8 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                                       <div key={aIdx} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.4rem 0.6rem', borderRadius: '0.55rem', backgroundColor: isDark ? 'rgba(15, 23, 42, 0.7)' : '#ffffff', border: '1px solid rgba(245, 158, 11, 0.35)', fontSize: '0.74rem' }}>
                                         {isPDF ? <FileText size={14} color="#ef4444" /> : <ImageIcon size={14} color="#f59e0b" />}
                                         <span style={{ maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700 }}>{att.file_name || 'Lampiran'}</span>
-                                        <button type="button" onClick={(e) => { e.stopPropagation(); openDocumentPreview(att); }} style={{ padding: '0.2rem 0.45rem', borderRadius: '0.35rem', border: 'none', backgroundColor: '#0284c7', color: '#ffffff', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}>Preview</button>
-                                        <button type="button" onClick={(e) => handleDownloadDocument(att, e)} style={{ padding: '0.2rem 0.45rem', borderRadius: '0.35rem', border: `1px solid ${theme.border}`, backgroundColor: 'transparent', color: theme.textPrimary, fontSize: '0.68rem', fontWeight: 600, cursor: 'pointer' }}>Unduh</button>
+                                        <button type="button" onClick={(e) => { e.stopPropagation(); openDocumentPreview(att); }} style={{ minHeight: '44px', padding: '0.2rem 0.6rem', borderRadius: '0.35rem', border: 'none', backgroundColor: '#0369a1', color: '#ffffff', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}>Preview</button>
+                                        <button type="button" onClick={(e) => handleDownloadDocument(att, e)} style={{ minHeight: '44px', padding: '0.2rem 0.6rem', borderRadius: '0.35rem', border: `1px solid ${theme.border}`, backgroundColor: 'transparent', color: theme.textPrimary, fontSize: '0.68rem', fontWeight: 600, cursor: 'pointer' }}>Unduh</button>
                                       </div>
                                     );
                                   })}
@@ -672,11 +676,11 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.38rem' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
                                   {isAgent ? (
-                                    <ShieldCheck size={13} color="#06b6d4" />
+                                    <ShieldCheck size={13} color={isDark ? '#22d3ee' : '#0e7490'} />
                                   ) : (
                                     <Store size={13} color={isDark ? '#38bdf8' : '#0284c7'} />
                                   )}
-                                  <strong style={{ fontSize: '0.74rem', color: isAgent ? '#06b6d4' : (isDark ? '#38bdf8' : '#0284c7'), fontWeight: 800 }}>
+                                  <strong style={{ fontSize: '0.74rem', color: isAgent ? (isDark ? '#22d3ee' : '#0e7490') : (isDark ? '#38bdf8' : '#0369a1'), fontWeight: 800 }}>
                                     {isAgent ? (msg.sender?.name || 'Catavor Support (Staf)') : getStoreDisplayName(selectedTicket)}
                                   </strong>
                                   {!isAgent && (
@@ -817,15 +821,16 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
                                                 gap: '0.3rem',
+                                                minHeight: '44px',
                                                 padding: '0.38rem 0.5rem',
                                                 borderRadius: '0.45rem',
-                                                backgroundColor: isDark ? '#0ea5e9' : '#0284c7',
+                                                backgroundColor: '#0369a1',
                                                 color: '#ffffff',
                                                 border: 'none',
                                                 fontSize: '0.72rem',
                                                 fontWeight: 700,
                                                 cursor: 'pointer',
-                                                boxShadow: isDark ? '0 2px 10px rgba(14, 165, 233, 0.35)' : '0 2px 8px rgba(2, 132, 199, 0.25)'
+                                                boxShadow: '0 2px 8px rgba(3, 105, 161, 0.25)'
                                               }}
                                               title="Lihat Pratinjau Berkas"
                                             >
@@ -839,6 +844,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
                                                 gap: '0.3rem',
+                                                minHeight: '44px',
                                                 padding: '0.38rem 0.5rem',
                                                 borderRadius: '0.45rem',
                                                 backgroundColor: isDark
@@ -937,9 +943,9 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.6rem',
-                    color: isDark ? '#94a3b8' : '#64748b'
+                    color: isDark ? '#94a3b8' : '#475569'
                   }}>
-                    <Lock size={16} style={{ flexShrink: 0, color: isDark ? '#fbbf24' : '#d97706' }} />
+                    <Lock size={16} style={{ flexShrink: 0, color: isDark ? '#fbbf24' : '#92400e' }} />
                     <span style={{ fontSize: '0.8rem', fontWeight: 500 }}>
                       Mode Hanya Baca: Akun Anda memiliki izin melihat riwayat tiket (<code style={{ fontSize: '0.75rem' }}>support:tickets:read</code>), namun tidak memiliki wewenang membalas tiket (<code style={{ fontSize: '0.75rem' }}>support:tickets:reply</code>).
                     </span>
@@ -966,7 +972,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                           fontSize: '0.74rem',
                           fontWeight: !isInternalNote ? 800 : 600,
                           backgroundColor: !isInternalNote ? (isDark ? '#1e293b' : '#ffffff') : 'transparent',
-                          color: !isInternalNote ? (isDark ? '#38bdf8' : '#0284c7') : theme.textSecondary,
+                          color: !isInternalNote ? (isDark ? '#38bdf8' : '#0369a1') : theme.textSecondary,
                           boxShadow: !isInternalNote ? (isDark ? '0 2px 6px rgba(0,0,0,0.3)' : '0 1px 4px rgba(0,0,0,0.06)') : 'none',
                           border: !isInternalNote ? `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(0,0,0,0.06)'}` : '1px solid transparent',
                           cursor: 'pointer',
@@ -990,7 +996,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                           fontSize: '0.74rem',
                           fontWeight: isInternalNote ? 800 : 600,
                           backgroundColor: isInternalNote ? (isDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(245, 158, 11, 0.15)') : 'transparent',
-                          color: isInternalNote ? (isDark ? '#fbbf24' : '#b45309') : theme.textSecondary,
+                          color: isInternalNote ? (isDark ? '#fbbf24' : '#92400e') : theme.textSecondary,
                           boxShadow: isInternalNote ? '0 2px 6px rgba(245, 158, 11, 0.15)' : 'none',
                           border: isInternalNote ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid transparent',
                           cursor: 'pointer',
@@ -1012,44 +1018,48 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                       <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', padding: '0.2rem 0', alignItems: 'center' }}>
                         {ticketReplyAttachments.map((att: any, idx: any) => (
                           <div key={idx} style={{
-                            position: 'relative',
-                            width: '42px',
-                            height: '42px',
-                            borderRadius: '0.5rem',
-                            overflow: 'hidden',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            paddingLeft: '0.25rem',
+                            borderRadius: '0.6rem',
                             border: `1px solid ${theme.borderStrong}`,
                             flexShrink: 0,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: (att.file_type === 'application/pdf' || att.file_name?.toLowerCase().endsWith('.pdf')) ? 'rgba(239,68,68,0.1)' : 'transparent'
+                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'
                           }}>
-                            {(att.file_type === 'application/pdf' || att.file_name?.toLowerCase().endsWith('.pdf')) ? (
-                              <FileText size={20} color="#ef4444" />
-                            ) : (
-                              <SafeImage
-                                src={att.file_url}
-                                alt="Attachment"
-                                compact
-                                isDark={isDark}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              />
-                            )}
+                            <div style={{
+                              width: '34px',
+                              height: '34px',
+                              borderRadius: '0.45rem',
+                              overflow: 'hidden',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              backgroundColor: (att.file_type === 'application/pdf' || att.file_name?.toLowerCase().endsWith('.pdf')) ? 'rgba(239,68,68,0.1)' : 'transparent'
+                            }}>
+                              {(att.file_type === 'application/pdf' || att.file_name?.toLowerCase().endsWith('.pdf')) ? (
+                                <FileText size={18} color="#ef4444" />
+                              ) : (
+                                <SafeImage
+                                  src={att.file_url}
+                                  alt="Attachment"
+                                  compact
+                                  isDark={isDark}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                />
+                              )}
+                            </div>
                             <button
                               type="button"
                               onClick={() => setTicketReplyAttachments((prev: any) => prev.filter((_: any, i: any) => i !== idx))}
                               style={{
-                                position: 'absolute',
-                                top: 2,
-                                right: 2,
-                                width: '16px',
-                                height: '16px',
-                                borderRadius: '50%',
-                                backgroundColor: 'rgba(15, 23, 42, 0.85)',
-                                color: '#ffffff',
+                                minWidth: '44px',
+                                minHeight: '44px',
+                                borderRadius: '0.5rem',
+                                backgroundColor: 'transparent',
+                                color: isDark ? '#fca5a5' : '#b91c1c',
                                 border: 'none',
-                                fontSize: '0.6rem',
-                                display: 'flex',
+                                display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 cursor: 'pointer',
@@ -1057,7 +1067,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                               }}
                               aria-label="Hapus lampiran"
                             >
-                              <X size={10} strokeWidth={2.5} />
+                              <X size={14} strokeWidth={2.5} />
                             </button>
                           </div>
                         ))}
@@ -1139,9 +1149,9 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                           gap: '0.35rem',
                           padding: '0 0.65rem',
                           borderRadius: '999px',
-                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-                          color: isDark ? '#38bdf8' : '#0284c7',
-                          border: `1.5px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.22)'}`,
+                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(3, 105, 161, 0.08)',
+                          color: isDark ? '#38bdf8' : '#0369a1',
+                          border: `1.5px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(3, 105, 161, 0.22)'}`,
                           fontSize: '0.72rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1183,6 +1193,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                       {/* Paperclip Button */}
                       <button
                         type="button"
+                        aria-label="Lampirkan berkas atau gambar"
                         disabled={isUploadingTicketAttachment || ticketReplyAttachments.length >= 5}
                         onClick={() => document.getElementById('admin-ticket-reply-file')?.click()}
                         style={{
@@ -1191,7 +1202,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                           borderRadius: '0.55rem',
                           backgroundColor: 'transparent',
                           border: 'none',
-                          color: isDark ? '#94a3b8' : '#64748b',
+                          color: isDark ? '#94a3b8' : '#475569',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -1232,14 +1243,15 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                       {/* Send Button */}
                       <button
                         type="button"
+                        aria-label={isInternalNote ? 'Simpan catatan internal' : 'Kirim balasan'}
                         disabled={(!replyText.trim() && ticketReplyAttachments.length === 0) || actionLoading}
                         onClick={() => handleAdminReply(false)}
                         style={{
                           width: '44px',
                           height: '44px',
                           borderRadius: '50%',
-                          backgroundColor: isInternalNote ? '#f59e0b' : (isDark ? '#38bdf8' : '#0284c7'),
-                          color: isInternalNote ? '#000000' : '#ffffff',
+                          backgroundColor: isInternalNote ? '#b45309' : '#0369a1',
+                          color: '#ffffff',
                           border: 'none',
                           display: 'flex',
                           alignItems: 'center',
@@ -1277,7 +1289,8 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                 placeholder="Cari No Tiket (#TCK), Toko, Subjek, Email..."
                 style={{
                   width: '100%',
-                  padding: '0.65rem 2.2rem 0.65rem 2.5rem',
+                  minHeight: '44px',
+                  padding: '0.65rem 2.75rem 0.65rem 2.5rem',
                   borderRadius: '0.85rem',
                   backgroundColor: isDark ? '#0f172a' : '#ffffff',
                   border: `1.5px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)'}`,
@@ -1295,15 +1308,17 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   onClick={() => setTicketSearchQuery('')}
                   style={{
                     position: 'absolute',
-                    right: '0.75rem',
+                    right: '0.15rem',
                     top: '50%',
                     transform: 'translateY(-50%)',
+                    minWidth: '44px',
+                    minHeight: '44px',
                     background: 'none',
                     border: 'none',
-                    color: isDark ? '#94a3b8' : '#64748b',
+                    color: isDark ? '#94a3b8' : '#475569',
                     cursor: 'pointer',
                     fontSize: '0.8rem',
-                    padding: '0.2rem',
+                    padding: 0,
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center'
@@ -1379,7 +1394,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   fontSize: '0.74rem',
                   fontWeight: 700,
                   backgroundColor: ticketSlaFilter === 'breached' ? 'rgba(239, 68, 68, 0.15)' : theme.surface,
-                  color: ticketSlaFilter === 'breached' ? '#ef4444' : theme.textSecondary,
+                  color: ticketSlaFilter === 'breached' ? (isDark ? '#fca5a5' : '#b91c1c') : theme.textSecondary,
                   border: `1.5px solid ${ticketSlaFilter === 'breached' ? '#ef4444' : theme.border}`,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -1395,8 +1410,8 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                     fontSize: '0.62rem',
                     padding: '0.05rem 0.35rem',
                     borderRadius: '999px',
-                    backgroundColor: ticketSlaFilter === 'breached' ? '#ef4444' : 'rgba(239, 68, 68, 0.25)',
-                    color: ticketSlaFilter === 'breached' ? '#ffffff' : '#ef4444',
+                    backgroundColor: ticketSlaFilter === 'breached' ? '#dc2626' : 'rgba(239, 68, 68, 0.2)',
+                    color: ticketSlaFilter === 'breached' ? '#ffffff' : (isDark ? '#fca5a5' : '#b91c1c'),
                     fontWeight: 800
                   }}>
                     {ticketsMetrics.sla_breached}
@@ -1415,7 +1430,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   fontSize: '0.74rem',
                   fontWeight: 700,
                   backgroundColor: ticketAssignedFilter === 'me' ? 'rgba(59, 130, 246, 0.16)' : theme.surface,
-                  color: ticketAssignedFilter === 'me' ? '#3b82f6' : theme.textSecondary,
+                  color: ticketAssignedFilter === 'me' ? (isDark ? '#93c5fd' : '#1d4ed8') : theme.textSecondary,
                   border: `1.5px solid ${ticketAssignedFilter === 'me' ? '#3b82f6' : theme.border}`,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -1437,7 +1452,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   fontSize: '0.74rem',
                   fontWeight: 700,
                   backgroundColor: ticketAssignedFilter === 'unassigned' ? 'rgba(245, 158, 11, 0.16)' : theme.surface,
-                  color: ticketAssignedFilter === 'unassigned' ? '#f59e0b' : theme.textSecondary,
+                  color: ticketAssignedFilter === 'unassigned' ? (isDark ? '#fbbf24' : '#92400e') : theme.textSecondary,
                   border: `1.5px solid ${ticketAssignedFilter === 'unassigned' ? '#f59e0b' : theme.border}`,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -1466,7 +1481,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                         fontSize: '0.72rem',
                         fontWeight: 700,
                         backgroundColor: resolvedTimeRangeFilter === tr ? 'rgba(16, 185, 129, 0.16)' : theme.surface,
-                        color: resolvedTimeRangeFilter === tr ? '#10b981' : theme.textSecondary,
+                        color: resolvedTimeRangeFilter === tr ? (isDark ? '#34d399' : '#047857') : theme.textSecondary,
                         border: `1.5px solid ${resolvedTimeRangeFilter === tr ? '#10b981' : theme.border}`,
                         cursor: 'pointer',
                         display: 'inline-flex',
@@ -1494,21 +1509,22 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                     setTicketSearchQuery('');
                   }}
                   style={{
-                    padding: '0.3rem 0.55rem',
+                    minHeight: '44px',
+                    padding: '0.3rem 0.75rem',
                     borderRadius: '999px',
-                    fontSize: '0.68rem',
+                    fontSize: '0.72rem',
                     fontWeight: 700,
                     backgroundColor: theme.cardAlt,
-                    color: theme.textMuted,
+                    color: theme.textSecondary,
                     border: `1px solid ${theme.border}`,
                     cursor: 'pointer',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.25rem',
                     whiteSpace: 'nowrap'
                   }}
                 >
-                  <X size={11} />
+                  <X size={12} />
                   <span>Reset Filter</span>
                 </button>
               )}
@@ -1575,12 +1591,12 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                         <span style={{
                           fontSize: '0.72rem',
                           fontWeight: 800,
-                          color: isDark ? '#38bdf8' : '#0284c7',
+                          color: isDark ? '#38bdf8' : '#0369a1',
                           fontFamily: 'monospace',
                           padding: '0.15rem 0.42rem',
                           borderRadius: '0.35rem',
-                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
-                          border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(2, 132, 199, 0.2)'}`
+                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(3, 105, 161, 0.08)',
+                          border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(3, 105, 161, 0.2)'}`
                         }}>
                           {t.ticket_number || `#TCK-${t.id}`}
                         </span>
@@ -1591,7 +1607,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                             padding: '0.1rem 0.4rem',
                             borderRadius: '999px',
                             backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                            color: '#ef4444',
+                            color: isDark ? '#fca5a5' : '#b91c1c',
                             border: '1px solid rgba(239, 68, 68, 0.3)'
                           }}>
                             URGENT
@@ -1631,7 +1647,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                             padding: '0.08rem 0.35rem',
                             borderRadius: '4px',
                             backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                            color: isDark ? '#34d399' : '#059669',
+                            color: isDark ? '#34d399' : '#047857',
                             border: '1px solid rgba(16, 185, 129, 0.3)'
                           }}>
                             {storePlan.toUpperCase()}
@@ -1683,7 +1699,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                           padding: '0.12rem 0.38rem',
                           borderRadius: '0.35rem',
                           backgroundColor: t.assigned_agent_id ? 'rgba(16, 185, 129, 0.12)' : theme.cardAlt,
-                          color: t.assigned_agent_id ? '#10b981' : theme.textMuted,
+                          color: t.assigned_agent_id ? (isDark ? '#34d399' : '#047857') : theme.textMuted,
                           border: `1px solid ${t.assigned_agent_id ? 'rgba(16, 185, 129, 0.25)' : theme.border}`,
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -1699,8 +1715,8 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                           gap: '0.25rem',
                           padding: '0.15rem 0.45rem',
                           borderRadius: '0.4rem',
-                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.1)' : 'rgba(2, 132, 199, 0.08)',
-                          color: isDark ? '#38bdf8' : '#0284c7',
+                          backgroundColor: isDark ? 'rgba(56, 189, 248, 0.1)' : 'rgba(3, 105, 161, 0.08)',
+                          color: isDark ? '#38bdf8' : '#0369a1',
                           fontSize: '0.66rem',
                           fontWeight: 700
                         }}>
@@ -1724,11 +1740,12 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   onClick={handleLoadMoreTickets}
                   style={{
                     width: '100%',
+                    minHeight: '44px',
                     padding: '0.75rem',
                     borderRadius: '0.85rem',
                     backgroundColor: theme.surface,
-                    border: `1.5px dashed ${isDark ? 'rgba(56, 189, 248, 0.4)' : 'rgba(2, 132, 199, 0.4)'}`,
-                    color: isDark ? '#38bdf8' : '#0284c7',
+                    border: `1.5px dashed ${isDark ? 'rgba(56, 189, 248, 0.4)' : 'rgba(3, 105, 161, 0.4)'}`,
+                    color: isDark ? '#38bdf8' : '#0369a1',
                     fontSize: '0.8rem',
                     fontWeight: 800,
                     cursor: ticketsLoadingMore ? 'not-allowed' : 'pointer',

@@ -151,6 +151,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   const isDark = themeMode === 'dark';
 
+  useLayoutEffect(() => {
+    const attr = isDark ? 'admin-dark' : 'admin-light';
+    document.documentElement.setAttribute('data-theme', attr);
+    document.body.setAttribute('data-theme', attr);
+  }, [isDark]);
+
   // Strict 2-Theme Design System Tokens
   const theme = {
     bg: isDark ? '#090d16' : '#f8fafc',
@@ -162,7 +168,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     borderStrong: isDark ? 'rgba(255, 255, 255, 0.16)' : '#cbd5e1',
     textPrimary: isDark ? '#f8fafc' : '#0f172a',
     textSecondary: isDark ? '#cbd5e1' : '#475569',
-    textMuted: isDark ? '#94a3b8' : '#64748b',
+    textMuted: isDark ? '#94a3b8' : '#475569',
     inputBg: isDark ? '#0f172a' : '#ffffff',
     inputBorder: isDark ? 'rgba(255, 255, 255, 0.14)' : '#cbd5e1',
     quoteBg: isDark ? 'rgba(0, 0, 0, 0.3)' : '#f1f5f9',
@@ -170,14 +176,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     modalOverlay: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.45)',
     shadow: isDark ? '0 8px 25px rgba(0, 0, 0, 0.35)' : '0 4px 20px rgba(0, 0, 0, 0.06)',
     cardShadow: isDark ? '0 4px 15px rgba(0, 0, 0, 0.2)' : '0 2px 10px rgba(0, 0, 0, 0.04)',
-    chipActiveBg: isDark ? '#38bdf8' : '#0284c7',
+    chipActiveBg: isDark ? '#38bdf8' : '#0369a1',
     chipActiveText: isDark ? '#000000' : '#ffffff',
     chipInactiveBg: isDark ? '#1e293b' : '#f1f5f9',
-    chipInactiveText: isDark ? '#94a3b8' : '#64748b'
+    chipInactiveText: isDark ? '#94a3b8' : '#475569'
   };
 
   const roleSlug = currentUser?.platform_role || (currentUser?.is_superadmin ? 'superadmin' : 'merchant');
-  const roleBadge = getRoleBadge(roleSlug);
+  const roleBadge = getRoleBadge(roleSlug, isDark);
 
   // Granular Permission Checks (SSOT from shared rbac/model.ts)
   const caps = derivePortalCapabilities(currentUser);
@@ -380,7 +386,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'open',
           label: 'Open (Baru)',
           shortLabel: 'Baru',
-          color: '#06b6d4',
+          color: isDark ? '#22d3ee' : '#0e7490',
           bg: isDark ? 'rgba(6, 182, 212, 0.16)' : 'rgba(6, 182, 212, 0.1)',
           border: isDark ? 'rgba(6, 182, 212, 0.35)' : 'rgba(6, 182, 212, 0.25)',
           desc: 'Tiket baru, menunggu respons pertama CS'
@@ -390,7 +396,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'waiting_agent',
           label: 'Butuh Respon CS',
           shortLabel: 'Respon CS',
-          color: isDark ? '#38bdf8' : '#0284c7',
+          color: isDark ? '#38bdf8' : '#0369a1',
           bg: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
           border: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)',
           desc: 'Merchant telah membalas, menunggu respons tim CS'
@@ -400,7 +406,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'in_progress',
           label: 'Proses (In Progress)',
           shortLabel: 'Proses',
-          color: isDark ? '#fbbf24' : '#d97706',
+          color: isDark ? '#fbbf24' : '#92400e',
           bg: isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.1)',
           border: isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)',
           desc: 'Sedang diinvestigasi / dikerjakan oleh tim CS'
@@ -410,7 +416,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'waiting_user',
           label: 'Tunggu User (Pending)',
           shortLabel: 'Tunggu User',
-          color: isDark ? '#c084fc' : '#9333ea',
+          color: isDark ? '#d8b4fe' : '#7e22ce',
           bg: isDark ? 'rgba(168, 85, 247, 0.16)' : 'rgba(168, 85, 247, 0.1)',
           border: isDark ? 'rgba(168, 85, 247, 0.35)' : 'rgba(168, 85, 247, 0.25)',
           desc: 'CS telah menjawab, menunggu tanggapan merchant'
@@ -420,7 +426,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'resolved',
           label: 'Selesai (Resolved)',
           shortLabel: 'Selesai',
-          color: isDark ? '#34d399' : '#059669',
+          color: isDark ? '#34d399' : '#047857',
           bg: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)',
           border: isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)',
           desc: 'Kendala tuntas diselesaikan oleh CS'
@@ -430,7 +436,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: 'closed',
           label: 'Tutup (Closed)',
           shortLabel: 'Tutup',
-          color: '#94a3b8',
+          color: isDark ? '#cbd5e1' : '#475569',
           bg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.1)',
           border: isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.25)',
           desc: 'Tiket ditutup permanen (arsip)'
@@ -442,7 +448,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           id: status || 'open',
           label: capStr,
           shortLabel: capStr,
-          color: '#38bdf8',
+          color: isDark ? '#38bdf8' : '#0369a1',
           bg: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(56, 189, 248, 0.1)',
           border: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(56, 189, 248, 0.25)',
           desc: 'Status tiket bantuan'
@@ -519,17 +525,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleTemplateSheetDragMove = (clientY: number) => {
     if (!isTemplateSheetDragging) return;
     const delta = clientY - templateDragStartY.current;
-    if (delta > 0) {
-      setTemplateSheetDragY(delta);
-    } else {
-      setTemplateSheetDragY(0);
-    }
+    setTemplateSheetDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleTemplateSheetDragEnd = () => {
     if (!isTemplateSheetDragging) return;
     setIsTemplateSheetDragging(false);
-    if (templateSheetDragY > 75) {
+    if (templateSheetDragY >= 70) {
       setShowTemplateModal(false);
     }
     setTemplateSheetDragY(0);
@@ -557,17 +559,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleStatusSheetDragMove = (clientY: number) => {
     if (!isStatusSheetDragging) return;
     const delta = clientY - statusDragStartY.current;
-    if (delta > 0) {
-      setStatusSheetDragY(delta);
-    } else {
-      setStatusSheetDragY(0);
-    }
+    setStatusSheetDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleStatusSheetDragEnd = () => {
     if (!isStatusSheetDragging) return;
     setIsStatusSheetDragging(false);
-    if (statusSheetDragY > 75) {
+    if (statusSheetDragY >= 70) {
       setShowFooterStatusMenu(false);
     }
     setStatusSheetDragY(0);
@@ -595,17 +593,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleTemplateFormDragMove = (clientY: number) => {
     if (!isTemplateFormDragging) return;
     const delta = clientY - formDragStartY.current;
-    if (delta > 0) {
-      setTemplateFormDragY(delta);
-    } else {
-      setTemplateFormDragY(0);
-    }
+    setTemplateFormDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleTemplateFormDragEnd = () => {
     if (!isTemplateFormDragging) return;
     setIsTemplateFormDragging(false);
-    if (templateFormDragY > 75) {
+    if (templateFormDragY >= 70) {
       setShowTemplateFormModal(false);
     }
     setTemplateFormDragY(0);
@@ -840,21 +834,15 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (!isDraggingSheet) return;
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
     const deltaY = clientY - dragStartY.current;
-    if (deltaY > 0) {
-      currentDragY.current = deltaY;
-      setSheetDragY(deltaY);
-    } else {
-      // Gentle resistance when pulling up
-      const resisted = deltaY * 0.2;
-      currentDragY.current = resisted;
-      setSheetDragY(resisted);
-    }
+    const nextY = deltaY > 0 ? deltaY : -24 * (1 - Math.exp(deltaY / 120));
+    currentDragY.current = nextY;
+    setSheetDragY(nextY);
   };
 
   const handleTouchEnd = () => {
     if (!isDraggingSheet) return;
     setIsDraggingSheet(false);
-    if (currentDragY.current > 70) {
+    if (currentDragY.current >= 70) {
       setShowOptionsMenu(false);
     }
     setSheetDragY(0);
@@ -943,17 +931,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleBannedConfirmDragMove = (clientY: number) => {
     if (!isBannedConfirmDragging) return;
     const delta = clientY - bannedConfirmDragStartY.current;
-    if (delta > 0) {
-      setBannedConfirmDragY(delta);
-    } else {
-      setBannedConfirmDragY(0);
-    }
+    setBannedConfirmDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleBannedConfirmDragEnd = () => {
     if (!isBannedConfirmDragging) return;
     setIsBannedConfirmDragging(false);
-    if (bannedConfirmDragY > 75 && !isSubmittingModeration) {
+    if (bannedConfirmDragY >= 70 && !isSubmittingModeration) {
       handleDismissBannedConfirmModal();
     } else {
       setBannedConfirmDragY(0);
@@ -1064,17 +1048,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleFilterSheetDragMove = (clientY: number) => {
     if (!isFilterSheetDragging) return;
     const delta = clientY - filterTouchStartY.current;
-    if (delta > 0) {
-      setFilterSheetDragY(delta);
-    } else {
-      setFilterSheetDragY(0);
-    }
+    setFilterSheetDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleFilterSheetDragEnd = () => {
     if (!isFilterSheetDragging) return;
     setIsFilterSheetDragging(false);
-    if (filterSheetDragY > 75) {
+    if (filterSheetDragY >= 70) {
       setActiveFilterModal(null);
     }
     setFilterSheetDragY(0);
@@ -1516,17 +1496,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleProofSheetDragMove = (clientY: number) => {
     if (!isProofSheetDragging) return;
     const delta = clientY - proofDragStartY.current;
-    if (delta > 0) {
-      setProofSheetDragY(delta);
-    } else {
-      setProofSheetDragY(0);
-    }
+    setProofSheetDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleProofSheetDragEnd = () => {
     if (!isProofSheetDragging) return;
     setIsProofSheetDragging(false);
-    if (proofSheetDragY > 75) {
+    if (proofSheetDragY >= 70) {
       setSelectedProofOrder(null);
     }
     setProofSheetDragY(0);
@@ -1689,17 +1665,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleDropdownDragMove = (clientY: number) => {
     if (!isDropdownDragging) return;
     const delta = clientY - dropdownDragStartY.current;
-    if (delta > 0) {
-      setDropdownDragY(delta);
-    } else {
-      setDropdownDragY(0);
-    }
+    setDropdownDragY(delta > 0 ? delta : -24 * (1 - Math.exp(delta / 120)));
   };
 
   const handleDropdownDragEnd = () => {
     if (!isDropdownDragging) return;
     setIsDropdownDragging(false);
-    if (dropdownDragY > 75) {
+    if (dropdownDragY >= 70) {
       setCrudDropdownPicker(null);
     }
     setDropdownDragY(0);
@@ -4261,7 +4233,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           zIndex: 99999,
           padding: '0.58rem 1rem',
           borderRadius: '1.15rem',
-          backgroundColor: toastMsg.type === 'success' ? '#10b981' : toastMsg.type === 'error' ? '#ef4444' : '#3b82f6',
+          backgroundColor: toastMsg.type === 'success' ? '#047857' : toastMsg.type === 'error' ? '#dc2626' : '#2563eb',
           color: '#ffffff',
           fontSize: '0.78rem',
           fontWeight: 700,
@@ -4558,9 +4530,11 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => handleSwitchView(tab.id)}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -4570,7 +4544,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   border: 'none',
                   cursor: 'pointer',
                   padding: '0.35rem 0',
-                  color: isActive ? (isDark ? '#38bdf8' : '#0284c7') : theme.textMuted,
+                  color: isActive ? (isDark ? '#38bdf8' : '#0369a1') : theme.textMuted,
                   transition: 'all 0.2s ease',
                   position: 'relative'
                 }}
@@ -4583,8 +4557,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     width: '20px',
                     height: '2.5px',
                     borderRadius: '999px',
-                    backgroundColor: isDark ? '#38bdf8' : '#0284c7',
-                    boxShadow: isDark ? '0 0 8px #38bdf8' : '0 0 6px #0284c7'
+                    backgroundColor: isDark ? '#38bdf8' : '#0369a1',
+                    boxShadow: isDark ? '0 0 8px #38bdf8' : '0 0 6px #0369a1'
                   }} />
                 )}
 
@@ -4606,7 +4580,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       minWidth: '15px',
                       height: '15px',
                       borderRadius: '999px',
-                      backgroundColor: '#ef4444',
+                      backgroundColor: '#dc2626',
                       color: '#ffffff',
                       fontSize: '0.55rem',
                       fontWeight: 900,
@@ -4667,12 +4641,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 ? 'calc(80px + env(safe-area-inset-bottom, 0px))'
                 : 'calc(20px + env(safe-area-inset-bottom, 0px))',
             zIndex: 40,
-            width: '42px',
-            height: '42px',
+            width: '44px',
+            height: '44px',
             borderRadius: '50%',
             backgroundColor: isDark ? 'rgba(30, 41, 59, 0.94)' : 'rgba(255, 255, 255, 0.95)',
-            color: isDark ? '#38bdf8' : '#0284c7',
-            border: `1.5px solid ${isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(2, 132, 199, 0.35)'}`,
+            color: isDark ? '#38bdf8' : '#0369a1',
+            border: `1.5px solid ${isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(3, 105, 161, 0.35)'}`,
             boxShadow: '0 6px 20px rgba(0, 0, 0, 0.28)',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
@@ -4684,6 +4658,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
           }}
           title="Kembali ke Atas"
+          aria-label="Kembali ke Atas"
         >
           <ArrowUp size={20} strokeWidth={2.5} />
         </button>
