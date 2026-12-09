@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Headphones,
@@ -78,11 +78,16 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
     }
   };
 
+  const closeWithAnimationRef = useRef(closeWithAnimation);
+  useLayoutEffect(() => {
+    closeWithAnimationRef.current = closeWithAnimation;
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        closeWithAnimation();
+        closeWithAnimationRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);

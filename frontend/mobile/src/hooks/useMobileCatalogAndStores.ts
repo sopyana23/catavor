@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { describeAulaaChannelLabel, resolveEnabledPaymentFamilies, describeActiveManualChannels } from '../../../shared/finance/checkoutPaymentUtils';
 import { normalizeNotification } from '../utils/notificationHelpers';
@@ -32,14 +32,10 @@ export function useMobileCatalogAndStores(ctx: Record<string, any>, fwdRef: Reac
     adminUser,
     appliedCoupon,
     faunas,
-    fetchNotificationsFromBackend,
-    getAnonymousSessionId,
     getStoreSlug,
     isReservedStoreSlug,
     isSuspendedAccountState,
     itemsPage,
-    mobileApplyQuotaSnapshotRef,
-    mobileFetchMyQuotaRef,
     mobileLastStoresFetchTimeRef,
     notifCategoryFilter,
     notifFilter,
@@ -54,17 +50,12 @@ export function useMobileCatalogAndStores(ctx: Record<string, any>, fwdRef: Reac
     selectedFauna,
     setActiveTab,
     setAdminSubTab,
-    setAppliedCoupon,
-    setCouponMsg,
-    setGatewayActivationSuccess,
-    setGatewayOrderTerminal,
     setPortalTab,
     setSettings,
     setStoreSlug,
     setUserStores,
     setView,
     settings,
-    showToast,
     storeSlug,
     token,
     userStores,
@@ -78,11 +69,17 @@ export function useMobileCatalogAndStores(ctx: Record<string, any>, fwdRef: Reac
   const setShowPurchaseOptions = (...args: any[]) => fwdRef.current.setShowPurchaseOptions(...args);
   const setShowRekberExplainerModal = (...args: any[]) => fwdRef.current.setShowRekberExplainerModal(...args);
 
+  const latestCtxRef = useRef({ ctx, fwdRef });
+  useLayoutEffect(() => {
+    latestCtxRef.current = { ctx, fwdRef };
+  });
+
 const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const handleExtendStoreActivity = useCallback(async () => {
+    const c = latestCtxRef.current.ctx;
     try {
       setExtendingActivity(true)
-      const slug = storeSlug || getStoreSlug() || ''
+      const slug = storeSlug || c.getStoreSlug() || ''
       const res = await fetch('/api/stores/extend-activity', {
         method: 'POST',
         headers: {
@@ -92,9 +89,9 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       })
       const data = await res.json()
       if (res.ok) {
-        showToast('Masa aktif katalog berhasil diperpanjang 45 hari!')
+        c.showToast('Masa aktif katalog berhasil diperpanjang 45 hari!')
         const nextAct = data.last_activity_at || new Date().toISOString()
-        setSettings((prev: any) => ({
+        c.setSettings((prev: any) => ({
           ...prev,
           dormancy_status: 'active',
           is_suspended: false,
@@ -102,7 +99,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
           dormancy_suspended_at: undefined,
           last_activity_at: nextAct
         }))
-        setUserStores((prev: any) => {
+        c.setUserStores((prev: any) => {
           const updated = prev.map((s: any) =>
             s.slug?.toLowerCase() === slug.toLowerCase()
               ? { ...s, dormancy_status: 'active', is_suspended: false, suspension_reason: 'none', last_activity_at: nextAct }
@@ -112,10 +109,10 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
           return updated
         })
       } else {
-        showToast(data.message || 'Gagal memperpanjang masa aktif', 'error')
+        c.showToast(data.message || 'Gagal memperpanjang masa aktif', 'error')
       }
     } catch {
-      showToast('Gagal menghubungi server', 'error')
+      c.showToast('Gagal menghubungi server', 'error')
     } finally {
       setExtendingActivity(false)
     }
@@ -127,13 +124,14 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   // Check 1-Click Reactivation URL Parameter (?reactivated=true) & Gateway Return (?payment=success)
   useEffect(() => {
     try {
+      const c = latestCtxRef.current.ctx;
       const params = new URLSearchParams(window.location.search)
       if (params.get('reactivated') === 'true') {
-        showToast('Selamat! Katalog Anda berhasil diaktifkan kembali. Masa aktif diperpanjang 45 hari.')
+        c.showToast('Selamat! Katalog Anda berhasil diaktifkan kembali. Masa aktif diperpanjang 45 hari.')
         params.delete('reactivated')
         const newQuery = params.toString() ? `?${params.toString()}` : ''
         window.history.replaceState({}, '', `${window.location.pathname}${newQuery}`)
-        setSettings((prev: any) => ({
+        c.setSettings((prev: any) => ({
           ...prev,
           dormancy_status: 'active',
           is_suspended: false,
@@ -154,6 +152,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
           })
             .then(res => res.json())
             .then(async (data) => {
+              const latest = latestCtxRef.current.ctx;
               const ordObj = data?.order || data?.data;
               const effStatus = String(ordObj?.payment_status || data?.remote_status || '').toLowerCase();
               const isPaid = Boolean(
@@ -164,22 +163,22 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
                 )
               );
               if (data && data.quota) {
-                if (mobileApplyQuotaSnapshotRef.current) {
-                  mobileApplyQuotaSnapshotRef.current(data.quota)
+                if (latest.mobileApplyQuotaSnapshotRef.current) {
+                  latest.mobileApplyQuotaSnapshotRef.current(data.quota)
                 } else {
                   setStoreQuota(data.quota)
                 }
               }
-              if (mobileFetchMyQuotaRef.current) {
-                mobileFetchMyQuotaRef.current(true)
+              if (latest.mobileFetchMyQuotaRef.current) {
+                latest.mobileFetchMyQuotaRef.current(true)
               }
               const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
               if (isPaid) {
-                fetchNotificationsFromBackend(1, false);
+                latest.fetchNotificationsFromBackend(1, false);
                 const validUntil = data?.quota?.plan_expires_at
                   ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                   : undefined;
-                setGatewayActivationSuccess({
+                latest.setGatewayActivationSuccess({
                   orderNumber: ordObj?.order_number || ord,
                   planCode: ordObj?.plan_code || data?.quota?.plan?.code,
                   planName: resolvedPlanName,
@@ -188,8 +187,8 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
                   validUntilLabel: validUntil,
                 });
               } else if (effStatus === 'expired' || effStatus === 'failed') {
-                fetchNotificationsFromBackend(1, false);
-                let liveSettings: Record<string, any> = { ...settings, ...platformSettings };
+                latest.fetchNotificationsFromBackend(1, false);
+                let liveSettings: Record<string, any> = { ...latest.settings, ...latest.platformSettings };
                 try {
                   const sRes = await fetch('/api/settings', { cache: 'no-store' });
                   if (sRes.ok) {
@@ -199,7 +198,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
                   }
                 } catch {}
                 const manualAvail = resolveEnabledPaymentFamilies(liveSettings).manualEnabled;
-                setGatewayOrderTerminal({
+                latest.setGatewayOrderTerminal({
                   kind: effStatus,
                   orderNumber: ordObj?.order_number || ord,
                   planName: resolvedPlanName,
@@ -209,14 +208,14 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
                   manualChannelsLabel: manualAvail ? describeActiveManualChannels(liveSettings) : '',
                 });
               } else if (effStatus === 'cancelled' || effStatus === 'canceled' || effStatus === 'rejected') {
-                fetchNotificationsFromBackend(1, false);
-                showToast(`Tagihan ${ord} telah dibatalkan`, 'info');
+                latest.fetchNotificationsFromBackend(1, false);
+                latest.showToast(`Tagihan ${ord} telah dibatalkan`, 'info');
               } else {
-                showToast(`Tagihan ${ord} menunggu pembayaran`, 'info');
+                latest.showToast(`Tagihan ${ord} menunggu pembayaran`, 'info');
               }
             })
             .catch(() => {
-              showToast(`Memeriksa status tagihan ${ord}...`, 'info');
+              latestCtxRef.current.ctx.showToast(`Memeriksa status tagihan ${ord}...`, 'info');
             })
         }
         params.delete('payment')
@@ -487,8 +486,8 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const mobileCatalogMetricsLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
 
   const fetchCatalogMetrics = useCallback(async (slugOverride?: string, forceRefresh: boolean = false) => {
-    const slug = slugOverride || storeSlug || getStoreSlug();
-    if (!slug || isReservedStoreSlug(slug)) return;
+    const slug = slugOverride || storeSlug || latestCtxRef.current.ctx.getStoreSlug();
+    if (!slug || latestCtxRef.current.ctx.isReservedStoreSlug(slug)) return;
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
     const curToken = getClientSessionMarker();
     const isMerchantAdmin = Boolean(curToken && (activeTab === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
@@ -527,7 +526,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     })();
     mobileCatalogMetricsInFlightRef.current = { key: reqKey, promise: runFetch };
     return runFetch;
-  }, [storeSlug, activeTab, settings.dormancy_status, settings.is_suspended]);
+  }, [storeSlug, activeTab, settings.dormancy_status, settings.is_suspended, setCatalogMetrics]);
 
   // Server-Side Public Catalog State (Redis Cached & Server-Side Paginated)
   const [serverCatalogItems, setServerCatalogItems] = useState<Fauna[]>([]);
@@ -571,9 +570,9 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
 
   // Fetch Server-Side Catalog with Redis Caching
   const fetchServerCatalog = useCallback(async (page: number, append: boolean = false) => {
-    const slug = storeSlug || getStoreSlug();
-    if (!slug || isReservedStoreSlug(slug)) return;
-    if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
+    const slug = storeSlug || latestCtxRef.current.ctx.getStoreSlug();
+    if (!slug || latestCtxRef.current.ctx.isReservedStoreSlug(slug)) return;
+    if (latestCtxRef.current.ctx.settings.dormancy_status === 'suspended' || latestCtxRef.current.ctx.settings.is_suspended) {
       setIsCatalogLoading(false);
       setIsFetchingMore(false);
       return;
@@ -624,7 +623,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
           const totalFound = json.pagination?.total_items ?? json.data.length;
           if (debouncedSearch.trim().length >= 2 && !append) {
             try {
-              const sid = getAnonymousSessionId();
+              const sid = latestCtxRef.current.ctx.getAnonymousSessionId();
               fetch('/api/telemetry/search', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -650,7 +649,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       setIsCatalogLoading(false);
       setIsFetchingMore(false);
     }
-  }, [storeSlug, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy]);
+  }, [storeSlug, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, setServerCatalogItems]);
 
   // Trigger server-side fetch on filter, search, or tab change
   useEffect(() => {
@@ -764,8 +763,8 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     if (!appliedCoupon) return;
     if (isCouponCompatibleWithPlan(appliedCoupon, registerPlan)) return;
     const notice = formatCouponPlanMismatchNotice(appliedCoupon, subscriptionPlans as CouponPlanOption[]);
-    setAppliedCoupon(null);
-    setCouponMsg(registerPlan === 'free' ? null : { type: 'error', text: notice });
+    latestCtxRef.current.ctx.setAppliedCoupon(null);
+    latestCtxRef.current.ctx.setCouponMsg(registerPlan === 'free' ? null : { type: 'error', text: notice });
     try {
       sessionStorage.removeItem('catavor_applied_coupon');
     } catch {}
@@ -803,9 +802,12 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [isServerAdminFiltering, setIsServerAdminFiltering] = useState<boolean>(false);
 
   useEffect(() => {
+    void token;
+    void adminItemsRefreshKey;
     if (view !== 'tabs' || activeTab !== 'admin' || adminSubTab !== 'items') return;
-    const slug = storeSlug || getStoreSlug();
-    if (!slug || isReservedStoreSlug(slug)) return;
+    const c = latestCtxRef.current.ctx;
+    const slug = storeSlug || c.getStoreSlug();
+    if (!slug || c.isReservedStoreSlug(slug)) return;
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
 
     const timer = setTimeout(async () => {
@@ -920,7 +922,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   }
   useEffect(() => {
     if (showCreateStoreModal) {
-      actionCtxRef.current?.setCreateStoreFieldErrors?.({});
+      latestCtxRef.current.ctx.actionCtxRef.current?.setCreateStoreFieldErrors?.({});
     }
   }, [showCreateStoreModal]);
 
@@ -1110,9 +1112,27 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     }
   };
 
+  const latestHelpersRef = useRef({
+    fetchMyStores,
+    fetchAnalytics,
+    trackAnalytics,
+    analyticsPeriod,
+    selectedFaunaProductType: selectedFauna?.product_type,
+  });
+  useLayoutEffect(() => {
+    latestHelpersRef.current = {
+      fetchMyStores,
+      fetchAnalytics,
+      trackAnalytics,
+      analyticsPeriod,
+      selectedFaunaProductType: selectedFauna?.product_type,
+    };
+  });
+
   // Route sync for /catalogs & Chooser (Mobile)
   useEffect(() => {
     const handleRouteSync = () => {
+      const { ctx: c, fwdRef: f } = latestCtxRef.current;
       const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       if (isCatalogChooserRoute(path)) {
         const curToken = token || getClientSessionMarker();
@@ -1126,10 +1146,10 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
           const s = localStorage.getItem('catavor_stores');
           if (s) userStoresList = JSON.parse(s);
         } catch { }
-        if (!userStoresList.length && Array.isArray((adminUser as any)?.stores)) {
-          userStoresList = (adminUser as any).stores;
+        if (!userStoresList.length && Array.isArray((c.adminUser as any)?.stores)) {
+          userStoresList = (c.adminUser as any).stores;
         }
-        userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+        userStoresList = userStoresList.filter((s: any) => s && s.slug && !c.isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
         const pendingNotice = readCatalogChooserNotice();
         if (pendingNotice) {
           setStoreChooserComplianceAlert(pendingNotice);
@@ -1137,18 +1157,18 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         if (!pendingNotice && !hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
           const targetSlug = userStoresList[0].slug;
           setShowStoreSwitcherModal(false);
-          setStoreSlug(targetSlug);
-          setView('tabs');
-          setActiveTab('admin');
-          setAdminSubTab('menu');
+          c.setStoreSlug(targetSlug);
+          c.setView('tabs');
+          c.setActiveTab('admin');
+          c.setAdminSubTab('menu');
           window.history.replaceState({}, '', appendViewParam(`/${targetSlug}/admin`));
-          loadData(targetSlug);
+          f.current.loadData(targetSlug);
           return;
         }
         setShowStoreSwitcherModal(true);
         const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
         setIsFirstTimeLogin(!hasActiveSlug || Boolean(pendingNotice));
-        fetchMyStores();
+        void latestHelpersRef.current.fetchMyStores();
       } else {
         setShowStoreSwitcherModal(false);
         setStoreChooserComplianceAlert(null);
@@ -1221,10 +1241,11 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   };
 
   useEffect(() => {
+    void showStoreSwitcherModal;
     if (!token) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchMyStores();
+      if (!cancelled) void latestHelpersRef.current.fetchMyStores();
     });
     return () => {
       cancelled = true;
@@ -1233,21 +1254,22 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
 
   // Analytics triggers & telemetry
   useEffect(() => {
+    void storeSlug;
     if (isSuspendedAccountState) return;
     if (activeTab === 'admin' && adminSubTab === 'menu' && token) {
-      fetchAnalytics(analyticsPeriod);
+      void latestHelpersRef.current.fetchAnalytics(latestHelpersRef.current.analyticsPeriod);
     }
   }, [activeTab, adminSubTab, storeSlug, token, isSuspendedAccountState]);
 
   useEffect(() => {
     if ((activeTab === 'catalog' || activeTab === 'about') && storeSlug && !isStoreOwner) {
-      trackAnalytics('store_view');
+      latestHelpersRef.current.trackAnalytics('store_view');
     }
   }, [activeTab, storeSlug, isStoreOwner]);
 
   useEffect(() => {
     if (selectedFauna?.id && !isStoreOwner) {
-      trackAnalytics('product_view', selectedFauna.id, selectedFauna.product_type);
+      latestHelpersRef.current.trackAnalytics('product_view', selectedFauna.id, latestHelpersRef.current.selectedFaunaProductType);
     }
   }, [selectedFauna?.id, isStoreOwner]);
 

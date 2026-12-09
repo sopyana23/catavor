@@ -8,19 +8,13 @@ import { notifyUnauthorized } from '../utils/apiClient';
 
 export function useMobileNotificationsAndAudit(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
   const {
-    getStoreSlug,
-    isReservedStoreSlug,
     portalTab,
-    setNotifications,
-    setSelectedNotification,
     storeSlug,
   } = ctx;
-  const handleStoreBannedEviction = (...args: any[]) => fwdRef.current.handleStoreBannedEviction(...args);
-  const playSupportChime = (...args: any[]) => fwdRef.current.playSupportChime(...args);
-  const setSettings = (...args: any[]) => fwdRef.current.setSettings(...args);
-  const setStoreQuota = (...args: any[]) => fwdRef.current.setStoreQuota(...args);
-  const setUserStores = (...args: any[]) => fwdRef.current.setUserStores(...args);
-  const showToast = (...args: any[]) => fwdRef.current.showToast(...args);
+  const ctxFwdRef = useRef({ ctx, fwdRef });
+  useLayoutEffect(() => {
+    ctxFwdRef.current = { ctx, fwdRef };
+  });
 
 const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all');
   const [notifPage, setNotifPage] = useState<number>(1);
@@ -64,7 +58,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
       } else {
         setNotifLoadingMore(true);
       }
-      const slug = storeSlug || getStoreSlug() || '';
+      const slug = storeSlug || ctxFwdRef.current.ctx.getStoreSlug() || '';
       const filterParam = (categoryToUse === 'unread' || categoryToUse === 'read') ? categoryToUse : 'all';
       const categoryParam = categoryToUse;
       const searchParam = encodeURIComponent(searchToUse.trim());
@@ -80,13 +74,13 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
         const json = await res.json();
         const dataList = Array.isArray(json.data) ? json.data : [];
         if (append) {
-          setNotifications((prev: any) => {
+          ctxFwdRef.current.ctx.setNotifications((prev: any) => {
             const existingIds = new Set(prev.map((n: any) => String(n.id)));
             const newItems = dataList.filter((n: any) => !existingIds.has(String(n.id)));
             return [...prev, ...newItems];
           });
         } else {
-          setNotifications(dataList);
+          ctxFwdRef.current.ctx.setNotifications(dataList);
         }
         setNotifPage(pageToFetch);
         setNotifHasMore(Boolean(json.has_more));
@@ -134,6 +128,11 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
     fetchNotificationsFromBackend(1, false, newFilter, notifDebouncedSearch);
   }, [fetchNotificationsFromBackend, notifDebouncedSearch]);
 
+  const latestNotifSyncRef = useRef({ notifCategoryFilter, fetchNotificationsFromBackend });
+  useLayoutEffect(() => {
+    latestNotifSyncRef.current = { notifCategoryFilter, fetchNotificationsFromBackend };
+  });
+
   // Sync debounced search to backend (Mobile)
   useEffect(() => {
     if (notifSearchInitialMount.current) {
@@ -141,13 +140,19 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
       return;
     }
     setNotifPage(1);
-    fetchNotificationsFromBackend(1, false, notifCategoryFilter, notifDebouncedSearch);
+    void latestNotifSyncRef.current.fetchNotificationsFromBackend(
+      1,
+      false,
+      latestNotifSyncRef.current.notifCategoryFilter,
+      notifDebouncedSearch
+    );
   }, [notifDebouncedSearch]);
 
   const handleMarkAsRead = useCallback(async (notifId: string | number) => {
+    const { ctx: c, fwdRef: f } = ctxFwdRef.current;
     let prevListSnapshot: any[] = [];
     let wasUnread = false;
-    setNotifications((prev: any) => {
+    c.setNotifications((prev: any) => {
       prevListSnapshot = prev;
       wasUnread = Boolean(prev.find((n: any) => n.id === notifId && !n.read));
       return prev.map((n: any) => n.id === notifId ? { ...n, read: true } : n);
@@ -156,7 +161,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
       setNotifUnreadCount(prev => Math.max(0, prev - 1));
     }
     try {
-      const slug = storeSlug || getStoreSlug() || '';
+      const slug = storeSlug || c.getStoreSlug() || '';
       const res = await fetch(`/api/notifications/${encodeURIComponent(notifId)}/read`, {
         method: 'POST',
         credentials: 'include',
@@ -167,16 +172,16 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
     } catch (err) {
-      setNotifications(prevListSnapshot);
+      c.setNotifications(prevListSnapshot);
       if (wasUnread) setNotifUnreadCount(prev => prev + 1);
-      showToast('Gagal menandai notifikasi dibaca', 'error');
+      f.current.showToast('Gagal menandai notifikasi dibaca', 'error');
       console.warn('Failed to mark read on server:', err);
     }
   }, [storeSlug]);
 
   const handleTrackNotifClick = useCallback(async (notifId: string | number) => {
     try {
-      const slug = storeSlug || getStoreSlug() || '';
+      const slug = storeSlug || ctxFwdRef.current.ctx.getStoreSlug() || '';
       await fetch(`/api/notifications/${encodeURIComponent(notifId)}/click`, {
         method: 'POST',
         credentials: 'include',
@@ -189,21 +194,22 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
   }, [storeSlug]);
 
   const handleDismissNotification = useCallback(async (notifId: string | number) => {
+    const { ctx: c, fwdRef: f } = ctxFwdRef.current;
     const targetId = String(notifId);
     let prevSnapshot: any[] = [];
     let removedItem: any = null;
-    setNotifications((prev: any) => {
+    c.setNotifications((prev: any) => {
       prevSnapshot = prev;
       removedItem = prev.find((n: any) => String(n.id) === targetId);
       if (removedItem) {
-        if (!removedItem.read) setNotifUnreadCount(c => Math.max(0, c - 1));
-        setNotifTotal(c => Math.max(0, c - 1));
+        if (!removedItem.read) setNotifUnreadCount(cnt => Math.max(0, cnt - 1));
+        setNotifTotal(cnt => Math.max(0, cnt - 1));
       }
       return prev.filter((n: any) => String(n.id) !== targetId);
     });
-    setSelectedNotification((prev: any) => (prev && String(prev.id) === targetId ? null : prev));
+    c.setSelectedNotification((prev: any) => (prev && String(prev.id) === targetId ? null : prev));
     try {
-      const slug = storeSlug || getStoreSlug() || '';
+      const slug = storeSlug || c.getStoreSlug() || '';
       const res = await fetch(`/api/notifications/${encodeURIComponent(notifId)}/dismiss`, {
         method: 'POST',
         credentials: 'include',
@@ -213,28 +219,29 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
         }
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      showToast('Notifikasi diabaikan');
+      f.current.showToast('Notifikasi diabaikan');
     } catch (err) {
-      setNotifications(prevSnapshot);
+      c.setNotifications(prevSnapshot);
       if (removedItem) {
-        if (!removedItem.read) setNotifUnreadCount(c => c + 1);
-        setNotifTotal(c => c + 1);
+        if (!removedItem.read) setNotifUnreadCount(cnt => cnt + 1);
+        setNotifTotal(cnt => cnt + 1);
       }
-      showToast('Gagal mengabaikan notifikasi', 'error');
+      f.current.showToast('Gagal mengabaikan notifikasi', 'error');
       console.warn('Failed to dismiss notification on server:', err);
     }
   }, [storeSlug]);
 
   const handleMarkAllAsRead = useCallback(async () => {
+    const { ctx: c, fwdRef: f } = ctxFwdRef.current;
     let prevSnapshot: any[] = [];
     const prevUnread = notifUnreadCount;
-    setNotifications((prev: any) => {
+    c.setNotifications((prev: any) => {
       prevSnapshot = prev;
       return prev.map((n: any) => ({ ...n, read: true }));
     });
     setNotifUnreadCount(0);
     try {
-      const slug = storeSlug || getStoreSlug() || '';
+      const slug = storeSlug || c.getStoreSlug() || '';
       const res = await fetch('/api/notifications/read-all', {
         method: 'POST',
         credentials: 'include',
@@ -244,23 +251,24 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
         }
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      showToast('Semua notifikasi telah ditandai dibaca!');
+      f.current.showToast('Semua notifikasi telah ditandai dibaca!');
     } catch (err) {
-      setNotifications(prevSnapshot);
+      c.setNotifications(prevSnapshot);
       setNotifUnreadCount(prevUnread);
-      showToast('Gagal menandai semua notifikasi', 'error');
+      f.current.showToast('Gagal menandai semua notifikasi', 'error');
       console.warn('Failed to mark all read on server:', err);
     }
   }, [storeSlug, notifUnreadCount]);
 
   const handleClearReadNotifications = useCallback(async () => {
+    const { ctx: c, fwdRef: f } = ctxFwdRef.current;
     let prevSnapshot: any[] = [];
-    setNotifications((prev: any) => {
+    c.setNotifications((prev: any) => {
       prevSnapshot = prev;
       return prev.filter((n: any) => !n.read);
     });
     try {
-      const slug = storeSlug || getStoreSlug() || '';
+      const slug = storeSlug || c.getStoreSlug() || '';
       const res = await fetch('/api/notifications/clear-read', {
         method: 'POST',
         credentials: 'include',
@@ -270,11 +278,11 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
         }
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      showToast('Riwayat notifikasi terbaca telah dibersihkan!');
+      f.current.showToast('Riwayat notifikasi terbaca telah dibersihkan!');
       fetchNotificationsFromBackend(1, false);
     } catch (err) {
-      setNotifications(prevSnapshot);
-      showToast('Gagal membersihkan riwayat notifikasi terbaca', 'error');
+      c.setNotifications(prevSnapshot);
+      f.current.showToast('Gagal membersihkan riwayat notifikasi terbaca', 'error');
       console.warn('Failed to clear read notifications on server:', err);
     }
   }, [storeSlug, fetchNotificationsFromBackend]);
@@ -302,7 +310,8 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
   const fetchActivityLogs = useCallback(async (pageToFetch: number = 1, append: boolean = false, category: string = activityCategory, search: string = activitySearch) => {
     const reqSeq = ++activityRequestSeqRef.current;
     try {
-      if (fwdRef.current.settings.dormancy_status === 'suspended' || fwdRef.current.settings.is_suspended) {
+      const { ctx: c, fwdRef: f } = ctxFwdRef.current;
+      if (f.current.settings.dormancy_status === 'suspended' || f.current.settings.is_suspended) {
         if (reqSeq === activityRequestSeqRef.current) {
           setActivityLoading(false);
         }
@@ -315,8 +324,8 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
         }
         return;
       }
-      const slug = storeSlug || getStoreSlug() || '';
-      if (isPlatformAdminPathname() || !slug || isReservedStoreSlug(slug)) {
+      const slug = storeSlug || c.getStoreSlug() || '';
+      if (isPlatformAdminPathname() || !slug || c.isReservedStoreSlug(slug)) {
         if (reqSeq === activityRequestSeqRef.current) {
           setActivityLoading(false);
         }
@@ -401,6 +410,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
 
   // Hook for initial load and SSE real-time stream subscription (Mobile)
   useEffect(() => {
+    void sseAuthEpoch;
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
     const isPlatformPortalRoute =
       curPath === '/admin' ||
@@ -416,10 +426,10 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
 
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchNotificationsFromBackend(1, false);
+      if (!cancelled) void latestNotifSyncRef.current.fetchNotificationsFromBackend(1, false);
     });
 
-    const slug = storeSlug || getStoreSlug() || '';
+    const slug = storeSlug || ctxFwdRef.current.ctx.getStoreSlug() || '';
     if (!token) return;
 
     let unsubscribeStream: () => void = () => {};
@@ -427,6 +437,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
       slug,
       onMessage: (_raw, payload) => {
         try {
+            const { ctx: c, fwdRef: f } = ctxFwdRef.current;
             if (payload && payload.event === 'session_revoked') {
               unsubscribeStream();
               notifyUnauthorized('Sesi Anda telah dicabut dari perangkat lain.');
@@ -448,10 +459,10 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
 
               // Alert user only if not actively viewing this exact ticket thread
               if (!isViewingThisTicket) {
-                if (typeof playSupportChime === 'function') {
-                  playSupportChime();
+                if (typeof f.current.playSupportChime === 'function') {
+                  f.current.playSupportChime();
                 }
-                showToast('1 pesan masuk', 'info');
+                f.current.showToast('1 pesan masuk', 'info');
               }
 
               // Event-Driven Instant Reactivity: Debounce refresh to eliminate request storms across multi-event streams
@@ -474,7 +485,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
               if (eventSlug && currentSlug && eventSlug !== currentSlug) {
                 return;
               }
-              showToast('Status tiket bantuan telah diperbarui', 'info');
+              f.current.showToast('Status tiket bantuan telah diperbarui', 'info');
               if (mobileActiveTicketRef.current && mobileFetchTicketDetailsRef.current) {
                 mobileFetchTicketDetailsRef.current(mobileActiveTicketRef.current);
               }
@@ -500,7 +511,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
                   if (mobileHandleStoreBannedEvictionRef.current) {
                     mobileHandleStoreBannedEvictionRef.current(eventSlug || currentSlug, bannedMsg);
                   } else {
-                    handleStoreBannedEviction(eventSlug || currentSlug, bannedMsg);
+                    f.current.handleStoreBannedEviction(eventSlug || currentSlug, bannedMsg);
                   }
                   return;
                 }
@@ -508,7 +519,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
                 const isRestored = payload.store ? (payload.store.is_suspended === false || payload.store.dormancy_status === 'active') : true;
                 if (isRestored) {
                   mobileLastStoreStatusToastTimeRef.current = Date.now();
-                  showToast('Akun toko Anda telah dipulihkan oleh Tim Kepatuhan platform.', 'info');
+                  f.current.showToast('Akun toko Anda telah dipulihkan oleh Tim Kepatuhan platform.', 'info');
                   try {
                     sessionStorage.removeItem('catavor_merchant_active_ticket_id');
                     sessionStorage.removeItem('catavor_merchant_active_ticket_data');
@@ -530,9 +541,9 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
                   const reason = payload.store?.suspension_reason || 'moderation_violation';
                   const suspendedMessage = payload.store?.message || 'Akun profil katalog Anda ditangguhkan sementara oleh Tim Kepatuhan platform.';
                   mobileLastStoreStatusToastTimeRef.current = Date.now();
-                  showToast(suspendedMessage, 'error');
+                  f.current.showToast(suspendedMessage, 'error');
 
-                  setSettings((prev: any) => ({
+                  f.current.setSettings((prev: any) => ({
                     ...prev,
                     is_suspended: true,
                     dormancy_status: 'suspended',
@@ -555,7 +566,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
                     }
                   } catch { }
 
-                  setUserStores((prev: any) => prev.map((s: any) => {
+                  f.current.setUserStores((prev: any) => prev.map((s: any) => {
                     if (s.slug?.toLowerCase() === (currentSlug || eventSlug)) {
                       return { ...s, is_suspended: true, dormancy_status: 'suspended', suspension_reason: reason };
                     }
@@ -565,15 +576,15 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
               }
             } else if (payload && payload.event === 'notification_deleted' && payload.notification_id) {
               const delId = String(payload.notification_id);
-              setNotifications((prev: any) => {
+              c.setNotifications((prev: any) => {
                 const existed = prev.find((n: any) => String(n.id) === delId);
                 if (existed) {
-                  if (!existed.read) setNotifUnreadCount(c => Math.max(0, c - 1));
-                  setNotifTotal(c => Math.max(0, c - 1));
+                  if (!existed.read) setNotifUnreadCount(cnt => Math.max(0, cnt - 1));
+                  setNotifTotal(cnt => Math.max(0, cnt - 1));
                 }
                 return prev.filter((n: any) => String(n.id) !== delId);
               });
-              setSelectedNotification((prev: any) => (prev && String(prev.id) === delId ? null : prev));
+              c.setSelectedNotification((prev: any) => (prev && String(prev.id) === delId ? null : prev));
             } else if (payload && payload.notification) {
               const newNotif = payload.notification;
               const notifIdStr = String(newNotif.id || '');
@@ -600,10 +611,10 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
               const recentlyShowedStoreStatusToast = Date.now() - mobileLastStoreStatusToastTimeRef.current < 4000;
 
               if (!isTicketNotif && !(isStoreStatusNotif && recentlyShowedStoreStatusToast)) {
-                showToast(`Notifikasi Baru: ${newNotif.title}`);
+                f.current.showToast(`Notifikasi Baru: ${newNotif.title}`);
               }
 
-              setNotifications((prev: any) => {
+              c.setNotifications((prev: any) => {
                 const isAlreadyPresent = prev.some((n: any) => String(n.id) === notifIdStr || (
                   Boolean(newNotif.action_url) && n.action_url === newNotif.action_url && n.title === newNotif.title
                 ));
@@ -611,8 +622,8 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
                   Boolean(newNotif.action_url) && n.action_url === newNotif.action_url && n.title === newNotif.title
                 ));
                 if (!isAlreadyPresent) {
-                  setNotifUnreadCount(c => c + 1);
-                  setNotifTotal(c => c + 1);
+                  setNotifUnreadCount(cnt => cnt + 1);
+                  setNotifTotal(cnt => cnt + 1);
                 }
                 return [newNotif, ...filtered];
               });
@@ -622,7 +633,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
                 if (mobileApplyQuotaSnapshotRef.current) {
                   mobileApplyQuotaSnapshotRef.current(payload.quota);
                 } else {
-                  setStoreQuota(payload.quota);
+                  f.current.setStoreQuota(payload.quota);
                 }
               }
             }

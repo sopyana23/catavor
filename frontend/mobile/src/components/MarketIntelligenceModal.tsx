@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Globe,
@@ -174,11 +174,16 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
     }
   };
 
+  const latestRef = useRef({ fetchMarketIntel });
+  useLayoutEffect(() => {
+    latestRef.current = { fetchMarketIntel };
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchMarketIntel();
+      if (!cancelled) void latestRef.current.fetchMarketIntel();
     });
     return () => {
       cancelled = true;

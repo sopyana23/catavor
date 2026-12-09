@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useModalBackHandler } from '../utils/navigation';
 import {
   Globe,
@@ -333,16 +333,23 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
     setShowFormModal(true);
   };
 
+  const latestActionsRef = useRef({ handleOpenAdd, fetchDomains });
+  useLayoutEffect(() => {
+    latestActionsRef.current = { handleOpenAdd, fetchDomains };
+  });
+
   useEffect(() => {
-    const onOpenAdd = () => handleOpenAdd();
-    const onRefresh = () => fetchDomains();
+    const onOpenAdd = () => latestActionsRef.current.handleOpenAdd();
+    const onRefresh = () => {
+      void latestActionsRef.current.fetchDomains();
+    };
     window.addEventListener('catavor:open-add-domain', onOpenAdd);
     window.addEventListener('catavor:refresh-domains', onRefresh);
     return () => {
       window.removeEventListener('catavor:open-add-domain', onOpenAdd);
       window.removeEventListener('catavor:refresh-domains', onRefresh);
     };
-  }, [fetchDomains]);
+  }, []);
 
   const handleOpenEdit = (item: SafeDomainItem) => {
     setEditingDomain(item);

@@ -15,93 +15,71 @@ import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme'
 
 export function useMobileRouteAndPopstateSync(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
   const {
-    activeDetailItemIdRef,
     activeTab,
     adminSubTab,
-    adminUser,
-    analyticsPeriod,
-    crudForm,
     crudMode,
     editId,
-    faunas,
-    faunasRef,
-    fetchActivityLogs,
-    fetchAnalytics,
-    fetchMyStores,
-    fetchTicketDetails,
-    getStoreSlug,
-    isDetailActive,
-    isDetailActiveRef,
     isFormDirty,
-    isPopStateRef,
-    isReservedStoreSlug,
-    isSuspendedAccountState,
-    lastDetailScrollYRef,
     loading,
     mobileSettingsTab,
-    notifications,
-    resetCrudState,
-    selectedFauna,
-    serverAdminItems,
-    serverCatalogItems,
-    setAboutSubView,
-    setActiveImageIndex,
-    setActiveTab,
-    setAdminSubTab,
-    setCrudForm,
-    setCrudMode,
-    setEditId,
-    setForgotEmail,
-    setForgotOtpPrefill,
-    setForgotPasswordStep,
-    setInlineStoreWaError,
-    setInlineStoreWaNumber,
-    setIsCreatingTicket,
-    setIsDetailActive,
-    setIsDetailHeaderHidden,
-    setIsFirstTimeLogin,
-    setIsPasswordChanged,
-    setMobileAccountSubTab,
-    setMobileSettingsTab,
-    setMobileSubPageView,
-    setPortalTab,
-    setRegisterBillingCycle,
-    setRegisterPlan,
-    setRegisterStep,
-    setSelectedFauna,
-    setSelectedNotification,
-    setSelectedTicket,
-    setShowDiscardConfirmSheet,
-    setShowForgotPasswordModal,
-    setShowProductTypeSelector,
-    setShowStoreSwitcherModal,
-    setStoreChooserComplianceAlert,
-    setStoreSlug,
-    setView,
     showDiscardConfirmSheet,
-    showStoreSwitcherModal,
-    showToast,
     storeSlug,
     token,
-    userStores,
     view,
   } = ctx;
-  const goToRegisterStep = (...args: any[]) => fwdRef.current.goToRegisterStep(...args);
-  const handleCloseDetailSheet = (...args: any[]) => fwdRef.current.handleCloseDetailSheet(...args);
-  const loadData = (...args: any[]) => fwdRef.current.loadData(...args);
-  const openDetailsSheet = (...args: any[]) => fwdRef.current.openDetailsSheet(...args);
-  const openEditSheet = (...args: any[]) => fwdRef.current.openEditSheet(...args);
+
+  const latestRef = useRef({ ctx, fwdRef });
+  useLayoutEffect(() => {
+    latestRef.current = { ctx, fwdRef };
+  });
 
 useEffect(() => {
-    setInlineStoreWaError(null)
+    void editId;
+    void crudMode;
+    latestRef.current.ctx.setInlineStoreWaError(null)
     if (view !== 'fauna-editor') {
-      setInlineStoreWaNumber('')
+      latestRef.current.ctx.setInlineStoreWaNumber('')
     }
   }, [view, editId, crudMode])
 
   // Detect URL path on mount
   // Detect & parse URL path on mount (Mobile)
   useEffect(() => {
+    const {
+      adminUser,
+      fetchActivityLogs,
+      fetchMyStores,
+      fetchTicketDetails,
+      getStoreSlug,
+      isReservedStoreSlug,
+      resetCrudState,
+      setAboutSubView,
+      setActiveTab,
+      setAdminSubTab,
+      setCrudForm,
+      setCrudMode,
+      setEditId,
+      setIsCreatingTicket,
+      setIsFirstTimeLogin,
+      setIsPasswordChanged,
+      setMobileAccountSubTab,
+      setMobileSettingsTab,
+      setMobileSubPageView,
+      setPortalTab,
+      setRegisterBillingCycle,
+      setRegisterPlan,
+      setRegisterStep,
+      setSelectedTicket,
+      setShowProductTypeSelector,
+      setShowStoreSwitcherModal,
+      setStoreChooserComplianceAlert,
+      setStoreSlug,
+      setView,
+      showToast,
+      storeSlug: latestStoreSlug,
+      view: latestView,
+    } = latestRef.current.ctx;
+    const { loadData } = latestRef.current.fwdRef.current;
     const path = window.location.pathname.toLowerCase();
 
     // Canonical redirect: /catavor or /catavor/ always routes cleanly to platform landing page (/)
@@ -213,7 +191,7 @@ useEffect(() => {
           try { u = JSON.parse(savedUserStr); } catch {}
         }
         const planQuery = (urlPlan === 'pro_starter' || urlPlan === 'pro_business') ? `?plan=${urlPlan}` : '';
-        const dest = resolveAuthenticatedRedirect(u, storeSlug);
+        const dest = resolveAuthenticatedRedirect(u, latestStoreSlug);
         const pathOnly = dest.split('?')[0];
         if (pathOnly === '/admin' && isPlatformAdmin(u)) {
           setView('tabs');
@@ -266,7 +244,7 @@ useEffect(() => {
         if (!u && savedUserStr) {
           try { u = JSON.parse(savedUserStr); } catch {}
         }
-        const dest = resolveAuthenticatedRedirect(u, storeSlug);
+        const dest = resolveAuthenticatedRedirect(u, latestStoreSlug);
         const pathOnly = dest.split('?')[0];
         if (pathOnly === '/admin' && isPlatformAdmin(u)) {
           setView('tabs');
@@ -313,7 +291,7 @@ useEffect(() => {
       }
       if (token && adminUser && !isPlatformAdmin(adminUser)) {
         if (path === '/admin' || path.startsWith('/admin/')) {
-          const dest = resolveAuthenticatedRedirect(adminUser, storeSlug);
+          const dest = resolveAuthenticatedRedirect(adminUser, latestStoreSlug);
           const pathOnly = dest.split('?')[0];
           if (pathOnly !== '/admin') {
             if (pathOnly === '/catalogs') {
@@ -602,7 +580,7 @@ useEffect(() => {
             if (subSub === 'create' || subSub === 'new' || subSub === 'create-type' || subSub === 'select-type') {
               const prodType = parts[4];
               if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(prodType)) {
-                if (view !== 'fauna-editor') {
+                if (latestView !== 'fauna-editor') {
                   resetCrudState(prodType as any);
                   setCrudMode('create');
                   setView('fauna-editor');
@@ -834,6 +812,20 @@ useEffect(() => {
 
   // Auto-open fauna item sheet if ?item=ID is in URL or /admin/items/edit/ID
   useEffect(() => {
+    const {
+      activeDetailItemIdRef,
+      crudForm,
+      editId: latestEditId,
+      faunas,
+      getStoreSlug,
+      selectedFauna,
+      serverAdminItems,
+      serverCatalogItems,
+      setIsDetailActive,
+      setSelectedFauna,
+      view: latestView,
+    } = latestRef.current.ctx;
+    const { openEditSheet } = latestRef.current.fwdRef.current;
     const slug = storeSlug || getStoreSlug();
     if (!slug || loading) return;
     const localPool = [...(serverAdminItems || []), ...serverCatalogItems, ...faunas];
@@ -853,7 +845,7 @@ useEffect(() => {
     }
 
     if (targetId) {
-      if (view !== 'fauna-editor' || editId !== targetId || !crudForm.name) {
+      if (latestView !== 'fauna-editor' || latestEditId !== targetId || !crudForm.name) {
         const found = localPool.find(f => f && f.id === targetId);
         if (found) {
           openEditSheet(found);
@@ -910,6 +902,67 @@ useEffect(() => {
   // Unified Browser Back/Forward PopState Event Listener for Mobile Navigation
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
+      const {
+        activeDetailItemIdRef,
+        adminUser,
+        analyticsPeriod,
+        faunas,
+        faunasRef,
+        fetchActivityLogs,
+        fetchAnalytics,
+        fetchMyStores,
+        fetchTicketDetails,
+        getStoreSlug,
+        isDetailActive,
+        isDetailActiveRef,
+        isPopStateRef,
+        isReservedStoreSlug,
+        isSuspendedAccountState,
+        lastDetailScrollYRef,
+        notifications,
+        resetCrudState,
+        setAboutSubView,
+        setActiveImageIndex,
+        setActiveTab,
+        setAdminSubTab,
+        setCrudForm,
+        setCrudMode,
+        setEditId,
+        setForgotEmail,
+        setForgotOtpPrefill,
+        setForgotPasswordStep,
+        setIsCreatingTicket,
+        setIsDetailActive,
+        setIsDetailHeaderHidden,
+        setIsFirstTimeLogin,
+        setMobileAccountSubTab,
+        setMobileSettingsTab,
+        setMobileSubPageView,
+        setPortalTab,
+        setRegisterBillingCycle,
+        setRegisterPlan,
+        setRegisterStep,
+        setSelectedFauna,
+        setSelectedNotification,
+        setSelectedTicket,
+        setShowDiscardConfirmSheet,
+        setShowForgotPasswordModal,
+        setShowProductTypeSelector,
+        setShowStoreSwitcherModal,
+        setStoreChooserComplianceAlert,
+        setStoreSlug,
+        setView,
+        showStoreSwitcherModal,
+        token: latestToken,
+        userStores,
+        view: latestView,
+      } = latestRef.current.ctx;
+      const fwd = latestRef.current.fwdRef.current;
+      const goToRegisterStep = (...args: any[]) => fwd.goToRegisterStep(...args);
+      const handleCloseDetailSheet = (...args: any[]) => fwd.handleCloseDetailSheet(...args);
+      const loadData = (...args: any[]) => fwd.loadData(...args);
+      const openDetailsSheet = (...args: any[]) => fwd.openDetailsSheet(...args);
+
       // 0. If this popstate was triggered by closing a modal/drawer, do NOT reset page routes!
       if (shouldDeferCatalogPopstateToModal(event.state, hasActiveModalOverlay())) {
         return;
@@ -941,7 +994,7 @@ useEffect(() => {
       const isPlatformAdminPath = !isCatalogChooserRoute(cleanPath) && (cleanPath === '/admin' || cleanPath.startsWith('/admin/') || cleanPath === '/platform' || cleanPath.startsWith('/platform/') || cleanPath === '/ops' || cleanPath.startsWith('/ops/'));
       if (isPlatformAdminPath) {
         setStoreSlug(null);
-        if (token && isPlatformAdmin(adminUser)) {
+        if (latestToken && isPlatformAdmin(adminUser)) {
           setActiveTab('admin');
           setView('tabs');
         }
@@ -1021,7 +1074,7 @@ useEffect(() => {
               if (subSub === 'create' || subSub === 'new' || subSub === 'create-type' || subSub === 'select-type') {
                 const prodType = parts[4];
                 if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(prodType)) {
-                  if (view !== 'fauna-editor') {
+                  if (latestView !== 'fauna-editor') {
                     resetCrudState(prodType as any);
                     setCrudMode('create');
                     setView('fauna-editor');
@@ -1190,7 +1243,7 @@ useEffect(() => {
       // Non-store platform routes
       const urlPlan = urlParams.get('plan');
       if (isCatalogChooserRoute(path)) {
-        const curToken = token || getClientSessionMarker();
+        const curToken = latestToken || getClientSessionMarker();
         if (!curToken || isTokenExpired(curToken)) {
           setShowStoreSwitcherModal(false);
           setStoreChooserComplianceAlert(null);
@@ -1236,7 +1289,7 @@ useEffect(() => {
         fetchMyStores();
         setShowStoreSwitcherModal(true);
       } else if (path === '/login' || path === '/forgot-password' || path === '/reset-password') {
-        const curToken = token || getClientSessionMarker();
+        const curToken = latestToken || getClientSessionMarker();
         if (curToken && !isTokenExpired(curToken)) {
           const rawUser = localStorage.getItem('catavor_user');
           let u: any = adminUser;
@@ -1323,7 +1376,7 @@ useEffect(() => {
       } else if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) {
         setStoreSlug(null);
         setPortalTab('home');
-        if (token && isPlatformAdmin(adminUser)) {
+        if (latestToken && isPlatformAdmin(adminUser)) {
           setActiveTab('admin');
         }
       } else if (path === '/register' || path === '/register/step-1' || path === '/register/step-2' || path === '/register/step-3' || path === '/checkout') {
@@ -1424,8 +1477,8 @@ useEffect(() => {
           goToRegisterStep(3);
           return;
         }
-        if (hasGoogleRegistrationState(fwdRef.current?.registerForm)) {
-          fwdRef.current?.resetRegisterFormState?.();
+        if (hasGoogleRegistrationState(fwd?.registerForm)) {
+          fwd?.resetRegisterFormState?.();
         }
         setPortalTab('register');
         setRegisterStep(1);
@@ -1487,8 +1540,8 @@ useEffect(() => {
         setPortalTab('home');
         setShowStoreSwitcherModal(false);
       } else if (event.state?.tab) {
-        if (event.state.tab === 'register' && event.state.step === 1 && hasGoogleRegistrationState(fwdRef.current?.registerForm)) {
-          fwdRef.current?.resetRegisterFormState?.();
+        if (event.state.tab === 'register' && event.state.step === 1 && hasGoogleRegistrationState(fwd?.registerForm)) {
+          fwd?.resetRegisterFormState?.();
         }
         setPortalTab(event.state.tab);
         if (event.state.step) setRegisterStep(event.state.step);

@@ -473,10 +473,18 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     }
   };
 
+  const fetchFreshPlatformSettingsRef = useRef(fetchFreshPlatformSettings);
+  useLayoutEffect(() => {
+    fetchFreshPlatformSettingsRef.current = fetchFreshPlatformSettings;
+  });
+
   useEffect(() => {
+    void modalView;
+    void activeView;
+    void apiBase;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchFreshPlatformSettings();
+      if (!cancelled) void fetchFreshPlatformSettingsRef.current();
     });
     return () => {
       cancelled = true;
@@ -506,16 +514,16 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
 
   useEffect(() => {
     const handleSyncSettings = () => {
-      fetchFreshPlatformSettings();
+      void fetchFreshPlatformSettingsRef.current();
     };
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'catavor_platform_settings_updated') {
-        fetchFreshPlatformSettings();
+        void fetchFreshPlatformSettingsRef.current();
       }
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        fetchFreshPlatformSettings();
+        void fetchFreshPlatformSettingsRef.current();
       }
     };
     window.addEventListener('focus', handleSyncSettings);
@@ -528,7 +536,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       window.removeEventListener('storage', handleStorage);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [apiBase]);
+  }, []);
 
   const effectiveSettings = { ...settings, ...livePlatformSettings };
 
@@ -683,6 +691,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     changeView('checkout');
   };
 
+  const openCheckoutRef = useRef(openCheckout);
+  useLayoutEffect(() => {
+    openCheckoutRef.current = openCheckout;
+  });
+
   useEffect(() => {
     // Detect ?plan= query param to auto-open checkout
     if (typeof window === 'undefined' || !plans || plans.length === 0) return;
@@ -694,7 +707,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (cancelled) return;
-      openCheckout(matched, 'upgrade');
+      openCheckoutRef.current(matched, 'upgrade');
       try {
         const cleanUrl = window.location.pathname;
         window.history.replaceState({}, '', cleanUrl);
@@ -766,16 +779,18 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       setIsHydratingInitialOrder(false);
     }
   };
+  const isHydratingInitialOrderRef = useRef(isHydratingInitialOrder);
   useLayoutEffect(() => {
     ordersRef.current = orders;
     fetchOrdersRef.current = fetchOrders;
+    isHydratingInitialOrderRef.current = isHydratingInitialOrder;
   });
 
   // Auto-fetch orders on mount or when switching to 'orders' view or when hydrating from URL
   useEffect(() => {
-    if (modalView === 'orders' || activeView === 'orders' || isHydratingInitialOrder) {
+    if (modalView === 'orders' || activeView === 'orders' || isHydratingInitialOrderRef.current) {
       if (ordersRef.current.length === 0) {
-        fetchOrders();
+        fetchOrdersRef.current();
       }
     }
   }, [modalView, activeView]);

@@ -219,8 +219,18 @@ export function useAuthSession(ctx: {
   verificationToken: any;
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activeDetailItemIdRef, activePublicTab, adminTab, adminUser, adminUserRef, agreeTerms, backupPasswordForm, classFilter, crudForm, crudMode, desktopApplyQuotaSnapshotRef, desktopCheckTokenValidityRef, desktopFetchMyQuotaRef, desktopLastLoadedSlugRef, desktopLastLoadedTimeRef, desktopLastQuotaFetchTimeRef, desktopLastTokenCheckTimeRef, desktopSuspendedView, desktopVerifiedTokenRef, editId, error, faunas, fetchCatalogMetrics, fetchMyStores, fetchNotificationsFromBackend, fetchServerCatalog, fetchSupportTickets, firstPasswordForm, getStoreSlug, habitatFilter, isCatalogLoading, isDetailActive, isDetailActiveRef, isFetchingMore, isInitialLoadRef, isPopStateRef, isStoreOwner, isSuspendedAccount, isUserNavRef, lastFilterScrollYRef, loginForm, mfaChallenge, pendingStoreCover, pendingStoreLogo, platformSettings, portalTab, portalTabRef, productTypeFilter, profileForm, profileOtpCode, profileSubTab, registerBillingCycle, registerForm, registerPlan, registerStep, resetRegisterFormState, search, selectedFauna, selectedNotificationDetail, selectedTicket, serverAdminItems, serverCatalogItems, serverPagination, setActionMenuData, setActivePublicTab, setAdminItemsRefreshKey, setAdminTab, setAdminUser, setAgreeTermsError, setAppliedCoupon, setBackupPasswordError, setBackupPasswordForm, setBackupPasswordLoading, setBackupPasswordSuccess, setCatalogMetrics, setDisplayLimit, setDynamicFaqs, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordForm, setFirstPasswordLoading, setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setIsAppInitializing, setIsDetailActive, setIsFilterHidden, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoginError, setLoginFieldErrors, setLoginForm, setLoginLoading, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages, setMasterStatuses, setMfaChallenge, setMfaSetupPending, setMfaStepUpAction, setPaymentProofPreview, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPreviousPortalTab, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileOtpCode, setProfileOtpCooldown, setProfileOtpError, setProfileOtpLoading, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setProfileSuccess, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setRegisterStep, setReportEmail, setReportModalData, setReportNotes, setReportReason, setSelectedFauna, setSelectedNotificationDetail, setSelectedTicket, setSettings, setSettingsFieldErrors, setSettingsForm, setSettingsLoading, setSettingsSubTab, setSettingsSuccess, setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordText, setShowCreateStoreModal, setShowLightbox, setShowPurchaseOptions, setShowQRModal, setShareItemTarget, setShowRegOTPModal, setShowSlugConfirmModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setVerificationToken, setView, settings, settingsForm, settingsSlug, settingsSubTab, showCrudModal, showQRModal, showStoreSwitcherModal, showToast, slugCheckMessage, slugCheckStatus, sortBy, storeSlug, storeSlugRef, token, verificationToken, view } = ctx;
-  const fetchDetails = (...args: any[]) => fwdRef.current.fetchDetails(...args);
+  const { activePublicTab, adminTab, adminUser, agreeTerms, backupPasswordForm, classFilter, crudMode, desktopApplyQuotaSnapshotRef, desktopFetchMyQuotaRef, desktopLastLoadedSlugRef, desktopLastLoadedTimeRef, desktopLastQuotaFetchTimeRef, desktopLastTokenCheckTimeRef, desktopSuspendedView, desktopVerifiedTokenRef, editId, error, fetchCatalogMetrics, fetchMyStores, fetchNotificationsFromBackend, fetchServerCatalog, firstPasswordForm, getStoreSlug, habitatFilter, isCatalogLoading, isDetailActive, isFetchingMore, isStoreOwner, isSuspendedAccount, isUserNavRef, loginForm, mfaChallenge, pendingStoreCover, pendingStoreLogo, platformSettings, portalTab, productTypeFilter, profileForm, profileOtpCode, profileSubTab, registerBillingCycle, registerForm, registerPlan, registerStep, resetRegisterFormState, search, selectedFauna, selectedNotificationDetail, selectedTicket, serverPagination, setActivePublicTab, setAdminItemsRefreshKey, setAdminTab, setAdminUser, setAgreeTermsError, setAppliedCoupon, setBackupPasswordError, setBackupPasswordForm, setBackupPasswordLoading, setBackupPasswordSuccess, setCatalogMetrics, setDynamicFaqs, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading, setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setIsAppInitializing, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoginError, setLoginFieldErrors, setLoginForm, setLoginLoading, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages, setMasterStatuses, setMfaChallenge, setMfaSetupPending, setMfaStepUpAction, setPaymentProofPreview, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPreviousPortalTab, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileOtpCode, setProfileOtpCooldown, setProfileOtpError, setProfileOtpLoading, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setProfileSuccess, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setRegisterStep, setReportEmail, setReportModalData, setReportNotes, setReportReason, setSettings, setSettingsFieldErrors, setSettingsForm, setSettingsLoading, setSettingsSubTab, setSettingsSuccess, setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordText, setShowQRModal, setShareItemTarget, setShowRegOTPModal, setShowSlugConfirmModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setVerificationToken, setView, settings, settingsForm, settingsSlug, settingsSubTab, showCrudModal, showQRModal, showStoreSwitcherModal, showToast, slugCheckMessage, slugCheckStatus, sortBy, storeSlug, storeSlugRef, token, verificationToken, view } = ctx;
+  const authLatestRef = useRef({
+    ctx,
+    fwdRef,
+    handleUnauthorized: (..._args: any[]) => {},
+    handleAccountBanned: async (..._args: any[]) => {},
+    handleStoreBannedEviction: async (..._args: any[]) => {},
+    fetchMyQuota: async (..._args: any[]) => {},
+    fetchSubscriptionPlans: async (..._args: any[]) => {},
+    fetchPlatformFaqs: async (..._args: any[]) => {},
+    processGoogleUserPayload: async (..._args: any[]) => {},
+  });
   const prevPortalTabForRegResetRef = useRef(portalTab);
 
   const handleAccountBanned = async (msg = 'Akun dan profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.') => {
@@ -399,10 +409,10 @@ export function useAuthSession(ctx: {
   useEffect(() => {
       if (typeof window === 'undefined') return;
       const onPlansUpdated = () => {
-        fetchSubscriptionPlans(true);
+        authLatestRef.current.fetchSubscriptionPlans(true);
       };
       const onFaqsUpdated = () => {
-        fetchPlatformFaqs();
+        authLatestRef.current.fetchPlatformFaqs();
       };
       window.addEventListener('catavor_plans_updated', onPlansUpdated);
       window.addEventListener('catavor_faqs_updated', onFaqsUpdated);
@@ -416,9 +426,9 @@ export function useAuthSession(ctx: {
       const isPlatformAdminPath = currentPath === '/admin' || (currentPath.startsWith('/admin/') && !isCatalogChooserRoute(currentPath)) || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
       const isPublicStorefrontOnly = Boolean(storeSlug) && !isReservedStoreSlug(storeSlug) && view !== 'admin' && !isPlatformAdminPath;
       if (!isPublicStorefrontOnly) {
-        fetchSubscriptionPlans();
+        authLatestRef.current.fetchSubscriptionPlans();
         if (!storeSlug) {
-          fetchPlatformFaqs();
+          authLatestRef.current.fetchPlatformFaqs();
         }
         // Preload Google Identity SDK only on platform/login/register/admin routes, never on public storefronts
         if (!token && (currentPath === '/login' || currentPath.startsWith('/register') || isPlatformAdminPath || currentPath === '/')) {
@@ -426,8 +436,8 @@ export function useAuthSession(ctx: {
         }
       }
       if (token && isStoreOwner && view === 'admin' && !isSuspendedAccount && !isPlatformAdminPath && storeSlug && !isReservedStoreSlug(storeSlug)) {
-        fetchMyQuota(true);
-        fetchMyStores();
+        authLatestRef.current.fetchMyQuota(true);
+        authLatestRef.current.ctx.fetchMyStores();
       }
     }, [token, isStoreOwner, view, isSuspendedAccount, storeSlug]);
   useEffect(() => {
@@ -440,11 +450,12 @@ export function useAuthSession(ctx: {
         if (!shouldTriggerQuotaRefreshOnFocus(lastFocusSync, now, FOCUS_QUOTA_SYNC_COOLDOWN_MS)) return;
         lastFocusSync = now;
   
+        const { desktopCheckTokenValidityRef, fetchMyStores: latestFetchMyStores, fetchNotificationsFromBackend: latestFetchNotifs, fetchSupportTickets: latestFetchSupportTickets, storeSlug: latestStoreSlug } = authLatestRef.current.ctx;
         const currentPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
         const isPlatformAdminPath = currentPath === '/admin' || (currentPath.startsWith('/admin/') && !isCatalogChooserRoute(currentPath)) || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
-        if (token && isStoreOwner && view === 'admin' && !isSuspendedAccount && !isPlatformAdminPath && storeSlug && !isReservedStoreSlug(storeSlug)) {
-          fetchMyQuota(true);
-          fetchMyStores();
+        if (token && isStoreOwner && view === 'admin' && !isSuspendedAccount && !isPlatformAdminPath && latestStoreSlug && !isReservedStoreSlug(latestStoreSlug)) {
+          authLatestRef.current.fetchMyQuota(true);
+          latestFetchMyStores();
         }
   
         if (away > FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS && token && !isSuspendedAccount) {
@@ -452,9 +463,9 @@ export function useAuthSession(ctx: {
             desktopCheckTokenValidityRef.current(true);
           }
           if (adminTab === 'help') {
-            fetchSupportTickets(true);
+            latestFetchSupportTickets(true);
           }
-          fetchNotificationsFromBackend(1, false);
+          latestFetchNotifs(1, false);
         }
       };
       window.addEventListener('focus', handleWindowFocus);
@@ -466,13 +477,13 @@ export function useAuthSession(ctx: {
     }, [token, isStoreOwner, view, isSuspendedAccount, adminTab]);
   useEffect(() => {
       const unsub = onApiUnauthorized((msg) => {
-        handleUnauthorized(msg);
+        authLatestRef.current.handleUnauthorized(msg);
       });
       return unsub;
     }, []);
   useEffect(() => {
       const unsub = onApiStoreBanned((payload) => {
-        handleStoreBannedEviction(payload.bannedSlug, payload.message);
+        authLatestRef.current.handleStoreBannedEviction(payload.bannedSlug, payload.message);
       });
       return unsub;
     }, []);
@@ -547,6 +558,15 @@ export function useAuthSession(ctx: {
       const THROTTLE_MS = 60000; // Minimal jeda 60 detik antar verifikasi token di background
   
       const checkTokenValidity = async (force: boolean = false) => {
+        const {
+          desktopLastTokenCheckTimeRef,
+          desktopVerifiedTokenRef,
+          setAdminUser,
+          setIsPasswordChanged,
+          setToken,
+          setUserStores,
+        } = authLatestRef.current.ctx;
+        const { handleAccountBanned, handleUnauthorized } = authLatestRef.current;
         const now = Date.now();
         if (!force && now - desktopLastTokenCheckTimeRef.current < THROTTLE_MS) return;
   
@@ -659,6 +679,7 @@ export function useAuthSession(ctx: {
       };
   
       if (token) {
+        const { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef } = authLatestRef.current.ctx;
         const now = Date.now();
         if (desktopVerifiedTokenRef.current !== token || now - desktopLastTokenCheckTimeRef.current >= THROTTLE_MS) {
           checkTokenValidity(false);
@@ -666,12 +687,25 @@ export function useAuthSession(ctx: {
       }
   
       // Ekspos ke effect resync idle (>5 menit) yang dideklarasikan lebih awal.
-      desktopCheckTokenValidityRef.current = (force?: boolean) => {
+      authLatestRef.current.ctx.desktopCheckTokenValidityRef.current = (force?: boolean) => {
         void checkTokenValidity(force === true);
       };
   
       const handleVisibilityOrFocus = () => {
         if (document.visibilityState === 'visible') {
+          const {
+            adminUserRef,
+            portalTabRef,
+            setAdminTab,
+            setAdminUser,
+            setPortalTab,
+            setShowStoreSwitcherModal,
+            setStoreSlug,
+            setToken,
+            setUserStores,
+            setView,
+            storeSlug: latestStoreSlug,
+          } = authLatestRef.current.ctx;
           const storedToken = getClientSessionMarker();
           if (storedToken && !isTokenExpired(storedToken)) {
             if (storedToken !== token) {
@@ -701,7 +735,7 @@ export function useAuthSession(ctx: {
               if (!(isOnPlatformRoute && isPlatformAdmin(parsedUser))) {
                 clearRegistrationDrafts();
               }
-              const redirectUrl = resolveAuthenticatedRedirect(parsedUser, storeSlug);
+              const redirectUrl = resolveAuthenticatedRedirect(parsedUser, latestStoreSlug);
               const pathOnly = redirectUrl.split('?')[0];
               if (pathOnly === '/admin') {
                 if (isPlatformAdmin(parsedUser)) {
@@ -779,9 +813,24 @@ export function useAuthSession(ctx: {
     }, [token]);
   useEffect(() => {
       const unsubscribe = subscribeAuthSync((event) => {
+        const {
+          adminUser: latestAdminUser,
+          desktopFetchMyQuotaRef,
+          fetchMyStores,
+          setAdminTab,
+          setAdminUser,
+          setPortalTab,
+          setShowStoreSwitcherModal,
+          setStoreSlug,
+          setToken,
+          setUserStores,
+          setView,
+          showToast,
+        } = authLatestRef.current.ctx;
+        const { handleUnauthorized } = authLatestRef.current;
         if (event.type === 'LOGOUT') {
           if (token) {
-            const isStaff = isPlatformAdmin(adminUser) || isSuperAdmin(adminUser);
+            const isStaff = isPlatformAdmin(latestAdminUser) || isSuperAdmin(latestAdminUser);
             const targetUrl = event.explicit === true ? (isStaff ? '/admin' : '/login') : undefined;
             if (event.explicit === true && !isStaff) {
               setStoreSlug(null);
@@ -810,7 +859,7 @@ export function useAuthSession(ctx: {
             const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTab === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || isOnPlatformRoute || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTab === 'register' || portalTab === 'checkout';
             if (isGenericAuthOrRoot) {
               const rawUser = localStorage.getItem('catavor_user');
-              let parsedUser: any = adminUser;
+              let parsedUser: any = latestAdminUser;
               if (!parsedUser && rawUser) {
                 try { parsedUser = JSON.parse(rawUser); } catch {}
               }
@@ -1026,8 +1075,8 @@ export function useAuthSession(ctx: {
               setFaunas([]);
               fwdRef.current?.setServerAdminItems?.([]);
               fwdRef.current?.setServerCatalogItems?.([]);
-              setSelectedFauna(null);
-              setIsDetailActive(false);
+              ctx.setSelectedFauna(null);
+              ctx.setIsDetailActive(false);
               desktopLastLoadedSlugRef.current = '';
               applyPublicStoreTheme('navy', { forcePublic: true });
               setStoreSlug(null);
@@ -1355,6 +1404,16 @@ export function useAuthSession(ctx: {
       });
     };
   useEffect(() => {
+      void storeSlug;
+      const {
+        activeDetailItemIdRef,
+        faunas,
+        serverAdminItems,
+        serverCatalogItems,
+        setIsDetailActive,
+        setSelectedFauna,
+      } = authLatestRef.current.ctx;
+      const latestFwdRef = authLatestRef.current.fwdRef;
       const rawItemId = activeDetailItemIdRef.current || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('item') : null);
       if (!rawItemId) return;
       const targetId = parseInt(rawItemId, 10);
@@ -1369,20 +1428,29 @@ export function useAuthSession(ctx: {
       }
   
       // Direct fetch detail + recommendations cleanly
-      fetchDetails(targetId);
+      latestFwdRef.current.fetchDetails(targetId);
     }, [storeSlug]);
-  useEffect(() => {
+  useLayoutEffect(() => {
       loadDataRef.current = loadData;
     });
   useEffect(() => {
-      loadData()
+      void storeSlug;
+      loadDataRef.current();
     }, [storeSlug])
   useEffect(() => {
+      const {
+        activeDetailItemIdRef,
+        adminUser: latestAdminUser,
+        crudForm,
+        isInitialLoadRef,
+        isPopStateRef,
+        isUserNavRef: latestIsUserNavRef,
+      } = authLatestRef.current.ctx;
       if (!storeSlug || error || isInvalidRoute() || showStoreSwitcherModal) return;
       const path = window.location.pathname.toLowerCase();
       if (isCatalogChooserRoute(path)) return;
       if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
-      if (isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
+      if (isPlatformAdmin(latestAdminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
   
       let targetPath = view === 'admin' ? `/${storeSlug}` : getPublicStorePathPrefix(storeSlug);
       const params = new URLSearchParams();
@@ -1535,7 +1603,7 @@ export function useAuthSession(ctx: {
   
         // Canonical rule: pushState ONLY for explicit user-initiated navigation to a distinct route.
         // popstate traversal, initial mount, modal sync, and same-route query normalization must NEVER push.
-        const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
+        const isUserInitiated = latestIsUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
         if (isPopStateRef.current || isModalTransition || !isUserInitiated || (samePath && samePrimaryQuery)) {
           window.history.replaceState(
             { view, adminTab, settingsSubTab, profileSubTab, activePublicTab, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotificationDetail?.id },
@@ -1559,14 +1627,23 @@ export function useAuthSession(ctx: {
       if (isInitialLoadRef.current) {
         isInitialLoadRef.current = false;
       }
-      isUserNavRef.current = false;
+      latestIsUserNavRef.current = false;
     }, [view, adminTab, isSuspendedAccount, desktopSuspendedView, settingsSubTab, profileSubTab, showQRModal, showCrudModal, crudMode, editId, activePublicTab, isDetailActive, selectedFauna, selectedTicket, selectedNotificationDetail, storeSlug, error, showStoreSwitcherModal]);
   useEffect(() => {
-      if (storeSlug || error || isInvalidRoute() || showStoreSwitcherModal) return;
+      const {
+        adminUser: latestAdminUser,
+        isInitialLoadRef,
+        isPopStateRef,
+        isUserNavRef: latestIsUserNavRef,
+        resetRegisterFormState: latestResetRegisterFormState,
+        showStoreSwitcherModal: latestShowStoreSwitcherModal,
+        token: latestToken,
+      } = authLatestRef.current.ctx;
+      if (storeSlug || error || isInvalidRoute() || latestShowStoreSwitcherModal) return;
       const path = window.location.pathname.toLowerCase();
       if (isCatalogChooserRoute(path)) return;
       if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
-      if (token && isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
+      if (latestToken && isPlatformAdmin(latestAdminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
   
       const prevTab = prevPortalTabForRegResetRef.current;
       prevPortalTabForRegResetRef.current = portalTab;
@@ -1576,7 +1653,7 @@ export function useAuthSession(ctx: {
       const wasInRegisterFlow = prevTab === 'register' || prevTab === 'checkout';
 
       if (wasInRegisterFlow && !inRegisterFlow && (hasNonEmptyRegistrationDraft(registerForm) || hasGoogleRegistrationState(registerForm))) {
-        resetRegisterFormState();
+        latestResetRegisterFormState();
       } else if (inRegisterFlow) {
         sessionStorage.setItem('catavor_portal_tab', portalTab);
         sessionStorage.setItem('catavor_register_step', String(registerStep ?? 1));
@@ -1605,7 +1682,7 @@ export function useAuthSession(ctx: {
       const currentFull = window.location.pathname + window.location.search;
   
       if (currentFull !== targetPath) {
-        const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
+        const isUserInitiated = latestIsUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
         if (isPopStateRef.current || !isUserInitiated) {
           window.history.replaceState(
             { tab: portalTab, step: registerStep, plan: registerPlan },
@@ -1628,10 +1705,15 @@ export function useAuthSession(ctx: {
       if (isInitialLoadRef.current) {
         isInitialLoadRef.current = false;
       }
-      isUserNavRef.current = false;
+      latestIsUserNavRef.current = false;
     }, [portalTab, registerStep, registerPlan, registerBillingCycle, registerForm, storeSlug, error]);
   useEffect(() => {
-      setDisplayLimit(12)
+      void search;
+      void classFilter;
+      void habitatFilter;
+      void productTypeFilter;
+      void sortBy;
+      authLatestRef.current.ctx.setDisplayLimit(12);
     }, [search, classFilter, habitatFilter, productTypeFilter, sortBy])
   useEffect(() => {
       const handleScroll = () => {
@@ -1660,6 +1742,7 @@ export function useAuthSession(ctx: {
         rafId = requestAnimationFrame(() => {
           rafId = null;
           if (isDetailActive || view === 'catalog') return;
+          const { lastFilterScrollYRef, setIsFilterHidden } = authLatestRef.current.ctx;
           const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
   
           // Always visible when near top of page
@@ -1701,7 +1784,8 @@ export function useAuthSession(ctx: {
     }, [isDetailActive, view]);
   useEffect(() => {
       if (adminUser) {
-        setProfileForm(prev => ({
+        const { setFirstPasswordForm, setProfileForm: latestSetProfileForm } = authLatestRef.current.ctx;
+        latestSetProfileForm(prev => ({
           ...prev,
           name: adminUser.name,
           email: adminUser.email
@@ -1717,6 +1801,19 @@ export function useAuthSession(ctx: {
       const { runProcessGoogleUserPayload } = await import('../actions/desktopDeferredActions');
       return runProcessGoogleUserPayload(googleUser, { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, getStoreSlug, loadData, registerPlan, setAdminTab, setAdminUser, setIsFirstTimeLogin, setIsPasswordChanged, setMfaChallenge, setMfaSetupPending, setPortalTab, setRegisterForm, setRegisterStep, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast, token });
     };
+  useLayoutEffect(() => {
+    authLatestRef.current = {
+      ctx,
+      fwdRef,
+      handleUnauthorized,
+      handleAccountBanned,
+      handleStoreBannedEviction,
+      fetchMyQuota,
+      fetchSubscriptionPlans,
+      fetchPlatformFaqs,
+      processGoogleUserPayload,
+    };
+  });
   const handleGoogleSSO = () => {
       const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || String(platformSettings?.google_client_id || '').trim() || (window as any).GOOGLE_CLIENT_ID || '580067295416-0lh89i8pug3kju8smc3vasg3g34auenb.apps.googleusercontent.com';
 
@@ -1887,7 +1984,7 @@ export function useAuthSession(ctx: {
           if (res.ok) {
             const googleUser = await res.json();
             if (googleUser && googleUser.email) {
-              processGoogleUserPayload({
+              authLatestRef.current.processGoogleUserPayload({
                 email: googleUser.email,
                 name: googleUser.name,
                 google_id: googleUser.sub,
@@ -1900,7 +1997,7 @@ export function useAuthSession(ctx: {
         } catch (err) {
           console.error('Failed to fetch userinfo from Google token:', err);
         }
-        processGoogleUserPayload({
+        authLatestRef.current.processGoogleUserPayload({
           email: '',
           name: '',
           google_id: '',
@@ -2075,6 +2172,19 @@ export function useAuthSession(ctx: {
       return runHandleFirstPasswordSubmit(e, { adminUser, firstPasswordForm, setAdminUser, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading, setIsPasswordChanged, setMfaStepUpAction, setToken });
     };
   const closeAllTransientOverlays = useCallback(() => {
+      const {
+        activeDetailItemIdRef,
+        isDetailActiveRef,
+        setActionMenuData,
+        setIsDetailActive,
+        setSelectedFauna,
+        setSelectedNotificationDetail,
+        setSelectedTicket,
+        setShowCreateStoreModal,
+        setShowLightbox,
+        setShowPurchaseOptions,
+        setShowStoreSwitcherModal,
+      } = authLatestRef.current.ctx;
       setShowLightbox(false)
       setSelectedFauna(null)
       setIsDetailActive(false)

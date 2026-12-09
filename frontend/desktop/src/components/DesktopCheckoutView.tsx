@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
   hasValidSessionToken,
@@ -350,6 +350,10 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   }
 
   const isCancelledRef = useRef<boolean>(false);
+  const onPlanChangeRef = useRef(onPlanChange);
+  useLayoutEffect(() => {
+    onPlanChangeRef.current = onPlanChange;
+  });
 
   // Sync state changes to Session Storage & URL params (always preserve plan and billing in URL)
   useEffect(() => {
@@ -364,8 +368,8 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
       if (window.location.pathname + window.location.search !== newUrl) {
         window.history.replaceState({}, '', newUrl);
       }
-      if (onPlanChange) {
-        onPlanChange(registerPlan);
+      if (onPlanChangeRef.current) {
+        onPlanChangeRef.current(registerPlan);
       }
     }
   }, [registerPlan, registerBillingCycle, registerForm, paymentMethod]);

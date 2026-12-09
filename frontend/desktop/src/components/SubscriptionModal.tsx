@@ -296,11 +296,17 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     }
   };
 
+  const fetchFreshPlatformSettingsRef = useRef(fetchFreshPlatformSettings);
+  useLayoutEffect(() => {
+    fetchFreshPlatformSettingsRef.current = fetchFreshPlatformSettings;
+  });
+
   useEffect(() => {
     if (!isOpen && !isPage) return;
+    void modalView;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchFreshPlatformSettings();
+      if (!cancelled) void fetchFreshPlatformSettingsRef.current();
     });
     return () => {
       cancelled = true;
@@ -322,16 +328,16 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   useEffect(() => {
     if (!isOpen && !isPage) return;
     const handleSyncSettings = () => {
-      fetchFreshPlatformSettings();
+      fetchFreshPlatformSettingsRef.current();
     };
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'catavor_platform_settings_updated') {
-        fetchFreshPlatformSettings();
+        fetchFreshPlatformSettingsRef.current();
       }
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        fetchFreshPlatformSettings();
+        fetchFreshPlatformSettingsRef.current();
       }
     };
     window.addEventListener('focus', handleSyncSettings);
@@ -344,7 +350,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       window.removeEventListener('storage', handleStorage);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [isOpen, isPage, apiBase]);
+  }, [isOpen, isPage]);
 
   const effectiveSettings = { ...settings, ...livePlatformSettings };
 
@@ -499,6 +505,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     setActionError(null);
   };
 
+  const openCheckoutRef = useRef(openCheckout);
+  useLayoutEffect(() => {
+    openCheckoutRef.current = openCheckout;
+  });
+
   useEffect(() => {
     // Detect ?plan= query param to auto-open checkout
     if (typeof window === 'undefined' || !plans || plans.length === 0) return;
@@ -511,7 +522,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (cancelled) return;
-      openCheckout(matched, 'upgrade');
+      openCheckoutRef.current(matched, 'upgrade');
       const url = new URL(window.location.href);
       url.searchParams.delete('plan');
       window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
@@ -1042,9 +1053,14 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     }
   };
 
+  const fetchOrdersRef = useRef(fetchOrders);
+  useLayoutEffect(() => {
+    fetchOrdersRef.current = fetchOrders;
+  });
+
   useEffect(() => {
     if (modalView === 'orders') {
-      fetchOrders();
+      fetchOrdersRef.current();
     }
   }, [modalView]);
 

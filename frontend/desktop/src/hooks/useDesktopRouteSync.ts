@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { clearClientSessionMarker, getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { hasGoogleRegistrationState } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
@@ -83,11 +83,11 @@ export function useDesktopRouteSync(ctx: {
   userStores: any[];
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activeDetailItemIdRef, adminTab, adminUser, analyticsPeriod, crudForm, editId, faunas, fetchActivityLogs, fetchAnalytics, fetchMyStores, fetchTicketDetails, getStoreSlug, handleCloseDetail, isDetailActiveRef, isPopStateRef, loading, merchantAdminThemeMode, resetCrudState, selectedFauna, selectedTicket, serverAdminItems, serverCatalogItems, setActivePublicTab, setAdminTab, setAdminUser, setCrudForm, setCrudMode, setEditId, setForgotEmail, setForgotOtpPrefill, setForgotPasswordStep, setIsDetailActive, setIsFirstTimeLogin, setIsPasswordChanged, setMasterCategoryContextTab, setPortalTab, setProfileSubTab, setRegisterBillingCycle, setRegisterPlan, setRegisterStep, setSelectedFauna, setSelectedTicket, setSettingsSubTab, setShowCrudModal, setShowForgotPasswordModal, setShowQRModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setView, settings, settingsSubTab, showCrudModal, showStoreSwitcherModal, showToast, storeSlug, token, userStores, view } = ctx;
-  const fetchDetails = (...args: any[]) => fwdRef.current.fetchDetails(...args);
-  const goToRegisterStep = (...args: any[]) => fwdRef.current.goToRegisterStep(...args);
-  const loadData = (...args: any[]) => fwdRef.current.loadData(...args);
-  const openEditModal = (...args: any[]) => fwdRef.current.openEditModal(...args);
+  const { adminTab, adminUser, faunas, merchantAdminThemeMode, selectedTicket, settings, settingsSubTab, showCrudModal, storeSlug, token, view } = ctx;
+  const latestRef = useRef({ ctx, fwdRef });
+  useLayoutEffect(() => {
+    latestRef.current = { ctx, fwdRef };
+  });
 
   useEffect(() => {
       const currentPath = window.location.pathname.toLowerCase();
@@ -101,7 +101,7 @@ export function useDesktopRouteSync(ctx: {
           currentPath.startsWith('/ops/'));
       if (isPlatformRoute) return;
 
-      const currentActiveSlug = storeSlug || getStoreSlug();
+      const currentActiveSlug = storeSlug || latestRef.current.ctx.getStoreSlug();
       if (view === 'admin' && currentActiveSlug) {
         applyMerchantAdminTheme(merchantAdminThemeMode);
         return;
@@ -115,6 +115,44 @@ export function useDesktopRouteSync(ctx: {
       }
     }, [view, storeSlug, merchantAdminThemeMode, (settings as any)?.store_theme, (settings as any)?.theme_config, adminUser?.store_theme]);
   useEffect(() => {
+      const {
+        adminUser: latestAdminUser,
+        analyticsPeriod,
+        fetchActivityLogs,
+        fetchAnalytics,
+        fetchMyStores,
+        fetchTicketDetails,
+        getStoreSlug,
+        resetCrudState,
+        setActivePublicTab,
+        setAdminTab,
+        setAdminUser,
+        setCrudForm,
+        setCrudMode,
+        setEditId,
+        setIsFirstTimeLogin,
+        setIsPasswordChanged,
+        setMasterCategoryContextTab,
+        setPortalTab,
+        setProfileSubTab,
+        setRegisterBillingCycle,
+        setRegisterPlan,
+        setRegisterStep,
+        setSelectedTicket,
+        setSettingsSubTab,
+        setShowCrudModal,
+        setShowQRModal,
+        setShowStoreSwitcherModal,
+        setStoreChooserComplianceAlert,
+        setStoreSlug,
+        setToken,
+        setView,
+        showCrudModal: latestShowCrudModal,
+        showToast,
+        storeSlug: latestStoreSlug,
+      } = latestRef.current.ctx;
+      const latestFwdRef = latestRef.current.fwdRef;
+      const loadData = (...args: any[]) => latestFwdRef.current.loadData(...args);
       const path = window.location.pathname.toLowerCase();
   
       // Canonical redirect: /catavor or /catavor/ always routes cleanly to platform landing page (/)
@@ -134,12 +172,12 @@ export function useDesktopRouteSync(ctx: {
         if (savedToken && !isTokenExpired(savedToken)) {
           clearRegistrationDrafts();
           const savedUserStr = localStorage.getItem('catavor_user');
-          let u: any = adminUser;
+          let u: any = latestAdminUser;
           if (!u && savedUserStr) {
             try { u = JSON.parse(savedUserStr); } catch {}
           }
           const planQuery = (urlPlan === 'pro_starter' || urlPlan === 'pro_business') ? `?plan=${urlPlan}` : '';
-          const dest = resolveAuthenticatedRedirect(u, storeSlug);
+          const dest = resolveAuthenticatedRedirect(u, latestStoreSlug);
           const pathOnly = dest.split('?')[0];
           if (pathOnly === '/admin' && isPlatformAdmin(u)) {
             setView('admin');
@@ -186,11 +224,11 @@ export function useDesktopRouteSync(ctx: {
           const urlPlan = urlParams.get('plan');
           const planQuery = (urlPlan === 'pro_starter' || urlPlan === 'pro_business') ? `?plan=${urlPlan}` : '';
           const savedUserStr = localStorage.getItem('catavor_user');
-          let u: any = adminUser;
+          let u: any = latestAdminUser;
           if (!u && savedUserStr) {
             try { u = JSON.parse(savedUserStr); } catch {}
           }
-          const dest = resolveAuthenticatedRedirect(u, storeSlug);
+          const dest = resolveAuthenticatedRedirect(u, latestStoreSlug);
           const pathOnly = dest.split('?')[0];
           if (pathOnly === '/admin' && isPlatformAdmin(u)) {
             setView('admin');
@@ -241,8 +279,8 @@ export function useDesktopRouteSync(ctx: {
           const raw = localStorage.getItem('catavor_stores');
           if (raw) parsedStores = JSON.parse(raw);
         } catch {}
-        if (!parsedStores.length && Array.isArray((adminUser as any)?.stores)) {
-          parsedStores = (adminUser as any).stores;
+        if (!parsedStores.length && Array.isArray((latestAdminUser as any)?.stores)) {
+          parsedStores = (latestAdminUser as any).stores;
         }
         parsedStores = parsedStores.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
         const pendingNotice = readCatalogChooserNotice();
@@ -278,14 +316,14 @@ export function useDesktopRouteSync(ctx: {
       const isPlatformAdminPath = !isCatalogChooserRoute(path) && (path === '/admin' || (path.startsWith('/admin/') && !isCatalogChooserRoute(path)) || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/'));
   
       if (isPlatformAdminPath) {
-        if (token && isPlatformAdmin(adminUser)) {
+        if (token && isPlatformAdmin(latestAdminUser)) {
           setView('admin');
           setStoreSlug(null);
           return;
         }
-        if (token && adminUser && !isPlatformAdmin(adminUser)) {
+        if (token && latestAdminUser && !isPlatformAdmin(latestAdminUser)) {
           if (path === '/admin' || path.startsWith('/admin/')) {
-            const dest = resolveAuthenticatedRedirect(adminUser, storeSlug);
+            const dest = resolveAuthenticatedRedirect(latestAdminUser, latestStoreSlug);
             const pathOnly = dest.split('?')[0];
             if (pathOnly !== '/admin') {
               if (pathOnly === '/catalogs') {
@@ -294,8 +332,8 @@ export function useDesktopRouteSync(ctx: {
                   const s = localStorage.getItem('catavor_stores');
                   if (s) userStoresList = JSON.parse(s);
                 } catch {}
-                if (!userStoresList.length && Array.isArray((adminUser as any)?.stores)) {
-                  userStoresList = (adminUser as any).stores;
+                if (!userStoresList.length && Array.isArray((latestAdminUser as any)?.stores)) {
+                  userStoresList = (latestAdminUser as any).stores;
                 }
                 if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
                   const targetSlug = userStoresList[0].slug;
@@ -322,7 +360,7 @@ export function useDesktopRouteSync(ctx: {
                 return;
               }
             } else {
-              const fallbackSlug = (adminUser as any)?.store_slug || (adminUser as any)?.stores?.[0]?.slug || localStorage.getItem('catavor_active_slug');
+              const fallbackSlug = (latestAdminUser as any)?.store_slug || (latestAdminUser as any)?.stores?.[0]?.slug || localStorage.getItem('catavor_active_slug');
               if (fallbackSlug) {
                 setStoreSlug(fallbackSlug);
                 setView('admin');
@@ -346,7 +384,7 @@ export function useDesktopRouteSync(ctx: {
         const savedToken = token || getClientSessionMarker();
         if (savedToken && !isTokenExpired(savedToken)) {
           const savedUserStr = localStorage.getItem('catavor_user');
-          let u: any = adminUser;
+          let u: any = latestAdminUser;
           if (!u && savedUserStr) {
             try { u = JSON.parse(savedUserStr); } catch {}
           }
@@ -554,7 +592,7 @@ export function useDesktopRouteSync(ctx: {
               setAdminTab('items');
               if (subSub === 'create' || subSub === 'new' || subSub === 'create-type' || subSub === 'select-type') {
                 const prodType = parts[4] || 'physical';
-                if (!showCrudModal) {
+                if (!latestShowCrudModal) {
                   if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(prodType)) {
                     resetCrudState(prodType as any);
                   }
@@ -766,7 +804,7 @@ export function useDesktopRouteSync(ctx: {
       }
   
       // STRICT FLOW: Only enforce re-login if the user is explicitly the default seeded system admin
-      if (token && localStorage.getItem('catavor_password_changed') === 'false' && adminUser?.email === 'admin@catavor.local') {
+      if (token && localStorage.getItem('catavor_password_changed') === 'false' && latestAdminUser?.email === 'admin@catavor.local') {
         clearClientSessionMarker();
         localStorage.removeItem('catavor_user')
         localStorage.removeItem('catavor_password_changed')
@@ -776,14 +814,30 @@ export function useDesktopRouteSync(ctx: {
       }
     }, [token])
   useEffect(() => {
-      const slug = storeSlug || getStoreSlug();
+      const {
+        activeDetailItemIdRef,
+        crudForm,
+        editId,
+        getStoreSlug,
+        loading,
+        selectedFauna,
+        serverAdminItems,
+        serverCatalogItems,
+        setIsDetailActive,
+        setSelectedFauna,
+        showCrudModal: latestShowCrudModal,
+        storeSlug: latestStoreSlug,
+      } = latestRef.current.ctx;
+      const latestFwdRef = latestRef.current.fwdRef;
+      const openEditModal = (...args: any[]) => latestFwdRef.current.openEditModal(...args);
+      const slug = latestStoreSlug || getStoreSlug();
       if (!slug || loading) return;
       const localPool = [...(serverAdminItems || []), ...serverCatalogItems, ...faunas];
       const path = window.location.pathname.toLowerCase();
       const parts = path.split('/').filter(Boolean);
       if (parts.length >= 5 && parts[1] === 'admin' && parts[2] === 'items' && parts[3] === 'edit') {
         const targetId = parts.length >= 6 ? parseInt(parts[5], 10) : parseInt(parts[4], 10);
-        if (!isNaN(targetId) && targetId > 0 && (!showCrudModal || editId !== targetId || !crudForm.name)) {
+        if (!isNaN(targetId) && targetId > 0 && (!latestShowCrudModal || editId !== targetId || !crudForm.name)) {
           const found = localPool.find(f => f && f.id === targetId);
           if (found) {
             openEditModal(found);
@@ -800,7 +854,7 @@ export function useDesktopRouteSync(ctx: {
       const editParam = urlParams.get('edit');
       if (editParam) {
         const targetId = parseInt(editParam, 10);
-        if (!isNaN(targetId) && targetId > 0 && (!showCrudModal || editId !== targetId || !crudForm.name)) {
+        if (!isNaN(targetId) && targetId > 0 && (!latestShowCrudModal || editId !== targetId || !crudForm.name)) {
           const found = localPool.find(f => f && f.id === targetId);
           if (found) {
             openEditModal(found);
@@ -834,6 +888,9 @@ export function useDesktopRouteSync(ctx: {
       }
     }, [showCrudModal])
   useEffect(() => {
+      const { setAdminTab, setShowStoreSwitcherModal, setStoreSlug, setView } = latestRef.current.ctx;
+      const latestFwdRef = latestRef.current.fwdRef;
+      const loadData = (...args: any[]) => latestFwdRef.current.loadData(...args);
       const currentP = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       if (token && adminUser && !isPlatformAdmin(adminUser) && (currentP === '/admin' || currentP.startsWith('/admin/'))) {
         const dest = resolveAuthenticatedRedirect(adminUser, storeSlug);
@@ -878,19 +935,67 @@ export function useDesktopRouteSync(ctx: {
         if (window.__catavor_is_modal_popping || (event.state && event.state.__catavor_modal)) {
           return;
         }
+
+        const {
+          activeDetailItemIdRef,
+          adminUser: latestAdminUser,
+          analyticsPeriod,
+          editId,
+          faunas: latestFaunas,
+          fetchActivityLogs,
+          fetchAnalytics,
+          fetchMyStores,
+          getStoreSlug,
+          handleCloseDetail,
+          isDetailActiveRef,
+          isPopStateRef,
+          resetCrudState,
+          setActivePublicTab,
+          setAdminTab,
+          setCrudMode,
+          setForgotEmail,
+          setForgotOtpPrefill,
+          setForgotPasswordStep,
+          setIsDetailActive,
+          setIsFirstTimeLogin,
+          setPortalTab,
+          setProfileSubTab,
+          setRegisterBillingCycle,
+          setRegisterPlan,
+          setRegisterStep,
+          setSelectedFauna,
+          setSelectedTicket,
+          setSettingsSubTab,
+          setShowCrudModal,
+          setShowForgotPasswordModal,
+          setShowStoreSwitcherModal,
+          setStoreChooserComplianceAlert,
+          setStoreSlug,
+          setView,
+          showCrudModal: latestShowCrudModal,
+          showStoreSwitcherModal,
+          storeSlug: latestStoreSlug,
+          token: latestToken,
+          userStores,
+        } = latestRef.current.ctx;
+        const latestFwdRef = latestRef.current.fwdRef;
+        const fetchDetails = (...args: any[]) => latestFwdRef.current.fetchDetails(...args);
+        const goToRegisterStep = (...args: any[]) => latestFwdRef.current.goToRegisterStep(...args);
+        const loadData = (...args: any[]) => latestFwdRef.current.loadData(...args);
+        const openEditModal = (...args: any[]) => latestFwdRef.current.openEditModal(...args);
   
         isPopStateRef.current = true;
         const path = window.location.pathname.toLowerCase();
         const isPlatformAdminPath = !isCatalogChooserRoute(path) && (path === '/admin' || (path.startsWith('/admin/') && !isCatalogChooserRoute(path)) || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/'));
         if (isPlatformAdminPath) {
-          if (token && isPlatformAdmin(adminUser)) {
+          if (latestToken && isPlatformAdmin(latestAdminUser)) {
             setView('admin');
             setStoreSlug(null);
             return;
           }
-          if (token && !isPlatformAdmin(adminUser)) {
+          if (latestToken && !isPlatformAdmin(latestAdminUser)) {
             if (path === '/admin' || path.startsWith('/admin/')) {
-              const dest = resolveAuthenticatedRedirect(adminUser, storeSlug);
+              const dest = resolveAuthenticatedRedirect(latestAdminUser, latestStoreSlug);
               const pathOnly = dest.split('?')[0];
               if (pathOnly !== '/admin') {
                 if (pathOnly === '/catalogs') {
@@ -899,8 +1004,8 @@ export function useDesktopRouteSync(ctx: {
                     const s = localStorage.getItem('catavor_stores');
                     if (s) userStoresList = JSON.parse(s);
                   } catch {}
-                  if (!userStoresList.length && Array.isArray((adminUser as any)?.stores)) {
-                    userStoresList = (adminUser as any).stores;
+                  if (!userStoresList.length && Array.isArray((latestAdminUser as any)?.stores)) {
+                    userStoresList = (latestAdminUser as any).stores;
                   }
                   userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
                   if (userStoresList.length === 1 && userStoresList[0]?.slug) {
@@ -931,7 +1036,7 @@ export function useDesktopRouteSync(ctx: {
         }
   
         if (isCatalogChooserRoute(path)) {
-          const curToken = token || getClientSessionMarker();
+          const curToken = latestToken || getClientSessionMarker();
           if (!curToken || isTokenExpired(curToken)) {
             setShowStoreSwitcherModal(false);
             setStoreChooserComplianceAlert(null);
@@ -982,7 +1087,7 @@ export function useDesktopRouteSync(ctx: {
           const wasClosingDetail = isDetailActiveRef.current || !!activeDetailItemIdRef.current;
           if (popItemId) {
             activeDetailItemIdRef.current = popItemId;
-            const found = faunas.find(f => f && String(f.id) === popItemId);
+            const found = latestFaunas.find(f => f && String(f.id) === popItemId);
             if (found) {
               setSelectedFauna(found);
               setIsDetailActive(true);
@@ -1011,7 +1116,7 @@ export function useDesktopRouteSync(ctx: {
                   }
                 } else if (subSub === 'create' || subSub === 'new' || subSub === 'create-type' || subSub === 'select-type') {
                   const prodType = parts[4] || 'physical';
-                  if (!showCrudModal) {
+                  if (!latestShowCrudModal) {
                     if (['physical', 'digital', 'service', 'food', 'fauna', 'property', 'plant'].includes(prodType)) {
                       resetCrudState(prodType as any);
                     }
@@ -1026,8 +1131,8 @@ export function useDesktopRouteSync(ctx: {
                     actualId = parts[4];
                   }
                   const targetId = parseInt(actualId, 10);
-                  const found = faunas.find(f => f.id === targetId);
-                  if (found && (!showCrudModal || editId !== targetId)) {
+                  const found = latestFaunas.find(f => f.id === targetId);
+                  if (found && (!latestShowCrudModal || editId !== targetId)) {
                     openEditModal(found);
                   } else if (!found) {
                     setShowCrudModal(false);
@@ -1142,7 +1247,7 @@ export function useDesktopRouteSync(ctx: {
         const urlPlan = urlParams.get('plan');
   
         if (isCatalogChooserRoute(path)) {
-          const curToken = token || getClientSessionMarker();
+          const curToken = latestToken || getClientSessionMarker();
           if (!curToken || isTokenExpired(curToken)) {
             setShowStoreSwitcherModal(false);
             setStoreChooserComplianceAlert(null);
@@ -1182,10 +1287,10 @@ export function useDesktopRouteSync(ctx: {
           applyPublicStoreTheme('navy', { forcePublic: true });
           setShowStoreSwitcherModal(true);
         } else if (path === '/login' || path === '/forgot-password' || path === '/reset-password') {
-          const curToken = token || getClientSessionMarker();
+          const curToken = latestToken || getClientSessionMarker();
           if (curToken && !isTokenExpired(curToken)) {
             const rawUser = localStorage.getItem('catavor_user');
-            let u: any = adminUser;
+            let u: any = latestAdminUser;
             if (!u && rawUser) {
               try { u = JSON.parse(rawUser); } catch {}
             }
@@ -1227,11 +1332,11 @@ export function useDesktopRouteSync(ctx: {
           if (curToken && !isTokenExpired(curToken)) {
             clearRegistrationDrafts();
             const rawUser = localStorage.getItem('catavor_user');
-            let u: any = adminUser;
+            let u: any = latestAdminUser;
             if (!u && rawUser) {
               try { u = JSON.parse(rawUser); } catch {}
             }
-            const redirectUrl = resolveAuthenticatedRedirect(u, storeSlug);
+            const redirectUrl = resolveAuthenticatedRedirect(u, latestStoreSlug);
             const pathOnly = redirectUrl.split('?')[0];
             if (pathOnly === '/admin' && isPlatformAdmin(u)) {
               setView('admin');
@@ -1297,8 +1402,8 @@ export function useDesktopRouteSync(ctx: {
               goToRegisterStep(3);
               return;
             }
-            if (hasGoogleRegistrationState(fwdRef.current?.registerForm)) {
-              fwdRef.current?.resetRegisterFormState?.();
+            if (hasGoogleRegistrationState(latestFwdRef.current?.registerForm)) {
+              latestFwdRef.current?.resetRegisterFormState?.();
             }
             setPortalTab('register');
             setRegisterStep(1);
@@ -1324,8 +1429,8 @@ export function useDesktopRouteSync(ctx: {
           setPortalTab('home');
           setShowStoreSwitcherModal(false);
         } else if (event.state?.tab) {
-          if (event.state.tab === 'register' && event.state.step === 1 && hasGoogleRegistrationState(fwdRef.current?.registerForm)) {
-            fwdRef.current?.resetRegisterFormState?.();
+          if (event.state.tab === 'register' && event.state.step === 1 && hasGoogleRegistrationState(latestFwdRef.current?.registerForm)) {
+            latestFwdRef.current?.resetRegisterFormState?.();
           }
           setPortalTab(event.state.tab);
           if (event.state.step) setRegisterStep(event.state.step);

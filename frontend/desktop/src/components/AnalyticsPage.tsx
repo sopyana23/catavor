@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BarChart3,
@@ -373,6 +373,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
   // Server-side paginated products fetch with AbortController
   useEffect(() => {
+    void analyticsData;
     let isMounted = true;
     const controller = new AbortController();
 
@@ -416,7 +417,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       isMounted = false;
       controller.abort();
     };
-  }, [debouncedSearch, selectedProductType, productSort, currentPage, pageSize, analyticsData]);
+  }, [debouncedSearch, selectedProductType, productSort, currentPage, pageSize, analyticsData, storeSlug]);
 
   const autoRequestedKeyRef = useRef<string>('');
   useEffect(() => {
@@ -536,7 +537,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const viewsPerVisitor = storeViews > 0 ? (productViews / storeViews).toFixed(1) : '0';
 
   // Trends calculation
-  const trends = analyticsData?.trends || [];
+  const rawTrends = analyticsData?.trends;
+  const trends = useMemo(() => rawTrends ?? [], [rawTrends]);
 
   // Smart Outlier & Disparity Detection across trend periods
   const { isDisparityHigh, peakDay, peakRatio, peakIndex, maxValViews, maxValActions } = useMemo(() => {
@@ -621,7 +623,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }, [trends, metricFocus, maxValViews, maxValActions]);
 
   // Normalized value to height ratio [0, 1] with soft-log adaptive scaling support for extreme disparities
-  const getNormalizedRatio = (val: number): number => {
+  const getNormalizedRatio = useCallback((val: number): number => {
     if (!val || val <= 0 || chartMaxVal <= 0) return 0;
     const clamped = Math.min(chartMaxVal, Math.max(0, val));
     
@@ -631,7 +633,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     }
     
     return clamped / chartMaxVal;
-  };
+  }, [chartMaxVal, scaleMode]);
 
   // Y-Axis reference grid ticks with clean integer levels
   const yGridTicks = useMemo(() => {
@@ -683,7 +685,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     });
 
     return { viewsPoints: vPts, actionsPoints: aPts };
-  }, [trends, chartMaxVal, scaleMode, chartWidth]);
+  }, [trends, getNormalizedRatio, chartWidth]);
 
   // Monotone Cubic Spline Path Generator (Fritsch-Carlson) - strictly avoids overshoot/undershoot on extreme data disparities
   const getBezierPath = (points: { x: number; y: number }[]): string => {

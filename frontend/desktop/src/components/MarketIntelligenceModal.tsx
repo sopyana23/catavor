@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Globe,
   ShieldCheck,
@@ -137,11 +137,16 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
     }
   };
 
+  const fetchMarketIntelRef = useRef(fetchMarketIntel);
+  useLayoutEffect(() => {
+    fetchMarketIntelRef.current = fetchMarketIntel;
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchMarketIntel();
+      if (!cancelled) void fetchMarketIntelRef.current();
     });
     return () => {
       cancelled = true;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useModalBackHandler } from '../utils/navigation';
 import {
   Shield,
@@ -280,10 +280,16 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
     }
   };
 
+  const latestRef = useRef({ fetchRBACData });
+  useLayoutEffect(() => {
+    latestRef.current = { fetchRBACData };
+  });
+
   useEffect(() => {
+    void token;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchRBACData();
+      if (!cancelled) void latestRef.current.fetchRBACData();
     });
     return () => {
       cancelled = true;

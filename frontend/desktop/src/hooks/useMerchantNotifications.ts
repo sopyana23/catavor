@@ -23,31 +23,18 @@ export function useMerchantNotifications(ctx: {
   settings: any;
   storeSlug: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { desktopApplyQuotaSnapshotRef, desktopFetchMyQuotaRef, getStoreSlug, platformSettings, portalTab, setSettings, setStoreSlug, settings, storeSlug } = ctx;
-  const fetchMyStores = (...args: any[]) => fwdRef.current.fetchMyStores(...args);
-  const loadData = (...args: any[]) => fwdRef.current.loadData(...args);
-  const playSupportChime = (...args: any[]) => fwdRef.current.playSupportChime(...args);
-  const setActivePolicyModal = (...args: any[]) => fwdRef.current.setActivePolicyModal(...args);
-  const setAdminTab = (...args: any[]) => fwdRef.current.setAdminTab(...args);
-  const setArchiveConfirmModal = (...args: any[]) => fwdRef.current.setArchiveConfirmModal(...args);
-  const setDesktopSuspendedView = (...args: any[]) => fwdRef.current.setDesktopSuspendedView(...args);
-  const setEditId = (...args: any[]) => fwdRef.current.setEditId(...args);
-  const setGatewayActivationSuccess = (...args: any[]) => fwdRef.current.setGatewayActivationSuccess(...args);
-  const setGatewayOrderTerminal = (...args: any[]) => fwdRef.current.setGatewayOrderTerminal(...args);
-  const setRenameMasterModalData = (...args: any[]) => fwdRef.current.setRenameMasterModalData(...args);
-  const setReportModalData = (...args: any[]) => fwdRef.current.setReportModalData(...args);
-  const setSelectedFauna = (...args: any[]) => fwdRef.current.setSelectedFauna(...args);
-  const setShowCreateStoreModal = (...args: any[]) => fwdRef.current.setShowCreateStoreModal(...args);
-  const setShowCrudModal = (...args: any[]) => fwdRef.current.setShowCrudModal(...args);
-  const setShowQRModal = (...args: any[]) => fwdRef.current.setShowQRModal(...args);
-  const setShowQuickPolicyModal = (...args: any[]) => fwdRef.current.setShowQuickPolicyModal(...args);
-  const setShowRekberExplainerModal = (...args: any[]) => fwdRef.current.setShowRekberExplainerModal(...args);
-  const setShowStoreDropdown = (...args: any[]) => fwdRef.current.setShowStoreDropdown(...args);
-  const setShowStoreSwitcherModal = (...args: any[]) => fwdRef.current.setShowStoreSwitcherModal(...args);
-  const setStoreChooserComplianceAlert = (...args: any[]) => fwdRef.current.setStoreChooserComplianceAlert(...args);
-  const setStoreQuota = (...args: any[]) => fwdRef.current.setStoreQuota(...args);
-  const setUserStores = (...args: any[]) => fwdRef.current.setUserStores(...args);
-  const showToast = (...args: any[]) => fwdRef.current.showToast(...args);
+  const { portalTab, storeSlug } = ctx;
+  const notifLatestRef = useRef({
+    ctx,
+    fwdRef,
+    notifCategoryFilter: 'all' as 'all' | 'unread' | 'read' | 'security' | 'system',
+    fetchNotificationsFromBackend: async (
+      _pageToFetch?: number,
+      _append?: boolean,
+      _categoryToUse?: 'all' | 'unread' | 'read' | 'security' | 'system',
+      _searchToUse?: string
+    ) => {},
+  });
 
   const [notifications, setNotifications] = useState<any[]>([]);
   const [selectedNotificationDetail, setSelectedNotificationDetail] = useState<any | null>(() => {
@@ -107,7 +94,7 @@ export function useMerchantNotifications(ctx: {
         } else {
           setNotifLoadingMore(true);
         }
-        const slug = storeSlug || getStoreSlug() || '';
+        const slug = storeSlug || notifLatestRef.current.ctx.getStoreSlug() || '';
         const filterParam = (categoryToUse === 'unread' || categoryToUse === 'read') ? categoryToUse : 'all';
         const categoryParam = categoryToUse;
         const searchParam = encodeURIComponent(searchToUse.trim());
@@ -178,17 +165,19 @@ export function useMerchantNotifications(ctx: {
         return;
       }
       setNotifPage(1);
-      fetchNotificationsFromBackend(1, false, notifCategoryFilter, notifDebouncedSearch);
+      notifLatestRef.current.fetchNotificationsFromBackend(1, false, notifLatestRef.current.notifCategoryFilter, notifDebouncedSearch);
     }, [notifDebouncedSearch]);
   const handleMarkAsRead = useCallback(async (notifId: string | number) => {
       const { runHandleMarkAsRead } = await import('../actions/desktopDeferredActions');
-      return runHandleMarkAsRead(notifId, { getStoreSlug, notifUnreadCount, notifications, popoverNotifications, setNotifUnreadCount, setNotifications, setPopoverNotifications, showToast, storeSlug });
+      const { ctx: latestCtx, fwdRef: latestFwdRef } = notifLatestRef.current;
+      const latestShowToast = (...args: any[]) => latestFwdRef.current.showToast(...args);
+      return runHandleMarkAsRead(notifId, { getStoreSlug: latestCtx.getStoreSlug, notifUnreadCount, notifications, popoverNotifications, setNotifUnreadCount, setNotifications, setPopoverNotifications, showToast: latestShowToast, storeSlug });
     }, [storeSlug, notifications, popoverNotifications, notifUnreadCount]);
   const handleTrackNotifClick = useCallback(async (notifId: string | number) => {
       try {
         const token = getClientSessionMarker();
         if (!token && !localStorage.getItem('catavor_user')) return;
-        const slug = storeSlug || getStoreSlug() || '';
+        const slug = storeSlug || notifLatestRef.current.ctx.getStoreSlug() || '';
         await fetch(`/api/notifications/${encodeURIComponent(notifId)}/click`, {
           method: 'POST',
           credentials: 'include',
@@ -201,11 +190,15 @@ export function useMerchantNotifications(ctx: {
     }, [storeSlug]);
   const handleMarkAllAsRead = useCallback(async () => {
       const { runHandleMarkAllAsRead } = await import('../actions/desktopDeferredActions');
-      return runHandleMarkAllAsRead({ getStoreSlug, notifUnreadCount, notifications, popoverNotifications, setNotifUnreadCount, setNotifications, setPopoverNotifications, showToast, storeSlug });
+      const { ctx: latestCtx, fwdRef: latestFwdRef } = notifLatestRef.current;
+      const latestShowToast = (...args: any[]) => latestFwdRef.current.showToast(...args);
+      return runHandleMarkAllAsRead({ getStoreSlug: latestCtx.getStoreSlug, notifUnreadCount, notifications, popoverNotifications, setNotifUnreadCount, setNotifications, setPopoverNotifications, showToast: latestShowToast, storeSlug });
     }, [storeSlug, notifications, popoverNotifications, notifUnreadCount]);
   const handleClearReadNotifications = useCallback(async () => {
       const { runHandleClearReadNotifications } = await import('../actions/desktopDeferredActions');
-      return runHandleClearReadNotifications({ fetchNotificationsFromBackend, getStoreSlug, notifTotal, notifications, popoverNotifications, setNotifTotal, setNotifications, setPopoverNotifications, showToast, storeSlug });
+      const { ctx: latestCtx, fwdRef: latestFwdRef } = notifLatestRef.current;
+      const latestShowToast = (...args: any[]) => latestFwdRef.current.showToast(...args);
+      return runHandleClearReadNotifications({ fetchNotificationsFromBackend, getStoreSlug: latestCtx.getStoreSlug, notifTotal, notifications, popoverNotifications, setNotifTotal, setNotifications, setPopoverNotifications, showToast: latestShowToast, storeSlug });
     }, [storeSlug, fetchNotificationsFromBackend, notifications, popoverNotifications, notifTotal]);
   const [pendingNotifDelete, setPendingNotifDelete] = useState<PendingNotificationDeleteAction | null>(null);
   useModalBackHandler({
@@ -234,15 +227,25 @@ export function useMerchantNotifications(ctx: {
     });
   const fetchActivityLogs = useCallback(async (pageToFetch: number = 1, append: boolean = false, category: string = activityCategory, search: string = activitySearch, limit: number = activityLimit) => {
       const { runFetchActivityLogs } = await import('../actions/desktopDeferredActions');
-      return runFetchActivityLogs(pageToFetch, append, category, search, limit, { activityCategory, activityLimit, activityRequestSeqRef, activitySearch, getStoreSlug, setActivityHasMore, setActivityLoading, setActivityLogs, setActivityPage, setActivityTotal, settings, storeSlug });
+      const { getStoreSlug: latestGetStoreSlug, settings: latestSettings } = notifLatestRef.current.ctx;
+      return runFetchActivityLogs(pageToFetch, append, category, search, limit, { activityCategory, activityLimit, activityRequestSeqRef, activitySearch, getStoreSlug: latestGetStoreSlug, setActivityHasMore, setActivityLoading, setActivityLogs, setActivityPage, setActivityTotal, settings: latestSettings, storeSlug });
     }, [storeSlug, activityCategory, activitySearch, activityLimit]);
   const [extendingActivity, setExtendingActivity] = useState<boolean>(false);
   const handleExtendStoreActivity = useCallback(async () => {
       const { runHandleExtendStoreActivity } = await import('../actions/desktopDeferredActions');
-      return runHandleExtendStoreActivity({ getStoreSlug, setExtendingActivity, setSettings, setUserStores, showToast, storeSlug });
+      const { ctx: latestCtx, fwdRef: latestFwdRef } = notifLatestRef.current;
+      const latestShowToast = (...args: any[]) => latestFwdRef.current.showToast(...args);
+      const latestSetUserStores = (...args: any[]) => latestFwdRef.current.setUserStores(...args);
+      return runHandleExtendStoreActivity({ getStoreSlug: latestCtx.getStoreSlug, setExtendingActivity, setSettings: latestCtx.setSettings, setUserStores: latestSetUserStores, showToast: latestShowToast, storeSlug });
     }, [storeSlug]);
   useEffect(() => {
       try {
+        const { ctx: latestCtx, fwdRef: latestFwdRef, fetchNotificationsFromBackend: latestFetchNotifs } = notifLatestRef.current;
+        const { desktopApplyQuotaSnapshotRef, desktopFetchMyQuotaRef, platformSettings, setSettings, settings } = latestCtx;
+        const setGatewayActivationSuccess = (...args: any[]) => latestFwdRef.current.setGatewayActivationSuccess(...args);
+        const setGatewayOrderTerminal = (...args: any[]) => latestFwdRef.current.setGatewayOrderTerminal(...args);
+        const setStoreQuota = (...args: any[]) => latestFwdRef.current.setStoreQuota(...args);
+        const showToast = (...args: any[]) => latestFwdRef.current.showToast(...args);
         const params = new URLSearchParams(window.location.search);
         if (params.get('reactivated') === 'true') {
           showToast('Selamat! Katalog Anda berhasil diaktifkan kembali. Masa aktif diperpanjang 45 hari.');
@@ -293,7 +296,7 @@ export function useMerchantNotifications(ctx: {
                 }
                 const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
                 if (isPaid) {
-                  fetchNotificationsFromBackend(1, false);
+                  latestFetchNotifs(1, false);
                   const { describeAulaaChannelLabel } = await import('../../../shared/finance/checkoutPaymentUtils');
                   const validUntil = data?.quota?.plan_expires_at
                     ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -307,7 +310,7 @@ export function useMerchantNotifications(ctx: {
                     validUntilLabel: validUntil,
                   });
                 } else if (effStatus === 'expired' || effStatus === 'failed') {
-                  fetchNotificationsFromBackend(1, false);
+                  latestFetchNotifs(1, false);
                   const { describeActiveManualChannels, describeAulaaChannelLabel, resolveEnabledPaymentFamilies } = await import('../../../shared/finance/checkoutPaymentUtils');
                   let liveSettings: Record<string, any> = { ...settings, ...platformSettings };
                   try {
@@ -329,7 +332,7 @@ export function useMerchantNotifications(ctx: {
                     manualChannelsLabel: manualAvail ? describeActiveManualChannels(liveSettings) : '',
                   });
                 } else if (effStatus === 'cancelled' || effStatus === 'canceled' || effStatus === 'rejected') {
-                  fetchNotificationsFromBackend(1, false);
+                  latestFetchNotifs(1, false);
                   showToast(`Tagihan ${ord} telah dibatalkan`, 'info');
                 } else {
                   showToast(`Tagihan ${ord} menunggu pembayaran`, 'info');
@@ -361,6 +364,12 @@ export function useMerchantNotifications(ctx: {
   useLayoutEffect(() => {
     portalTabRef.current = portalTab;
     storeSlugRef.current = storeSlug;
+    notifLatestRef.current = {
+      ctx,
+      fwdRef,
+      notifCategoryFilter,
+      fetchNotificationsFromBackend,
+    };
   });
   const desktopIsFetchingTicketsRef = useRef<boolean>(false);
   const desktopLastTicketsFetchTimeRef = useRef<number>(0);
@@ -371,6 +380,8 @@ export function useMerchantNotifications(ctx: {
   const [sseAuthEpoch, setSseAuthEpoch] = useState<number>(0);
   const sseAuthInitRef = useRef<boolean>(false);
   useEffect(() => {
+      void portalTab;
+      void sseAuthEpoch;
       const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
       const isPlatformPortalRoute =
         curPath === '/admin' ||
@@ -387,10 +398,10 @@ export function useMerchantNotifications(ctx: {
   
       let cancelled = false;
       void Promise.resolve().then(() => {
-        if (!cancelled) void fetchNotificationsFromBackend(1, false);
+        if (!cancelled) void notifLatestRef.current.fetchNotificationsFromBackend(1, false);
       });
   
-      const slug = storeSlug || getStoreSlug() || '';
+      const slug = storeSlug || notifLatestRef.current.ctx.getStoreSlug() || '';
   
       let unsubscribeStream: () => void = () => {};
       void import('../../../shared/realtime/sharedNotificationStream').then(({ subscribeSharedNotificationStream }) => {
@@ -399,6 +410,30 @@ export function useMerchantNotifications(ctx: {
         slug,
         onMessage: (_raw, payload) => {
           try {
+            const { ctx: latestCtx, fwdRef: latestFwdRef } = notifLatestRef.current;
+            const { desktopApplyQuotaSnapshotRef, getStoreSlug, setSettings, setStoreSlug } = latestCtx;
+            const fetchMyStores = (...args: any[]) => latestFwdRef.current.fetchMyStores(...args);
+            const loadData = (...args: any[]) => latestFwdRef.current.loadData(...args);
+            const playSupportChime = (...args: any[]) => latestFwdRef.current.playSupportChime(...args);
+            const setActivePolicyModal = (...args: any[]) => latestFwdRef.current.setActivePolicyModal(...args);
+            const setAdminTab = (...args: any[]) => latestFwdRef.current.setAdminTab(...args);
+            const setArchiveConfirmModal = (...args: any[]) => latestFwdRef.current.setArchiveConfirmModal(...args);
+            const setDesktopSuspendedView = (...args: any[]) => latestFwdRef.current.setDesktopSuspendedView(...args);
+            const setEditId = (...args: any[]) => latestFwdRef.current.setEditId(...args);
+            const setRenameMasterModalData = (...args: any[]) => latestFwdRef.current.setRenameMasterModalData(...args);
+            const setReportModalData = (...args: any[]) => latestFwdRef.current.setReportModalData(...args);
+            const setSelectedFauna = (...args: any[]) => latestFwdRef.current.setSelectedFauna(...args);
+            const setShowCreateStoreModal = (...args: any[]) => latestFwdRef.current.setShowCreateStoreModal(...args);
+            const setShowCrudModal = (...args: any[]) => latestFwdRef.current.setShowCrudModal(...args);
+            const setShowQRModal = (...args: any[]) => latestFwdRef.current.setShowQRModal(...args);
+            const setShowQuickPolicyModal = (...args: any[]) => latestFwdRef.current.setShowQuickPolicyModal(...args);
+            const setShowRekberExplainerModal = (...args: any[]) => latestFwdRef.current.setShowRekberExplainerModal(...args);
+            const setShowStoreDropdown = (...args: any[]) => latestFwdRef.current.setShowStoreDropdown(...args);
+            const setShowStoreSwitcherModal = (...args: any[]) => latestFwdRef.current.setShowStoreSwitcherModal(...args);
+            const setStoreChooserComplianceAlert = (...args: any[]) => latestFwdRef.current.setStoreChooserComplianceAlert(...args);
+            const setStoreQuota = (...args: any[]) => latestFwdRef.current.setStoreQuota(...args);
+            const setUserStores = (...args: any[]) => latestFwdRef.current.setUserStores(...args);
+            const showToast = (...args: any[]) => latestFwdRef.current.showToast(...args);
             if (payload && payload.event === 'session_revoked') {
               unsubscribeStream();
               notifyUnauthorized('Sesi Anda telah dicabut dari perangkat lain.');
@@ -832,12 +867,17 @@ export function useMerchantNotificationDetail(ctx: {
   userStores: any[];
   view: any;
 }, _fwdRef: React.MutableRefObject<any>) {
-  const { adminTab, desktopFetchingNotifIdRef, fetchNotificationsFromBackend, getStoreSlug, notifCategoryFilter, notifDebouncedSearch, notifFilter, notifSearchQuery, notifSecurityCountState, notifSystemCountState, notifTotal, notifUnreadCount, notifications, popoverNotifications, selectedNotificationDetail, setAdminTab, setNotifCategoryFilter, setNotifFilter, setNotifPage, setNotifTotal, setNotifUnreadCount, setNotifications, setPopoverNotifications, setSelectedNotificationDetail, settings, showToast, storeSlug, userStores, view } = ctx;
+  const { adminTab, fetchNotificationsFromBackend, getStoreSlug, notifCategoryFilter, notifDebouncedSearch, notifFilter, notifSearchQuery, notifSecurityCountState, notifSystemCountState, notifTotal, notifUnreadCount, notifications, popoverNotifications, selectedNotificationDetail, settings, storeSlug, userStores, view } = ctx;
+  const detailLatestRef = useRef({
+    ctx,
+    handleClearSelectedNotification: (_updateUrl?: boolean) => {},
+  });
 
+  const resolvedStoreSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
   const isSuspendedAccount = useMemo(() => {
       if (checkIsStoreSuspended(storeSlug)) return true;
       if (settings.dormancy_status === 'suspended' || settings.is_suspended) return true;
-      let currentSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
+      let currentSlug = resolvedStoreSlug;
       if (!currentSlug && typeof window !== 'undefined') {
         try {
           const userRaw = localStorage.getItem('catavor_user');
@@ -893,7 +933,7 @@ export function useMerchantNotificationDetail(ctx: {
         }
       }
       return false;
-    }, [settings.dormancy_status, settings.is_suspended, storeSlug, userStores]);
+    }, [settings.dormancy_status, settings.is_suspended, storeSlug, resolvedStoreSlug, userStores]);
   const [desktopSuspendedView, setDesktopSuspendedView] = useState<'hub' | 'chat'>(() => {
       if (typeof window !== 'undefined') {
         const p = window.location.pathname.toLowerCase();
@@ -913,6 +953,7 @@ export function useMerchantNotificationDetail(ctx: {
       } catch {}
     }, [selectedNotificationDetail]);
   const handleClearSelectedNotification = useCallback((updateUrl: boolean = true) => {
+      const { desktopFetchingNotifIdRef, getStoreSlug: latestGetStoreSlug, setSelectedNotificationDetail } = detailLatestRef.current.ctx;
       setSelectedNotificationDetail(null);
       desktopFetchingNotifIdRef.current = null;
       try {
@@ -925,25 +966,35 @@ export function useMerchantNotificationDetail(ctx: {
           url.searchParams.delete('id');
           window.history.pushState({}, '', url.pathname + (url.search ? url.search : ''));
         } else {
-          const slug = storeSlug || getStoreSlug();
+          const slug = storeSlug || latestGetStoreSlug();
           if (slug && url.pathname.includes('/admin/notifications')) {
             window.history.pushState({}, '', `/${slug}/admin/notifications`);
           }
         }
       }
     }, [storeSlug]);
+  useLayoutEffect(() => {
+    detailLatestRef.current = {
+      ctx,
+      handleClearSelectedNotification,
+    };
+  });
   const handleDismissNotification = useCallback(async (notifId: string | number) => {
       const { runHandleDismissNotification } = await import('../actions/desktopDeferredActions');
-      return runHandleDismissNotification(notifId, { getStoreSlug, handleClearSelectedNotification, notifTotal, notifUnreadCount, notifications, popoverNotifications, selectedNotificationDetail, setNotifTotal, setNotifUnreadCount, setNotifications, setPopoverNotifications, setSelectedNotificationDetail, showToast, storeSlug });
+      const { getStoreSlug: latestGetStoreSlug, setNotifTotal, setNotifUnreadCount, setNotifications, setPopoverNotifications, setSelectedNotificationDetail, showToast } = detailLatestRef.current.ctx;
+      return runHandleDismissNotification(notifId, { getStoreSlug: latestGetStoreSlug, handleClearSelectedNotification, notifTotal, notifUnreadCount, notifications, popoverNotifications, selectedNotificationDetail, setNotifTotal, setNotifUnreadCount, setNotifications, setPopoverNotifications, setSelectedNotificationDetail, showToast, storeSlug });
     }, [selectedNotificationDetail, storeSlug, handleClearSelectedNotification, notifications, popoverNotifications, notifUnreadCount, notifTotal]);
   const handleSelectAdminTab = useCallback((tab: any) => {
       if (tab === 'notifications' || adminTab === 'notifications') {
         handleClearSelectedNotification(true);
       }
-      setAdminTab(tab);
+      detailLatestRef.current.ctx.setAdminTab(tab);
     }, [adminTab, handleClearSelectedNotification]);
+  const hasSelectedNotifDetail = Boolean(selectedNotificationDetail);
+  const selectedNotifDetailId = selectedNotificationDetail?.id ?? null;
   useEffect(() => {
-      if (selectedNotificationDetail) {
+      if (hasSelectedNotifDetail) {
+        void selectedNotifDetailId;
         const scrollDesktopToTop = () => {
           try {
             window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -966,8 +1017,10 @@ export function useMerchantNotificationDetail(ctx: {
         });
         return () => cancelAnimationFrame(rafId);
       }
-    }, [selectedNotificationDetail?.id]);
+    }, [hasSelectedNotifDetail, selectedNotifDetailId]);
   useEffect(() => {
+      const { desktopFetchingNotifIdRef, getStoreSlug: latestGetStoreSlug, selectedNotificationDetail: latestSelectedDetail, setSelectedNotificationDetail } = detailLatestRef.current.ctx;
+      const latestClearNotif = detailLatestRef.current.handleClearSelectedNotification;
       const urlParams = new URLSearchParams(window.location.search);
       const notifId = urlParams.get('id');
       const path = window.location.pathname.toLowerCase();
@@ -975,10 +1028,10 @@ export function useMerchantNotificationDetail(ctx: {
   
       if (isNotifPage) {
         if (!notifId) {
-          if (selectedNotificationDetail) {
-            handleClearSelectedNotification(false);
+          if (latestSelectedDetail) {
+            latestClearNotif(false);
           }
-        } else if (!selectedNotificationDetail || String(selectedNotificationDetail.id) !== String(notifId)) {
+        } else if (!latestSelectedDetail || String(latestSelectedDetail.id) !== String(notifId)) {
           if (desktopFetchingNotifIdRef.current === notifId) return;
           const found = notifications.find(n => String(n.id) === String(notifId));
           if (found) {
@@ -989,7 +1042,7 @@ export function useMerchantNotificationDetail(ctx: {
             const token = getClientSessionMarker();
             if (!token) return;
             desktopFetchingNotifIdRef.current = notifId;
-            const slug = storeSlug || getStoreSlug() || '';
+            const slug = storeSlug || latestGetStoreSlug() || '';
             fetch(`/api/notifications/${encodeURIComponent(notifId)}`, {
               credentials: 'include',
               headers: {
@@ -1016,6 +1069,7 @@ export function useMerchantNotificationDetail(ctx: {
         if (typeof window !== 'undefined' && (window as any).__catavor_is_modal_popping) {
           return;
         }
+        const { setSelectedNotificationDetail } = detailLatestRef.current.ctx;
         const path = window.location.pathname.toLowerCase();
         const urlParams = new URLSearchParams(window.location.search);
         const notifId = urlParams.get('id');
@@ -1172,6 +1226,7 @@ export function useMerchantNotificationDetail(ctx: {
   const prevAdminTabForNotifRef = useRef<string>(adminTab);
   useEffect(() => {
       if (adminTab === 'notifications' && prevAdminTabForNotifRef.current !== 'notifications') {
+        const { setNotifCategoryFilter, setNotifFilter, setNotifPage } = detailLatestRef.current.ctx;
         setNotifFilter('all');
         setNotifCategoryFilter('all');
         setNotifPage(1);
@@ -1181,10 +1236,11 @@ export function useMerchantNotificationDetail(ctx: {
     }, [adminTab, fetchNotificationsFromBackend, notifDebouncedSearch]);
   useEffect(() => {
       if (isSuspendedAccount && view === 'admin') {
+        const { getStoreSlug: latestGetStoreSlug, setAdminTab } = detailLatestRef.current.ctx;
         if (adminTab !== 'help' && adminTab !== 'items') {
           setAdminTab('items');
         }
-        const slug = storeSlug || getStoreSlug();
+        const slug = storeSlug || latestGetStoreSlug();
         if (slug && typeof window !== 'undefined') {
           const path = window.location.pathname.toLowerCase();
           if (desktopSuspendedView === 'chat') {

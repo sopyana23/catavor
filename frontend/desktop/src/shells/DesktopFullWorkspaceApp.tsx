@@ -639,26 +639,30 @@ const {
   };
 
   const policiesFetchedRef = useRef(false);
+  const fetchPlatformSettingsRef = useRef(fetchPlatformSettings);
+  useLayoutEffect(() => {
+    fetchPlatformSettingsRef.current = fetchPlatformSettings;
+  });
 
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchPlatformSettings(false);
+      if (!cancelled) void fetchPlatformSettingsRef.current(false);
     });
 
     let lastFocusSettingsSync = 0;
     const handleSyncPlatformSettings = () => {
-      fetchPlatformSettings(true);
+      fetchPlatformSettingsRef.current(true);
     };
     const handleFocusSyncPlatformSettings = () => {
       const now = Date.now();
       if (now - lastFocusSettingsSync < 60000) return;
       lastFocusSettingsSync = now;
-      fetchPlatformSettings(true);
+      fetchPlatformSettingsRef.current(true);
     };
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'catavor_platform_settings_updated') {
-        fetchPlatformSettings(true);
+        fetchPlatformSettingsRef.current(true);
       }
     };
     window.addEventListener('focus', handleFocusSyncPlatformSettings);
@@ -2113,7 +2117,43 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     respectHashOnInitial: false,
   });
 
+  const catalogDeletedDepsRef = useRef({
+    setServerCatalogItems,
+    desktopLastLoadedSlugRef,
+    setServerAdminItems,
+    setStoreChooserComplianceAlert,
+    setAdminUser,
+    setShowStoreSwitcherModal,
+    setShowStoreDropdown,
+    setIsDetailActive,
+    setIsFirstTimeLogin,
+  });
+  useLayoutEffect(() => {
+    catalogDeletedDepsRef.current = {
+      setServerCatalogItems,
+      desktopLastLoadedSlugRef,
+      setServerAdminItems,
+      setStoreChooserComplianceAlert,
+      setAdminUser,
+      setShowStoreSwitcherModal,
+      setShowStoreDropdown,
+      setIsDetailActive,
+      setIsFirstTimeLogin,
+    };
+  });
+
   const handleCatalogDeleted = useCallback((deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
+    const {
+      setServerCatalogItems: latestSetServerCatalogItems,
+      desktopLastLoadedSlugRef: latestLastLoadedSlugRef,
+      setServerAdminItems: latestSetServerAdminItems,
+      setStoreChooserComplianceAlert: latestSetStoreChooserComplianceAlert,
+      setAdminUser: latestSetAdminUser,
+      setShowStoreSwitcherModal: latestSetShowStoreSwitcherModal,
+      setShowStoreDropdown: latestSetShowStoreDropdown,
+      setIsDetailActive: latestSetIsDetailActive,
+      setIsFirstTimeLogin: latestSetIsFirstTimeLogin,
+    } = catalogDeletedDepsRef.current;
     const safeRemaining = Array.isArray(remainingStores) ? remainingStores : [];
     const deletedStoreMeta = userStores.find(s => s.slug?.toLowerCase() === deletedSlug.toLowerCase());
     const notice = purgeDeletedCatalogClientState({
@@ -2132,23 +2172,23 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       setToken(COOKIE_SESSION_MARKER);
     }
     setUserStores(safeRemaining);
-    setAdminUser((prev: any) => (prev ? { ...prev, store_slug: '', stores: safeRemaining } : prev));
+    latestSetAdminUser((prev: any) => (prev ? { ...prev, store_slug: '', stores: safeRemaining } : prev));
     setFaunas([]);
-    setServerAdminItems([]);
-    setServerCatalogItems([]);
+    latestSetServerAdminItems([]);
+    latestSetServerCatalogItems([]);
     setSelectedFauna(null);
-    setIsDetailActive(false);
+    latestSetIsDetailActive(false);
     setError(null);
-    desktopLastLoadedSlugRef.current = '';
+    latestLastLoadedSlugRef.current = '';
     document.documentElement.setAttribute('data-theme', 'navy');
     document.body.setAttribute('data-theme', 'navy');
     setStoreSlug(null);
     setPortalTab('home');
-    setIsFirstTimeLogin(true);
-    setStoreChooserComplianceAlert(notice);
-    setShowStoreDropdown(false);
+    latestSetIsFirstTimeLogin(true);
+    latestSetStoreChooserComplianceAlert(notice);
+    latestSetShowStoreDropdown(false);
     window.history.replaceState({}, '', appendViewParam('/catalogs'));
-    setShowStoreSwitcherModal(true);
+    latestSetShowStoreSwitcherModal(true);
   }, [adminUser?.id, settings?.store_title, userStores]);
 
   // Dynamic Theme Style Resolver for Multi-Tenant Loading Gate Screen

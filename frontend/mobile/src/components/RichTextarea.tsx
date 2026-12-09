@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ChevronDown,
@@ -2251,10 +2251,15 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     }
   }, [value, editorMode]);
 
+  const latestValueRef = useRef(value);
+  useLayoutEffect(() => {
+    latestValueRef.current = value;
+  });
+
   // Initial populate visual editor
   useEffect(() => {
     if (visualEditorRef.current && !visualEditorRef.current.innerHTML) {
-      visualEditorRef.current.innerHTML = markdownToHtml(value || '');
+      visualEditorRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
     }
   }, []);
 
@@ -2390,7 +2395,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       const timer = setTimeout(() => {
         if (editorMode === 'visual') {
           if (fullscreenVisualRef.current) {
-            fullscreenVisualRef.current.innerHTML = markdownToHtml(value || '');
+            fullscreenVisualRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
             moveCursorToEnd(fullscreenVisualRef.current);
           }
         } else {
@@ -2403,7 +2408,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     } else {
       document.body.style.overflow = '';
       if (visualEditorRef.current) {
-        visualEditorRef.current.innerHTML = markdownToHtml(value || '');
+        visualEditorRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
       }
     }
     return () => {

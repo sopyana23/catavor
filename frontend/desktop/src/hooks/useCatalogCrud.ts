@@ -858,9 +858,23 @@ export function useCatalogCrudActions(ctx: {
   const pendingStoreLogoRef = useRef<StagedImageSelection | null>(null)
   const [coverUploading, setCoverUploading] = useState<boolean>(false)
   const pendingStoreCoverRef = useRef<StagedImageSelection | null>(null)
+  const actionsLatestRef = useRef({
+    detailActionDropdownRef,
+    setShowDetailActionDropdown,
+    setOpenCardActionMenuId,
+    getStoreSlug,
+    showToast,
+  })
   useLayoutEffect(() => {
     pendingStoreLogoRef.current = pendingStoreLogo
     pendingStoreCoverRef.current = pendingStoreCover
+    actionsLatestRef.current = {
+      detailActionDropdownRef,
+      setShowDetailActionDropdown,
+      setOpenCardActionMenuId,
+      getStoreSlug,
+      showToast,
+    }
   })
   useEffect(() => {
       return () => {
@@ -926,14 +940,15 @@ export function useCatalogCrudActions(ctx: {
   useEffect(() => {
       if (!showDetailActionDropdown) return;
       const handleClickOutside = (e: MouseEvent) => {
-        if (detailActionDropdownRef.current && !detailActionDropdownRef.current.contains(e.target as Node)) {
-          setShowDetailActionDropdown(false);
+        const { detailActionDropdownRef: dropdownRef, setShowDetailActionDropdown: setShow } = actionsLatestRef.current;
+        if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+          setShow(false);
         }
       };
       const handleKeyDown = (e: KeyboardEvent) => {
         if (e.key === 'Escape' && !e.defaultPrevented) {
           e.preventDefault();
-          setShowDetailActionDropdown(false);
+          actionsLatestRef.current.setShowDetailActionDropdown(false);
         }
       };
       document.addEventListener('mousedown', handleClickOutside);
@@ -948,13 +963,13 @@ export function useCatalogCrudActions(ctx: {
       const handleClickOutside = (e: MouseEvent) => {
         const target = e.target as HTMLElement;
         if (!target.closest('.card-action-popover-container')) {
-          setOpenCardActionMenuId(null);
+          actionsLatestRef.current.setOpenCardActionMenuId(null);
         }
       };
       const handleKeyDown = (e: KeyboardEvent) => {
         if (e.key === 'Escape' && !e.defaultPrevented) {
           e.preventDefault();
-          setOpenCardActionMenuId(null);
+          actionsLatestRef.current.setOpenCardActionMenuId(null);
         }
       };
       document.addEventListener('mousedown', handleClickOutside);
@@ -977,7 +992,8 @@ export function useCatalogCrudActions(ctx: {
     };
   const handleExportCatalog = useCallback(async (format: 'csv' | 'json' = 'csv') => {
       const { runHandleExportCatalog } = await import('../actions/desktopDeferredActions');
-      return runHandleExportCatalog(format, { getStoreSlug, showToast, storeSlug, token });
+      const { getStoreSlug: latestGetStoreSlug, showToast: latestShowToast } = actionsLatestRef.current;
+      return runHandleExportCatalog(format, { getStoreSlug: latestGetStoreSlug, showToast: latestShowToast, storeSlug, token });
     }, [storeSlug, token]);
   const openCreateModal = (initialType: ItemCategoryType = 'physical') => {
       if (token && isStoreOwner) {

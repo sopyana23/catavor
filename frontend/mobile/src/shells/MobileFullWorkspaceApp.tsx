@@ -605,6 +605,10 @@ Terima kasih.`;
       console.warn('Failed to fetch platform settings for GA4 / AdSense:', err);
     }
   };
+  const fetchPlatformSettingsRef = useRef(fetchPlatformSettings);
+  useLayoutEffect(() => {
+    fetchPlatformSettingsRef.current = fetchPlatformSettings;
+  });
 
   const syncMobileAulaaReadiness = useCallback(() => {
     void import('../../../shared/finance/checkoutPaymentUtils')
@@ -715,10 +719,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }
 
   useEffect(() => {
+    void registerStep;
     if (portalTab !== 'checkout') return;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchPlatformSettings();
+      if (!cancelled) void fetchPlatformSettingsRef.current();
     });
     return () => {
       cancelled = true;
@@ -1141,11 +1146,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchPlatformSettings(false);
+      if (!cancelled) void fetchPlatformSettingsRef.current(false);
     });
 
     const handleSyncPlatformSettings = () => {
-      fetchPlatformSettings(true);
+      void fetchPlatformSettingsRef.current(true);
       if (!storeSlug || activeTab === 'admin') {
         syncMobileAulaaReadiness();
       }
@@ -1197,15 +1202,19 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
   })
   const adminUserRef = useRef(adminUser);
+  const sseAuthSyncRef = useRef({ sseAuthInitRef, setSseAuthEpoch });
   useLayoutEffect(() => {
     adminUserRef.current = adminUser;
+    sseAuthSyncRef.current = { sseAuthInitRef, setSseAuthEpoch };
   });
   useEffect(() => {
-    if (!sseAuthInitRef.current) {
-      sseAuthInitRef.current = true;
+    void token;
+    void adminUser?.id;
+    if (!sseAuthSyncRef.current.sseAuthInitRef.current) {
+      sseAuthSyncRef.current.sseAuthInitRef.current = true;
       return;
     }
-    setSseAuthEpoch(v => v + 1);
+    sseAuthSyncRef.current.setSseAuthEpoch((v: number) => v + 1);
   }, [token, adminUser?.id]);
   const [isPasswordChanged, setIsPasswordChanged] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -1381,6 +1390,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     } catch { }
   }, [selectedNotification]);
 
+  const selectedNotificationRef = useRef(selectedNotification);
+  const notifResetSettersRef = useRef({ setNotifFilter, setNotifCategoryFilter, setNotifPage });
+  useLayoutEffect(() => {
+    selectedNotificationRef.current = selectedNotification;
+    notifResetSettersRef.current = { setNotifFilter, setNotifCategoryFilter, setNotifPage };
+  });
+
   // Sync selectedNotification with URL ?id=... across hard page refreshes & direct URL access
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -1390,7 +1406,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     if (!((path.includes('/admin/notifications') || adminSubTab === 'notifications') && notifId)) {
       return;
     }
-    if (selectedNotification && String(selectedNotification.id) === String(notifId)) {
+    if (selectedNotificationRef.current && String(selectedNotificationRef.current.id) === String(notifId)) {
       return;
     }
 
@@ -1459,9 +1475,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [notifications]);
 
+  const selectedNotificationId = selectedNotification?.id;
+
   // Auto scroll to top when opening notification detail (Mobile)
   useEffect(() => {
-    if (selectedNotification) {
+    if (selectedNotificationId) {
       const scrollMobileToTop = () => {
         try {
           window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -1486,16 +1504,16 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       });
       return () => cancelAnimationFrame(rafId);
     }
-  }, [selectedNotification?.id]);
+  }, [selectedNotificationId]);
 
   // When navigating to notifications center, ensure view starts with clean 'all' tab consistently (Mobile)
   const prevAdminSubTabForNotifRef = useRef<string>(adminSubTab);
   useEffect(() => {
     if (isSuspendedAccountState) return;
     if (adminSubTab === 'notifications' && prevAdminSubTabForNotifRef.current !== 'notifications') {
-      setNotifFilter('all');
-      setNotifCategoryFilter('all');
-      setNotifPage(1);
+      notifResetSettersRef.current.setNotifFilter('all');
+      notifResetSettersRef.current.setNotifCategoryFilter('all');
+      notifResetSettersRef.current.setNotifPage(1);
       fetchNotificationsFromBackend(1, false, 'all', notifDebouncedSearch);
     }
     prevAdminSubTabForNotifRef.current = adminSubTab;
@@ -1778,6 +1796,21 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     return runHandleOpenAppealTicket(actionCtxRef.current, notifItem);
   };
 
+  const ticketSyncRef = useRef({
+    setSelectedTicket,
+    ticketsLength: tickets.length,
+    mobileCheckAuthResponseRef,
+    mobileLastTicketsPingTimeRef,
+  });
+  useLayoutEffect(() => {
+    ticketSyncRef.current = {
+      setSelectedTicket,
+      ticketsLength: tickets.length,
+      mobileCheckAuthResponseRef,
+      mobileLastTicketsPingTimeRef,
+    };
+  });
+
   // Auto-select appeal ticket for suspended store when in help/appeal tab
   useEffect(() => {
     if (!isSuspendedAccountState || adminSubTab !== 'help' || selectedTicket || isCreatingTicket) return;
@@ -1790,16 +1823,18 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         (t.subject || '').toLowerCase().includes('pembekuan')
       ) || tickets[0];
       if (appealTck) {
-        setSelectedTicket(appealTck);
+        ticketSyncRef.current.setSelectedTicket(appealTck);
         fetchTicketDetails(appealTck.id);
       }
     }
   }, [isSuspendedAccountState, adminSubTab, selectedTicket, isCreatingTicket, tickets]);
 
   useEffect(() => {
+    void debouncedTicketSearch;
+    void ticketFilter;
     if (!token) return;
     if (adminSubTab === 'help' || isSuspendedAccountState) {
-      fetchSupportTickets(tickets.length > 0, ticketPage);
+      fetchSupportTickets(ticketSyncRef.current.ticketsLength > 0, ticketPage);
     }
   }, [adminSubTab, isSuspendedAccountState, token, debouncedTicketSearch, ticketFilter, ticketPage]);
 
@@ -1869,9 +1904,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     };
   }, [adminSubTab, token, selectedTicket?.id, ticketPage, debouncedTicketSearch, ticketFilter]);
 
+  const selectedTicketId = selectedTicket?.id;
+  const selectedTicketMsgCount = selectedTicket?.messages?.length || 0;
+
   // Auto-scroll ke pesan percakapan terbaru saat tiket baru dibuka atau pesan baru tiba
   useEffect(() => {
-    if (!selectedTicket) {
+    if (!selectedTicketId) {
       lastViewedTicketIdRef.current = null;
       lastMessagesCountRef.current = 0;
       if (adminSubTab === 'help') {
@@ -1884,17 +1922,17 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       return;
     }
 
-    const isNewTicket = selectedTicket.id !== lastViewedTicketIdRef.current;
-    const isNewMessageAdded = (selectedTicket.messages?.length || 0) > lastMessagesCountRef.current;
+    const isNewTicket = selectedTicketId !== lastViewedTicketIdRef.current;
+    const isNewMessageAdded = selectedTicketMsgCount > lastMessagesCountRef.current;
 
     if (isNewTicket || isNewMessageAdded) {
-      lastViewedTicketIdRef.current = selectedTicket.id;
-      lastMessagesCountRef.current = selectedTicket.messages?.length || 0;
+      lastViewedTicketIdRef.current = selectedTicketId;
+      lastMessagesCountRef.current = selectedTicketMsgCount;
       setTimeout(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
       }, 120);
     }
-  }, [selectedTicket?.id, selectedTicket?.messages?.length, adminSubTab]);
+  }, [selectedTicketId, selectedTicketMsgCount, adminSubTab]);
 
   // Upload attachment helper for screenshots
   const handleUploadSupportAttachment = async (files: FileList | null, isReply: boolean = false) => {
@@ -1914,12 +1952,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const fetchTicketsPing = useCallback(async () => {
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
-    if (!token || isPlatformAdmin(adminUser) || isPlatformAdminPath) return;
+    if (!token || isPlatformAdmin(adminUserRef.current) || isPlatformAdminPath) return;
     const now = Date.now();
-    if (now - mobileLastTicketsPingTimeRef.current < 15000) {
+    if (now - ticketSyncRef.current.mobileLastTicketsPingTimeRef.current < 15000) {
       return;
     }
-    mobileLastTicketsPingTimeRef.current = now;
+    ticketSyncRef.current.mobileLastTicketsPingTimeRef.current = now;
     try {
       const slug = storeSlug || getStoreSlug() || '';
       const queryParams = new URLSearchParams();
@@ -1936,8 +1974,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         }
       } else if (res.status === 403) {
         const d = await res.json().catch(() => ({}));
-        if (mobileCheckAuthResponseRef.current) {
-          mobileCheckAuthResponseRef.current(res, d);
+        if (ticketSyncRef.current.mobileCheckAuthResponseRef.current) {
+          ticketSyncRef.current.mobileCheckAuthResponseRef.current(res, d);
         }
       }
     } catch { }
@@ -1966,7 +2004,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       return Boolean(t.has_unread || (t.unread_count && t.unread_count > 0));
     }).length;
     return Math.max(listCount, supportUnreadCount);
-  }, [tickets, supportUnreadCount, selectedTicket?.id, storeSlug, readTicketIds]);
+  }, [tickets, supportUnreadCount, storeSlug, readTicketIds]);
 
   const currentSuspensionCaseId = useMemo(() => {
     return getSuspensionCaseId(settings, userStores?.find(s => s.slug?.toLowerCase() === (storeSlug || getStoreSlug() || '').toLowerCase()));
@@ -2049,7 +2087,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
 
     return { activeAppeal: appeal, hasAdminReply, unreadCount, caseId: currentSuspensionCaseId };
-  }, [isSuspendedAccountState, tickets, userStores, storeSlug, settings.dormancy_suspended_at, supportUnreadCount, currentSuspensionCaseId, adminSubTab, selectedTicket?.id, readTicketIds]);
+  }, [isSuspendedAccountState, tickets, userStores, storeSlug, settings.dormancy_suspended_at, currentSuspensionCaseId, adminSubTab, selectedTicket?.id, readTicketIds]);
 
   const [isStartingAppeal, setIsStartingAppeal] = useState(false);
 
@@ -2058,16 +2096,31 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     return runHandleStartOrOpenAppeal(actionCtxRef.current);
   };
 
+  const activeAppealId = suspendedAppealInfo.activeAppeal?.id;
+  const appealRedirectRef = useRef({
+    setSelectedTicket,
+    setIsCreatingTicket,
+    activeAppeal: suspendedAppealInfo.activeAppeal,
+  });
+  useLayoutEffect(() => {
+    appealRedirectRef.current = {
+      setSelectedTicket,
+      setIsCreatingTicket,
+      activeAppeal: suspendedAppealInfo.activeAppeal,
+    };
+  });
+
   // Auto-redirect to active appeal chat if suspended store enters create ticket view
   useEffect(() => {
-    if (isSuspendedAccountState && isCreatingTicket && suspendedAppealInfo.activeAppeal) {
-      setSelectedTicket(suspendedAppealInfo.activeAppeal);
-      fetchTicketDetails(suspendedAppealInfo.activeAppeal.id);
-      setIsCreatingTicket(false);
+    const { setSelectedTicket: setTck, setIsCreatingTicket: setCreating, activeAppeal } = appealRedirectRef.current;
+    if (isSuspendedAccountState && isCreatingTicket && activeAppealId && activeAppeal) {
+      setTck(activeAppeal);
+      fetchTicketDetails(activeAppealId);
+      setCreating(false);
       const slug = storeSlug || getStoreSlug();
       if (slug) window.history.replaceState({}, '', `/${slug}/admin/appeal`);
     }
-  }, [isSuspendedAccountState, isCreatingTicket, suspendedAppealInfo.activeAppeal?.id]);
+  }, [isSuspendedAccountState, isCreatingTicket, activeAppealId, storeSlug]);
 
   const [masterCategories, setMasterCategories] = useState<Record<ItemCategoryType, string[]>>(DEFAULT_MASTER_CATEGORIES)
   const [masterCategoryContextTab, setMasterCategoryContextTab] = useState<ItemCategoryType>('physical')
@@ -2610,11 +2663,16 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
   }
 
+  const settingsStoreTheme = (settings as any)?.store_theme;
+  const settingsFormStoreTheme = (settingsForm as any)?.store_theme;
+  const adminStoreTheme = adminUser?.store_theme;
+  const adminStoreSlug = adminUser?.store_slug;
+
   // Multi-Tenant Store Theme Syncing Engine (Strictly scoped to Unique Store Routes)
   useEffect(() => {
-    const currentActiveSlug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : null);
+    const currentActiveSlug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUserRef.current) ? (storeSlug || adminStoreSlug) : null);
     if (currentActiveSlug) {
-      const activeTheme = (settings as any)?.store_theme || (settingsForm as any)?.store_theme || adminUser?.store_theme || 'navy';
+      const activeTheme = settingsStoreTheme || settingsFormStoreTheme || adminStoreTheme || 'navy';
       document.documentElement.setAttribute('data-theme', activeTheme);
       document.body.setAttribute('data-theme', activeTheme);
     } else {
@@ -2622,7 +2680,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       document.documentElement.setAttribute('data-theme', 'navy');
       document.body.setAttribute('data-theme', 'navy');
     }
-  }, [storeSlug, (settings as any)?.store_theme, (settingsForm as any)?.store_theme, adminUser?.store_theme]);
+  }, [storeSlug, settingsStoreTheme, settingsFormStoreTheme, adminStoreTheme, adminStoreSlug]);
 
   // Admin Profile SubTab & State (Mobile)
   const [profileSubTab, setProfileSubTab] = useState<'info' | 'logs'>(() => {
@@ -2908,7 +2966,29 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     respectHashOnInitial: false,
   });
 
+  const catalogDeletedHelpersRef = useRef({
+    setStoreChooserComplianceAlert,
+    setIsDetailActive,
+    setShowStoreSwitcherModal,
+    setServerCatalogItems,
+    setIsFirstTimeLogin,
+    mobileLastLoadedSlugRef,
+    setServerAdminItems,
+  });
+  useLayoutEffect(() => {
+    catalogDeletedHelpersRef.current = {
+      setStoreChooserComplianceAlert,
+      setIsDetailActive,
+      setShowStoreSwitcherModal,
+      setServerCatalogItems,
+      setIsFirstTimeLogin,
+      mobileLastLoadedSlugRef,
+      setServerAdminItems,
+    };
+  });
+
   const handleCatalogDeleted = useCallback((deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
+    const h = catalogDeletedHelpersRef.current;
     const safeRemaining = Array.isArray(remainingStores) ? remainingStores : [];
     const deletedMeta = userStores.find((s: any) => s.slug?.toLowerCase() === deletedSlug.toLowerCase());
     const notice = purgeDeletedCatalogClientState({
@@ -2929,22 +3009,22 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setUserStores(safeRemaining);
     setAdminUser((prev: any) => (prev ? { ...prev, store_slug: '', stores: safeRemaining } : prev));
     setFaunas([]);
-    setServerAdminItems(null);
-    setServerCatalogItems([]);
+    h.setServerAdminItems(null);
+    h.setServerCatalogItems([]);
     setSelectedFauna(null);
-    setIsDetailActive(false);
+    h.setIsDetailActive(false);
     setError(null);
-    mobileLastLoadedSlugRef.current = '';
+    h.mobileLastLoadedSlugRef.current = '';
     document.documentElement.setAttribute('data-theme', 'navy');
     document.body.setAttribute('data-theme', 'navy');
     setStoreSlug(null);
     setPortalTab('home');
     setView('tabs');
     setActiveTab('catalog');
-    setIsFirstTimeLogin(true);
-    setStoreChooserComplianceAlert(notice);
+    h.setIsFirstTimeLogin(true);
+    h.setStoreChooserComplianceAlert(notice);
     window.history.replaceState({ chooser: true }, '', appendViewParam('/catalogs'));
-    setShowStoreSwitcherModal(true);
+    h.setShowStoreSwitcherModal(true);
   }, [adminUser?.id, settings?.store_title, userStores]);
 
   // Authoritative Mobile Theme Sync:

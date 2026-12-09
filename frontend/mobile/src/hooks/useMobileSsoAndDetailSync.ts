@@ -23,10 +23,8 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     activeTab,
     adminUser,
     catalogScrollYRef,
-    catalogStickySentinelRef,
     crudImageFiles,
     crudImages,
-    detailHeaderRef,
     detailRecommendations,
     exitProductTypeSelectorRef,
     faunas,
@@ -41,7 +39,6 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     isStoreOwner,
     isUserNavRef,
     lastDetailScrollYRef,
-    lastFilterScrollYRef,
     markUserNavigation,
     masterCategories,
     masterCategoryContextTab,
@@ -50,7 +47,6 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     masterStatuses,
     mfaChallenge,
     mobileLastTokenCheckTimeRef,
-    mobileTopStackRef,
     mobileVerifiedTokenRef,
     platformSettings,
     registerBillingCycle,
@@ -62,13 +58,11 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     selectedFauna,
     serverAdminItems,
     serverCatalogItems,
-    setActionMenuData,
     setActiveImageIndex,
     setActiveTab,
     setAdminSubTab,
     setAdminUser,
     setAppliedCoupon,
-    setArchiveConfirmModal,
     setCrudError,
     setCrudFieldErrors,
     setCrudForm,
@@ -77,9 +71,7 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     setCustomClass,
     setDeleteMasterModalData,
     setDetailRecommendations,
-    setFirstPasswordForm,
     setIsChangingTypeInEditor,
-    setIsCreatingTicket,
     setIsDetailActive,
     setIsDetailHeaderHidden,
     setIsFilterHidden,
@@ -90,27 +82,15 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     setPaymentProofPreview,
     setPortalTab,
     setPreviousPortalTab,
-    setProfileForm,
     setRegisterBillingCycle,
     setRegisterPlan,
     setRegisterStep,
-    setReportModalData,
     setSelectedFauna,
-    setSelectedNotification,
-    setSelectedTicket,
     setSettings,
     setSettingsForm,
-    setShowAdminFilterSheet,
-    setShowCategorySheet,
-    setShowCreateStoreModal,
     setShowCustomClassInput,
-    setShowDiscardConfirmSheet,
-    setShowFilterSheet,
-    setShowLightbox,
     setShowMobileCancelModal,
     setShowProductTypeSelector,
-    setShowPurchaseOptions,
-    setShowSortSheet,
     setShowStoreSwitcherModal,
     setStoreSlug,
     setToken,
@@ -123,22 +103,28 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     typeDraftsRef,
   } = ctx;
 
+  const ctxRef = useRef(ctx);
+  useLayoutEffect(() => {
+    ctxRef.current = ctx;
+  });
+
 useEffect(() => {
     let accumulatedUp = 0;
     let accumulatedDown = 0;
     let rafId: number | null = null;
+    const c = ctxRef.current;
 
     if (isDetailActive) {
       const initialY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
-      lastDetailScrollYRef.current = initialY;
+      c.lastDetailScrollYRef.current = initialY;
       if (initialY <= 36) {
-        setIsDetailHeaderHidden(false);
+        c.setIsDetailHeaderHidden(false);
       }
     } else {
       const initialY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
-      lastFilterScrollYRef.current = initialY;
+      c.lastFilterScrollYRef.current = initialY;
       if (initialY <= 30) {
-        setIsFilterHidden(false);
+        c.setIsFilterHidden(false);
       }
     }
 
@@ -146,28 +132,29 @@ useEffect(() => {
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
+        const latest = ctxRef.current;
         const currentScrollY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
         if (isDetailActive) {
           const hasPreviewOffset = Boolean(isStoreOwner && activeTab !== 'admin' && !window.location.pathname.toLowerCase().includes('/admin'));
-          const detailHdrH = detailHeaderRef.current?.offsetHeight || 68;
+          const detailHdrH = latest.detailHeaderRef.current?.offsetHeight || 68;
           const minDetailHideY = detailHdrH + (hasPreviewOffset ? 34 : 0) + 12;
 
           if (currentScrollY <= minDetailHideY || maxScroll <= minDetailHideY + 24) {
-            setIsDetailHeaderHidden(false);
+            latest.setIsDetailHeaderHidden(false);
             accumulatedUp = 0;
             accumulatedDown = 0;
-            lastDetailScrollYRef.current = currentScrollY;
+            latest.lastDetailScrollYRef.current = currentScrollY;
             return;
           }
 
-          const delta = currentScrollY - lastDetailScrollYRef.current;
+          const delta = currentScrollY - latest.lastDetailScrollYRef.current;
           if (delta > 0) {
             accumulatedUp = 0;
             accumulatedDown += delta;
             if (accumulatedDown > 12) {
-              setIsDetailHeaderHidden(true);
+              latest.setIsDetailHeaderHidden(true);
             }
           } else if (delta < 0) {
             accumulatedDown = 0;
@@ -175,11 +162,11 @@ useEffect(() => {
             const isNearBottomBounce = maxScroll > 48 && currentScrollY >= maxScroll - 24;
             const revealThreshold = isNearBottomBounce ? 24 : 6;
             if (accumulatedUp > revealThreshold) {
-              setIsDetailHeaderHidden(false);
+              latest.setIsDetailHeaderHidden(false);
             }
           }
 
-          lastDetailScrollYRef.current = currentScrollY;
+          latest.lastDetailScrollYRef.current = currentScrollY;
           return;
         }
 
@@ -187,30 +174,30 @@ useEffect(() => {
         // (avoids an empty gap between the CTA banner and the product grid on short scroll or 1-item catalogs).
         const previewOffset = isStoreOwner ? ((document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 0) : 0;
         let hasScrolledPastStickySlot = false;
-        if (catalogStickySentinelRef.current) {
-          const sentinelTop = catalogStickySentinelRef.current.getBoundingClientRect().top;
+        if (latest.catalogStickySentinelRef.current) {
+          const sentinelTop = latest.catalogStickySentinelRef.current.getBoundingClientRect().top;
           hasScrolledPastStickySlot = sentinelTop <= (previewOffset + 12);
         } else {
-          const topStackH = mobileTopStackRef.current?.offsetHeight || 64;
+          const topStackH = latest.mobileTopStackRef.current?.offsetHeight || 64;
           hasScrolledPastStickySlot = currentScrollY > (topStackH + previewOffset + 16);
         }
 
         if (currentScrollY <= 30 || !hasScrolledPastStickySlot) {
-          setIsFilterHidden(false);
+          latest.setIsFilterHidden(false);
           accumulatedUp = 0;
           accumulatedDown = 0;
-          lastFilterScrollYRef.current = currentScrollY;
+          latest.lastFilterScrollYRef.current = currentScrollY;
           return;
         }
 
-        const delta = currentScrollY - lastFilterScrollYRef.current;
+        const delta = currentScrollY - latest.lastFilterScrollYRef.current;
 
         if (delta > 0) {
           // User is scrolling DOWN past the sticky slot
           accumulatedUp = 0;
           accumulatedDown += delta;
           if (accumulatedDown > 10) {
-            setIsFilterHidden(true);
+            latest.setIsFilterHidden(true);
           }
         } else if (delta < 0) {
           // User is scrolling UP (instant reveal on slight scroll up, ignoring bottom overscroll bounce)
@@ -219,11 +206,11 @@ useEffect(() => {
           const isNearBottomBounce = maxScroll > 48 && currentScrollY >= maxScroll - 24;
           const revealThreshold = isNearBottomBounce ? 24 : 5;
           if (accumulatedUp > revealThreshold) {
-            setIsFilterHidden(false);
+            latest.setIsFilterHidden(false);
           }
         }
 
-        lastFilterScrollYRef.current = currentScrollY;
+        latest.lastFilterScrollYRef.current = currentScrollY;
       });
     };
 
@@ -237,12 +224,12 @@ useEffect(() => {
   // Sync profile when adminUser loads
   useEffect(() => {
     if (adminUser) {
-      setProfileForm((prev: any) => ({
+      ctxRef.current.setProfileForm((prev: any) => ({
         ...prev,
         name: adminUser.name,
         email: adminUser.email
       }))
-      setFirstPasswordForm((prev: any) => ({
+      ctxRef.current.setFirstPasswordForm((prev: any) => ({
         ...prev,
         name: adminUser.name,
         email: adminUser.email
@@ -255,6 +242,10 @@ useEffect(() => {
     const { runProcessGoogleUserPayload } = await import('../actions/mobileDeferredActions');
     return runProcessGoogleUserPayload(actionCtxRef.current, googleUser);
   };
+  const processGoogleUserPayloadRef = useRef(processGoogleUserPayload);
+  useLayoutEffect(() => {
+    processGoogleUserPayloadRef.current = processGoogleUserPayload;
+  });
 
   useEffect(() => {
     if (ctx.token) return;
@@ -436,7 +427,7 @@ useEffect(() => {
         if (res.ok) {
           const googleUser = await res.json();
           if (googleUser && googleUser.email) {
-            processGoogleUserPayload({
+            processGoogleUserPayloadRef.current({
               email: googleUser.email,
               name: googleUser.name,
               google_id: googleUser.sub,
@@ -449,7 +440,7 @@ useEffect(() => {
       } catch (err) {
         console.error('Failed to fetch userinfo from Google token:', err);
       }
-      processGoogleUserPayload({
+      processGoogleUserPayloadRef.current({
         email: '',
         name: '',
         google_id: '',
@@ -828,34 +819,35 @@ useEffect(() => {
 
   // Atomic transient overlay and modal cleanup helper (Task 1.4)
   const closeAllTransientOverlays = useCallback(() => {
-    setShowLightbox(false);
-    setSelectedFauna(null);
-    setIsDetailActive(false);
-    setIsDetailHeaderHidden(false);
-    lastDetailScrollYRef.current = 0;
-    activeDetailItemIdRef.current = null;
-    isDetailActiveRef.current = false;
-    setActionMenuData(null);
-    setShowStoreSwitcherModal(false);
-    setShowCreateStoreModal(false);
-    setIsCreatingTicket(false);
-    setSelectedTicket(null);
-    setSelectedNotification(null);
+    const c = ctxRef.current;
+    c.setShowLightbox(false);
+    c.setSelectedFauna(null);
+    c.setIsDetailActive(false);
+    c.setIsDetailHeaderHidden(false);
+    c.lastDetailScrollYRef.current = 0;
+    c.activeDetailItemIdRef.current = null;
+    c.isDetailActiveRef.current = false;
+    c.setActionMenuData(null);
+    c.setShowStoreSwitcherModal(false);
+    c.setShowCreateStoreModal(false);
+    c.setIsCreatingTicket(false);
+    c.setSelectedTicket(null);
+    c.setSelectedNotification(null);
     try {
       sessionStorage.removeItem('catavor_merchant_active_ticket_id');
       sessionStorage.removeItem('catavor_merchant_active_ticket_data');
       sessionStorage.removeItem('catavor_active_notification_id');
       sessionStorage.removeItem('catavor_active_notification_data');
     } catch { }
-    setShowCategorySheet(false);
-    setShowSortSheet(false);
-    setShowFilterSheet(false);
-    setShowAdminFilterSheet(false);
-    setShowProductTypeSelector(false);
-    setReportModalData(null);
-    setShowPurchaseOptions(false);
-    setShowDiscardConfirmSheet(false);
-    setArchiveConfirmModal(null);
+    c.setShowCategorySheet(false);
+    c.setShowSortSheet(false);
+    c.setShowFilterSheet(false);
+    c.setShowAdminFilterSheet(false);
+    c.setShowProductTypeSelector(false);
+    c.setReportModalData(null);
+    c.setShowPurchaseOptions(false);
+    c.setShowDiscardConfirmSheet(false);
+    c.setArchiveConfirmModal(null);
   }, []);
 
   // Navigation helpers

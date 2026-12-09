@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Shield,
   Users,
@@ -219,10 +219,16 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
     }
   };
 
+  const fetchRBACDataRef = useRef(fetchRBACData);
+  useLayoutEffect(() => {
+    fetchRBACDataRef.current = fetchRBACData;
+  });
+
   useEffect(() => {
+    void token;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchRBACData();
+      if (!cancelled) void fetchRBACDataRef.current();
     });
     return () => {
       cancelled = true;

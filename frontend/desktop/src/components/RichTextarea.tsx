@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ChevronDown,
@@ -1022,7 +1022,7 @@ export const HeadingDropdown: React.FC<{
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const calculateCoords = () => {
+  const calculateCoords = useCallback(() => {
     if (!buttonRef.current) return { top: 0, left: 0 };
     const rect = buttonRef.current.getBoundingClientRect();
     const menuWidth = isZen ? 205 : 190;
@@ -1037,7 +1037,7 @@ export const HeadingDropdown: React.FC<{
     }
     if (left < 10) left = 10;
     return { top, left };
-  };
+  }, [isZen]);
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -1087,7 +1087,7 @@ export const HeadingDropdown: React.FC<{
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, isZen]);
+  }, [isOpen, calculateCoords]);
 
   const handleSelect = (level: 1 | 2 | 3) => {
     onSelect(level);
@@ -1257,7 +1257,7 @@ export const ListDropdown: React.FC<{
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const calculateCoords = () => {
+  const calculateCoords = useCallback(() => {
     if (!buttonRef.current) return { top: 0, left: 0 };
     const rect = buttonRef.current.getBoundingClientRect();
     const menuWidth = isZen ? 205 : 190;
@@ -1272,7 +1272,7 @@ export const ListDropdown: React.FC<{
     }
     if (left < 10) left = 10;
     return { top, left };
-  };
+  }, [isZen]);
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -1322,7 +1322,7 @@ export const ListDropdown: React.FC<{
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, isZen]);
+  }, [isOpen, calculateCoords]);
 
   const handleSelect = (type: 'bullet' | 'number') => {
     onSelect(type);
@@ -1903,10 +1903,15 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     }
   }, [value, editorMode]);
 
+  const latestValueRef = useRef(value);
+  useLayoutEffect(() => {
+    latestValueRef.current = value;
+  });
+
   // Initial populate visual editor
   useEffect(() => {
     if (visualEditorRef.current && !visualEditorRef.current.innerHTML) {
-      visualEditorRef.current.innerHTML = markdownToHtml(value || '');
+      visualEditorRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
     }
   }, []);
 
@@ -2042,7 +2047,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       const timer = setTimeout(() => {
         if (editorMode === 'visual') {
           if (fullscreenVisualRef.current) {
-            fullscreenVisualRef.current.innerHTML = markdownToHtml(value || '');
+            fullscreenVisualRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
             moveCursorToEnd(fullscreenVisualRef.current);
           }
         } else {
@@ -2055,7 +2060,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     } else {
       document.body.style.overflow = '';
       if (visualEditorRef.current) {
-        visualEditorRef.current.innerHTML = markdownToHtml(value || '');
+        visualEditorRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
       }
     }
     return () => {

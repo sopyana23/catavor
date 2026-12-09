@@ -94,24 +94,29 @@ export function useSupportTickets(ctx: {
   const merchantTicketTextareaRef = useRef<HTMLTextAreaElement>(null);
   const desktopTicketChatContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const hasSelectedTicket = Boolean(selectedTicket);
+  const selectedTicketScrollId = selectedTicket?.id ?? null;
+  const selectedTicketMsgCount = selectedTicket?.messages?.length ?? 0;
   useEffect(() => {
-      if (selectedTicket) {
-        setTimeout(() => {
-          if (messagesEndRef.current) {
-            messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
-          } else if (desktopTicketChatContainerRef.current) {
-            try {
-              desktopTicketChatContainerRef.current.scrollTo({
-                top: desktopTicketChatContainerRef.current.scrollHeight,
-                behavior: 'smooth'
-              });
-            } catch {
-              desktopTicketChatContainerRef.current.scrollTop = desktopTicketChatContainerRef.current.scrollHeight;
-            }
+      if (!hasSelectedTicket) return;
+      void selectedTicketScrollId;
+      void selectedTicketMsgCount;
+      const timer = setTimeout(() => {
+        if (messagesEndRef.current) {
+          messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        } else if (desktopTicketChatContainerRef.current) {
+          try {
+            desktopTicketChatContainerRef.current.scrollTo({
+              top: desktopTicketChatContainerRef.current.scrollHeight,
+              behavior: 'smooth'
+            });
+          } catch {
+            desktopTicketChatContainerRef.current.scrollTop = desktopTicketChatContainerRef.current.scrollHeight;
           }
-        }, 120);
-      }
-    }, [selectedTicket?.id, selectedTicket?.messages?.length]);
+        }
+      }, 120);
+      return () => clearTimeout(timer);
+    }, [hasSelectedTicket, selectedTicketScrollId, selectedTicketMsgCount]);
   useEffect(() => {
       if (merchantTicketTextareaRef.current) {
         if (!ticketReplyText) {
@@ -326,10 +331,24 @@ export function useSupportTickets(ctx: {
       const { runFetchTicketDetails } = await import('../actions/desktopDeferredActions');
       return runFetchTicketDetails(ticketId, { adminUser, desktopFetchTicketsPingRef, desktopIsFetchingTicketDetailsRef, getAuthHeaders, markTicketIdRead, readTicketIdsRef, setSelectedTicket, setSupportUnreadCount, setTickets, token });
     };
+  const ticketsLatestRef = useRef({
+    fetchSupportTickets,
+    fetchTicketDetails,
+    ticketsLength: tickets.length,
+    getAuthHeaders,
+    getStoreSlug,
+  });
   useLayoutEffect(() => {
     desktopActiveTicketRef.current = selectedTicket?.id || null;
     desktopFetchTicketDetailsRef.current = fetchTicketDetails;
     desktopFetchSupportTicketsRef.current = fetchSupportTickets;
+    ticketsLatestRef.current = {
+      fetchSupportTickets,
+      fetchTicketDetails,
+      ticketsLength: tickets.length,
+      getAuthHeaders,
+      getStoreSlug,
+    };
   });
   const extractTicketFromNotif = (item: any): string | null => {
       if (!item) return null;
@@ -357,27 +376,34 @@ export function useSupportTickets(ctx: {
     };
   useEffect(() => {
       if (!token || adminTab !== 'help') return;
-      fetchSupportTickets(tickets.length > 0, ticketPage);
+      void debouncedTicketSearch;
+      void ticketFilter;
+      void storeSlug;
+      void ticketLimit;
+      ticketsLatestRef.current.fetchSupportTickets(ticketsLatestRef.current.ticketsLength > 0, ticketPage);
     }, [adminTab, token, debouncedTicketSearch, ticketFilter, storeSlug, ticketPage, ticketLimit]);
   useEffect(() => {
       const isChatActive = adminTab === 'help' || (isSuspendedAccount && desktopSuspendedView === 'chat');
       if (!token || !isChatActive) return;
+      void debouncedTicketSearch;
+      void ticketFilter;
+      void storeSlug;
   
       const intervalMs = (isSuspendedAccount && desktopSuspendedView === 'chat') ? 8000 : 45000;
       const timer = setInterval(() => {
         if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
         if (selectedTicket?.id) {
-          fetchTicketDetails(selectedTicket.id);
+          ticketsLatestRef.current.fetchTicketDetails(selectedTicket.id);
         }
-        fetchSupportTickets(true, ticketPage);
+        ticketsLatestRef.current.fetchSupportTickets(true, ticketPage);
       }, intervalMs);
   
       const handleVisibility = () => {
         if (document.visibilityState === 'visible' && (adminTab === 'help' || (isSuspendedAccount && desktopSuspendedView === 'chat'))) {
           if (selectedTicket?.id) {
-            fetchTicketDetails(selectedTicket.id);
+            ticketsLatestRef.current.fetchTicketDetails(selectedTicket.id);
           }
-          fetchSupportTickets(true, ticketPage);
+          ticketsLatestRef.current.fetchSupportTickets(true, ticketPage);
         }
       };
       document.addEventListener('visibilitychange', handleVisibility);
@@ -397,7 +423,8 @@ export function useSupportTickets(ctx: {
   const [supportUnreadCount, setSupportUnreadCount] = useState<number>(0);
   const fetchTicketsPing = useCallback(async () => {
       const { runFetchTicketsPing } = await import('../actions/desktopDeferredActions');
-      return runFetchTicketsPing({ getAuthHeaders, getStoreSlug, isStoreOwner, setSupportUnreadCount, storeSlug, token, view });
+      const { getAuthHeaders: latestGetAuthHeaders, getStoreSlug: latestGetStoreSlug } = ticketsLatestRef.current;
+      return runFetchTicketsPing({ getAuthHeaders: latestGetAuthHeaders, getStoreSlug: latestGetStoreSlug, isStoreOwner, setSupportUnreadCount, storeSlug, token, view });
     }, [token, isStoreOwner, view, storeSlug]);
   useLayoutEffect(() => {
     desktopFetchTicketsPingRef.current = fetchTicketsPing;
@@ -412,18 +439,18 @@ export function useSupportTickets(ctx: {
   
       return () => clearInterval(interval);
     }, [fetchTicketsPing, token, isStoreOwner, view]);
+  const resolvedStoreSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
   const unreadTicketsCount = useMemo(() => {
-      const activeSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
       const listCount = tickets.filter(t => {
         if (readTicketIds.has(String(t.id))) return false;
-        if (activeSlug && t.store?.slug && t.store.slug.toLowerCase() !== activeSlug) return false;
+        if (resolvedStoreSlug && t.store?.slug && t.store.slug.toLowerCase() !== resolvedStoreSlug) return false;
         return Boolean(t.has_unread || (t.unread_count && t.unread_count > 0));
       }).length;
       return Math.max(listCount, supportUnreadCount);
-    }, [tickets, supportUnreadCount, selectedTicket?.id, storeSlug, readTicketIds]);
+    }, [tickets, supportUnreadCount, resolvedStoreSlug, readTicketIds]);
   const currentSuspensionCaseId = useMemo(() => {
-      return getSuspensionCaseId(settings, userStores?.find(s => s.slug?.toLowerCase() === (storeSlug || getStoreSlug() || '').toLowerCase()));
-    }, [settings, userStores, storeSlug]);
+      return getSuspensionCaseId(settings, userStores?.find(s => s.slug?.toLowerCase() === resolvedStoreSlug));
+    }, [settings, userStores, resolvedStoreSlug]);
   const isRealHumanAdminMessage = (m: any): boolean => {
       if (!m) return false;
       const senderType = String(m.sender_type || m.sender || '').toLowerCase();
@@ -438,7 +465,7 @@ export function useSupportTickets(ctx: {
     };
   const suspendedAppealInfo = useMemo(() => {
       if (!isSuspendedAccount) return { activeAppeal: null, hasAdminReply: false, unreadCount: 0, caseId: currentSuspensionCaseId };
-      const currentStoreSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
+      const currentStoreSlug = resolvedStoreSlug;
       const currentStoreObj = userStores?.find(s => s.slug?.toLowerCase() === currentStoreSlug);
       const currentStoreId = currentStoreObj?.id;
   
@@ -500,7 +527,7 @@ export function useSupportTickets(ctx: {
       }
   
       return { activeAppeal: appeal, hasAdminReply, unreadCount, caseId: currentSuspensionCaseId };
-    }, [isSuspendedAccount, tickets, userStores, storeSlug, settings.dormancy_suspended_at, supportUnreadCount, currentSuspensionCaseId, desktopSuspendedView, selectedTicket?.id, readTicketIds]);
+    }, [isSuspendedAccount, tickets, userStores, resolvedStoreSlug, settings.dormancy_suspended_at, currentSuspensionCaseId, desktopSuspendedView, selectedTicket?.id, readTicketIds]);
   const [isStartingAppeal, setIsStartingAppeal] = useState(false);
   const handleStartOrOpenAppeal = async () => {
       const { runHandleStartOrOpenAppeal } = await import('../actions/desktopDeferredActions');

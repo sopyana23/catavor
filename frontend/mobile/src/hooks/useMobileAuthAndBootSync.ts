@@ -29,24 +29,18 @@ import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTh
 export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
   const {
     aboutSubView,
-    activeDetailItemIdRef,
     activeTab,
     adminSubTab,
     adminUser,
-    adminUserRef,
     appliedCoupon,
     classFilter,
-    crudForm,
     crudMode,
     displayLimit,
     editId,
     error,
-    faunas,
     fetchCatalogMetrics,
     fetchMyStores,
-    fetchNotificationsFromBackend,
     fetchServerCatalog,
-    fetchSupportTickets,
     filteredFaunas,
     getStoreSlug,
     habitatFilter,
@@ -54,44 +48,33 @@ export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React
     isCreatingTicket,
     isDetailActive,
     isFetchingMore,
-    isInitialLoadRef,
-    isPopStateRef,
     isReservedStoreSlug,
     isSuspendedAccountState,
-    isUserNavRef,
     liveAulaaMethods,
     loadingMore,
     mobileAccountSubTab,
     mobileApplyQuotaSnapshotRef,
-    mobileAulaaChannel,
     mobileCheckAuthResponseRef,
-    mobileCheckTokenValidityRef,
     mobileFetchMyQuotaRef,
     mobileFetchSupportTicketsRef,
     mobileHandleStoreBannedEvictionRef,
     mobileLastLoadedSlugRef,
     mobileLastLoadedTimeRef,
     mobileLastQuotaFetchTimeRef,
-    mobileLastTokenCheckTimeRef,
     mobileSettingsTab,
     mobileSubPageView,
-    mobileVerifiedTokenRef,
     paymentMethod,
     platformSettings,
     portalTab,
-    portalTabRef,
     productTypeFilter,
     registerBillingCycle,
     registerForm,
     registerPlan,
     registerStep,
-    resetRegisterFormState,
     search,
     selectedFauna,
     selectedNotification,
     selectedTicket,
-    serverAdminItems,
-    serverCatalogItems,
     serverPagination,
     setAboutSubView,
     setActionMenuData,
@@ -101,7 +84,6 @@ export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React
     setAdminUser,
     setArchiveConfirmModal,
     setCatalogMetrics,
-    setDisplayLimit,
     setDynamicFaqs,
     setError,
     setFaunas,
@@ -113,7 +95,6 @@ export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React
     setIsFirstTimeLogin,
     setIsPasswordChanged,
     setLoading,
-    setLoadingMore,
     setLoginError,
     setLoginForm,
     setMasterCategories,
@@ -121,8 +102,6 @@ export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React
     setMasterHabitats,
     setMasterShippingCoverages,
     setMasterStatuses,
-    setMobileAulaaChannel,
-    setPaymentMethod,
     setPortalTab,
     setSelectedFauna,
     setServerAdminItems,
@@ -147,12 +126,14 @@ export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React
     sortBy,
     storeSlug,
     storeSlugRef,
-    ticketPage,
     token,
     userStores,
     view,
   } = ctx;
-  const openDetailsSheet = (...args: any[]) => fwdRef.current.openDetailsSheet(...args);
+  const latestCtxRef = useRef({ ctx, fwdRef });
+  useLayoutEffect(() => {
+    latestCtxRef.current = { ctx, fwdRef };
+  });
 
 const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.') => {
     try {
@@ -414,13 +395,32 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     }
   };
 
+  const latestAuthHelpersRef = useRef({
+    fetchSubscriptionPlans,
+    fetchPlatformFaqs,
+    fetchMyQuota,
+    handleUnauthorized,
+    handleStoreBannedEviction,
+    handleAccountBanned,
+  });
+  useLayoutEffect(() => {
+    latestAuthHelpersRef.current = {
+      fetchSubscriptionPlans,
+      fetchPlatformFaqs,
+      fetchMyQuota,
+      handleUnauthorized,
+      handleStoreBannedEviction,
+      handleAccountBanned,
+    };
+  });
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPlansUpdated = () => {
-      fetchSubscriptionPlans(true);
+      void latestAuthHelpersRef.current.fetchSubscriptionPlans(true);
     };
     const onFaqsUpdated = () => {
-      fetchPlatformFaqs();
+      void latestAuthHelpersRef.current.fetchPlatformFaqs();
     };
     window.addEventListener('catavor_plans_updated', onPlansUpdated);
     window.addEventListener('catavor_faqs_updated', onFaqsUpdated);
@@ -431,19 +431,22 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   }, []);
 
   useEffect(() => {
+    void adminUser?.id;
+    const c = latestCtxRef.current.ctx;
+    const h = latestAuthHelpersRef.current;
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
     const isPublicStorefrontOnly = Boolean(storeSlug) && activeTab !== 'admin' && !isPlatformAdminPath;
     if (!isPublicStorefrontOnly) {
-      fetchSubscriptionPlans();
+      void h.fetchSubscriptionPlans();
       if (!storeSlug) {
-        fetchPlatformFaqs();
+        void h.fetchPlatformFaqs();
       }
     }
-    if (token && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState) {
-      fetchMyQuota(true);
+    if (token && !isPlatformAdmin(c.adminUser) && !isPlatformAdminPath && !isSuspendedAccountState) {
+      void h.fetchMyQuota(true);
       if (activeTab === 'admin') {
-        fetchMyStores(true);
+        void c.fetchMyStores(true);
       }
     }
   }, [token, storeSlug, activeTab, adminUser?.id, isSuspendedAccountState]);
@@ -452,6 +455,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   // Dua tingkat: >=5 detik segarkan kuota & status toko aktif (anti-stale lintas perangkat);
   // >5 menit resync penuh (tiket/support & notifikasi) bila SSE putus saat tab idle.
   useEffect(() => {
+    void activeTab;
     let lastFocusSync = Date.now();
 
     const handleVisibilityOrFocus = () => {
@@ -461,23 +465,25 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       if (!shouldTriggerQuotaRefreshOnFocus(lastFocusSync, now, FOCUS_QUOTA_SYNC_COOLDOWN_MS)) return;
       lastFocusSync = now;
 
+      const c = latestCtxRef.current.ctx;
+      const h = latestAuthHelpersRef.current;
       const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
       const liveToken = token || (getClientSessionMarker());
-      const canSync = liveToken && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState && !checkIsStoreSuspended(storeSlug);
+      const canSync = liveToken && !isPlatformAdmin(c.adminUser) && !isPlatformAdminPath && !isSuspendedAccountState && !checkIsStoreSuspended(storeSlug);
       if (!canSync) return;
 
-      fetchMyQuota(true);
-      fetchMyStores(true);
+      void h.fetchMyQuota(true);
+      void c.fetchMyStores(true);
 
       if (away > FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS) {
-        if (typeof mobileCheckTokenValidityRef.current === 'function') {
-          mobileCheckTokenValidityRef.current(true);
+        if (typeof c.mobileCheckTokenValidityRef.current === 'function') {
+          c.mobileCheckTokenValidityRef.current(true);
         }
-        if (adminSubTab === 'help') {
-          fetchSupportTickets(true, ticketPage);
+        if (c.adminSubTab === 'help') {
+          void c.fetchSupportTickets(true, c.ticketPage);
         }
-        fetchNotificationsFromBackend(1, false);
+        void c.fetchNotificationsFromBackend(1, false);
       }
     };
     window.addEventListener('focus', handleVisibilityOrFocus);
@@ -491,7 +497,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   // Global API Unauthorized session interception
   useEffect(() => {
     const unsub = onApiUnauthorized((msg) => {
-      handleUnauthorized(msg);
+      latestAuthHelpersRef.current.handleUnauthorized(msg);
     });
     return unsub;
   }, []);
@@ -499,7 +505,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   // Global API Store Banned session interception
   useEffect(() => {
     const unsub = onApiStoreBanned((payload) => {
-      handleStoreBannedEviction(payload.bannedSlug, payload.message);
+      latestAuthHelpersRef.current.handleStoreBannedEviction(payload.bannedSlug, payload.message);
     });
     return unsub;
   }, []);
@@ -511,30 +517,32 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     const THROTTLE_MS = 60000; // Minimal jeda 60 detik antar verifikasi token di background
 
     const checkTokenValidity = async (force: boolean = false) => {
+      const c = latestCtxRef.current.ctx;
+      const h = latestAuthHelpersRef.current;
       const now = Date.now();
-      if (!force && now - mobileLastTokenCheckTimeRef.current < THROTTLE_MS) return;
+      if (!force && now - c.mobileLastTokenCheckTimeRef.current < THROTTLE_MS) return;
 
       const epochAtVerify = getClientSessionEpoch();
       let currentToken = getClientSessionMarker() || token;
       if (!currentToken) return;
 
       // Anti-loop safeguard: Hindari verifikasi berulang pada token yang sama jika baru diverifikasi < THROTTLE_MS
-      if (mobileVerifiedTokenRef.current === currentToken && !force && (now - mobileLastTokenCheckTimeRef.current < THROTTLE_MS)) {
+      if (c.mobileVerifiedTokenRef.current === currentToken && !force && (now - c.mobileLastTokenCheckTimeRef.current < THROTTLE_MS)) {
         return;
       }
 
       if (isTokenExpired(currentToken)) {
         const refreshed = await trySilentCookieRefresh();
         if (!refreshed) {
-          handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+          h.handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
           return;
         }
         currentToken = refreshed;
-        setToken(COOKIE_SESSION_MARKER);
+        c.setToken(COOKIE_SESSION_MARKER);
       }
 
-      mobileLastTokenCheckTimeRef.current = now;
-      mobileVerifiedTokenRef.current = currentToken;
+      c.mobileLastTokenCheckTimeRef.current = now;
+      c.mobileVerifiedTokenRef.current = currentToken;
       try {
         const res = await fetch(`${API_BASE}/auth/verify`, {
           credentials: 'include',
@@ -546,31 +554,31 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
         const refreshedToken = res.headers.get('X-Refreshed-Token');
         if (refreshedToken) {
           markClientSessionActive();
-          setToken(COOKIE_SESSION_MARKER);
+          c.setToken(COOKIE_SESSION_MARKER);
           broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
         }
 
         if (res.status === 403) {
           const data = await res.json().catch(() => ({}));
           if (data?.code === 'ACCOUNT_BANNED' || data?.code === 'USER_BLACKLISTED' || data?.code === 'ALL_STORES_BANNED') {
-            handleAccountBanned(data?.message);
+            h.handleAccountBanned(data?.message);
             return;
           }
         } else if (res.status === 401) {
           if (getClientSessionEpoch() !== epochAtVerify) {
-            setToken(COOKIE_SESSION_MARKER);
+            c.setToken(COOKIE_SESSION_MARKER);
             return;
           }
           const data = await res.json().catch(() => ({}));
           const msg = data.code === 'TOKEN_EXPIRED'
             ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
             : 'Sesi login tidak valid. Silakan login kembali.';
-          handleUnauthorized(msg);
+          h.handleUnauthorized(msg);
         } else if (res.ok) {
           const data = await res.json().catch(() => ({}));
           if (data.success) {
             if (data.stores && Array.isArray(data.stores)) {
-              setUserStores((prev: any) => {
+              c.setUserStores((prev: any) => {
                 const mapped = data.stores.map((st: any) => {
                   const existing = prev.find((p: any) => p.id === st.id || p.slug === st.slug);
                   return {
@@ -586,17 +594,17 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
               localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
 
               // Active store eviction check: If current active store was banned/removed
-              const activeSlug = (storeSlugRef.current || resolveActiveStoreSlug() || getStoreSlug() || '').toLowerCase();
-              if (activeSlug && !isReservedStoreSlug(activeSlug)) {
+              const activeSlug = (c.storeSlugRef.current || resolveActiveStoreSlug() || c.getStoreSlug() || '').toLowerCase();
+              if (activeSlug && !c.isReservedStoreSlug(activeSlug)) {
                 const stillExists = data.stores.some((s: any) => s.slug?.toLowerCase() === activeSlug);
                 if (!stillExists) {
-                  handleStoreBannedEviction(activeSlug);
+                  h.handleStoreBannedEviction(activeSlug);
                   return;
                 }
               }
             }
             if (data.user) {
-              setAdminUser((prev: any) => {
+              c.setAdminUser((prev: any) => {
                 const prevPerms = Array.isArray(prev?.permissions) ? [...prev.permissions].sort().join(',') : '';
                 const nextPerms = Array.isArray(data.user.permissions) ? [...data.user.permissions].sort().join(',') : '';
                 if (
@@ -621,7 +629,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                   ? false
                   : true
               );
-              setIsPasswordChanged(isPassChanged);
+              c.setIsPasswordChanged(isPassChanged);
               localStorage.setItem('catavor_password_changed', isPassChanged ? 'true' : 'false');
             }
           }
@@ -631,40 +639,42 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       }
     };
 
+    const initCtx = latestCtxRef.current.ctx;
     if (token) {
       const now = Date.now();
-      if (mobileVerifiedTokenRef.current !== token || now - mobileLastTokenCheckTimeRef.current >= THROTTLE_MS) {
-        checkTokenValidity(false);
+      if (initCtx.mobileVerifiedTokenRef.current !== token || now - initCtx.mobileLastTokenCheckTimeRef.current >= THROTTLE_MS) {
+        void checkTokenValidity(false);
       }
     }
 
     // Ekspos ke effect resync idle (>5 menit) yang dideklarasikan lebih awal.
-    mobileCheckTokenValidityRef.current = (force?: boolean) => {
+    initCtx.mobileCheckTokenValidityRef.current = (force?: boolean) => {
       void checkTokenValidity(force === true);
     };
 
     const handleVisibilityOrFocus = () => {
+      const c = latestCtxRef.current.ctx;
       if (document.visibilityState === 'visible') {
         const storedToken = getClientSessionMarker();
         if (storedToken && !isTokenExpired(storedToken)) {
           if (storedToken !== token) {
-            setToken(COOKIE_SESSION_MARKER);
+            c.setToken(COOKIE_SESSION_MARKER);
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = null;
             try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
-            if (parsedUser) setAdminUser(parsedUser);
+            if (parsedUser) c.setAdminUser(parsedUser);
             const rawStores = localStorage.getItem('catavor_stores');
             if (rawStores) {
-              try { setUserStores(JSON.parse(rawStores)); } catch { }
+              try { c.setUserStores(JSON.parse(rawStores)); } catch { }
             }
           }
           const currentP = window.location.pathname.toLowerCase();
           const isCustomHost = Boolean(getCustomDomainMeta().slug);
           const isOnPlatformRoute = currentP === '/admin' || currentP.startsWith('/admin/') || currentP === '/platform' || currentP.startsWith('/platform/') || currentP === '/ops' || currentP.startsWith('/ops/');
-          const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTabRef.current === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || isOnPlatformRoute || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTabRef.current === 'register' || portalTabRef.current === 'checkout';
+          const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || c.portalTabRef.current === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || isOnPlatformRoute || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || c.portalTabRef.current === 'register' || c.portalTabRef.current === 'checkout';
           if (isGenericAuthOrRoot) {
             const rawUser = localStorage.getItem('catavor_user');
-            let parsedUser: any = adminUserRef.current;
+            let parsedUser: any = c.adminUserRef.current;
             if (!parsedUser && rawUser) {
               try { parsedUser = JSON.parse(rawUser); } catch { }
             }
@@ -678,10 +688,10 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
             const pathOnly = redirectUrl.split('?')[0];
             if (pathOnly === '/admin') {
               if (isPlatformAdmin(parsedUser)) {
-                setView('tabs');
-                setActiveTab('admin');
-                setStoreSlug(null);
-                setPortalTab('home');
+                c.setView('tabs');
+                c.setActiveTab('admin');
+                c.setStoreSlug(null);
+                c.setPortalTab('home');
                 if (!isOnPlatformRoute) {
                   window.history.replaceState({}, '', redirectUrl);
                 }
@@ -694,21 +704,21 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                 if (!userStoresList.length && Array.isArray((parsedUser as any)?.stores)) {
                   userStoresList = (parsedUser as any).stores;
                 }
-                userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+                userStoresList = userStoresList.filter((s: any) => s && s.slug && !c.isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
                 const fallbackSlug = userStoresList[0]?.slug || (parsedUser as any)?.store_slug || localStorage.getItem('catavor_active_slug');
                 if (fallbackSlug) {
                   const targetUrl = appendViewParam(`/${fallbackSlug}/admin`);
-                  setStoreSlug(fallbackSlug);
-                  setView('tabs');
-                  setActiveTab('admin');
-                  setAdminSubTab('menu');
-                  setPortalTab('home');
+                  c.setStoreSlug(fallbackSlug);
+                  c.setView('tabs');
+                  c.setActiveTab('admin');
+                  c.setAdminSubTab('menu');
+                  c.setPortalTab('home');
                   window.history.replaceState({}, '', targetUrl);
                   loadDataRef.current(fallbackSlug);
                 } else {
-                  setStoreSlug(null);
-                  setShowStoreSwitcherModal(true);
-                  setPortalTab('home');
+                  c.setStoreSlug(null);
+                  c.setShowStoreSwitcherModal(true);
+                  c.setPortalTab('home');
                   window.history.replaceState({}, '', appendViewParam('/catalogs'));
                 }
               }
@@ -721,36 +731,36 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
               if (!userStoresList.length && Array.isArray((parsedUser as any)?.stores)) {
                 userStoresList = (parsedUser as any).stores;
               }
-              userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+              userStoresList = userStoresList.filter((s: any) => s && s.slug && !c.isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
               if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
                 const singleSlug = userStoresList[0].slug;
                 const targetUrl = appendViewParam(`/${singleSlug}/admin`);
-                setStoreSlug(singleSlug);
-                setView('tabs');
-                setActiveTab('admin');
-                setAdminSubTab('menu');
-                setPortalTab('home');
+                c.setStoreSlug(singleSlug);
+                c.setView('tabs');
+                c.setActiveTab('admin');
+                c.setAdminSubTab('menu');
+                c.setPortalTab('home');
                 window.history.replaceState({}, '', targetUrl);
                 loadDataRef.current(singleSlug);
               } else {
-                setStoreSlug(null);
-                setShowStoreSwitcherModal(true);
-                setPortalTab('home');
+                c.setStoreSlug(null);
+                c.setShowStoreSwitcherModal(true);
+                c.setPortalTab('home');
                 window.history.replaceState({}, '', appendViewParam('/catalogs'));
               }
             } else {
               const targetSlug = pathOnly.replace(/^\//, '').replace(/\/admin.*$/, '');
-              setStoreSlug(targetSlug);
-              setView('tabs');
-              setActiveTab('admin');
-              setAdminSubTab('menu');
-              setPortalTab('home');
+              c.setStoreSlug(targetSlug);
+              c.setView('tabs');
+              c.setActiveTab('admin');
+              c.setAdminSubTab('menu');
+              c.setPortalTab('home');
               window.history.replaceState({}, '', redirectUrl);
               loadDataRef.current(targetSlug);
             }
             return;
           }
-          checkTokenValidity(false);
+          void checkTokenValidity(false);
         }
       }
     };
@@ -767,29 +777,31 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   // Industry Best Practice: Cross-Tab Session & Store Synchronization
   useEffect(() => {
     const unsubscribe = subscribeAuthSync((event) => {
+      const c = latestCtxRef.current.ctx;
+      const h = latestAuthHelpersRef.current;
       if (event.type === 'LOGOUT') {
         if (token) {
-          const isStaff = isPlatformAdmin(adminUser) || isSuperAdmin(adminUser);
+          const isStaff = isPlatformAdmin(c.adminUser) || isSuperAdmin(c.adminUser);
           const targetUrl = event.explicit === true ? (isStaff ? '/admin' : '/login') : undefined;
           if (event.explicit === true && !isStaff) {
-            setStoreSlug(null);
-            setPortalTab('login');
+            c.setStoreSlug(null);
+            c.setPortalTab('login');
           }
           // Pass shouldBroadcast = false so this tab DOES NOT re-broadcast LOGOUT back to other tabs!
-          handleUnauthorized('Sesi akun telah keluar dari tab lain.', false, false, targetUrl);
+          h.handleUnauthorized('Sesi akun telah keluar dari tab lain.', false, false, targetUrl);
         }
       } else if (event.type === 'LOGIN_SUCCESS') {
         const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
         if (storedToken) {
           if (storedToken !== token) {
-            setToken(COOKIE_SESSION_MARKER);
+            c.setToken(COOKIE_SESSION_MARKER);
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = null;
             try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
-            if (parsedUser) setAdminUser(parsedUser);
+            if (parsedUser) c.setAdminUser(parsedUser);
             const rawStores = localStorage.getItem('catavor_stores');
             if (rawStores) {
-              try { setUserStores(JSON.parse(rawStores)); } catch { }
+              try { c.setUserStores(JSON.parse(rawStores)); } catch { }
             }
           }
 
@@ -799,7 +811,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
           const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTab === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || isOnPlatformRoute || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTab === 'register' || portalTab === 'checkout';
           if (isGenericAuthOrRoot) {
             const rawUser = localStorage.getItem('catavor_user');
-            let parsedUser: any = adminUser;
+            let parsedUser: any = c.adminUser;
             if (!parsedUser && rawUser) {
               try { parsedUser = JSON.parse(rawUser); } catch { }
             }
@@ -813,10 +825,10 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
             const pathOnly = redirectUrl.split('?')[0];
             if (pathOnly === '/admin') {
               if (isPlatformAdmin(parsedUser)) {
-                setView('tabs');
-                setActiveTab('admin');
-                setStoreSlug(null);
-                setPortalTab('home');
+                c.setView('tabs');
+                c.setActiveTab('admin');
+                c.setStoreSlug(null);
+                c.setPortalTab('home');
                 if (!isOnPlatformRoute) {
                   window.history.replaceState({}, '', redirectUrl);
                 }
@@ -829,21 +841,21 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                 if (!userStoresList.length && Array.isArray((parsedUser as any)?.stores)) {
                   userStoresList = (parsedUser as any).stores;
                 }
-                userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+                userStoresList = userStoresList.filter((s: any) => s && s.slug && !c.isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
                 const fallbackSlug = userStoresList[0]?.slug || (parsedUser as any)?.store_slug || localStorage.getItem('catavor_active_slug');
                 if (fallbackSlug) {
                   const targetUrl = appendViewParam(`/${fallbackSlug}/admin`);
-                  setStoreSlug(fallbackSlug);
-                  setView('tabs');
-                  setActiveTab('admin');
-                  setAdminSubTab('menu');
-                  setPortalTab('home');
+                  c.setStoreSlug(fallbackSlug);
+                  c.setView('tabs');
+                  c.setActiveTab('admin');
+                  c.setAdminSubTab('menu');
+                  c.setPortalTab('home');
                   window.history.replaceState({}, '', targetUrl);
                   loadDataRef.current(fallbackSlug);
                 } else {
-                  setStoreSlug(null);
-                  setShowStoreSwitcherModal(true);
-                  setPortalTab('home');
+                  c.setStoreSlug(null);
+                  c.setShowStoreSwitcherModal(true);
+                  c.setPortalTab('home');
                   window.history.replaceState({}, '', appendViewParam('/catalogs'));
                 }
               }
@@ -856,49 +868,49 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
               if (!userStoresList.length && Array.isArray((parsedUser as any)?.stores)) {
                 userStoresList = (parsedUser as any).stores;
               }
-              userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+              userStoresList = userStoresList.filter((s: any) => s && s.slug && !c.isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
               if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
                 const singleSlug = userStoresList[0].slug;
                 const targetUrl = appendViewParam(`/${singleSlug}/admin`);
-                setStoreSlug(singleSlug);
-                setView('tabs');
-                setActiveTab('admin');
-                setAdminSubTab('menu');
-                setPortalTab('home');
+                c.setStoreSlug(singleSlug);
+                c.setView('tabs');
+                c.setActiveTab('admin');
+                c.setAdminSubTab('menu');
+                c.setPortalTab('home');
                 window.history.replaceState({}, '', targetUrl);
                 loadDataRef.current(singleSlug);
               } else {
-                setStoreSlug(null);
-                setShowStoreSwitcherModal(true);
-                setPortalTab('home');
+                c.setStoreSlug(null);
+                c.setShowStoreSwitcherModal(true);
+                c.setPortalTab('home');
                 window.history.replaceState({}, '', appendViewParam('/catalogs'));
               }
             } else {
               const targetSlug = pathOnly.replace(/^\//, '').replace(/\/admin.*$/, '');
-              setStoreSlug(targetSlug);
-              setView('tabs');
-              setActiveTab('admin');
-              setAdminSubTab('menu');
-              setPortalTab('home');
+              c.setStoreSlug(targetSlug);
+              c.setView('tabs');
+              c.setActiveTab('admin');
+              c.setAdminSubTab('menu');
+              c.setPortalTab('home');
               window.history.replaceState({}, '', redirectUrl);
               loadDataRef.current(targetSlug);
             }
-            showToast('Sesi akun terhubung dari tab lain.', 'success');
+            c.showToast('Sesi akun terhubung dari tab lain.', 'success');
           } else if (storedToken !== token) {
-            showToast('Sesi akun telah diperbarui di tab lain.', 'info');
+            c.showToast('Sesi akun telah diperbarui di tab lain.', 'info');
           }
           const rawToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
-          if (mobileFetchMyQuotaRef.current) {
-            mobileFetchMyQuotaRef.current(true);
+          if (c.mobileFetchMyQuotaRef.current) {
+            c.mobileFetchMyQuotaRef.current(true);
           }
           if (rawToken) {
-            fetchMyStores(true);
+            void c.fetchMyStores(true);
           }
         }
       } else if (event.type === 'STORE_CHANGED') {
         if ((event.token || hasClientSessionMarker()) && !token) {
           markClientSessionActive();
-          setToken(COOKIE_SESSION_MARKER);
+          c.setToken(COOKIE_SESSION_MARKER);
         }
         if (event.slug && event.slug !== storeSlug) {
           const rawUser = localStorage.getItem('catavor_user');
@@ -906,10 +918,10 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
             try {
               const u = JSON.parse(rawUser);
               if (String(u?.id) === String(event.userId)) {
-                setAdminUser(u);
-                setStoreSlug(event.slug);
+                c.setAdminUser(u);
+                c.setStoreSlug(event.slug);
                 loadDataRef.current(event.slug);
-                showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');
+                c.showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');
               }
             } catch { }
           }
@@ -1378,39 +1390,43 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
 
   // Auto-open product detail from query params on load or refresh
   useEffect(() => {
-    const rawItemId = activeDetailItemIdRef.current || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('item') : null);
+    void storeSlug;
+    const { ctx: c, fwdRef: f } = latestCtxRef.current;
+    const rawItemId = c.activeDetailItemIdRef.current || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('item') : null);
     if (!rawItemId) return;
     const targetId = parseInt(rawItemId, 10);
     if (isNaN(targetId) || targetId <= 0) return;
 
-    const localPool = [...serverCatalogItems, ...(serverAdminItems || []), ...faunas];
-    const foundLocal = localPool.find(f => f && f.id === targetId);
+    const localPool = [...c.serverCatalogItems, ...(c.serverAdminItems || []), ...c.faunas];
+    const foundLocal = localPool.find(item => item && item.id === targetId);
     if (foundLocal) {
-      setSelectedFauna(foundLocal);
-      setIsDetailActive(true);
-      activeDetailItemIdRef.current = String(foundLocal.id);
+      c.setSelectedFauna(foundLocal);
+      c.setIsDetailActive(true);
+      c.activeDetailItemIdRef.current = String(foundLocal.id);
     }
 
     // Direct fetch detail + recommendations cleanly
-    openDetailsSheet(targetId);
+    f.current.openDetailsSheet(targetId);
   }, [storeSlug]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     loadDataRef.current = loadData;
   });
 
   // Trigger loading store data
   useEffect(() => {
-    loadData()
+    void storeSlug;
+    void loadDataRef.current();
   }, [storeSlug])
 
   // Sync activeTab state, admin sub-tab, sub-sub-paths, settings section, and open views/modals to browser URL
   useEffect(() => {
+    const c = latestCtxRef.current.ctx;
     if (!storeSlug || error || isInvalidRoute() || showStoreSwitcherModal) return;
     const path = window.location.pathname.toLowerCase();
     if (isCatalogChooserRoute(path)) return;
     if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
-    if (isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
+    if (isPlatformAdmin(c.adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
 
     const isAdminFlow = view === 'product-type-selector' || view === 'fauna-editor' || activeTab === 'admin';
     let targetPath = isAdminFlow ? `/${storeSlug}` : getPublicStorePathPrefix(storeSlug);
@@ -1419,7 +1435,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     if (view === 'product-type-selector') {
       targetPath += `/admin/items/create`;
     } else if (view === 'fauna-editor') {
-      const prodType = crudForm.product_type || 'physical';
+      const prodType = c.crudForm.product_type || 'physical';
       if (crudMode === 'edit' && editId) {
         targetPath += `/admin/items/edit/${prodType}/${editId}`;
       } else {
@@ -1435,7 +1451,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       } else if (adminSubTab === 'items') {
         const curP = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
         const curQ = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-        const isInitialCrudUrl = isInitialLoadRef.current && (
+        const isInitialCrudUrl = c.isInitialLoadRef.current && (
           curP.includes('/admin/items/create') ||
           curP.includes('/admin/items/edit') ||
           curQ?.get('action') === 'create' ||
@@ -1528,7 +1544,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
 
     const activeItemId = (selectedFauna && selectedFauna.id !== undefined && selectedFauna.id !== null)
       ? String(selectedFauna.id)
-      : (isDetailActive && activeDetailItemIdRef.current ? activeDetailItemIdRef.current : null);
+      : (isDetailActive && c.activeDetailItemIdRef.current ? c.activeDetailItemIdRef.current : null);
 
     if (activeItemId && view !== 'fauna-editor') {
       params.set('item', activeItemId);
@@ -1557,8 +1573,8 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
         ((curSearchParams?.get('view') === 'mobile' ? '' : (curSearchParams?.get('view') || '')) ===
           (params.get('view') === 'mobile' ? '' : (params.get('view') || '')))
       );
-      const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
-      if (isPopStateRef.current || !isUserInitiated || (samePath && samePrimaryQuery)) {
+      const isUserInitiated = c.isUserNavRef.current && !c.isPopStateRef.current && !c.isInitialLoadRef.current;
+      if (c.isPopStateRef.current || !isUserInitiated || (samePath && samePrimaryQuery)) {
         window.history.replaceState(
           { tab: activeTab, subTab: adminSubTab, isCreatingTicket, section: mobileSettingsTab, accountSubTab: mobileAccountSubTab, view, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotification?.id },
           '',
@@ -1574,13 +1590,13 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     }
 
     // Canonical reset after reconciliation: consume one-shot flags
-    if (isPopStateRef.current) {
-      isPopStateRef.current = false;
+    if (c.isPopStateRef.current) {
+      c.isPopStateRef.current = false;
     }
-    if (isInitialLoadRef.current) {
-      isInitialLoadRef.current = false;
+    if (c.isInitialLoadRef.current) {
+      c.isInitialLoadRef.current = false;
     }
-    isUserNavRef.current = false;
+    c.isUserNavRef.current = false;
   }, [activeTab, aboutSubView, isSuspendedAccountState, adminSubTab, isCreatingTicket, mobileSettingsTab, mobileAccountSubTab, crudMode, editId, view, isDetailActive, selectedFauna, selectedTicket, selectedNotification, storeSlug, error, showStoreSwitcherModal, mobileSubPageView]);
 
   // Auto-redirect or recovery if authenticated user lands on /login (Mobile)
@@ -1594,11 +1610,12 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   // Sync Onboarding & Portal State to Industry Standard Clean URLs in Mobile (/ , /login , /register/step-X)
   const prevPortalTabForRegResetRef = useRef(portalTab);
   useEffect(() => {
+    const c = latestCtxRef.current.ctx;
     const path = window.location.pathname.toLowerCase();
-    if (storeSlug || error || isInvalidRoute() || isCatalogChooserRoute(path) || showStoreSwitcherModal) return;
-    if (token && (activeTab === 'admin' || path.includes('/admin'))) return;
+    if (storeSlug || error || isInvalidRoute() || isCatalogChooserRoute(path) || c.showStoreSwitcherModal) return;
+    if (c.token && (c.activeTab === 'admin' || path.includes('/admin'))) return;
     if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
-    if (token && isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
+    if (c.token && isPlatformAdmin(c.adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
 
     const prevTab = prevPortalTabForRegResetRef.current;
     prevPortalTabForRegResetRef.current = portalTab;
@@ -1608,7 +1625,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     const wasInRegisterFlow = prevTab === 'register' || prevTab === 'checkout';
 
     if (wasInRegisterFlow && !inRegisterFlow && (hasNonEmptyRegistrationDraft(registerForm) || hasGoogleRegistrationState(registerForm))) {
-      resetRegisterFormState?.();
+      c.resetRegisterFormState?.();
     } else if (inRegisterFlow) {
       sessionStorage.setItem('catavor_portal_tab', portalTab);
       sessionStorage.setItem('catavor_register_step', String(registerStep ?? 1));
@@ -1644,8 +1661,8 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     const currentFull = window.location.pathname + window.location.search;
 
     if (currentFull !== targetPath) {
-      const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
-      if (isPopStateRef.current || !isUserInitiated) {
+      const isUserInitiated = c.isUserNavRef.current && !c.isPopStateRef.current && !c.isInitialLoadRef.current;
+      if (c.isPopStateRef.current || !isUserInitiated) {
         window.history.replaceState(
           { tab: portalTab, step: registerStep, plan: registerPlan, billing: registerBillingCycle },
           '',
@@ -1661,36 +1678,43 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     }
 
     // Canonical reset for onboarding/portal: consume one-shot flags
-    if (isPopStateRef.current) {
-      isPopStateRef.current = false;
+    if (c.isPopStateRef.current) {
+      c.isPopStateRef.current = false;
     }
-    if (isInitialLoadRef.current) {
-      isInitialLoadRef.current = false;
+    if (c.isInitialLoadRef.current) {
+      c.isInitialLoadRef.current = false;
     }
-    isUserNavRef.current = false;
+    c.isUserNavRef.current = false;
   }, [portalTab, registerStep, registerPlan, registerBillingCycle, appliedCoupon, paymentMethod, registerForm, storeSlug, error]);
 
   useEffect(() => {
+    const c = latestCtxRef.current.ctx;
     const mergedSettings = { ...(settings || {}), ...platformSettings };
     const availableManual = resolveAvailableManualMethods(mergedSettings);
-    if (!availableManual.includes(paymentMethod)) {
-      setPaymentMethod(availableManual[0]);
+    if (!availableManual.includes(c.paymentMethod)) {
+      c.setPaymentMethod(availableManual[0]);
     }
     const availability = resolveAvailableAulaaCategories(mergedSettings, liveAulaaMethods);
-    const nextChannel = pickFallbackAulaaChannel(mobileAulaaChannel, availability, liveAulaaMethods);
-    if (nextChannel !== mobileAulaaChannel) {
-      setMobileAulaaChannel(nextChannel);
+    const nextChannel = pickFallbackAulaaChannel(c.mobileAulaaChannel, availability, liveAulaaMethods);
+    if (nextChannel !== c.mobileAulaaChannel) {
+      c.setMobileAulaaChannel(nextChannel);
     }
   }, [settings, platformSettings, liveAulaaMethods]);
 
   // Reset displayLimit on search or filter change
   useEffect(() => {
-    setDisplayLimit(10)
+    void search;
+    void classFilter;
+    void habitatFilter;
+    void productTypeFilter;
+    void sortBy;
+    latestCtxRef.current.ctx.setDisplayLimit(10);
   }, [search, classFilter, habitatFilter, productTypeFilter, sortBy])
 
   // Responsive Infinite scroll event listener (Server-Side for public catalog, Client-Side for fallback)
   useEffect(() => {
     const handleScroll = () => {
+      const c = latestCtxRef.current.ctx;
       if (isDetailActive) return;
 
       if (view === 'tabs' && activeTab === 'catalog') {
@@ -1711,10 +1735,10 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       const position = window.innerHeight + window.scrollY;
       const limit = document.documentElement.scrollHeight - threshold;
       if (position >= limit) {
-        setLoadingMore(true);
+        c.setLoadingMore(true);
         setTimeout(() => {
-          setDisplayLimit((prev: any) => Math.min(prev + 10, filteredFaunas.length));
-          setLoadingMore(false);
+          latestCtxRef.current.ctx.setDisplayLimit((prev: any) => Math.min(prev + 10, filteredFaunas.length));
+          latestCtxRef.current.ctx.setLoadingMore(false);
         }, 350);
       }
     };

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BarChart3,
@@ -412,7 +412,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       isMounted = false;
       controller.abort();
     };
-  }, [debouncedSearch, selectedProductType, productSort, currentPage, pageSize, analyticsData]);
+  }, [debouncedSearch, selectedProductType, productSort, currentPage, pageSize, analyticsData, storeSlug]);
 
   const autoRequestedKeyRef = useRef<string>('');
   useEffect(() => {
@@ -537,7 +537,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const viewsPerVisitor = storeViews > 0 ? (productViews / storeViews).toFixed(1) : '0';
 
   // Trends calculation
-  const trends = analyticsData?.trends || [];
+  const trends = useMemo(() => analyticsData?.trends ?? [], [analyticsData?.trends]);
 
   // Disparity & Spike Analysis (Detects extreme single-day outliers e.g. 100 views vs 2-3 views normal)
   const peakInfo = useMemo(() => {
@@ -625,7 +625,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }, [chartMaxVal]);
 
   // Scale normalization helper (supports Linear and Adaptive Log-Scaled Compression)
-  const getNormalizedRatio = (val: number): number => {
+  const getNormalizedRatio = useCallback((val: number): number => {
     if (val <= 0 || chartMaxVal <= 0) return 0;
     if (scaleMode === 'linear') {
       return Math.min(1, val / chartMaxVal);
@@ -634,7 +634,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     const logVal = Math.log1p(val);
     const logMax = Math.log1p(chartMaxVal);
     return Math.min(1, logVal / logMax);
-  };
+  }, [chartMaxVal, scaleMode]);
 
   // Point coordinates for compact SVG chart (Mobile: 340x120) with strict boundary clamping & disparity normalization
   const { viewsPoints, actionsPoints } = useMemo(() => {
@@ -667,7 +667,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     });
 
     return { viewsPoints: vPts, actionsPoints: aPts };
-  }, [trends, chartMaxVal, scaleMode, metricFocus]);
+  }, [trends, getNormalizedRatio]);
 
   // Monotone Cubic Spline Path Generator (Fritsch-Carlson) - strictly avoids overshoot/undershoot on extreme data disparities
   const getBezierPath = (points: { x: number; y: number }[]): string => {

@@ -85,12 +85,18 @@ export function useStorefrontCatalog(ctx: {
   userStores: any[];
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activePublicTab, adminTab, desktopSuspendedView, error, faunas, getStoreSlug, isStoreSuspended, isSuspendedAccount, platformSettings, selectedFauna, setAdminTab, setDesktopSuspendedView, setPortalTab, setSelectedFauna, setSettings, setSseAuthEpoch, setStoreSlug, setToken, setUserStores, setView, settings, showToast, sseAuthInitRef, storeSlug, token, userStores, view } = ctx;
+  const { activePublicTab, adminTab, desktopSuspendedView, error, faunas, getStoreSlug, isStoreSuspended, isSuspendedAccount, platformSettings, selectedFauna, setAdminTab, setPortalTab, setSelectedFauna, setSettings, setStoreSlug, setToken, setUserStores, setView, settings, showToast, storeSlug, token, userStores, view } = ctx;
   const handleUnauthorized = (...args: any[]) => fwdRef.current.handleUnauthorized(...args);
   const loadData = (...args: any[]) => fwdRef.current.loadData(...args);
   const setCreateStoreFieldErrors = (...args: any[]) => fwdRef.current.setCreateStoreFieldErrors(...args);
   const setSettingsForm = (...args: any[]) => fwdRef.current.setSettingsForm(...args);
-  const setShowDiscardConfirmModal = (...args: any[]) => fwdRef.current.setShowDiscardConfirmModal(...args);
+  const catalogLatestRef = useRef({
+    ctx,
+    fwdRef,
+    fetchMyStores: async () => {},
+    fetchAnalytics: async (_period?: '7d' | '30d' | '90d', _forceRefresh?: boolean) => {},
+    trackAnalytics: (..._args: any[]) => {},
+  });
 
   const [search, setSearch] = useState<string>('')
   const [classFilter, setClassFilter] = useState<string>('all')
@@ -214,7 +220,7 @@ export function useStorefrontCatalog(ctx: {
       return () => clearTimeout(handler);
     }, [search]);
   const fetchServerCatalog = useCallback(async (page: number, append: boolean = false) => {
-      const slug = storeSlug || getStoreSlug();
+      const slug = storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
       if (!slug || isReservedStoreSlug(slug) || view !== 'catalog') return;
   
       if (append) {
@@ -379,14 +385,14 @@ export function useStorefrontCatalog(ctx: {
     }, [isDetailActive]);
   const handleCloseDetail = useCallback(() => {
       setShowCrudModal(false);
-      setShowDiscardConfirmModal(false);
+      catalogLatestRef.current.fwdRef.current.setShowDiscardConfirmModal(false);
       const wasDetail = isDetailActiveRef.current || !!activeDetailItemIdRef.current || isDetailActive;
       setIsDetailActive(false);
-      setSelectedFauna(null);
+      catalogLatestRef.current.ctx.setSelectedFauna(null);
       activeDetailItemIdRef.current = null;
       isDetailActiveRef.current = false;
   
-      const slug = storeSlug || getStoreSlug() || '';
+      const slug = storeSlug || catalogLatestRef.current.ctx.getStoreSlug() || '';
       if (slug) {
         const cleanUrl = view === 'admin' ? `/${slug}/admin/items` : `/${slug}`;
         window.history.replaceState({}, '', cleanUrl);
@@ -477,7 +483,7 @@ export function useStorefrontCatalog(ctx: {
         setCatalogMetricsLoading(false);
         return;
       }
-      const slug = slugOverride || storeSlug || getStoreSlug();
+      const slug = slugOverride || storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
       if (!slug || isReservedStoreSlug(slug)) return;
       const curToken = getClientSessionMarker();
       const isMerchantAdmin = Boolean(curToken && (view === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
@@ -573,7 +579,7 @@ export function useStorefrontCatalog(ctx: {
     }, []);
   useEffect(() => {
       if (view !== 'admin' || adminTab !== 'items') return;
-      const slug = storeSlug || getStoreSlug();
+      const slug = storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
       if (!slug || isReservedStoreSlug(slug)) return;
   
       const timer = setTimeout(async () => {
@@ -624,13 +630,17 @@ export function useStorefrontCatalog(ctx: {
   useLayoutEffect(() => {
     adminUserRef.current = adminUser;
   });
+  const adminUserId = adminUser?.id;
   useEffect(() => {
-      if (!sseAuthInitRef.current) {
-        sseAuthInitRef.current = true;
+      void token;
+      void adminUserId;
+      const { sseAuthInitRef: latestSseAuthInitRef, setSseAuthEpoch: latestSetSseAuthEpoch } = catalogLatestRef.current.ctx;
+      if (!latestSseAuthInitRef.current) {
+        latestSseAuthInitRef.current = true;
         return;
       }
-      setSseAuthEpoch(v => v + 1);
-    }, [token, adminUser?.id]);
+      latestSetSseAuthEpoch(v => v + 1);
+    }, [token, adminUserId]);
   const [isPasswordChanged, setIsPasswordChanged] = useState<boolean>(() => {
       if (typeof window === 'undefined') return true;
       try {
@@ -707,7 +717,7 @@ export function useStorefrontCatalog(ctx: {
   }
   useEffect(() => {
     if (showCreateStoreModal) {
-      fwdRef.current?.setCreateStoreFieldErrors?.({});
+      catalogLatestRef.current.fwdRef.current?.setCreateStoreFieldErrors?.({});
     }
   }, [showCreateStoreModal]);
   const isStoreOwner = Boolean(
@@ -736,6 +746,8 @@ export function useStorefrontCatalog(ctx: {
     };
   useEffect(() => {
       const handleRouteSync = () => {
+        const { setAdminTab: latestSetAdminTab, setStoreSlug: latestSetStoreSlug, setView: latestSetView } = catalogLatestRef.current.ctx;
+        const latestLoadData = (...args: any[]) => catalogLatestRef.current.fwdRef.current.loadData(...args);
         const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
         if (isCatalogChooserRoute(path)) {
           const curToken = token || getClientSessionMarker();
@@ -765,18 +777,18 @@ export function useStorefrontCatalog(ctx: {
             } catch {}
             setShowStoreSwitcherModal(false);
             setIsFirstTimeLogin(false);
-            setStoreSlug(singleSlug);
-            setView('admin');
-            setAdminTab('items');
+            latestSetStoreSlug(singleSlug);
+            latestSetView('admin');
+            latestSetAdminTab('items');
             window.history.replaceState({}, '', appendViewParam(`/${singleSlug}/admin`));
-            loadData(singleSlug);
+            latestLoadData(singleSlug);
             return;
           }
   
           setShowStoreSwitcherModal(true);
           const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
           setIsFirstTimeLogin(!hasActiveSlug || Boolean(pendingNotice));
-          fetchMyStores();
+          catalogLatestRef.current.fetchMyStores();
         } else {
           setShowStoreSwitcherModal(false);
           setStoreChooserComplianceAlert(null);
@@ -794,17 +806,17 @@ export function useStorefrontCatalog(ctx: {
         const path = window.location.pathname.toLowerCase();
         if (isCatalogChooserRoute(path)) return;
   
-        const slug = (storeSlug || getStoreSlug() || '').toLowerCase();
+        const slug = (storeSlug || catalogLatestRef.current.ctx.getStoreSlug() || '').toLowerCase();
         const allowedBase = slug ? `/${slug}/admin` : '/admin';
         const allowedAppeal = `${allowedBase}/appeal`;
   
         if (path === allowedAppeal || path.startsWith(`${allowedAppeal}/`)) {
           if (desktopSuspendedView !== 'chat') {
-            setDesktopSuspendedView('chat');
+            catalogLatestRef.current.ctx.setDesktopSuspendedView('chat');
           }
         } else {
           if (desktopSuspendedView !== 'hub') {
-            setDesktopSuspendedView('hub');
+            catalogLatestRef.current.ctx.setDesktopSuspendedView('hub');
           }
           if (path !== allowedBase && !path.endsWith('/admin')) {
             window.history.replaceState({}, '', allowedBase);
@@ -843,7 +855,8 @@ export function useStorefrontCatalog(ctx: {
     });
   useEffect(() => {
       if (token) {
-        fetchMyStores();
+        void showStoreSwitcherModal;
+        catalogLatestRef.current.fetchMyStores();
       }
     }, [token, showStoreSwitcherModal]);
   const [analyticsPeriod, setAnalyticsPeriod] = useState<'7d' | '30d' | '90d'>('7d');
@@ -943,14 +956,24 @@ export function useStorefrontCatalog(ctx: {
         // Telemetry should be non-blocking
       }
     };
+  useLayoutEffect(() => {
+    catalogLatestRef.current = {
+      ctx,
+      fwdRef,
+      fetchMyStores,
+      fetchAnalytics,
+      trackAnalytics,
+    };
+  });
   useEffect(() => {
       if (isSuspendedAccount) return;
       const currentToken = token || getClientSessionMarker();
       if (view !== 'admin' || !currentToken) return;
+      void storeSlug;
       let cancelled = false;
       void Promise.resolve().then(() => {
         if (cancelled) return;
-        void fetchAnalytics(analyticsPeriod);
+        void catalogLatestRef.current.fetchAnalytics(analyticsPeriod);
         if (adminTab === 'items') {
           void fetchCatalogMetrics();
         }
@@ -961,14 +984,15 @@ export function useStorefrontCatalog(ctx: {
     }, [view, adminTab, storeSlug, token, analyticsPeriod, fetchCatalogMetrics, isSuspendedAccount]);
   useEffect(() => {
       if (view === 'catalog' && storeSlug && !isStoreOwner) {
-        trackAnalytics('store_view');
+        catalogLatestRef.current.trackAnalytics('store_view');
       }
     }, [view, storeSlug, isStoreOwner]);
+  const selectedFaunaId = selectedFauna?.id;
   useEffect(() => {
-      if (selectedFauna?.id && !isStoreOwner) {
-        trackAnalytics('product_view', selectedFauna.id, selectedFauna.product_type);
+      if (selectedFaunaId && !isStoreOwner) {
+        catalogLatestRef.current.trackAnalytics('product_view', selectedFaunaId, catalogLatestRef.current.ctx.selectedFauna?.product_type);
       }
-    }, [selectedFauna?.id, isStoreOwner]);
+    }, [selectedFaunaId, isStoreOwner]);
   const handleSwitchStore = async (targetSlug: string) => {
       const { runHandleSwitchStore } = await import('../actions/desktopDeferredActions');
       return runHandleSwitchStore(targetSlug, {
