@@ -1389,7 +1389,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                         </div>
                       </div>
 
-                      {!isProperty && !isService && (
+                      {showDirectOption && !isProperty && !isService && (
                         <>
                           <div style={{
                             display: 'flex',

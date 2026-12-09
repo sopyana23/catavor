@@ -188,7 +188,6 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     setShowCreateStoreModal,
     setShowDiscardConfirmSheet,
     setShowLightbox,
-    setShowRekberExplainerModal,
     setShowSortSheet,
     setSortBy,
     settings,
@@ -201,6 +200,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     showExportSheet,
     showFilterSheet,
     showLightbox,
+    showPurchaseOptions,
     showQuickPolicyModal,
     showRekberExplainerModal,
     showSortSheet,
@@ -2257,20 +2257,20 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
         /></React.Suspense>
       )}
 
-{showRekberExplainerModal && (
+{showRekberExplainerModal && !showPurchaseOptions && (
         <div
-          className="bottom-sheet-backdrop"
+          className={`bottom-sheet-backdrop ${closingSheet === 'rekber_explainer' ? 'is-closing' : ''}`}
           style={{ zIndex: 10020 }}
-          onClick={() => setShowRekberExplainerModal(false)}
+          onClick={() => closeSheetWithAnimation('rekber_explainer')}
         >
           <div
             data-rekber-modal="true"
-            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
+            className={`bottom-sheet-content ${closingSheet === 'rekber_explainer' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY < 0 ? Math.max(-24, sheetDragY * 0.18) : sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '88dvh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
               padding: '0.65rem 0 0 0',
@@ -2418,7 +2418,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               <button
                 type="button"
                 className="btn-primary catavor-public-modal-control"
-                onClick={() => setShowRekberExplainerModal(false)}
+                onClick={() => closeSheetWithAnimation('rekber_explainer')}
                 style={{ width: '100%', minHeight: '44px', padding: '0.75rem', borderRadius: '0.65rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer' }}
               >
                 Saya Paham

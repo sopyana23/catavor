@@ -880,7 +880,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#94a3b8',
+                color: '#475569',
                 fontSize: '0.78rem',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -1089,7 +1089,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                       <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#1e40af' }}>
                         Bulanan (1 Bulan)
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#475569' }}>
                         Tagihan dibayarkan per bulan (30 hari). Fleksibel dan tanpa komitmen panjang.
                       </div>
                     </div>
@@ -1132,7 +1132,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#16a34a' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#047857' }}>
                       <span>{planPricing.promoBadge || 'Diskon Promo'}:</span>
                       <strong>- Rp {planSavings.toLocaleString('id-ID')}</strong>
                     </div>
@@ -1342,21 +1342,21 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                   flexDirection: 'column',
                   gap: '0.45rem'
                 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>Pemilik:</span>
-                    <strong style={{ color: '#0f172a' }}>{registerForm.name} ({registerForm.email})</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <span style={{ color: '#64748b', flexShrink: 0 }}>Pemilik:</span>
+                    <strong style={{ color: '#0f172a', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>{registerForm.name} ({registerForm.email})</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>Toko:</span>
-                    <strong style={{ color: '#0f172a' }}>{registerForm.store_name}</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <span style={{ color: '#64748b', flexShrink: 0 }}>Toko:</span>
+                    <strong style={{ color: '#0f172a', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>{registerForm.store_name}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>Domain:</span>
-                    <span style={{ color: '#2563eb', fontWeight: 700 }}>catavor.com/{registerForm.store_slug}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <span style={{ color: '#64748b', flexShrink: 0 }}>Domain:</span>
+                    <span style={{ color: '#1d4ed8', fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>catavor.com/{registerForm.store_slug}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>WhatsApp Bisnis:</span>
-                    <strong style={{ color: '#047857', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <span style={{ color: '#64748b', flexShrink: 0 }}>WhatsApp Bisnis:</span>
+                    <strong style={{ color: '#047857', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>
                       {formatWhatsAppPreview(registerForm.whatsapp_number) || '-'}
                     </strong>
                   </div>
@@ -2040,7 +2040,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                             <span style={{ fontSize: '0.85rem', color: '#334155', fontWeight: 700 }}>
                               Pilih Berkas Foto Bukti Transfer
                             </span>
-                            <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
                               Format JPG, PNG, WEBP (Maksimal 5 MB)
                             </span>
                           </div>
@@ -2168,14 +2168,15 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
+                  minHeight: '44px',
                   padding: '0.65rem 1.15rem',
                   borderRadius: '0.75rem',
-                  backgroundColor: '#10b981',
+                  backgroundColor: '#047857',
                   color: '#ffffff',
                   fontSize: '0.84rem',
                   fontWeight: 700,
                   textDecoration: 'none',
-                  boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)',
+                  boxShadow: '0 2px 8px rgba(4, 120, 87, 0.25)',
                   transition: 'all 0.18s ease'
                 }}
               >

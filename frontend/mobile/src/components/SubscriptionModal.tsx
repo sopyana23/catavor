@@ -32,6 +32,7 @@ import {
 import { ProofLightbox } from './ProofLightbox';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
+import { isDarkThemeName, useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import {
@@ -99,6 +100,31 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
 }) => {
   const effectiveQuota = currentQuota || quota;
   const activeStoreSlug = (effectiveQuota as any)?.store_slug || '';
+  const { isDarkAdmin } = useMerchantAdminTheme(false);
+  const docDataTheme = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') : null;
+  const isDark = docDataTheme ? isDarkThemeName(docDataTheme) : isDarkAdmin;
+  const sem = {
+    emerald: isDark ? '#6ee7b7' : '#047857',
+    emeraldBg: isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(4, 120, 87, 0.10)',
+    emeraldBorder: isDark ? 'rgba(52, 211, 153, 0.34)' : 'rgba(4, 120, 87, 0.28)',
+    amber: isDark ? '#fcd34d' : '#92400e',
+    amberBg: isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(180, 83, 9, 0.10)',
+    amberBorder: isDark ? 'rgba(251, 191, 36, 0.34)' : 'rgba(180, 83, 9, 0.28)',
+    blue: isDark ? '#93c5fd' : '#1d4ed8',
+    blueBg: isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(29, 78, 216, 0.09)',
+    blueBorder: isDark ? 'rgba(147, 197, 253, 0.34)' : 'rgba(29, 78, 216, 0.25)',
+    sky: isDark ? '#7dd3fc' : '#0369a1',
+    skyBg: isDark ? 'rgba(14, 165, 233, 0.15)' : 'rgba(3, 105, 161, 0.09)',
+    skyBorder: isDark ? 'rgba(125, 211, 252, 0.34)' : 'rgba(3, 105, 161, 0.25)',
+    red: isDark ? '#fca5a5' : '#b91c1c',
+    redBg: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(185, 28, 28, 0.09)',
+    redBorder: isDark ? 'rgba(252, 165, 165, 0.34)' : 'rgba(185, 28, 28, 0.25)',
+    slate: isDark ? '#cbd5e1' : '#334155',
+    slateBg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(51, 65, 85, 0.09)',
+    slateBorder: isDark ? 'rgba(203, 213, 225, 0.30)' : 'rgba(51, 65, 85, 0.24)',
+    subtleSurface: isDark ? 'rgba(255, 255, 255, 0.05)' : 'var(--bg-deep, #f8fafc)',
+    insetSurface: isDark ? 'rgba(0, 0, 0, 0.25)' : 'var(--bg-deep, #f8fafc)',
+  };
   const [modalView, setModalView] = useState<'plans' | 'checkout' | 'downgrade_confirm' | 'orders'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -317,7 +343,18 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   // Gesture physics for Apple-Style Bottom Sheet Detail
   const [detailSheetDragY, setDetailSheetDragY] = useState(0);
   const [isDetailSheetDragging, setIsDetailSheetDragging] = useState(false);
+  const [isDetailSheetClosing, setIsDetailSheetClosing] = useState(false);
   const detailDragStartYRef = useRef(0);
+  const detailSheetCloseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (detailSheetCloseTimerRef.current !== null) {
+        window.clearTimeout(detailSheetCloseTimerRef.current);
+        detailSheetCloseTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // URL State Synced Modal & LightBox Navigation Handlers
   const handleOpenOrderDetail = (ord: any) => {
@@ -403,6 +440,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   };
 
   const handleDetailTouchStart = (e: React.TouchEvent) => {
+    if (isDetailSheetClosing) return;
     detailDragStartYRef.current = e.touches[0].clientY;
     setIsDetailSheetDragging(true);
   };
@@ -411,17 +449,24 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     if (!isDetailSheetDragging) return;
     const currentY = e.touches[0].clientY;
     const delta = currentY - detailDragStartYRef.current;
-    if (delta > 0) {
-      setDetailSheetDragY(delta);
-    } else {
-      setDetailSheetDragY(0);
-    }
+    setDetailSheetDragY(delta < 0 ? Math.max(-24, delta * 0.18) : delta);
+  };
+
+  const handleDetailDismissAnimated = () => {
+    if (isDetailSheetClosing) return;
+    setIsDetailSheetDragging(false);
+    setIsDetailSheetClosing(true);
+    detailSheetCloseTimerRef.current = window.setTimeout(() => {
+      detailSheetCloseTimerRef.current = null;
+      setIsDetailSheetClosing(false);
+      handleCloseOrderDetail();
+    }, 240);
   };
 
   const handleDetailTouchEnd = () => {
     setIsDetailSheetDragging(false);
     if (detailSheetDragY >= 70) {
-      handleCloseOrderDetail();
+      handleDetailDismissAnimated();
     } else {
       setDetailSheetDragY(0);
     }
@@ -1340,11 +1385,12 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
             type="button"
             onClick={() => changeView('plans')}
             style={{
+              minHeight: '44px',
               padding: '0.55rem 0.75rem',
               borderRadius: '0.65rem',
-              border: modalView === 'plans' ? '1px solid var(--primary)' : '1px solid transparent',
-              background: modalView === 'plans' ? 'var(--primary-glow)' : 'transparent',
-              color: modalView === 'plans' ? 'var(--primary)' : 'var(--text-secondary)',
+              border: modalView === 'plans' ? `1px solid ${sem.blueBorder}` : '1px solid transparent',
+              background: modalView === 'plans' ? sem.blueBg : 'transparent',
+              color: modalView === 'plans' ? sem.blue : 'var(--text-secondary)',
               fontWeight: 800,
               fontSize: '0.82rem',
               display: 'flex',
@@ -1367,11 +1413,12 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
               changeView('orders');
             }}
             style={{
+              minHeight: '44px',
               padding: '0.55rem 0.75rem',
               borderRadius: '0.65rem',
-              border: modalView === 'orders' ? '1px solid var(--primary)' : '1px solid transparent',
-              background: modalView === 'orders' ? 'var(--primary-glow)' : 'transparent',
-              color: modalView === 'orders' ? 'var(--primary)' : 'var(--text-secondary)',
+              border: modalView === 'orders' ? `1px solid ${sem.blueBorder}` : '1px solid transparent',
+              background: modalView === 'orders' ? sem.blueBg : 'transparent',
+              color: modalView === 'orders' ? sem.blue : 'var(--text-secondary)',
               fontWeight: 800,
               fontSize: '0.82rem',
               display: 'flex',
@@ -1439,12 +1486,12 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                 onClick={() => setActionSuccess(null)}
                 aria-label="Tutup Pesan"
                 style={{
-                  width: '30px',
-                  height: '30px',
+                  minWidth: '44px',
+                  minHeight: '44px',
                   borderRadius: '0.5rem',
-                  border: '1px solid rgba(16, 185, 129, 0.25)',
-                  backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                  color: '#10b981',
+                  border: `1px solid ${sem.emeraldBorder}`,
+                  backgroundColor: sem.emeraldBg,
+                  color: sem.emerald,
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1452,7 +1499,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   flexShrink: 0
                 }}
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
           )}
@@ -1501,12 +1548,12 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                 onClick={() => setActionError(null)}
                 aria-label="Tutup Peringatan"
                 style={{
-                  width: '30px',
-                  height: '30px',
+                  minWidth: '44px',
+                  minHeight: '44px',
                   borderRadius: '0.5rem',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                  color: '#ef4444',
+                  border: `1px solid ${sem.redBorder}`,
+                  backgroundColor: sem.redBg,
+                  color: sem.red,
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1514,7 +1561,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   flexShrink: 0
                 }}
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
           )}
@@ -1546,20 +1593,21 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                 style={{
                   alignSelf: 'flex-start',
                   marginTop: '0.25rem',
-                  padding: '0.35rem 0.65rem',
-                  borderRadius: '0.45rem',
-                  background: 'rgba(245, 158, 11, 0.2)',
-                  border: '1px solid rgba(245, 158, 11, 0.5)',
-                  color: '#d97706',
-                  fontSize: '0.72rem',
+                  minHeight: '44px',
+                  padding: '0.45rem 0.85rem',
+                  borderRadius: '0.5rem',
+                  background: sem.amberBg,
+                  border: `1px solid ${sem.amberBorder}`,
+                  color: sem.amber,
+                  fontSize: '0.76rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.3rem'
+                  gap: '0.35rem'
                 }}
               >
-                <RotateCcw size={13} />
+                <RotateCcw size={14} />
                 <span>Batalkan Penurunan Paket</span>
               </button>
             </div>
@@ -1637,7 +1685,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   borderRadius: '0.45rem',
                   fontWeight: 800,
                   fontSize: '0.8rem',
-                  backgroundColor: '#10b981'
+                  backgroundColor: '#047857',
+                  color: '#ffffff',
+                  border: 'none'
                 }}
               >
                 {restoringArchived ? 'Memulihkan...' : `Pulihkan ${effectiveQuota?.archived_items_count} Produk`}
@@ -1651,6 +1701,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
               {hasActivePendingOrder && (
                 <SubscriptionPendingStatusCard
                   device="mobile"
+                  isDark={isDark}
                   manualFallbackAvailable={resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled}
                   pendingOrder={activePendingOrder}
                   currentPlanCode={currentPlanCode}
@@ -1704,11 +1755,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                 <Calendar size={14} style={{ color: 'var(--primary)' }} />
                 <span>Tagihan Bulanan (1 Bulan)</span>
                 <span style={{
-                  fontSize: '0.66rem',
-                  padding: '0.12rem 0.5rem',
+                  fontSize: '0.68rem',
+                  padding: '0.14rem 0.55rem',
                   borderRadius: '9999px',
-                  background: 'rgba(59, 130, 246, 0.12)',
-                  color: 'var(--primary)',
+                  background: sem.blueBg,
+                  color: sem.blue,
                   fontWeight: 800,
                   marginLeft: '0.25rem'
                 }}>
@@ -1725,7 +1776,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   const isPendingTarget = hasActivePendingOrder && plan.code.toLowerCase() === pendingTargetPlanCode;
                   const isSoftLocked = hasActivePendingOrder && !isPendingTarget && !(plan.code === 'free' && isCurrent);
                   const pricing = resolvePlanPricing(plan);
-                  const hl = resolvePlanHighlight(plan, { isDark: true });
+                  const hl = resolvePlanHighlight(plan, { isDark });
                   const price = pricing.effectivePrice;
                   const dynamicFeatures = getPlanFeaturesList(plan);
 
@@ -1807,11 +1858,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                           <span style={{
                             padding: '0.2rem 0.55rem',
                             borderRadius: '9999px',
-                            background: isPendingVerifying ? 'rgba(217, 119, 6, 0.14)' : 'rgba(59, 130, 246, 0.14)',
-                            color: isPendingVerifying ? '#d97706' : '#2563eb',
+                            background: isPendingVerifying ? sem.amberBg : sem.blueBg,
+                            color: isPendingVerifying ? sem.amber : sem.blue,
                             fontSize: '0.68rem',
                             fontWeight: 800,
-                            border: `1px solid ${isPendingVerifying ? 'rgba(217, 119, 6, 0.35)' : 'rgba(59, 130, 246, 0.35)'}`
+                            border: `1px solid ${isPendingVerifying ? sem.amberBorder : sem.blueBorder}`
                           }}>
                             {isPendingVerifying ? 'Sedang Diverifikasi' : 'Menunggu Pembayaran'}
                           </span>
@@ -1819,11 +1870,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                           <span style={{
                             padding: '0.2rem 0.55rem',
                             borderRadius: '9999px',
-                            background: 'var(--primary-glow)',
-                            color: 'var(--primary)',
+                            background: sem.blueBg,
+                            color: sem.blue,
                             fontSize: '0.68rem',
                             fontWeight: 800,
-                            border: '1px solid var(--primary)'
+                            border: `1px solid ${sem.blueBorder}`
                           }}>
                             {hasActivePendingOrder && plan.code === 'free' ? 'Aktif Sementara' : 'Aktif'}
                           </span>
@@ -1834,8 +1885,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                       <div style={{ padding: '0.4rem 0', borderTop: '1px solid var(--border-light)', borderBottom: '1px solid var(--border-light)' }}>
                         <PlanPriceDisplay
                           plan={plan}
-                          accentColor={isProBusiness ? '#d97706' : 'var(--text-primary)'}
-                          priceColor={isProBusiness ? '#d97706' : 'var(--text-primary)'}
+                          accentColor={isProBusiness ? sem.amber : 'var(--text-primary)'}
+                          priceColor={isProBusiness ? sem.amber : 'var(--text-primary)'}
                           mutedColor="var(--text-secondary)"
                           size="md"
                           periodLabel={price > 0 ? '/bulan' : ''}
@@ -1883,7 +1934,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                             justifyContent: 'center',
                             gap: '0.35rem',
                             cursor: 'pointer',
-                            background: isPendingVerifying ? '#d97706' : '#2563eb'
+                            background: isPendingVerifying ? '#b45309' : '#1d4ed8',
+                            color: '#ffffff'
                           }}
                         >
                           <Clock size={14} style={{ flexShrink: 0 }} />
@@ -1997,6 +2049,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                         ) : (
                           <div style={{
                             width: '100%',
+                            minHeight: '44px',
                             padding: '0.6rem',
                             borderRadius: '0.55rem',
                             background: 'var(--btn-secondary-bg)',
@@ -2004,9 +2057,14 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                             border: '1px solid var(--btn-secondary-border)',
                             fontWeight: 800,
                             fontSize: '0.78rem',
-                            textAlign: 'center'
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '0.35rem',
+                            boxSizing: 'border-box',
                           }}>
-                            ✓ Paket Aktif Saat Ini
+                            <Check size={15} strokeWidth={2.25} />
+                            <span>Paket Aktif Saat Ini</span>
                           </div>
                         )
                       ) : getPlanLevel(plan.code) > getPlanLevel(currentPlanCode) ? (
@@ -2017,6 +2075,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                           className="btn-primary"
                           style={{
                             width: '100%',
+                            minHeight: '44px',
                             padding: '0.65rem',
                             borderRadius: '0.55rem',
                             fontWeight: 800,
@@ -2026,8 +2085,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                             justifyContent: 'center',
                             gap: '0.35rem',
                             cursor: 'pointer',
-                            background: isProBusiness ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : undefined,
-                            boxShadow: isProBusiness ? '0 4px 14px rgba(245, 158, 11, 0.35)' : undefined
+                            backgroundColor: isProBusiness ? '#92400e' : undefined,
+                            backgroundImage: isProBusiness ? 'linear-gradient(135deg, #b45309 0%, #92400e 100%)' : undefined,
+                            color: isProBusiness ? '#ffffff' : undefined,
+                            border: isProBusiness ? 'none' : undefined,
+                            boxShadow: isProBusiness ? '0 4px 14px rgba(146, 64, 14, 0.32)' : undefined
                           }}
                         >
                           <Sparkles size={14} style={{ flexShrink: 0 }} />
@@ -2086,13 +2148,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                                 className="btn-secondary"
                                 style={{
                                   width: '100%',
-                                  minHeight: '40px',
+                                  minHeight: '44px',
                                   padding: '0.5rem',
                                   borderRadius: '0.55rem',
                                   fontWeight: 700,
                                   fontSize: '0.76rem',
-                                  color: '#d97706',
-                                  borderColor: 'rgba(245, 158, 11, 0.45)',
+                                  color: sem.amber,
+                                  borderColor: sem.amberBorder,
                                   cursor: 'pointer'
                                 }}
                               >
@@ -2111,9 +2173,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                                 gap: '0.35rem',
                                 padding: '0.32rem 0.6rem',
                                 borderRadius: '0.5rem',
-                                backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                                border: '1px solid rgba(245, 158, 11, 0.4)',
-                                color: '#d97706',
+                                backgroundColor: sem.amberBg,
+                                border: `1px solid ${sem.amberBorder}`,
+                                color: sem.amber,
                                 fontSize: '0.72rem',
                                 fontWeight: 800
                               }}>
@@ -2132,8 +2194,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                                   borderRadius: '0.55rem',
                                   fontWeight: 800,
                                   fontSize: '0.78rem',
-                                  borderColor: 'rgba(245, 158, 11, 0.45)',
-                                  color: '#d97706',
+                                  borderColor: sem.amberBorder,
+                                  color: sem.amber,
                                   cursor: 'pointer'
                                 }}
                               >
@@ -2318,11 +2380,11 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   <span>Punya Kode Kupon Promo?</span>
                 </label>
                     {appliedCoupon ? (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', borderRadius: '0.55rem', backgroundColor: sem.emeraldBg, border: `1px solid ${sem.emeraldBorder}` }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <CheckCircle2 size={15} color="#10b981" />
+                          <CheckCircle2 size={15} color={sem.emerald} />
                           <div>
-                            <strong style={{ fontSize: '0.82rem', color: '#10b981' }}>{appliedCoupon.code}</strong>
+                            <strong style={{ fontSize: '0.82rem', color: sem.emerald }}>{appliedCoupon.code}</strong>
                             <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginLeft: '0.4rem' }}>
                               (Hemat Rp {discountAmount.toLocaleString('id-ID')})
                             </span>
@@ -2331,7 +2393,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                         <button
                           type="button"
                           onClick={handleRemoveCoupon}
-                          style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', padding: '0.2rem 0.4rem' }}
+                          style={{ minHeight: '44px', padding: '0 0.65rem', display: 'inline-flex', alignItems: 'center', background: 'none', border: 'none', color: sem.red, fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
                         >
                           Hapus
                         </button>
@@ -3018,30 +3080,41 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     let badgeBg = 'rgba(245, 158, 11, 0.12)';
                     let badgeLabel = 'Menunggu';
 
+                    let badgeBorder = sem.amberBorder;
                     if (isPaid) {
-                      badgeColor = '#10b981';
-                      badgeBg = 'rgba(16, 185, 129, 0.12)';
+                      badgeColor = sem.emerald;
+                      badgeBg = sem.emeraldBg;
+                      badgeBorder = sem.emeraldBorder;
                       badgeLabel = 'Lunas';
                     } else if (isPendingVerification) {
-                      badgeColor = '#3b82f6';
-                      badgeBg = 'rgba(59, 130, 246, 0.12)';
+                      badgeColor = sem.blue;
+                      badgeBg = sem.blueBg;
+                      badgeBorder = sem.blueBorder;
                       badgeLabel = 'Verifikasi';
                     } else if (isRejected) {
-                      badgeColor = '#ef4444';
-                      badgeBg = 'rgba(239, 68, 68, 0.12)';
+                      badgeColor = sem.red;
+                      badgeBg = sem.redBg;
+                      badgeBorder = sem.redBorder;
                       badgeLabel = 'Ditolak';
                     } else if (isFailed) {
-                      badgeColor = '#ef4444';
-                      badgeBg = 'rgba(239, 68, 68, 0.12)';
+                      badgeColor = sem.red;
+                      badgeBg = sem.redBg;
+                      badgeBorder = sem.redBorder;
                       badgeLabel = 'Gagal';
                     } else if (isExpired) {
-                      badgeColor = '#64748b';
-                      badgeBg = 'rgba(100, 116, 139, 0.12)';
+                      badgeColor = sem.slate;
+                      badgeBg = sem.slateBg;
+                      badgeBorder = sem.slateBorder;
                       badgeLabel = 'Kedaluwarsa';
                     } else if (isCancelled) {
-                      badgeColor = '#64748b';
-                      badgeBg = 'rgba(100, 116, 139, 0.12)';
+                      badgeColor = sem.slate;
+                      badgeBg = sem.slateBg;
+                      badgeBorder = sem.slateBorder;
                       badgeLabel = 'Dibatalkan';
+                    } else {
+                      badgeColor = sem.amber;
+                      badgeBg = sem.amberBg;
+                      badgeBorder = sem.amberBorder;
                     }
 
                     const planTitle = (() => {
@@ -3118,7 +3191,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                             borderRadius: '999px',
                             background: badgeBg,
                             color: badgeColor,
-                            border: `1px solid ${badgeColor}`,
+                            border: `1px solid ${badgeBorder}`,
                             flexShrink: 0,
                             letterSpacing: '0.02em'
                           }}>
@@ -3133,21 +3206,21 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                           justifyContent: 'space-between',
                           padding: '0.45rem 0.65rem',
                           borderRadius: '0.5rem',
-                          background: 'rgba(255, 255, 255, 0.03)',
-                          border: '1px solid rgba(255, 255, 255, 0.05)',
+                          background: sem.subtleSurface,
+                          border: '1px solid var(--border-light)',
                           gap: '0.5rem',
                           flexWrap: 'wrap'
                         }}>
                           <span style={{
                             fontSize: '0.72rem',
-                            color: 'var(--text-secondary, #cbd5e1)',
+                            color: 'var(--text-secondary)',
                             fontFamily: 'monospace',
                             fontWeight: 600,
                             wordBreak: 'break-all'
                           }}>
                             #{ord.order_number}
                           </span>
-                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted, #94a3b8)', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                             {ord.created_at ? new Date(ord.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}
                           </span>
                         </div>
@@ -3155,14 +3228,15 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                         {/* ROW 3: PAYMENT METHOD & NOMINAL AMOUNT */}
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-                            <span style={{ fontSize: '0.68rem', color: 'var(--text-muted, #94a3b8)' }}>Metode Pembayaran</span>
+                            <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Metode Pembayaran</span>
                             <span style={{
                               fontSize: '0.74rem',
                               fontWeight: 700,
-                              color: 'var(--text-primary, #f8fafc)',
+                              color: sem.slate,
                               padding: '0.15rem 0.5rem',
                               borderRadius: '0.35rem',
-                              background: 'rgba(255, 255, 255, 0.06)',
+                              background: sem.slateBg,
+                              border: `1px solid ${sem.slateBorder}`,
                               display: 'inline-block',
                               width: 'fit-content'
                             }}>
@@ -3215,20 +3289,20 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                           justifyContent: 'flex-end',
                           alignItems: 'center',
                           paddingTop: '0.5rem',
-                          borderTop: '1px solid var(--border-light, #1e293b)',
+                          borderTop: '1px solid var(--border-light)',
                           flexWrap: 'wrap'
                         }}>
                           <button
                             type="button"
                             onClick={() => handleOpenOrderDetail(ord)}
                             style={{
-                              minHeight: '36px',
-                              padding: '0.35rem 0.85rem',
+                              minHeight: '44px',
+                              padding: '0.45rem 0.9rem',
                               borderRadius: '0.5rem',
-                              background: 'rgba(255, 255, 255, 0.08)',
-                              border: '1px solid var(--border-light, #334155)',
-                              color: 'var(--text-primary, #f8fafc)',
-                              fontSize: '0.74rem',
+                              background: sem.subtleSurface,
+                              border: '1px solid var(--border-light)',
+                              color: 'var(--text-primary)',
+                              fontSize: '0.76rem',
                               fontWeight: 700,
                               cursor: 'pointer',
                               display: 'inline-flex',
@@ -3245,13 +3319,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                               type="button"
                               onClick={() => handleOpenProofLightbox(resolveProofImageUrl(ord, token), ord)}
                               style={{
-                                minHeight: '36px',
-                                padding: '0.35rem 0.85rem',
+                                minHeight: '44px',
+                                padding: '0.45rem 0.9rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(59, 130, 246, 0.12)',
-                                border: '1px solid rgba(59, 130, 246, 0.3)',
-                                color: '#60a5fa',
-                                fontSize: '0.74rem',
+                                background: sem.blueBg,
+                                border: `1px solid ${sem.blueBorder}`,
+                                color: sem.blue,
+                                fontSize: '0.76rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 display: 'inline-flex',
@@ -3270,12 +3344,12 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                               target="_blank"
                               rel="noreferrer"
                               style={{
-                                minHeight: '36px',
-                                padding: '0.35rem 0.85rem',
+                                minHeight: '44px',
+                                padding: '0.45rem 0.9rem',
                                 borderRadius: '0.5rem',
                                 background: 'var(--primary)',
                                 color: 'var(--on-primary, #ffffff)',
-                                fontSize: '0.74rem',
+                                fontSize: '0.76rem',
                                 fontWeight: 800,
                                 textDecoration: 'none',
                                 display: 'inline-flex',
@@ -3294,13 +3368,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                               disabled={syncingOrderId === ord.id}
                               onClick={() => handleSyncOrder(ord.id)}
                               style={{
-                                minHeight: '36px',
-                                padding: '0.35rem 0.85rem',
+                                minHeight: '44px',
+                                padding: '0.45rem 0.9rem',
                                 borderRadius: '0.5rem',
-                                background: 'var(--btn-secondary-bg, rgba(255,255,255,0.08))',
+                                background: 'var(--btn-secondary-bg, var(--bg-card))',
                                 border: '1px solid var(--btn-secondary-border, var(--border-light))',
                                 color: 'var(--btn-secondary-text, var(--text-primary))',
-                                fontSize: '0.74rem',
+                                fontSize: '0.76rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 display: 'inline-flex',
@@ -3324,6 +3398,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
           {/* MOBILE ORDER DETAIL BOTTOM SHEET (Zero 'X' in Header, High Contrast Footer, Apple-style Drag Physics) */}
           {selectedDetailOrder && !previewProofImg && (
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Rincian Transaksi Langganan"
               style={{
                 position: 'fixed',
                 inset: 0,
@@ -3331,27 +3408,34 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'flex-end',
-                backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                backgroundColor: 'rgba(15, 23, 42, 0.65)',
                 backdropFilter: 'blur(4px)',
+                WebkitBackdropFilter: 'blur(4px)',
                 touchAction: 'none'
               }}
-              onClick={handleCloseOrderDetail}
+              onClick={handleDetailDismissAnimated}
             >
               <div
                 onClick={(e) => e.stopPropagation()}
                 style={{
                   width: '100%',
-                  maxHeight: 'min(90dvh, 90vh)',
-                  backgroundColor: 'var(--bg-card, #0f172a)',
-                  borderTopLeftRadius: '1.25rem',
-                  borderTopRightRadius: '1.25rem',
-                  borderTop: '1px solid var(--border-light, #334155)',
-                  boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.5)',
+                  maxHeight: '90dvh',
+                  backgroundColor: 'var(--bg-card)',
+                  borderTopLeftRadius: '1.5rem',
+                  borderTopRightRadius: '1.5rem',
+                  borderTop: '1px solid var(--border-light)',
+                  boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.42)',
                   display: 'flex',
                   flexDirection: 'column',
                   overflow: 'hidden',
-                  transform: `translateY(${Math.max(0, detailSheetDragY)}px)`,
-                  transition: isDetailSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+                  transform: isDetailSheetClosing
+                    ? 'translateY(105%)'
+                    : `translateY(${detailSheetDragY}px)`,
+                  transition: isDetailSheetDragging
+                    ? 'none'
+                    : isDetailSheetClosing
+                      ? 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)'
+                      : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >
                 {/* DRAG HANDLE BAR */}
@@ -3369,11 +3453,12 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   }}
                 >
                   <div
+                    data-testid="mobile-order-detail-handle"
                     style={{
                       width: '42px',
                       height: '4px',
                       borderRadius: '999px',
-                      backgroundColor: 'rgba(255,255,255,0.25)'
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(100, 116, 139, 0.42)'
                     }}
                   />
                 </div>
@@ -3427,13 +3512,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     if (isPaid) {
                       return (
                         <span style={{
-                          fontSize: '0.65rem',
+                          fontSize: '0.68rem',
                           fontWeight: 800,
-                          padding: '3px 8px',
+                          padding: '3px 9px',
                           borderRadius: '999px',
-                          background: 'rgba(16, 185, 129, 0.15)',
-                          color: '#10b981',
-                          border: '1px solid #10b981'
+                          background: sem.emeraldBg,
+                          color: sem.emerald,
+                          border: `1px solid ${sem.emeraldBorder}`
                         }}>
                           Lunas
                         </span>
@@ -3442,13 +3527,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     if (isPendingVerif) {
                       return (
                         <span style={{
-                          fontSize: '0.65rem',
+                          fontSize: '0.68rem',
                           fontWeight: 800,
-                          padding: '3px 8px',
+                          padding: '3px 9px',
                           borderRadius: '999px',
-                          background: 'rgba(59, 130, 246, 0.15)',
-                          color: '#3b82f6',
-                          border: '1px solid #3b82f6'
+                          background: sem.blueBg,
+                          color: sem.blue,
+                          border: `1px solid ${sem.blueBorder}`
                         }}>
                           Verifikasi
                         </span>
@@ -3457,13 +3542,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     if (isRejected || isFailed) {
                       return (
                         <span style={{
-                          fontSize: '0.65rem',
+                          fontSize: '0.68rem',
                           fontWeight: 800,
-                          padding: '3px 8px',
+                          padding: '3px 9px',
                           borderRadius: '999px',
-                          background: 'rgba(239, 68, 68, 0.15)',
-                          color: '#ef4444',
-                          border: '1px solid #ef4444'
+                          background: sem.redBg,
+                          color: sem.red,
+                          border: `1px solid ${sem.redBorder}`
                         }}>
                           {isFailed ? 'Gagal' : 'Ditolak'}
                         </span>
@@ -3472,13 +3557,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     if (isExpired || isCancelled) {
                       return (
                         <span style={{
-                          fontSize: '0.65rem',
+                          fontSize: '0.68rem',
                           fontWeight: 800,
-                          padding: '3px 8px',
+                          padding: '3px 9px',
                           borderRadius: '999px',
-                          background: 'rgba(100, 116, 139, 0.15)',
-                          color: '#94a3b8',
-                          border: '1px solid #64748b'
+                          background: sem.slateBg,
+                          color: sem.slate,
+                          border: `1px solid ${sem.slateBorder}`
                         }}>
                           {isExpired ? 'Kedaluwarsa' : 'Dibatalkan'}
                         </span>
@@ -3486,13 +3571,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     }
                     return (
                       <span style={{
-                        fontSize: '0.65rem',
+                        fontSize: '0.68rem',
                         fontWeight: 800,
-                        padding: '3px 8px',
+                        padding: '3px 9px',
                         borderRadius: '999px',
-                        background: 'rgba(245, 158, 11, 0.15)',
-                        color: '#f59e0b',
-                        border: '1px solid #f59e0b'
+                        background: sem.amberBg,
+                        color: sem.amber,
+                        border: `1px solid ${sem.amberBorder}`
                       }}>
                         Menunggu
                       </span>
@@ -3554,8 +3639,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     </div>
                     {selectedDetailOrder.paid_at && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted, #94a3b8)' }}>Waktu Pelunasan</span>
-                        <span style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Waktu Pelunasan</span>
+                        <span style={{ fontSize: '0.78rem', color: sem.emerald, fontWeight: 700 }}>
                           {new Date(selectedDetailOrder.paid_at).toLocaleDateString('id-ID', {
                             day: 'numeric',
                             month: 'short',
@@ -3568,19 +3653,19 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     )}
                     <div style={{
                       height: '1px',
-                      backgroundColor: 'var(--border-light, #334155)',
+                      backgroundColor: 'var(--border-light)',
                       margin: '0.2rem 0'
                     }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.76rem', color: 'var(--text-muted, #94a3b8)' }}>Harga Paket</span>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #cbd5e1)' }}>
+                      <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Harga Paket</span>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                         Rp {Number(selectedDetailOrder.original_amount || selectedDetailOrder.final_amount || 0).toLocaleString('id-ID')}
                       </span>
                     </div>
                     {selectedDetailOrder.discount_amount > 0 && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '0.76rem', color: '#a855f7' }}>Potongan Diskon Kupon</span>
-                        <span style={{ fontSize: '0.8rem', color: '#a855f7', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.76rem', color: sem.emerald }}>Potongan Diskon Kupon</span>
+                        <span style={{ fontSize: '0.8rem', color: sem.emerald, fontWeight: 700 }}>
                           -Rp {Number(selectedDetailOrder.discount_amount).toLocaleString('id-ID')}
                         </span>
                       </div>
@@ -3629,8 +3714,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                           gap: '0.65rem'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <CreditCard size={16} color="#38bdf8" />
-                            <strong style={{ fontSize: '0.82rem', color: '#38bdf8' }}>
+                            <CreditCard size={16} color={sem.sky} />
+                            <strong style={{ fontSize: '0.82rem', color: sem.sky }}>
                               Metode: Pembayaran Online Aulaa ({selectedDetailOrder.payment_method?.toUpperCase() || 'QRIS / VA'})
                             </strong>
                           </div>
@@ -3640,33 +3725,35 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'space-between',
-                              background: 'rgba(0,0,0,0.25)',
+                              gap: '0.5rem',
+                              background: sem.insetSurface,
                               padding: '0.45rem 0.65rem',
                               borderRadius: '0.45rem',
-                              border: '1px solid rgba(255,255,255,0.06)'
+                              border: '1px solid var(--border-light)'
                             }}>
-                              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #94a3b8)' }}>
-                                Ref Gateway: <strong style={{ color: '#38bdf8', fontFamily: 'monospace' }}>{selectedDetailOrder.gateway_reference}</strong>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', minWidth: 0, overflowWrap: 'anywhere' }}>
+                                Ref Gateway: <strong style={{ color: sem.sky, fontFamily: 'monospace' }}>{selectedDetailOrder.gateway_reference}</strong>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => handleCopyGatewayRef(selectedDetailOrder.gateway_reference)}
                                 style={{
-                                  padding: '0.35rem 0.6rem',
-                                  borderRadius: '0.4rem',
-                                  border: '1px solid rgba(255,255,255,0.1)',
-                                  background: 'rgba(255,255,255,0.06)',
-                                  color: copiedRefToast ? '#10b981' : 'var(--text-primary, #f8fafc)',
-                                  fontSize: '0.7rem',
+                                  padding: '0.4rem 0.75rem',
+                                  borderRadius: '0.45rem',
+                                  border: '1px solid var(--border-light)',
+                                  background: 'var(--bg-card)',
+                                  color: copiedRefToast ? sem.emerald : 'var(--text-primary)',
+                                  fontSize: '0.74rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
                                   display: 'flex',
                                   alignItems: 'center',
                                   gap: '0.3rem',
-                                  minHeight: '34px'
+                                  minHeight: '44px',
+                                  flexShrink: 0
                                 }}
                               >
-                                {copiedRefToast ? <Check size={12} /> : <Copy size={12} />}
+                                {copiedRefToast ? <Check size={13} /> : <Copy size={13} />}
                                 <span>{copiedRefToast ? 'Tersalin' : 'Salin'}</span>
                               </button>
                             </div>
@@ -3747,9 +3834,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                                     minHeight: '44px',
                                     padding: '0.5rem 1rem',
                                     borderRadius: '0.5rem',
-                                    background: 'rgba(239, 68, 68, 0.12)',
-                                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                                    color: '#ef4444',
+                                    background: sem.redBg,
+                                    border: `1px solid ${sem.redBorder}`,
+                                    color: sem.red,
                                     fontSize: '0.8rem',
                                     fontWeight: 700,
                                     cursor: 'pointer',
@@ -3770,9 +3857,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                             <div style={{
                               padding: '0.65rem 0.85rem',
                               borderRadius: '0.5rem',
-                              background: 'rgba(16, 185, 129, 0.1)',
-                              border: '1px solid rgba(16, 185, 129, 0.25)',
-                              color: '#10b981',
+                              background: sem.emeraldBg,
+                              border: `1px solid ${sem.emeraldBorder}`,
+                              color: sem.emerald,
                               fontSize: '0.76rem',
                               display: 'flex',
                               alignItems: 'center',
@@ -3859,21 +3946,21 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                                         type="button"
                                         onClick={() => handleOpenProofLightbox(resolvedProof, selectedDetailOrder)}
                                         style={{
-                                          minHeight: '34px',
-                                          padding: '0.3rem 0.65rem',
-                                          borderRadius: '0.4rem',
-                                          background: 'rgba(255,255,255,0.06)',
-                                          border: '1px solid var(--border-light, #334155)',
-                                          color: 'var(--text-primary, #f8fafc)',
-                                          fontSize: '0.72rem',
+                                          minHeight: '44px',
+                                          padding: '0.4rem 0.8rem',
+                                          borderRadius: '0.45rem',
+                                          background: sem.subtleSurface,
+                                          border: '1px solid var(--border-light)',
+                                          color: 'var(--text-primary)',
+                                          fontSize: '0.76rem',
                                           fontWeight: 700,
                                           cursor: 'pointer',
                                           display: 'inline-flex',
                                           alignItems: 'center',
-                                          gap: '0.3rem'
+                                          gap: '0.35rem'
                                         }}
                                       >
-                                        <Eye size={12} />
+                                        <Eye size={14} />
                                         <span>Perbesar Foto</span>
                                       </button>
                                     </div>
@@ -3882,9 +3969,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                                   <div style={{
                                     padding: '0.65rem',
                                     borderRadius: '0.5rem',
-                                    background: 'rgba(245, 158, 11, 0.08)',
-                                    border: '1px dashed rgba(245, 158, 11, 0.3)',
-                                    color: '#f59e0b',
+                                    background: sem.amberBg,
+                                    border: `1px dashed ${sem.amberBorder}`,
+                                    color: sem.amber,
                                     fontSize: '0.74rem'
                                   }}>
                                     Belum ada foto bukti pembayaran yang diunggah.
@@ -3899,9 +3986,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                             <div style={{
                               padding: '0.65rem 0.85rem',
                               borderRadius: '0.5rem',
-                              background: 'rgba(59, 130, 246, 0.1)',
-                              border: '1px solid rgba(59, 130, 246, 0.25)',
-                              color: '#3b82f6',
+                              background: sem.blueBg,
+                              border: `1px solid ${sem.blueBorder}`,
+                              color: sem.blue,
                               fontSize: '0.74rem',
                               display: 'flex',
                               alignItems: 'center',
@@ -3916,9 +4003,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                             <div style={{
                               padding: '0.65rem 0.85rem',
                               borderRadius: '0.5rem',
-                              background: 'rgba(16, 185, 129, 0.1)',
-                              border: '1px solid rgba(16, 185, 129, 0.25)',
-                              color: '#10b981',
+                              background: sem.emeraldBg,
+                              border: `1px solid ${sem.emeraldBorder}`,
+                              color: sem.emerald,
                               fontSize: '0.74rem',
                               display: 'flex',
                               alignItems: 'center',
@@ -3937,27 +4024,27 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                         <div style={{
                           padding: '0.85rem 1rem',
                           borderRadius: '0.75rem',
-                          background: 'rgba(168, 85, 247, 0.05)',
-                          border: '1px solid rgba(168, 85, 247, 0.2)',
+                          background: sem.emeraldBg,
+                          border: `1px solid ${sem.emeraldBorder}`,
                           display: 'flex',
                           flexDirection: 'column',
                           gap: '0.6rem'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <Tag size={16} color="#a855f7" />
-                            <strong style={{ fontSize: '0.82rem', color: '#a855f7' }}>
+                            <Tag size={16} color={sem.emerald} />
+                            <strong style={{ fontSize: '0.82rem', color: sem.emerald }}>
                               Aktivasi Kupon Promosi 100%
                             </strong>
                           </div>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary, #cbd5e1)' }}>
-                            Kode Kupon: <strong style={{ color: '#a855f7' }}>{selectedDetailOrder.coupon_code || 'PROMO100'}</strong>
+                          <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                            Kode Kupon: <strong style={{ color: sem.emerald }}>{selectedDetailOrder.coupon_code || 'PROMO100'}</strong>
                           </div>
                           <div style={{
                             padding: '0.55rem 0.75rem',
                             borderRadius: '0.5rem',
-                            background: 'rgba(16, 185, 129, 0.1)',
-                            border: '1px solid rgba(16, 185, 129, 0.25)',
-                            color: '#10b981',
+                            background: sem.emeraldBg,
+                            border: `1px solid ${sem.emeraldBorder}`,
+                            color: sem.emerald,
                             fontSize: '0.74rem',
                             display: 'flex',
                             alignItems: 'center',
@@ -3976,13 +4063,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
 
                 {/* FOOTER (NO 'X' IN HEADER, HIGH CONTRAST BUTTON IN FOOTER) */}
                 <div style={{
-                  padding: '0.85rem 1.25rem 1.15rem',
-                  borderTop: '1px solid var(--border-light, #334155)',
-                  backgroundColor: 'var(--bg-deep, #0f172a)'
+                  padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+                  borderTop: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-deep)'
                 }}>
                   <button
                     type="button"
-                    onClick={handleCloseOrderDetail}
+                    onClick={handleDetailDismissAnimated}
                     style={{
                       width: '100%',
                       minHeight: '46px',

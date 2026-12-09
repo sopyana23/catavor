@@ -40,6 +40,7 @@ import { ProofLightbox } from './ProofLightbox';
 import { useModalBackHandler } from '../utils/navigation';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
+import { isDarkThemeName, useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import {
@@ -160,6 +161,30 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 }) => {
   const effectiveQuota = currentQuota || quota;
   const activeStoreSlug = effectiveQuota?.store_slug || '';
+  const { isDarkAdmin } = useMerchantAdminTheme(false);
+  const docDataTheme = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') : null;
+  const isDark = docDataTheme ? isDarkThemeName(docDataTheme) : isDarkAdmin;
+  const sem = {
+    emerald: isDark ? '#6ee7b7' : '#047857',
+    emeraldBg: isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(4, 120, 87, 0.10)',
+    emeraldBorder: isDark ? 'rgba(52, 211, 153, 0.34)' : 'rgba(4, 120, 87, 0.28)',
+    amber: isDark ? '#fcd34d' : '#92400e',
+    amberBg: isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(180, 83, 9, 0.10)',
+    amberBorder: isDark ? 'rgba(251, 191, 36, 0.34)' : 'rgba(180, 83, 9, 0.28)',
+    blue: isDark ? '#93c5fd' : '#1d4ed8',
+    blueBg: isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(29, 78, 216, 0.09)',
+    blueBorder: isDark ? 'rgba(147, 197, 253, 0.34)' : 'rgba(29, 78, 216, 0.25)',
+    sky: isDark ? '#7dd3fc' : '#0369a1',
+    skyBg: isDark ? 'rgba(14, 165, 233, 0.15)' : 'rgba(3, 105, 161, 0.09)',
+    skyBorder: isDark ? 'rgba(125, 211, 252, 0.34)' : 'rgba(3, 105, 161, 0.25)',
+    red: isDark ? '#fca5a5' : '#b91c1c',
+    redBg: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(185, 28, 28, 0.09)',
+    redBorder: isDark ? 'rgba(252, 165, 165, 0.34)' : 'rgba(185, 28, 28, 0.25)',
+    slate: isDark ? '#cbd5e1' : '#334155',
+    slateBg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(51, 65, 85, 0.09)',
+    slateBorder: isDark ? 'rgba(203, 213, 225, 0.30)' : 'rgba(51, 65, 85, 0.24)',
+    subtleSurface: isDark ? 'rgba(255, 255, 255, 0.04)' : 'var(--bg-deep, #f8fafc)',
+  };
   const [modalView, setModalView] = useState<'plans' | 'checkout' | 'downgrade_confirm' | 'orders'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -1294,14 +1319,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           {!isPage && onClose && (
             <button
               type="button"
+              aria-label="Tutup modal langganan"
               onClick={onClose}
               style={{
-                background: 'rgba(255,255,255,0.06)',
-                border: 'none',
-                color: 'var(--text-secondary, #94a3b8)',
+                background: sem.subtleSurface,
+                border: '1px solid var(--border-light)',
+                color: 'var(--text-secondary)',
                 borderRadius: '50%',
-                width: '34px',
-                height: '34px',
+                width: '36px',
+                height: '36px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1551,7 +1577,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             gap: '1rem'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <Archive size={20} style={{ color: '#10b981', flexShrink: 0 }} />
+              <Archive size={20} style={{ color: sem.emerald, flexShrink: 0 }} />
               <div>
                 <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
                   {effectiveQuota?.archived_items_count} Produk Terarsip Siap Dipulihkan
@@ -1568,7 +1594,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               style={{
                 padding: '0.5rem 1rem',
                 borderRadius: '0.5rem',
-                background: '#10b981',
+                background: '#047857',
                 color: '#ffffff',
                 border: 'none',
                 fontWeight: 800,
@@ -1588,6 +1614,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             {hasActivePendingOrder && (
               <SubscriptionPendingStatusCard
                 device="desktop"
+                isDark={isDark}
                 manualFallbackAvailable={resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled}
                 pendingOrder={activePendingOrder}
                 currentPlanCode={currentPlanCode}
@@ -1661,13 +1688,14 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                 const isPendingTarget = hasActivePendingOrder && plan.code.toLowerCase() === pendingTargetPlanCode;
                 const isProBusiness = plan.code === 'pro_business';
                 const pricing = resolvePlanPricing(plan);
-                const hl = resolvePlanHighlight(plan, { isDark: true });
+                const hl = resolvePlanHighlight(plan, { isDark });
                 const dynamicFeatures = getPlanFeaturesList(plan);
                 const highlightLabel = hl.isHighlighted
                   ? (plan.badge_label || 'PAKET UNGGULAN')
                   : (plan.badge_label || '');
-                const pendingAccent = isPendingVerifying ? '#d97706' : '#2563eb';
-                const pendingBg = isPendingVerifying ? 'rgba(245, 158, 11, 0.06)' : 'rgba(37, 99, 235, 0.06)';
+                const pendingAccent = isPendingVerifying ? '#b45309' : '#1d4ed8';
+                const pendingTextColor = isPendingVerifying ? sem.amber : sem.blue;
+                const pendingBg = isPendingVerifying ? sem.amberBg : sem.blueBg;
 
                 return (
                   <div
@@ -1711,7 +1739,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                         right: '1.25rem',
                         background: hl.isHighlighted
                           ? hl.badgeBg
-                          : 'rgba(100, 116, 139, 0.85)',
+                          : '#334155',
                         color: hl.isHighlighted ? hl.badgeTextColor : '#ffffff',
                         fontSize: '0.68rem',
                         fontWeight: 900,
@@ -1813,8 +1841,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                             padding: '0.75rem',
                             borderRadius: '0.55rem',
                             border: `1.5px solid ${pendingAccent}`,
-                            backgroundColor: isPendingVerifying ? 'rgba(245, 158, 11, 0.14)' : 'rgba(37, 99, 235, 0.14)',
-                            color: pendingAccent,
+                            backgroundColor: isPendingVerifying ? sem.amberBg : sem.blueBg,
+                            color: pendingTextColor,
                             fontWeight: 800,
                             fontSize: '0.84rem',
                             cursor: 'pointer',
@@ -1953,7 +1981,10 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '0.4rem',
-                            background: isProBusiness ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : undefined
+                            backgroundColor: isProBusiness ? '#92400e' : undefined,
+                            backgroundImage: isProBusiness ? 'linear-gradient(135deg, #b45309 0%, #92400e 100%)' : undefined,
+                            color: isProBusiness ? '#ffffff' : undefined,
+                            border: isProBusiness ? 'none' : undefined
                           }}
                         >
                           <Sparkles size={16} />
@@ -2015,8 +2046,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                   borderRadius: '0.55rem',
                                   fontWeight: 700,
                                   fontSize: '0.78rem',
-                                  borderColor: 'rgba(245, 158, 11, 0.45)',
-                                  color: '#d97706',
+                                  borderColor: sem.amberBorder,
+                                  color: sem.amber,
                                   cursor: 'pointer'
                                 }}
                               >
@@ -2035,9 +2066,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                 gap: '0.35rem',
                                 padding: '0.32rem 0.65rem',
                                 borderRadius: '0.5rem',
-                                backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                                border: '1px solid rgba(245, 158, 11, 0.4)',
-                                color: '#d97706',
+                                backgroundColor: sem.amberBg,
+                                border: `1px solid ${sem.amberBorder}`,
+                                color: sem.amber,
                                 fontSize: '0.74rem',
                                 fontWeight: 800
                               }}>
@@ -2055,8 +2086,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                   borderRadius: '0.55rem',
                                   fontWeight: 800,
                                   fontSize: '0.82rem',
-                                  borderColor: 'rgba(245, 158, 11, 0.45)',
-                                  color: '#d97706',
+                                  borderColor: sem.amberBorder,
+                                  color: sem.amber,
                                   cursor: 'pointer'
                                 }}
                               >
@@ -2934,8 +2965,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   const isExpired = status === 'expired';
                   const isCancelled = status === 'cancelled' || status === 'canceled';
 
-                  const statusBg = isPaid ? 'rgba(16, 185, 129, 0.12)' : isPending ? 'rgba(245, 158, 11, 0.12)' : isPendingVerification ? 'rgba(59, 130, 246, 0.12)' : (isRejected || isFailed) ? 'rgba(239, 68, 68, 0.12)' : 'rgba(100, 116, 139, 0.12)';
-                  const statusColor = isPaid ? '#10b981' : isPending ? '#f59e0b' : isPendingVerification ? '#3b82f6' : (isRejected || isFailed) ? '#ef4444' : '#64748b';
+                  const statusBg = isPaid ? sem.emeraldBg : isPending ? sem.amberBg : isPendingVerification ? sem.blueBg : (isRejected || isFailed) ? sem.redBg : sem.slateBg;
+                  const statusColor = isPaid ? sem.emerald : isPending ? sem.amber : isPendingVerification ? sem.blue : (isRejected || isFailed) ? sem.red : sem.slate;
+                  const statusBorder = isPaid ? sem.emeraldBorder : isPending ? sem.amberBorder : isPendingVerification ? sem.blueBorder : (isRejected || isFailed) ? sem.redBorder : sem.slateBorder;
                   const statusLabel = isPaid ? 'Lunas / Aktif' : isPending ? 'Menunggu Pembayaran' : isPendingVerification ? 'Verifikasi Admin' : isRejected ? 'Ditolak' : isFailed ? 'Pembayaran Gagal' : isExpired ? 'Kedaluwarsa' : isCancelled ? 'Dibatalkan' : status;
 
                   const mode = ord.payment_mode || (ord.final_amount === 0 ? 'coupon_free' : 'gateway_aulaa');
@@ -2945,24 +2977,28 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
                   let modeLabel = 'Manual QRIS';
                   let ModeIcon = QrCode;
-                  let modeColor = '#10b981';
-                  let modeBg = 'rgba(16, 185, 129, 0.12)';
+                  let modeColor = sem.emerald;
+                  let modeBg = sem.emeraldBg;
+                  let modeBorder = sem.emeraldBorder;
 
                   if (isCoupon) {
                     modeLabel = 'Kupon Promo';
                     ModeIcon = Tag;
-                    modeColor = '#a855f7';
-                    modeBg = 'rgba(168, 85, 247, 0.12)';
+                    modeColor = sem.emerald;
+                    modeBg = sem.emeraldBg;
+                    modeBorder = sem.emeraldBorder;
                   } else if (isGateway) {
                     modeLabel = 'Gateway Aulaa';
                     ModeIcon = Zap;
-                    modeColor = '#0284c7';
-                    modeBg = 'rgba(14, 165, 233, 0.12)';
+                    modeColor = sem.sky;
+                    modeBg = sem.skyBg;
+                    modeBorder = sem.skyBorder;
                   } else if (isManualBank) {
                     modeLabel = 'Transfer Bank';
                     ModeIcon = Building2;
-                    modeColor = '#64748b';
-                    modeBg = 'rgba(100, 116, 139, 0.12)';
+                    modeColor = sem.slate;
+                    modeBg = sem.slateBg;
+                    modeBorder = sem.slateBorder;
                   }
 
                   const planName = (() => {
@@ -3015,7 +3051,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                               borderRadius: '4px',
                               background: statusBg,
                               color: statusColor,
-                              border: `1px solid ${statusColor}`,
+                              border: `1px solid ${statusBorder}`,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '0.3rem'
@@ -3033,7 +3069,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                               borderRadius: '4px',
                               background: modeBg,
                               color: modeColor,
-                              border: `1px solid ${modeColor}`
+                              border: `1px solid ${modeBorder}`
                             }}>
                               {modeLabel}
                             </span>
@@ -3042,7 +3078,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                             Paket: <strong style={{ color: 'var(--text-primary)' }}>{planName}</strong> ({ord.billing_cycle === 'annual' ? 'Tahunan' : 'Bulanan'}) • Dipesan: {new Date(ord.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </div>
                           {isRejected && ord.rejection_reason && (
-                            <div style={{ fontSize: '0.74rem', color: '#ef4444', marginTop: '0.25rem', fontWeight: 700 }}>
+                            <div style={{ fontSize: '0.74rem', color: sem.red, marginTop: '0.25rem', fontWeight: 700 }}>
                               Alasan Penolakan: {ord.rejection_reason}
                             </div>
                           )}
@@ -3203,6 +3239,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     </div>
                     <button
                       type="button"
+                      aria-label="Tutup rincian transaksi"
                       onClick={handleCloseDesktopOrder}
                       style={{
                         padding: '0.4rem',
@@ -3277,7 +3314,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                       {selectedDesktopOrder.paid_at && (
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                           <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Waktu Lunas</span>
-                          <span style={{ fontSize: '0.84rem', color: '#10b981', fontWeight: 700 }}>
+                          <span style={{ fontSize: '0.84rem', color: sem.emerald, fontWeight: 700 }}>
                             {new Date(selectedDesktopOrder.paid_at).toLocaleDateString('id-ID', {
                               day: 'numeric',
                               month: 'short',
@@ -3297,8 +3334,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                       </div>
                       {selectedDesktopOrder.discount_amount > 0 && (
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ fontSize: '0.82rem', color: '#a855f7' }}>Potongan Diskon Kupon</span>
-                          <span style={{ fontSize: '0.86rem', color: '#a855f7', fontWeight: 700 }}>
+                          <span style={{ fontSize: '0.82rem', color: sem.emerald }}>Potongan Diskon Kupon</span>
+                          <span style={{ fontSize: '0.86rem', color: sem.emerald, fontWeight: 700 }}>
                             -Rp {Number(selectedDesktopOrder.discount_amount).toLocaleString('id-ID')}
                           </span>
                         </div>
@@ -3344,8 +3381,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                             gap: '0.85rem'
                           }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <Zap size={18} color="#0284c7" />
-                              <strong style={{ fontSize: '0.88rem', color: '#0284c7' }}>
+                              <Zap size={18} color={sem.sky} />
+                              <strong style={{ fontSize: '0.88rem', color: sem.sky }}>
                                 Saluran Gateway: Aulaa.co Payment Gateway
                               </strong>
                             </div>
@@ -3354,7 +3391,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                               <div style={{
                                 padding: '0.75rem 1rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(0,0,0,0.25)',
+                                background: isDark ? 'rgba(0,0,0,0.25)' : 'var(--bg-deep, #f8fafc)',
+                                border: '1px solid var(--border-light)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between'
@@ -3377,9 +3415,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                   style={{
                                     padding: '0.4rem 0.8rem',
                                     borderRadius: '0.45rem',
-                                    border: '1px solid rgba(255,255,255,0.1)',
-                                    background: 'rgba(255,255,255,0.06)',
-                                    color: copiedDesktopRefToast ? '#10b981' : 'var(--text-primary)',
+                                    border: '1px solid var(--border-light)',
+                                    background: 'var(--bg-card)',
+                                    color: copiedDesktopRefToast ? sem.emerald : 'var(--text-primary)',
                                     fontSize: '0.76rem',
                                     fontWeight: 700,
                                     cursor: 'pointer',
@@ -3468,9 +3506,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                       minHeight: '42px',
                                       padding: '0.5rem 1rem',
                                       borderRadius: '0.5rem',
-                                      background: 'rgba(239, 68, 68, 0.12)',
-                                      border: '1px solid rgba(239, 68, 68, 0.35)',
-                                      color: '#ef4444',
+                                      background: sem.redBg,
+                                      border: `1px solid ${sem.redBorder}`,
+                                      color: sem.red,
                                       fontSize: '0.8rem',
                                       fontWeight: 700,
                                       cursor: 'pointer',
@@ -3490,9 +3528,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                               <div style={{
                                 padding: '0.75rem 1rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(16, 185, 129, 0.1)',
-                                border: '1px solid rgba(16, 185, 129, 0.25)',
-                                color: '#10b981',
+                                background: sem.emeraldBg,
+                                border: `1px solid ${sem.emeraldBorder}`,
+                                color: sem.emerald,
                                 fontSize: '0.82rem',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -3598,9 +3636,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                     <div style={{
                                       padding: '0.75rem',
                                       borderRadius: '0.5rem',
-                                      background: 'rgba(245, 158, 11, 0.08)',
-                                      border: '1px dashed rgba(245, 158, 11, 0.3)',
-                                      color: '#f59e0b',
+                                      background: sem.amberBg,
+                                      border: `1px dashed ${sem.amberBorder}`,
+                                      color: sem.amber,
                                       fontSize: '0.78rem'
                                     }}>
                                       Belum ada foto bukti pembayaran yang diunggah.
@@ -3615,9 +3653,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                               <div style={{
                                 padding: '0.75rem 1rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(59, 130, 246, 0.1)',
-                                border: '1px solid rgba(59, 130, 246, 0.25)',
-                                color: '#3b82f6',
+                                background: sem.blueBg,
+                                border: `1px solid ${sem.blueBorder}`,
+                                color: sem.blue,
                                 fontSize: '0.8rem',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -3632,9 +3670,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                               <div style={{
                                 padding: '0.75rem 1rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(239, 68, 68, 0.1)',
-                                border: '1px solid rgba(239, 68, 68, 0.25)',
-                                color: '#ef4444',
+                                background: sem.redBg,
+                                border: `1px solid ${sem.redBorder}`,
+                                color: sem.red,
                                 fontSize: '0.8rem',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -3654,9 +3692,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                               <div style={{
                                 padding: '0.75rem 1rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(16, 185, 129, 0.1)',
-                                border: '1px solid rgba(16, 185, 129, 0.25)',
-                                color: '#10b981',
+                                background: sem.emeraldBg,
+                                border: `1px solid ${sem.emeraldBorder}`,
+                                color: sem.emerald,
                                 fontSize: '0.8rem',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -3675,26 +3713,27 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                           <div style={{
                             padding: '1.1rem',
                             borderRadius: '0.75rem',
-                            background: 'rgba(168, 85, 247, 0.05)',
-                            border: '1px solid rgba(168, 85, 247, 0.2)',
+                            background: sem.emeraldBg,
+                            border: `1px solid ${sem.emeraldBorder}`,
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '0.7rem'
                           }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <Tag size={18} color="#a855f7" />
-                              <strong style={{ fontSize: '0.88rem', color: '#a855f7' }}>
+                              <Tag size={18} color={sem.emerald} />
+                              <strong style={{ fontSize: '0.88rem', color: sem.emerald }}>
                                 Promosi Kupon Diskon 100%
                               </strong>
                             </div>
                             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                              Kode Voucher: <strong style={{ color: '#a855f7' }}>{selectedDesktopOrder.coupon_code || 'PROMO100'}</strong>
+                              Kode Voucher: <strong style={{ color: sem.emerald }}>{selectedDesktopOrder.coupon_code || 'PROMO100'}</strong>
                             </div>
                             <div style={{
                               padding: '0.65rem 0.85rem',
                               borderRadius: '0.5rem',
-                              background: 'rgba(16, 185, 129, 0.1)',
-                              color: '#10b981',
+                              background: sem.emeraldBg,
+                              border: `1px solid ${sem.emeraldBorder}`,
+                              color: sem.emerald,
                               fontSize: '0.78rem',
                               display: 'flex',
                               alignItems: 'center',

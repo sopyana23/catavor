@@ -25,6 +25,7 @@ import {
 import { createAuthFetch } from '../utils/auth';
 import { useModalBackHandler } from '../utils/navigation';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
+import { isDarkThemeName, useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import {
@@ -125,6 +126,23 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     onClose,
     modalId: 'tablet-subscription-modal'
   });
+
+  const { isDarkAdmin } = useMerchantAdminTheme(false);
+  const docDataTheme = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') : null;
+  const isDark = docDataTheme ? isDarkThemeName(docDataTheme) : isDarkAdmin;
+  const sem = {
+    emerald: isDark ? '#6ee7b7' : '#047857',
+    emeraldBg: isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(4, 120, 87, 0.10)',
+    emeraldBorder: isDark ? 'rgba(52, 211, 153, 0.34)' : 'rgba(4, 120, 87, 0.28)',
+    amber: isDark ? '#fcd34d' : '#92400e',
+    amberBg: isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(180, 83, 9, 0.10)',
+    amberBorder: isDark ? 'rgba(251, 191, 36, 0.34)' : 'rgba(180, 83, 9, 0.28)',
+    blue: isDark ? '#93c5fd' : '#1d4ed8',
+    sky: isDark ? '#7dd3fc' : '#0369a1',
+    red: isDark ? '#fca5a5' : '#b91c1c',
+    redBg: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(185, 28, 28, 0.09)',
+    redBorder: isDark ? 'rgba(252, 165, 165, 0.34)' : 'rgba(185, 28, 28, 0.25)',
+  };
 
   // Centralized authenticated fetch with automatic 401/403 session eviction
   const fetch = useMemo(() => {
@@ -881,6 +899,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
             {checkoutStep !== 'plan_select' && (
               <button
                 type="button"
+                aria-label="Kembali ke pilihan paket"
                 onClick={() => setCheckoutStep('plan_select')}
                 style={{
                   minHeight: '44px',
@@ -913,6 +932,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
           </div>
           <button
             type="button"
+            aria-label="Tutup modal langganan"
             onClick={onClose}
             style={{
               minHeight: '44px',
@@ -940,6 +960,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                   <SubscriptionPendingStatusCard
                     device="tablet"
                     compact={isTabletMini}
+                    isDark={isDark}
                     manualFallbackAvailable={resolveEnabledPaymentFamilies(platformSettings).manualEnabled}
                     pendingOrder={activePendingOrder}
                     currentPlanCode={currentQuota?.plan?.code || 'free'}
@@ -987,11 +1008,12 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                     disabled={internalLoading}
                     onClick={handleCancelDowngradeSchedule}
                     style={{
+                      minHeight: '44px',
                       padding: '0.5rem 1.15rem',
                       borderRadius: '0.55rem',
-                      background: 'rgba(239, 68, 68, 0.12)',
-                      border: '1px solid rgba(239, 68, 68, 0.35)',
-                      color: '#ef4444',
+                      background: sem.redBg,
+                      border: `1px solid ${sem.redBorder}`,
+                      color: sem.red,
                       fontSize: '0.78rem',
                       fontWeight: 800,
                       cursor: internalLoading ? 'not-allowed' : 'pointer',
@@ -1047,7 +1069,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                       minHeight: '44px',
                       padding: '0.5rem 1.15rem',
                       borderRadius: '0.55rem',
-                      backgroundColor: hasActivePendingOrder ? '#d97706' : '#ef4444',
+                      backgroundColor: hasActivePendingOrder ? '#b45309' : '#b91c1c',
                       border: 'none',
                       color: '#ffffff',
                       fontSize: '0.8rem',
@@ -1095,7 +1117,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                       minHeight: '44px',
                       padding: '0.5rem 1.1rem',
                       borderRadius: '0.55rem',
-                      backgroundColor: '#10b981',
+                      backgroundColor: '#047857',
                       border: 'none',
                       color: '#ffffff',
                       fontSize: '0.8rem',
@@ -1231,7 +1253,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                     const isPendingTarget = hasActivePendingOrder && p.code.toLowerCase() === pendingTargetPlanCode;
                     const isSoftLocked = hasActivePendingOrder && !isPendingTarget && !(p.code === 'free' && isCurrent);
                     const pricing = resolvePlanPricing(p);
-                    const hl = resolvePlanHighlight(p, { isDark: true });
+                    const hl = resolvePlanHighlight(p, { isDark });
                     const price = pricing.effectivePrice;
                     const dynamicFeatures = getPlanFeaturesList(p);
 
@@ -1282,10 +1304,10 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                             top: '-10px',
                             right: '12px',
                             background: isPendingTarget
-                              ? (isPendingVerifying ? '#d97706' : '#2563eb')
+                              ? (isPendingVerifying ? '#b45309' : '#1d4ed8')
                               : hl.isHighlighted
                                 ? hl.badgeBg
-                                : 'rgba(100, 116, 139, 0.88)',
+                                : '#334155',
                             color: isPendingTarget ? '#ffffff' : (hl.isHighlighted ? hl.badgeTextColor : '#ffffff'),
                             fontSize: '0.68rem',
                             fontWeight: 800,
@@ -1363,7 +1385,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                 fontSize: '0.8rem',
                                 fontWeight: 800,
                                 borderRadius: '0.5rem',
-                                backgroundColor: isPendingVerifying ? '#d97706' : '#2563eb',
+                                backgroundColor: isPendingVerifying ? '#b45309' : '#1d4ed8',
                                 color: '#ffffff',
                                 border: 'none',
                                 cursor: 'pointer',
@@ -1382,8 +1404,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                               padding: '0.5rem',
                               fontSize: '0.78rem',
                               fontWeight: 700,
-                              color: '#10b981',
-                              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                              color: sem.emerald,
+                              backgroundColor: sem.emeraldBg,
+                              border: `1px solid ${sem.emeraldBorder}`,
                               borderRadius: '0.5rem'
                             }}>
                               Aktif Sementara
@@ -1490,8 +1513,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                 padding: '0.5rem',
                                 fontSize: '0.78rem',
                                 fontWeight: 700,
-                                color: '#10b981',
-                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                color: sem.emerald,
+                                backgroundColor: sem.emeraldBg,
+                                border: `1px solid ${sem.emeraldBorder}`,
                                 borderRadius: '0.5rem'
                               }}>
                                 Paket Saat Ini
@@ -1553,15 +1577,15 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                     }}
                                     style={{
                                       width: '100%',
-                                      minHeight: '40px',
+                                      minHeight: '44px',
                                       textAlign: 'center',
                                       padding: '0.45rem',
                                       fontSize: '0.76rem',
                                       fontWeight: 700,
                                       borderRadius: '0.5rem',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                                      color: '#d97706',
-                                      border: '1px solid rgba(245, 158, 11, 0.45)',
+                                      backgroundColor: sem.amberBg,
+                                      color: sem.amber,
+                                      border: `1px solid ${sem.amberBorder}`,
                                       cursor: 'pointer'
                                     }}
                                   >
@@ -1580,9 +1604,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                     gap: '0.35rem',
                                     padding: '0.3rem 0.6rem',
                                     borderRadius: '0.5rem',
-                                    backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                                    border: '1px solid rgba(245, 158, 11, 0.4)',
-                                    color: '#d97706',
+                                    backgroundColor: sem.amberBg,
+                                    border: `1px solid ${sem.amberBorder}`,
+                                    color: sem.amber,
                                     fontSize: '0.72rem',
                                     fontWeight: 800
                                   }}>
@@ -1604,9 +1628,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                       fontSize: '0.78rem',
                                       fontWeight: 800,
                                       borderRadius: '0.5rem',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                                      color: '#d97706',
-                                      border: '1px solid rgba(245, 158, 11, 0.45)',
+                                      backgroundColor: sem.amberBg,
+                                      color: sem.amber,
+                                      border: `1px solid ${sem.amberBorder}`,
                                       cursor: 'pointer'
                                     }}
                                   >
@@ -1631,9 +1655,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                   fontSize: '0.78rem',
                                   fontWeight: 700,
                                   borderRadius: '0.5rem',
-                                  backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                                  color: '#d97706',
-                                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                                  backgroundColor: sem.amberBg,
+                                  color: sem.amber,
+                                  border: `1px solid ${sem.amberBorder}`,
                                   cursor: 'pointer'
                                 }}
                               >
@@ -1656,8 +1680,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                 fontSize: '0.8rem',
                                 fontWeight: 800,
                                 borderRadius: '0.5rem',
-                                backgroundColor: 'var(--primary)',
-                                color: 'var(--on-primary, #ffffff)',
+                                backgroundColor: p.code === 'pro_business' ? '#92400e' : 'var(--primary)',
+                                backgroundImage: p.code === 'pro_business' ? 'linear-gradient(135deg, #b45309 0%, #92400e 100%)' : undefined,
+                                color: p.code === 'pro_business' ? '#ffffff' : (isDark ? '#0b1120' : '#ffffff'),
                                 border: 'none',
                                 cursor: 'pointer'
                               }}
@@ -1768,7 +1793,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                         <CheckCircle2 size={20} style={{ color: '#10b981', flexShrink: 0, marginTop: '2px' }} />
                       )}
                       <div>
-                        <strong style={{ fontSize: '0.88rem', color: isOverQuota ? '#f59e0b' : '#10b981', display: 'block', marginBottom: '0.25rem' }}>
+                        <strong style={{ fontSize: '0.88rem', color: isOverQuota ? sem.amber : sem.emerald, display: 'block', marginBottom: '0.25rem' }}>
                           {isOverQuota ? 'Perhatian: Penyesuaian Kuota Produk' : 'Kalkulator Kuota: Aman 100%'}
                         </strong>
                         <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
@@ -1809,7 +1834,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
-                      <RotateCcw size={16} style={{ color: '#a855f7', flexShrink: 0, marginTop: '2px' }} />
+                      <RotateCcw size={16} style={{ color: sem.emerald, flexShrink: 0, marginTop: '2px' }} />
                       <span><strong>Bisa Dibatalkan Kapan Saja:</strong> Jadwal perubahan paket ini dapat Anda batalkan sewaktu-waktu sebelum tanggal {expirationDateStr} melalui dashboard langganan.</span>
                     </div>
                   </div>
@@ -2154,11 +2179,11 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                         <span>Punya Kode Kupon Promo?</span>
                       </label>
                       {appliedCoupon ? (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.45rem 0.65rem', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.45rem 0.65rem', borderRadius: '0.5rem', backgroundColor: sem.emeraldBg, border: `1px solid ${sem.emeraldBorder}` }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                            <CheckCircle2 size={15} color="#10b981" />
+                            <CheckCircle2 size={15} color={sem.emerald} />
                             <div>
-                              <strong style={{ fontSize: '0.82rem', color: '#10b981' }}>{appliedCoupon.code}</strong>
+                              <strong style={{ fontSize: '0.82rem', color: sem.emerald }}>{appliedCoupon.code}</strong>
                               <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginLeft: '0.4rem' }}>
                                 (Hemat Rp {discountAmount.toLocaleString('id-ID')})
                               </span>
@@ -2167,7 +2192,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           <button
                             type="button"
                             onClick={handleRemoveCoupon}
-                            style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', padding: '0.2rem 0.4rem' }}
+                            style={{ minHeight: '44px', background: 'none', border: 'none', color: sem.red, fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer', padding: '0 0.65rem', display: 'inline-flex', alignItems: 'center' }}
                           >
                             Hapus
                           </button>
@@ -2184,8 +2209,8 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                               minWidth: 0,
                               width: '100%',
                               boxSizing: 'border-box',
-                              minHeight: '38px',
-                              padding: '0.4rem 0.65rem',
+                              minHeight: '44px',
+                              padding: '0.5rem 0.7rem',
                               borderRadius: '0.5rem',
                               border: '1px solid var(--border-light)',
                               backgroundColor: 'var(--bg-card)',
@@ -2200,8 +2225,8 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                             onClick={handleApplyCoupon}
                             disabled={couponValidating || !couponCode.trim()}
                             style={{
-                              minHeight: '38px',
-                              padding: '0 0.85rem',
+                              minHeight: '44px',
+                              padding: '0 0.95rem',
                               borderRadius: '0.5rem',
                               backgroundColor: 'var(--primary)',
                               color: 'var(--on-primary, #ffffff)',
@@ -2216,12 +2241,12 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                         </div>
                       )}
                       {couponError && (
-                        <div style={{ color: '#ef4444', fontSize: '0.72rem', marginTop: '0.3rem', fontWeight: 600 }}>
+                        <div style={{ color: sem.red, fontSize: '0.72rem', marginTop: '0.3rem', fontWeight: 600 }}>
                           {couponError}
                         </div>
                       )}
                       {couponSuccessMsg && (
-                        <div style={{ color: '#10b981', fontSize: '0.72rem', marginTop: '0.3rem', fontWeight: 600 }}>
+                        <div style={{ color: sem.emerald, fontSize: '0.72rem', marginTop: '0.3rem', fontWeight: 600 }}>
                           {couponSuccessMsg}
                         </div>
                       )}
@@ -2240,13 +2265,13 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                             <span>Rp {totalPrice.toLocaleString('id-ID')}</span>
                           </div>
                           {prorationCredit > 0 && (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#0284c7', fontWeight: 700, marginBottom: '0.35rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: sem.sky, fontWeight: 700, marginBottom: '0.35rem' }}>
                               <span>Kredit Prorata Sisa Paket</span>
                               <span>- Rp {prorationCredit.toLocaleString('id-ID')}</span>
                             </div>
                           )}
                           {appliedCoupon && (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#10b981', fontWeight: 700, marginBottom: '0.5rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: sem.emerald, fontWeight: 700, marginBottom: '0.5rem' }}>
                               <span>Diskon Promo ({appliedCoupon.code})</span>
                               <span>- Rp {discountAmount.toLocaleString('id-ID')}</span>
                             </div>
@@ -2255,7 +2280,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                         <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Total Pembayaran</span>
-                        <span style={{ fontSize: '1.35rem', fontWeight: 800, color: finalPrice === 0 ? '#10b981' : 'var(--primary)' }}>
+                        <span style={{ fontSize: '1.35rem', fontWeight: 800, color: finalPrice === 0 ? sem.emerald : 'var(--primary)' }}>
                           {finalPrice === 0 ? 'GRATIS (100% Diskon)' : `Rp ${finalPrice.toLocaleString('id-ID')}`}
                         </span>
                       </div>

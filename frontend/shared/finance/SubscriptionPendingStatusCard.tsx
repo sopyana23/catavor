@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { PendingOrderSummary } from './PendingPaymentBanner';
 import { isGatewayOrderSessionMissing } from './checkoutPaymentUtils';
+import { isDarkThemeName, useMerchantAdminTheme } from '../theme/merchantAdminTheme';
 
 export interface SubscriptionPendingStatusCardProps {
   pendingOrder?: PendingOrderSummary | null;
@@ -20,6 +21,7 @@ export interface SubscriptionPendingStatusCardProps {
   currentPlanName?: string;
   device: 'desktop' | 'tablet' | 'mobile';
   compact?: boolean;
+  isDark?: boolean;
   manualFallbackAvailable?: boolean;
   onViewOrderDetail: () => void;
   onContactSupport?: () => void;
@@ -47,6 +49,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
   currentPlanName,
   device,
   compact = false,
+  isDark: isDarkProp,
   manualFallbackAvailable = false,
   onViewOrderDetail,
   onContactSupport,
@@ -54,6 +57,9 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
   cancelling = false,
 }) => {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const { isDarkAdmin } = useMerchantAdminTheme(false);
+  const docDataTheme = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') : null;
+  const isDark = typeof isDarkProp === 'boolean' ? isDarkProp : (docDataTheme ? isDarkThemeName(docDataTheme) : isDarkAdmin);
 
   if (!pendingOrder) return null;
 
@@ -75,17 +81,23 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
   const isStacked = device === 'mobile' || Boolean(compact);
   const touchMinH = device === 'desktop' ? '40px' : '44px';
 
-  const accentColor = isGatewayBroken ? '#dc2626' : isVerifying ? '#d97706' : '#2563eb';
+  const accentTextColor = isGatewayBroken
+    ? (isDark ? '#fca5a5' : '#b91c1c')
+    : isVerifying
+      ? (isDark ? '#fcd34d' : '#92400e')
+      : (isDark ? '#93c5fd' : '#1d4ed8');
+  const accentSolidColor = isGatewayBroken ? '#b91c1c' : isVerifying ? '#b45309' : '#1d4ed8';
+  const stepDoneColor = isDark ? '#6ee7b7' : '#047857';
   const accentBg = isGatewayBroken
-    ? 'rgba(239, 68, 68, 0.14)'
+    ? (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(185, 28, 28, 0.09)')
     : isVerifying
-      ? 'rgba(245, 158, 11, 0.14)'
-      : 'rgba(37, 99, 235, 0.12)';
+      ? (isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(180, 83, 9, 0.10)')
+      : (isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(29, 78, 216, 0.09)');
   const accentBorder = isGatewayBroken
-    ? 'rgba(239, 68, 68, 0.38)'
+    ? (isDark ? 'rgba(252, 165, 165, 0.34)' : 'rgba(185, 28, 28, 0.30)')
     : isVerifying
-      ? 'rgba(245, 158, 11, 0.35)'
-      : 'rgba(37, 99, 235, 0.32)';
+      ? (isDark ? 'rgba(251, 191, 36, 0.34)' : 'rgba(180, 83, 9, 0.30)')
+      : (isDark ? 'rgba(147, 197, 253, 0.34)' : 'rgba(29, 78, 216, 0.28)');
 
   const title = isGatewayBroken
     ? `Sesi Pembayaran Paket ${targetPlanLabel} Belum Terbentuk`
@@ -101,7 +113,9 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
       ? `Bukti transfer Anda sedang ditinjau Tim Finance (estimasi maks. 1x24 jam). Pemilihan atau perubahan paket lain dikunci sementara guna mencegah duplikasi tagihan${isCurrentlyFree ? ', sementara katalog tetap dapat dioperasikan pada paket Gratis Terbatas' : ''}.`
       : `Anda masih memiliki tagihan aktif yang belum diselesaikan. Selesaikan pembayaran di bawah ini atau batalkan tagihan terlebih dahulu jika ingin memilih paket lain.`;
 
-  const step2Label = isGatewayBroken ? 'Sesi Gagal Terbit' : isVerifying ? 'Verifikasi Finance' : 'Menunggu Bayar';
+  const step2Label = isStacked
+    ? (isGatewayBroken ? 'Sesi Gagal' : isVerifying ? 'Verifikasi' : 'Pembayaran')
+    : (isGatewayBroken ? 'Sesi Gagal Terbit' : isVerifying ? 'Verifikasi Finance' : 'Menunggu Bayar');
 
   const outerMargin =
     device === 'desktop'
@@ -127,7 +141,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
         borderRadius: isStacked ? '0.95rem' : '1rem',
         background: 'var(--card-bg-gradient, var(--bg-card, #ffffff))',
         border: `1.5px solid ${accentBorder}`,
-        borderLeft: `4px solid ${accentColor}`,
+        borderLeft: `4px solid ${accentSolidColor}`,
         display: 'flex',
         flexDirection: 'column',
         gap: isStacked ? '0.85rem' : '1rem',
@@ -158,7 +172,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: accentColor,
+              color: accentTextColor,
               flexShrink: 0,
             }}
           >
@@ -187,7 +201,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
                   padding: '0.18rem 0.55rem',
                   borderRadius: '999px',
                   backgroundColor: accentBg,
-                  color: accentColor,
+                  color: accentTextColor,
                   border: `1px solid ${accentBorder}`,
                   whiteSpace: 'nowrap',
                 }}
@@ -216,8 +230,10 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: isStacked ? '0.35rem' : '0.65rem',
-          padding: isStacked ? '0.65rem 0.7rem' : '0.75rem 1rem',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: isStacked ? '0.28rem' : '0.65rem',
+          padding: isStacked ? '0.6rem 0.65rem' : '0.75rem 1rem',
           borderRadius: '0.75rem',
           backgroundColor: 'var(--bg-deep, rgba(15, 23, 42, 0.04))',
           border: '1px solid var(--border-light, #e2e8f0)',
@@ -226,23 +242,23 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
         }}
       >
         {/* Step 1: Done */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-          <CheckCircle2 size={15} style={{ color: '#10b981', flexShrink: 0 }} />
-          <span style={{ fontSize: isStacked ? '0.7rem' : '0.76rem', fontWeight: 700, color: '#10b981', whiteSpace: 'nowrap' }}>
-            {isStacked ? '1. Dibuat' : '1. Pesanan Dibuat'}
+        <div style={{ display: 'flex', alignItems: 'center', gap: isStacked ? '0.25rem' : '0.35rem', flexShrink: 0 }}>
+          <CheckCircle2 size={15} style={{ color: stepDoneColor, flexShrink: 0 }} />
+          <span style={{ fontSize: isStacked ? '0.7rem' : '0.76rem', fontWeight: 700, color: stepDoneColor, whiteSpace: 'nowrap' }}>
+            {isStacked ? 'Dibuat' : '1. Pesanan Dibuat'}
           </span>
         </div>
 
-        <div style={{ flex: 1, height: '2px', backgroundColor: accentColor, opacity: 0.45, minWidth: '10px' }} />
+        <div style={{ flex: 1, height: '2px', backgroundColor: accentSolidColor, opacity: 0.45, minWidth: isStacked ? '6px' : '10px' }} />
 
         {/* Step 2: Current */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isStacked ? '0.25rem' : '0.35rem', flexShrink: 0 }}>
           <span
             style={{
               width: '16px',
               height: '16px',
               borderRadius: '999px',
-              backgroundColor: accentColor,
+              backgroundColor: accentSolidColor,
               color: '#ffffff',
               fontSize: '0.64rem',
               fontWeight: 800,
@@ -254,15 +270,15 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
           >
             2
           </span>
-          <span style={{ fontSize: isStacked ? '0.7rem' : '0.76rem', fontWeight: 800, color: accentColor, whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: isStacked ? '0.7rem' : '0.76rem', fontWeight: 800, color: accentTextColor, whiteSpace: 'nowrap' }}>
             {step2Label}
           </span>
         </div>
 
-        <div style={{ flex: 1, height: '2px', backgroundColor: 'var(--border-light, #cbd5e1)', minWidth: '10px' }} />
+        <div style={{ flex: 1, height: '2px', backgroundColor: 'var(--border-light, #cbd5e1)', minWidth: isStacked ? '6px' : '10px' }} />
 
         {/* Step 3: Upcoming */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isStacked ? '0.25rem' : '0.35rem', flexShrink: 0 }}>
           <span
             style={{
               width: '16px',
@@ -281,7 +297,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
             3
           </span>
           <span style={{ fontSize: isStacked ? '0.7rem' : '0.76rem', fontWeight: 600, color: 'var(--text-muted, #64748b)', whiteSpace: 'nowrap' }}>
-            {isStacked ? '3. Aktif' : '3. Paket Aktif'}
+            {isStacked ? 'Aktif' : '3. Paket Aktif'}
           </span>
         </div>
       </div>
@@ -312,7 +328,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
           <div style={{ fontSize: '0.68rem', color: 'var(--text-muted, #64748b)', fontWeight: 600, marginBottom: '0.15rem' }}>
             Paket Tujuan
           </div>
-          <div style={{ fontSize: '0.78rem', fontWeight: 800, color: accentColor }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: 800, color: accentTextColor }}>
             {targetPlanLabel}
           </div>
         </div>
@@ -443,8 +459,8 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
               alignItems: 'center',
               justifyContent: 'center',
               gap: '0.45rem',
-              borderColor: 'rgba(239, 68, 68, 0.35)',
-              color: '#dc2626',
+              borderColor: isDark ? 'rgba(252, 165, 165, 0.35)' : 'rgba(185, 28, 28, 0.35)',
+              color: isDark ? '#fca5a5' : '#b91c1c',
               boxSizing: 'border-box',
             }}
           >

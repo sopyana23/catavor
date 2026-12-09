@@ -78,15 +78,25 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
             alignItems: 'center',
             justifyContent: 'space-between',
             backgroundColor: cardBg,
-            padding: '0.7rem 0.9rem',
+            padding: compact ? '0.6rem 0.7rem' : '0.7rem 0.9rem',
             borderRadius: '0.65rem',
             border: `1px solid ${innerBorder}`,
-            gap: '0.65rem',
+            gap: compact ? '0.5rem' : '0.65rem',
           }}
         >
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: '0.69rem', color: textSecondary }}>Nomor Rekening:</div>
-            <div style={{ fontSize: compact ? '1.05rem' : '1.2rem', fontWeight: 900, color: textPrimary, letterSpacing: '0.02em', wordBreak: 'break-all' }}>
+            <div
+              style={{
+                fontSize: compact ? 'clamp(0.84rem, 3.6vw, 1.02rem)' : '1.15rem',
+                fontWeight: 900,
+                color: textPrimary,
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                letterSpacing: compact ? '0.015em' : '0.03em',
+                whiteSpace: String(bankAccount).length <= 22 ? 'nowrap' : 'normal',
+                overflowWrap: 'anywhere',
+              }}
+            >
               {bankAccount}
             </div>
           </div>
@@ -95,7 +105,7 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
             onClick={() => copyValue('bank', bankAccount)}
             style={{
               minHeight: '44px',
-              padding: '0.45rem 0.9rem',
+              padding: compact ? '0 0.72rem' : '0.45rem 0.9rem',
               borderRadius: '0.5rem',
               backgroundColor: palette.actionBtnBg('#2563eb'),
               border: `1px solid ${palette.actionBtnBorder('#2563eb')}`,
@@ -143,7 +153,7 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
           <span style={{ color: textSecondary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <Wallet size={14} /> Tujuan E-Wallet:
           </span>
-          <strong style={{ color: '#059669', textAlign: 'right' }}>{provider}</strong>
+          <strong style={{ color: palette.actionBtnText('#047857', '#6ee7b7'), textAlign: 'right' }}>{provider}</strong>
         </div>
 
         <div
@@ -152,15 +162,25 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
             alignItems: 'center',
             justifyContent: 'space-between',
             backgroundColor: cardBg,
-            padding: '0.7rem 0.9rem',
+            padding: compact ? '0.6rem 0.7rem' : '0.7rem 0.9rem',
             borderRadius: '0.65rem',
             border: `1px solid ${innerBorder}`,
-            gap: '0.65rem',
+            gap: compact ? '0.5rem' : '0.65rem',
           }}
         >
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: '0.69rem', color: textSecondary }}>Nomor / ID {provider}:</div>
-            <div style={{ fontSize: compact ? '1.05rem' : '1.2rem', fontWeight: 900, color: textPrimary, letterSpacing: '0.02em', wordBreak: 'break-all' }}>
+            <div
+              style={{
+                fontSize: compact ? 'clamp(0.84rem, 3.6vw, 1.02rem)' : '1.15rem',
+                fontWeight: 900,
+                color: textPrimary,
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                letterSpacing: compact ? '0.015em' : '0.03em',
+                whiteSpace: String(walletNumber).length <= 22 ? 'nowrap' : 'normal',
+                overflowWrap: 'anywhere',
+              }}
+            >
               {walletNumber}
             </div>
           </div>
@@ -170,7 +190,7 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
               onClick={() => copyValue('ewallet', walletNumber)}
               style={{
                 minHeight: '44px',
-                padding: '0.45rem 0.9rem',
+                padding: compact ? '0 0.72rem' : '0.45rem 0.9rem',
                 borderRadius: '0.5rem',
                 backgroundColor: palette.actionBtnBg('#059669'),
                 border: `1px solid ${palette.actionBtnBorder('#059669')}`,

@@ -839,12 +839,13 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                   else window.location.href = '/login';
                 }}
                 style={{
+                  minHeight: '44px',
                   background: 'none',
                   border: 'none',
-                  color: '#2563eb',
+                  color: '#1d4ed8',
                   fontWeight: 800,
                   cursor: 'pointer',
-                  padding: 0,
+                  padding: '0 0.5rem',
                   fontSize: '0.82rem',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -864,11 +865,12 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                 minHeight: '44px',
                 background: 'transparent',
                 border: 'none',
-                color: '#94a3b8',
+                color: '#475569',
                 fontSize: '0.82rem',
                 fontWeight: 600,
                 textDecoration: 'underline',
-                cursor: 'pointer'
+                cursor: 'pointer',
+                padding: '0 0.45rem',
               }}
             >
               Batalkan Pendaftaran
@@ -1059,7 +1061,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                       <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#1e40af' }}>
                         Bulanan (1 Bulan)
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#475569' }}>
                         Tagihan dibayarkan per bulan (30 hari). Fleksibel dan tanpa komitmen panjang.
                       </div>
                     </div>
@@ -1103,7 +1105,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16a34a' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#047857' }}>
                       <span>{planPricing.promoBadge || 'Diskon Promo'}:</span>
                       <strong>- Rp {planSavings.toLocaleString('id-ID')}</strong>
                     </div>
@@ -1138,13 +1140,16 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                         type="button"
                         onClick={handleRemoveCoupon}
                         style={{
+                          minHeight: '44px',
                           background: 'none',
                           border: 'none',
-                          color: '#dc2626',
-                          fontSize: '0.72rem',
+                          color: '#b91c1c',
+                          fontSize: '0.74rem',
                           fontWeight: 700,
                           cursor: 'pointer',
-                          padding: 0
+                          padding: '0 0.65rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
                         }}
                       >
                         Batal
@@ -1288,12 +1293,16 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                     type="button"
                     onClick={() => setShowAccountFormEdit(!showAccountFormEdit)}
                     style={{
+                      minHeight: '44px',
                       background: 'none',
                       border: 'none',
-                      color: '#2563eb',
-                      fontSize: '0.76rem',
+                      color: '#1d4ed8',
+                      fontSize: '0.78rem',
                       fontWeight: 700,
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      padding: '0 0.65rem',
+                      display: 'inline-flex',
+                      alignItems: 'center',
                     }}
                   >
                     {showAccountFormEdit ? 'Selesai Edit' : 'Ubah Data'}
@@ -1312,21 +1321,21 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                   flexDirection: 'column',
                   gap: '0.35rem'
                 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>Pemilik:</span>
-                    <strong style={{ color: '#0f172a' }}>{registerForm.name} ({registerForm.email})</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <span style={{ color: '#64748b', flexShrink: 0 }}>Pemilik:</span>
+                    <strong style={{ color: '#0f172a', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>{registerForm.name} ({registerForm.email})</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>Toko:</span>
-                    <strong style={{ color: '#0f172a' }}>{registerForm.store_name}</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <span style={{ color: '#64748b', flexShrink: 0 }}>Toko:</span>
+                    <strong style={{ color: '#0f172a', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>{registerForm.store_name}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>Domain:</span>
-                    <span style={{ color: '#2563eb', fontWeight: 700 }}>catavor.com/{registerForm.store_slug}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <span style={{ color: '#64748b', flexShrink: 0 }}>Domain:</span>
+                    <span style={{ color: '#1d4ed8', fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>catavor.com/{registerForm.store_slug}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b' }}>WhatsApp Bisnis:</span>
-                    <strong style={{ color: '#047857', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <span style={{ color: '#64748b', flexShrink: 0 }}>WhatsApp Bisnis:</span>
+                    <strong style={{ color: '#047857', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>
                       {formatWhatsAppPreview(registerForm.whatsapp_number) || '-'}
                     </strong>
                   </div>
@@ -1988,7 +1997,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                             <span style={{ fontSize: '0.82rem', color: '#334155', fontWeight: 700 }}>
                               Pilih Berkas Foto Bukti Transfer
                             </span>
-                            <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                            <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
                               Format JPG, PNG, WEBP (Maksimal 5 MB)
                             </span>
                           </div>
@@ -2126,13 +2135,13 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                   gap: '0.45rem',
                   padding: '0.6rem 1rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: '#10b981',
+                  backgroundColor: '#047857',
                   color: '#ffffff',
                   fontSize: '0.82rem',
                   fontWeight: 700,
                   textDecoration: 'none',
                   minHeight: '44px',
-                  boxShadow: '0 2px 6px rgba(16, 185, 129, 0.25)',
+                  boxShadow: '0 2px 6px rgba(4, 120, 87, 0.25)',
                   flex: isMiniTablet ? 1 : 'none',
                   justifyContent: 'center'
                 }}
@@ -2264,10 +2273,10 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                   }}
                   style={{
                     width: '100%',
-                    minHeight: '40px',
+                    minHeight: '44px',
                     background: 'transparent',
                     border: 'none',
-                    color: '#64748b',
+                    color: '#475569',
                     fontSize: '0.82rem',
                     fontWeight: 600,
                     cursor: 'pointer'

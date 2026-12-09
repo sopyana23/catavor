@@ -65,7 +65,7 @@ export function resolvePlanHighlight(
   const isDark = Boolean(options?.isDark);
 
   let accentColor = '#0284c7';
-  let badgeBg = '#0284c7';
+  let badgeBg = '#0369a1';
   let badgeTextColor = '#ffffff';
   let tintBg = isDark ? 'rgba(2, 132, 199, 0.08)' : '#f8fbff';
   let glowShadow = '0 20px 40px -10px rgba(2, 132, 199, 0.22)';
@@ -78,7 +78,7 @@ export function resolvePlanHighlight(
     glowShadow = '0 20px 40px -10px rgba(245, 158, 11, 0.24)';
   } else if (code === 'free') {
     accentColor = '#16a34a';
-    badgeBg = '#16a34a';
+    badgeBg = '#15803d';
     badgeTextColor = '#ffffff';
     tintBg = isDark ? 'rgba(22, 163, 74, 0.08)' : '#f7fdf9';
     glowShadow = '0 18px 36px -10px rgba(22, 163, 74, 0.2)';

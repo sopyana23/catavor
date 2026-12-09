@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { getCatalogReportReasons, getReportingSectorMeta } from '../../../shared/reporting/reportReasons';
+import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { MAX_REPORT_EMAIL_LENGTH, MAX_REPORT_NOTES_LENGTH, submitPublicReport } from '../../../shared/reporting/submitReport';
 import { FormattedText } from '../components/FormattedText';
 import { buildWALink, resolveProductWAContact } from '../constants/catalogDomainConstants';
@@ -496,6 +497,56 @@ Terima kasih.`;
                         </>
                       ) : (
                         <>
+                          {(() => {
+                            const thumbSrc =
+                              (Array.isArray(selectedFauna.detailed_info?.images) && selectedFauna.detailed_info.images.length > 0
+                                ? selectedFauna.detailed_info.images[0]
+                                : selectedFauna.image_url) || '';
+                            return (
+                              <div
+                                className="catavor-public-modal-card"
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.85rem',
+                                  padding: '0.7rem 0.9rem',
+                                  borderRadius: '0.75rem',
+                                  border: '1px solid var(--border-light)',
+                                  backgroundColor: 'var(--bg-deep)',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                {thumbSrc && (
+                                  <img
+                                    src={toProductCardThumbnailUrl(thumbSrc)}
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                    onError={(e) => {
+                                      const orig = thumbSrc.trim();
+                                      const el = e.currentTarget;
+                                      const isSameNode = el.dataset.thumbOrig === orig;
+                                      if ((!isSameNode || el.dataset.thumbStage !== 'original') && orig && toProductCardThumbnailUrl(orig) !== orig) {
+                                        applyThumbnailErrorFallback(el, orig);
+                                      } else {
+                                        el.style.display = 'none';
+                                      }
+                                    }}
+                                    style={{ width: '48px', height: '48px', borderRadius: '0.55rem', objectFit: 'cover', flexShrink: 0, backgroundColor: 'var(--bg-card-hover)' }}
+                                  />
+                                )}
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {selectedFauna.name}
+                                  </div>
+                                  <div style={{ fontSize: '0.94rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginTop: '0.1rem' }}>
+                                    {formatRupiah(selectedFauna.price)}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })()}
+
                           <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0 0 0.15rem 0', lineHeight: 1.4 }}>
                             {actionConfig.modalSubtitle}
                           </p>
@@ -552,31 +603,56 @@ Terima kasih.`;
                             )}
 
                             {showRekberOption && (
-                              <a 
+                              <div
                                 className="catavor-public-modal-card"
-                                href={buildWALink(itemWA.cleanNumber, generateRekberMessage(selectedFauna, settings, platformSettings))}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => {
-                                  if (isStoreOwner) {
-                                    showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
-                                  } else {
-                                    trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type);
-                                  }
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'stretch',
+                                  padding: 0,
+                                  borderRadius: '0.75rem',
+                                  border: '1px solid var(--border-light)',
+                                  backgroundColor: 'var(--bg-card-hover)',
+                                  transition: 'var(--transition-smooth)',
+                                  boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+                                  overflow: 'hidden',
                                 }}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                               >
-                                <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                  <ShieldCheck size={20} />
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                    {actionConfig.rekberTitle}
-                                  </span>
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                    {actionConfig.rekberSubtitle}
-                                  </span>
-                                </div>
+                                <a
+                                  href={buildWALink(itemWA.cleanNumber, generateRekberMessage(selectedFauna, settings, platformSettings))}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => {
+                                    if (isStoreOwner) {
+                                      showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+                                    } else {
+                                      trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type);
+                                    }
+                                  }}
+                                  style={{
+                                    flex: 1,
+                                    minWidth: 0,
+                                    minHeight: '56px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.85rem',
+                                    padding: '0.85rem 0.75rem 0.85rem 1.05rem',
+                                    color: 'var(--text-primary)',
+                                    textDecoration: 'none',
+                                  }}
+                                >
+                                  <div className="catavor-public-modal-icon" style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    <ShieldCheck size={20} />
+                                  </div>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
+                                      {actionConfig.rekberTitle}
+                                    </span>
+                                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
+                                      {actionConfig.rekberSubtitle}
+                                    </span>
+                                  </div>
+                                  <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
+                                </a>
                                 <button
                                   type="button"
                                   onClick={(e) => {
@@ -585,25 +661,27 @@ Terima kasih.`;
                                     setShowRekberExplainerModal(true);
                                   }}
                                   style={{
+                                    minWidth: '48px',
+                                    minHeight: '56px',
                                     background: 'none',
                                     border: 'none',
+                                    borderLeft: '1px solid var(--border-light)',
                                     color: 'var(--primary-strong, var(--primary))',
                                     cursor: 'pointer',
-                                    padding: '0.35rem',
-                                    borderRadius: '0.35rem',
-                                    display: 'flex',
+                                    padding: '0 0.75rem',
+                                    display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     opacity: 0.9,
-                                    transition: 'var(--transition-smooth)'
+                                    transition: 'var(--transition-smooth)',
+                                    flexShrink: 0,
                                   }}
                                   title="Pelajari apa itu Rekber Syariah"
                                   aria-label="Pelajari apa itu Rekber Syariah"
                                 >
                                   <HelpCircle size={18} />
                                 </button>
-                                <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
-                              </a>
+                              </div>
                             )}
 
                             {showDirectOption && (

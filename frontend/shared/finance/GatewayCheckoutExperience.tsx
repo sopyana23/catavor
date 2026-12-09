@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -449,6 +449,92 @@ export interface GatewaySyncFeedback {
   paymentUrl?: string;
 }
 
+function useGatewayMobileSheetDrag(isActive: boolean, onClose: () => void) {
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const [prevActive, setPrevActive] = useState(isActive);
+  const startYRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  if (prevActive !== isActive) {
+    setPrevActive(isActive);
+    if (!isActive) {
+      setDragY(0);
+      setIsDragging(false);
+      setIsClosing(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!isActive) {
+      startYRef.current = null;
+    }
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isActive]);
+
+  const dismiss = useCallback(() => {
+    if (!isActive) {
+      onClose();
+      return;
+    }
+    if (isClosing) return;
+    setIsDragging(false);
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      setDragY(0);
+      onClose();
+    }, 240);
+  }, [isActive, isClosing, onClose]);
+
+  const onTouchStart = useCallback((e: React.TouchEvent) => {
+    if (!isActive || isClosing) return;
+    startYRef.current = e.touches[0].clientY;
+    setIsDragging(true);
+  }, [isActive, isClosing]);
+
+  const onTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!isActive || !isDragging || startYRef.current === null) return;
+    const delta = e.touches[0].clientY - startYRef.current;
+    setDragY(delta < 0 ? Math.max(-24, delta * 0.18) : delta);
+  }, [isActive, isDragging]);
+
+  const onTouchEnd = useCallback(() => {
+    if (!isActive || !isDragging) return;
+    setIsDragging(false);
+    startYRef.current = null;
+    if (dragY >= 70) {
+      dismiss();
+    } else {
+      setDragY(0);
+    }
+  }, [dismiss, dragY, isActive, isDragging]);
+
+  const sheetMotionStyle: React.CSSProperties = isActive
+    ? {
+        transform: isClosing ? 'translateY(105%)' : `translateY(${dragY}px)`,
+        transition: isDragging
+          ? 'none'
+          : isClosing
+            ? 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)'
+            : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+      }
+    : {};
+
+  return {
+    dismiss,
+    dragHandlers: { onTouchStart, onTouchMove, onTouchEnd },
+    sheetMotionStyle,
+  };
+}
+
 export const GatewaySyncFeedbackBanner: React.FC<{
   feedback: GatewaySyncFeedback;
   onDismiss?: () => void;
@@ -513,13 +599,18 @@ export const GatewaySyncFeedbackBanner: React.FC<{
             type="button"
             onClick={onDismiss}
             style={{
+              minHeight: '44px',
+              minWidth: '44px',
               border: 'none',
               background: 'transparent',
               color: toneStyles.color,
-              fontSize: '0.72rem',
+              fontSize: '0.74rem',
               fontWeight: 700,
               cursor: 'pointer',
-              padding: '0.2rem 0.4rem',
+              padding: '0 0.55rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               flexShrink: 0,
             }}
           >
@@ -534,8 +625,8 @@ export const GatewaySyncFeedbackBanner: React.FC<{
             target="_blank"
             rel="noreferrer"
             style={{
-              minHeight: '40px',
-              padding: '0.45rem 0.85rem',
+              minHeight: '44px',
+              padding: '0.45rem 0.9rem',
               borderRadius: '0.5rem',
               backgroundColor: '#0284c7',
               color: '#ffffff',
@@ -664,22 +755,25 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
   onManageSubscription,
 }) => {
   const palette = resolvePaymentUiPalette(isDark);
+  const isMobile = device === 'mobile';
+  const mobileDrag = useGatewayMobileSheetDrag(Boolean(data) && isMobile, onClose);
 
   useEffect(() => {
     if (!data) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault();
-        onClose();
+        if (isMobile) mobileDrag.dismiss();
+        else onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [data, onClose]);
+  }, [data, isMobile, mobileDrag, onClose]);
 
   if (!data) return null;
 
-  const isMobile = device === 'mobile';
+  const handleClose = isMobile ? mobileDrag.dismiss : onClose;
   const highlights =
     data.unlockedHighlights && data.unlockedHighlights.length > 0
       ? data.unlockedHighlights
@@ -702,7 +796,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
       aria-labelledby="gateway-activation-success-title"
       data-testid="gateway-activation-success-modal"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
       style={{
         position: 'fixed',
@@ -721,28 +815,35 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
         style={{
           width: '100%',
           maxWidth: isMobile ? '100%' : '540px',
-          maxHeight: isMobile ? '88vh' : '90vh',
+          maxHeight: isMobile ? '90dvh' : '90vh',
           overflowY: 'auto',
           overscrollBehavior: 'contain',
           WebkitOverflowScrolling: 'touch',
           backgroundColor: palette.surface,
-          borderRadius: isMobile ? '1.25rem 1.25rem 0 0' : '1rem',
+          borderRadius: isMobile ? '1.5rem 1.5rem 0 0' : '1rem',
           border: `1px solid ${palette.actionBtnBorder('#10b981')}`,
           boxShadow: '0 24px 60px rgba(15, 23, 42, 0.25)',
-          padding: isMobile ? '0.85rem 1.15rem 1.35rem' : '1.5rem',
+          padding: isMobile ? '0.85rem 1.15rem calc(1.35rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
           display: 'flex',
           flexDirection: 'column',
           gap: '1rem',
           boxSizing: 'border-box',
+          ...mobileDrag.sheetMotionStyle,
         }}
       >
         {isMobile && (
-          <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: '0.25rem' }}>
-            <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: palette.border }} />
+          <div
+            {...mobileDrag.dragHandlers}
+            style={{ display: 'flex', justifyContent: 'center', padding: '0.2rem 0 0.45rem', touchAction: 'none' }}
+          >
+            <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(100, 116, 139, 0.42)' }} />
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem' }}>
+        <div
+          {...(isMobile ? mobileDrag.dragHandlers : {})}
+          style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', touchAction: isMobile ? 'none' : undefined }}
+        >
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', minWidth: 0 }}>
             <div
               style={{
@@ -751,7 +852,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
                 borderRadius: '0.85rem',
                 backgroundColor: palette.activeCardBg('#10b981'),
                 border: `1px solid ${palette.actionBtnBorder('#10b981')}`,
-                color: palette.actionBtnText('#059669', '#34d399'),
+                color: palette.actionBtnText('#047857', '#34d399'),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -806,11 +907,11 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
           {!isMobile && (
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Tutup dialog"
               style={{
-                width: '36px',
-                height: '36px',
+                width: device === 'tablet' ? '44px' : '38px',
+                height: device === 'tablet' ? '44px' : '38px',
                 borderRadius: '0.55rem',
                 border: `1px solid ${palette.border}`,
                 backgroundColor: 'transparent',
@@ -846,7 +947,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
           </div>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: palette.textSecondary }}>Paket Aktif Baru</div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: palette.actionBtnText('#059669', '#34d399'), marginTop: '0.12rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: palette.actionBtnText('#047857', '#6ee7b7'), marginTop: '0.12rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
               <Layers size={13} strokeWidth={1.75} />
               <span>Paket {data.planName}</span>
             </div>
@@ -868,7 +969,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
           {data.validUntilLabel && (
             <div style={{ gridColumn: isMobile ? undefined : '1 / -1', paddingTop: '0.35rem', borderTop: `1px solid ${palette.border}` }}>
               <div style={{ fontSize: '0.72rem', color: palette.textSecondary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                <CalendarCheck size={14} strokeWidth={1.75} style={{ color: palette.actionBtnText('#059669', '#34d399') }} />
+                <CalendarCheck size={14} strokeWidth={1.75} style={{ color: palette.actionBtnText('#047857', '#6ee7b7') }} />
                 <span>Masa aktif hingga <strong style={{ color: palette.textPrimary }}>{data.validUntilLabel}</strong></span>
               </div>
             </div>
@@ -940,13 +1041,13 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
           )}
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             style={{
               minHeight: '44px',
               padding: '0.6rem 1.25rem',
               borderRadius: '0.65rem',
               border: 'none',
-              backgroundColor: 'var(--primary, #059669)',
+              backgroundColor: 'var(--primary, #047857)',
               color: '#ffffff',
               fontSize: '0.82rem',
               fontWeight: 800,
@@ -991,27 +1092,31 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
   onClose,
   onRetryUpgrade,
 }) => {
+  const isMobile = device === 'mobile';
+  const mobileDrag = useGatewayMobileSheetDrag(Boolean(data) && isMobile, onClose);
+
   useEffect(() => {
     if (!data) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault();
-        onClose();
+        if (isMobile) mobileDrag.dismiss();
+        else onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [data, onClose]);
+  }, [data, isMobile, mobileDrag, onClose]);
 
   if (!data) return null;
 
+  const handleClose = isMobile ? mobileDrag.dismiss : onClose;
   const palette = resolvePaymentUiPalette(isDark);
-  const isMobile = device === 'mobile';
   const isFailed = data.kind === 'failed';
   const accentHex = isFailed ? '#ef4444' : '#f59e0b';
-  const accentColor = palette.actionBtnText(isFailed ? '#dc2626' : '#b45309', isFailed ? '#f87171' : '#fbbf24');
+  const accentColor = palette.actionBtnText(isFailed ? '#b91c1c' : '#92400e', isFailed ? '#fca5a5' : '#fcd34d');
   const badgeBg = palette.activeCardBg(accentHex);
-  const badgeText = palette.actionBtnText(isFailed ? '#b91c1c' : '#b45309', isFailed ? '#fca5a5' : '#fde68a');
+  const badgeText = palette.actionBtnText(isFailed ? '#b91c1c' : '#92400e', isFailed ? '#fca5a5' : '#fde68a');
   const HeaderIcon = isFailed ? AlertTriangle : Clock;
 
   return (
@@ -1020,7 +1125,7 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
       aria-modal="true"
       aria-labelledby="gateway-order-terminal-title"
       data-testid="gateway-order-terminal-modal"
-      onClick={onClose}
+      onClick={handleClose}
       style={{
         position: 'fixed',
         inset: 0,
@@ -1039,33 +1144,42 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
         style={{
           width: '100%',
           maxWidth: isMobile ? '100%' : '500px',
-          maxHeight: isMobile ? '90vh' : '88vh',
+          maxHeight: isMobile ? '90dvh' : '88vh',
           overflowY: 'auto',
           overscrollBehavior: 'contain',
+          WebkitOverflowScrolling: 'touch',
           backgroundColor: palette.surface,
           border: `1px solid ${palette.border}`,
-          borderRadius: isMobile ? '1.25rem 1.25rem 0 0' : '1rem',
+          borderRadius: isMobile ? '1.5rem 1.5rem 0 0' : '1rem',
           boxShadow: '0 24px 56px rgba(15, 23, 42, 0.25)',
-          padding: isMobile ? '0.85rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
+          padding: isMobile ? '0.85rem 1.15rem calc(1.35rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
           display: 'flex',
           flexDirection: 'column',
           gap: '1rem',
+          boxSizing: 'border-box',
+          ...mobileDrag.sheetMotionStyle,
         }}
       >
         {isMobile && (
-          <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: '0.15rem', touchAction: 'none' }}>
+          <div
+            {...mobileDrag.dragHandlers}
+            style={{ display: 'flex', justifyContent: 'center', padding: '0.2rem 0 0.35rem', touchAction: 'none' }}
+          >
             <div
               style={{
                 width: '40px',
                 height: '4px',
                 borderRadius: '9999px',
-                backgroundColor: palette.border,
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(100, 116, 139, 0.42)',
               }}
             />
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.85rem' }}>
+        <div
+          {...(isMobile ? mobileDrag.dragHandlers : {})}
+          style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.85rem', touchAction: isMobile ? 'none' : undefined }}
+        >
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.8rem', minWidth: 0 }}>
             <div
               style={{
@@ -1130,11 +1244,11 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
           {!isMobile && (
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Tutup dialog"
               style={{
-                width: '36px',
-                height: '36px',
+                width: device === 'tablet' ? '44px' : '38px',
+                height: device === 'tablet' ? '44px' : '38px',
                 borderRadius: '0.55rem',
                 border: `1px solid ${palette.border}`,
                 backgroundColor: 'transparent',
@@ -1243,7 +1357,7 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
         >
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             style={{
               minHeight: '44px',
               padding: '0.6rem 1rem',

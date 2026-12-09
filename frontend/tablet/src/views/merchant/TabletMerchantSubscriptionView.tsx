@@ -4,6 +4,7 @@ import { AuthenticatedProofImage } from '../../../../shared/finance/Authenticate
 import { isGatewayOrderSessionMissing, resolveEnabledPaymentFamilies } from '../../../../shared/finance/checkoutPaymentUtils';
 import { GatewaySyncFeedbackBanner, UninitializedGatewayOrderNotice } from '../../../../shared/finance/GatewayCheckoutExperience';
 import { SubscriptionPendingStatusCard } from '../../../../shared/finance/SubscriptionPendingStatusCard';
+import { isDarkThemeName, useMerchantAdminTheme } from '../../../../shared/theme/merchantAdminTheme';
 import { ProofLightbox } from '../../components/ProofLightbox';
 import { AlertCircle, Building2, Check, CheckCircle2, Clock, Copy, Crown, ExternalLink, Eye, FileText, QrCode, Receipt, RefreshCw, ShieldCheck, X, XCircle, Zap } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -72,6 +73,32 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
   tabletSyncFeedback,
   token,
 }) => {
+  const { isDarkAdmin } = useMerchantAdminTheme(false);
+  const docDataTheme = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') : null;
+  const isDark = docDataTheme ? isDarkThemeName(docDataTheme) : isDarkAdmin;
+  const sem = {
+    emerald: isDark ? '#6ee7b7' : '#047857',
+    emeraldBg: isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(4, 120, 87, 0.10)',
+    emeraldBorder: isDark ? 'rgba(52, 211, 153, 0.34)' : 'rgba(4, 120, 87, 0.28)',
+    amber: isDark ? '#fcd34d' : '#92400e',
+    amberBg: isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(180, 83, 9, 0.10)',
+    amberBorder: isDark ? 'rgba(251, 191, 36, 0.34)' : 'rgba(180, 83, 9, 0.28)',
+    blue: isDark ? '#93c5fd' : '#1d4ed8',
+    blueBg: isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(29, 78, 216, 0.09)',
+    blueBorder: isDark ? 'rgba(147, 197, 253, 0.34)' : 'rgba(29, 78, 216, 0.25)',
+    sky: isDark ? '#7dd3fc' : '#0369a1',
+    skyBg: isDark ? 'rgba(14, 165, 233, 0.15)' : 'rgba(3, 105, 161, 0.09)',
+    skyBorder: isDark ? 'rgba(125, 211, 252, 0.34)' : 'rgba(3, 105, 161, 0.25)',
+    red: isDark ? '#fca5a5' : '#b91c1c',
+    redBg: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(185, 28, 28, 0.09)',
+    redBorder: isDark ? 'rgba(252, 165, 165, 0.34)' : 'rgba(185, 28, 28, 0.25)',
+    slate: isDark ? '#cbd5e1' : '#334155',
+    slateBg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(51, 65, 85, 0.09)',
+    slateBorder: isDark ? 'rgba(203, 213, 225, 0.30)' : 'rgba(51, 65, 85, 0.24)',
+    subtleSurface: isDark ? 'rgba(255, 255, 255, 0.05)' : 'var(--bg-card, #ffffff)',
+    insetSurface: isDark ? 'rgba(0, 0, 0, 0.22)' : 'var(--bg-deep, #f8fafc)',
+  };
+
   return (
     (
           <div style={{
@@ -103,6 +130,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                   showToast('Data kuota diperbarui');
                 }}
                 style={{
+                  minHeight: '44px',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.45rem',
@@ -126,6 +154,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                 <SubscriptionPendingStatusCard
                   device="tablet"
                   compact={isNarrowScreen || isNavExpanded}
+                  isDark={isDark}
                   manualFallbackAvailable={resolveEnabledPaymentFamilies(tabletPlatformSettings).manualEnabled}
                   pendingOrder={quota.pending_order}
                   currentPlanCode={quota?.plan?.code || 'free'}
@@ -196,13 +225,13 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                       marginTop: '0.75rem',
                       padding: '0.5rem 0.7rem',
                       borderRadius: '0.55rem',
-                      backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                      border: '1px solid rgba(245, 158, 11, 0.35)',
+                      backgroundColor: sem.amberBg,
+                      border: `1px solid ${sem.amberBorder}`,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.45rem',
                       fontSize: '0.76rem',
-                      color: '#d97706',
+                      color: sem.amber,
                       fontWeight: 700
                     }}>
                       <Clock size={14} style={{ flexShrink: 0 }} />
@@ -300,7 +329,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                     <span style={{ fontWeight: 700 }}>{categories.length} Kategori</span>
                   </div>
                   <div style={{ height: '8px', backgroundColor: 'var(--bg-deep)', borderRadius: '999px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${Math.min(100, categories.length * 10)}%`, backgroundColor: '#a855f7', borderRadius: '999px' }} />
+                    <div style={{ height: '100%', width: `${Math.min(100, categories.length * 10)}%`, backgroundColor: '#0284c7', borderRadius: '999px' }} />
                   </div>
                 </div>
               </div>
@@ -389,24 +418,34 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                     const isCancelled = st === 'cancelled' || st === 'canceled';
 
                     const statusBg = isPaid
-                      ? 'rgba(16, 185, 129, 0.12)'
+                      ? sem.emeraldBg
                       : isPending
-                      ? 'rgba(245, 158, 11, 0.12)'
+                      ? sem.amberBg
                       : isPendingVerification
-                      ? 'rgba(59, 130, 246, 0.12)'
+                      ? sem.blueBg
                       : (isRejected || isFailed)
-                      ? 'rgba(239, 68, 68, 0.12)'
-                      : 'rgba(100, 116, 139, 0.12)';
+                      ? sem.redBg
+                      : sem.slateBg;
 
                     const statusColor = isPaid
-                      ? '#10b981'
+                      ? sem.emerald
                       : isPending
-                      ? '#f59e0b'
+                      ? sem.amber
                       : isPendingVerification
-                      ? '#3b82f6'
+                      ? sem.blue
                       : (isRejected || isFailed)
-                      ? '#ef4444'
-                      : '#64748b';
+                      ? sem.red
+                      : sem.slate;
+
+                    const statusBorder = isPaid
+                      ? sem.emeraldBorder
+                      : isPending
+                      ? sem.amberBorder
+                      : isPendingVerification
+                      ? sem.blueBorder
+                      : (isRejected || isFailed)
+                      ? sem.redBorder
+                      : sem.slateBorder;
 
                     const statusLabel = isPaid
                       ? 'Lunas'
@@ -511,7 +550,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                               borderRadius: '999px',
                               backgroundColor: statusBg,
                               color: statusColor,
-                              border: `1px solid ${statusColor}`,
+                              border: `1px solid ${statusBorder}`,
                               flexShrink: 0
                             }}>
                               {statusLabel}
@@ -525,8 +564,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                             justifyContent: 'space-between',
                             padding: '0.45rem 0.75rem',
                             borderRadius: '0.5rem',
-                            background: 'rgba(255, 255, 255, 0.03)',
-                            border: '1px solid rgba(255, 255, 255, 0.05)',
+                            background: sem.subtleSurface,
+                            border: '1px solid var(--border-light)',
                             gap: '0.5rem',
                             flexWrap: 'wrap'
                           }}>
@@ -554,7 +593,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 color: 'var(--text-primary)',
                                 padding: '0.15rem 0.55rem',
                                 borderRadius: '0.35rem',
-                                background: 'rgba(255, 255, 255, 0.06)',
+                                background: sem.slateBg,
+                                border: `1px solid ${sem.slateBorder}`,
                                 display: 'inline-block',
                                 width: 'fit-content'
                               }}>
@@ -564,7 +604,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
 
                             <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.1rem' }}>
                               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Total Tagihan</span>
-                              <strong style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--primary, #10b981)' }}>
+                              <strong style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--primary)' }}>
                                 Rp {Number(order.final_amount ?? order.total_amount ?? order.amount ?? 0).toLocaleString('id-ID')}
                               </strong>
                             </div>
@@ -574,12 +614,12 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                           {order.unique_code > 0 && (
                             <div style={{
                               fontSize: '0.72rem',
-                              color: 'var(--primary, #10b981)',
+                              color: sem.emerald,
                               fontWeight: 600,
-                              background: 'rgba(16, 185, 129, 0.06)',
+                              background: sem.emeraldBg,
                               padding: '0.35rem 0.65rem',
                               borderRadius: '0.4rem',
-                              border: '1px solid rgba(16, 185, 129, 0.15)'
+                              border: `1px solid ${sem.emeraldBorder}`
                             }}>
                               Termasuk kode unik transfer: <strong>+Rp {order.unique_code}</strong>
                             </div>
@@ -589,12 +629,12 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                           {isRejected && order.rejection_reason && (
                             <div style={{
                               fontSize: '0.72rem',
-                              color: '#ef4444',
+                              color: sem.red,
                               fontWeight: 700,
-                              background: 'rgba(239, 68, 68, 0.08)',
+                              background: sem.redBg,
                               padding: '0.4rem 0.65rem',
                               borderRadius: '0.4rem',
-                              border: '1px solid rgba(239, 68, 68, 0.2)'
+                              border: `1px solid ${sem.redBorder}`
                             }}>
                               Alasan Penolakan: {order.rejection_reason}
                             </div>
@@ -614,13 +654,13 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                               type="button"
                               onClick={() => handleOpenTabletOrder(order)}
                               style={{
-                                minHeight: '36px',
-                                padding: '0.35rem 0.85rem',
+                                minHeight: '44px',
+                                padding: '0.45rem 0.9rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(255, 255, 255, 0.08)',
-                                border: '1px solid var(--border-light, #334155)',
-                                color: 'var(--text-primary, #f8fafc)',
-                                fontSize: '0.76rem',
+                                background: sem.subtleSurface,
+                                border: '1px solid var(--border-light)',
+                                color: 'var(--text-primary)',
+                                fontSize: '0.78rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 display: 'inline-flex',
@@ -637,13 +677,13 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 type="button"
                                 onClick={() => handleOpenTabletProof(resolveProofImageUrl(order, token), order)}
                                 style={{
-                                  minHeight: '36px',
-                                  padding: '0.35rem 0.85rem',
+                                  minHeight: '44px',
+                                  padding: '0.45rem 0.9rem',
                                   borderRadius: '0.5rem',
-                                  background: 'rgba(59, 130, 246, 0.12)',
-                                  border: '1px solid rgba(59, 130, 246, 0.3)',
-                                  color: '#60a5fa',
-                                  fontSize: '0.76rem',
+                                  background: sem.blueBg,
+                                  border: `1px solid ${sem.blueBorder}`,
+                                  color: sem.blue,
+                                  fontSize: '0.78rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
                                   display: 'inline-flex',
@@ -662,12 +702,12 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 target="_blank"
                                 rel="noreferrer"
                                 style={{
-                                  minHeight: '36px',
-                                  padding: '0.35rem 0.85rem',
+                                  minHeight: '44px',
+                                  padding: '0.45rem 0.9rem',
                                   borderRadius: '0.5rem',
                                   background: 'var(--primary)',
                                   color: 'var(--on-primary, #ffffff)',
-                                  fontSize: '0.76rem',
+                                  fontSize: '0.78rem',
                                   fontWeight: 800,
                                   textDecoration: 'none',
                                   display: 'inline-flex',
@@ -686,13 +726,13 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 disabled={syncingOrderId === order.id}
                                 onClick={() => handleSyncOrder(order.id)}
                                 style={{
-                                  minHeight: '36px',
-                                  padding: '0.35rem 0.85rem',
+                                  minHeight: '44px',
+                                  padding: '0.45rem 0.9rem',
                                   borderRadius: '0.5rem',
-                                  background: 'var(--btn-secondary-bg, rgba(255,255,255,0.08))',
+                                  background: 'var(--btn-secondary-bg, var(--bg-card))',
                                   border: '1px solid var(--btn-secondary-border, var(--border-light))',
                                   color: 'var(--btn-secondary-text, var(--text-primary))',
-                                  fontSize: '0.76rem',
+                                  fontSize: '0.78rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
                                   display: 'inline-flex',
@@ -749,7 +789,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 borderRadius: '999px',
                                 backgroundColor: statusBg,
                                 color: statusColor,
-                                border: `1px solid ${statusColor}`,
+                                border: `1px solid ${statusBorder}`,
                                 fontSize: '0.7rem',
                                 fontWeight: 800
                               }}>
@@ -766,8 +806,9 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 fontWeight: 700,
                                 padding: '1px 6px',
                                 borderRadius: '4px',
-                                background: 'rgba(255,255,255,0.06)',
-                                color: 'var(--text-secondary)'
+                                background: sem.slateBg,
+                                border: `1px solid ${sem.slateBorder}`,
+                                color: sem.slate
                               }}>
                                 {paymentMethodLabel}
                               </span>
@@ -784,7 +825,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexShrink: 0 }}>
                           <div style={{ textAlign: 'right' }}>
                             <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Total Tagihan</div>
-                            <div style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--primary, #10b981)' }}>
+                            <div style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--primary)' }}>
                               Rp {Number(order.final_amount ?? order.total_amount ?? order.amount ?? 0).toLocaleString('id-ID')}
                             </div>
                           </div>
@@ -794,12 +835,12 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                               type="button"
                               onClick={() => handleOpenTabletOrder(order)}
                               style={{
-                                minHeight: '38px',
-                                padding: '0.4rem 0.95rem',
+                                minHeight: '44px',
+                                padding: '0.45rem 0.95rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(255, 255, 255, 0.08)',
-                                border: '1px solid var(--border-light, #334155)',
-                                color: 'var(--text-primary, #f8fafc)',
+                                background: sem.subtleSurface,
+                                border: '1px solid var(--border-light)',
+                                color: 'var(--text-primary)',
                                 fontSize: '0.8rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
@@ -817,12 +858,12 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 type="button"
                                 onClick={() => handleOpenTabletProof(resolveProofImageUrl(order, token), order)}
                                 style={{
-                                  minHeight: '38px',
-                                  padding: '0.4rem 0.95rem',
+                                  minHeight: '44px',
+                                  padding: '0.45rem 0.95rem',
                                   borderRadius: '0.5rem',
-                                  background: 'rgba(59, 130, 246, 0.12)',
-                                  border: '1px solid rgba(59, 130, 246, 0.3)',
-                                  color: '#60a5fa',
+                                  background: sem.blueBg,
+                                  border: `1px solid ${sem.blueBorder}`,
+                                  color: sem.blue,
                                   fontSize: '0.8rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
@@ -842,8 +883,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 target="_blank"
                                 rel="noreferrer"
                                 style={{
-                                  minHeight: '38px',
-                                  padding: '0.4rem 0.95rem',
+                                  minHeight: '44px',
+                                  padding: '0.45rem 0.95rem',
                                   borderRadius: '0.5rem',
                                   background: 'var(--primary)',
                                   color: 'var(--on-primary, #ffffff)',
@@ -866,10 +907,10 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 disabled={syncingOrderId === order.id}
                                 onClick={() => handleSyncOrder(order.id)}
                                 style={{
-                                  minHeight: '38px',
-                                  padding: '0.4rem 0.95rem',
+                                  minHeight: '44px',
+                                  padding: '0.45rem 0.95rem',
                                   borderRadius: '0.5rem',
-                                  background: 'var(--btn-secondary-bg, rgba(255,255,255,0.08))',
+                                  background: 'var(--btn-secondary-bg, var(--bg-card))',
                                   border: '1px solid var(--btn-secondary-border, var(--border-light))',
                                   color: 'var(--btn-secondary-text, var(--text-primary))',
                                   fontSize: '0.8rem',
@@ -981,29 +1022,34 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                           );
                         }
                         const st = selectedTabletOrder.payment_status || selectedTabletOrder.status;
-                        let badgeBg = 'rgba(245, 158, 11, 0.12)';
-                        let badgeColor = '#f59e0b';
+                        let badgeBg = sem.amberBg;
+                        let badgeColor = sem.amber;
+                        let badgeBorder = sem.amberBorder;
                         let badgeLabel = 'MENUNGGU';
                         let IconComp = AlertCircle;
 
                         if (st === 'paid') {
-                          badgeBg = 'rgba(16, 185, 129, 0.12)';
-                          badgeColor = '#10b981';
+                          badgeBg = sem.emeraldBg;
+                          badgeColor = sem.emerald;
+                          badgeBorder = sem.emeraldBorder;
                           badgeLabel = 'LUNAS';
                           IconComp = null as any;
                         } else if (st === 'pending_verification') {
-                          badgeBg = 'rgba(59, 130, 246, 0.12)';
-                          badgeColor = '#3b82f6';
+                          badgeBg = sem.blueBg;
+                          badgeColor = sem.blue;
+                          badgeBorder = sem.blueBorder;
                           badgeLabel = 'VERIFIKASI';
                           IconComp = Clock;
                         } else if (st === 'rejected') {
-                          badgeBg = 'rgba(239, 68, 68, 0.12)';
-                          badgeColor = '#ef4444';
+                          badgeBg = sem.redBg;
+                          badgeColor = sem.red;
+                          badgeBorder = sem.redBorder;
                           badgeLabel = 'DITOLAK';
                           IconComp = XCircle;
                         } else if (st === 'expired') {
-                          badgeBg = 'rgba(100, 116, 139, 0.12)';
-                          badgeColor = '#64748b';
+                          badgeBg = sem.slateBg;
+                          badgeColor = sem.slate;
+                          badgeBorder = sem.slateBorder;
                           badgeLabel = 'KEDALUWARSA';
                           IconComp = Clock;
                         }
@@ -1016,7 +1062,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                             borderRadius: '999px',
                             background: badgeBg,
                             color: badgeColor,
-                            border: `1px solid ${badgeColor}`,
+                            border: `1px solid ${badgeBorder}`,
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.3rem'
@@ -1029,13 +1075,15 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
 
                       <button
                         type="button"
+                        aria-label="Tutup rincian transaksi"
                         onClick={handleCloseTabletOrder}
                         style={{
-                          padding: '0.4rem',
-                          borderRadius: '0.4rem',
+                          minWidth: '44px',
+                          minHeight: '44px',
+                          borderRadius: '0.5rem',
                           background: 'transparent',
-                          border: 'none',
-                          color: 'var(--text-muted)',
+                          border: '1px solid var(--border-light)',
+                          color: 'var(--text-secondary)',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -1107,7 +1155,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                             </span>
                           </div>
                           {selectedTabletOrder.discount_amount > 0 && (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#10b981' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', color: sem.emerald }}>
                               <span style={{ fontSize: '0.8rem' }}>
                                 Diskon Kupon {selectedTabletOrder.coupon_code ? `(${selectedTabletOrder.coupon_code})` : ''}
                               </span>
@@ -1154,8 +1202,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                 gap: '0.75rem'
                               }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                  <Zap size={18} color="#0284c7" />
-                                  <strong style={{ fontSize: '0.86rem', color: '#0284c7' }}>
+                                  <Zap size={18} color={sem.sky} />
+                                  <strong style={{ fontSize: '0.86rem', color: sem.sky }}>
                                     Metode Pembayaran: Gateway Aulaa.co (Otomatis &amp; Real-time)
                                   </strong>
                                 </div>
@@ -1164,7 +1212,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                   <div style={{
                                     padding: '0.65rem 0.85rem',
                                     borderRadius: '0.5rem',
-                                    background: 'rgba(0,0,0,0.2)',
+                                    background: sem.insetSurface,
+                                    border: '1px solid var(--border-light)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'space-between',
@@ -1184,12 +1233,13 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                         setTimeout(() => setCopiedTabletRefToast(false), 2000);
                                       }}
                                       style={{
-                                        padding: '0.35rem 0.75rem',
-                                        borderRadius: '0.4rem',
-                                        border: '1px solid rgba(255,255,255,0.1)',
-                                        background: 'rgba(255,255,255,0.06)',
-                                        color: copiedTabletRefToast ? '#10b981' : 'var(--text-primary)',
-                                        fontSize: '0.74rem',
+                                        minHeight: '44px',
+                                        padding: '0.4rem 0.85rem',
+                                        borderRadius: '0.45rem',
+                                        border: '1px solid var(--border-light)',
+                                        background: 'var(--bg-card)',
+                                        color: copiedTabletRefToast ? sem.emerald : 'var(--text-primary)',
+                                        fontSize: '0.76rem',
                                         fontWeight: 700,
                                         cursor: 'pointer',
                                         display: 'flex',
@@ -1281,9 +1331,9 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                           minHeight: '44px',
                                           padding: '0.6rem 1rem',
                                           borderRadius: '0.6rem',
-                                          background: 'rgba(239, 68, 68, 0.12)',
-                                          border: '1px solid rgba(239, 68, 68, 0.35)',
-                                          color: '#ef4444',
+                                          background: sem.redBg,
+                                          border: `1px solid ${sem.redBorder}`,
+                                          color: sem.red,
                                           fontSize: '0.8rem',
                                           fontWeight: 700,
                                           cursor: 'pointer',
@@ -1375,13 +1425,13 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                           type="button"
                                           onClick={() => handleOpenTabletProof(resolvedProof, selectedTabletOrder)}
                                           style={{
-                                            minHeight: '36px',
-                                            padding: '0.35rem 0.85rem',
+                                            minHeight: '44px',
+                                            padding: '0.45rem 0.9rem',
                                             borderRadius: '0.45rem',
-                                            background: 'rgba(255,255,255,0.06)',
-                                            border: '1px solid var(--border-light, #334155)',
+                                            background: sem.subtleSurface,
+                                            border: '1px solid var(--border-light)',
                                             color: 'var(--text-primary)',
-                                            fontSize: '0.76rem',
+                                            fontSize: '0.78rem',
                                             fontWeight: 700,
                                             cursor: 'pointer',
                                             display: 'inline-flex',
@@ -1389,7 +1439,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                             gap: '0.35rem'
                                           }}
                                         >
-                                          <Eye size={13} />
+                                          <Eye size={14} />
                                           <span>Perbesar Foto Bukti</span>
                                         </button>
                                       </div>
@@ -1398,9 +1448,9 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                                     <div style={{
                                       padding: '0.7rem',
                                       borderRadius: '0.5rem',
-                                      background: 'rgba(245, 158, 11, 0.08)',
-                                      border: '1px dashed rgba(245, 158, 11, 0.3)',
-                                      color: '#f59e0b',
+                                      background: sem.amberBg,
+                                      border: `1px dashed ${sem.amberBorder}`,
+                                      color: sem.amber,
                                       fontSize: '0.76rem'
                                     }}>
                                       Belum ada foto bukti pembayaran yang diunggah.
@@ -1416,15 +1466,15 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                               <div style={{
                                 padding: '1rem',
                                 borderRadius: '0.75rem',
-                                background: 'rgba(16, 185, 129, 0.06)',
-                                border: '1px solid rgba(16, 185, 129, 0.25)',
+                                background: sem.emeraldBg,
+                                border: `1px solid ${sem.emeraldBorder}`,
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.65rem'
                               }}>
-                                <CheckCircle2 size={18} color="#10b981" />
+                                <CheckCircle2 size={18} color={sem.emerald} />
                                 <div>
-                                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#10b981' }}>
+                                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: sem.emerald }}>
                                     Aktivasi Bebas Biaya (Kupon 100% / Gratis)
                                   </div>
                                   <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
@@ -1446,9 +1496,9 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                               <div style={{
                                 padding: '0.75rem 1rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(59, 130, 246, 0.1)',
-                                border: '1px solid rgba(59, 130, 246, 0.25)',
-                                color: '#3b82f6',
+                                background: sem.blueBg,
+                                border: `1px solid ${sem.blueBorder}`,
+                                color: sem.blue,
                                 fontSize: '0.78rem',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -1464,9 +1514,9 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                               <div style={{
                                 padding: '0.75rem 1rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(239, 68, 68, 0.1)',
-                                border: '1px solid rgba(239, 68, 68, 0.25)',
-                                color: '#ef4444',
+                                background: sem.redBg,
+                                border: `1px solid ${sem.redBorder}`,
+                                color: sem.red,
                                 fontSize: '0.78rem',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -1487,9 +1537,9 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                               <div style={{
                                 padding: '0.75rem 1rem',
                                 borderRadius: '0.5rem',
-                                background: 'rgba(16, 185, 129, 0.1)',
-                                border: '1px solid rgba(16, 185, 129, 0.25)',
-                                color: '#10b981',
+                                background: sem.emeraldBg,
+                                border: `1px solid ${sem.emeraldBorder}`,
+                                color: sem.emerald,
                                 fontSize: '0.78rem',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -1509,8 +1559,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                   {/* MODAL FOOTER */}
                   <div style={{
                     padding: '0.9rem 1.4rem',
-                    borderTop: '1px solid var(--border-light, #334155)',
-                    backgroundColor: 'var(--bg-deep, #0f172a)',
+                    borderTop: '1px solid var(--border-light)',
+                    backgroundColor: 'var(--bg-deep)',
                     display: 'flex',
                     justifyContent: 'flex-end',
                     gap: '0.75rem'
@@ -1519,8 +1569,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                       type="button"
                       onClick={handleCloseTabletOrder}
                       style={{
-                        minHeight: '42px',
-                        padding: '0.5rem 1.75rem',
+                        minHeight: '44px',
+                        padding: '0.55rem 1.75rem',
                         borderRadius: '0.55rem',
                         background: '#ffffff',
                         border: '1px solid #cbd5e1',

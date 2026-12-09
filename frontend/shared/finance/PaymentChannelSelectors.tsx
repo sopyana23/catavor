@@ -334,8 +334,8 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
               type="button"
               onClick={() => onChange(activeCat)}
               style={{
-                minHeight: '38px',
-                padding: '0.35rem 0.7rem',
+                minHeight: '44px',
+                padding: '0.45rem 0.78rem',
                 borderRadius: '0.5rem',
                 border: cleanVal === activeCat ? '1.5px solid #2563eb' : `1px solid ${palette.border}`,
                 backgroundColor: cleanVal === activeCat ? palette.actionBtnBg('#2563eb') : palette.surface,
@@ -355,8 +355,8 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
                   type="button"
                   onClick={() => onChange(sub.code)}
                   style={{
-                    minHeight: '38px',
-                    padding: '0.35rem 0.7rem',
+                    minHeight: '44px',
+                    padding: '0.45rem 0.78rem',
                     borderRadius: '0.5rem',
                     border: picked ? '1.5px solid #2563eb' : `1px solid ${palette.border}`,
                     backgroundColor: picked ? palette.actionBtnBg('#2563eb') : palette.surface,
