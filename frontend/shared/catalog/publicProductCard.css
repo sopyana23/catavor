@@ -211,6 +211,10 @@
   line-height: 1.25;
 }
 
+.catavor-product-card__category > svg {
+  flex-shrink: 0;
+}
+
 .catavor-product-card__category-text {
   min-inline-size: 0;
   white-space: normal;
@@ -311,6 +315,11 @@
     gap: 0.3rem;
   }
 
+  .catavor-product-card__cat-row {
+    min-block-size: 2.25rem;
+    align-items: flex-start;
+  }
+
   .catavor-product-card__title {
     font-size: 0.88rem;
   }
@@ -366,6 +375,11 @@
   .catavor-product-card__body {
     padding: 0.68rem 0.72rem 0.75rem;
     gap: 0.25rem;
+  }
+
+  .catavor-product-card__cat-row {
+    min-block-size: 2.25rem;
+    align-items: flex-start;
   }
 
   .catavor-product-card__category {

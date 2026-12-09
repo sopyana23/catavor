@@ -660,7 +660,7 @@ body[data-font] {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--shadow-md);
 }
 
-[data-surface="glass"] .mobile-hero-more-btn,
+[data-surface="glass"] .mobile-hero-more-btn:not(.mobile-hero-more-btn--on-cover),
 [data-surface="glass"] .catavor-filter-input,
 [data-surface="glass"] .catavor-filter-control,
 [data-surface="glass"] .desktop-action-toolbar .desktop-select-trigger,
@@ -2525,6 +2525,79 @@ body[data-theme][data-card-cta="hidden"] .catavor-product-card__cta {
   border-radius: 4px;
 }
 
+@media (max-width: 1023px) {
+  .catavor-pro-header-tab {
+    min-height: 44px !important;
+    padding: 0.42rem 0.95rem !important;
+  }
+
+  .catavor-filter-chips-strip > button {
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-shrink: 0;
+  }
+}
+
+/* Scrollability fade affordance for horizontal filter chips (modern-web-guidance: scrollability-affordance-hints) */
+@property --catavor-chip-fade-start {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --catavor-chip-fade-end {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes catavor-chip-reveal-start {
+  0% {
+    --catavor-chip-fade-start: 0%;
+  }
+  100% {
+    --catavor-chip-fade-start: var(--catavor-chip-fade-size);
+  }
+}
+
+@keyframes catavor-chip-hide-end {
+  0% {
+    --catavor-chip-fade-end: var(--catavor-chip-fade-size);
+  }
+  100% {
+    --catavor-chip-fade-end: 0%;
+  }
+}
+
+.catavor-filter-chips-strip {
+  --catavor-chip-fade-size: 2.25rem;
+  --catavor-chip-fade-dir: right;
+  --catavor-chip-fade-start-pos: 0;
+  --catavor-chip-fade-end-pos: 100%;
+  scroll-padding-inline: var(--catavor-chip-fade-size);
+  scrollbar-width: none;
+}
+
+.catavor-filter-chips-strip::-webkit-scrollbar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .catavor-filter-chips-strip {
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--catavor-chip-fade-dir), black, transparent) var(--catavor-chip-fade-start-pos) 0 / var(--catavor-chip-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--catavor-chip-fade-dir), transparent, black) var(--catavor-chip-fade-end-pos) 0 / var(--catavor-chip-fade-end) 100% no-repeat no-clip;
+    animation-name: catavor-chip-reveal-start, catavor-chip-hide-end;
+    animation-duration: auto, auto;
+    animation-timing-function: linear, linear;
+    animation-fill-mode: both, both;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range: 0% 10%, 90% 100%;
+  }
+}
+
 .catavor-pro-header-count {
   font-size: 0.7rem;
   font-weight: 800;
@@ -2884,6 +2957,29 @@ body[data-cover-ratio="tall"] .catavor-hero-cover-strip {
   aspect-ratio: 2.2 / 1 !important;
 }
 
+/* Desktop above-the-fold calibration: keep Slim < Standard < Tall proportional
+   while preventing 600px+ wide banners from pushing filters & first catalog row below the fold */
+@media (min-width: 1024px) {
+  .catavor-hero-cover-strip {
+    max-height: clamp(200px, 26vh, 270px);
+  }
+
+  :root[data-cover-ratio="slim"] .catavor-hero-cover-strip,
+  body[data-cover-ratio="slim"] .catavor-hero-cover-strip {
+    max-height: clamp(150px, 19vh, 210px);
+  }
+
+  :root[data-cover-ratio="standard"] .catavor-hero-cover-strip,
+  body[data-cover-ratio="standard"] .catavor-hero-cover-strip {
+    max-height: clamp(200px, 26vh, 270px);
+  }
+
+  :root[data-cover-ratio="tall"] .catavor-hero-cover-strip,
+  body[data-cover-ratio="tall"] .catavor-hero-cover-strip {
+    max-height: clamp(245px, 33vh, 330px);
+  }
+}
+
 .catavor-hero-cover-strip > img {
   width: 100%;
   height: 100%;
@@ -3140,14 +3236,15 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
   border: 1px solid var(--border-light) !important;
 }
 
-/* 7D. Unified Detail Card Radius Override ([data-card-radius]) */
+/* 7D. Unified Detail & Card CTA Radius Override ([data-card-radius]) */
 [data-card-radius="sharp"] .catavor-detail-gallery-frame,
 [data-card-radius="sharp"] .catavor-detail-spec-tile,
 [data-card-radius="sharp"] .catavor-detail-spec-table,
 [data-card-radius="sharp"] .catavor-detail-cta-primary,
 [data-card-radius="sharp"] .catavor-detail-cta-secondary,
 [data-card-radius="sharp"] .catavor-header-action-btn,
-[data-card-radius="sharp"] .catavor-store-login-card {
+[data-card-radius="sharp"] .catavor-store-login-card,
+[data-card-radius="sharp"]:not([data-card-cta="icon"]) .catavor-product-card__cta {
   border-radius: 3px !important;
 }
 

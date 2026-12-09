@@ -1114,11 +1114,9 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
 @keyframes slideUpSheet {
   from {
     transform: translateY(100%);
-    opacity: 0.7;
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 

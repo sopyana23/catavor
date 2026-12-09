@@ -160,9 +160,9 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                           </div>
                           <div style={{ minWidth: 0 }}>
                             <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              <h2 className="catavor-about-title" style={{ fontSize: '1.55rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                              <h1 className="catavor-about-title" style={{ fontSize: '1.55rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
                                 {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
-                              </h2>
+                              </h1>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.16rem 0.52rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
                                 <CheckCircle2 size={12} /> Resmi
                               </span>
@@ -272,9 +272,9 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                           </div>
                           <div>
                             <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <h2 className="catavor-about-title" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
+                              <h1 className="catavor-about-title" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
                                 {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
-                              </h2>
+                              </h1>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
                                 <CheckCircle2 size={12} /> Resmi
                               </span>
@@ -353,11 +353,9 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                       {/* Optional Disclaimer Card (Parity with Tablet) */}
                       {analysis.hasDisclaimer && (
                         <div
-                          className="catavor-about-card"
+                          className="desktop-bento-card catavor-about-card catavor-about-disclaimer-card"
                           style={{
-                            backgroundColor: 'var(--primary-glow)',
                             borderRadius: '0.95rem',
-                            border: '1px solid var(--border-light)',
                             padding: '1.25rem 1.4rem',
                             display: 'flex',
                             alignItems: 'flex-start',

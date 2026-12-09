@@ -40,8 +40,42 @@
   color: var(--primary);
 }
 
-[data-surface="sharp"] .catavor-about-back-btn {
-  border-radius: 4px;
+[data-surface="sharp"] .catavor-about-back-btn,
+[data-card-radius="sharp"] .catavor-about-back-btn {
+  border-radius: 4px !important;
+}
+
+[data-surface="crayon"] .catavor-about-back-btn {
+  border-radius: 14px 11px 15px 11px !important;
+  border: 2px solid var(--crayon-ink, var(--border-hover)) !important;
+  box-shadow: 2.5px 2.5px 0 var(--crayon-ink, var(--primary)) !important;
+}
+
+[data-surface="sketch"] .catavor-about-back-btn {
+  border-radius: 12px 4px 12px 4px !important;
+  border: 1.5px dashed var(--border-hover) !important;
+}
+
+[data-surface="risograph"] .catavor-about-back-btn {
+  border-radius: 4px !important;
+  border: 1.5px solid var(--border-hover) !important;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--primary) 55%, transparent) !important;
+}
+
+[data-surface="notebook-tab"] .catavor-about-back-btn {
+  border-radius: 6px !important;
+  border-bottom: 2.5px solid var(--primary) !important;
+}
+
+[data-surface="glass"] .catavor-about-back-btn {
+  background: color-mix(in srgb, var(--bg-card) 78%, transparent) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.catavor-about-disclaimer-card {
+  background: var(--bg-card) !important;
+  border-inline-start: 3.5px solid var(--primary) !important;
 }
 
 .catavor-about-showcase-banner {
@@ -395,6 +429,13 @@
 .catavor-social-grid--compact {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 0.65rem;
+}
+
+/* 4-link symmetry in wide Editorial column: 2x2 balanced grid instead of 3 + 1 orphan row */
+@media (min-width: 768px) {
+  [data-about-layout="editorial"] .catavor-social-grid--compact[data-social-count="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .catavor-social-tile {

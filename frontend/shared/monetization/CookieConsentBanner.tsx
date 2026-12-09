@@ -301,15 +301,16 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           onClick={() => handleChoose('essential_only')}
           style={{
             minHeight: '44px',
-            padding: '0.5rem 0.85rem',
+            padding: layout.isCompactMobile ? '0.45rem 0.65rem' : '0.5rem 0.85rem',
             borderRadius: surfaceTokens.buttonRadius,
             border: surfaceTokens.secondaryBtnBorder,
             backgroundColor: surfaceTokens.secondaryBtnBg,
             color: surfaceTokens.secondaryBtnColor,
-            fontSize: '0.75rem',
+            fontSize: layout.isCompactMobile ? '0.72rem' : '0.75rem',
             fontWeight: 600,
+            whiteSpace: 'nowrap',
             cursor: 'pointer',
-            flex: layout.isCompactMobile ? '1 1 140px' : undefined,
+            flex: layout.isCompactMobile ? '1 1 auto' : undefined,
           }}
         >
           {copy.essentialButtonLabel}
@@ -319,15 +320,16 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           onClick={() => handleChoose('accepted')}
           style={{
             minHeight: '44px',
-            padding: '0.5rem 0.95rem',
+            padding: layout.isCompactMobile ? '0.45rem 0.75rem' : '0.5rem 0.95rem',
             borderRadius: surfaceTokens.buttonRadius,
             border: 'none',
             backgroundColor: surfaceTokens.primaryBtnBg,
             color: surfaceTokens.primaryBtnColor,
-            fontSize: '0.75rem',
+            fontSize: layout.isCompactMobile ? '0.72rem' : '0.75rem',
             fontWeight: 700,
+            whiteSpace: 'nowrap',
             cursor: 'pointer',
-            flex: layout.isCompactMobile ? '1 1 120px' : undefined,
+            flex: layout.isCompactMobile ? '1 1 auto' : undefined,
           }}
         >
           {copy.acceptAllButtonLabel}

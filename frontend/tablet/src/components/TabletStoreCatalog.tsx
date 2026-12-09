@@ -2355,8 +2355,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       type="button"
                       onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); }}
                       style={{
-                        minHeight: '36px',
-                        padding: '0 0.85rem',
+                        minHeight: '44px',
+                        padding: '0 0.9rem',
                         borderRadius: '999px',
                         backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
                         color: productTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -2379,8 +2379,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         type="button"
                         onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); }}
                         style={{
-                          minHeight: '36px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0 0.9rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-deep)',
                           color: productTypeFilter === 'physical' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -2404,8 +2404,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         type="button"
                         onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); }}
                         style={{
-                          minHeight: '36px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0 0.9rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-deep)',
                           color: productTypeFilter === 'food' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -2429,8 +2429,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         type="button"
                         onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); }}
                         style={{
-                          minHeight: '36px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0 0.9rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-deep)',
                           color: productTypeFilter === 'service' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -2454,8 +2454,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         type="button"
                         onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); }}
                         style={{
-                          minHeight: '36px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0 0.9rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-deep)',
                           color: productTypeFilter === 'digital' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -2479,8 +2479,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         type="button"
                         onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); }}
                         style={{
-                          minHeight: '36px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0 0.9rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-deep)',
                           color: productTypeFilter === 'fauna' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -2504,8 +2504,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         type="button"
                         onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); }}
                         style={{
-                          minHeight: '36px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0 0.9rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-deep)',
                           color: productTypeFilter === 'plant' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -2529,8 +2529,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         type="button"
                         onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); }}
                         style={{
-                          minHeight: '36px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0 0.9rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-deep)',
                           color: productTypeFilter === 'property' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -2652,21 +2652,38 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                 setOpenCardActionMenuId(prev => prev === fauna.id ? null : fauna.id);
                               }}
                               style={{
-                                width: '32px',
-                                height: '32px',
-                                borderRadius: '8px',
-                                backgroundColor: openCardActionMenuId === fauna.id ? 'var(--primary)' : 'rgba(0, 0, 0, 0.6)',
-                                border: '1px solid rgba(255, 255, 255, 0.2)',
+                                width: '44px',
+                                height: '44px',
+                                margin: '-6px -6px 0 0',
+                                padding: 0,
+                                borderRadius: '10px',
+                                backgroundColor: 'transparent',
+                                border: 'none',
                                 color: '#ffffff',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                cursor: 'pointer',
-                                backdropFilter: 'blur(8px)'
+                                cursor: 'pointer'
                               }}
+                              aria-label="Opsi Produk"
                               title="Opsi Produk"
                             >
-                              <MoreVertical size={15} />
+                              <span
+                                aria-hidden="true"
+                                style={{
+                                  width: '32px',
+                                  height: '32px',
+                                  borderRadius: '8px',
+                                  backgroundColor: openCardActionMenuId === fauna.id ? 'var(--primary)' : 'rgba(0, 0, 0, 0.64)',
+                                  border: '1px solid rgba(255, 255, 255, 0.24)',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backdropFilter: 'blur(8px)'
+                                }}
+                              >
+                                <MoreVertical size={15} />
+                              </span>
                             </button>
 
                             {openCardActionMenuId === fauna.id && (

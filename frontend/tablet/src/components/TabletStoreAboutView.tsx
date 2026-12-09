@@ -164,12 +164,12 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
         </div>
         <div style={{ minWidth: 0 }}>
           <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <h2
+            <h1
               className="catavor-about-title"
               style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}
             >
               {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
-            </h2>
+            </h1>
             <span
               style={{
                 display: 'inline-flex',
@@ -353,12 +353,12 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
               </div>
               <div>
                 <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <h2
+                  <h1
                     className="catavor-about-title"
                     style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}
                   >
                     {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
-                  </h2>
+                  </h1>
                   <span
                     style={{
                       display: 'inline-flex',
@@ -520,10 +520,9 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
           {/* Optional Disclaimer Card */}
           {settings.about_disclaimer && (
             <div
+              className="tablet-bento-card catavor-about-card catavor-about-disclaimer-card"
               style={{
-                backgroundColor: 'rgba(2, 132, 199, 0.04)',
                 borderRadius: '0.85rem',
-                border: '1px solid var(--border-light)',
                 padding: '1.25rem',
                 display: 'flex',
                 alignItems: 'flex-start',

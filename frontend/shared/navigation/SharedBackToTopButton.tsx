@@ -21,8 +21,9 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
 }) => {
   const threshold = showScrollThresholdPx ?? (formFactor === 'mobile' ? 280 : 320);
   const resolvedBaseBottom = baseBottomPx ?? (formFactor === 'mobile' ? 20 : 24);
-  const rightPx = formFactor === 'desktop' ? 24 : formFactor === 'tablet' ? 20 : 14;
-  const buttonWidth = formFactor === 'mobile' ? 44 : 108;
+  const rightPx = formFactor === 'desktop' ? 24 : 14;
+  const isCompactIcon = formFactor === 'mobile' || formFactor === 'tablet';
+  const buttonWidth = isCompactIcon ? 44 : 108;
 
   const [isScrolledPast, setIsScrolledPast] = useState(false);
   const [safeBottomPx, setSafeBottomPx] = useState(resolvedBaseBottom);
@@ -84,8 +85,7 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
   }, [measureLayout]);
 
   const isVisible = Boolean(visibleWhen && isScrolledPast);
-  const isCompactMobile = formFactor === 'mobile';
-  const heightPx = formFactor === 'tablet' ? 46 : 44;
+  const heightPx = formFactor === 'tablet' ? 44 : 44;
 
   return (
     <button
@@ -101,9 +101,9 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
         zIndex: 82,
         height: `${heightPx}px`,
         minWidth: `${heightPx}px`,
-        width: isCompactMobile ? '44px' : 'auto',
-        padding: isCompactMobile ? 0 : '0 0.9rem',
-        borderRadius: isCompactMobile ? '0.85rem' : '999px',
+        width: isCompactIcon ? '44px' : 'auto',
+        padding: isCompactIcon ? 0 : '0 0.9rem',
+        borderRadius: isCompactIcon ? '0.85rem' : '999px',
         backgroundColor: 'var(--bg-card, #ffffff)',
         border: '1px solid var(--border-light, #cbd5e1)',
         color: 'var(--text-primary, #0f172a)',
@@ -123,8 +123,8 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
         transition: 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, bottom 0.22s ease',
       }}
     >
-      <ArrowUp size={isCompactMobile ? 18 : 16} style={{ color: 'var(--primary, #2563eb)', flexShrink: 0 }} />
-      {!isCompactMobile && <span>Ke Atas</span>}
+      <ArrowUp size={isCompactIcon ? 18 : 16} style={{ color: 'var(--primary, #2563eb)', flexShrink: 0 }} />
+      {!isCompactIcon && <span>Ke Atas</span>}
     </button>
   );
 };

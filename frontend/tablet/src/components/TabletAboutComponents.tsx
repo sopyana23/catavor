@@ -278,7 +278,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
               flexShrink: 0,
               marginLeft: 'auto',
               boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
-              minHeight: '36px'
+              minHeight: '44px'
             }}
           >
             <Calendar size={13} style={{ flexShrink: 0 }} />
@@ -707,7 +707,7 @@ export function OfficialWebsiteCard({ url, onSafeRedirect }: { url?: string | nu
           flexShrink: 0,
           marginLeft: 'auto',
           boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
-          minHeight: '36px'
+          minHeight: '44px'
         }}
         title={`Buka situs resmi ${displayDomain}`}
       >

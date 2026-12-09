@@ -346,7 +346,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.62rem 0.95rem;
+  min-height: 44px;
+  padding: 0.5rem 0.95rem;
   background: var(--bg-deep);
   border: 1px solid var(--border-light);
   border-radius: 0.65rem;
@@ -471,44 +472,40 @@
   transition: transform 0.2s ease;
 }
 
-/* Luxury Bottom Sheet Drawer - Fluid Physics Entrance & Exit */
+/* Luxury Bottom Sheet Drawer - Fluid Physics Entrance & Exit (solid opaque sheet, backdrop fades color only) */
 @keyframes backdropFadeIn {
   from {
-    opacity: 0;
+    background-color: rgba(0, 0, 0, 0);
   }
   to {
-    opacity: 1;
+    background-color: rgba(0, 0, 0, 0.72);
   }
 }
 
 @keyframes backdropFadeOut {
   from {
-    opacity: 1;
+    background-color: rgba(0, 0, 0, 0.72);
   }
   to {
-    opacity: 0;
+    background-color: rgba(0, 0, 0, 0);
   }
 }
 
 @keyframes sheetSlideUp {
   from {
     transform: translateY(100%);
-    opacity: 0.85;
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 
 @keyframes sheetSlideDown {
   from {
     transform: translateY(0);
-    opacity: 1;
   }
   to {
     transform: translateY(100%);
-    opacity: 0.85;
   }
 }
 
@@ -516,7 +513,7 @@
 .mobile-bottom-sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.72);
+  background-color: rgba(0, 0, 0, 0.72);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   z-index: 1200;
@@ -524,7 +521,7 @@
   flex-direction: column;
   justify-content: flex-end;
   animation: backdropFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: opacity;
+  will-change: background-color;
   touch-action: none;
   overscroll-behavior: contain;
 }
@@ -910,8 +907,10 @@
 
 /* Header & Card More Action Button (Three-Dots) */
 .header-more-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50%;
   background: var(--bg-deep);
   border: 1px solid var(--border-light);
@@ -944,10 +943,12 @@
 }
 
 .mobile-hero-more-btn--on-cover {
-  background: var(--bg-card) !important;
+  background: color-mix(in srgb, var(--bg-card) 94%, transparent) !important;
   color: var(--text-primary) !important;
-  border: 1px solid var(--border-light) !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.24) !important;
+  border: 1.5px solid color-mix(in srgb, var(--text-primary) 28%, transparent) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.42) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .catavor-about-profile-header--has-more-btn {
@@ -972,29 +973,52 @@
 
 .card-more-action-btn {
   position: absolute;
-  top: 0.45rem;
-  right: 0.45rem;
-  width: 28px;
-  height: 28px;
+  top: 0.1rem;
+  right: 0.1rem;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
   border-radius: 50%;
-  background: rgba(9, 14, 12, 0.72);
-  border: 1px solid var(--border-light);
+  background: transparent;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
   cursor: pointer;
   z-index: 10;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease;
 }
 
-.card-more-action-btn:hover,
-.card-more-action-btn:active {
+.catavor-product-card__actions .card-more-action-btn {
+  margin: -7px -7px 0 0;
+}
+
+.card-more-action-btn::before {
+  content: '';
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(9, 14, 12, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.card-more-action-btn > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.card-more-action-btn:hover::before,
+.card-more-action-btn:active::before {
   background: rgba(0, 0, 0, 0.9);
   border-color: var(--primary);
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
 /* Action Menu Sheet Items */
