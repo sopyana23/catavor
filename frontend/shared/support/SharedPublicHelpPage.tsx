@@ -208,7 +208,7 @@ export const SharedPublicHelpPage: React.FC<SharedPublicHelpPageProps> = ({
             <LogIn size={18} color="#2563eb" style={{ flexShrink: 0 }} />
             <div>
               <div style={{ fontSize: '0.84rem', fontWeight: 800 }}>Masuk ke Dashboard</div>
-              <div style={{ fontSize: '0.72rem', color: '#3b82f6' }}>Buat tiket kendala di helpdesk</div>
+              <div style={{ fontSize: '0.72rem', color: '#1d4ed8' }}>Buat tiket kendala di helpdesk</div>
             </div>
           </a>
         </div>
@@ -353,7 +353,7 @@ export const SharedPublicHelpPage: React.FC<SharedPublicHelpPageProps> = ({
                 minHeight: '44px',
                 padding: '0 1rem',
                 borderRadius: '0.7rem',
-                backgroundColor: '#16a34a',
+                backgroundColor: '#15803d',
                 color: '#ffffff',
                 fontSize: '0.82rem',
                 fontWeight: 700,

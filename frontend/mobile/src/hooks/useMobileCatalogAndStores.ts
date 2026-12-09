@@ -436,8 +436,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const handleSheetDragMove = (clientY: number) => {
     if (!isSheetDragging) return;
     const delta = clientY - touchStartY.current;
-    // Anchor bottom sheets flush at resting top (0) when dragged upward so the bottom edge never detaches from viewport
-    setSheetDragY(delta > 0 ? delta : 0);
+    setSheetDragY(delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80)));
   };
 
   type BottomSheetType = 'category' | 'sort' | 'filter' | 'action_menu' | 'report' | 'rekber_explainer' | 'purchase_options' | 'crud_dropdown' | 'stores' | 'create_store' | 'discard_confirm' | 'archive_confirm' | 'export_catalog';

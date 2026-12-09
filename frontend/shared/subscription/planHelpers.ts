@@ -64,15 +64,15 @@ export function resolvePlanHighlight(
   const rawBadge = String(plan?.badge_label || '').trim();
   const isDark = Boolean(options?.isDark);
 
-  let accentColor = '#0284c7';
+  let accentColor = '#0369a1';
   let badgeBg = '#0369a1';
   let badgeTextColor = '#ffffff';
   let tintBg = isDark ? 'rgba(2, 132, 199, 0.08)' : '#f8fbff';
   let glowShadow = '0 20px 40px -10px rgba(2, 132, 199, 0.22)';
 
   if (code === 'pro_business') {
-    accentColor = '#d97706';
-    badgeBg = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+    accentColor = '#b45309';
+    badgeBg = '#f59e0b';
     badgeTextColor = '#000000';
     tintBg = isDark ? 'rgba(245, 158, 11, 0.08)' : '#fffdf7';
     glowShadow = '0 20px 40px -10px rgba(245, 158, 11, 0.24)';

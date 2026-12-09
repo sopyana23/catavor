@@ -44,8 +44,9 @@
 }
 
 .btn-portal-primary {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  color: #ffffff !important;
+  background-color: #1d4ed8;
+  background-image: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
   font-weight: 700;
   border-radius: 0.65rem;
   padding: 0.65rem 1.15rem;
@@ -62,7 +63,8 @@
 .btn-portal-primary:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
-  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  background-color: #1e40af;
+  background-image: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
 }
 
 .btn-portal-secondary {
@@ -88,7 +90,8 @@
 }
 
 .btn-portal-whatsapp {
-  background: #16a34a;
+  background-color: #15803d;
+  background-image: linear-gradient(135deg, #15803d 0%, #166534 100%);
   color: #ffffff !important;
   font-weight: 700;
   border-radius: 0.65rem;
@@ -103,7 +106,8 @@
 }
 
 .btn-portal-whatsapp:hover {
-  background: #15803d;
+  background-color: #166534;
+  background-image: none;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
 }

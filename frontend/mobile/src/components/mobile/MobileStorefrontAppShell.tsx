@@ -189,7 +189,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
               {error ? (
                 <header className="mobile-header sticky-header">
                   <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                    <a href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+                    <a href="/" style={{ display: 'inline-flex', alignItems: 'center', minWidth: '44px', minHeight: '44px', textDecoration: 'none' }}>
                       <span style={{
                         fontSize: '1.25rem',
                         fontWeight: 800,
@@ -205,11 +205,12 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       className="btn-primary"
                       onClick={() => { window.location.href = window.location.origin; }}
                       style={{
-                        padding: '0.35rem 0.8rem',
-                        fontSize: '0.72rem',
+                        minHeight: '44px',
+                        padding: '0 0.9rem',
+                        fontSize: '0.74rem',
                         fontWeight: 800,
-                        borderRadius: '0.45rem',
-                        display: 'flex',
+                        borderRadius: '0.5rem',
+                        display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.35rem',
                         cursor: 'pointer'
@@ -262,7 +263,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                             </div>
 
                             {/* Right spacer to balance left back button */}
-                            <div style={{ width: '36px', height: '36px', flexShrink: 0 }} />
+                            <div style={{ width: '44px', height: '44px', flexShrink: 0 }} />
                           </div>
                         );
                       }
@@ -872,6 +873,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                         className="btn-primary"
                         onClick={() => { window.location.href = window.location.origin; }}
                         style={{
+                          minHeight: '44px',
                           padding: '0.78rem 1.25rem',
                           fontSize: '0.86rem',
                           fontWeight: 700,
@@ -893,6 +895,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                         className="btn-secondary"
                         onClick={() => { window.location.href = `${window.location.origin}/register`; }}
                         style={{
+                          minHeight: '44px',
                           padding: '0.72rem 1.25rem',
                           fontSize: '0.84rem',
                           fontWeight: 700,
@@ -915,7 +918,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
                     {/* Brand Platform Footer */}
                     <div style={{ borderTop: '1px solid var(--border-light, #f1f5f9)', paddingTop: '0.85rem', width: '100%', marginTop: '0.25rem' }}>
-                      <p style={{ fontSize: '0.72rem', color: 'var(--text-muted, #94a3b8)', margin: 0, fontWeight: 500 }}>
+                      <p style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)', margin: 0, fontWeight: 500 }}>
                         Powered by <strong style={{ color: 'var(--text-secondary, #64748b)', fontWeight: 700 }}>Catavor</strong> • Multi-Tenant Digital Catalog Platform
                       </p>
                     </div>

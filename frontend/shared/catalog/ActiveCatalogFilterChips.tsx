@@ -69,7 +69,7 @@ export const ActiveCatalogFilterChips: React.FC<ActiveCatalogFilterChipsProps> =
             borderRadius: '999px',
             backgroundColor: 'var(--primary-glow)',
             border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
-            color: 'var(--primary)',
+            color: 'var(--primary-strong, var(--primary))',
             fontSize: '0.75rem',
             fontWeight: 700,
             display: 'inline-flex',
@@ -84,6 +84,7 @@ export const ActiveCatalogFilterChips: React.FC<ActiveCatalogFilterChipsProps> =
       ))}
       <button
         type="button"
+        className="catavor-filter-reset-btn"
         onClick={onResetAll}
         style={{
           minHeight: '32px',

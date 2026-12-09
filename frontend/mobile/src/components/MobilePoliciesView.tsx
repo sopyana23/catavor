@@ -378,7 +378,7 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
                 fontSize: '0.65rem',
                 fontWeight: 800,
                 textTransform: 'uppercase',
-                color: 'var(--primary)',
+                color: 'var(--primary-strong, #1d4ed8)',
                 backgroundColor: 'var(--primary-glow)',
                 padding: '0.18rem 0.5rem',
                 borderRadius: '0.35rem',

@@ -1,4 +1,4 @@
-import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, MoreVertical } from 'lucide-react';
+import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, MoreVertical, X } from 'lucide-react';
 import { StorefrontAttributionFooter } from '../../../../shared/branding/StorefrontAttributionFooter';
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
@@ -408,7 +408,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                             fontSize: '0.7rem',
                             fontWeight: 800,
                             borderRadius: '0.5rem',
-                            background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
+                            backgroundColor: 'var(--primary)',
+                            backgroundImage: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
                             color: 'var(--on-primary, #ffffff)',
                             border: 'none',
                             cursor: 'pointer',
@@ -485,9 +486,9 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                 gap: '0.4rem',
                                 padding: '0.28rem 0.85rem',
                                 borderRadius: '999px',
-                                backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                                border: '1px solid rgba(225, 29, 72, 0.22)',
-                                color: '#e11d48',
+                                backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                                border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
+                                color: 'var(--status-closed-text, #991b1b)',
                                 fontSize: '0.72rem',
                                 fontWeight: 800,
                                 textTransform: 'uppercase',
@@ -498,7 +499,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                   width: '6px',
                                   height: '6px',
                                   borderRadius: '50%',
-                                  backgroundColor: '#e11d48'
+                                  backgroundColor: 'var(--status-closed-text, #991b1b)'
                                 }} />
                                 {settings.suspension_reason === 'moderation_violation' ? 'Status: Dibekukan Sementara' : 'Status: Diliburkan'}
                               </div>
@@ -538,7 +539,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     fontWeight: 700,
                                     width: '100%',
                                     backgroundColor: 'var(--primary)',
-                                    color: '#ffffff',
+                                    color: 'var(--on-primary, #ffffff)',
+                                    minHeight: '44px',
                                     border: 'none',
                                     display: 'flex',
                                     alignItems: 'center',
@@ -557,6 +559,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                 onClick={() => { window.location.href = window.location.origin; }}
                                 style={{
                                   padding: '0.75rem 1.25rem',
+                                  minHeight: '44px',
                                   borderRadius: '0.75rem',
                                   fontSize: '0.84rem',
                                   fontWeight: 700,
@@ -605,10 +608,23 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       {search && (
                                         <button
                                           type="button"
+                                          aria-label="Hapus pencarian"
                                           onClick={() => setSearch('')}
                                           className="search-clear-btn"
                                         >
-                                          ✕
+                                          <span
+                                            style={{
+                                              width: '22px',
+                                              height: '22px',
+                                              borderRadius: '50%',
+                                              backgroundColor: 'rgba(148, 163, 184, 0.2)',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                            }}
+                                          >
+                                            <X size={13} />
+                                          </span>
                                         </button>
                                       )}
                                     </div>
@@ -813,19 +829,21 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                           style={{
                                             display: 'inline-flex',
                                             alignItems: 'center',
-                                            gap: '0.25rem',
-                                            padding: '0.2rem 0.5rem',
-                                            borderRadius: '12px',
-                                            fontSize: '0.68rem',
+                                            gap: '0.3rem',
+                                            minHeight: '44px',
+                                            padding: '0.35rem 0.75rem',
+                                            borderRadius: '999px',
+                                            fontSize: '0.72rem',
                                             fontWeight: 700,
                                             backgroundColor: 'var(--primary-glow)',
-                                            color: 'var(--primary)',
+                                            color: 'var(--primary-strong, var(--primary))',
                                             border: '1px solid var(--primary)',
                                             cursor: 'pointer'
                                           }}
                                           title="Hapus filter kategori"
                                         >
-                                          {classFilter} ✕
+                                          <span>{classFilter}</span>
+                                          <X size={13} />
                                         </button>
                                       )}
                                       {sortBy !== 'newest' && (
@@ -835,19 +853,21 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                           style={{
                                             display: 'inline-flex',
                                             alignItems: 'center',
-                                            gap: '0.25rem',
-                                            padding: '0.2rem 0.5rem',
-                                            borderRadius: '12px',
-                                            fontSize: '0.68rem',
+                                            gap: '0.3rem',
+                                            minHeight: '44px',
+                                            padding: '0.35rem 0.75rem',
+                                            borderRadius: '999px',
+                                            fontSize: '0.72rem',
                                             fontWeight: 700,
                                             backgroundColor: 'var(--primary-glow)',
-                                            color: 'var(--primary)',
+                                            color: 'var(--primary-strong, var(--primary))',
                                             border: '1px solid var(--primary)',
                                             cursor: 'pointer'
                                           }}
                                           title="Kembalikan urutan default"
                                         >
-                                          {sortBy === 'price_asc' ? 'Termurah' : sortBy === 'price_desc' ? 'Tertinggi' : sortBy === 'name_asc' ? 'A - Z' : 'Terlama'} ✕
+                                          <span>{sortBy === 'price_asc' ? 'Termurah' : sortBy === 'price_desc' ? 'Tertinggi' : sortBy === 'name_asc' ? 'A - Z' : 'Terlama'}</span>
+                                          <X size={13} />
                                         </button>
                                       )}
                                     </div>
@@ -856,7 +876,18 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       <button
                                         type="button"
                                         onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
-                                        style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                                        style={{
+                                          background: 'none',
+                                          border: 'none',
+                                          color: 'var(--primary-strong, var(--primary))',
+                                          fontSize: '0.74rem',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                          minHeight: '44px',
+                                          padding: '0 0.5rem',
+                                          display: 'inline-flex',
+                                          alignItems: 'center'
+                                        }}
                                       >
                                         Reset Semua
                                       </button>

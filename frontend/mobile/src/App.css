@@ -141,8 +141,10 @@
   background: var(--bg-card-hover);
   border: 1px solid var(--border-light);
   border-radius: 50%;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -291,15 +293,17 @@
 
 /* Smart Auto-Hide: When user scrolls down -> smoothly slide up under header */
 .mobile-search-section.scroll-hidden {
-  transform: translateY(-135%) scale(0.96);
+  transform: translateY(-135%);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
 /* When user scrolls up or stays at top -> smoothly pop into place */
 .mobile-search-section.scroll-visible {
-  transform: translateY(0) scale(1);
+  transform: translateY(0);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -323,10 +327,11 @@
 
 .search-input {
   width: 100%;
+  min-height: 44px;
   background: var(--bg-deep);
   border: 1px solid var(--border-light);
   border-radius: 0.65rem;
-  padding: 0.65rem 2.2rem 0.65rem 2.35rem;
+  padding: 0.65rem 2.65rem 0.65rem 2.35rem;
   color: var(--text-primary);
   font-size: 0.82rem;
   font-weight: 500;
@@ -385,14 +390,17 @@
 
 .search-clear-btn {
   position: absolute;
-  right: 0.75rem;
+  right: 0.1rem;
   top: 50%;
   transform: translateY(-50%);
-  background: rgba(150, 150, 150, 0.15);
+  background: transparent;
   border: none;
   color: var(--text-secondary);
-  width: 20px;
-  height: 20px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -534,13 +542,13 @@
 
 .bottom-sheet-content,
 .mobile-bottom-sheet-content {
+  position: relative;
   background: var(--bg-card);
   border-top: 1px solid var(--border-light);
   border-top-left-radius: 1.5rem;
   border-top-right-radius: 1.5rem;
-  padding: 0.65rem 1.15rem max(1.5rem, env(safe-area-inset-bottom));
-  max-height: 86dvh;
-  max-height: 86vh;
+  padding: 0.65rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.6);
@@ -548,9 +556,22 @@
   animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   will-change: transform;
   overscroll-behavior: contain;
+}
+
+.bottom-sheet-content::after,
+.mobile-bottom-sheet-content::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -64px;
+  height: 65px;
+  background: var(--bg-card);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .bottom-sheet-content.is-dragging,
@@ -751,7 +772,7 @@
 
 /* Bottom Sheet Sticky Footer - Pinned Flush to Screen Bottom */
 .bottom-sheet-sticky-footer {
-  padding: 0.75rem 1.25rem max(1.15rem, env(safe-area-inset-bottom));
+  padding: 0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-light);
   display: flex;
   gap: 0.65rem;

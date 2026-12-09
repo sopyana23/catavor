@@ -144,7 +144,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                 <span style={{ 
                   fontSize: '1.45rem', 
                   fontWeight: 800, 
-                  color: '#ffffff', 
+                  color: 'var(--text-primary)', 
                   letterSpacing: '-0.01em',
                   fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
                 }}>
@@ -240,7 +240,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                       padding: '0.18rem 0.6rem',
                       borderRadius: '999px',
                       backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary)',
+                      color: 'var(--primary-strong, var(--primary))',
                       border: '1px solid var(--border-light)',
                       whiteSpace: 'nowrap',
                       letterSpacing: '0.02em',

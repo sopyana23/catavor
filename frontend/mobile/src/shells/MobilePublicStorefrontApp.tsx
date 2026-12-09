@@ -182,7 +182,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     setIsSheetDragging((dragging) => {
       if (!dragging) return dragging;
       const delta = clientY - touchStartYRef.current;
-      setSheetDragY(delta > 0 ? delta : 0);
+      setSheetDragY(delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80)));
       return dragging;
     });
   }, []);

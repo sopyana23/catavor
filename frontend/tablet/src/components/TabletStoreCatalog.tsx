@@ -1172,6 +1172,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               style={{
                 background: 'none',
                 border: 'none',
+                minWidth: '44px',
+                minHeight: '44px',
+                display: 'inline-flex',
+                alignItems: 'center',
                 fontSize: '1.15rem',
                 fontWeight: 900,
                 color: '#0f172a',
@@ -1474,7 +1478,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <button
                     type="button"
                     className={`catavor-pro-header-tab${activePublicTab === 'catalog' ? ' is-active' : ''}`}
-                    style={{ minHeight: '38px' }}
+                    style={{ minHeight: '44px' }}
                     onClick={() => {
                       setSelectedFauna(null);
                       setIsDetailActive(false);
@@ -1495,7 +1499,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <button
                     type="button"
                     className={`catavor-pro-header-tab${activePublicTab === 'about' ? ' is-active' : ''}`}
-                    style={{ minHeight: '38px' }}
+                    style={{ minHeight: '44px' }}
                     onClick={() => {
                       setSelectedFauna(null);
                       setIsDetailActive(false);
@@ -1520,6 +1524,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
+                    minWidth: '44px',
+                    minHeight: '44px',
                     textDecoration: 'none',
                     cursor: 'pointer',
                     transition: 'opacity 0.2s ease'
@@ -1545,7 +1551,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   padding: '0.18rem 0.6rem',
                   borderRadius: '999px',
                   backgroundColor: 'var(--primary-glow)',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   border: '1px solid var(--border-light)',
                   whiteSpace: 'nowrap',
                   letterSpacing: '0.02em',
@@ -1662,10 +1668,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   style={{
                     background: 'none',
                     border: 'none',
+                    minHeight: '44px',
                     padding: '0 0.25rem 0 0',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'flex-start',
+                    justifyContent: 'center',
                     cursor: 'pointer',
                     flexShrink: 0,
                     textAlign: 'left'
@@ -1715,11 +1723,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     aria-label="Hapus pencarian"
                     style={{
                       position: 'absolute',
-                      right: '0.65rem',
-                      minWidth: '28px',
-                      minHeight: '28px',
+                      right: '0.15rem',
+                      minWidth: '44px',
+                      minHeight: '44px',
                       borderRadius: '50%',
-                      background: 'var(--bg-card-hover)',
+                      background: 'transparent',
                       border: 'none',
                       color: 'var(--text-muted)',
                       cursor: 'pointer',
@@ -2098,9 +2106,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 gap: '0.4rem',
                 padding: '0.25rem 0.8rem',
                 borderRadius: '20px',
-                backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                border: '1px solid rgba(225, 29, 72, 0.2)',
-                color: '#e11d48',
+                backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
+                color: 'var(--status-closed-text, #991b1b)',
                 fontSize: '0.74rem',
                 fontWeight: 800,
                 textTransform: 'uppercase',
@@ -2210,15 +2218,21 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {search && (
                       <button
                         type="button"
+                        aria-label="Hapus pencarian"
                         onClick={() => setSearch('')}
                         style={{
                           position: 'absolute',
-                          right: '0.75rem',
+                          right: '0.15rem',
+                          minWidth: '44px',
+                          minHeight: '44px',
                           background: 'none',
                           border: 'none',
                           color: 'var(--text-muted)',
                           cursor: 'pointer',
-                          padding: '0.25rem'
+                          padding: '0.25rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
                         }}
                       >
                         <X size={15} />

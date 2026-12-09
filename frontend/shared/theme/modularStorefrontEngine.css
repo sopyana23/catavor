@@ -2537,6 +2537,19 @@ body[data-theme][data-card-cta="hidden"] .catavor-product-card__cta {
     align-items: center !important;
     flex-shrink: 0;
   }
+
+  .catavor-filter-chip,
+  .catavor-filter-reset-btn {
+    min-height: 44px !important;
+    padding-inline: 0.85rem !important;
+  }
+
+  .catavor-storefront-footer a,
+  .catavor-storefront-footer button {
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
 }
 
 /* Scrollability fade affordance for horizontal filter chips (modern-web-guidance: scrollability-affordance-hints) */

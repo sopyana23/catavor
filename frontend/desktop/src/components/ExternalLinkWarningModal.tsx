@@ -177,7 +177,7 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
             <h4 id="desktop-external-link-warning-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary, #ffffff)', letterSpacing: '-0.02em' }}>
               Peringatan Tautan Eksternal
             </h4>
-            <div style={{ fontSize: '0.74rem', color: '#f59e0b', fontWeight: 700, marginTop: '0.15rem' }}>
+            <div style={{ fontSize: '0.74rem', color: 'var(--status-warning-text, #92400e)', fontWeight: 700, marginTop: '0.15rem' }}>
               Meninggalkan Ekosistem Catavor
             </div>
           </div>
@@ -223,9 +223,9 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
               fontWeight: 700,
               padding: '0.15rem 0.5rem',
               borderRadius: '999px',
-              backgroundColor: 'rgba(245, 158, 11, 0.14)',
-              color: '#d97706',
-              border: '1px solid rgba(245, 158, 11, 0.28)',
+              backgroundColor: 'var(--status-warning-bg, rgba(217, 119, 6, 0.12))',
+              color: 'var(--status-warning-text, #92400e)',
+              border: '1px solid var(--status-warning-border, rgba(217, 119, 6, 0.30))',
               flexShrink: 0
             }}>
               Pihak Ketiga
@@ -337,7 +337,7 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
               borderRadius: '0.75rem',
               backgroundColor: 'var(--primary, #2563eb)',
               border: '1px solid rgba(255, 255, 255, 0.15)',
-              color: '#ffffff',
+              color: 'var(--on-primary, #ffffff)',
               fontSize: '0.84rem',
               fontWeight: 800,
               cursor: 'pointer',

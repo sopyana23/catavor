@@ -731,6 +731,10 @@ body[data-theme="admin-light"],
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  background-color: var(--bg-deep);
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--bg-deep) !important;
@@ -741,7 +745,6 @@ body {
   -webkit-font-smoothing: antialiased;
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 body::-webkit-scrollbar {
@@ -751,7 +754,6 @@ body::-webkit-scrollbar {
 .ambient-glow-bg {
   position: relative;
   background-color: var(--bg-deep) !important;
-  transition: background-color 0.3s ease;
 }
 
 [data-theme="dark"] .ambient-glow-bg {

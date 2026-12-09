@@ -47,7 +47,7 @@ const CATALOG_TYPES_INFO = [
     tagline: 'Fesyen, Kerajinan, Aksesori, & Kebutuhan Harian',
     description: 'Formulir terstruktur khusus produk nyata dengan rincian merek, bahan/material, bobot pengiriman (gram), serta opsi varian ukuran/warna.',
     icon: Package,
-    color: '#2563eb',
+    color: '#1d4ed8',
     bgColor: 'rgba(37, 99, 235, 0.1)',
     borderColor: 'rgba(37, 99, 235, 0.25)',
     examples: 'Pakaian, Sepatu, Tas, Perhiasan, Kerajinan Tangan'
@@ -58,7 +58,7 @@ const CATALOG_TYPES_INFO = [
     tagline: 'Restoran, Kafe, Bakery, Katering & Minuman',
     description: 'Buku menu digital interaktif dengan rincian masa simpan (expired date), temperatur penyimpanan, level varian/rasa, dan catatan pesan antar.',
     icon: Utensils,
-    color: '#ea580c',
+    color: '#c2410c',
     bgColor: 'rgba(234, 88, 12, 0.1)',
     borderColor: 'rgba(234, 88, 12, 0.25)',
     examples: 'Kopi Artisan, Pastry, Makanan Siap Saji, Katering'
@@ -69,7 +69,7 @@ const CATALOG_TYPES_INFO = [
     tagline: 'Barbershop, Studio Foto, Salon, Konsultan & Reparasi',
     description: 'Etalase paket jasa profesional dengan kejelasan estimasi durasi pengerjaan, lokasi layanan (studio/onsite), dan booking langsung ke WhatsApp.',
     icon: Briefcase,
-    color: '#7c3aed',
+    color: '#6d28d9',
     bgColor: 'rgba(124, 58, 237, 0.1)',
     borderColor: 'rgba(124, 58, 237, 0.25)',
     examples: 'Grooming Pria, Sesi Foto Studio, Arsitektur, Kursus'
@@ -80,7 +80,7 @@ const CATALOG_TYPES_INFO = [
     tagline: 'Template Desain, Spreadsheet, E-Book & Software',
     description: 'Etalase aset digital dengan spesifikasi format berkas (.pdf, .fig, .xlsx), ukuran file, dan kejelasan lisensi komersial siap kirim.',
     icon: FileCode,
-    color: '#0284c7',
+    color: '#0369a1',
     bgColor: 'rgba(2, 132, 199, 0.1)',
     borderColor: 'rgba(2, 132, 199, 0.25)',
     examples: 'UI Kit Figma, Spreadsheet Akuntansi, E-Book Panduan'
@@ -91,7 +91,7 @@ const CATALOG_TYPES_INFO = [
     tagline: 'Aquascape, Ikan Hias, Reptil, Burung & Pet Shop',
     description: 'Katalog spesifikasi hewan hidup dengan taksonomi latin ilmiah, daerah asal persebaran, karakter jinak, dan garansi hidup.',
     icon: PawPrint,
-    color: '#059669',
+    color: '#047857',
     bgColor: 'rgba(5, 150, 105, 0.1)',
     borderColor: 'rgba(5, 150, 105, 0.25)',
     examples: 'Reptil Eksotis, Nano Aquascape, Ikan Hias, Mamalia Kecil'
@@ -102,7 +102,7 @@ const CATALOG_TYPES_INFO = [
     tagline: 'Tanaman Hias, Aroid, Sukulen, Florist & Perkebunan',
     description: 'Etalase botani dengan panduan kebutuhan cahaya matahari, frekuensi penyiraman berkala, dan nama latin ilmiah tanaman.',
     icon: Leaf,
-    color: '#16a34a',
+    color: '#166534',
     bgColor: 'rgba(22, 163, 74, 0.1)',
     borderColor: 'rgba(22, 163, 74, 0.25)',
     examples: 'Monstera Variegata, Sansevieria, Philodendron, Sukulen'
@@ -113,7 +113,7 @@ const CATALOG_TYPES_INFO = [
     tagline: 'Rumah Tinggal, Ruko, Tanah Kavling, Villa & Sewa',
     description: 'Katalog properti dengan status transaksi (Jual / Sewa), legalitas sertifikat resmi (SHM/HGB), serta luas tanah & bangunan terverifikasi.',
     icon: Building2,
-    color: '#0d9488',
+    color: '#0f766e',
     bgColor: 'rgba(13, 148, 136, 0.1)',
     borderColor: 'rgba(13, 148, 136, 0.25)',
     examples: 'Rumah Cluster, Ruko Komersial, Tanah Kavling, Paviliun'
@@ -533,7 +533,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 minHeight: '44px',
                 padding: '0 1.25rem',
                 borderRadius: '0.65rem',
-                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                backgroundColor: '#1d4ed8',
+                backgroundImage: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                 color: '#ffffff',
                 fontSize: '0.86rem',
                 fontWeight: 700,
@@ -579,7 +580,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   minHeight: '44px',
                   padding: '0 1.15rem',
                   borderRadius: '0.65rem',
-                  background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                  backgroundColor: '#1d4ed8',
+                  backgroundImage: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '0.84rem',
@@ -882,7 +884,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               minHeight: '44px',
               padding: isMiniTablet ? '0 1.65rem' : '0 1.85rem',
               borderRadius: '0.75rem',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+              backgroundColor: '#1d4ed8',
+              backgroundImage: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
               color: '#ffffff',
               border: 'none',
               fontSize: '0.92rem',
@@ -1573,7 +1576,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             alignItems: 'center',
             gap: '0.45rem',
             backgroundColor: '#f0fdf4',
-            color: '#16a34a',
+            color: '#166534',
             border: '1px solid #bbf7d0',
             padding: isMiniTablet ? '0.35rem 0.95rem' : '0.4rem 1.05rem',
             borderRadius: '999px',
@@ -1581,14 +1584,14 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             fontWeight: 800,
             marginBottom: '0.65rem'
           }}>
-            <ShieldCheck size={16} color="#16a34a" />
+            <ShieldCheck size={16} color="#166534" />
             <span>Kemitraan Resmi &amp; Transaksi Aman Escrow</span>
           </div>
           <h2 style={{ fontSize: isMiniTablet ? '1.65rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em', lineHeight: 1.25 }}>
             Belanja Tenang &amp; Bebas Ragu Bersama <span style={{ color: '#2563eb' }}>{effectivePartnerName}</span>
           </h2>
           <p style={{ fontSize: isMiniTablet ? '0.86rem' : '0.94rem', color: '#64748b', lineHeight: 1.6, maxWidth: '750px', margin: '0 auto' }}>
-            Platform {identity.brandName} bekerja sama resmi dengan <strong>{effectivePartnerName}</strong> (<a href={effectiveRekberUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>{effectiveRekberDomain}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
+            Platform {identity.brandName} bekerja sama resmi dengan <strong>{effectivePartnerName}</strong> (<a href={effectiveRekberUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#1d4ed8', textDecoration: 'none', fontWeight: 700, minHeight: '44px', display: 'inline-flex', alignItems: 'center' }}>{effectiveRekberDomain}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
           </p>
         </div>
 
@@ -1716,7 +1719,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                     fontSize: '0.65rem',
                     fontWeight: 800,
                     backgroundColor: 'rgba(22, 163, 74, 0.12)',
-                    color: '#16a34a',
+                    color: '#166534',
                     padding: '0.12rem 0.5rem',
                     borderRadius: '999px',
                     border: '1px solid rgba(22, 163, 74, 0.25)'
@@ -1737,7 +1740,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               </div>
               <div style={{ padding: '0.65rem 0.85rem', backgroundColor: '#f8fafc', borderRadius: '0.65rem', border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.15rem' }}>Prinsip Syariah</div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#16a34a' }}>Amanah &amp; Bebas Riba</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#15803d' }}>Amanah &amp; Bebas Riba</div>
               </div>
             </div>
 
@@ -1761,7 +1764,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   href={`https://wa.me/${effectiveRekberWA}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: '#16a34a', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none', minHeight: '44px' }}
+                  style={{ color: '#15803d', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none', minHeight: '44px' }}
                 >
                   <MessageCircle size={14} />
                   <span>+{effectiveRekberWA}</span>
@@ -1804,7 +1807,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   minHeight: '44px',
                   padding: '0 0.85rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: '#16a34a',
+                  backgroundColor: '#15803d',
                   color: '#ffffff',
                   fontSize: '0.84rem',
                   fontWeight: 800,
@@ -1874,7 +1877,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             </div>
 
             <div style={{ padding: '0.85rem', borderRadius: '0.75rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <div style={{ width: '28px', height: '28px', borderRadius: '6px', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 900, fontSize: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(22, 163, 74, 0.25)' }}>4</div>
+              <div style={{ width: '28px', height: '28px', borderRadius: '6px', backgroundColor: '#15803d', color: '#ffffff', fontWeight: 900, fontSize: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(22, 163, 74, 0.25)' }}>4</div>
               <h4 style={{ fontSize: '0.92rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>Cek &amp; Cair</h4>
               <p style={{ fontSize: '0.78rem', color: '#475569', margin: 0, lineHeight: 1.5 }}>
                 Pembeli menerima paket &amp; cek isi. Saat dinyatakan sesuai, dana langsung dicairkan ke Penjual.
@@ -2106,7 +2109,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   <span style={{ fontSize: '0.78rem', fontWeight: 800, color: freeHL.isHighlighted ? freeHL.accentColor : '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {freePlan.name || 'Gratis'}
                   </span>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.12)', padding: '0.15rem 0.55rem', borderRadius: '999px' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#166534', backgroundColor: 'rgba(22, 163, 74, 0.12)', padding: '0.15rem 0.55rem', borderRadius: '999px' }}>
                     {freePricing.effectivePrice === 0 ? 'Rp 0' : `Rp ${freePricing.effectivePrice.toLocaleString('id-ID')}`}
                   </span>
                 </div>
@@ -2126,8 +2129,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#334155' }}>
                   {freeFeatures.map((feat, idx) => (
-                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#334155' : '#94a3b8' }}>
-                      {feat.included ? <Check size={16} color="#16a34a" /> : <X size={16} color="#94a3b8" />}
+                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#334155' : '#64748b' }}>
+                      {feat.included ? <Check size={16} color="#15803d" /> : <X size={16} color="#64748b" />}
                       <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
                     </li>
                   ))}
@@ -2147,7 +2150,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   minHeight: '44px',
                   padding: '0 1.15rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: freeHL.isHighlighted ? '#16a34a' : '#f8fafc',
+                  backgroundColor: freeHL.isHighlighted ? '#15803d' : '#f8fafc',
                   border: freeHL.isHighlighted ? 'none' : '1px solid #cbd5e1',
                   color: freeHL.isHighlighted ? '#ffffff' : '#0f172a',
                   fontSize: '0.86rem',
@@ -2196,15 +2199,15 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               )}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {starterPlan.name || 'Pro Starter'}
                   </span>
                 </div>
                 <div style={{ margin: '0.35rem 0 0.55rem 0' }}>
                   <PlanPriceDisplay
                     plan={starterPlan}
-                    accentColor="#0284c7"
-                    priceColor="#0284c7"
+                    accentColor="#0369a1"
+                    priceColor="#0369a1"
                     mutedColor="#64748b"
                     size="lg"
                     periodLabel={starterPricing.effectivePrice > 0 ? '/ bulan' : ''}
@@ -2215,8 +2218,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#0f172a' }}>
                   {starterFeatures.map((feat, idx) => (
-                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#0f172a' : '#94a3b8' }}>
-                      {feat.included ? <CheckCheck size={16} color="#0284c7" /> : <X size={16} color="#94a3b8" />}
+                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#0f172a' : '#64748b' }}>
+                      {feat.included ? <CheckCheck size={16} color="#0369a1" /> : <X size={16} color="#64748b" />}
                       <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
                     </li>
                   ))}
@@ -2236,7 +2239,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   minHeight: '44px',
                   padding: '0 1.15rem',
                   borderRadius: '0.65rem',
-                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                  backgroundColor: '#0369a1',
+                  backgroundImage: 'linear-gradient(135deg, #0369a1 0%, #075985 100%)',
                   border: 'none',
                   color: '#ffffff',
                   fontSize: '0.86rem',
@@ -2293,15 +2297,15 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 alignItems: 'start'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#b45309', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {bizPlan.name || 'Pro Bisnis'}
                   </span>
                 </div>
                 <div style={{ margin: '0.35rem 0 0.55rem 0' }}>
                   <PlanPriceDisplay
                     plan={bizPlan}
-                    accentColor="#d97706"
-                    priceColor="#d97706"
+                    accentColor="#b45309"
+                    priceColor="#b45309"
                     mutedColor="#64748b"
                     size="lg"
                     periodLabel={bizPricing.effectivePrice > 0 ? '/ bulan' : ''}
@@ -2312,8 +2316,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridColumn: isRegular ? 2 : undefined, gridRow: isRegular ? '1 / span 4' : undefined, alignSelf: isRegular ? 'stretch' : undefined, alignContent: isRegular ? 'space-between' : undefined, gridTemplateColumns: useTabbedPricing || isRegular ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: '0.5rem 1.25rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#0f172a' }}>
                   {bizFeatures.map((feat, idx) => (
-                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#0f172a' : '#94a3b8' }}>
-                      {feat.included ? <CheckCheck size={16} color="#d97706" /> : <X size={16} color="#94a3b8" />}
+                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#0f172a' : '#64748b' }}>
+                      {feat.included ? <CheckCheck size={16} color="#b45309" /> : <X size={16} color="#64748b" />}
                       <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
                     </li>
                   ))}
@@ -2333,7 +2337,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                     minHeight: '44px',
                     padding: isRegular ? '0 1.6rem' : '0 1.15rem',
                     borderRadius: '0.65rem',
-                    background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                    backgroundColor: '#f59e0b',
+                    backgroundImage: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
                     border: 'none',
                     color: '#000000',
                     fontSize: '0.86rem',
@@ -2456,7 +2461,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         <div style={{
           padding: isMiniTablet ? '2rem 1.35rem' : '2.75rem 2.25rem',
           borderRadius: '1.35rem',
-          background: 'linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #2563eb 100%)',
+          backgroundColor: '#1e3a8a',
+          backgroundImage: 'linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #2563eb 100%)',
           color: '#ffffff',
           textAlign: 'center',
           boxShadow: '0 16px 36px -10px rgba(37, 99, 235, 0.35)',
@@ -2547,7 +2553,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 {identity.copyrightText}
               </span>
               {(identity.companyName || identity.companyAddress) && (
-                <span style={{ color: '#94a3b8', fontSize: '0.73rem' }}>
+                <span style={{ color: '#64748b', fontSize: '0.73rem' }}>
                   {[identity.companyName, identity.companyAddress].filter(Boolean).join(' • ')}
                 </span>
               )}
@@ -2581,6 +2587,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                     textDecoration: 'none',
                     display: 'inline-flex',
                     alignItems: 'center',
+                    justifyContent: 'center',
+                    minWidth: '44px',
                     minHeight: '44px',
                   }}
                 >

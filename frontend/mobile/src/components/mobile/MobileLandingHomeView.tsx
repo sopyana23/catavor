@@ -101,9 +101,11 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                   textDecoration: 'none',
                   fontWeight: 600,
                   padding: '0.35rem 0.45rem',
+                  minWidth: '44px',
                   minHeight: '44px',
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   borderRadius: '0.35rem',
                   fontSize: '0.74rem'
                 }}
@@ -120,7 +122,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
             {mobileIdentity.copyrightText}
           </div>
           {(mobileIdentity.companyName || mobileIdentity.companyAddress) && (
-            <div style={{ fontSize: '0.68rem', color: '#94a3b8', lineHeight: 1.4 }}>
+            <div style={{ fontSize: '0.68rem', color: '#64748b', lineHeight: 1.4 }}>
               {[mobileIdentity.companyName, mobileIdentity.companyAddress].filter(Boolean).join(' • ')}
             </div>
           )}
@@ -321,8 +323,8 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                 {platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false' && (
                   <div id="escrow-partner-mobile" style={{ scrollMarginTop: '5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     <div style={{ textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', padding: '0.3rem 0.8rem', borderRadius: '999px', fontSize: '0.68rem', fontWeight: 800, marginBottom: '0.65rem' }}>
-                        <ShieldCheck size={14} style={{ color: '#16a34a' }} />
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', padding: '0.3rem 0.8rem', borderRadius: '999px', fontSize: '0.68rem', fontWeight: 800, marginBottom: '0.65rem' }}>
+                        <ShieldCheck size={14} style={{ color: '#166534' }} />
                         <span>Kemitraan Resmi &amp; Escrow Terpercaya</span>
                       </div>
                       <h2 style={{ fontSize: '1.55rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.4rem 0', letterSpacing: '-0.02em', lineHeight: 1.3 }}>
@@ -374,7 +376,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                             <h4 style={{ fontSize: '1.05rem', fontWeight: 900, color: '#0f172a', margin: 0 }}>
                               {platformSettings.rekber_partner_name || 'Rekber Syariah'}
                             </h4>
-                            <span style={{ fontSize: '0.6rem', fontWeight: 800, background: '#dcfce7', color: '#15803d', padding: '0.1rem 0.35rem', borderRadius: '999px', border: '1px solid #bbf7d0' }}>
+                            <span style={{ fontSize: '0.6rem', fontWeight: 800, background: '#dcfce7', color: '#166534', padding: '0.1rem 0.35rem', borderRadius: '999px', border: '1px solid #bbf7d0' }}>
                               RESMI
                             </span>
                           </div>
@@ -391,7 +393,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                         </div>
                         <div style={{ padding: '0.65rem 0.75rem', background: '#ffffff', borderRadius: '0.65rem', border: '1px solid #e2e8f0' }}>
                           <div style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Prinsip</div>
-                          <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#16a34a' }}>Bebas Riba &amp; Adil</div>
+                          <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#15803d' }}>Bebas Riba &amp; Adil</div>
                         </div>
                       </div>
 
@@ -399,7 +401,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: '#ffffff', padding: '0.85rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0', fontSize: '0.75rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ color: '#64748b', fontWeight: 600 }}>Web Mitra:</span>
-                          <a href={safeRekberHref} target="_blank" rel="noopener noreferrer" onClick={(e) => handleSafeExternalRedirect(safeRekberHref, e)} style={{ color: '#2563eb', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'none' }}>
+                          <a href={safeRekberHref} target="_blank" rel="noopener noreferrer" onClick={(e) => handleSafeExternalRedirect(safeRekberHref, e)} style={{ color: '#1d4ed8', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'none', minHeight: '44px' }}>
                             <span>{getCleanDomain(platformSettings.rekber_website_url)}</span>
                             <ExternalLink size={12} />
                           </a>
@@ -407,7 +409,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                         <div style={{ height: '1px', backgroundColor: '#f1f5f9' }} />
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ color: '#64748b', fontWeight: 600 }}>WhatsApp Admin:</span>
-                          <a href={`https://wa.me/${(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" style={{ color: '#16a34a', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'none' }}>
+                          <a href={`https://wa.me/${(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" style={{ color: '#15803d', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'none', minHeight: '44px' }}>
                             <MessageCircle size={13} />
                             <span>+{(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}</span>
                           </a>
@@ -432,7 +434,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                           target="_blank"
                           rel="noopener noreferrer"
                           className="btn-portal-primary"
-                          style={{ flex: 1, padding: '0.55rem', fontSize: '0.75rem', fontWeight: 800, borderRadius: '0.55rem', justifyContent: 'center', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: '#16a34a', color: '#ffffff' }}
+                          style={{ flex: 1, minHeight: '44px', padding: '0.55rem', fontSize: '0.75rem', fontWeight: 800, borderRadius: '0.55rem', justifyContent: 'center', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#15803d', backgroundImage: 'none', color: '#ffffff' }}
                         >
                           <MessageCircle size={13} />
                           <span>Chat Rekber</span>
@@ -474,7 +476,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
-                          <div style={{ width: '22px', height: '22px', borderRadius: '6px', background: '#16a34a', color: '#ffffff', fontSize: '0.72rem', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>4</div>
+                          <div style={{ width: '22px', height: '22px', borderRadius: '6px', backgroundColor: '#15803d', color: '#ffffff', fontSize: '0.72rem', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>4</div>
                           <div style={{ fontSize: '0.74rem', color: '#334155', lineHeight: 1.4 }}>
                             <strong>Verifikasi &amp; Cair:</strong> Pembeli cek barang. Setelah disetujui, dana langsung dicairkan ke Penjual.
                           </div>
@@ -558,8 +560,8 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                       </div>
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.76rem', color: '#334155' }}>
                         {freeFeatures.map((feat, idx) => (
-                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#334155' : '#94a3b8' }}>
-                            {feat.included ? <Check size={14} color="#16a34a" /> : <X size={14} color="#94a3b8" />}
+                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#334155' : '#64748b' }}>
+                            {feat.included ? <Check size={14} color="#15803d" /> : <X size={14} color="#64748b" />}
                             <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
                           </li>
                         ))}
@@ -584,12 +586,12 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                       )}
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase' }}>{starterPlan.name || 'Pro Starter'}</span>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0369a1', textTransform: 'uppercase' }}>{starterPlan.name || 'Pro Starter'}</span>
                         </div>
                         <div style={{ margin: '0.25rem 0' }}>
                           <PlanPriceDisplay
                             plan={starterPlan}
-                            accentColor="#0284c7"
+                            accentColor="#0369a1"
                             priceColor="#0f172a"
                             mutedColor="#64748b"
                             size="md"
@@ -604,13 +606,13 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                       </div>
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.76rem', color: '#0f172a' }}>
                         {starterFeatures.map((feat, idx) => (
-                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#0f172a' : '#94a3b8' }}>
-                            {feat.included ? <CheckCheck size={14} color="#0284c7" /> : <X size={14} color="#94a3b8" />}
+                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#0f172a' : '#64748b' }}>
+                            {feat.included ? <CheckCheck size={14} color="#0369a1" /> : <X size={14} color="#64748b" />}
                             <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
                           </li>
                         ))}
                       </ul>
-                    <button className="btn-portal-primary" style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', fontWeight: 800, justifyContent: 'center', background: '#0284c7' }} onClick={() => handleLandingPlanSelect('pro_starter')}>
+                    <button className="btn-portal-primary" style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', fontWeight: 800, justifyContent: 'center', backgroundColor: '#0369a1', backgroundImage: 'linear-gradient(135deg, #0369a1 0%, #075985 100%)', color: '#ffffff' }} onClick={() => handleLandingPlanSelect('pro_starter')}>
                         <span>Pilih {starterPlan.name || 'Pro Starter'}</span>
                         <ArrowRight size={14} />
                       </button>
@@ -625,12 +627,12 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                       )}
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase' }}>{bizPlan.name || 'Pro Bisnis'}</span>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#b45309', textTransform: 'uppercase' }}>{bizPlan.name || 'Pro Bisnis'}</span>
                         </div>
                         <div style={{ margin: '0.25rem 0' }}>
                           <PlanPriceDisplay
                             plan={bizPlan}
-                            accentColor="#d97706"
+                            accentColor="#b45309"
                             priceColor="#0f172a"
                             mutedColor="#64748b"
                             size="md"
@@ -645,13 +647,13 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                       </div>
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.76rem', color: '#0f172a' }}>
                         {bizFeatures.map((feat, idx) => (
-                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#0f172a' : '#94a3b8' }}>
-                            {feat.included ? <CheckCheck size={14} color="#d97706" /> : <X size={14} color="#94a3b8" />}
+                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#0f172a' : '#64748b' }}>
+                            {feat.included ? <CheckCheck size={14} color="#b45309" /> : <X size={14} color="#64748b" />}
                             <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
                           </li>
                         ))}
                       </ul>
-                    <button className="btn-portal-primary" style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', fontWeight: 900, justifyContent: 'center', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#000000' }} onClick={() => handleLandingPlanSelect('pro_business')}>
+                    <button className="btn-portal-primary" style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', fontWeight: 900, justifyContent: 'center', backgroundColor: '#f59e0b', backgroundImage: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#000000' }} onClick={() => handleLandingPlanSelect('pro_business')}>
                         <span>Pilih {bizPlan.name || 'Pro Bisnis'}</span>
                         <ArrowRight size={14} />
                       </button>
@@ -701,7 +703,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                 </div>
 
                 {/* MOBILE BOTTOM CTA */}
-                <div style={{ padding: '2rem 1.25rem', borderRadius: '1.15rem', background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)', color: '#ffffff', textAlign: 'center' }}>
+                <div style={{ padding: '2rem 1.25rem', borderRadius: '1.15rem', backgroundColor: '#1e3a8a', backgroundImage: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)', color: '#ffffff', textAlign: 'center' }}>
                   <h3 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#ffffff', margin: '0 0 0.5rem 0' }}>
                     Mulai Digitalisasi Katalog Usaha Anda
                   </h3>

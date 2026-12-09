@@ -76,13 +76,13 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
   const handleDragMove = (clientY: number) => {
     if (!isDragging) return;
     const delta = clientY - dragStartY.current;
-    setDragY(delta > 0 ? delta : 0);
+    setDragY(delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80)));
   };
 
   const handleDragEnd = () => {
     if (!isDragging) return;
     setIsDragging(false);
-    if (dragY > 70) {
+    if (dragY >= 70) {
       closeWithAnimation();
     } else {
       setDragY(0);
@@ -176,14 +176,27 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
           padding: 0,
           display: 'flex',
           flexDirection: 'column',
-          overflow: 'hidden',
+          overflow: 'visible',
           position: 'relative',
           color: 'var(--text-primary, #ffffff)',
-          transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
+          transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
           boxSizing: 'border-box'
         }}
       >
+        <div
+          aria-hidden="true"
+          data-sheet-apron="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: '-64px',
+            height: '65px',
+            backgroundColor: theme?.bgCard || 'var(--bg-card, #1e293b)',
+            pointerEvents: 'none',
+          }}
+        />
         {/* Pinned Sheet Drag Handle Bar + Clean Header (NO Close/X button) */}
         <div
           onMouseDown={e => handleDragStart(e.clientY)}
@@ -233,7 +246,7 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
               <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary, #ffffff)', letterSpacing: '-0.02em', lineHeight: 1.25 }}>
                 Peringatan Tautan Eksternal
               </h4>
-              <div style={{ fontSize: '0.73rem', color: '#f59e0b', fontWeight: 700, marginTop: '0.15rem' }}>
+              <div style={{ fontSize: '0.73rem', color: 'var(--status-warning-text, #92400e)', fontWeight: 700, marginTop: '0.15rem' }}>
                 Meninggalkan Ekosistem Catavor
               </div>
             </div>
@@ -299,9 +312,9 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
                 fontWeight: 700,
                 padding: '0.15rem 0.5rem',
                 borderRadius: '999px',
-                backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                color: '#d97706',
-                border: '1px solid rgba(245, 158, 11, 0.28)',
+                backgroundColor: 'var(--status-warning-bg, rgba(217, 119, 6, 0.12))',
+                color: 'var(--status-warning-text, #92400e)',
+                border: '1px solid var(--status-warning-border, rgba(217, 119, 6, 0.30))',
                 flexShrink: 0
               }}>
                 Pihak Ketiga
@@ -337,15 +350,17 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: copied ? '#10b981' : 'var(--text-secondary, #94a3b8)',
+                  color: copied ? 'var(--status-open-text, #065f46)' : 'var(--text-secondary, #94a3b8)',
                   cursor: 'pointer',
-                  padding: '0.25rem 0.45rem',
-                  minHeight: '36px',
+                  padding: '0.25rem 0.55rem',
+                  minWidth: '44px',
+                  minHeight: '44px',
                   borderRadius: '0.4rem',
                   fontSize: '0.68rem',
                   fontWeight: 700,
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: '0.25rem',
                   flexShrink: 0
                 }}
@@ -393,7 +408,7 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
         <div
           style={{
             flexShrink: 0,
-            padding: '0.75rem 1.15rem calc(1rem + env(safe-area-inset-bottom, 0px))',
+            padding: '0.75rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
             borderTop: `1px solid ${theme?.border || 'var(--border-light, rgba(255, 255, 255, 0.08))'}`,
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.35fr)',
@@ -435,7 +450,7 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
               borderRadius: '0.75rem',
               backgroundColor: 'var(--primary, #2563eb)',
               border: '1px solid rgba(255, 255, 255, 0.15)',
-              color: '#ffffff',
+              color: 'var(--on-primary, #ffffff)',
               fontSize: '0.82rem',
               fontWeight: 800,
               cursor: 'pointer',

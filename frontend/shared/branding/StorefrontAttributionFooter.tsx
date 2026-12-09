@@ -41,6 +41,7 @@ export const StorefrontAttributionFooter: React.FC<StorefrontAttributionFooterPr
         justifyContent: compact ? 'center' : 'space-between',
         gap: compact ? '0.45rem 0.85rem' : '0.6rem 1.25rem',
         fontSize: compact ? '0.72rem' : '0.76rem',
+        backgroundColor: 'var(--bg-deep)',
         color: 'var(--text-muted)',
         lineHeight: 1.5,
       }}
@@ -64,6 +65,7 @@ export const StorefrontAttributionFooter: React.FC<StorefrontAttributionFooterPr
         {policy.showFooterPlatformAttribution && policy.footerAttributionPrefix && (
           <a
             href="/"
+            className="catavor-attribution-action"
             title="Catavor - Platform Katalog Digital"
             style={{
               color: 'var(--text-muted)',
@@ -81,11 +83,14 @@ export const StorefrontAttributionFooter: React.FC<StorefrontAttributionFooterPr
         {!policy.showFooterPlatformAttribution && onReportStore && (
           <button
             type="button"
+            className="catavor-attribution-action"
             onClick={onReportStore}
             style={{
               background: 'none',
               border: 'none',
               padding: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
               color: 'var(--text-muted)',
               fontSize: 'inherit',
               fontWeight: 500,

@@ -631,7 +631,7 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
                       style={{
                         fontSize: '0.75rem',
                         fontWeight: 800,
-                        color: 'var(--primary)',
+                        color: 'var(--primary-strong, #1d4ed8)',
                         backgroundColor: 'var(--primary-glow)',
                         padding: '0.2rem 0.55rem',
                         borderRadius: '0.4rem',

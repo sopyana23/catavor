@@ -751,6 +751,10 @@ body[data-theme="admin-light"],
   padding: 0;
 }
 
+html {
+  background-color: var(--bg-deep);
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--bg-deep) !important;
@@ -759,14 +763,12 @@ body {
   overflow-x: clip;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* Custom Ambient Mesh Glow Background */
 .ambient-glow-bg {
   position: relative;
   background-color: var(--bg-deep) !important;
-  transition: background-color 0.3s ease;
 }
 
 [data-theme="pastel"] .ambient-glow-bg, :root[data-theme="pastel"] .ambient-glow-bg {

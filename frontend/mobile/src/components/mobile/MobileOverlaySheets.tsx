@@ -815,13 +815,13 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY >= 0 ? sheetDragY : Math.max(-24, sheetDragY * 0.18)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '86vh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
               padding: '0.65rem 0 0 0',
-              overflow: 'hidden'
+              overflow: 'visible'
             }}
           >
             {/* Smooth Drag Handle Area */}
@@ -891,7 +891,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                           justifyContent: 'space-between',
                           border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: isSelected ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                          color: isSelected ? 'var(--primary)' : 'var(--text-primary)',
+                          color: isSelected ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease'
                         }}
@@ -914,7 +914,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     <button
                       type="button"
                       onClick={() => setClassFilter('all')}
-                      style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--primary-strong, var(--primary))', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', minHeight: '44px', padding: '0 0.35rem', display: 'inline-flex', alignItems: 'center' }}
                     >
                       Pilih Semua
                     </button>
@@ -937,7 +937,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                         type="button"
                         aria-label="Hapus pencarian kategori"
                         onClick={() => setCategorySearch('')}
-                        style={{ position: 'absolute', right: '0.55rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                        style={{ position: 'absolute', right: '0.1rem', top: '50%', transform: 'translateY(-50%)', minWidth: '44px', minHeight: '44px', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                       >
                         <X size={13} />
                       </button>
@@ -1002,7 +1002,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   setClassFilter('all');
                   setSortBy('newest');
                 }}
-                style={{ flex: 1, padding: '0.75rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.75rem' }}
+                style={{ flex: 1, minHeight: '44px', padding: '0.75rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.75rem' }}
               >
                 Reset
               </button>
@@ -1010,7 +1010,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 type="button"
                 className="btn-primary catavor-filter-apply-btn"
                 onClick={() => closeSheetWithAnimation('filter')}
-                style={{ flex: 2, padding: '0.75rem', fontSize: '0.84rem', fontWeight: 800, borderRadius: '0.75rem' }}
+                style={{ flex: 2, minHeight: '44px', padding: '0.75rem', fontSize: '0.84rem', fontWeight: 800, borderRadius: '0.75rem' }}
               >
                 Terapkan ({safeServerPagination.totalItems > 0 ? safeServerPagination.totalItems : safeFilteredFaunas.length} Item)
               </button>
@@ -1029,13 +1029,13 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY >= 0 ? sheetDragY : Math.max(-24, sheetDragY * 0.18)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '86vh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
               padding: '0.65rem 0 0 0',
-              overflow: 'hidden'
+              overflow: 'visible'
             }}
           >
             {/* Smooth Drag Handle Area */}
@@ -1118,7 +1118,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                           justifyContent: 'center',
                           border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: isSelected ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                          color: isSelected ? 'var(--primary)' : 'var(--text-primary)',
+                          color: isSelected ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease'
                         }}
@@ -1164,7 +1164,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                           justifyContent: 'space-between',
                           border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: isSelected ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                          color: isSelected ? 'var(--primary)' : 'var(--text-primary)',
+                          color: isSelected ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease'
                         }}
@@ -1357,15 +1357,16 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
 {actionMenuData && (
         <div
-          className="bottom-sheet-backdrop"
-          onClick={() => setActionMenuData(null)}
+          className={`bottom-sheet-backdrop ${closingSheet === 'action_menu' ? 'is-closing' : ''}`}
+          onClick={() => closeSheetWithAnimation('action_menu')}
         >
           <div
             className={`bottom-sheet-content action-menu-modal-content ${closingSheet === 'action_menu' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY >= 0 ? sheetDragY : Math.max(-24, sheetDragY * 0.18)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              maxHeight: '90dvh',
               padding: '0.65rem 0 0 0'
             }}
           >
@@ -1684,8 +1685,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               <button
                 type="button"
                 className="btn-secondary btn-full"
-                onClick={() => setActionMenuData(null)}
-                style={{ padding: '0.75rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.75rem' }}
+                onClick={() => closeSheetWithAnimation('action_menu')}
+                style={{ minHeight: '44px', padding: '0.75rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.75rem' }}
               >
                 Batal
               </button>
@@ -1696,16 +1697,16 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
 {reportModalData && (
         <div
-          className="bottom-sheet-backdrop"
-          onClick={() => setReportModalData(null)}
+          className={`bottom-sheet-backdrop ${closingSheet === 'report' ? 'is-closing' : ''}`}
+          onClick={() => closeSheetWithAnimation('report')}
         >
           <div
-            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
+            className={`bottom-sheet-content ${closingSheet === 'report' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY >= 0 ? sheetDragY : Math.max(-24, sheetDragY * 0.18)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              maxHeight: '92vh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
               padding: '0.65rem 0 0 0'
@@ -1970,14 +1971,14 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
 {showCategorySheet && (
         <div
-          className="bottom-sheet-backdrop"
-          onClick={() => setShowCategorySheet(false)}
+          className={`bottom-sheet-backdrop ${closingSheet === 'category' ? 'is-closing' : ''}`}
+          onClick={() => closeSheetWithAnimation('category')}
         >
           <div
-            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
+            className={`bottom-sheet-content ${closingSheet === 'category' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY >= 0 ? sheetDragY : Math.max(-24, sheetDragY * 0.18)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -2062,14 +2063,14 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
 {showSortSheet && (
         <div
-          className="bottom-sheet-backdrop"
-          onClick={() => setShowSortSheet(false)}
+          className={`bottom-sheet-backdrop ${closingSheet === 'sort' ? 'is-closing' : ''}`}
+          onClick={() => closeSheetWithAnimation('sort')}
         >
           <div
-            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
+            className={`bottom-sheet-content ${closingSheet === 'sort' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY >= 0 ? sheetDragY : Math.max(-24, sheetDragY * 0.18)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -2274,7 +2275,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             className={`bottom-sheet-content ${closingSheet === 'rekber_explainer' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY < 0 ? Math.max(-24, sheetDragY * 0.18) : sheetDragY}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '90dvh',
               display: 'flex',

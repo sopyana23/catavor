@@ -490,8 +490,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           left: '0.65rem',
                           top: '50%',
                           transform: 'translateY(-50%)',
-                          width: '34px',
-                          height: '34px',
+                          width: '44px',
+                          height: '44px',
+                          minWidth: '44px',
+                          minHeight: '44px',
                           borderRadius: '50%',
                           background: 'rgba(15, 23, 42, 0.72)',
                           backdropFilter: 'blur(8px)',
@@ -523,8 +525,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           right: '0.65rem',
                           top: '50%',
                           transform: 'translateY(-50%)',
-                          width: '34px',
-                          height: '34px',
+                          width: '44px',
+                          height: '44px',
+                          minWidth: '44px',
+                          minHeight: '44px',
                           borderRadius: '50%',
                           background: 'rgba(15, 23, 42, 0.72)',
                           backdropFilter: 'blur(8px)',
@@ -619,6 +623,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           <button
                             key={idx}
                             type="button"
+                            aria-label={`Lihat foto ${idx + 1}`}
                             onClick={() => setActiveImageIndex(idx)}
                             style={{
                               position: 'relative',
@@ -1109,12 +1114,12 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     className={`bottom-sheet-content ${closingSheet === 'purchase_options' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
                     onClick={(e) => e.stopPropagation()}
                     style={{
-                      transform: `translateY(${sheetDragY < 0 ? Math.max(-24, sheetDragY * 0.18) : sheetDragY}px)`,
+                      transform: `translateY(${sheetDragY}px)`,
                       transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
                       maxHeight: '90dvh',
                       display: 'flex',
                       flexDirection: 'column',
-                      overflow: 'hidden',
+                      overflow: 'visible',
                       padding: '0.65rem 0 0 0',
                       borderTopLeftRadius: '1.5rem',
                       borderTopRightRadius: '1.5rem',
@@ -1142,6 +1147,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       const actionConfig = getItemActionConfig(selectedFauna, platformSettings?.rekber_partner_name);
                       const HeaderIcon = actionConfig.Icon;
                       return (
+                        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                         <div
                           style={{
                             display: 'flex',
@@ -1645,6 +1651,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                               </>
                             )}
                           </div>
+                        </div>
                         </div>
                       );
                     })()}

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
-  ChevronLeft,
   Copy,
   Download,
   Link2,
@@ -113,6 +112,11 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [verifiedDomainInfo, setVerifiedDomainInfo] = useState<VerifiedQrDomainInfo | null>(null);
+  const [sheetDragY, setSheetDragY] = useState<number>(0);
+  const [isSheetDragging, setIsSheetDragging] = useState<boolean>(false);
+  const [isSheetClosing, setIsSheetClosing] = useState<boolean>(false);
+  const dragStartYRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   // Build deterministic primitive fingerprint so parent re-renders NEVER trigger flicker
   const themeConfigKey = useMemo(() => {
@@ -262,6 +266,9 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       setPreviewTab(target.kind === 'store' ? 'qr' : 'story');
       setCopiedLink(false);
       setVerifiedDomainInfo(null);
+      setSheetDragY(0);
+      setIsSheetDragging(false);
+      setIsSheetClosing(false);
       if (target.kind === 'store' && typeof window !== 'undefined') {
         const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
         const params = new URLSearchParams(window.location.search);
@@ -347,18 +354,49 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     onClose();
   }, [onClose]);
 
-  // Escape key dismissal for desktop/tablet centered modal
+  const closeMobileSheet = useCallback(() => {
+    if (isSheetClosing) return;
+    setIsSheetDragging(false);
+    setIsSheetClosing(true);
+    if (closeTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    if (typeof window !== 'undefined') {
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
+        setIsSheetClosing(false);
+        setSheetDragY(0);
+        onClose();
+      }, 260);
+    } else {
+      onClose();
+    }
+  }, [isSheetClosing, onClose]);
+
   useEffect(() => {
-    if (!isOpen || isMobile || embedded) return;
+    return () => {
+      if (closeTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Escape key dismissal for desktop, tablet, and mobile sheet
+  useEffect(() => {
+    if (!isOpen || embedded) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        requestClose();
+        if (isMobile) {
+          closeMobileSheet();
+        } else {
+          requestClose();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, isMobile, embedded, requestClose]);
+  }, [isOpen, isMobile, embedded, requestClose, closeMobileSheet]);
 
   const effectiveShareUrl = useMemo(() => {
     if (!isStoreMode) return bundle.canonicalUrl;
@@ -588,7 +626,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
                 className="catavor-share-tab"
                 onClick={() => setPreviewTab(tab.id)}
                 style={{
-                  minHeight: isMobile ? '44px' : '38px',
+                  minHeight: (isMobile || isTablet) ? '44px' : '38px',
                   padding: '0.45rem 0.65rem',
                   borderRadius: '0.55rem',
                   border: active ? '1px solid var(--border-hover)' : '1px solid transparent',
@@ -799,7 +837,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             style={{
               width: '100%',
               maxWidth: isMobile ? '260px' : isTablet ? '288px' : '316px',
-              minHeight: '42px',
+              minHeight: '44px',
               padding: '0.55rem 1.1rem',
               borderRadius: '0.75rem',
               border: '1px solid var(--border-hover)',
@@ -873,7 +911,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
                     setCopiedLink(false);
                   }}
                   style={{
-                    minHeight: '34px',
+                    minHeight: (isMobile || isTablet) ? '44px' : '36px',
                     padding: '0.32rem 0.72rem',
                     borderRadius: '999px',
                     fontSize: '0.76rem',
@@ -1012,7 +1050,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           className="catavor-share-control"
           onClick={handleCopyLink}
           style={{
-            minHeight: '38px',
+            minHeight: (isMobile || isTablet) ? '44px' : '38px',
             padding: '0.35rem 0.8rem',
             borderRadius: '0.55rem',
             border: '1px solid var(--border-light)',
@@ -1097,130 +1135,223 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   }
 
   // ===========================================================================
-  // MOBILE: DEDICATED FULL-PAGE SCROLLABLE VIEWPORT (IMMUNE TO BODY SCROLL LOCK)
+  // MOBILE: SLIDE-UP BOTTOM SHEET (60/120 FPS PHYSICS, NO HEADER X BUTTON)
   // ===========================================================================
   if (isMobile) {
+    const handleSheetTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+      if (e.touches.length === 0) return;
+      dragStartYRef.current = e.touches[0].clientY;
+      setIsSheetDragging(true);
+    };
+
+    const handleSheetTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+      if (dragStartYRef.current === null || e.touches.length === 0) return;
+      const delta = e.touches[0].clientY - dragStartYRef.current;
+      const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+      setSheetDragY(nextY);
+    };
+
+    const handleSheetTouchEnd = () => {
+      if (dragStartYRef.current === null) return;
+      dragStartYRef.current = null;
+      setIsSheetDragging(false);
+      if (sheetDragY >= 70) {
+        closeMobileSheet();
+      } else {
+        setSheetDragY(0);
+      }
+    };
+
     return (
       <div
-        ref={mobileScrollRef}
         data-unified-share-page="mobile"
         data-share-kind={target.kind}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="unified-share-title-mobile"
+        onClick={closeMobileSheet}
         style={{
           position: 'fixed',
           inset: 0,
           zIndex: 100020,
           height: '100dvh',
           width: '100%',
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          WebkitOverflowScrolling: 'touch',
-          overscrollBehavior: 'contain',
-          touchAction: 'pan-y',
-          backgroundColor: 'var(--bg-deep)',
-          color: 'var(--text-primary)',
+          backgroundColor: 'rgba(15, 23, 42, 0.62)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
           display: 'flex',
           flexDirection: 'column',
+          justifyContent: 'flex-end',
           boxSizing: 'border-box',
         }}
       >
-        {/* Sticky Mobile Native Sub-Page Header */}
-        <header
+        <div
+          data-mobile-bottom-sheet="unified-share"
+          onClick={(e) => e.stopPropagation()}
           style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 40,
-            flexShrink: 0,
-            backgroundColor: 'var(--header-bg, var(--bg-card))',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-            borderBottom: '1px solid var(--border-light)',
-            padding: '0.7rem 1rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.7rem',
-            boxShadow: '0 4px 18px rgba(0, 0, 0, 0.08)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={requestClose}
-            className="btn-back-circle"
-            aria-label="Kembali"
-            title="Kembali"
-            style={{
-              minWidth: '44px',
-              minHeight: '44px',
-              borderRadius: '50%',
-              border: '1px solid var(--border-light)',
-              backgroundColor: 'var(--bg-deep)',
-              color: 'var(--text-primary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: '0.98rem',
-                fontWeight: 800,
-                color: 'var(--text-primary)',
-                lineHeight: 1.25,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {modalTitle}
-            </h1>
-            <p
-              style={{
-                margin: '0.12rem 0 0 0',
-                fontSize: '0.74rem',
-                color: 'var(--text-secondary)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {modalSubtitle}
-            </p>
-          </div>
-        </header>
-
-        {/* Full-Page Scrollable Content */}
-        <main
-          style={{
-            flex: '1 0 auto',
+            position: 'relative',
             width: '100%',
-            maxWidth: '520px',
-            margin: '0 auto',
-            padding: '1rem 1rem calc(2.25rem + env(safe-area-inset-bottom, 0px))',
+            maxHeight: '90dvh',
+            backgroundColor: 'var(--bg-card)',
+            color: 'var(--text-primary)',
+            borderTopLeftRadius: '1.5rem',
+            borderTopRightRadius: '1.5rem',
+            borderTop: '1px solid var(--border-light)',
+            boxShadow: '0 -12px 36px rgba(0, 0, 0, 0.28)',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'visible',
             boxSizing: 'border-box',
+            transform: isSheetClosing ? 'translateY(100%)' : `translateY(${sheetDragY}px)`,
+            transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+            willChange: 'transform',
           }}
         >
+          {/* Solid Bottom Apron to cover elastic upward rubber-band overdrag */}
           <div
-            className="catavor-share-shell"
+            aria-hidden="true"
+            data-sheet-apron="true"
             style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: '-64px',
+              height: '65px',
               backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-light)',
-              borderRadius: '1.15rem',
-              padding: '1.1rem',
+              pointerEvents: 'none',
+            }}
+          />
+
+          {/* Drag Handle + Clean Header (NO close X button on mobile) */}
+          <div
+            data-sheet-drag-handle="true"
+            onTouchStart={handleSheetTouchStart}
+            onTouchMove={handleSheetTouchMove}
+            onTouchEnd={handleSheetTouchEnd}
+            onTouchCancel={handleSheetTouchEnd}
+            style={{
+              flexShrink: 0,
+              touchAction: 'none',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              padding: '0.6rem 1.15rem 0.85rem',
+              borderBottom: '1px solid var(--border-light)',
               display: 'flex',
               flexDirection: 'column',
-              gap: '1.2rem',
-              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
+              gap: '0.65rem',
+              cursor: 'grab',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <div
+                style={{
+                  width: '38px',
+                  height: '5px',
+                  borderRadius: '999px',
+                  backgroundColor: 'var(--border-hover, rgba(148, 163, 184, 0.45))',
+                }}
+              />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0 }}>
+              <div
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '0.75rem',
+                  backgroundColor: 'var(--primary-glow)',
+                  color: 'var(--primary-strong, var(--primary))',
+                  border: '1px solid var(--border-light)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Share2 size={18} />
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <h2
+                  id="unified-share-title-mobile"
+                  style={{
+                    margin: 0,
+                    fontSize: '1rem',
+                    fontWeight: 800,
+                    color: 'var(--text-primary)',
+                    lineHeight: 1.25,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {modalTitle}
+                </h2>
+                <p
+                  style={{
+                    margin: '0.14rem 0 0 0',
+                    fontSize: '0.76rem',
+                    color: 'var(--text-secondary)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {modalSubtitle}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Scrollable Sheet Body */}
+          <div
+            ref={mobileScrollRef}
+            className="catavor-share-shell"
+            style={{
+              flex: '1 1 auto',
+              minHeight: 0,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain',
+              padding: '1rem 1.15rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.15rem',
+              boxSizing: 'border-box',
             }}
           >
             {previewStage}
             {actionsPanel}
           </div>
-        </main>
+
+          {/* Sticky Bottom Footer with Safe-Area Floor */}
+          <div
+            style={{
+              flexShrink: 0,
+              padding: '0.75rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+              borderTop: '1px solid var(--border-light)',
+              backgroundColor: 'var(--bg-card)',
+              boxSizing: 'border-box',
+            }}
+          >
+            <button
+              type="button"
+              onClick={closeMobileSheet}
+              style={{
+                width: '100%',
+                minHeight: '44px',
+                borderRadius: '0.75rem',
+                border: '1px solid var(--border-light)',
+                backgroundColor: 'var(--bg-card-hover)',
+                color: 'var(--text-primary)',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

@@ -856,6 +856,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                                 <button
                                   key={idx}
                                   type="button"
+                                  aria-label={`Lihat foto ${idx + 1}`}
                                   onClick={() => {
                                     setActiveImageIndex(idx);
                                     const track = document.getElementById('desktop-gallery-thumbnails-track');

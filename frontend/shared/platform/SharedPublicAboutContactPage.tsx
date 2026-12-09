@@ -200,8 +200,14 @@ export const SharedPublicAboutContactPage: React.FC<SharedPublicAboutContactPage
               </div>
               <div style={{ padding: '0.85rem', borderRadius: '0.75rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>Komunikasi &amp; Operasional</div>
-                <div style={{ fontSize: '0.88rem', color: '#0f172a', fontWeight: 700, marginTop: '0.2rem' }}>
-                  Email: <a href={`mailto:${identity.officialEmail}`} style={{ color: '#2563eb', textDecoration: 'none' }}>{identity.officialEmail}</a>
+                <div style={{ fontSize: '0.88rem', color: '#0f172a', fontWeight: 700, marginTop: '0.2rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.25rem' }}>
+                  <span>Email:</span>{' '}
+                  <a
+                    href={`mailto:${identity.officialEmail}`}
+                    style={{ color: '#1d4ed8', textDecoration: 'none', minHeight: '44px', display: 'inline-flex', alignItems: 'center' }}
+                  >
+                    {identity.officialEmail}
+                  </a>
                 </div>
                 <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '0.25rem' }}>
                   {identity.companyOperationalHours || 'Senin - Jumat, 09:00 - 17:00 WIB'}
@@ -272,7 +278,7 @@ export const SharedPublicAboutContactPage: React.FC<SharedPublicAboutContactPage
                 >
                   <MessageCircle size={18} color="#16a34a" style={{ flexShrink: 0 }} />
                   <div>
-                    <div style={{ fontSize: '0.74rem', color: '#15803d', fontWeight: 600 }}>WhatsApp Resmi</div>
+                    <div style={{ fontSize: '0.74rem', color: '#166534', fontWeight: 600 }}>WhatsApp Resmi</div>
                     <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#166534' }}>{identity.officialWhatsappFormatted}</div>
                   </div>
                 </a>

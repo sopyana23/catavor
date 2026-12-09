@@ -15,7 +15,7 @@ export const CATALOG_TYPES_INFO = [
     tagline: 'Fesyen, Kerajinan, Aksesori, & Kebutuhan Harian',
     description: 'Formulir terstruktur khusus produk nyata dengan rincian merek, bahan/material, bobot pengiriman (gram), serta opsi varian ukuran/warna.',
     icon: Package,
-    color: '#2563eb',
+    color: '#1d4ed8',
     bgColor: '#eff6ff',
     borderColor: '#bfdbfe',
     examples: 'Pakaian, Sepatu, Tas, Perhiasan, Kerajinan Tangan'
@@ -26,7 +26,7 @@ export const CATALOG_TYPES_INFO = [
     tagline: 'Restoran, Kafe, Bakery, Katering & Minuman',
     description: 'Buku menu digital interaktif dengan rincian masa simpan (expired date), temperatur penyimpanan, level varian/rasa, dan catatan pesan antar.',
     icon: Utensils,
-    color: '#ea580c',
+    color: '#c2410c',
     bgColor: '#fff7ed',
     borderColor: '#fed7aa',
     examples: 'Kopi Artisan, Pastry, Makanan Siap Saji, Katering'
@@ -37,7 +37,7 @@ export const CATALOG_TYPES_INFO = [
     tagline: 'Barbershop, Studio Foto, Salon, Konsultan & Reparasi',
     description: 'Etalase paket jasa profesional dengan kejelasan estimasi durasi pengerjaan, lokasi layanan (studio/onsite), dan booking langsung ke WhatsApp.',
     icon: Briefcase,
-    color: '#7c3aed',
+    color: '#6d28d9',
     bgColor: '#f5f3ff',
     borderColor: '#ddd6fe',
     examples: 'Grooming Pria, Sesi Foto Studio, Arsitektur, Kursus'
@@ -48,7 +48,7 @@ export const CATALOG_TYPES_INFO = [
     tagline: 'Template Desain, Spreadsheet, E-Book & Software',
     description: 'Etalase aset digital dengan spesifikasi format berkas (.pdf, .fig, .xlsx), ukuran file, dan kejelasan lisensi komersial siap kirim.',
     icon: FileCode,
-    color: '#0284c7',
+    color: '#0369a1',
     bgColor: '#f0f9ff',
     borderColor: '#bae6fd',
     examples: 'UI Kit Figma, Spreadsheet Akuntansi, E-Book Panduan'
@@ -59,7 +59,7 @@ export const CATALOG_TYPES_INFO = [
     tagline: 'Aquascape, Ikan Hias, Reptil, Burung & Pet Shop',
     description: 'Katalog spesifikasi hewan hidup dengan taksonomi latin ilmiah, daerah asal persebaran, karakter jinak, dan garansi hidup.',
     icon: PawPrint,
-    color: '#059669',
+    color: '#047857',
     bgColor: '#ecfdf5',
     borderColor: '#a7f3d0',
     examples: 'Reptil Eksotis, Nano Aquascape, Ikan Hias, Mamalia Kecil'
@@ -70,7 +70,7 @@ export const CATALOG_TYPES_INFO = [
     tagline: 'Tanaman Hias, Aroid, Sukulen, Florist & Perkebunan',
     description: 'Etalase botani dengan panduan kebutuhan cahaya matahari, frekuensi penyiraman berkala, dan nama latin ilmiah tanaman.',
     icon: Leaf,
-    color: '#16a34a',
+    color: '#166534',
     bgColor: '#f0fdf4',
     borderColor: '#bbf7d0',
     examples: 'Monstera Variegata, Sansevieria, Philodendron, Sukulen'
@@ -81,7 +81,7 @@ export const CATALOG_TYPES_INFO = [
     tagline: 'Rumah Tinggal, Ruko, Tanah Kavling, Villa & Sewa',
     description: 'Katalog properti dengan status transaksi (Jual / Sewa), legalitas sertifikat resmi (SHM/HGB), serta luas tanah & bangunan terverifikasi.',
     icon: Building2,
-    color: '#0d9488',
+    color: '#0f766e',
     bgColor: '#f0fdfa',
     borderColor: '#99f6e4',
     examples: 'Rumah Cluster, Ruko Komersial, Tanah Kavling, Paviliun'

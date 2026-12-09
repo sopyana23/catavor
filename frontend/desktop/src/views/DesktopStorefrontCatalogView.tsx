@@ -399,7 +399,8 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     fontSize: '0.82rem',
                     fontWeight: 800,
                     borderRadius: '0.6rem',
-                    background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
+                    backgroundColor: 'var(--primary)',
+                    backgroundImage: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
                     color: 'var(--on-primary, #ffffff)',
                     border: 'none',
                     cursor: 'pointer',
@@ -473,9 +474,9 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     gap: '0.4rem', 
                     padding: '0.28rem 0.85rem', 
                     borderRadius: '20px', 
-                    backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                    border: '1px solid rgba(225, 29, 72, 0.2)',
-                    color: '#e11d48', 
+                    backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                    border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
+                    color: 'var(--status-closed-text, #991b1b)', 
                     fontSize: '0.74rem', 
                     fontWeight: 800, 
                     textTransform: 'uppercase', 
@@ -486,7 +487,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                       width: '6px', 
                       height: '6px', 
                       borderRadius: '50%', 
-                      backgroundColor: '#e11d48' 
+                      backgroundColor: 'var(--status-closed-text, #991b1b)' 
                     }} />
                     Status: Ditangguhkan Sementara
                   </div>

@@ -222,12 +222,13 @@ export const FormattedText: React.FC<FormattedTextProps> = ({
               rel={sec.isExternal ? 'noopener noreferrer' : undefined}
               onClick={(e) => handleLinkClick(sec.sanitizedUrl, e)}
               style={{
-                color: 'var(--primary, #1e3a8a)',
+                color: 'var(--primary-strong, var(--primary, #1e3a8a))',
                 textDecoration: 'underline',
                 textUnderlineOffset: '3px',
                 fontWeight: 600,
                 display: 'inline-flex',
                 alignItems: 'center',
+                minHeight: '44px',
                 gap: '0.18rem',
                 cursor: 'pointer'
               }}

@@ -445,8 +445,10 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
               onClick={() => smartBack(handleCloseDetail)}
               aria-label="Kembali"
               style={{
-                width: '38px',
-                height: '38px',
+                width: '44px',
+                height: '44px',
+                minWidth: '44px',
+                minHeight: '44px',
                 backgroundColor: 'var(--bg-card-hover)',
                 border: '1px solid var(--border-light)',
                 borderRadius: '10px',
@@ -491,8 +493,10 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 setShowDetailActionDropdown(prev => !prev);
               }}
               style={{
-                width: '38px',
-                height: '38px',
+                width: '44px',
+                height: '44px',
+                minWidth: '44px',
+                minHeight: '44px',
                 backgroundColor: showDetailActionDropdown ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
                 border: showDetailActionDropdown ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                 borderRadius: '10px',
@@ -538,6 +542,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                     alignItems: 'center',
                     gap: '0.55rem',
                     width: '100%',
+                    minHeight: '44px',
                     padding: '0.55rem 0.65rem',
                     fontSize: '0.82rem',
                     fontWeight: 600,
@@ -564,6 +569,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                     alignItems: 'center',
                     gap: '0.55rem',
                     width: '100%',
+                    minHeight: '44px',
                     padding: '0.55rem 0.65rem',
                     fontSize: '0.82rem',
                     fontWeight: 600,
@@ -733,6 +739,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 {totalGalleryImages > 1 && (
                   <button
                     type="button"
+                    aria-label="Foto Sebelumnya"
                     onClick={(e) => {
                       e.stopPropagation();
                       setActiveImageIndex((currentImgIdx - 1 + totalGalleryImages) % totalGalleryImages);
@@ -742,8 +749,10 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                       left: '0.75rem',
                       top: '50%',
                       transform: 'translateY(-50%)',
-                      width: '36px',
-                      height: '36px',
+                      width: '44px',
+                      height: '44px',
+                      minWidth: '44px',
+                      minHeight: '44px',
                       borderRadius: '50%',
                       backgroundColor: 'rgba(15, 23, 42, 0.72)',
                       border: '1px solid rgba(255, 255, 255, 0.2)',
@@ -764,6 +773,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 {totalGalleryImages > 1 && (
                   <button
                     type="button"
+                    aria-label="Foto Selanjutnya"
                     onClick={(e) => {
                       e.stopPropagation();
                       setActiveImageIndex((currentImgIdx + 1) % totalGalleryImages);
@@ -773,8 +783,10 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                       right: '0.75rem',
                       top: '50%',
                       transform: 'translateY(-50%)',
-                      width: '36px',
-                      height: '36px',
+                      width: '44px',
+                      height: '44px',
+                      minWidth: '44px',
+                      minHeight: '44px',
                       borderRadius: '50%',
                       backgroundColor: 'rgba(15, 23, 42, 0.72)',
                       border: '1px solid rgba(255, 255, 255, 0.2)',
@@ -839,6 +851,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                     <button
                       key={idx}
                       type="button"
+                      aria-label={`Lihat foto ${idx + 1}`}
                       onClick={() => setActiveImageIndex(idx)}
                       style={{
                         padding: 0,
