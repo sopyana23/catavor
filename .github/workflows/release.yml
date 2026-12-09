@@ -92,13 +92,17 @@ jobs:
             frontend/tablet/package-lock.json
             frontend/mobile/package-lock.json
 
-      - name: Frontend typecheck & build
+      - name: Frontend lint, typecheck & build
         run: |
           set -e
           for spa in desktop tablet mobile; do
             echo "::group::frontend/$spa"
             cd "frontend/$spa"
             npm ci --no-audit --no-fund
+            npm run lint -- --deny-warnings
+            if [ "$spa" = "desktop" ]; then
+              (cd ../shared && ../desktop/node_modules/.bin/oxlint --deny-warnings .)
+            fi
             npx tsc -b --noEmit
             npm run build
             cd ../..

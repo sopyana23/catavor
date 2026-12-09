@@ -163,6 +163,14 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Lint (oxlint --deny-warnings)
+        run: npm run lint -- --deny-warnings
+
+      - name: Lint (frontend/shared)
+        if: matrix.app == 'desktop'
+        working-directory: frontend/shared
+        run: ../desktop/node_modules/.bin/oxlint --deny-warnings .
+
       - name: Typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=4096
