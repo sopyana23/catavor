@@ -42,10 +42,12 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
   return (
     <section aria-label={sectionTitle} style={containerWrapperStyle}>
       <h3
+        className="catavor-detail-section-heading"
         style={{
           fontSize: isDesktop ? '1.05rem' : '0.95rem',
           fontWeight: isTabletFull ? 800 : 700,
           color: 'var(--text-primary)',
+          fontFamily: 'var(--font-heading)',
           margin: 0,
           marginBottom: highlights.length > 0 ? '0.8rem' : '0.65rem',
           letterSpacing: '-0.01em',
@@ -72,10 +74,11 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
           {highlights.map((hl) => (
             <div
               key={hl.key}
+              className="catavor-detail-spec-tile"
               style={{
                 padding: isMobile ? '0.65rem 0.75rem' : '0.7rem 0.85rem',
                 borderRadius: '0.65rem',
-                backgroundColor: hl.accent ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                backgroundColor: hl.accent ? 'var(--primary-glow)' : 'var(--bg-card)',
                 border: hl.accent ? '1px solid color-mix(in srgb, var(--primary) 34%, transparent)' : '1px solid var(--border-light)',
                 display: 'flex',
                 flexDirection: 'column',
@@ -118,6 +121,7 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
       {rows.length > 0 && (
         <div
           data-testid="product-spec-rows"
+          className="catavor-detail-spec-table"
           style={{
             display: isDesktop ? 'grid' : 'flex',
             ...(isDesktop
@@ -128,7 +132,7 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
               : {
                   flexDirection: 'column' as const,
                 }),
-            backgroundColor: isDesktop || isMobile ? 'var(--card-bg-gradient)' : 'var(--bg-deep)',
+            backgroundColor: 'var(--bg-card)',
             border: '1px solid var(--border-light)',
             borderRadius: '0.75rem',
             padding: isDesktop ? '0.5rem 1.25rem' : '0.25rem 0.95rem',

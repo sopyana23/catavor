@@ -709,13 +709,13 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
             </div>
           ) : !token ? (
             /* ADMIN LOGIN SCREEN (DYNAMIC HIGH-CONTRAST DESIGN - PURE FORM WITHOUT HEADER) */
-            <main style={{
+            <main className="catavor-store-login-shell" style={{
               minHeight: '100vh',
               width: '100%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: 'var(--bg-deep)',
+              backgroundColor: 'transparent',
               color: 'var(--text-primary)',
               padding: '2.5rem 1.5rem',
               boxSizing: 'border-box'
@@ -729,7 +729,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                 padding: '2.5rem 2.25rem',
                 boxShadow: 'var(--shadow-premium)',
                 boxSizing: 'border-box'
-              }} className="animate-fade-in">
+              }} className="animate-fade-in catavor-store-login-card">
                 <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
                   <div style={{
                     width: '56px',
@@ -750,7 +750,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       <Store size={28} />
                     )}
                   </div>
-                  <h1 style={{
+                  <h1 className="catavor-login-title" style={{
                     fontSize: '1.35rem',
                     fontWeight: 800,
                     color: 'var(--text-primary)',

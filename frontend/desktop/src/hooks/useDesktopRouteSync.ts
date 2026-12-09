@@ -102,18 +102,26 @@ export function useDesktopRouteSync(ctx: {
       if (isPlatformRoute) return;
 
       const currentActiveSlug = storeSlug || latestRef.current.ctx.getStoreSlug();
-      if (view === 'admin' && currentActiveSlug) {
+      const hasActiveAuthSession = Boolean(token);
+      if (view === 'admin' && currentActiveSlug && hasActiveAuthSession) {
+        document.body.removeAttribute('data-login-surface');
         applyMerchantAdminTheme(merchantAdminThemeMode);
         return;
       }
       if (currentActiveSlug) {
+        if (view === 'admin' && !hasActiveAuthSession) {
+          document.body.setAttribute('data-login-surface', 'true');
+        } else {
+          document.body.removeAttribute('data-login-surface');
+        }
         const activeTheme = (settings as any)?.store_theme || adminUser?.store_theme || 'navy';
         const activeThemeConfig = (settings as any)?.theme_config || null;
         applyPublicStoreTheme(activeTheme, { isAdminActive: false, forcePublic: true, themeConfig: activeThemeConfig });
       } else {
+        document.body.removeAttribute('data-login-surface');
         applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true, clearModular: true });
       }
-    }, [view, storeSlug, merchantAdminThemeMode, (settings as any)?.store_theme, (settings as any)?.theme_config, adminUser?.store_theme]);
+    }, [view, storeSlug, token, merchantAdminThemeMode, (settings as any)?.store_theme, (settings as any)?.theme_config, adminUser?.store_theme]);
   useEffect(() => {
       const {
         adminUser: latestAdminUser,

@@ -93,13 +93,13 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
              FULL-PAGE MOBILE DETAIL VIEW (ADMIN VS PUBLIC SEPARATED)
              ========================================================== */
           <div
-            className="animate-fade-in"
+            className="animate-fade-in catavor-detail-page"
             data-detail-context={isAdminDetail ? 'admin' : 'public'}
             style={{
               minHeight: '100vh',
               display: 'flex',
               flexDirection: 'column',
-              backgroundColor: isAdminDetail ? 'var(--bg-deep)' : 'var(--bg-card)',
+              backgroundColor: isAdminDetail ? 'var(--bg-deep)' : 'transparent',
             }}
           >
           {/* Persistent Mode Pratinjau Banner ONLY for Public Detail View */}
@@ -107,7 +107,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
           {/* Auto-Hide Header on Scroll Down & Reveal on Scroll Up */}
           <header
             ref={detailHeaderRef}
-            className={`mobile-sticky-top-stack ${(isStoreOwner && !isAdminDetail && !window.location.pathname.toLowerCase().includes('/admin')) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
+            className={`mobile-sticky-top-stack catavor-detail-topbar ${(isStoreOwner && !isAdminDetail && !window.location.pathname.toLowerCase().includes('/admin')) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
             style={{
               backgroundColor: 'var(--header-bg)',
               backdropFilter: 'blur(16px)',
@@ -673,7 +673,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                   )}
                 </div>
               )}
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.3, marginBottom: '0.5rem' }}>
+              <h2 className="catavor-detail-title" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', lineHeight: 1.3, marginBottom: '0.5rem' }}>
                 {selectedFauna.name}
               </h2>
               {(selectedFauna.product_type === 'fauna' || selectedFauna.product_type === 'plant') && isNonEmptyValue(selectedFauna.scientific_name) && (
@@ -729,7 +729,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
             {activeTab !== 'admin' && getRecommendations(selectedFauna).length > 0 && (
               <div style={{ padding: '1rem', borderTop: '1px solid var(--border-light)', marginTop: '1rem' }}>
                 <div style={{ marginBottom: '0.75rem' }}>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                  <h3 className="catavor-detail-section-heading" style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', margin: 0 }}>
                     Rekomendasi Katalog Lainnya
                   </h3>
                   <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.15rem', marginBottom: 0 }}>
@@ -756,7 +756,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
           </div>
 
           {/* Footer (Sticky/Floating) */}
-          <div data-bottom-sticky="true" style={{
+          <div data-bottom-sticky="true" className="catavor-detail-bottom-bar" style={{
             position: 'fixed',
             bottom: 0,
             left: 0,
@@ -926,7 +926,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                         setShowMarketplacesSubMenu(false);
                         setShowPurchaseOptions(true);
                       }}
-                      className="btn-primary"
+                      className="btn-primary catavor-detail-cta-primary"
                       style={{
                         flex: 1,
                         height: '44px',

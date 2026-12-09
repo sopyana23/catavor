@@ -1,6 +1,7 @@
 import React from 'react';
 import '../styles/storefrontDetail.css';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
@@ -121,19 +122,19 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
              FULL-PAGE DESKTOP DETAIL VIEW (DISTINCT ADMIN VS PUBLIC THEME)
              ========================================================== */
           <div
-            className="animate-fade-in"
+            className="animate-fade-in catavor-detail-page"
             data-detail-context={isAdminDetail ? 'admin' : 'public'}
             style={{
               minHeight: '100vh',
               display: 'flex',
               flexDirection: 'column',
-              backgroundColor: isAdminDetail ? 'var(--bg-deep)' : 'var(--bg-card)'
+              backgroundColor: isAdminDetail ? 'var(--bg-deep)' : 'transparent'
             }}
           >
             {/* Persistent Preview Banner ONLY for Public Storefront Detail View */}
             {!isAdminDetail && renderStoreOwnerPreviewBar({ isDetail: true })}
             {/* Header */}
-            <div style={{
+            <div className="catavor-detail-topbar" style={{
               position: 'sticky',
               top: (!isAdminDetail && isPublicPreviewMode) ? '41px' : 0,
               backgroundColor: 'var(--bg-card)',
@@ -642,6 +643,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                     <div>
                       {/* Main Hero Container */}
                       <div 
+                        className="catavor-detail-gallery-frame"
                         style={{ 
                           position: 'relative', 
                           borderRadius: '1.25rem', 
@@ -920,7 +922,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
                   {/* Status Ketersediaan Badge */}
                   {selectedFauna.conservation_status && (
-                    <span style={{
+                    <span className="catavor-detail-status-badge" style={{
                       fontSize: '0.78rem',
                       fontWeight: 800,
                       padding: '0.25rem 0.65rem',
@@ -1012,7 +1014,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   )}
                 </div>
                 
-                <h2 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: '0.5rem' }}>
+                <h2 className="catavor-detail-title" style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', lineHeight: 1.2, marginBottom: '0.5rem' }}>
                   {selectedFauna.name}
                 </h2>
                 
@@ -1024,11 +1026,11 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
 
                 <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap", marginBottom: "1.25rem" }}>
                   <span style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>Kategori:</span>
-                  <span style={{
+                  <span className="catavor-detail-category-pill" style={{
                     color: "var(--text-primary)",
                     fontWeight: 700,
                     fontSize: "0.92rem",
-                    backgroundColor: "rgba(255, 255, 255, 0.05)",
+                    backgroundColor: "var(--bg-deep)",
                     padding: "0.15rem 0.55rem",
                     borderRadius: "6px",
                     border: "1px solid var(--border-light)"
@@ -1143,7 +1145,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       <Sparkles size={12} />
                       <span>Koleksi Serupa & Pilihan</span>
                     </div>
-                    <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+                    <h3 className="catavor-detail-section-heading" style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', margin: 0, letterSpacing: '-0.02em' }}>
                       Rekomendasi Katalog Lainnya
                     </h3>
                     <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.35rem', marginBottom: 0 }}>
@@ -1178,11 +1180,19 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
             );
           })()}
 
+          {!isAdminDetail && settings && (
+            <StorefrontAttributionFooter
+              plan={settings.plan}
+              storeTitle={settings.store_title}
+              storeSlug={storeSlug || settings.slug}
+            />
+          )}
           </div>
 
           {/* Sticky Bottom Footer - Dynamic Theme & High Contrast */}
           <div
             data-bottom-sticky="true"
+            className="catavor-detail-bottom-bar"
             style={{
             position: 'fixed',
             bottom: 0,
@@ -1401,7 +1411,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       }
                       setShowPurchaseOptions(true);
                     }}
-                    className="btn-primary"
+                    className="btn-primary catavor-detail-cta-primary"
                     style={{
                       height: '45px',
                       padding: '0 2.5rem',
@@ -1433,7 +1443,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   <button 
                     type="button"
                     onClick={() => handleShareItem(selectedFauna)}
-                    className="btn-secondary"
+                    className="btn-secondary catavor-detail-cta-secondary"
                     style={{
                       height: '45px',
                       padding: '0 1.5rem',

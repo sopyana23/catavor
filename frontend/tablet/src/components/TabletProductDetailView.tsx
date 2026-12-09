@@ -22,6 +22,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
+import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { ProductImportantInfoSection } from './TabletAboutComponents';
@@ -420,12 +421,12 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
     return (
       <div
-        className="animate-fade-in"
+        className="animate-fade-in catavor-detail-page"
         data-detail-context="public"
-        style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)' }}
+        style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'transparent' }}
       >
         {/* Sticky Detail Top Bar */}
-        <div style={{
+        <div className="catavor-detail-topbar" style={{
           position: 'sticky',
           top: 0,
           backgroundColor: 'var(--bg-card)',
@@ -588,6 +589,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
             {/* Left Column: Media Gallery */}
             <div style={{ position: 'sticky', top: '80px' }}>
               <div 
+                className="catavor-detail-gallery-frame"
                 style={{
                   position: 'relative',
                   borderRadius: '1.15rem',
@@ -876,7 +878,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 {/* Badges Row */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
                   {selectedFauna.conservation_status && (
-                    <span style={{
+                    <span className="catavor-detail-status-badge" style={{
                       fontSize: '0.76rem',
                       fontWeight: 800,
                       padding: '0.2rem 0.6rem',
@@ -916,7 +918,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                   )}
                 </div>
 
-                <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0', lineHeight: 1.3 }}>
+                <h1 className="catavor-detail-title" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', margin: '0 0 0.5rem 0', lineHeight: 1.3 }}>
                   {selectedFauna.name}
                 </h1>
 
@@ -928,11 +930,11 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
                   <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>Kategori:</span>
-                  <span style={{
+                  <span className="catavor-detail-category-pill" style={{
                     color: 'var(--text-primary)',
                     fontWeight: 700,
                     fontSize: '0.86rem',
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    backgroundColor: 'var(--bg-deep)',
                     padding: '0.15rem 0.55rem',
                     borderRadius: '6px',
                     border: '1px solid var(--border-light)'
@@ -947,7 +949,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
               {/* Product Description */}
               <div>
-                <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
+                <h3 className="catavor-detail-section-heading" style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', margin: '0 0 0.5rem 0' }}>
                   Deskripsi Lengkap
                 </h3>
                 <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
@@ -1013,7 +1015,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                     <Sparkles size={12} />
                     <span>Koleksi Serupa &amp; Pilihan</span>
                   </div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                  <h3 className="catavor-detail-section-heading" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', margin: 0 }}>
                     Rekomendasi Katalog Lainnya
                   </h3>
                   <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem', marginBottom: 0 }}>
@@ -1038,11 +1040,19 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
               </div>
             );
           })()}
+          {settings && (
+            <StorefrontAttributionFooter
+              plan={settings.plan}
+              storeTitle={settings.store_title}
+              storeSlug={settings.slug}
+            />
+          )}
         </div>
 
         {/* Sticky Bottom Action Bar (Identical to Desktop) */}
         <div
           data-bottom-sticky="true"
+          className="catavor-detail-bottom-bar"
           style={{
           position: 'fixed',
           bottom: 0,
@@ -1070,6 +1080,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <button
               type="button"
+              className="catavor-detail-cta-secondary"
               onClick={() => smartBack(handleCloseDetail)}
               aria-label="Kembali"
               style={{
@@ -1093,6 +1104,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
             <button
               type="button"
+              className="catavor-detail-cta-primary"
               onClick={() => {
                 setPurchaseQty(minOrderVal);
                 setShowMarketplacesSubMenu(false);
@@ -1120,6 +1132,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
             <button
               type="button"
+              className="catavor-detail-cta-secondary"
               onClick={() => handleShareItem(selectedFauna)}
               style={{
                 minHeight: '44px',

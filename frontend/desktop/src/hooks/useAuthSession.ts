@@ -1456,7 +1456,13 @@ export function useAuthSession(ctx: {
       const params = new URLSearchParams();
   
       if (view === 'admin') {
-        if (isSuspendedAccount) {
+        if (!token) {
+          // Keep unauthenticated store-scoped login cleanly at /:slug/login instead of rewriting to /admin/items
+          if (path.endsWith('/login') || path.startsWith('/login/')) {
+            return;
+          }
+          targetPath += `/login`;
+        } else if (isSuspendedAccount) {
           if (desktopSuspendedView === 'chat') {
             targetPath += `/admin/appeal`;
           } else {
@@ -1628,7 +1634,7 @@ export function useAuthSession(ctx: {
         isInitialLoadRef.current = false;
       }
       latestIsUserNavRef.current = false;
-    }, [view, adminTab, isSuspendedAccount, desktopSuspendedView, settingsSubTab, profileSubTab, showQRModal, showCrudModal, crudMode, editId, activePublicTab, isDetailActive, selectedFauna, selectedTicket, selectedNotificationDetail, storeSlug, error, showStoreSwitcherModal]);
+    }, [view, token, adminTab, isSuspendedAccount, desktopSuspendedView, settingsSubTab, profileSubTab, showQRModal, showCrudModal, crudMode, editId, activePublicTab, isDetailActive, selectedFauna, selectedTicket, selectedNotificationDetail, storeSlug, error, showStoreSwitcherModal]);
   useEffect(() => {
       const {
         adminUser: latestAdminUser,

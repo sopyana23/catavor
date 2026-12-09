@@ -221,7 +221,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                   </div>
                 </header>
               ) : (
-                <header className="mobile-header">
+                <header className={`mobile-header${activeTab !== 'admin' ? ' catavor-public-header' : ''}`}>
                   <div className="container">
                     {(() => {
                       // About Page Sub-View: QR Code Sub-Page Header
@@ -948,7 +948,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
           {/* Fixed Bottom Navigation Bar (Hidden on Sub-pages & Deep Views, and hidden when store is suspended or unauthenticated login) */}
           {isBottomNavVisible && !isSuspendedAccountState && !(activeTab === 'admin' && !token) && (
             <ErrorBoundary sectionName="Bilah Navigasi Bawah (Mobile)">
-              <nav className="bottom-nav">
+              <nav className={`bottom-nav${!(activeTab === 'admin' && token && (isStoreOwner || Boolean(adminUser))) ? ' catavor-public-bottom-nav' : ''}`}>
                 {activeTab === 'admin' && token && (isStoreOwner || Boolean(adminUser)) ? (
                   /* MERCHANT ADMIN BOTTOM BAR (NATIVE APP STYLE) */
                   <>

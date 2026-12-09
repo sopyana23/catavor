@@ -180,13 +180,13 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                         </div>
                       ) : !token ? (
                         /* ADMIN LOGIN (MOBILE - DYNAMIC HIGH-CONTRAST DESIGN - PURE FORM WITHOUT HEADER) */
-                        <div style={{
+                        <div className="catavor-store-login-shell" style={{
                           minHeight: '100vh',
                           width: '100%',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: 'var(--bg-deep)',
+                          backgroundColor: 'transparent',
                           color: 'var(--text-primary)',
                           padding: '2rem 1rem',
                           boxSizing: 'border-box'
@@ -200,7 +200,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                             padding: '2rem 1.5rem',
                             boxShadow: 'var(--shadow-premium)',
                             boxSizing: 'border-box'
-                          }} className="animate-fade-in">
+                          }} className="animate-fade-in catavor-store-login-card">
                             <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
                               <div style={{
                                 width: '52px',
@@ -221,7 +221,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   <Store size={26} />
                                 )}
                               </div>
-                              <h1 style={{
+                              <h1 className="catavor-login-title" style={{
                                 fontSize: '1.25rem',
                                 fontWeight: 800,
                                 color: 'var(--text-primary)',

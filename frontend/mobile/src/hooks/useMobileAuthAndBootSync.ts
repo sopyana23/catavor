@@ -1442,7 +1442,12 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
         targetPath += `/admin/items/create/${prodType}`;
       }
     } else if (activeTab === 'admin') {
-      if (isSuspendedAccountState) {
+      if (!c.token) {
+        if (path.endsWith('/login') || path.startsWith('/login/')) {
+          return;
+        }
+        targetPath += `/login`;
+      } else if (isSuspendedAccountState) {
         if (adminSubTab === 'help') {
           targetPath += `/admin/appeal`;
         } else {

@@ -174,7 +174,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
             </div>
           </header>
         ) : (
-          <header className="app-header public-storefront-header" data-branding-tier={brandingPolicy.tier}>
+          <header className="app-header public-storefront-header catavor-public-header" data-branding-tier={brandingPolicy.tier}>
             <div className="container header-content">
               <div className="logo-area">
                 {showProStoreNav ? (
@@ -234,7 +234,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                         Catavor
                       </span>
                     </a>
-                    <span style={{
+                    <span className="catavor-header-brand-badge" style={{
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       padding: '0.18rem 0.6rem',
@@ -259,7 +259,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                       <button
                         type="button"
                         onClick={handleShareStore}
-                        className="btn-secondary"
+                        className="btn-secondary catavor-header-action-btn"
                         style={{
                           padding: '0.45rem 0.95rem',
                           fontSize: '0.82rem',
@@ -278,7 +278,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                       <button
                         type="button"
                         onClick={handleReportStore}
-                        className="btn-secondary"
+                        className="btn-secondary catavor-header-action-btn"
                         style={{
                           padding: '0.45rem 0.95rem',
                           fontSize: '0.82rem',

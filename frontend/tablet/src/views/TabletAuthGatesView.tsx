@@ -397,17 +397,17 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
   }
   if (mode === 'store_admin_login') {
     return (
-        <main style={{
+        <main className="catavor-store-login-shell" style={{
           minHeight: '100vh',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: 'var(--bg-deep)',
+          backgroundColor: 'transparent',
           color: 'var(--text-primary)',
           padding: '2rem 1.5rem',
           boxSizing: 'border-box'
         }}>
-          <div style={{
+          <div className="catavor-store-login-card" style={{
             width: '100%',
             maxWidth: '440px',
             backgroundColor: 'var(--bg-card)',
@@ -437,7 +437,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   <Store size={28} />
                 )}
               </div>
-              <h1 style={{
+              <h1 className="catavor-login-title" style={{
                 fontSize: '1.35rem',
                 fontWeight: 800,
                 color: 'var(--text-primary)',

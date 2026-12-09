@@ -3045,18 +3045,26 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     if (isPlatformStaffConsole) return;
 
     const currentActiveSlug = storeSlug || getStoreSlug();
-    if (activeTab === 'admin' && currentActiveSlug) {
+    const hasActiveAuthSession = Boolean(token);
+    if (activeTab === 'admin' && currentActiveSlug && hasActiveAuthSession) {
+      document.body.removeAttribute('data-login-surface');
       applyMerchantAdminTheme(themeMode);
       return;
     }
     if (currentActiveSlug) {
+      if (activeTab === 'admin' && !hasActiveAuthSession) {
+        document.body.setAttribute('data-login-surface', 'true');
+      } else {
+        document.body.removeAttribute('data-login-surface');
+      }
       const publicTheme = (settings as any)?.store_theme || (adminUser as any)?.store_theme || 'navy';
       const publicThemeConfig = (settings as any)?.theme_config || null;
       applyPublicStoreTheme(publicTheme, { isAdminActive: false, forcePublic: true, themeConfig: publicThemeConfig });
     } else {
+      document.body.removeAttribute('data-login-surface');
       applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true, clearModular: true });
     }
-  }, [activeTab, storeSlug, themeMode, (settings as any)?.store_theme, (settings as any)?.theme_config, (adminUser as any)?.store_theme]);
+  }, [activeTab, storeSlug, token, themeMode, (settings as any)?.store_theme, (settings as any)?.theme_config, (adminUser as any)?.store_theme]);
 
   const earlyAppViewCtx: Record<string, any> = {
     BROKEN_IMG_FALLBACK, MAX_PRODUCT_PHOTOS, POLICY_TAB_LABELS, TICKET_CATEGORIES, TICKET_PRIORITIES, aboutSubView,
