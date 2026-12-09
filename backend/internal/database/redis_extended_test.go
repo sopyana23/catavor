@@ -148,20 +148,33 @@ func TestRedis_HashCachePartScanDeleteAndCleanBlacklist(t *testing.T) {
 	mr := useMiniRedis(t)
 	ctx := context.Background()
 
-	// Seed >100 matching keys to exercise multi-batch SCAN + batch DEL
+	// Seed >100 matching keys to exercise multi-batch SCAN + batch DEL via DeleteKeysByPattern
 	for i := 0; i < 135; i++ {
 		_ = mr.Set(fmt.Sprintf("catavor:store:99:products:k%d", i), "1")
 	}
 	_ = mr.Set("catavor:store:100:products:keep", "1")
 
-	InvalidateStoreProductsCache(ctx, 99)
+	DeleteKeysByPattern(ctx, "catavor:store:99:products:*")
 	for i := 0; i < 135; i++ {
 		if mr.Exists(fmt.Sprintf("catavor:store:99:products:k%d", i)) {
-			t.Fatalf("key k%d survived InvalidateStoreProductsCache", i)
+			t.Fatalf("key k%d survived DeleteKeysByPattern", i)
 		}
 	}
 	if !mr.Exists("catavor:store:100:products:keep") {
 		t.Fatal("unrelated store cache key deleted")
+	}
+
+	// Verify O(1) Store Epoch Bump in InvalidateStoreProductsCache (isolates store 99 from store 100)
+	v99Before := GetStoreCacheVersion(ctx, 99)
+	v100Before := GetStoreCacheVersion(ctx, 100)
+	InvalidateStoreProductsCache(ctx, 99)
+	v99After := GetStoreCacheVersion(ctx, 99)
+	v100After := GetStoreCacheVersion(ctx, 100)
+	if v99After <= v99Before {
+		t.Fatalf("expected store 99 cache epoch to advance, before=%d after=%d", v99Before, v99After)
+	}
+	if v100After != v100Before {
+		t.Fatalf("expected store 100 cache epoch to remain isolated, before=%d after=%d", v100Before, v100After)
 	}
 
 	// BlacklistToken with healthy Redis should not duplicate entries into RAM fallback map

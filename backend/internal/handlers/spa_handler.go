@@ -161,6 +161,21 @@ func extractSPAStoreSlug(path string, customResolved *services.ResolvedCustomDom
 	return "", false
 }
 
+func isStoreLoginSPARoute(path string) bool {
+	trimmed := strings.ToLower(strings.Trim(strings.TrimSpace(path), "/"))
+	if trimmed == "" || trimmed == "login" {
+		return false
+	}
+	parts := strings.Split(trimmed, "/")
+	if len(parts) == 2 && parts[1] == "login" && !spaReservedSegments[parts[0]] {
+		return true
+	}
+	if len(parts) == 2 && parts[0] == "login" && !spaReservedSegments[parts[1]] {
+		return true
+	}
+	return false
+}
+
 func isPrivateSPARoute(path string) bool {
 	lower := strings.ToLower(path)
 	return strings.Contains(lower, "/admin") ||
@@ -414,12 +429,19 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	}
 
 	hasStoreOG := false
-	if hasSlug && !isBlacklistedSlug && !isPrivateSPARoute(path) && h.db != nil {
-		if ogTags, storeMetaTitle, storeMetaDesc := buildStorefrontOpenGraphMeta(c, h.db, h.cfg, targetSlug, customResolved); ogTags != "" {
-			headBuilder.WriteString(ogTags)
-			pageTitle = storeMetaTitle
-			pageDesc = storeMetaDesc
-			hasStoreOG = true
+	if hasSlug && !isBlacklistedSlug && h.db != nil {
+		if !isPrivateSPARoute(path) {
+			if ogTags, storeMetaTitle, storeMetaDesc := buildStorefrontOpenGraphMeta(c, h.db, h.cfg, targetSlug, customResolved); ogTags != "" {
+				headBuilder.WriteString(ogTags)
+				pageTitle = storeMetaTitle
+				pageDesc = storeMetaDesc
+				hasStoreOG = true
+			}
+		} else if isStoreLoginSPARoute(path) {
+			if loginMetaTags, loginTitle := buildStoreLoginThemeMeta(h.db, targetSlug); loginMetaTags != "" {
+				headBuilder.WriteString(loginMetaTags)
+				pageTitle = loginTitle
+			}
 		}
 	}
 
@@ -611,17 +633,19 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 	}
 
 	origin := resolveSPAOrigin(c, cfg, customResolved)
-	canonicalURL := origin + "/" + store.Slug
+	storeRootURL := origin + "/" + store.Slug
 	if customResolved != nil {
-		canonicalURL = "https://" + customResolved.CustomDomain + c.Path()
+		storeRootURL = "https://" + customResolved.CustomDomain
 	} else if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(store.CustomDomainStatus), "active") {
-		canonicalURL = "https://" + strings.ToLower(strings.TrimSpace(*store.CustomDomain))
+		storeRootURL = "https://" + strings.ToLower(strings.TrimSpace(*store.CustomDomain))
 	}
+	canonicalURL := storeRootURL
 
 	storeTitle := strings.TrimSpace(store.StoreTitle)
 	if storeTitle == "" {
 		storeTitle = store.Slug
 	}
+	isAboutRoute := isStorefrontAboutPath(c.Path()) || strings.EqualFold(strings.TrimSpace(c.Query("tab")), "about")
 	ogTitle := storeTitle + " — Katalog Digital"
 	ogDesc := firstNonEmptyTrimmed(store.StoreSlogan, store.AboutSlogan, store.AboutDescription, "Jelajahi katalog digital resmi dan lakukan pemesanan dengan mudah.")
 	ogImage := sanitizeOGImageURL(firstNonEmptyTrimmed(store.StoreCoverURL, store.StoreLogoURL), origin)
@@ -645,13 +669,27 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 					ogImage = pImg
 				}
 				lcpPreloadHref = sanitizePreloadImageHref(product.ImageURL)
-				canonicalURL = fmt.Sprintf("%s?item=%d", strings.TrimRight(canonicalURL, "/"), product.ID)
+				canonicalURL = fmt.Sprintf("%s?item=%d", strings.TrimRight(storeRootURL, "/"), product.ID)
 			}
 		}
 	}
 
+	ogShareURL := canonicalURL
+	if !isItemDetailRoute && isAboutRoute {
+		canonicalURL = strings.TrimRight(storeRootURL, "/") + "/about"
+		ogShareURL = canonicalURL
+		ogTitle = "Tentang Kami — " + storeTitle
+		ogDesc = firstNonEmptyTrimmed(store.AboutDescription, store.AboutSlogan, store.StoreSlogan, "Kenali profil, lokasi, dan informasi resmi dari "+storeTitle+".")
+	} else if !isItemDetailRoute {
+		filterLabel, filterQuery := buildStorefrontFilterOGSummary(c)
+		if filterLabel != "" {
+			ogTitle = filterLabel + " — " + storeTitle
+			ogShareURL = strings.TrimRight(storeRootURL, "/") + "?" + filterQuery
+		}
+	}
+
 	// Conditional LCP hero preload for storefront catalog (skip on About sub-routes to avoid unused preload warnings)
-	if !isItemDetailRoute && !isStorefrontAboutPath(c.Path()) {
+	if !isItemDetailRoute && !isAboutRoute {
 		if coverHref := sanitizePreloadImageHref(store.StoreCoverURL); coverHref != "" {
 			lcpPreloadHref = coverHref
 		} else {
@@ -703,7 +741,10 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 	))
 	isCustomHost := customResolved != nil || (store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(store.CustomDomainStatus), "active"))
 	ogSiteName := resolveStorefrontOGSiteName(store.Plan, isCustomHost, storeTitle)
-	appendSocialMeta(&b, ogSiteName, ogType, ogTitle, ogDesc, canonicalURL, ogImage)
+	if customResolved == nil && canonicalURL != "" {
+		b.WriteString(fmt.Sprintf("\n    <link rel=\"canonical\" href=\"%s\" />", html.EscapeString(canonicalURL)))
+	}
+	appendSocialMeta(&b, ogSiteName, ogType, ogTitle, ogDesc, ogShareURL, ogImage)
 	if lcpPreloadHref != "" {
 		b.WriteString(fmt.Sprintf(
 			"\n    <link rel=\"preload\" as=\"image\" href=\"%s\" fetchpriority=\"high\" data-catavor-lcp-preload=\"server\" />",
@@ -711,6 +752,103 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 		))
 	}
 	return b.String(), ogTitle, ogDesc
+}
+
+func buildStoreLoginThemeMeta(db *gorm.DB, slug string) (string, string) {
+	var store models.Store
+	if err := db.Select("slug, store_title, store_logo_url, store_theme, theme_config, is_blacklisted, dormancy_status").
+		Where("LOWER(slug) = ?", slug).
+		First(&store).Error; err != nil {
+		return "", ""
+	}
+	if store.IsBlacklisted || store.DormancyStatus == "banned" || store.DormancyStatus == "purged" {
+		return "", ""
+	}
+	storeTitle := strings.TrimSpace(store.StoreTitle)
+	if storeTitle == "" {
+		storeTitle = store.Slug
+	}
+	resolvedThemeCfg := services.ResolveStoreThemeConfig(store.StoreTheme, store.ThemeConfig)
+	storeTheme := resolvedThemeCfg.Palette
+	themeConfigCompact := services.MarshalCompactStoreThemeConfig(resolvedThemeCfg)
+	cleanSlug := strings.ToLower(strings.TrimSpace(store.Slug))
+
+	var b strings.Builder
+	b.WriteString("\n    <meta name=\"robots\" content=\"noindex, nofollow\" />")
+	b.WriteString(fmt.Sprintf(
+		"\n    <meta name=\"catavor-store-theme\" content=\"%s\" data-slug=\"%s\" />",
+		html.EscapeString(storeTheme),
+		html.EscapeString(cleanSlug),
+	))
+	if themeConfigCompact != "" {
+		b.WriteString(fmt.Sprintf(
+			"\n    <meta name=\"catavor-store-theme-config\" content=\"%s\" data-slug=\"%s\" />",
+			html.EscapeString(themeConfigCompact),
+			html.EscapeString(cleanSlug),
+		))
+	}
+	storeLogo := strings.TrimSpace(store.StoreLogoURL)
+	if !strings.ContainsAny(storeLogo, "\r\n<>\"'") {
+		b.WriteString(fmt.Sprintf(
+			"\n    <meta name=\"catavor-store-logo\" content=\"%s\" data-slug=\"%s\" />",
+			html.EscapeString(storeLogo),
+			html.EscapeString(cleanSlug),
+		))
+	}
+	b.WriteString(fmt.Sprintf(
+		"\n    <meta name=\"catavor-store-title\" content=\"%s\" data-slug=\"%s\" />",
+		html.EscapeString(storeTitle),
+		html.EscapeString(cleanSlug),
+	))
+	return b.String(), "Masuk Pengelola — " + storeTitle
+}
+
+func buildStorefrontFilterOGSummary(c *fiber.Ctx) (string, string) {
+	typeLabels := map[string]string{
+		"physical": "Produk Fisik",
+		"food":     "Kuliner & F&B",
+		"digital":  "Produk Digital",
+		"service":  "Jasa & Layanan",
+		"plant":    "Tanaman & Botani",
+		"fauna":    "Fauna & Satwa",
+		"property": "Properti & Ruang",
+	}
+	vals := url.Values{}
+	var parts []string
+
+	rawType := strings.ToLower(strings.TrimSpace(c.Query("type")))
+	if lbl, ok := typeLabels[rawType]; ok {
+		parts = append(parts, lbl)
+		vals.Set("type", rawType)
+	}
+	rawCat := strings.TrimSpace(firstNonEmptyTrimmed(c.Query("cat"), c.Query("class")))
+	if rawCat != "" && !strings.EqualFold(rawCat, "all") {
+		if len(rawCat) > 60 {
+			rawCat = rawCat[:60]
+		}
+		parts = append(parts, rawCat)
+		vals.Set("cat", rawCat)
+	}
+	rawSub := strings.TrimSpace(firstNonEmptyTrimmed(c.Query("sub"), c.Query("habitat")))
+	if rawSub != "" && !strings.EqualFold(rawSub, "all") && !strings.EqualFold(rawSub, "share") && !strings.EqualFold(rawSub, "qrcode") {
+		if len(rawSub) > 60 {
+			rawSub = rawSub[:60]
+		}
+		parts = append(parts, rawSub)
+		vals.Set("sub", rawSub)
+	}
+	rawQ := strings.TrimSpace(firstNonEmptyTrimmed(c.Query("q"), c.Query("search")))
+	if rawQ != "" {
+		if len(rawQ) > 60 {
+			rawQ = rawQ[:60]
+		}
+		parts = append(parts, fmt.Sprintf("Pencarian \"%s\"", rawQ))
+		vals.Set("q", rawQ)
+	}
+	if len(parts) == 0 {
+		return "", ""
+	}
+	return strings.Join(parts, " · "), vals.Encode()
 }
 
 func isStorefrontAboutPath(path string) bool {

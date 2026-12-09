@@ -21,11 +21,128 @@ import (
 )
 
 var (
-	RedisClient *redis.Client
-	redisOnce   sync.Once
-	isRedisUp   bool
-	redisMu     sync.RWMutex
+	RedisClient       *redis.Client
+	redisOnce         sync.Once
+	isRedisUp         bool
+	redisMu           sync.RWMutex
+	localStoreVerMap  sync.Map // fallback store epoch version when Redis is unavailable
+	localSlugVerMap   sync.Map // fallback slug epoch version when Redis is unavailable
 )
+
+func bumpLocalEpoch(m *sync.Map, key any) uint64 {
+	actual, _ := m.LoadOrStore(key, &atomic.Uint64{})
+	counter := actual.(*atomic.Uint64)
+	next := counter.Add(1)
+	if next < 2 {
+		next = counter.Add(1)
+	}
+	return next
+}
+
+func readLocalEpoch(m *sync.Map, key any) uint64 {
+	if val, ok := m.Load(key); ok {
+		if v := val.(*atomic.Uint64).Load(); v > 0 {
+			return v
+		}
+	}
+	return 1
+}
+
+// GetStoreCacheVersion returns the monotonic O(1) epoch version for a store's public catalog caches.
+// Every store/product/category mutation calls BumpStoreCacheVersion so all derived cache keys and ETags
+// become stale immediately without expensive Redis SCAN calls.
+func GetStoreCacheVersion(ctx context.Context, storeID uint) uint64 {
+	if storeID == 0 {
+		return 1
+	}
+	client := activeRedisClient()
+	if client == nil {
+		return readLocalEpoch(&localStoreVerMap, storeID)
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	key := fmt.Sprintf("catavor:store:%d:ver", storeID)
+	val, err := client.Get(ctx, key).Uint64()
+	if err != nil || val == 0 {
+		return readLocalEpoch(&localStoreVerMap, storeID)
+	}
+	return val
+}
+
+// BumpStoreCacheVersion atomically increments a store's cache epoch in O(1).
+func BumpStoreCacheVersion(ctx context.Context, storeID uint) uint64 {
+	if storeID == 0 {
+		return 1
+	}
+	localNext := bumpLocalEpoch(&localStoreVerMap, storeID)
+	client := activeRedisClient()
+	if client == nil {
+		return localNext
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	key := fmt.Sprintf("catavor:store:%d:ver", storeID)
+	val, err := client.Incr(ctx, key).Result()
+	if err != nil || val <= 0 {
+		return localNext
+	}
+	if val < 2 {
+		if val2, err2 := client.Incr(ctx, key).Result(); err2 == nil && val2 >= 2 {
+			val = val2
+		}
+	}
+	return uint64(val)
+}
+
+// GetStoreSlugCacheVersion returns the monotonic O(1) epoch version for a store slug's profile cache/ETag.
+func GetStoreSlugCacheVersion(ctx context.Context, slug string) uint64 {
+	clean := strings.ToLower(strings.TrimSpace(slug))
+	if clean == "" {
+		return 1
+	}
+	client := activeRedisClient()
+	if client == nil {
+		return readLocalEpoch(&localSlugVerMap, clean)
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	key := fmt.Sprintf("catavor:store_slug:%s:ver", clean)
+	val, err := client.Get(ctx, key).Uint64()
+	if err != nil || val == 0 {
+		return readLocalEpoch(&localSlugVerMap, clean)
+	}
+	return val
+}
+
+// BumpStoreSlugCacheVersion atomically increments a store slug's profile epoch in O(1).
+func BumpStoreSlugCacheVersion(ctx context.Context, slug string) uint64 {
+	clean := strings.ToLower(strings.TrimSpace(slug))
+	if clean == "" {
+		return 1
+	}
+	localNext := bumpLocalEpoch(&localSlugVerMap, clean)
+	client := activeRedisClient()
+	if client == nil {
+		return localNext
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	key := fmt.Sprintf("catavor:store_slug:%s:ver", clean)
+	val, err := client.Incr(ctx, key).Result()
+	if err != nil || val <= 0 {
+		return localNext
+	}
+	if val < 2 {
+		if val2, err2 := client.Incr(ctx, key).Result(); err2 == nil && val2 >= 2 {
+			val = val2
+		}
+	}
+	return uint64(val)
+}
 
 // InitRedis initializes the connection to the Redis server with graceful fallback.
 func InitRedis() {
@@ -433,25 +550,32 @@ func InvalidateStoreQuotaCache(ctx context.Context, storeID uint) {
 	_ = client.Del(ctx, key).Err()
 }
 
-// InvalidateStoreProfileCache purges cached storefront profile metadata for a store slug.
+// InvalidateStoreProfileCache purges cached storefront profile metadata for a store slug in O(1).
 func InvalidateStoreProfileCache(ctx context.Context, slug string) {
-	client := activeRedisClient()
 	clean := strings.ToLower(strings.TrimSpace(slug))
-	if client == nil || clean == "" {
+	if clean == "" {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	_ = client.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", clean)).Err()
+	BumpStoreSlugCacheVersion(ctx, clean)
+	client := activeRedisClient()
+	if client != nil {
+		_ = client.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", clean)).Err()
+	}
 }
 
-// InvalidateStoreProductsCache purges cached product lists, catalog metrics, and public directory lists.
+// InvalidateStoreProductsCache invalidates all cached product lists, detail views, recommendations,
+// and catalog metrics for a store in O(1) via atomic epoch bump (zero per-store SCAN).
 func InvalidateStoreProductsCache(ctx context.Context, storeID uint) {
 	if storeID == 0 {
 		return
 	}
-	DeleteKeysByPattern(ctx, fmt.Sprintf("catavor:store:%d:products:*", storeID))
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	BumpStoreCacheVersion(ctx, storeID)
 	DeleteKeysByPattern(ctx, "catavor:public:products:*")
 }
 

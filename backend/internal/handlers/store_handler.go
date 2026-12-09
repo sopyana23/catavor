@@ -281,15 +281,26 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 	claims := middleware.ExtractVerifiedOptionalClaims(c, h.db, h.cfg)
 	isAuthRequester := claims != nil && claims.UserID > 0
 
-	profileCacheKey := fmt.Sprintf("catavor:store:%s:profile", slug)
-	if !isAuthRequester && database.IsRedisAvailable() && database.RedisClient != nil {
-		if cachedVal, err := database.RedisClient.Get(context.Background(), profileCacheKey).Result(); err == nil && cachedVal != "" {
-			var cachedRes fiber.Map
-			if err := json.Unmarshal([]byte(cachedVal), &cachedRes); err == nil {
-				c.Set("X-Cache", "HIT")
-				return c.JSON(cachedRes)
+	slugVer := database.GetStoreSlugCacheVersion(c.Context(), slug)
+	profileETag := buildWeakSlugETag("profile", slug, slugVer)
+	profileCacheKey := fmt.Sprintf("catavor:store:%s:v%d:profile", slug, slugVer)
+
+	if !isAuthRequester {
+		if tryRespondNotModified(c, profileETag, publicCatalogCacheControl) {
+			return c.SendStatus(fiber.StatusNotModified)
+		}
+		if database.IsRedisAvailable() && database.RedisClient != nil {
+			if cachedVal, err := database.RedisClient.Get(context.Background(), profileCacheKey).Result(); err == nil && cachedVal != "" {
+				var cachedRes fiber.Map
+				if err := json.Unmarshal([]byte(cachedVal), &cachedRes); err == nil {
+					writePublicCacheHeaders(c, profileETag, publicCatalogCacheControl)
+					c.Set("X-Cache", "HIT")
+					return c.JSON(cachedRes)
+				}
 			}
 		}
+	} else {
+		writePrivateNoStoreHeaders(c)
 	}
 
 	// 1. Check if slug is in blacklisted_slugs (Permanently banned / terminated store)
@@ -420,13 +431,15 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 
 	if !isMerchant && database.IsRedisAvailable() && database.RedisClient != nil {
 		if bytes, err := json.Marshal(responsePayload); err == nil {
-			_ = database.RedisClient.Set(context.Background(), profileCacheKey, string(bytes), 300*time.Second).Err()
+			_ = database.RedisClient.Set(context.Background(), profileCacheKey, string(bytes), 10*time.Minute).Err()
 		}
 	}
 
-	if isMerchant {
+	if isAuthRequester || isMerchant {
+		writePrivateNoStoreHeaders(c)
 		c.Set("X-Cache", "BYPASS")
 	} else {
+		writePublicCacheHeaders(c, profileETag, publicCatalogCacheControl)
 		c.Set("X-Cache", "MISS")
 	}
 	return c.JSON(responsePayload)
@@ -686,9 +699,21 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	if productType == "" {
 		productType = strings.TrimSpace(c.Query("type"))
 	}
+	if search == "" {
+		search = strings.TrimSpace(c.Query("q"))
+	}
 	classFilter := strings.TrimSpace(c.Query("class"))
+	if classFilter == "" {
+		classFilter = strings.TrimSpace(c.Query("cat"))
+	}
 	categoryID := strings.TrimSpace(c.Query("category_id"))
 	habitatFilter := strings.TrimSpace(c.Query("habitat"))
+	if habitatFilter == "" {
+		subParam := strings.TrimSpace(c.Query("sub"))
+		if !strings.EqualFold(subParam, "share") && !strings.EqualFold(subParam, "qrcode") {
+			habitatFilter = subParam
+		}
+	}
 	sortBy := strings.TrimSpace(c.Query("sort"))
 	stockFilter := strings.ToLower(strings.TrimSpace(c.Query("stock")))
 	pageStr := strings.TrimSpace(c.Query("page"))
@@ -697,168 +722,199 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 		limitStr = strings.TrimSpace(c.Query("per_page"))
 	}
 
-	// 1. Redis Cache Lookup (v2 slim projection + stock filter support + hashed query fingerprint)
+	// 1. Store-Epoch Versioned Redis Cache Lookup + Weak ETag 304 (O(1) instant invalidation)
+	storeVer := database.GetStoreCacheVersion(c.Context(), store.ID)
 	filterFingerprint := database.HashCachePart(strings.Join([]string{
 		pageStr, limitStr, sortBy, search, productType, classFilter, categoryID, statusFilter, habitatFilter, stockFilter,
 	}, "\x00"))
-	cacheKey := fmt.Sprintf("catavor:store:%d:products:v2:%s:mv%t", store.ID, filterFingerprint, isMerchantView)
+	cacheKey := fmt.Sprintf("catavor:store:%d:v%d:products:v3:%s:mv%t", store.ID, storeVer, filterFingerprint, isMerchantView)
+	productsETag := buildWeakStoreETag("products", store.ID, storeVer, filterFingerprint)
+
+	if !isMerchantView {
+		if tryRespondNotModified(c, productsETag, publicCatalogCacheControl) {
+			return c.SendStatus(fiber.StatusNotModified)
+		}
+	} else {
+		writePrivateNoStoreHeaders(c)
+	}
 
 	if database.IsRedisAvailable() && database.RedisClient != nil {
 		if cachedVal, err := database.RedisClient.Get(context.Background(), cacheKey).Result(); err == nil && cachedVal != "" {
 			var cachedRes fiber.Map
 			if err := json.Unmarshal([]byte(cachedVal), &cachedRes); err == nil {
+				if isMerchantView {
+					writePrivateNoStoreHeaders(c)
+				} else {
+					writePublicCacheHeaders(c, productsETag, publicCatalogCacheControl)
+				}
 				c.Set("X-Cache", "HIT")
 				return c.JSON(cachedRes)
 			}
 		}
 	}
 
-	query := h.db.Model(&models.Product{}).
-		Where("store_id = ?", store.ID)
+	sfResult, sfErr, _ := publicReadSF.Do(cacheKey, func() (any, error) {
+		query := h.db.Model(&models.Product{}).
+			Where("store_id = ?", store.ID)
 
-	if isMerchantView {
-		if statusFilter == "active" {
-			query = query.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
-		} else if statusFilter == "archived" {
-			query = query.Where("is_active = false AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
-		} else if statusFilter == "hidden" || statusFilter == "moderated" {
-			query = query.Where("moderation_status = 'hidden'")
-		} else {
-			query = query.Where("moderation_status IS NULL OR moderation_status != 'banned'")
-		}
-	} else {
-		query = query.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
-	}
-
-	if search != "" {
-		escapedSearch := escapeLikePattern(strings.ToLower(search))
-		searchPattern := "%" + escapedSearch + "%"
-		// Grup kurung wajib agar OR tidak memecah tenant isolation (store_id) & moderation filter.
-		query = query.Where("(LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(scientific_name) LIKE ? ESCAPE '\\' OR LOWER(description) LIKE ? ESCAPE '\\')", searchPattern, searchPattern, searchPattern)
-	}
-
-	if productType != "" && productType != "all" {
-		query = query.Where("product_type = ?", productType)
-	}
-
-	if classFilter != "" && classFilter != "all" {
-		query = query.Where("class = ?", classFilter)
-	}
-
-	if categoryID != "" {
-		if catID, err := strconv.ParseUint(categoryID, 10, 32); err == nil {
-			query = query.Where("category_id = ?", uint(catID))
-		}
-	}
-
-	if habitatFilter != "" && habitatFilter != "all" {
-		query = query.Where("LOWER(habitat) LIKE ? ESCAPE '\\'", "%"+escapeLikePattern(strings.ToLower(habitatFilter))+"%")
-	}
-
-	if statusFilter != "" && statusFilter != "all" && !isMerchantView {
-		query = query.Where("LOWER(conservation_status) LIKE ? ESCAPE '\\'", "%"+escapeLikePattern(strings.ToLower(statusFilter))+"%")
-	}
-
-	if stockFilter == "in_stock" {
-		query = query.Where(productInStockCondition(h.db))
-	} else if stockFilter == "out_of_stock" {
-		query = query.Where(productOutOfStockCondition(h.db))
-	}
-
-	var totalItems int64
-	if err := query.Count(&totalItems).Error; err != nil {
-		totalItems = 0
-	}
-
-	switch sortBy {
-	case "oldest":
-		query = query.Order("id asc")
-	case "name_asc":
-		query = query.Order("name asc")
-	case "name_desc":
-		query = query.Order("name desc")
-	case "price_asc":
-		query = query.Order("price asc")
-	case "price_desc":
-		query = query.Order("price desc")
-	default:
-		query = query.Order("id desc")
-	}
-
-	page := 1
-	limit := 0
-
-	if pageStr != "" || limitStr != "" {
-		if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
-			page = p
-		}
-		if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
-			limit = l
-			if limit > 100 {
-				limit = 100
+		if isMerchantView {
+			if statusFilter == "active" {
+				query = query.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
+			} else if statusFilter == "archived" {
+				query = query.Where("is_active = false AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
+			} else if statusFilter == "hidden" || statusFilter == "moderated" {
+				query = query.Where("moderation_status = 'hidden'")
+			} else {
+				query = query.Where("moderation_status IS NULL OR moderation_status != 'banned'")
 			}
 		} else {
-			limit = 10
+			query = query.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
 		}
 
-		offset := (page - 1) * limit
-		query = query.Offset(offset).Limit(limit)
-	} else {
-		// Batas aman respons default tanpa pagination agar katalog raksasa tidak memicu OOM.
-		query = query.Limit(500)
-	}
+		if search != "" {
+			escapedSearch := escapeLikePattern(strings.ToLower(search))
+			searchPattern := "%" + escapedSearch + "%"
+			// Grup kurung wajib agar OR tidak memecah tenant isolation (store_id) & moderation filter.
+			query = query.Where("(LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(scientific_name) LIKE ? ESCAPE '\\' OR LOWER(description) LIKE ? ESCAPE '\\')", searchPattern, searchPattern, searchPattern)
+		}
 
-	var products []models.Product
-	dataQuery := applyProductListPreloads(query.Select(productListSelectColumns(isMerchantView)))
-	if err := dataQuery.Find(&products).Error; err != nil {
+		if productType != "" && productType != "all" {
+			query = query.Where("product_type = ?", productType)
+		}
+
+		if classFilter != "" && classFilter != "all" {
+			query = query.Where("class = ?", classFilter)
+		}
+
+		if categoryID != "" {
+			if catID, err := strconv.ParseUint(categoryID, 10, 32); err == nil {
+				query = query.Where("category_id = ?", uint(catID))
+			}
+		}
+
+		if habitatFilter != "" && habitatFilter != "all" {
+			query = query.Where("LOWER(habitat) LIKE ? ESCAPE '\\'", "%"+escapeLikePattern(strings.ToLower(habitatFilter))+"%")
+		}
+
+		if statusFilter != "" && statusFilter != "all" && !isMerchantView {
+			query = query.Where("LOWER(conservation_status) LIKE ? ESCAPE '\\'", "%"+escapeLikePattern(strings.ToLower(statusFilter))+"%")
+		}
+
+		if stockFilter == "in_stock" {
+			query = query.Where(productInStockCondition(h.db))
+		} else if stockFilter == "out_of_stock" {
+			query = query.Where(productOutOfStockCondition(h.db))
+		}
+
+		var totalItems int64
+		if err := query.Count(&totalItems).Error; err != nil {
+			totalItems = 0
+		}
+
+		switch sortBy {
+		case "oldest":
+			query = query.Order("id asc")
+		case "name_asc":
+			query = query.Order("name asc")
+		case "name_desc":
+			query = query.Order("name desc")
+		case "price_asc":
+			query = query.Order("price asc")
+		case "price_desc":
+			query = query.Order("price desc")
+		default:
+			query = query.Order("id desc")
+		}
+
+		page := 1
+		limit := 0
+
+		if pageStr != "" || limitStr != "" {
+			if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
+				page = p
+			}
+			if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
+				limit = l
+				if limit > 100 {
+					limit = 100
+				}
+			} else {
+				limit = 10
+			}
+
+			offset := (page - 1) * limit
+			query = query.Offset(offset).Limit(limit)
+		} else {
+			// Batas aman respons default tanpa pagination agar katalog raksasa tidak memicu OOM.
+			query = query.Limit(500)
+		}
+
+		var products []models.Product
+		dataQuery := applyProductListPreloads(query.Select(productListSelectColumns(isMerchantView)))
+		if err := dataQuery.Find(&products).Error; err != nil {
+			return nil, err
+		}
+
+		totalPages := 0
+		if limit > 0 && totalItems > 0 {
+			totalPages = int((totalItems + int64(limit) - 1) / int64(limit))
+		} else if totalItems > 0 {
+			totalPages = 1
+		}
+
+		perPageResponse := limit
+		if perPageResponse == 0 {
+			perPageResponse = int(totalItems)
+		}
+
+		var dataPayload any = products
+		if !isMerchantView {
+			dataPayload = toPublicProductCardDTOs(products)
+		}
+
+		payload := fiber.Map{
+			"success": true,
+			"data":    dataPayload,
+			"store": fiber.Map{
+				"id":             store.ID,
+				"slug":           store.Slug,
+				"store_title":    store.StoreTitle,
+				"store_theme":    store.StoreTheme,
+				"store_logo_url": store.StoreLogoURL,
+			},
+			"pagination": fiber.Map{
+				"current_page": page,
+				"per_page":     perPageResponse,
+				"total_items":  totalItems,
+				"total_pages":  totalPages,
+				"has_next":     limit > 0 && page < totalPages,
+				"has_prev":     page > 1,
+			},
+		}
+
+		// Save into Redis Cache (TTL: 5m — automatically invalidated in O(1) via store epoch bump)
+		if database.IsRedisAvailable() && database.RedisClient != nil {
+			if bytes, err := json.Marshal(payload); err == nil {
+				_ = database.RedisClient.Set(context.Background(), cacheKey, string(bytes), 5*time.Minute).Err()
+			}
+		}
+
+		return payload, nil
+	})
+	if sfErr != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal memuat katalog produk toko.",
 		})
 	}
 
-	totalPages := 0
-	if limit > 0 && totalItems > 0 {
-		totalPages = int((totalItems + int64(limit) - 1) / int64(limit))
-	} else if totalItems > 0 {
-		totalPages = 1
+	if isMerchantView {
+		writePrivateNoStoreHeaders(c)
+	} else {
+		writePublicCacheHeaders(c, productsETag, publicCatalogCacheControl)
 	}
-
-	perPageResponse := limit
-	if perPageResponse == 0 {
-		perPageResponse = int(totalItems)
-	}
-
-	responsePayload := fiber.Map{
-		"success": true,
-		"data":    products,
-		"store": fiber.Map{
-			"id":             store.ID,
-			"slug":           store.Slug,
-			"store_title":    store.StoreTitle,
-			"store_theme":    store.StoreTheme,
-			"store_logo_url": store.StoreLogoURL,
-		},
-		"pagination": fiber.Map{
-			"current_page": page,
-			"per_page":     perPageResponse,
-			"total_items":  totalItems,
-			"total_pages":  totalPages,
-			"has_next":     limit > 0 && page < totalPages,
-			"has_prev":     page > 1,
-		},
-	}
-
-	// 2. Save into Redis Cache (TTL: 60s)
-	if database.IsRedisAvailable() && database.RedisClient != nil {
-		if bytes, err := json.Marshal(responsePayload); err == nil {
-			_ = database.RedisClient.Set(context.Background(), cacheKey, string(bytes), 60*time.Second).Err()
-		}
-	}
-
-	c.Set("Cache-Control", "private, no-cache, must-revalidate")
 	c.Set("X-Cache", "MISS")
-	return c.JSON(responsePayload)
+	return c.JSON(sfResult)
 }
 
 // InvalidateStoreProductsCache purges cached product queries, catalog metrics, and quota cache for a specific store.
@@ -923,13 +979,28 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 			},
 		})
 	}
-	cacheKey := fmt.Sprintf("catavor:store:%d:products:catalog_metrics:v2:mv%t", store.ID, isMerchantView)
+	storeVer := database.GetStoreCacheVersion(c.Context(), store.ID)
+	cacheKey := fmt.Sprintf("catavor:store:%d:v%d:catalog_metrics:mv%t", store.ID, storeVer, isMerchantView)
+	metricsETag := buildWeakStoreETag("metrics", store.ID, storeVer, fmt.Sprintf("mv%t", isMerchantView))
+
+	if !isMerchantView {
+		if tryRespondNotModified(c, metricsETag, publicMetricsCacheControl) {
+			return c.SendStatus(fiber.StatusNotModified)
+		}
+	} else {
+		writePrivateNoStoreHeaders(c)
+	}
 
 	// 1. Try Redis cache
 	if database.IsRedisAvailable() && database.RedisClient != nil {
 		if cachedVal, err := database.RedisClient.Get(context.Background(), cacheKey).Result(); err == nil && cachedVal != "" {
 			var cachedRes fiber.Map
 			if err := json.Unmarshal([]byte(cachedVal), &cachedRes); err == nil {
+				if isMerchantView {
+					writePrivateNoStoreHeaders(c)
+				} else {
+					writePublicCacheHeaders(c, metricsETag, publicMetricsCacheControl)
+				}
 				c.Set("X-Cache", "HIT-REDIS")
 				return c.JSON(cachedRes)
 			}
@@ -1043,13 +1114,18 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 		"cached_at": time.Now().Format(time.RFC3339),
 	}
 
-	// 3. Save into Redis cache (TTL 10m - automatically invalidated on write)
+	// 3. Save into Redis cache (TTL 15m - invalidated in O(1) via store epoch version bump)
 	if database.IsRedisAvailable() && database.RedisClient != nil {
 		if bytes, err := json.Marshal(responsePayload); err == nil {
-			_ = database.RedisClient.Set(context.Background(), cacheKey, string(bytes), 10*time.Minute).Err()
+			_ = database.RedisClient.Set(context.Background(), cacheKey, string(bytes), 15*time.Minute).Err()
 		}
 	}
 
+	if isMerchantView {
+		writePrivateNoStoreHeaders(c)
+	} else {
+		writePublicCacheHeaders(c, metricsETag, publicMetricsCacheControl)
+	}
 	c.Set("X-Cache", "MISS-REDIS")
 	return c.JSON(responsePayload)
 }

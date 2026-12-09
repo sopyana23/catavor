@@ -660,6 +660,59 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 		})
 	}
 
+	// Lightweight tenant + store status lookup so suspended/banned stores NEVER receive 304/cached items,
+	// while active public views avoid 4 heavy GORM Preloads on cache/ETag hits.
+	var meta struct {
+		ID               uint
+		StoreID          uint
+		IsActive         bool
+		ModerationStatus string
+		DormancyStatus   string
+		IsSuspended      bool
+		IsBlacklisted    bool
+	}
+	if err := h.db.Table("products").
+		Select("products.id, products.store_id, products.is_active, products.moderation_status, stores.dormancy_status, stores.is_suspended, stores.is_blacklisted").
+		Joins("INNER JOIN stores ON stores.id = products.store_id").
+		Where("products.id = ? AND products.deleted_at IS NULL", idUint).
+		Scan(&meta).Error; err != nil || meta.ID == 0 {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan.",
+		})
+	}
+	if cdStoreID, ok := c.Locals("custom_domain_store_id").(uint); ok && cdStoreID > 0 && meta.StoreID != cdStoreID {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan.",
+		})
+	}
+
+	claims := middleware.ExtractVerifiedOptionalClaims(c, h.db, h.cfg)
+	isAuthRequester := claims != nil && claims.UserID > 0
+	isMetaStoreActive := !meta.IsBlacklisted && !meta.IsSuspended && meta.DormancyStatus != "banned" && meta.DormancyStatus != "purged" && meta.DormancyStatus != "suspended"
+	storeVer := database.GetStoreCacheVersion(c.Context(), meta.StoreID)
+	detailETag := buildWeakStoreETag("item", meta.StoreID, storeVer, strconv.FormatUint(uint64(idUint), 10))
+	detailCacheKey := fmt.Sprintf("catavor:store:%d:v%d:item:%d", meta.StoreID, storeVer, idUint)
+
+	if !isAuthRequester && isMetaStoreActive && meta.IsActive && meta.ModerationStatus != "banned" && meta.ModerationStatus != "hidden" {
+		if tryRespondNotModified(c, detailETag, publicDetailCacheControl) {
+			_ = database.BufferProductViewIncrement(c.Context(), idUint)
+			return c.SendStatus(fiber.StatusNotModified)
+		}
+		if database.IsRedisAvailable() && database.RedisClient != nil {
+			if cachedVal, err := database.RedisClient.Get(context.Background(), detailCacheKey).Result(); err == nil && cachedVal != "" {
+				var cachedRes fiber.Map
+				if err := json.Unmarshal([]byte(cachedVal), &cachedRes); err == nil {
+					_ = database.BufferProductViewIncrement(c.Context(), idUint)
+					writePublicCacheHeaders(c, detailETag, publicDetailCacheControl)
+					c.Set("X-Cache", "HIT-REDIS")
+					return c.JSON(cachedRes)
+				}
+			}
+		}
+	}
+
 	var product models.Product
 
 	if err := h.db.Preload("Category").Preload("Images").Preload("Variants").Preload("Store").First(&product, idUint).Error; err != nil {
@@ -711,6 +764,7 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 	// Increment view count and popularity score only for active items on active stores
 	// When Redis is active, buffer increments in Redis Hash and flush asynchronously in batches;
 	// fall back to synchronous DB update when Redis is unavailable.
+	isPubliclyCacheable := product.IsActive && product.ModerationStatus != "banned" && product.ModerationStatus != "hidden" && !isStoreBanned && !isStoreSuspended
 	if product.IsActive && product.ModerationStatus != "banned" && !isStoreBanned && !isStoreSuspended {
 		if !database.BufferProductViewIncrement(c.Context(), product.ID) {
 			h.db.Model(&product).UpdateColumns(map[string]interface{}{
@@ -727,11 +781,26 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 	publicStore := product.Store.ToPublicView()
 	product.Store = nil
 
-	return c.JSON(fiber.Map{
+	responsePayload := fiber.Map{
 		"success": true,
 		"data":    product,
 		"store":   publicStore,
-	})
+	}
+
+	if !isAuthRequester && isPubliclyCacheable {
+		if database.IsRedisAvailable() && database.RedisClient != nil {
+			if bytes, err := json.Marshal(responsePayload); err == nil {
+				_ = database.RedisClient.Set(context.Background(), detailCacheKey, string(bytes), 5*time.Minute).Err()
+			}
+		}
+		writePublicCacheHeaders(c, detailETag, publicDetailCacheControl)
+		c.Set("X-Cache", "MISS-REDIS")
+	} else {
+		writePrivateNoStoreHeaders(c)
+		c.Set("X-Cache", "BYPASS")
+	}
+
+	return c.JSON(responsePayload)
 }
 
 func gormExpr(expr string) interface{} {
@@ -1840,7 +1909,8 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 	if current.Store != nil {
 		storeSlug = current.Store.Slug
 	}
-	if !isCallerAuthorizedForStore(c, h.db, h.cfg, current.StoreID, storeSlug) {
+	isAuthorized := isCallerAuthorizedForStore(c, h.db, h.cfg, current.StoreID, storeSlug)
+	if !isAuthorized {
 		if isStorePubliclyBanned(current.Store) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"success": false,
@@ -1852,7 +1922,7 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 			return c.JSON(fiber.Map{
 				"success":      true,
 				"is_suspended": true,
-				"data":         []models.Product{},
+				"data":         []PublicProductCardDTO{},
 			})
 		}
 		if !current.IsActive || current.ModerationStatus == "banned" || current.ModerationStatus == "hidden" {
@@ -1861,6 +1931,26 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 				"is_inactive": true,
 				"message":     "Produk tidak tersedia.",
 			})
+		}
+	}
+
+	storeVer := database.GetStoreCacheVersion(c.Context(), current.StoreID)
+	recsETag := buildWeakStoreETag("recs", current.StoreID, storeVer, strconv.FormatUint(uint64(current.ID), 10))
+	recsCacheKey := fmt.Sprintf("catavor:store:%d:v%d:recs:%d", current.StoreID, storeVer, current.ID)
+
+	if !isAuthorized {
+		if tryRespondNotModified(c, recsETag, publicMetricsCacheControl) {
+			return c.SendStatus(fiber.StatusNotModified)
+		}
+		if database.IsRedisAvailable() && database.RedisClient != nil {
+			if cachedVal, err := database.RedisClient.Get(context.Background(), recsCacheKey).Result(); err == nil && cachedVal != "" {
+				var cachedRes fiber.Map
+				if err := json.Unmarshal([]byte(cachedVal), &cachedRes); err == nil {
+					writePublicCacheHeaders(c, recsETag, publicMetricsCacheControl)
+					c.Set("X-Cache", "HIT-REDIS")
+					return c.JSON(cachedRes)
+				}
+			}
 		}
 	}
 
@@ -1873,10 +1963,24 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 		current.Class, current.ProductType, current.ProductType,
 	)).Limit(4).Find(&recs)
 
-	return c.JSON(fiber.Map{
+	responsePayload := fiber.Map{
 		"success": true,
-		"data":    recs,
-	})
+		"data":    toPublicProductCardDTOs(recs),
+	}
+
+	if !isAuthorized {
+		if database.IsRedisAvailable() && database.RedisClient != nil {
+			if bytes, err := json.Marshal(responsePayload); err == nil {
+				_ = database.RedisClient.Set(context.Background(), recsCacheKey, string(bytes), 5*time.Minute).Err()
+			}
+		}
+		writePublicCacheHeaders(c, recsETag, publicMetricsCacheControl)
+		c.Set("X-Cache", "MISS-REDIS")
+	} else {
+		writePrivateNoStoreHeaders(c)
+	}
+
+	return c.JSON(responsePayload)
 }
 
 // ResubmitForReview allows a merchant to submit a product for compliance review after fixing it
