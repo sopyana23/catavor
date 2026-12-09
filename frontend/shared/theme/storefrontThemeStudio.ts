@@ -707,6 +707,7 @@ export const CARD_SIZES: ReadonlyArray<{
   id: CardSizeId;
   name: string;
   badge: string;
+  horizontalBadge: string;
   minWidthPx: number;
   desc: string;
 }> = [
@@ -714,6 +715,7 @@ export const CARD_SIZES: ReadonlyArray<{
     id: 'compact',
     name: 'Ringkas',
     badge: '4–5 Kolom',
+    horizontalBadge: '3 Kolom',
     minWidthPx: 215,
     desc: 'Kartu lebih ramping untuk menampilkan banyak produk sekaligus di layar.',
   },
@@ -721,6 +723,7 @@ export const CARD_SIZES: ReadonlyArray<{
     id: 'standard',
     name: 'Sedang',
     badge: '3–4 Kolom',
+    horizontalBadge: '2 Kolom',
     minWidthPx: 280,
     desc: 'Skala standar seimbang untuk sebagian besar etalase katalog.',
   },
@@ -728,6 +731,7 @@ export const CARD_SIZES: ReadonlyArray<{
     id: 'large',
     name: 'Besar',
     badge: '3 Kolom',
+    horizontalBadge: '2 Kolom Lebar',
     minWidthPx: 340,
     desc: 'Kartu lebih lebar agar foto produk dan tipografi tampil lebih lega.',
   },
@@ -735,6 +739,7 @@ export const CARD_SIZES: ReadonlyArray<{
     id: 'showcase',
     name: 'Showcase',
     badge: '2 Kolom',
+    horizontalBadge: '1 Kolom Penuh',
     minWidthPx: 420,
     desc: 'Kartu editorial jumbo untuk koleksi unggulan dan foto detail tinggi.',
   },
@@ -899,6 +904,119 @@ export function resolveEffectiveCardMinWidthPx(size?: CardSizeId | null, customW
   if (cleanCustom > 0) return cleanCustom;
   const found = CARD_SIZES.find((s) => s.id === size);
   return found ? found.minWidthPx : 280;
+}
+
+export interface StudioPreviewGridLayout {
+  columns: number;
+  gridTemplateColumns: string;
+  sampleCount: number;
+  columnSummaryLabel: string;
+  viewportLabel: string;
+  miniatureTier: 'full' | 'compact' | 'micro';
+}
+
+/**
+ * Mirrors real storefront CSS grid tracks (modularStorefrontEngine.css at 1440px Desktop
+ * ~1280px catalog container vs <768px Mobile) so Live Preview always matches both the
+ * option badges and the live public storefront without contradicting Desktop vs HP columns.
+ */
+export function resolveStudioPreviewGridLayout(
+  cfg: Pick<StorefrontThemeConfig, 'card_size' | 'card_custom_width' | 'card_orientation' | 'mobile_columns'>,
+  viewport: 'desktop' | 'mobile',
+): StudioPreviewGridLayout {
+  const orientation: CardOrientationId = cfg.card_orientation === 'horizontal' ? 'horizontal' : 'vertical';
+  const cardSize: CardSizeId = cfg.card_size || 'standard';
+  const customWidth = sanitizeCardCustomWidth(cfg.card_custom_width);
+  const mobileCols: MobileColumnsId = cfg.mobile_columns === '1' ? '1' : '2';
+
+  if (viewport === 'mobile') {
+    if (orientation === 'horizontal') {
+      return {
+        columns: 1,
+        gridTemplateColumns: '1fr',
+        sampleCount: 2,
+        columnSummaryLabel: '1 Kolom Horizontal',
+        viewportLabel: 'Horizontal · Pratinjau HP',
+        miniatureTier: 'full',
+      };
+    }
+    if (mobileCols === '1') {
+      return {
+        columns: 1,
+        gridTemplateColumns: '1fr',
+        sampleCount: 2,
+        columnSummaryLabel: '1 Kolom Besar',
+        viewportLabel: 'Vertikal · Pratinjau HP',
+        miniatureTier: 'full',
+      };
+    }
+    return {
+      columns: 2,
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      sampleCount: 2,
+      columnSummaryLabel: '2 Kolom',
+      viewportLabel: 'Vertikal · Pratinjau HP',
+      miniatureTier: 'compact',
+    };
+  }
+
+  // Desktop preview (calibrated to 1440px Desktop ~1280px catalog container, gap ~22px)
+  const DESKTOP_CONTAINER_PX = 1280;
+  const DESKTOP_GAP_PX = 22;
+
+  if (orientation === 'horizontal') {
+    let cols: number;
+    let columnSummaryLabel: string;
+    if (customWidth > 0) {
+      const horizMinW = Math.round(customWidth * 1.48);
+      cols = Math.max(1, Math.min(3, Math.floor((DESKTOP_CONTAINER_PX + DESKTOP_GAP_PX) / (horizMinW + DESKTOP_GAP_PX))));
+      columnSummaryLabel = cols === 1 ? '1 Kolom Penuh' : `${cols} Kolom`;
+    } else if (cardSize === 'showcase') {
+      cols = 1;
+      columnSummaryLabel = '1 Kolom Penuh';
+    } else if (cardSize === 'compact') {
+      cols = 3;
+      columnSummaryLabel = '3 Kolom';
+    } else if (cardSize === 'large') {
+      cols = 2;
+      columnSummaryLabel = '2 Kolom Lebar';
+    } else {
+      cols = 2;
+      columnSummaryLabel = '2 Kolom';
+    }
+
+    return {
+      columns: cols,
+      gridTemplateColumns: cols === 1 ? '1fr' : `repeat(${cols}, minmax(0, 1fr))`,
+      sampleCount: cols === 1 ? 2 : cols,
+      columnSummaryLabel,
+      viewportLabel: `Horizontal · ${columnSummaryLabel} Desktop`,
+      miniatureTier: cols === 1 ? 'full' : cols === 2 ? 'compact' : 'micro',
+    };
+  }
+
+  // Vertical Desktop preview: compact=5, standard=4, large=3, showcase=2 (never collapses to 1 col on Desktop)
+  let cols: number;
+  if (customWidth > 0) {
+    cols = Math.max(2, Math.min(5, Math.floor((DESKTOP_CONTAINER_PX + DESKTOP_GAP_PX) / (customWidth + DESKTOP_GAP_PX))));
+  } else if (cardSize === 'compact') {
+    cols = 5;
+  } else if (cardSize === 'standard') {
+    cols = 4;
+  } else if (cardSize === 'large') {
+    cols = 3;
+  } else {
+    cols = 2;
+  }
+
+  return {
+    columns: cols,
+    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+    sampleCount: cols,
+    columnSummaryLabel: `${cols} Kolom`,
+    viewportLabel: `Vertikal · ${cols} Kolom Desktop · HP ${mobileCols} Kolom`,
+    miniatureTier: cols <= 2 ? 'full' : cols === 3 ? 'compact' : 'micro',
+  };
 }
 
 export function hasAdvancedCardCustomizations(cfg: StorefrontThemeConfig): boolean {

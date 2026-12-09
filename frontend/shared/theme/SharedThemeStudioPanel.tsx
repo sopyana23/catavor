@@ -70,6 +70,7 @@ import {
   resolveEffectiveCardHeightFactor,
   resolveEffectiveCardMinWidthPx,
   resolveEffectiveTopOrnament,
+  resolveStudioPreviewGridLayout,
   sanitizeCardCustomRatio,
   sanitizeCardCustomWidth,
   type AboutLayoutId,
@@ -183,6 +184,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>(() =>
     formFactor === 'mobile' ? 'mobile' : 'desktop',
   );
+  const [hoveredPreviewIdx, setHoveredPreviewIdx] = useState<number | null>(null);
   const [localSaving, setLocalSaving] = useState(false);
   const [lastInspiration, setLastInspiration] = useState<RandomThemeInspirationResult | null>(null);
   const [inspirationHistory, setInspirationHistory] = useState<StorefrontThemeConfig[]>([]);
@@ -431,31 +433,28 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
   const isHorizontalPreview = effectiveOrientation === 'horizontal';
   const isCenteredCardPreview = !isHorizontalPreview && effectiveCardAlign === 'center';
-  const isMobilePreviewViewport = isMobile || previewViewport === 'mobile';
+  const isMobilePreviewViewport = previewViewport === 'mobile';
 
-  const previewGridColumnsCss = isHorizontalPreview
-    ? '1fr'
-    : isMobilePreviewViewport
-      ? effectiveMobileCols === '1'
-        ? '1fr'
-        : 'repeat(2, minmax(0, 1fr))'
-      : effectiveCardSize === 'showcase' || effectiveMinWidthPx >= 390
-        ? '1fr'
-        : effectiveCardSize === 'compact' || (effectiveCustomWidth > 0 && effectiveCustomWidth <= 230)
-          ? 'repeat(3, minmax(0, 1fr))'
-          : 'repeat(2, minmax(0, 1fr))';
+  const previewGridLayout = resolveStudioPreviewGridLayout(
+    draft,
+    isMobilePreviewViewport ? 'mobile' : 'desktop',
+  );
+  const previewGridColumnsCss = previewGridLayout.gridTemplateColumns;
+  const previewColumns = previewGridLayout.columns;
+  const isMicroPreview = previewGridLayout.miniatureTier === 'micro';
+  const isCompactPreview =
+    previewGridLayout.miniatureTier === 'compact' ||
+    (isMobile && previewColumns >= 2 && !isMicroPreview);
+  const isUltraDensePreview = previewColumns >= 5 || (isHorizontalPreview && previewColumns >= 3);
 
-  const previewSampleItems =
-    previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))'
-      ? [
-          { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', spec: 'Stok Tersedia • Kualitas Pilihan', price: 'Rp 185.000' },
-          { tag: 'UNGGULAN', name: 'Paket Signature Studio', spec: 'Siap Kirim • Garansi Resmi', price: 'Rp 320.000' },
-          { tag: 'POPULER', name: 'Edisi Terbatas Artisan', spec: 'Ready Stock • Dikirim Hari Ini', price: 'Rp 245.000' },
-        ]
-      : [
-          { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', spec: 'Stok Tersedia • Kualitas Pilihan', price: 'Rp 185.000' },
-          { tag: 'UNGGULAN', name: 'Paket Signature Studio', spec: 'Siap Kirim • Garansi Resmi', price: 'Rp 320.000' },
-        ];
+  const PREVIEW_SAMPLE_CATALOG = [
+    { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', shortName: 'Edisi Utama', spec: 'Stok Tersedia • Kualitas Pilihan', price: 'Rp 185.000', shortPrice: '185rb' },
+    { tag: 'UNGGULAN', name: 'Paket Signature Studio', shortName: 'Signature', spec: 'Siap Kirim • Garansi Resmi', price: 'Rp 320.000', shortPrice: '320rb' },
+    { tag: 'POPULER', name: 'Edisi Terbatas Artisan', shortName: 'Artisan', spec: 'Ready Stock • Dikirim Hari Ini', price: 'Rp 245.000', shortPrice: '245rb' },
+    { tag: 'PILIHAN', name: 'Seri Klasik Galeri', shortName: 'Seri Klasik', spec: 'Tersedia • Dikemas Rapi', price: 'Rp 195.000', shortPrice: '195rb' },
+    { tag: 'LIMITED', name: 'Karya Pilihan Musim Ini', shortName: 'Karya Musim', spec: 'Stok Terbatas • Eksklusif', price: 'Rp 275.000', shortPrice: '275rb' },
+  ];
+  const previewSampleItems = PREVIEW_SAMPLE_CATALOG.slice(0, previewGridLayout.sampleCount);
 
   const isSerifHeading =
     draft.font_pairing === 'editorial' ||
@@ -614,7 +613,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           </span>
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-          {!isMobile && previewPage === 'catalog' && (
+          {previewPage === 'catalog' && (
             <div
               role="group"
               aria-label="Pilih ukuran layar pratinjau"
@@ -1005,11 +1004,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               <>
                 Layar HP:{' '}
                 <strong style={{ color: palette.textPrimary }}>
-                  {isHorizontalPreview
-                    ? '1 Kolom Horizontal'
-                    : effectiveMobileCols === '1'
-                      ? '1 Kolom Besar'
-                      : '2 Kolom'}
+                  {previewGridLayout.columnSummaryLabel}
                 </strong>
               </>
             ) : (
@@ -1020,31 +1015,33 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     ? `${effectiveCustomWidth}px`
                     : CARD_SIZES.find((s) => s.id === effectiveCardSize)?.name || 'Sedang'}
                 </strong>
+                {' ('}
+                <strong style={{ color: palette.textPrimary }}>{previewGridLayout.columnSummaryLabel}</strong>
+                {')'}
               </>
             )}
             {' · '}Rasio <strong style={{ color: palette.textPrimary }}>{previewRatioLabel}</strong>
           </span>
-          <span>
-            {isHorizontalPreview
-              ? isMobilePreviewViewport
-                ? 'Horizontal · Pratinjau HP'
-                : 'Horizontal · 2–3 Kolom Desktop'
-              : isMobilePreviewViewport
-                ? 'Vertikal · Pratinjau HP'
-                : `Vertikal · HP ${effectiveMobileCols} Kolom`}
-          </span>
+          <span>{previewGridLayout.viewportLabel}</span>
         </div>
 
-        {/* Mini Product Cards Grid (Shows Width Scale + Ratio + Orientation + Fit + Radius + Elevation + Gap + Align live) */}
+        {/* Mini Product Cards Grid (Shows Width Scale + Ratio + Orientation + Fit + Radius + Elevation + Gap + Align + Motion live) */}
         <div
           data-preview-cards-grid="true"
+          data-preview-columns={String(previewColumns)}
           data-preview-orientation={effectiveOrientation}
           data-preview-image-fit={effectiveImageFit}
           data-preview-viewport-frame={isMobilePreviewViewport && !isMobile ? 'phone' : 'full'}
           style={{
             display: 'grid',
             gridTemplateColumns: previewGridColumnsCss,
-            gap: previewGridGapCss,
+            gap: isMicroPreview
+              ? effectiveGridGap === 'tight'
+                ? '0.28rem'
+                : effectiveGridGap === 'airy'
+                  ? '0.58rem'
+                  : '0.4rem'
+              : previewGridGapCss,
             ...(isMobilePreviewViewport && !isMobile
               ? {
                   width: '100%',
@@ -1059,9 +1056,38 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               : {}),
           }}
         >
-          {previewSampleItems.map((item, idx) => (
+          {previewSampleItems.map((item, idx) => {
+            const isHovered = hoveredPreviewIdx === idx;
+            const resolvedMotion =
+              effectiveCardMotion === 'auto'
+                ? draft.surface_style === 'crayon' || draft.surface_style === 'sketch'
+                  ? 'playful'
+                  : 'lift'
+                : effectiveCardMotion;
+            const cardHoverTransform = !isHovered
+              ? 'none'
+              : resolvedMotion === 'playful'
+                ? `translateY(-4px) rotate(${idx % 2 === 0 ? '-1.1deg' : '1.1deg'})`
+                : resolvedMotion === 'lift'
+                  ? 'translateY(-3px)'
+                  : 'none';
+            const mediaHoverScale = isHovered && resolvedMotion === 'zoom' ? 'scale(1.12)' : 'scale(1)';
+            const horizMediaWidth =
+              previewColumns >= 3
+                ? '36%'
+                : previewColumns === 2
+                  ? effectiveCardSize === 'large'
+                    ? '40%'
+                    : '35%'
+                  : effectiveCardSize === 'large'
+                    ? '38%'
+                    : '34%';
+
+            return (
             <div
               key={idx}
+              onMouseEnter={() => setHoveredPreviewIdx(idx)}
+              onMouseLeave={() => setHoveredPreviewIdx((prev) => (prev === idx ? null : prev))}
               style={{
                 backgroundColor: previewCardBg,
                 border: previewCardBorder,
@@ -1074,23 +1100,36 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 display: 'flex',
                 flexDirection: isHorizontalPreview ? 'row' : 'column',
                 alignItems: isHorizontalPreview ? 'stretch' : undefined,
+                minWidth: 0,
+                transform: cardHoverTransform,
+                transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
               }}
             >
               <div
                 style={{
-                  width: isHorizontalPreview ? '36%' : effectiveImageFit === 'framed' ? 'calc(100% - 0.7rem)' : '100%',
-                  minWidth: isHorizontalPreview ? '82px' : undefined,
-                  maxWidth: isHorizontalPreview ? '118px' : undefined,
+                  width: isHorizontalPreview
+                    ? horizMediaWidth
+                    : effectiveImageFit === 'framed'
+                      ? isMicroPreview
+                        ? 'calc(100% - 0.36rem)'
+                        : 'calc(100% - 0.7rem)'
+                      : '100%',
+                  minWidth: isHorizontalPreview && previewColumns === 1 ? '82px' : undefined,
+                  maxWidth: isHorizontalPreview ? (previewColumns === 1 ? '122px' : previewColumns === 2 ? '78px' : '48px') : undefined,
                   aspectRatio: isHorizontalPreview
                     ? `1 / ${Math.max(0.75, Math.min(1.25, effectiveHeightFactor))}`
                     : previewAspect,
                   margin:
                     effectiveImageFit === 'framed'
                       ? isHorizontalPreview
-                        ? '0.32rem 0 0.32rem 0.32rem'
-                        : '0.35rem 0.35rem 0'
+                        ? isMicroPreview
+                          ? '0.18rem 0 0.18rem 0.18rem'
+                          : '0.28rem 0 0.28rem 0.28rem'
+                        : isMicroPreview
+                          ? '0.18rem 0.18rem 0'
+                          : '0.35rem 0.35rem 0'
                       : undefined,
-                  borderRadius: effectiveImageFit === 'framed' ? '7px' : undefined,
+                  borderRadius: effectiveImageFit === 'framed' ? (isMicroPreview ? '4px' : '7px') : undefined,
                   border: effectiveImageFit === 'framed' ? `1px solid ${palette.borderLight}` : undefined,
                   background:
                     effectiveImageFit === 'contain'
@@ -1101,12 +1140,14 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   justifyContent: 'center',
                   position: 'relative',
                   flexShrink: 0,
+                  overflow: 'hidden',
                 }}
               >
                 <div
                   style={{
                     width: effectiveImageFit === 'contain' ? '56%' : '44%',
-                    height: effectiveImageFit === 'contain' ? '56%' : '44%',
+                    aspectRatio: '1 / 1',
+                    maxHeight: effectiveImageFit === 'contain' ? '64%' : '54%',
                     borderRadius:
                       effectiveCardRadius === 'sharp' || draft.surface_style === 'sharp'
                         ? '3px'
@@ -1116,27 +1157,29 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     border: `1px solid ${previewPrimary}`,
                     opacity: effectiveImageFit === 'contain' ? 0.65 : 0.45,
                     backgroundColor: previewGlow,
+                    transform: mediaHoverScale,
+                    transition: 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
                   }}
                 />
                 <span
                   style={{
                     position: 'absolute',
-                    top: '7px',
-                    left: '7px',
+                    top: isMicroPreview ? '4px' : isCompactPreview ? '5px' : '7px',
+                    left: isMicroPreview ? '4px' : isCompactPreview ? '5px' : '7px',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '3px',
-                    fontSize: '0.48rem',
+                    gap: isUltraDensePreview ? '0px' : '3px',
+                    fontSize: isMicroPreview ? '0.38rem' : isCompactPreview ? '0.44rem' : '0.48rem',
                     fontWeight: 800,
-                    padding: '1.5px 5px',
-                    lineHeight: 1.2,
+                    padding: isUltraDensePreview ? '2px' : isMicroPreview ? '1px 3px' : '1.5px 5px',
+                    lineHeight: 1.15,
                     ...previewStatusBadgeStyle,
                   }}
                 >
                   <span
                     style={{
-                      width: '4px',
-                      height: '4px',
+                      width: isMicroPreview ? '3.5px' : '4px',
+                      height: isMicroPreview ? '3.5px' : '4px',
                       borderRadius: '999px',
                       backgroundColor:
                         effectiveBadgeStyle === 'ink' ||
@@ -1148,94 +1191,124 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                           : '#ffffff',
                     }}
                   />
-                  <span>Ready</span>
+                  {!isUltraDensePreview && <span>Ready</span>}
                 </span>
-                <span
-                  style={{
-                    position: 'absolute',
-                    bottom: '6px',
-                    right: '6px',
-                    fontSize: '0.52rem',
-                    fontWeight: 700,
-                    color: palette.textSecondary,
-                    backgroundColor: palette.bgCard,
-                    border: `1px solid ${palette.borderLight}`,
-                    padding: '1px 4px',
-                    borderRadius: '4px',
-                  }}
-                >
-                  {previewRatioLabel}
-                </span>
+                {!isUltraDensePreview && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      bottom: isMicroPreview ? '4px' : '6px',
+                      right: isMicroPreview ? '4px' : '6px',
+                      fontSize: isMicroPreview ? '0.42rem' : isCompactPreview ? '0.46rem' : '0.52rem',
+                      fontWeight: 700,
+                      color: palette.textSecondary,
+                      backgroundColor: palette.bgCard,
+                      border: `1px solid ${palette.borderLight}`,
+                      padding: isMicroPreview ? '0.5px 3px' : '1px 4px',
+                      borderRadius: '4px',
+                    }}
+                  >
+                    {previewRatioLabel}
+                  </span>
+                )}
               </div>
               <div
                 style={{
-                  padding: previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))' ? '0.45rem 0.48rem' : '0.6rem 0.65rem',
+                  padding: isMicroPreview
+                    ? isHorizontalPreview
+                      ? '0.26rem 0.3rem'
+                      : '0.28rem 0.32rem'
+                    : isCompactPreview
+                      ? '0.42rem 0.46rem'
+                      : '0.6rem 0.65rem',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: isHorizontalPreview ? 'space-between' : undefined,
                   alignItems: isCenteredCardPreview ? 'center' : undefined,
                   textAlign: isCenteredCardPreview ? 'center' : 'left',
-                  gap: '0.24rem',
+                  gap: isMicroPreview ? '0.14rem' : '0.24rem',
                   minWidth: 0,
                   flex: 1,
                 }}
               >
-                <span
-                  style={{
-                    alignSelf: isCenteredCardPreview ? 'center' : 'flex-start',
-                    fontSize: '0.54rem',
-                    fontWeight: 700,
-                    letterSpacing:
-                      draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
-                        ? '0.08em'
-                        : '0.02em',
-                    textTransform: 'uppercase',
-                    color: previewPrimary,
-                    backgroundColor: previewGlow,
-                    border:
-                      draft.surface_style === 'sketch'
-                        ? `1px dashed ${previewPrimary}`
-                        : draft.surface_style === 'crayon' || draft.surface_style === 'risograph'
-                          ? `1.5px solid ${palette.textPrimary}`
-                          : draft.surface_style === 'notebook-tab'
-                            ? `1px solid ${previewPrimary}`
-                            : `1px solid ${palette.borderLight}`,
-                    borderLeftWidth: draft.surface_style === 'notebook-tab' ? '3px' : undefined,
-                    borderBottomStyle: draft.surface_style === 'notebook-tab' ? 'dashed' : undefined,
-                    boxShadow: draft.surface_style === 'risograph' ? `2px 2px 0px ${previewPrimary}` : undefined,
-                    borderRadius:
-                      draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
-                        ? '3px'
-                        : draft.surface_style === 'sketch'
-                          ? '12px 3px 14px 4px'
-                          : draft.surface_style === 'notebook-tab'
-                            ? '6px 6px 2px 2px'
-                            : '999px',
-                    padding: '0.1rem 0.36rem',
-                  }}
-                >
-                  {item.tag}
-                </span>
+                {!isUltraDensePreview && (
+                  <span
+                    style={{
+                      alignSelf: isCenteredCardPreview ? 'center' : 'flex-start',
+                      fontSize: isMicroPreview ? '0.42rem' : isCompactPreview ? '0.48rem' : '0.54rem',
+                      fontWeight: 700,
+                      letterSpacing:
+                        draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
+                          ? '0.06em'
+                          : '0.02em',
+                      textTransform: 'uppercase',
+                      color: previewPrimary,
+                      backgroundColor: previewGlow,
+                      border:
+                        draft.surface_style === 'sketch'
+                          ? `1px dashed ${previewPrimary}`
+                          : draft.surface_style === 'crayon' || draft.surface_style === 'risograph'
+                            ? `1.5px solid ${palette.textPrimary}`
+                            : draft.surface_style === 'notebook-tab'
+                              ? `1px solid ${previewPrimary}`
+                              : `1px solid ${palette.borderLight}`,
+                      borderLeftWidth: draft.surface_style === 'notebook-tab' ? '3px' : undefined,
+                      borderBottomStyle: draft.surface_style === 'notebook-tab' ? 'dashed' : undefined,
+                      boxShadow: draft.surface_style === 'risograph' ? `2px 2px 0px ${previewPrimary}` : undefined,
+                      borderRadius:
+                        draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
+                          ? '3px'
+                          : draft.surface_style === 'sketch'
+                            ? '12px 3px 14px 4px'
+                            : draft.surface_style === 'notebook-tab'
+                              ? '6px 6px 2px 2px'
+                              : '999px',
+                      padding: isMicroPreview ? '0.06rem 0.24rem' : '0.1rem 0.36rem',
+                      maxWidth: '100%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {item.tag}
+                  </span>
+                )}
                 <div
                   style={{
                     fontFamily: fontDef.headingFamily,
-                    fontSize:
-                      previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))'
-                        ? '0.68rem'
+                    fontSize: isMicroPreview
+                      ? '0.54rem'
+                      : isCompactPreview
+                        ? '0.64rem'
                         : isSerifHeading
                           ? '0.88rem'
                           : '0.76rem',
                     fontWeight: isSerifHeading ? 600 : 700,
-                    lineHeight: 1.22,
+                    lineHeight: 1.2,
                     color: palette.textPrimary,
+                    ...(isMicroPreview
+                      ? {
+                          whiteSpace: 'nowrap' as const,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          maxWidth: '100%',
+                        }
+                      : isCompactPreview
+                        ? {
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical' as const,
+                            overflow: 'hidden',
+                          }
+                        : {}),
                   }}
                 >
-                  {item.name}
+                  {isMicroPreview ? item.shortName : item.name}
                 </div>
-                {draft.card_density !== 'clean' && (
+                {draft.card_density !== 'clean' && !isMicroPreview && (
                   <div
                     style={{
-                      fontSize: '0.6rem',
+                      fontSize: isCompactPreview ? '0.52rem' : '0.6rem',
                       color: palette.textSecondary,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -1248,8 +1321,13 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 )}
                 <div
                   style={{
-                    marginTop: '0.2rem',
-                    paddingTop: draft.card_density === 'clean' ? '0.1rem' : '0.32rem',
+                    marginTop: isMicroPreview ? '0.1rem' : '0.2rem',
+                    paddingTop:
+                      draft.card_density === 'clean'
+                        ? '0.06rem'
+                        : isMicroPreview
+                          ? '0.16rem'
+                          : '0.32rem',
                     borderTop: draft.card_density === 'clean' ? 'none' : `1px solid ${palette.borderLight}`,
                     display: 'flex',
                     flexDirection:
@@ -1261,72 +1339,84 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                           : 'stretch'
                         : 'center',
                     justifyContent: isCenteredCardPreview ? 'center' : 'space-between',
-                    gap: '0.3rem',
+                    gap: isMicroPreview ? '0.16rem' : '0.3rem',
                     width: '100%',
                   }}
                 >
-                  <div style={{ textAlign: isCenteredCardPreview ? 'center' : 'left' }}>
-                    {draft.card_density === 'detailed' && (
-                      <div style={{ fontSize: '0.52rem', color: palette.textSecondary, textTransform: 'uppercase' }}>
+                  <div style={{ textAlign: isCenteredCardPreview ? 'center' : 'left', minWidth: 0 }}>
+                    {draft.card_density === 'detailed' && !isMicroPreview && (
+                      <div style={{ fontSize: '0.5rem', color: palette.textSecondary, textTransform: 'uppercase' }}>
                         Harga
                       </div>
                     )}
                     <div
                       style={{
-                        fontSize: previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))' ? '0.68rem' : '0.76rem',
+                        fontSize: isMicroPreview ? '0.52rem' : isCompactPreview ? '0.63rem' : '0.76rem',
                         fontWeight: 700,
                         color: previewPrimary,
                         fontVariantNumeric: 'tabular-nums',
+                        whiteSpace: 'nowrap',
                       }}
                     >
-                      {item.price}
+                      {isUltraDensePreview ? item.shortPrice : item.price}
                     </div>
                   </div>
-                  {effectiveCardCta !== 'hidden' &&
-                    (effectiveCardCta === 'full' ||
-                      effectiveCardCta === 'icon' ||
-                      (draft.card_density !== 'clean' && previewGridColumnsCss !== 'repeat(3, minmax(0, 1fr))')) && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.2rem',
-                          width:
-                            effectiveCardCta === 'full'
-                              ? '100%'
-                              : effectiveCardCta === 'icon'
-                                ? '22px'
-                                : undefined,
-                          height: effectiveCardCta === 'icon' ? '22px' : undefined,
-                          fontSize: '0.58rem',
-                          fontWeight: 700,
-                          color: previewPrimary,
-                          backgroundColor: effectiveCardCta === 'full' ? previewGlow : 'transparent',
-                          border: `1px solid ${palette.borderLight}`,
-                          borderRadius: effectiveCardCta === 'icon' ? '999px' : previewBtnRadius,
-                          padding:
-                            effectiveCardCta === 'icon'
-                              ? 0
-                              : effectiveCardCta === 'full'
-                                ? '0.2rem 0.45rem'
-                                : '0.14rem 0.4rem',
-                        }}
-                      >
-                        {effectiveCardCta === 'icon' ? (
-                          <ArrowRight size={10} />
-                        ) : (
-                          <>
-                            <span>Detail</span>
-                            <ArrowRight size={10} />
-                          </>
-                        )}
-                      </span>
-                    )}
+                  {effectiveCardCta !== 'hidden' && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.18rem',
+                        width:
+                          effectiveCardCta === 'full'
+                            ? '100%'
+                            : effectiveCardCta === 'icon' || isMicroPreview || isCompactPreview
+                              ? isMicroPreview
+                                ? '16px'
+                                : '20px'
+                              : undefined,
+                        height:
+                          effectiveCardCta === 'icon' || (effectiveCardCta !== 'full' && (isMicroPreview || isCompactPreview))
+                            ? isMicroPreview
+                              ? '16px'
+                              : '20px'
+                            : undefined,
+                        fontSize: isMicroPreview ? '0.46rem' : '0.58rem',
+                        fontWeight: 700,
+                        color: previewPrimary,
+                        backgroundColor: effectiveCardCta === 'full' ? previewGlow : 'transparent',
+                        border: `1px solid ${palette.borderLight}`,
+                        borderRadius:
+                          effectiveCardCta === 'icon' || (effectiveCardCta !== 'full' && (isMicroPreview || isCompactPreview))
+                            ? '999px'
+                            : previewBtnRadius,
+                        padding:
+                          effectiveCardCta === 'icon' || (effectiveCardCta !== 'full' && (isMicroPreview || isCompactPreview))
+                            ? 0
+                            : effectiveCardCta === 'full'
+                              ? isMicroPreview
+                                ? '0.12rem 0.25rem'
+                                : '0.2rem 0.45rem'
+                              : '0.14rem 0.4rem',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {effectiveCardCta === 'icon' || (effectiveCardCta !== 'full' && (isMicroPreview || isCompactPreview)) ? (
+                        <ArrowRight size={isMicroPreview ? 8 : 9} />
+                      ) : (
+                        <>
+                          <span>Detail</span>
+                          <ArrowRight size={isMicroPreview ? 8 : 10} />
+                        </>
+                      )}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
           </>
         )}
@@ -2693,7 +2783,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         data-card-size-option={cs.id}
                         onClick={() => {
                           setPreviewPage('catalog');
-                          if (!isMobile) setPreviewViewport('desktop');
+                          setPreviewViewport('desktop');
                           setLastInspiration(null);
                           setDraft((prev) => ({
                             ...prev,
@@ -2730,13 +2820,26 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                             color: active ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           }}
                         >
-                          {cs.badge}
+                          {isHorizontalPreview ? cs.horizontalBadge : cs.badge}
                         </span>
                         <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', lineHeight: 1.38 }}>{cs.desc}</span>
                       </button>
                     );
                   })}
                 </div>
+                {isMobile && (
+                  <p
+                    data-testid="desktop-card-size-scope-hint"
+                    style={{
+                      margin: '-0.25rem 0 0',
+                      fontSize: '0.67rem',
+                      color: 'var(--text-secondary)',
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    Ukuran kartu di atas mengatur jumlah kolom di Desktop &amp; Tablet. Untuk layar HP, atur lewat opsi Kolom di Layar HP di bawah.
+                  </p>
+                )}
 
                 {/* Orientation + Mobile Column Quick Switchers */}
                 <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: '0.65rem' }}>
@@ -2822,7 +2925,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                             disabled={isHorizontalPreview}
                             onClick={() => {
                               setPreviewPage('catalog');
-                              if (!isMobile) setPreviewViewport('mobile');
+                              setPreviewViewport('mobile');
                               updateAxis('mobile_columns', mc.id);
                             }}
                             style={{
@@ -3110,7 +3213,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         aria-valuetext={`${effectiveMinWidthPx} piksel`}
                         onChange={(e) => {
                           setPreviewPage('catalog');
-                          if (!isMobile) setPreviewViewport('desktop');
+                          setPreviewViewport('desktop');
                           updateAxis('card_custom_width', Number(e.target.value));
                         }}
                         style={{

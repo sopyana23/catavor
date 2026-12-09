@@ -47,6 +47,7 @@ import {
   resolveEffectiveCardAspectCss,
   resolveEffectiveCardMinWidthPx,
   resolveEffectiveTopOrnament,
+  resolveStudioPreviewGridLayout,
   sanitizeCardCustomRatio,
   sanitizeCardCustomWidth,
   sanitizePaletteId,
@@ -601,5 +602,70 @@ test('decoupled card dimensions, precision sliders, and 5 card craft axes saniti
     '[data-cover-ratio="tall"]',
   ]) {
     assert.ok(cssText.includes(token), `modularStorefrontEngine.css missing selector/rule: ${token}`);
+  }
+});
+
+test('resolveStudioPreviewGridLayout matches real Desktop & Mobile storefront columns for every vertical, horizontal, and custom-width setting', () => {
+  // Exact bug scenario: Showcase (2 Kolom Desktop) + 1 Kolom Besar HP must show 2 columns on Desktop preview and 1 column on HP preview
+  const showcaseOneColHp = {
+    card_size: 'showcase' as const,
+    card_custom_width: 0,
+    card_orientation: 'vertical' as const,
+    mobile_columns: '1' as const,
+  };
+  const desktopShowcase = resolveStudioPreviewGridLayout(showcaseOneColHp, 'desktop');
+  assert.equal(desktopShowcase.columns, 2);
+  assert.equal(desktopShowcase.gridTemplateColumns, 'repeat(2, minmax(0, 1fr))');
+  assert.equal(desktopShowcase.sampleCount, 2);
+  assert.ok(desktopShowcase.viewportLabel.includes('2 Kolom Desktop'));
+  assert.ok(desktopShowcase.viewportLabel.includes('HP 1 Kolom'));
+
+  const mobileShowcase = resolveStudioPreviewGridLayout(showcaseOneColHp, 'mobile');
+  assert.equal(mobileShowcase.columns, 1);
+  assert.equal(mobileShowcase.gridTemplateColumns, '1fr');
+  assert.equal(mobileShowcase.columnSummaryLabel, '1 Kolom Besar');
+
+  // All 4 Vertical Desktop presets must produce distinct, label-accurate columns (5 / 4 / 3 / 2)
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'compact', card_custom_width: 0, card_orientation: 'vertical', mobile_columns: '2' }, 'desktop').columns, 5);
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 0, card_orientation: 'vertical', mobile_columns: '2' }, 'desktop').columns, 4);
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'large', card_custom_width: 0, card_orientation: 'vertical', mobile_columns: '2' }, 'desktop').columns, 3);
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'showcase', card_custom_width: 0, card_orientation: 'vertical', mobile_columns: '2' }, 'desktop').columns, 2);
+
+  // Vertical Desktop custom width (185..440px) NEVER collapses to 1 column on Desktop
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 190, card_orientation: 'vertical', mobile_columns: '2' }, 'desktop').columns, 5);
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 280, card_orientation: 'vertical', mobile_columns: '2' }, 'desktop').columns, 4);
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 350, card_orientation: 'vertical', mobile_columns: '2' }, 'desktop').columns, 3);
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 440, card_orientation: 'vertical', mobile_columns: '1' }, 'desktop').columns, 2);
+
+  // Mobile Vertical 2 Kolom
+  const mobileTwoCol = resolveStudioPreviewGridLayout({ card_size: 'showcase', card_custom_width: 0, card_orientation: 'vertical', mobile_columns: '2' }, 'mobile');
+  assert.equal(mobileTwoCol.columns, 2);
+  assert.equal(mobileTwoCol.gridTemplateColumns, 'repeat(2, minmax(0, 1fr))');
+
+  // All 4 Horizontal Desktop presets match modularStorefrontEngine.css (3 / 2 / 2 lebar / 1 penuh)
+  const hCompact = resolveStudioPreviewGridLayout({ card_size: 'compact', card_custom_width: 0, card_orientation: 'horizontal', mobile_columns: '2' }, 'desktop');
+  const hStandard = resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 0, card_orientation: 'horizontal', mobile_columns: '2' }, 'desktop');
+  const hLarge = resolveStudioPreviewGridLayout({ card_size: 'large', card_custom_width: 0, card_orientation: 'horizontal', mobile_columns: '2' }, 'desktop');
+  const hShowcase = resolveStudioPreviewGridLayout({ card_size: 'showcase', card_custom_width: 0, card_orientation: 'horizontal', mobile_columns: '2' }, 'desktop');
+  assert.equal(hCompact.columns, 3);
+  assert.equal(hStandard.columns, 2);
+  assert.equal(hLarge.columns, 2);
+  assert.equal(hLarge.columnSummaryLabel, '2 Kolom Lebar');
+  assert.equal(hShowcase.columns, 1);
+  assert.equal(hShowcase.columnSummaryLabel, '1 Kolom Penuh');
+
+  // Horizontal Mobile is always 1 column
+  const hMobile = resolveStudioPreviewGridLayout({ card_size: 'compact', card_custom_width: 0, card_orientation: 'horizontal', mobile_columns: '2' }, 'mobile');
+  assert.equal(hMobile.columns, 1);
+  assert.equal(hMobile.gridTemplateColumns, '1fr');
+
+  // Horizontal Desktop custom width transitions cleanly 3 -> 2 -> 1
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 220, card_orientation: 'horizontal', mobile_columns: '2' }, 'desktop').columns, 3);
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 320, card_orientation: 'horizontal', mobile_columns: '2' }, 'desktop').columns, 2);
+  assert.equal(resolveStudioPreviewGridLayout({ card_size: 'standard', card_custom_width: 440, card_orientation: 'horizontal', mobile_columns: '2' }, 'desktop').columns, 1);
+
+  // Every CARD_SIZES entry exposes a non-empty horizontalBadge alongside badge
+  for (const cs of CARD_SIZES) {
+    assert.ok(cs.badge.length > 0 && cs.horizontalBadge.length > 0, `CARD_SIZES[${cs.id}] missing vertical or horizontal badge`);
   }
 });
