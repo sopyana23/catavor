@@ -19,6 +19,12 @@ import { appendViewParam } from '../utils/authSync';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { useModalBackHandler } from '../utils/navigation';
 import { isPlatformAdmin } from '../utils/rbac';
+import {
+  parseCatalogFilterFromSearch,
+  syncCatalogFilterToBrowserUrl,
+  type CatalogSortOption,
+} from '../../../shared/storefront/catalogFilterUrl';
+import { isPublicQueryAbortError, publicQueryFetch } from '../../../shared/storefront/publicQueryCache';
 
 function getAnonymousSessionId(): string {
   if (typeof window === 'undefined') return '';
@@ -98,11 +104,25 @@ export function useStorefrontCatalog(ctx: {
     trackAnalytics: (..._args: any[]) => {},
   });
 
-  const [search, setSearch] = useState<string>('')
-  const [classFilter, setClassFilter] = useState<string>('all')
-  const [habitatFilter, setHabitatFilter] = useState<string>('all')
-  const [productTypeFilter, setProductTypeFilter] = useState<string>('all')
-  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc'>('newest')
+  const initialFilterState = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return { search: '', productType: 'all', category: 'all', subtype: 'all', sortBy: 'newest' as CatalogSortOption, page: 1 };
+    }
+    return parseCatalogFilterFromSearch(window.location.search);
+  }, []);
+
+  const [search, setSearch] = useState<string>(initialFilterState.search);
+  const [classFilter, setClassFilter] = useState<string>(initialFilterState.category);
+  const [habitatFilter, setHabitatFilter] = useState<string>(initialFilterState.subtype);
+  const [productTypeFilter, setProductTypeFilter] = useState<string>(initialFilterState.productType);
+  const [sortBy, setSortBy] = useState<CatalogSortOption>(initialFilterState.sortBy);
+  const [requestedPage, setRequestedPage] = useState<number>(initialFilterState.page);
+  const catalogAbortRef = useRef<AbortController | null>(null);
+  const catalogReqSeqRef = useRef<number>(0);
+  const hasMountedFilterSyncRef = useRef<boolean>(false);
+  const isPopstateFilterSyncRef = useRef<boolean>(false);
+  const lastCommittedSearchRef = useRef<string>(initialFilterState.search);
+  const initialPageConsumedRef = useRef<boolean>(false);
   const [showStickyQuickSearch, setShowStickyQuickSearch] = useState<boolean>(false);
   const desktopToolbarRef = useRef<HTMLElement | null>(null);
   const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
@@ -222,13 +242,20 @@ export function useStorefrontCatalog(ctx: {
   const fetchServerCatalog = useCallback(async (page: number, append: boolean = false) => {
       const slug = storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
       if (!slug || isReservedStoreSlug(slug) || view !== 'catalog') return;
-  
+
+      const reqSeq = ++catalogReqSeqRef.current;
+      if (!append) {
+        catalogAbortRef.current?.abort();
+        catalogAbortRef.current = new AbortController();
+      }
+      const activeSignal = !append ? catalogAbortRef.current?.signal : undefined;
+
       if (append) {
         setIsFetchingMore(true);
       } else {
         setIsCatalogLoading(true);
       }
-  
+
       try {
         const params = new URLSearchParams();
         params.set('page', String(page));
@@ -238,12 +265,9 @@ export function useStorefrontCatalog(ctx: {
         if (classFilter !== 'all') params.set('class', classFilter);
         if (habitatFilter !== 'all') params.set('habitat', habitatFilter);
         if (sortBy) params.set('sort', sortBy);
-  
-        const res = await fetch(`${API_BASE}/u/${slug}/products?${params.toString()}`, {
-          headers: { 'Accept': 'application/json' }
-        });
-        if (res.ok) {
-          const json = await res.json();
+
+        const applyCatalogJson = (json: any) => {
+          if (reqSeq !== catalogReqSeqRef.current) return;
           if (json && json.success && Array.isArray(json.data)) {
             if (append) {
               setServerCatalogItems(prev => {
@@ -254,7 +278,7 @@ export function useStorefrontCatalog(ctx: {
             } else {
               setServerCatalogItems(json.data);
             }
-  
+
             if (json.pagination) {
               setServerPagination({
                 currentPage: json.pagination.current_page || page,
@@ -263,48 +287,118 @@ export function useStorefrontCatalog(ctx: {
                 hasNext: Boolean(json.pagination.has_next)
               });
             }
-  
-            // Anonymous Search Telemetry & Demand Gap Ingestion (Zero PII & Honeypot Trap)
-            const totalFound = json.pagination?.total_items ?? json.data.length;
-            if (debouncedSearch.trim().length >= 2 && !append) {
-              try {
-                const sid = getAnonymousSessionId();
-                fetch('/api/telemetry/search', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    keyword: debouncedSearch.trim(),
-                    store_slug: slug,
-                    product_type: productTypeFilter,
-                    category_slug: classFilter !== 'all' ? classFilter : '',
-                    result_count: totalFound,
-                    is_zero_result: totalFound === 0,
-                    session_id: sid,
-                    _hp_check: ''
-                  }),
-                  keepalive: true
-                }).catch(() => {});
-              } catch {}
-            }
+          }
+        };
+
+        const { data: json } = await publicQueryFetch<any>(
+          `${API_BASE}/u/${encodeURIComponent(slug)}/products?${params.toString()}`,
+          {
+            storeSlug: slug,
+            freshMs: 30_000,
+            staleMs: 180_000,
+            signal: activeSignal,
+            onRevalidated: !append ? applyCatalogJson : undefined,
+          },
+        );
+        applyCatalogJson(json);
+
+        if (!append && page !== requestedPage) {
+          setRequestedPage(page);
+        }
+
+        if (json && json.success && Array.isArray(json.data)) {
+          // Anonymous Search Telemetry & Demand Gap Ingestion (Zero PII & Honeypot Trap)
+          const totalFound = json.pagination?.total_items ?? json.data.length;
+          if (debouncedSearch.trim().length >= 2 && !append) {
+            try {
+              const sid = getAnonymousSessionId();
+              fetch('/api/telemetry/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  keyword: debouncedSearch.trim(),
+                  store_slug: slug,
+                  product_type: productTypeFilter,
+                  category_slug: classFilter !== 'all' ? classFilter : '',
+                  result_count: totalFound,
+                  is_zero_result: totalFound === 0,
+                  session_id: sid,
+                  _hp_check: ''
+                }),
+                keepalive: true
+              }).catch(() => {});
+            } catch {}
           }
         }
       } catch (err) {
+        if (isPublicQueryAbortError(err)) return;
         console.warn('Failed to fetch server catalog:', err);
       } finally {
-        setIsCatalogLoading(false);
-        setIsFetchingMore(false);
+        if (reqSeq === catalogReqSeqRef.current) {
+          setIsCatalogLoading(false);
+          setIsFetchingMore(false);
+        }
       }
-    }, [storeSlug, view, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy]);
+    }, [storeSlug, view, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
   useEffect(() => {
       if (view !== 'catalog' || activePublicTab !== 'catalog') return;
+      const targetPage = !initialPageConsumedRef.current ? initialFilterState.page : 1;
+      initialPageConsumedRef.current = true;
       let cancelled = false;
       void Promise.resolve().then(() => {
-        if (!cancelled) void fetchServerCatalog(1, false);
+        if (!cancelled) void fetchServerCatalog(targetPage, false);
       });
       return () => {
         cancelled = true;
       };
-    }, [fetchServerCatalog, view, activePublicTab]);
+    }, [fetchServerCatalog, view, activePublicTab, initialFilterState.page]);
+
+  useEffect(() => {
+      const slug = storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
+      if (!slug || isReservedStoreSlug(slug) || view !== 'catalog' || activePublicTab !== 'catalog' || selectedFauna) return;
+      if (!hasMountedFilterSyncRef.current) {
+        hasMountedFilterSyncRef.current = true;
+        lastCommittedSearchRef.current = debouncedSearch;
+        return;
+      }
+      if (isPopstateFilterSyncRef.current) {
+        isPopstateFilterSyncRef.current = false;
+        lastCommittedSearchRef.current = debouncedSearch;
+        return;
+      }
+      const searchOnlyChanged = lastCommittedSearchRef.current !== debouncedSearch;
+      lastCommittedSearchRef.current = debouncedSearch;
+      syncCatalogFilterToBrowserUrl(
+        slug,
+        {
+          search: debouncedSearch,
+          productType: productTypeFilter,
+          category: classFilter,
+          subtype: habitatFilter,
+          sortBy,
+          page: requestedPage,
+        },
+        searchOnlyChanged ? 'replace' : 'push',
+      );
+    }, [storeSlug, view, activePublicTab, selectedFauna, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
+
+  useEffect(() => {
+      if (typeof window === 'undefined') return;
+      const onPopState = () => {
+        if (view !== 'catalog') return;
+        const parsed = parseCatalogFilterFromSearch(window.location.search);
+        isPopstateFilterSyncRef.current = true;
+        setSearch(parsed.search);
+        setDebouncedSearch(parsed.search);
+        setProductTypeFilter(parsed.productType);
+        setClassFilter(parsed.category);
+        setHabitatFilter(parsed.subtype);
+        setSortBy(parsed.sortBy);
+        setRequestedPage(parsed.page);
+      };
+      window.addEventListener('popstate', onPopState);
+      return () => window.removeEventListener('popstate', onPopState);
+    }, [view]);
   const filteredFaunas = useMemo(() => {
       if (view === 'catalog') {
         return serverCatalogItems;

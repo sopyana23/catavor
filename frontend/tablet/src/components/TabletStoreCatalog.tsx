@@ -10,6 +10,14 @@ import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicPro
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
+import {
+  buildCatalogFilterSearch,
+  buildPublicAboutPath,
+  parseCatalogFilterFromSearch,
+  syncCatalogFilterToBrowserUrl,
+  type CatalogSortOption,
+} from '../../../shared/storefront/catalogFilterUrl';
+import { isPublicQueryAbortError, publicQueryFetch } from '../../../shared/storefront/publicQueryCache';
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { fetchPublicPlatformSettings } from '../../../shared/branding/platformBranding';
@@ -82,46 +90,32 @@ const TabletProductDetailView = React.lazy(() => import('./TabletProductDetailVi
 const TabletStoreAboutView = React.lazy(() => import('./TabletStoreAboutView').then((m) => ({ default: m.TabletStoreAboutView })));
 
 const PUBLIC_API_BASE = ((import.meta as any).env?.VITE_API_URL || '/api').replace(/\/+$/, '');
-const publicSwrCache = new Map<string, { data: any; expiresAt: number }>();
 
-async function publicGetJson<T = any>(path: string, slug?: string): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (slug) headers['X-Store-Slug'] = slug;
-  const res = await fetch(`${PUBLIC_API_BASE}${path}`, { headers });
-  const text = await res.text();
-  if (!text) return {} as T;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return {} as T;
-  }
+async function publicGetJson<T = any>(path: string, slug?: string, signal?: AbortSignal): Promise<T> {
+  const { data } = await publicQueryFetch<T>(`${PUBLIC_API_BASE}${path}`, {
+    storeSlug: slug,
+    freshMs: 30_000,
+    staleMs: 180_000,
+    signal,
+  });
+  return data;
 }
 
 async function publicSwrGet<T = any>(
   path: string,
-  opts: { ttlMs: number; slug?: string; forceFresh?: boolean; onFresh?: (fresh: T) => void },
+  opts: { ttlMs: number; slug?: string; forceFresh?: boolean; signal?: AbortSignal; onFresh?: (fresh: T) => void },
 ): Promise<{ data: T }> {
-  const cacheKey = `${opts.slug || ''}|${path}`;
-  const now = Date.now();
-  const cached = publicSwrCache.get(cacheKey);
-  if (!opts.forceFresh && cached && cached.expiresAt > now) {
-    if (opts.onFresh) {
-      void publicGetJson<T>(path, opts.slug)
-        .then((fresh) => {
-          if (fresh) {
-            publicSwrCache.set(cacheKey, { data: fresh, expiresAt: Date.now() + opts.ttlMs });
-            opts.onFresh?.(fresh);
-          }
-        })
-        .catch(() => {});
-    }
-    return { data: cached.data as T };
-  }
-  const fresh = await publicGetJson<T>(path, opts.slug);
-  if (opts.ttlMs > 0 && fresh) {
-    publicSwrCache.set(cacheKey, { data: fresh, expiresAt: Date.now() + opts.ttlMs });
-  }
-  return { data: fresh };
+  const freshMs = opts.ttlMs > 0 ? Math.max(opts.ttlMs, 30_000) : 0;
+  const staleMs = opts.ttlMs > 0 ? Math.max(opts.ttlMs * 6, 180_000) : 0;
+  const { data } = await publicQueryFetch<T>(`${PUBLIC_API_BASE}${path}`, {
+    storeSlug: opts.slug,
+    freshMs,
+    staleMs,
+    forceFresh: opts.forceFresh,
+    signal: opts.signal,
+    onRevalidated: opts.onFresh,
+  });
+  return { data };
 }
 
 export interface TabletCatalogAdContext {
@@ -209,13 +203,26 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     if (item) setBrandMediaPreview(item);
   }, [settings?.store_title]);
 
-  // Filters & Search
-  const [search, setSearch] = useState<string>('');
-  const [debouncedSearch, setDebouncedSearch] = useState<string>('');
-  const [classFilter, setClassFilter] = useState<string>('all');
-  const [habitatFilter, setHabitatFilter] = useState<string>('all');
-  const [productTypeFilter, setProductTypeFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc'>('newest');
+  // Filters & Search (2-way URL hydrated)
+  const initialFilterState = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return { search: '', productType: 'all', category: 'all', subtype: 'all', sortBy: 'newest' as CatalogSortOption, page: 1 };
+    }
+    return parseCatalogFilterFromSearch(window.location.search);
+  }, []);
+  const [search, setSearch] = useState<string>(initialFilterState.search);
+  const [debouncedSearch, setDebouncedSearch] = useState<string>(initialFilterState.search);
+  const [classFilter, setClassFilter] = useState<string>(initialFilterState.category);
+  const [habitatFilter, setHabitatFilter] = useState<string>(initialFilterState.subtype);
+  const [productTypeFilter, setProductTypeFilter] = useState<string>(initialFilterState.productType);
+  const [sortBy, setSortBy] = useState<CatalogSortOption>(initialFilterState.sortBy);
+  const [requestedPage, setRequestedPage] = useState<number>(initialFilterState.page);
+  const catalogAbortRef = useRef<AbortController | null>(null);
+  const catalogReqSeqRef = useRef<number>(0);
+  const hasMountedFilterSyncRef = useRef<boolean>(false);
+  const isPopstateFilterSyncRef = useRef<boolean>(false);
+  const lastCommittedSearchRef = useRef<string>(initialFilterState.search);
+  const initialPageConsumedRef = useRef<boolean>(false);
   const [showTabletFilterSheet, setShowTabletFilterSheet] = useState<boolean>(false);
 
   useModalBackHandler({
@@ -464,6 +471,15 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         setActivePublicTab('about');
       } else {
         setActivePublicTab('catalog');
+        const parsed = parseCatalogFilterFromSearch(window.location.search);
+        isPopstateFilterSyncRef.current = true;
+        setSearch(parsed.search);
+        setDebouncedSearch(parsed.search);
+        setProductTypeFilter(parsed.productType);
+        setClassFilter(parsed.category);
+        setHabitatFilter(parsed.subtype);
+        setSortBy(parsed.sortBy);
+        setRequestedPage(parsed.page);
       }
       if (params.get('sub') === 'share' || params.get('sub') === 'qrcode') {
         setShowShareModal(true);
@@ -582,9 +598,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     };
   }, [loadStoreData]);
 
-  // Fetch Server-Side Catalog (Parity with Desktop & Mobile)
+  // Fetch Server-Side Catalog (Parity with Desktop & Mobile + AbortController + sequence guard)
   const fetchServerCatalog = useCallback(async (page: number = 1) => {
     if (!slug) return;
+    const reqSeq = ++catalogReqSeqRef.current;
+    catalogAbortRef.current?.abort();
+    catalogAbortRef.current = new AbortController();
+    const activeSignal = catalogAbortRef.current.signal;
     setIsCatalogLoading(true);
 
     try {
@@ -598,9 +618,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       if (sortBy) params.set('sort', sortBy);
 
       const { data: json } = await publicSwrGet<any>(`/u/${slug}/products?${params.toString()}`, {
-        ttlMs: 15 * 1000,
+        ttlMs: 30 * 1000,
         slug,
+        signal: activeSignal,
         onFresh: (freshData) => {
+          if (reqSeq !== catalogReqSeqRef.current) return;
           if (freshData?.success && Array.isArray(freshData.data)) {
             setServerCatalogItems(freshData.data);
             if (freshData.pagination) {
@@ -615,6 +637,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           }
         }
       });
+      if (reqSeq !== catalogReqSeqRef.current) return;
 
       if (json && json.success && Array.isArray(json.data)) {
         setServerCatalogItems(json.data);
@@ -626,6 +649,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             hasNext: Boolean(json.pagination.has_next),
             hasPrev: Boolean(json.pagination.has_prev)
           });
+        }
+        if (page !== requestedPage) {
+          setRequestedPage(page);
         }
 
         // Anonymous Search Telemetry Beacon (Clean Public Route, Zero PII)
@@ -656,23 +682,58 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         }
       }
     } catch (err) {
+      if (isPublicQueryAbortError(err)) return;
       console.warn('Gagal memuat katalog server tablet:', err);
     } finally {
-      setIsCatalogLoading(false);
+      if (reqSeq === catalogReqSeqRef.current) {
+        setIsCatalogLoading(false);
+      }
     }
-  }, [slug, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy]);
+  }, [slug, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
 
   // Trigger server-side fetch on filter or search change
   useEffect(() => {
     if (activePublicTab !== 'catalog') return;
+    const targetPage = !initialPageConsumedRef.current ? initialFilterState.page : 1;
+    initialPageConsumedRef.current = true;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void fetchServerCatalog(1);
+      if (!cancelled) void fetchServerCatalog(targetPage);
     });
     return () => {
       cancelled = true;
     };
-  }, [fetchServerCatalog, activePublicTab]);
+  }, [fetchServerCatalog, activePublicTab, initialFilterState.page]);
+
+  // 2-way URL sync for Tablet catalog filters
+  useEffect(() => {
+    const activeSlug = slug || settings?.slug || '';
+    if (!activeSlug || activePublicTab !== 'catalog' || isDetailActive) return;
+    if (!hasMountedFilterSyncRef.current) {
+      hasMountedFilterSyncRef.current = true;
+      lastCommittedSearchRef.current = debouncedSearch;
+      return;
+    }
+    if (isPopstateFilterSyncRef.current) {
+      isPopstateFilterSyncRef.current = false;
+      lastCommittedSearchRef.current = debouncedSearch;
+      return;
+    }
+    const searchOnlyChanged = lastCommittedSearchRef.current !== debouncedSearch;
+    lastCommittedSearchRef.current = debouncedSearch;
+    syncCatalogFilterToBrowserUrl(
+      activeSlug,
+      {
+        search: debouncedSearch,
+        productType: productTypeFilter,
+        category: classFilter,
+        subtype: habitatFilter,
+        sortBy,
+        page: requestedPage,
+      },
+      searchOnlyChanged ? 'replace' : 'push',
+    );
+  }, [slug, settings?.slug, activePublicTab, isDetailActive, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
 
   // WhatsApp Contacts Calculation
   const storeWAContacts = useMemo(() => {
@@ -928,19 +989,19 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // Actions
   const handleShareStore = () => {
     setShowShareModal(true);
-    const s = slug || settings?.store_slug;
-    if (s && typeof window !== 'undefined') {
-      const currentTab = activePublicTab === 'about' ? '?tab=about&sub=share' : '?sub=share';
-      window.history.pushState(null, '', `${buildPublicStorePath(s)}${currentTab}`);
-    }
   };
 
   const handleCloseShareModal = () => {
     setShowShareModal(false);
-    const s = slug || settings?.store_slug;
-    if (s && typeof window !== 'undefined') {
-      const currentTab = activePublicTab === 'about' ? '?tab=about' : '';
-      window.history.replaceState(null, '', `${buildPublicStorePath(s)}${currentTab}`);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const subParam = params.get('sub');
+      if (subParam === 'share' || subParam === 'qrcode') {
+        params.delete('sub');
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+        window.history.replaceState(null, '', nextUrl);
+      }
     }
   };
 
@@ -1384,7 +1445,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {toastBannerNode}
 
       {/* 1. Header Halaman Publik (Identical to Desktop) */}
-      <header ref={tabletHeaderRef} style={{
+      <header ref={tabletHeaderRef} className="catavor-public-header" style={{
         position: 'sticky',
         top: 0,
         backgroundColor: 'var(--bg-card)',
@@ -1441,7 +1502,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       setActivePublicTab('about');
                       const activeSlug = slug || settings?.slug || '';
                       if (activeSlug) {
-                        window.history.pushState({}, '', `${buildPublicStorePath(activeSlug)}?tab=about`);
+                        window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search));
                       }
                       scrollPageToTop();
                     }}
@@ -1478,7 +1539,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   </span>
                 </a>
 
-                <span style={{
+                <span className="catavor-header-brand-badge" style={{
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   padding: '0.18rem 0.6rem',
@@ -1501,6 +1562,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <button
               type="button"
+              className="catavor-header-action-btn"
               onClick={handleShareStore}
               style={{
                 minHeight: '44px',
@@ -1525,6 +1587,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
             <button
               type="button"
+              className="catavor-header-action-btn"
               onClick={handleReportStore}
               style={{
                 minHeight: '44px',
@@ -1884,8 +1947,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   setSelectedFauna(null);
                   setIsDetailActive(false);
                   setActivePublicTab('about');
-                  if (slug) {
-                    window.history.pushState({}, '', `/${slug}?tab=about`);
+                  const activeSlug = slug || settings?.slug || '';
+                  if (activeSlug) {
+                    window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search));
                   }
                   scrollPageToTop();
                 }}
@@ -2070,7 +2134,18 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             settings={settings}
             isTabletMini={isTabletMini}
             storefrontWA={storefrontWA}
-            onBackToCatalog={() => setActivePublicTab('catalog')}
+            onBackToCatalog={() => {
+              setActivePublicTab('catalog');
+              const activeSlug = slug || settings?.slug || '';
+              if (activeSlug) {
+                const qs = buildCatalogFilterSearch(
+                  { search: debouncedSearch, productType: productTypeFilter, category: classFilter, subtype: habitatFilter, sortBy, page: requestedPage },
+                  window.location.search,
+                  { preserveItem: false },
+                );
+                window.history.pushState({}, '', `${buildPublicStorePath(activeSlug)}${qs}`);
+              }
+            }}
             onOpenBrandMediaPreview={openBrandMediaPreview}
             onSafeExternalRedirect={handleSafeExternalRedirect}
           />

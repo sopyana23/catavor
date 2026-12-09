@@ -7,6 +7,7 @@ import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicPro
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
+import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogCoreDefaults';
@@ -260,6 +261,10 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             setSelectedFauna(null);
             activeDetailItemIdRef.current = null;
             setActivePublicTab('about');
+            const activeSlug = storeSlug || settings?.slug || getStoreSlug?.() || '';
+            if (activeSlug && typeof window !== 'undefined') {
+              window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search));
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className="btn-secondary"

@@ -31,6 +31,13 @@ import {
   renderShareStoryCard,
   shareStoryCardToSocial,
 } from './shareCardCanvas';
+import {
+  buildShareablePublicStoreUrl,
+  describeActiveCatalogFilters,
+  hasActiveCatalogFilters,
+  parseCatalogFilterFromSearch,
+  type CatalogFilterUrlState,
+} from '../storefront/catalogFilterUrl';
 
 export interface UnifiedShareModalProps {
   isOpen: boolean;
@@ -77,8 +84,32 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const isTablet = formFactor === 'tablet';
   const isStoreMode = target.kind === 'store';
 
+  const detectInitialShareContext = (): {
+    scope: 'catalog' | 'filtered' | 'about';
+    filters: CatalogFilterUrlState | null;
+  } => {
+    if (!isStoreMode || typeof window === 'undefined') {
+      return { scope: 'catalog', filters: null };
+    }
+    const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const onAboutPage = cleanPath.endsWith('/about') || params.get('tab') === 'about';
+    const parsedFilters = parseCatalogFilterFromSearch(window.location.search);
+    const activeFiltersPresent = hasActiveCatalogFilters(parsedFilters);
+    return {
+      scope: onAboutPage ? 'about' : activeFiltersPresent ? 'filtered' : 'catalog',
+      filters: activeFiltersPresent ? parsedFilters : null,
+    };
+  };
+
   // Default tab: QR Katalog first for Store Profile, Kartu Story directly for Item
   const [previewTab, setPreviewTab] = useState<PreviewTab>(isStoreMode ? 'qr' : 'story');
+  const [shareScope, setShareScope] = useState<'catalog' | 'filtered' | 'about'>(
+    () => detectInitialShareContext().scope,
+  );
+  const [detectedPageFilters, setDetectedPageFilters] = useState<CatalogFilterUrlState | null>(
+    () => detectInitialShareContext().filters,
+  );
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [verifiedDomainInfo, setVerifiedDomainInfo] = useState<VerifiedQrDomainInfo | null>(null);
@@ -231,6 +262,18 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       setPreviewTab(target.kind === 'store' ? 'qr' : 'story');
       setCopiedLink(false);
       setVerifiedDomainInfo(null);
+      if (target.kind === 'store' && typeof window !== 'undefined') {
+        const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+        const params = new URLSearchParams(window.location.search);
+        const onAboutPage = cleanPath.endsWith('/about') || params.get('tab') === 'about';
+        const parsedFilters = parseCatalogFilterFromSearch(window.location.search);
+        const activeFiltersPresent = hasActiveCatalogFilters(parsedFilters);
+        setDetectedPageFilters(activeFiltersPresent ? parsedFilters : null);
+        setShareScope(onAboutPage ? 'about' : activeFiltersPresent ? 'filtered' : 'catalog');
+      } else {
+        setDetectedPageFilters(null);
+        setShareScope('catalog');
+      }
     }
   }
 
@@ -317,6 +360,28 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, isMobile, embedded, requestClose]);
 
+  const effectiveShareUrl = useMemo(() => {
+    if (!isStoreMode) return bundle.canonicalUrl;
+    return buildShareablePublicStoreUrl(bundle.canonicalUrl, {
+      mode: shareScope,
+      filters: detectedPageFilters || undefined,
+    });
+  }, [isStoreMode, bundle.canonicalUrl, shareScope, detectedPageFilters]);
+
+  const filterSummaryText = useMemo(
+    () => (detectedPageFilters ? describeActiveCatalogFilters(detectedPageFilters) : ''),
+    [detectedPageFilters],
+  );
+
+  const effectiveCopyMessageText = useMemo(() => {
+    if (!isStoreMode || shareScope === 'catalog') return bundle.copyMessageText;
+    if (shareScope === 'about') {
+      return `Kenali profil dan informasi lengkap *${bundle.storeTitle}*:\n${effectiveShareUrl}`;
+    }
+    const label = filterSummaryText ? ` (${filterSummaryText})` : '';
+    return `Lihat pilihan terkurasi${label} di *${bundle.storeTitle}*:\n${effectiveShareUrl}`;
+  }, [isStoreMode, shareScope, bundle.copyMessageText, bundle.storeTitle, effectiveShareUrl, filterSummaryText]);
+
   if (!isOpen) return null;
 
   const notify = (msg: string, type: 'success' | 'error' | 'info' = 'success') => {
@@ -324,13 +389,17 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   };
 
   const handleCopyLink = async () => {
-    const ok = await copyCatalogShareUrl(bundle.canonicalUrl);
+    const ok = await copyCatalogShareUrl(effectiveShareUrl);
     if (ok) {
       setCopiedLink(true);
       notify(
         target.kind === 'item'
           ? 'Tautan item berhasil disalin'
-          : 'Tautan katalog berhasil disalin',
+          : shareScope === 'about'
+            ? 'Tautan halaman Tentang Kami berhasil disalin'
+            : shareScope === 'filtered'
+              ? 'Tautan hasil filter katalog berhasil disalin'
+              : 'Tautan katalog berhasil disalin',
         'success',
       );
       window.setTimeout(() => setCopiedLink(false), 2500);
@@ -448,14 +517,21 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       typeof navigator !== 'undefined' && typeof navigator.share === 'function';
     if (supportsNative) {
       try {
-        await navigator.share(bundle.nativeShareData);
+        await navigator.share({
+          ...bundle.nativeShareData,
+          url: effectiveShareUrl,
+          text:
+            isStoreMode && shareScope !== 'catalog'
+              ? effectiveCopyMessageText
+              : bundle.nativeShareData.text,
+        });
         return;
       } catch (err: any) {
         if (err?.name === 'AbortError') return;
         // Fall through to clipboard copy below
       }
     }
-    const ok = await copyCatalogShareUrl(bundle.copyMessageText);
+    const ok = await copyCatalogShareUrl(effectiveCopyMessageText);
     if (ok) {
       notify('Template pesan & tautan disalin — siap ditempel di WhatsApp atau aplikasi lain', 'success');
     } else {
@@ -767,6 +843,66 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         Opsi Bagikan
       </div>
 
+      {/* Contextual Target Selector (Store Root vs Active Filter vs Direct About Page) */}
+      {isStoreMode && (
+        <div
+          data-testid="share-scope-selector"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.45rem',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+            {(
+              [
+                { id: 'catalog' as const, label: 'Katalog Utama' },
+                ...(detectedPageFilters ? [{ id: 'filtered' as const, label: 'Hasil Filter Aktif' }] : []),
+                { id: 'about' as const, label: 'Tentang Kami' },
+              ]
+            ).map((opt) => {
+              const active = shareScope === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-share-scope={opt.id}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setShareScope(opt.id);
+                    setCopiedLink(false);
+                  }}
+                  style={{
+                    minHeight: '34px',
+                    padding: '0.32rem 0.72rem',
+                    borderRadius: '999px',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    border: active ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                    backgroundColor: active ? 'var(--primary)' : 'var(--bg-deep)',
+                    color: active ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          {shareScope === 'filtered' && filterSummaryText && (
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+              Filter aktif: <strong style={{ color: 'var(--text-primary)' }}>{filterSummaryText}</strong>
+            </div>
+          )}
+          {shareScope === 'about' && (
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+              Penerima langsung diarahkan ke halaman profil Tentang Kami tanpa daftar item katalog.
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Action 1: Bagikan ke Cerita / Story (fleksibel: IG Story, Status WA, FB Story, Reels) */}
       <button
         type="button"
@@ -856,7 +992,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       >
         <Link2 size={15} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
         <span
-          title={bundle.canonicalUrl}
+          title={effectiveShareUrl}
           style={{
             flex: 1,
             minWidth: 0,
@@ -868,7 +1004,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             fontFamily: 'monospace',
           }}
         >
-          {bundle.canonicalUrl}
+          {effectiveShareUrl}
         </span>
         <button
           type="button"

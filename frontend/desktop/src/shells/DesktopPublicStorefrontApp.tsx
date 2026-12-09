@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '../styles/publicStorefront.css';
 import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
+import { buildCatalogFilterSearch, buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
@@ -386,9 +387,13 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
               ctrl.setActiveTab(nextTab);
               const slug = ctrl.storeSlug || '';
               if (slug) {
-                const basePath = buildPublicStorePath(slug);
-                const nextUrl = nextTab === 'about' ? `${basePath}?tab=about` : basePath;
-                window.history.pushState({}, '', nextUrl);
+                if (nextTab === 'about') {
+                  window.history.pushState({}, '', buildPublicAboutPath(slug, window.location.search));
+                } else {
+                  const basePath = buildPublicStorePath(slug);
+                  const qs = buildCatalogFilterSearch(ctrl.activeCatalogFilters, window.location.search, { preserveItem: false });
+                  window.history.pushState({}, '', `${basePath}${qs}`);
+                }
               }
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
