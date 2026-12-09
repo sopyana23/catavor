@@ -104,6 +104,7 @@ test('desktop showcase, horizontal scale presets, cover ratios, ornaments on cov
   const studioTsx = readRepoFile('frontend/shared/theme/SharedThemeStudioPanel.tsx');
   assert.ok(studioTsx.includes('data-testid="mobile-columns-scope-hint"'), 'Theme Studio must clarify Kolom di Layar HP scope on Desktop/Tablet');
   assert.ok(studioTsx.includes('data-preview-viewport-toggle='), 'Theme Studio must provide Desktop/HP preview viewport switcher');
+  assert.ok(studioTsx.includes('data-preview-phone-frame='), 'Theme Studio HP preview must wrap Hero + Grid inside a true narrow phone viewport frame');
 });
 
 test('theme save handlers across Desktop, Tablet, and Mobile commit only after server confirmation and invalidate caches cleanly', () => {

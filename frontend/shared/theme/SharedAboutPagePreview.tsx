@@ -401,7 +401,7 @@ export const SharedAboutPagePreviewCanvas: React.FC<SharedAboutPagePreviewCanvas
             {displaySubtitle}
           </div>
           <div style={{ width: '48px', height: '1px', backgroundColor: previewPrimary, opacity: 0.6, margin: '0.12rem 0' }} />
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(3, cardLabels.length)}, minmax(0, 1fr))`, gap: '0.35rem', width: '100%' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: compact ? '1fr' : `repeat(${Math.min(3, cardLabels.length)}, minmax(0, 1fr))`, gap: '0.35rem', width: '100%' }}>
             {cardLabels.slice(0, 3).map((item, idx) => (
               <div
                 key={`${item}-${idx}`}
@@ -442,8 +442,11 @@ export const SharedAboutPagePreviewCanvas: React.FC<SharedAboutPagePreviewCanvas
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns:
-              cfg.about_layout === 'compact' ? '0.95fr 1.15fr' : '1.25fr 0.9fr',
+            gridTemplateColumns: compact
+              ? '1fr'
+              : cfg.about_layout === 'compact'
+                ? '0.95fr 1.15fr'
+                : '1.25fr 0.9fr',
             gap: '0.55rem',
           }}
         >

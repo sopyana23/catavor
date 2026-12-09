@@ -434,6 +434,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const isHorizontalPreview = effectiveOrientation === 'horizontal';
   const isCenteredCardPreview = !isHorizontalPreview && effectiveCardAlign === 'center';
   const isMobilePreviewViewport = previewViewport === 'mobile';
+  const isSimulatedPhoneFrame = isMobilePreviewViewport && !isMobile;
 
   const previewGridLayout = resolveStudioPreviewGridLayout(
     draft,
@@ -441,9 +442,12 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   );
   const previewGridColumnsCss = previewGridLayout.gridTemplateColumns;
   const previewColumns = previewGridLayout.columns;
-  const isMicroPreview = previewGridLayout.miniatureTier === 'micro';
+  const isMicroPreview =
+    previewGridLayout.miniatureTier === 'micro' ||
+    (isSimulatedPhoneFrame && previewColumns >= 2);
   const isCompactPreview =
     previewGridLayout.miniatureTier === 'compact' ||
+    (isSimulatedPhoneFrame && !isMicroPreview) ||
     (isMobile && previewColumns >= 2 && !isMicroPreview);
   const isUltraDensePreview = previewColumns >= 5 || (isHorizontalPreview && previewColumns >= 3);
 
@@ -613,57 +617,55 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           </span>
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-          {previewPage === 'catalog' && (
-            <div
-              role="group"
-              aria-label="Pilih ukuran layar pratinjau"
-              style={{
-                display: 'inline-flex',
-                padding: '2px',
-                borderRadius: '999px',
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-light)',
-                gap: '2px',
-              }}
-            >
-              {(
-                [
-                  { id: 'desktop', label: 'Desktop', Icon: Monitor },
-                  { id: 'mobile', label: 'HP', Icon: Smartphone },
-                ] as const
-              ).map(({ id, label, Icon }) => {
-                const activeVp = previewViewport === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={activeVp}
-                    data-preview-viewport-toggle={id}
-                    onClick={() => setPreviewViewport(id)}
-                    style={{
-                      minHeight: '26px',
-                      padding: '0.18rem 0.52rem',
-                      borderRadius: '999px',
-                      border: 'none',
-                      backgroundColor: activeVp ? 'var(--primary)' : 'transparent',
-                      color: activeVp ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                      fontSize: '0.64rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.26rem',
-                      transition: 'all 0.15s ease',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    <Icon size={11} />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <div
+            role="group"
+            aria-label="Pilih ukuran layar pratinjau"
+            style={{
+              display: 'inline-flex',
+              padding: '2px',
+              borderRadius: '999px',
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
+              gap: '2px',
+            }}
+          >
+            {(
+              [
+                { id: 'desktop', label: 'Desktop', Icon: Monitor },
+                { id: 'mobile', label: 'HP', Icon: Smartphone },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const activeVp = previewViewport === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={activeVp}
+                  data-preview-viewport-toggle={id}
+                  onClick={() => setPreviewViewport(id)}
+                  style={{
+                    minHeight: '26px',
+                    padding: '0.18rem 0.52rem',
+                    borderRadius: '999px',
+                    border: 'none',
+                    backgroundColor: activeVp ? 'var(--primary)' : 'transparent',
+                    color: activeVp ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                    fontSize: '0.64rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.26rem',
+                    transition: 'all 0.15s ease',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Icon size={11} />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
           <div
             role="group"
             aria-label="Pilih halaman pratinjau"
@@ -721,18 +723,125 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         data-preview-intensity={previewCanvasIntensity}
         data-preview-ornament={effectiveTopOrnament}
         style={{
-          padding: previewPage === 'about' ? 0 : (isMobile ? '0.85rem' : '1rem'),
-          ...(previewPage === 'about'
-            ? {}
-            : buildCanvasPreviewStyle(draft.canvas_bg, palette, previewPrimary, previewCanvasIntensity)),
+          padding: isSimulatedPhoneFrame
+            ? '0.85rem 0.9rem'
+            : previewPage === 'about'
+              ? 0
+              : isMobile
+                ? '0.85rem'
+                : '1rem',
+          ...(isSimulatedPhoneFrame
+            ? {
+                backgroundColor: 'var(--bg-deep)',
+              }
+            : previewPage === 'about'
+              ? {}
+              : buildCanvasPreviewStyle(draft.canvas_bg, palette, previewPrimary, previewCanvasIntensity)),
           color: palette.textPrimary,
           fontFamily: fontDef.bodyFamily,
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.8rem',
+          gap: '0.72rem',
           transition: 'background-color 0.25s ease, color 0.25s ease',
         }}
       >
+        {previewPage === 'catalog' && isSimulatedPhoneFrame && (
+          <div
+            data-preview-card-metrics="true"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.45rem',
+              flexWrap: 'wrap',
+              fontSize: '0.62rem',
+              fontWeight: 700,
+              color: 'var(--text-secondary)',
+              padding: '0.28rem 0.55rem',
+              borderRadius: '7px',
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
+            }}
+          >
+            <span>
+              Layar HP:{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>
+                {previewGridLayout.columnSummaryLabel}
+              </strong>
+              {' · '}Rasio <strong style={{ color: 'var(--text-primary)' }}>{previewRatioLabel}</strong>
+            </span>
+            <span>{previewGridLayout.viewportLabel}</span>
+          </div>
+        )}
+
+        <div
+          data-preview-phone-frame={isSimulatedPhoneFrame ? 'true' : 'false'}
+          style={
+            isSimulatedPhoneFrame
+              ? {
+                  width: '242px',
+                  maxWidth: '100%',
+                  marginInline: 'auto',
+                  borderRadius: '26px',
+                  border: '5px solid var(--border-hover, #cbd5e1)',
+                  outline: '1px solid var(--border-light)',
+                  boxShadow: '0 14px 32px rgba(15, 23, 42, 0.16)',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  backgroundColor: palette.bgDeep,
+                  boxSizing: 'border-box' as const,
+                }
+              : {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.8rem',
+                }
+          }
+        >
+          {isSimulatedPhoneFrame && (
+            <div
+              aria-hidden="true"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '7px 0 5px',
+                backgroundColor: palette.bgDeep,
+                borderBottom: `1px solid ${palette.borderLight}`,
+              }}
+            >
+              <span
+                style={{
+                  width: '44px',
+                  height: '4px',
+                  borderRadius: '999px',
+                  backgroundColor: palette.isDark ? 'rgba(255,255,255,0.24)' : 'rgba(15,23,42,0.18)',
+                }}
+              />
+            </div>
+          )}
+          <div
+            style={
+              isSimulatedPhoneFrame
+                ? {
+                    padding: previewPage === 'about' ? 0 : '0.55rem',
+                    ...(previewPage === 'about'
+                      ? {}
+                      : buildCanvasPreviewStyle(draft.canvas_bg, palette, previewPrimary, previewCanvasIntensity)),
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.5rem',
+                    color: palette.textPrimary,
+                    fontFamily: fontDef.bodyFamily,
+                  }
+                : {
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.8rem',
+                  }
+            }
+          >
         {previewPage === 'about' ? (
           <SharedAboutPagePreviewCanvas
             themeConfig={draft}
@@ -748,7 +857,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             aboutCards={aboutCards}
             aboutLocation={aboutLocation}
             hasWhatsApp={hasWhatsApp}
-            compact={isMobile}
+            compact={isMobilePreviewViewport}
           />
         ) : (
           <>
@@ -814,7 +923,13 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             <div
               style={{
                 width: '100%',
-                height: previewCoverHeight,
+                height: isSimulatedPhoneFrame
+                  ? effectiveCoverRatio === 'slim'
+                    ? '32px'
+                    : effectiveCoverRatio === 'tall'
+                      ? '70px'
+                      : '50px'
+                  : previewCoverHeight,
                 overflow: 'hidden',
                 backgroundColor: palette.bgDeep,
               }}
@@ -834,19 +949,27 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           )}
         <div
           style={{
-            padding:
-              draft.hero_layout === 'compact'
+            padding: isSimulatedPhoneFrame
+              ? draft.hero_layout === 'compact'
+                ? '0.48rem 0.54rem'
+                : '0.58rem 0.62rem'
+              : draft.hero_layout === 'compact'
                 ? '0.65rem 0.8rem'
                 : draft.hero_layout === 'centered'
                   ? '1.05rem 0.9rem'
                   : '0.85rem 1rem',
-            paddingTop: (storeCoverUrl || '').trim() ? '0.6rem' : undefined,
+            paddingTop: (storeCoverUrl || '').trim() ? (isSimulatedPhoneFrame ? '0.45rem' : '0.6rem') : undefined,
             display: 'flex',
-            flexDirection: draft.hero_layout === 'centered' ? 'column' : 'row',
-            alignItems: 'center',
+            flexDirection: draft.hero_layout === 'centered' || isSimulatedPhoneFrame ? 'column' : 'row',
+            alignItems:
+              draft.hero_layout === 'centered'
+                ? 'center'
+                : isSimulatedPhoneFrame
+                  ? 'stretch'
+                  : 'center',
             justifyContent: draft.hero_layout === 'centered' ? 'center' : 'space-between',
             textAlign: draft.hero_layout === 'centered' ? 'center' : 'left',
-            gap: draft.hero_layout === 'centered' ? '0.5rem' : '0.7rem',
+            gap: isSimulatedPhoneFrame ? '0.42rem' : draft.hero_layout === 'centered' ? '0.5rem' : '0.7rem',
           }}
         >
           <div
@@ -854,19 +977,33 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               display: 'flex',
               flexDirection: draft.hero_layout === 'centered' ? 'column' : 'row',
               alignItems: 'center',
-              gap: '0.6rem',
+              gap: isSimulatedPhoneFrame ? '0.45rem' : '0.6rem',
               minWidth: 0,
-              flex: draft.hero_layout === 'centered' ? undefined : 1,
+              flex: draft.hero_layout === 'centered' || isSimulatedPhoneFrame ? undefined : 1,
             }}
           >
             <div
               style={{
-                width: draft.hero_layout === 'compact' ? '34px' : '42px',
-                height: draft.hero_layout === 'compact' ? '34px' : '42px',
+                width: isSimulatedPhoneFrame
+                  ? draft.hero_layout === 'compact'
+                    ? '26px'
+                    : '32px'
+                  : draft.hero_layout === 'compact'
+                    ? '34px'
+                    : '42px',
+                height: isSimulatedPhoneFrame
+                  ? draft.hero_layout === 'compact'
+                    ? '26px'
+                    : '32px'
+                  : draft.hero_layout === 'compact'
+                    ? '34px'
+                    : '42px',
                 marginTop: (storeCoverUrl || '').trim()
-                  ? draft.hero_layout === 'centered'
-                    ? '-28px'
-                    : '-22px'
+                  ? isSimulatedPhoneFrame
+                    ? '-18px'
+                    : draft.hero_layout === 'centered'
+                      ? '-28px'
+                      : '-22px'
                   : undefined,
                 position: 'relative',
                 zIndex: 2,
@@ -892,7 +1029,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontWeight: 700,
-                fontSize: '0.95rem',
+                fontSize: isSimulatedPhoneFrame ? '0.78rem' : '0.95rem',
                 fontFamily: fontDef.headingFamily,
                 overflow: 'hidden',
                 flexShrink: 0,
@@ -912,8 +1049,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               <div
                 style={{
                   fontFamily: fontDef.headingFamily,
-                  fontSize:
-                    draft.hero_layout === 'compact'
+                  fontSize: isSimulatedPhoneFrame
+                    ? isSerifHeading
+                      ? '0.9rem'
+                      : '0.78rem'
+                    : draft.hero_layout === 'compact'
                       ? isSerifHeading
                         ? '1.02rem'
                         : '0.9rem'
@@ -934,10 +1074,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               {draft.hero_layout !== 'compact' && (
                 <div
                   style={{
-                    fontSize: '0.68rem',
+                    fontSize: isSimulatedPhoneFrame ? '0.56rem' : '0.68rem',
                     color: palette.textSecondary,
-                    marginTop: '0.2rem',
-                    lineHeight: 1.35,
+                    marginTop: '0.16rem',
+                    lineHeight: 1.32,
                     display: '-webkit-box',
                     WebkitLineClamp: 2,
                     WebkitBoxOrient: 'vertical',
@@ -955,7 +1095,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '0.36rem 0.72rem',
+              width: isSimulatedPhoneFrame ? '100%' : undefined,
+              padding: isSimulatedPhoneFrame ? '0.26rem 0.55rem' : '0.36rem 0.72rem',
               borderRadius: previewBtnRadius,
               backgroundColor: previewPrimary,
               color: previewOnPrimary,
@@ -970,10 +1111,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 draft.surface_style === 'risograph' || draft.surface_style === 'sketch' || draft.surface_style === 'crayon'
                   ? `2px 2px 0px ${palette.textPrimary}`
                   : undefined,
-              fontSize: '0.68rem',
+              fontSize: isSimulatedPhoneFrame ? '0.6rem' : '0.68rem',
               fontWeight: 700,
               whiteSpace: 'nowrap',
               flexShrink: 0,
+              boxSizing: 'border-box' as const,
             }}
           >
             Hubungi Penjual
@@ -981,7 +1123,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         </div>
         </div>
 
-        {/* Live Card Scale & Ratio Metric Bar */}
+        {/* Live Card Scale & Ratio Metric Bar (for Desktop or native Mobile Admin; simulated phone renders it above the bezel) */}
+        {!isSimulatedPhoneFrame && (
         <div
           data-preview-card-metrics="true"
           style={{
@@ -1024,6 +1167,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           </span>
           <span>{previewGridLayout.viewportLabel}</span>
         </div>
+        )}
 
         {/* Mini Product Cards Grid (Shows Width Scale + Ratio + Orientation + Fit + Radius + Elevation + Gap + Align + Motion live) */}
         <div
@@ -1031,7 +1175,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           data-preview-columns={String(previewColumns)}
           data-preview-orientation={effectiveOrientation}
           data-preview-image-fit={effectiveImageFit}
-          data-preview-viewport-frame={isMobilePreviewViewport && !isMobile ? 'phone' : 'full'}
+          data-preview-viewport-frame={isSimulatedPhoneFrame ? 'phone' : 'full'}
           style={{
             display: 'grid',
             gridTemplateColumns: previewGridColumnsCss,
@@ -1041,19 +1185,13 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 : effectiveGridGap === 'airy'
                   ? '0.58rem'
                   : '0.4rem'
-              : previewGridGapCss,
-            ...(isMobilePreviewViewport && !isMobile
-              ? {
-                  width: '100%',
-                  maxWidth: '286px',
-                  marginInline: 'auto',
-                  padding: '0.55rem',
-                  borderRadius: '14px',
-                  border: `1.5px solid ${palette.borderLight}`,
-                  backgroundColor: palette.bgDeep,
-                  boxSizing: 'border-box' as const,
-                }
-              : {}),
+              : isSimulatedPhoneFrame
+                ? effectiveGridGap === 'tight'
+                  ? '0.35rem'
+                  : effectiveGridGap === 'airy'
+                    ? '0.72rem'
+                    : '0.52rem'
+                : previewGridGapCss,
           }}
         >
           {previewSampleItems.map((item, idx) => {
@@ -1114,8 +1252,16 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         ? 'calc(100% - 0.36rem)'
                         : 'calc(100% - 0.7rem)'
                       : '100%',
-                  minWidth: isHorizontalPreview && previewColumns === 1 ? '82px' : undefined,
-                  maxWidth: isHorizontalPreview ? (previewColumns === 1 ? '122px' : previewColumns === 2 ? '78px' : '48px') : undefined,
+                  minWidth: isHorizontalPreview && previewColumns === 1 && !isSimulatedPhoneFrame ? '82px' : undefined,
+                  maxWidth: isHorizontalPreview
+                    ? isSimulatedPhoneFrame
+                      ? '76px'
+                      : previewColumns === 1
+                        ? '122px'
+                        : previewColumns === 2
+                          ? '78px'
+                          : '48px'
+                    : undefined,
                   aspectRatio: isHorizontalPreview
                     ? `1 / ${Math.max(0.75, Math.min(1.25, effectiveHeightFactor))}`
                     : previewAspect,
@@ -1420,6 +1566,30 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         </div>
           </>
         )}
+          </div>
+          {isSimulatedPhoneFrame && (
+            <div
+              aria-hidden="true"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '5px 0 7px',
+                backgroundColor: palette.bgDeep,
+                borderTop: `1px solid ${palette.borderLight}`,
+              }}
+            >
+              <span
+                style={{
+                  width: '56px',
+                  height: '3.5px',
+                  borderRadius: '999px',
+                  backgroundColor: palette.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.16)',
+                }}
+              />
+            </div>
+          )}
+        </div>
 
         {/* Active Configuration Pill Summary */}
         <div
@@ -1454,9 +1624,9 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 fontWeight: 600,
                 padding: '0.16rem 0.45rem',
                 borderRadius: '999px',
-                backgroundColor: palette.bgCard,
-                border: `1px solid ${palette.borderLight}`,
-                color: palette.textSecondary,
+                backgroundColor: isSimulatedPhoneFrame ? 'var(--bg-card)' : palette.bgCard,
+                border: isSimulatedPhoneFrame ? '1px solid var(--border-light)' : `1px solid ${palette.borderLight}`,
+                color: isSimulatedPhoneFrame ? 'var(--text-secondary)' : palette.textSecondary,
               }}
             >
               {chip}
