@@ -302,47 +302,52 @@ export const FormattedText: React.FC<FormattedTextProps> = ({
     return parts.length > 0 ? parts : sanitize(cleanStr);
   };
 
-  const flushList = (key: number) => {
-    if (!currentList) return null;
-    const isUl = currentList.type === 'ul';
-    const listNode = isUl ? (
+  const renderListBlock = (
+    list: { type: 'ul' | 'ol'; items: string[] },
+    key: number
+  ): React.ReactNode => {
+    const isUl = list.type === 'ul';
+    return isUl ? (
       <ul key={`list-${key}`} style={{ paddingLeft: '1.25rem', margin: '0.35rem 0 0.5rem 0', listStyleType: 'disc' }}>
-        {currentList.items.map((item, i) => (
+        {list.items.map((item, i) => (
           <li key={i} style={{ marginBottom: '0.2rem' }}>{renderInlineMarkdown(item)}</li>
         ))}
       </ul>
     ) : (
       <ol key={`list-${key}`} style={{ paddingLeft: '1.25rem', margin: '0.35rem 0 0.5rem 0' }}>
-        {currentList.items.map((item, i) => (
+        {list.items.map((item, i) => (
           <li key={i} style={{ marginBottom: '0.2rem' }}>{renderInlineMarkdown(item)}</li>
         ))}
       </ol>
     );
-    currentList = null;
-    return listNode;
   };
 
-  lines.forEach((line, lineIdx) => {
+  for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+    const line = lines[lineIdx];
     const trimmed = line.trim();
 
     // Check if line is a standalone block CTA button
     const blockButtonMatch = trimmed.match(/^\[(button|cta):([^|\]]+)\|([^|\]]+)(?:\|([^|\]]+))?(?:\|([^\]]+))?\]$/);
     if (blockButtonMatch) {
-      const flushed = flushList(lineIdx);
-      if (flushed) elements.push(flushed);
+      if (currentList) {
+        elements.push(renderListBlock(currentList, lineIdx));
+        currentList = null;
+      }
       const btnLabel = blockButtonMatch[2];
       const btnUrl = blockButtonMatch[3];
       const btnVariant = blockButtonMatch[4] || 'primary';
       const btnSize = blockButtonMatch[5] || 'md';
       elements.push(renderButton(btnLabel, btnUrl, btnVariant, `blk-btn-${lineIdx}`, true, btnSize));
-      return;
+      continue;
     }
 
     if (trimmed.startsWith('- [x] ') || trimmed.startsWith('- [ ] ') || trimmed.startsWith('[x] ') || trimmed.startsWith('[ ] ')) {
       const isChecked = trimmed.includes('[x]') || trimmed.includes('[X]');
       const itemText = trimmed.replace(/^[-*•]?\s*\[[ xX]\]\s+/, '');
-      const flushed = flushList(lineIdx);
-      if (flushed) elements.push(flushed);
+      if (currentList) {
+        elements.push(renderListBlock(currentList, lineIdx));
+        currentList = null;
+      }
       elements.push(
         <div key={`check-${lineIdx}`} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', margin: '0.18rem 0', paddingLeft: '0.15rem' }}>
           <span style={{
@@ -368,22 +373,24 @@ export const FormattedText: React.FC<FormattedTextProps> = ({
     } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ') || trimmed.startsWith('-- ')) {
       const itemText = trimmed.replace(/^(--|[-*•])\s+/, '');
       if (currentList && currentList.type !== 'ul') {
-        const flushed = flushList(lineIdx);
-        if (flushed) elements.push(flushed);
+        elements.push(renderListBlock(currentList, lineIdx));
+        currentList = null;
       }
       if (!currentList) currentList = { type: 'ul', items: [] };
       currentList.items.push(itemText);
     } else if (/^\d+\.\s+/.test(trimmed)) {
       const itemText = trimmed.replace(/^\d+\.\s+/, '');
       if (currentList && currentList.type !== 'ol') {
-        const flushed = flushList(lineIdx);
-        if (flushed) elements.push(flushed);
+        elements.push(renderListBlock(currentList, lineIdx));
+        currentList = null;
       }
       if (!currentList) currentList = { type: 'ol', items: [] };
       currentList.items.push(itemText);
     } else {
-      const flushed = flushList(lineIdx);
-      if (flushed) elements.push(flushed);
+      if (currentList) {
+        elements.push(renderListBlock(currentList, lineIdx));
+        currentList = null;
+      }
 
       if (trimmed === '') {
         elements.push(<div key={`br-${lineIdx}`} style={{ height: '0.4rem' }} />);
@@ -437,10 +444,12 @@ export const FormattedText: React.FC<FormattedTextProps> = ({
         );
       }
     }
-  });
+  }
 
-  const finalFlushed = flushList(lines.length);
-  if (finalFlushed) elements.push(finalFlushed);
+  if (currentList) {
+    elements.push(renderListBlock(currentList, lines.length));
+    currentList = null;
+  }
 
   return (
     <>

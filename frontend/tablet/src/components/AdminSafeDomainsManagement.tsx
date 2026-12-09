@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useModalBackHandler } from '../utils/navigation';
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
 import {
@@ -111,9 +111,12 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
   }, [searchQuery]);
 
   // Reset page to 1 when search or category changes
-  useEffect(() => {
+  const filterResetKey = `${debouncedSearch}::${selectedCategory}`;
+  const [prevFilterResetKey, setPrevFilterResetKey] = useState(filterResetKey);
+  if (prevFilterResetKey !== filterResetKey) {
+    setPrevFilterResetKey(filterResetKey);
     setPage(1);
-  }, [debouncedSearch, selectedCategory]);
+  }
 
   // Modal State
   const [showFormModal, setShowFormModal] = useState(false);
@@ -170,12 +173,12 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
     setFormSheetDragY(0);
   };
 
-  const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
+  const showToast = useCallback((text: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToastMsg({ text, type });
     setTimeout(() => setToastMsg(null), 3000);
-  };
+  }, []);
 
-  const fetchDomains = async (targetPage = page, targetSearch = debouncedSearch, targetCat = selectedCategory, targetLimit = limit) => {
+  const fetchDomains = useCallback(async (targetPage = page, targetSearch = debouncedSearch, targetCat = selectedCategory, targetLimit = limit) => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -229,11 +232,18 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, debouncedSearch, selectedCategory, limit, showToast]);
 
   useEffect(() => {
-    fetchDomains(page, debouncedSearch, selectedCategory, limit);
-  }, [token, page, debouncedSearch, selectedCategory, limit]);
+    void token;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchDomains(page, debouncedSearch, selectedCategory, limit);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, page, debouncedSearch, selectedCategory, limit, fetchDomains]);
 
   // Dynamic Category Options: strictly contains only categories that have actual data (count > 0)
   const categoryOptions = useMemo<TabletSelectOption[]>(() => {
@@ -260,14 +270,13 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
   }, [categoryCounts, pagination.total, domains.length]);
 
   // Safety auto-reset: if selected category no longer has data, fallback safely to 'Semua'
-  useEffect(() => {
-    if (selectedCategory !== 'Semua' && categoryOptions.length > 1) {
-      const exists = categoryOptions.some(opt => opt.value === selectedCategory);
-      if (!exists) {
-        setSelectedCategory('Semua');
-      }
-    }
-  }, [categoryOptions, selectedCategory]);
+  if (
+    selectedCategory !== 'Semua' &&
+    categoryOptions.length > 1 &&
+    !categoryOptions.some(opt => opt.value === selectedCategory)
+  ) {
+    setSelectedCategory('Semua');
+  }
 
   const stats = useMemo(() => {
     if (globalStats) return globalStats;
@@ -278,7 +287,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
     return { total, active, system, custom };
   }, [globalStats, pagination.total, domains]);
 
-  const handleOpenAdd = () => {
+  const handleOpenAdd = useCallback(() => {
     setEditingDomain(null);
     setFormData({
       domain: '',
@@ -287,18 +296,20 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
       is_active: true
     });
     setShowFormModal(true);
-  };
+  }, []);
 
   useEffect(() => {
     const onOpenAdd = () => handleOpenAdd();
-    const onRefresh = () => fetchDomains();
+    const onRefresh = () => {
+      void fetchDomains();
+    };
     window.addEventListener('catavor:open-add-domain', onOpenAdd);
     window.addEventListener('catavor:refresh-domains', onRefresh);
     return () => {
       window.removeEventListener('catavor:open-add-domain', onOpenAdd);
       window.removeEventListener('catavor:refresh-domains', onRefresh);
     };
-  }, [fetchDomains]);
+  }, [fetchDomains, handleOpenAdd]);
 
   const handleOpenEdit = (item: SafeDomainItem) => {
     setEditingDomain(item);

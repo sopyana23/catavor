@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BarChart3,
@@ -223,16 +223,18 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   onViewProduct
 }) => {
   const showToastRef = useRef(showToast);
-  showToastRef.current = showToast;
   const onLogoutRef = useRef(onLogout);
-  onLogoutRef.current = onLogout;
   const onUnauthorizedRef = useRef(onUnauthorized);
-  onUnauthorizedRef.current = onUnauthorized;
   const tokenRef = useRef(token);
-  tokenRef.current = token;
+  useLayoutEffect(() => {
+    showToastRef.current = showToast;
+    onLogoutRef.current = onLogout;
+    onUnauthorizedRef.current = onUnauthorized;
+    tokenRef.current = token;
+  });
   const loadedAnalyticsKeyRef = useRef('');
   // Centralized authenticated fetch with automatic 401/403 session eviction
-  const fetch = useMemo(() => {
+  const fetch = useCallback((input: RequestInfo | URL, init?: RequestInit) => {
     return createAuthFetch({
       getToken: () => tokenRef.current,
       onUnauthorized: (msg) => {
@@ -242,7 +244,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
           onLogoutRef.current();
         }
       }
-    });
+    })(input, init);
   }, []);
 
   const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('7d');
@@ -342,9 +344,12 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   }, [isSortDropdownOpen]);
 
   // Reset page to 1 when filters or sort change
-  useEffect(() => {
+  const productTableResetKey = `${selectedProductType}::${debouncedSearch}::${productSort}::${pageSize}`;
+  const [prevProductTableResetKey, setPrevProductTableResetKey] = useState(productTableResetKey);
+  if (prevProductTableResetKey !== productTableResetKey) {
+    setPrevProductTableResetKey(productTableResetKey);
     setCurrentPage(1);
-  }, [selectedProductType, debouncedSearch, productSort, pageSize]);
+  }
 
   // Main Analytics Data Fetcher
   const fetchAnalytics = useCallback(async (selectedPeriod: '7d' | '30d' | '90d' = period, force = false) => {
@@ -587,7 +592,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   const viewsPerVisitor = storeViews > 0 ? (productViews / storeViews).toFixed(1) : '0';
 
   // Trends calculation
-  const trends = analyticsData?.trends || [];
+  const trends = useMemo(() => analyticsData?.trends || [], [analyticsData?.trends]);
 
   // Outlier & Disparity Detection
   const { isDisparityHigh, peakIndex, maxValViews, maxValActions } = useMemo(() => {
@@ -668,7 +673,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   }, [trends, metricFocus, maxValViews, maxValActions]);
 
   // Normalized value to height ratio [0, 1]
-  const getNormalizedRatio = (val: number): number => {
+  const getNormalizedRatio = useCallback((val: number): number => {
     if (!val || val <= 0 || chartMaxVal <= 0) return 0;
     const clamped = Math.min(chartMaxVal, Math.max(0, val));
     
@@ -677,7 +682,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     }
     
     return clamped / chartMaxVal;
-  };
+  }, [chartMaxVal, scaleMode]);
 
   // Y-Axis reference grid ticks
   const yGridTicks = useMemo(() => {
@@ -729,7 +734,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     });
 
     return { viewsPoints: vPts, actionsPoints: aPts };
-  }, [trends, chartMaxVal, scaleMode, chartWidth]);
+  }, [trends, getNormalizedRatio, chartWidth]);
 
   // Monotone Cubic Spline Path Generator (Fritsch-Carlson)
   const getBezierPath = (points: { x: number; y: number }[]): string => {
@@ -846,11 +851,9 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   }, [productTypeCounts]);
 
   // Auto-reset filter if only 1 distinct type exists
-  useEffect(() => {
-    if (distinctTypesCount <= 1 && selectedProductType !== 'all') {
-      setSelectedProductType('all');
-    }
-  }, [distinctTypesCount, selectedProductType]);
+  if (distinctTypesCount <= 1 && selectedProductType !== 'all') {
+    setSelectedProductType('all');
+  }
 
   // Product type badge helper
   const getProductTypeBadge = (type?: string) => {

@@ -126,13 +126,15 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
   const [detailDragOffset, setDetailDragOffset] = useState<number>(0);
   const [isDetailDragging, setIsDetailDragging] = useState<boolean>(false);
 
-  useEffect(() => {
+  const [prevSelectedId, setPrevSelectedId] = useState(selectedFauna?.id);
+  if (prevSelectedId !== selectedFauna?.id) {
+    setPrevSelectedId(selectedFauna?.id);
     setShowPurchaseModal(false);
     setShowMarketplacesSubMenu(false);
     setShowRekberExplainerModal(false);
     setShowDetailActionDropdown(false);
     setShowLightbox(false);
-  }, [selectedFauna?.id]);
+  }
 
   useEffect(() => {
     if (!showDetailActionDropdown) return;

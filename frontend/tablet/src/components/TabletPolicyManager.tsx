@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Scale,
   ShieldAlert,
@@ -143,7 +143,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
   });
 
   const toastRef = useRef(showToast);
-  toastRef.current = showToast;
+  useLayoutEffect(() => {
+    toastRef.current = showToast;
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -330,9 +332,14 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
   }, [token, auditPage]);
 
   useEffect(() => {
-    if (activeTab === 'audit') {
-      fetchAuditLogs();
-    }
+    if (activeTab !== 'audit') return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchAuditLogs();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeTab, fetchAuditLogs]);
 
   const draftOverride: DraftPolicyOverride = useMemo(

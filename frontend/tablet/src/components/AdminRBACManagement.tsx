@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Shield,
   Users,
@@ -179,7 +179,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
 
   const superadminCount = staffList.filter((s) => normalizeRoleSlug(s.platform_role) === 'superadmin').length;
 
-  const fetchRBACData = async () => {
+  const fetchRBACData = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
     try {
@@ -194,8 +194,10 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
       setRoles(loadedRoles);
       setPermissions(loadedPerms);
 
-      if (loadedRoles.length > 0 && (!selectedRoleSlug || !loadedRoles.some((r) => r.slug === selectedRoleSlug))) {
-        setSelectedRoleSlug(loadedRoles[0].slug);
+      if (loadedRoles.length > 0) {
+        setSelectedRoleSlug((prev) =>
+          !prev || !loadedRoles.some((r) => r.slug === prev) ? loadedRoles[0].slug : prev
+        );
       }
 
       const stateMap: Record<string, Set<string>> = {};
@@ -216,11 +218,17 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
-    fetchRBACData();
-  }, [token]);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchRBACData();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchRBACData]);
 
   const handleCopyEmail = (email: string) => {
     navigator.clipboard.writeText(email);

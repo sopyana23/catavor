@@ -68,7 +68,13 @@ export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCom
   }, [apiBase, setupToken]);
 
   useEffect(() => {
-    void startEnrollment();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void startEnrollment();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [startEnrollment]);
 
   const handleConfirm = async (e: React.FormEvent) => {

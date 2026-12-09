@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Store,
   User,
@@ -179,38 +179,56 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
     }
   };
 
-  // Sync step prop changes & re-sync draft when step changes
-  useEffect(() => {
+  const [prevInitialStep, setPrevInitialStep] = useState(initialStep);
+  if (prevInitialStep !== initialStep) {
+    setPrevInitialStep(initialStep);
     if (initialStep !== registerStep) {
       setRegisterStep(initialStep);
     }
-    if (initialStep === 1 && hasGoogleRegistrationState(registerForm)) {
-      resetRegistrationState(true);
-      return;
-    }
-    if (typeof window !== 'undefined') {
-      try {
-        const parsed: any = readSafeRegistrationDraft();
-        if (parsed) {
-          if (initialStep === 1 && hasGoogleRegistrationState(parsed)) {
-            resetRegistrationState(true);
-            return;
+  }
+
+  const stepSyncRef = useRef({ registerForm, resetRegistrationState });
+  useLayoutEffect(() => {
+    stepSyncRef.current = { registerForm, resetRegistrationState };
+  });
+
+  // Sync step prop changes & re-sync draft when step changes
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      const { registerForm: currentForm, resetRegistrationState: resetFn } = stepSyncRef.current;
+      if (initialStep === 1 && hasGoogleRegistrationState(currentForm)) {
+        resetFn(true);
+        return;
+      }
+      if (typeof window !== 'undefined') {
+        try {
+          const parsed: any = readSafeRegistrationDraft();
+          if (parsed) {
+            if (initialStep === 1 && hasGoogleRegistrationState(parsed)) {
+              resetFn(true);
+              return;
+            }
+            setRegisterForm(prev => ({
+              ...prev,
+              name: parsed.name !== undefined ? parsed.name : prev.name,
+              email: parsed.email !== undefined ? parsed.email : prev.email,
+              password: parsed.password ? parsed.password : prev.password,
+              store_name: parsed.store_name !== undefined ? parsed.store_name : prev.store_name,
+              store_slug: parsed.store_slug !== undefined ? parsed.store_slug : prev.store_slug,
+              whatsapp_number: parsed.whatsapp_number !== undefined ? parsed.whatsapp_number : prev.whatsapp_number,
+              google_id: parsed.google_id !== undefined ? parsed.google_id : prev.google_id,
+              google_registration_token: parsed.google_registration_token ? parsed.google_registration_token : prev.google_registration_token,
+              avatar: parsed.avatar !== undefined ? parsed.avatar : prev.avatar
+            }));
           }
-          setRegisterForm(prev => ({
-            ...prev,
-            name: parsed.name !== undefined ? parsed.name : prev.name,
-            email: parsed.email !== undefined ? parsed.email : prev.email,
-            password: parsed.password ? parsed.password : prev.password,
-            store_name: parsed.store_name !== undefined ? parsed.store_name : prev.store_name,
-            store_slug: parsed.store_slug !== undefined ? parsed.store_slug : prev.store_slug,
-            whatsapp_number: parsed.whatsapp_number !== undefined ? parsed.whatsapp_number : prev.whatsapp_number,
-            google_id: parsed.google_id !== undefined ? parsed.google_id : prev.google_id,
-            google_registration_token: parsed.google_registration_token ? parsed.google_registration_token : prev.google_registration_token,
-            avatar: parsed.avatar !== undefined ? parsed.avatar : prev.avatar
-          }));
-        }
-      } catch {}
-    }
+        } catch {}
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [initialStep]);
 
   // Listen for Google SSO updates & external register errors

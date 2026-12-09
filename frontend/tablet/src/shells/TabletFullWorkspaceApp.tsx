@@ -16,8 +16,8 @@ import { smartBack } from '../utils/navigation';
 import { isPlatformAdmin } from '../utils/rbac';
 import type { UserRBACInfo } from '../utils/rbac';
 import { ChevronLeft } from 'lucide-react';
-import React, { useRef, useState } from 'react';
-import { isCatalogChooserRoute, extractSlugFromPath, RESERVED_SLUGS, getThemeGateStyles } from '../utils/tabletRouteHelpers';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { RESERVED_SLUGS, getThemeGateStyles } from '../utils/tabletRouteHelpers';
 import { TabletGlobalSecurityModal, TabletAppInitializingGate } from '../components/TabletAppShellGates';
 import { useTabletLifecycleAndRouting } from '../hooks/useTabletLifecycleAndRouting';
 import { useTabletAuthSession } from '../hooks/useTabletAuthSession';
@@ -34,8 +34,6 @@ const TabletPublicLanding = React.lazy(() => import('../components/TabletPublicL
 const TabletRegisterView = React.lazy(() => import('../components/TabletRegisterView').then(m => ({ default: m.TabletRegisterView })));
 const TabletStoreCatalog = React.lazy(() => import('../components/TabletStoreCatalog').then(m => ({ default: m.TabletStoreCatalog })));
 const TabletAuthGatesView = React.lazy(() => import('../views/TabletAuthGatesView').then(m => ({ default: m.TabletAuthGatesView })));
-
-export { isCatalogChooserRoute, extractSlugFromPath, TabletGlobalSecurityModal };
 
 export const TabletFullWorkspaceApp: React.FC = () => {
   const [token, setToken] = useState<string | null>(() => getClientSessionMarker() || '');
@@ -130,7 +128,9 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     token,
   });
 
-  handleUnauthorizedRef.current = handleUnauthorized;
+  useLayoutEffect(() => {
+    handleUnauthorizedRef.current = handleUnauthorized;
+  });
 
   const renderContent = () => {
   // 1. PUBLIC STORE CATALOG ROUTE (e.g. /:slug and not admin, platform, ops, or login)

@@ -74,9 +74,11 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
   });
 
   const [logoLoadError, setLogoLoadError] = useState(false);
-  useEffect(() => {
+  const [prevLogoSrc, setPrevLogoSrc] = useState(resolvedLogo.src);
+  if (prevLogoSrc !== resolvedLogo.src) {
+    setPrevLogoSrc(resolvedLogo.src);
     setLogoLoadError(false);
-  }, [resolvedLogo.src]);
+  }
 
   const activeLogoSrc = !logoLoadError ? resolvedLogo.src : null;
   const hasVisibleLogo = Boolean(activeLogoSrc);

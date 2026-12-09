@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ShieldCheck, ShieldOff, ShieldAlert, Copy, Check, AlertCircle, Lock, ArrowRight } from 'lucide-react';
 import { broadcastAuthEvent } from '../utils/authSync';
 import {
@@ -126,17 +126,20 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   const [staffPolicyBusy, setStaffPolicyBusy] = useState(false);
   const [staffPolicyError, setStaffPolicyError] = useState('');
 
-  const activeTokenRef = useRef(activeToken);
-  activeTokenRef.current = activeToken;
-  const onTokenUpdateRef = useRef(onTokenUpdate);
-  onTokenUpdateRef.current = onTokenUpdate;
-
-  useEffect(() => {
+  const [prevPropToken, setPrevPropToken] = useState(token);
+  if (prevPropToken !== token) {
+    setPrevPropToken(token);
     if (token) {
-      activeTokenRef.current = token;
       setActiveToken(token);
     }
-  }, [token]);
+  }
+
+  const activeTokenRef = useRef(activeToken);
+  const onTokenUpdateRef = useRef(onTokenUpdate);
+  useLayoutEffect(() => {
+    activeTokenRef.current = activeToken;
+    onTokenUpdateRef.current = onTokenUpdate;
+  });
 
   const syncRotatedToken = useCallback(() => {
     activeTokenRef.current = COOKIE_SESSION_MARKER;
@@ -195,7 +198,13 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   );
 
   useEffect(() => {
-    void refresh();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void refresh();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [refresh]);
 
   const start = async (overridePassword?: string) => {

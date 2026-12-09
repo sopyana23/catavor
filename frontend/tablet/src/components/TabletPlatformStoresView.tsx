@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import {
   Store,
   Search,
@@ -219,11 +219,13 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
   const [loading, setLoading] = useState(false);
   const [, setErrorMsg] = useState('');
   const tokenRef = useRef(token);
-  tokenRef.current = token;
   const onLogoutRef = useRef(onLogout);
-  onLogoutRef.current = onLogout;
   const debouncedSearchRef = useRef(debouncedSearch);
-  debouncedSearchRef.current = debouncedSearch;
+  useLayoutEffect(() => {
+    tokenRef.current = token;
+    onLogoutRef.current = onLogout;
+    debouncedSearchRef.current = debouncedSearch;
+  });
   const storesAbortRef = useRef<AbortController | null>(null);
   const lastStoresKeyRef = useRef('');
 

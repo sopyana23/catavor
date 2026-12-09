@@ -34,11 +34,13 @@ export const ExternalLinkWarningModal: React.FC<ExternalLinkWarningModalProps> =
 
   const [dontRemind, setDontRemind] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [prevUrl, setPrevUrl] = useState(url);
 
-  useEffect(() => {
+  if (prevUrl !== url) {
+    setPrevUrl(url);
     setDontRemind(false);
     setCopied(false);
-  }, [url]);
+  }
 
   useEffect(() => {
     if (!url) return;

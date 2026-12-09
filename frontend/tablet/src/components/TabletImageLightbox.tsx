@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useModalBackHandler } from '../utils/navigation';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { ResponsiveImageLightbox } from '../../../shared/media/ResponsiveImageLightbox';
@@ -20,13 +20,16 @@ export const TabletImageLightbox: React.FC<TabletImageLightboxProps> = ({
   showCounter = true,
   onClose
 }) => {
-  const [currentIndex, setCurrentIndex] = useState<number>(initialIndex);
-
-  useEffect(() => {
+  const clampedInitialIndex = Math.max(0, Math.min(initialIndex, Math.max(0, images.length - 1)));
+  const [currentIndex, setCurrentIndex] = useState<number>(clampedInitialIndex);
+  const syncKey = `${isOpen}:${initialIndex}:${images.length}`;
+  const [prevSyncKey, setPrevSyncKey] = useState<string>(syncKey);
+  if (prevSyncKey !== syncKey) {
+    setPrevSyncKey(syncKey);
     if (isOpen) {
-      setCurrentIndex(Math.max(0, Math.min(initialIndex, Math.max(0, images.length - 1))));
+      setCurrentIndex(clampedInitialIndex);
     }
-  }, [isOpen, initialIndex, images.length]);
+  }
 
   useModalBackHandler({
     isOpen,

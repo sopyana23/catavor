@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ChevronDown,
@@ -62,13 +62,19 @@ export const LinkInsertModal: React.FC<{
     modalId: 'rich-link-insert-modal-tablet'
   });
 
-  useEffect(() => {
+  const [prevLinkSync, setPrevLinkSync] = useState({ isOpen, initialText, initialUrl });
+  if (
+    prevLinkSync.isOpen !== isOpen ||
+    prevLinkSync.initialText !== initialText ||
+    prevLinkSync.initialUrl !== initialUrl
+  ) {
+    setPrevLinkSync({ isOpen, initialText, initialUrl });
     if (isOpen) {
       setText(initialText || '');
       setUrl(initialUrl || '');
       setPreviewExternalUrl(null);
     }
-  }, [isOpen, initialText, initialUrl]);
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -492,7 +498,21 @@ export const ButtonInsertModal: React.FC<{
     modalId: 'rich-button-insert-modal-tablet'
   });
 
-  useEffect(() => {
+  const [prevBtnSync, setPrevBtnSync] = useState({
+    isOpen,
+    initialLabel,
+    initialUrl,
+    initialVariant,
+    initialSize,
+  });
+  if (
+    prevBtnSync.isOpen !== isOpen ||
+    prevBtnSync.initialLabel !== initialLabel ||
+    prevBtnSync.initialUrl !== initialUrl ||
+    prevBtnSync.initialVariant !== initialVariant ||
+    prevBtnSync.initialSize !== initialSize
+  ) {
+    setPrevBtnSync({ isOpen, initialLabel, initialUrl, initialVariant, initialSize });
     if (isOpen) {
       setLabel(initialLabel || '');
       setUrl(initialUrl || '');
@@ -500,7 +520,7 @@ export const ButtonInsertModal: React.FC<{
       setSize(initialSize || 'md');
       setPreviewExternalUrl(null);
     }
-  }, [isOpen, initialLabel, initialUrl, initialVariant, initialSize]);
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1021,7 +1041,7 @@ export const HeadingDropdown: React.FC<{
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const calculateCoords = () => {
+  const calculateCoords = useCallback(() => {
     if (!buttonRef.current) return { top: 0, left: 0 };
     const rect = buttonRef.current.getBoundingClientRect();
     const vh = window.visualViewport?.height || window.innerHeight;
@@ -1038,7 +1058,7 @@ export const HeadingDropdown: React.FC<{
     }
     if (left < 10) left = 10;
     return { top, left };
-  };
+  }, [isZen]);
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -1095,7 +1115,7 @@ export const HeadingDropdown: React.FC<{
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, isZen]);
+  }, [isOpen, calculateCoords]);
 
   const handleSelect = (level: 1 | 2 | 3) => {
     onSelect(level);
@@ -1269,7 +1289,7 @@ export const ListDropdown: React.FC<{
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const calculateCoords = () => {
+  const calculateCoords = useCallback(() => {
     if (!buttonRef.current) return { top: 0, left: 0 };
     const rect = buttonRef.current.getBoundingClientRect();
     const vh = window.visualViewport?.height || window.innerHeight;
@@ -1286,7 +1306,7 @@ export const ListDropdown: React.FC<{
     }
     if (left < 10) left = 10;
     return { top, left };
-  };
+  }, [isZen]);
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -1343,7 +1363,7 @@ export const ListDropdown: React.FC<{
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, isZen]);
+  }, [isOpen, calculateCoords]);
 
   const handleSelect = (type: 'bullet' | 'number') => {
     onSelect(type);
@@ -1476,7 +1496,7 @@ export const ListDropdown: React.FC<{
 /**
  * HTML entities escaping
  */
-export function escapeHtml(str: string): string {
+function escapeHtml(str: string): string {
   return (str || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -1487,7 +1507,7 @@ export function escapeHtml(str: string): string {
 /**
  * Converts inline markdown tokens to HTML elements for visual editor
  */
-export function inlineMarkdownToHtml(str: string): string {
+function inlineMarkdownToHtml(str: string): string {
   if (!str) return '';
   let res = escapeHtml(str);
 
@@ -1524,7 +1544,7 @@ export function inlineMarkdownToHtml(str: string): string {
 /**
  * Converts a Markdown string into HTML for the contentEditable visual WYSIWYG canvas
  */
-export function markdownToHtml(md: string): string {
+function markdownToHtml(md: string): string {
   if (!md || !md.trim()) return '<p><br></p>';
   const normalized = md.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   const lines = normalized.split('\n');
@@ -1590,7 +1610,7 @@ export function markdownToHtml(md: string): string {
 /**
  * Serializes the contentEditable DOM back to clean Markdown
  */
-export function htmlToMarkdown(rootNode: Node): string {
+function htmlToMarkdown(rootNode: Node): string {
   function serializeInline(node: Node): string {
     if (node.nodeType === Node.TEXT_NODE) {
       return node.textContent || '';
@@ -1880,8 +1900,12 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   const [modalInitialSize, setModalInitialSize] = useState<'sm' | 'md' | 'lg' | 'xl'>('md');
   const [isLinkEditing, setIsLinkEditing] = useState(false);
   const [isButtonEditing, setIsButtonEditing] = useState(false);
-  const [editingLinkNode, setEditingLinkNode] = useState<HTMLAnchorElement | null>(null);
-  const [editingButtonNode, setEditingButtonNode] = useState<HTMLElement | null>(null);
+  const editingLinkNodeRef = useRef<HTMLAnchorElement | null>(null);
+  const editingButtonNodeRef = useRef<HTMLElement | null>(null);
+  const latestValueRef = useRef(value);
+  useLayoutEffect(() => {
+    latestValueRef.current = value;
+  });
   const savedRangeRef = useRef<Range | null>(null);
   const savedTextareaRangeRef = useRef<{ start: number; end: number } | null>(null);
   const activeEditorRef = useRef<'standard' | 'fullscreen'>('standard');
@@ -1927,7 +1951,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   // Initial populate visual editor
   useEffect(() => {
     if (visualEditorRef.current && !visualEditorRef.current.innerHTML) {
-      visualEditorRef.current.innerHTML = markdownToHtml(value || '');
+      visualEditorRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
     }
   }, []);
 
@@ -2063,7 +2087,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       const timer = setTimeout(() => {
         if (editorMode === 'visual') {
           if (fullscreenVisualRef.current) {
-            fullscreenVisualRef.current.innerHTML = markdownToHtml(value || '');
+            fullscreenVisualRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
             moveCursorToEnd(fullscreenVisualRef.current);
           }
         } else {
@@ -2076,7 +2100,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     } else {
       document.body.style.overflow = '';
       if (visualEditorRef.current) {
-        visualEditorRef.current.innerHTML = markdownToHtml(value || '');
+        visualEditorRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
       }
     }
     return () => {
@@ -2163,7 +2187,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       e.preventDefault();
       e.stopPropagation();
       captureSelectionAndDismissKeyboard(editorType);
-      setEditingButtonNode(btnNode);
+      editingButtonNodeRef.current = btnNode;
       setModalInitialText(btnNode.getAttribute('data-label') || btnNode.innerText || '');
       setModalInitialUrl(btnNode.getAttribute('data-url') || '');
       setModalInitialVariant((btnNode.getAttribute('data-variant') as any) || 'primary');
@@ -2187,7 +2211,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       }
 
       captureSelectionAndDismissKeyboard(editorType);
-      setEditingLinkNode(linkNode);
+      editingLinkNodeRef.current = linkNode;
       setModalInitialText(linkNode.innerText || linkNode.textContent || '');
       setModalInitialUrl(targetUrl);
       setIsLinkEditing(true);
@@ -2404,7 +2428,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       setModalInitialText(txt);
       setModalInitialUrl('');
       setIsLinkEditing(false);
-      setEditingLinkNode(null);
+      editingLinkNodeRef.current = null;
       setShowLinkModal(true);
     } else {
       const el = (editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef).current;
@@ -2419,7 +2443,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       setModalInitialText(txt);
       setModalInitialUrl('');
       setIsLinkEditing(false);
-      setEditingLinkNode(null);
+      editingLinkNodeRef.current = null;
       setShowLinkModal(true);
     }
   };
@@ -2443,7 +2467,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       setModalInitialVariant('primary');
       setModalInitialSize('md');
       setIsButtonEditing(false);
-      setEditingButtonNode(null);
+      editingButtonNodeRef.current = null;
       setShowButtonModal(true);
     } else {
       const el = (editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef).current;
@@ -2460,7 +2484,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       setModalInitialVariant('primary');
       setModalInitialSize('md');
       setIsButtonEditing(false);
-      setEditingButtonNode(null);
+      editingButtonNodeRef.current = null;
       setShowButtonModal(true);
     }
   };
@@ -2470,10 +2494,11 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     const sec = sanitizeUrl(linkUrl);
     const finalUrl = sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : linkUrl;
     if (editorMode === 'visual') {
-      if (isLinkEditing && editingLinkNode) {
-        editingLinkNode.innerText = linkText;
-        editingLinkNode.setAttribute('data-url', finalUrl);
-        editingLinkNode.setAttribute('href', finalUrl);
+      const linkNode = editingLinkNodeRef.current;
+      if (isLinkEditing && linkNode) {
+        linkNode.innerText = linkText;
+        linkNode.setAttribute('data-url', finalUrl);
+        linkNode.setAttribute('href', finalUrl);
         isInternalUpdateRef.current = true;
         handleVisualInput(targetDivRef);
       } else {
@@ -2532,16 +2557,17 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
       applyFormatToRef(ref, '', '', `[${linkText}](${linkUrl})`);
     }
-    setEditingLinkNode(null);
+    editingLinkNodeRef.current = null;
     setIsLinkEditing(false);
     setTimeout(() => updateActiveFormats(), 10);
   };
 
   const handleDeleteLink = () => {
-    if (editingLinkNode) {
+    const linkNode = editingLinkNodeRef.current;
+    if (linkNode) {
       const targetDivRef = activeEditorRef.current === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
-      editingLinkNode.remove();
-      setEditingLinkNode(null);
+      linkNode.remove();
+      editingLinkNodeRef.current = null;
       setIsLinkEditing(false);
       isInternalUpdateRef.current = true;
       handleVisualInput(targetDivRef);
@@ -2554,13 +2580,14 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     const sec = sanitizeUrl(btnUrl);
     const finalUrl = sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : btnUrl;
     if (editorMode === 'visual') {
-      if (isButtonEditing && editingButtonNode) {
-        editingButtonNode.setAttribute('data-label', btnLabel);
-        editingButtonNode.setAttribute('data-url', finalUrl);
-        editingButtonNode.setAttribute('data-variant', btnVariant);
-        editingButtonNode.setAttribute('data-size', btnSize);
-        editingButtonNode.className = `rich-visual-badge rich-btn-${btnVariant} rich-btn-size-${btnSize}`;
-        editingButtonNode.innerHTML = `<span>${escapeHtml(btnLabel)}</span>`;
+      const buttonNode = editingButtonNodeRef.current;
+      if (isButtonEditing && buttonNode) {
+        buttonNode.setAttribute('data-label', btnLabel);
+        buttonNode.setAttribute('data-url', finalUrl);
+        buttonNode.setAttribute('data-variant', btnVariant);
+        buttonNode.setAttribute('data-size', btnSize);
+        buttonNode.className = `rich-visual-badge rich-btn-${btnVariant} rich-btn-size-${btnSize}`;
+        buttonNode.innerHTML = `<span>${escapeHtml(btnLabel)}</span>`;
         isInternalUpdateRef.current = true;
         handleVisualInput(targetDivRef);
       } else {
@@ -2622,16 +2649,17 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
       applyFormatToRef(ref, '\n', '\n', `[button:${btnLabel}|${btnUrl}|${btnVariant}|${btnSize}]`);
     }
-    setEditingButtonNode(null);
+    editingButtonNodeRef.current = null;
     setIsButtonEditing(false);
     setTimeout(() => updateActiveFormats(), 10);
   };
 
   const handleDeleteButton = () => {
-    if (editingButtonNode) {
+    const buttonNode = editingButtonNodeRef.current;
+    if (buttonNode) {
       const targetDivRef = activeEditorRef.current === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
-      editingButtonNode.remove();
-      setEditingButtonNode(null);
+      buttonNode.remove();
+      editingButtonNodeRef.current = null;
       setIsButtonEditing(false);
       isInternalUpdateRef.current = true;
       handleVisualInput(targetDivRef);
@@ -3774,7 +3802,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         isOpen={showLinkModal}
         onClose={() => {
           setShowLinkModal(false);
-          setEditingLinkNode(null);
+          editingLinkNodeRef.current = null;
           setIsLinkEditing(false);
         }}
         onInsert={handleInsertOrUpdateLink}
@@ -3791,7 +3819,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         isOpen={showButtonModal}
         onClose={() => {
           setShowButtonModal(false);
-          setEditingButtonNode(null);
+          editingButtonNodeRef.current = null;
           setIsButtonEditing(false);
         }}
         onInsert={handleInsertOrUpdateButton}

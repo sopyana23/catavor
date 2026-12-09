@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { Store as StoreIcon, Package, FolderTree, BarChart3, SlidersHorizontal, Bell, HelpCircle, LogOut, Plus, Search, RefreshCw, Clock, ChevronLeft, ChevronRight, ShieldCheck, Lock, Layers, ShieldAlert, Check, Archive, Eye, Receipt, Crown, RotateCcw, Edit3, X, Scale, CheckCircle2, HardDriveDownload, Loader, Megaphone } from 'lucide-react';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { MerchantSidebarUtilityDock } from '../../../shared/theme/MerchantSidebarUtilityDock';
@@ -69,18 +69,9 @@ import {
 import {
   resolveProofImageUrl,
   DEFAULT_MASTER_CATEGORIES,
-  MASTER_CATEGORY_DEFINITIONS,
   CATALOG_TYPE_OPTIONS,
-  tabletInputStyle,
 } from '../utils/tabletMerchantAdminHelpers';
 import type { ItemCategoryType, CatalogTypeOption, TabletMerchantTab } from '../utils/tabletMerchantAdminHelpers';
-export {
-  resolveProofImageUrl,
-  DEFAULT_MASTER_CATEGORIES,
-  MASTER_CATEGORY_DEFINITIONS,
-  CATALOG_TYPE_OPTIONS,
-  tabletInputStyle,
-};
 export type { ItemCategoryType, CatalogTypeOption, TabletMerchantTab };
 const TabletProductCrudModal = React.lazy(() => import('../views/merchant/TabletProductCrudModal').then(m => ({ default: m.TabletProductCrudModal })));
 const TabletProductPreviewModal = React.lazy(() => import('../views/merchant/TabletProductPreviewModal').then(m => ({ default: m.TabletProductPreviewModal })));
@@ -138,18 +129,23 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   }, [initialStoreSlug, initialOpenStoreChooser, currentUser]);
 
   // Centralized authenticated fetch with automatic 401 session eviction (matching admin pengelola standard)
-  const fetch = useMemo(() => {
-    return createAuthFetch({
-      getToken: () => token,
+  const authFetchDepsRef = useRef({ token, onUnauthorized, onLogout });
+  useLayoutEffect(() => {
+    authFetchDepsRef.current = { token, onUnauthorized, onLogout };
+  });
+  const fetch = useCallback((input: RequestInfo | URL, init?: RequestInit) => {
+    const authFetch = createAuthFetch({
+      getToken: () => authFetchDepsRef.current.token,
       onUnauthorized: (msg) => {
-        if (onUnauthorized) {
-          onUnauthorized(msg);
+        if (authFetchDepsRef.current.onUnauthorized) {
+          authFetchDepsRef.current.onUnauthorized(msg);
         } else {
-          onLogout();
+          authFetchDepsRef.current.onLogout();
         }
       }
     });
-  }, [token, onUnauthorized, onLogout]);
+    return authFetch(input, init);
+  }, []);
 
   // Proactive token expiration verification on mount and on idle focus/heartbeat
   useEffect(() => {
@@ -216,6 +212,38 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     return 'items';
   });
 
+  const [profileSubTab, setProfileSubTabState] = useState<'info' | 'devices' | 'audit_logs' | 'danger'>(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname.toLowerCase();
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab');
+      const sub = (params.get('sub') || '').toLowerCase();
+      if (
+        tabParam === 'audit_logs' ||
+        sub === 'audit_logs' ||
+        sub === 'logs' ||
+        sub === 'audit-logs' ||
+        path.includes('/admin/audit-logs') ||
+        path.includes('/admin/profile/audit-logs')
+      ) {
+        return 'audit_logs';
+      }
+      if (
+        sub === 'devices' ||
+        sub === 'security' ||
+        path.includes('/admin/security') ||
+        path.includes('/admin/profile/security') ||
+        path.includes('/admin/profile/devices')
+      ) {
+        return 'devices';
+      }
+      if (sub === 'danger' || path.includes('/admin/danger') || path.includes('/admin/profile/danger')) {
+        return 'danger';
+      }
+    }
+    return 'info';
+  });
+
   const setActiveTab = useCallback((tab: TabletMerchantTab) => {
     if (tab === 'audit_logs') {
       setActiveTabState('profile');
@@ -252,38 +280,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   }, []);
 
-  const [profileSubTab, setProfileSubTabState] = useState<'info' | 'devices' | 'audit_logs' | 'danger'>(() => {
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname.toLowerCase();
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get('tab');
-      const sub = (params.get('sub') || '').toLowerCase();
-      if (
-        tabParam === 'audit_logs' ||
-        sub === 'audit_logs' ||
-        sub === 'logs' ||
-        sub === 'audit-logs' ||
-        path.includes('/admin/audit-logs') ||
-        path.includes('/admin/profile/audit-logs')
-      ) {
-        return 'audit_logs';
-      }
-      if (
-        sub === 'devices' ||
-        sub === 'security' ||
-        path.includes('/admin/security') ||
-        path.includes('/admin/profile/security') ||
-        path.includes('/admin/profile/devices')
-      ) {
-        return 'devices';
-      }
-      if (sub === 'danger' || path.includes('/admin/danger') || path.includes('/admin/profile/danger')) {
-        return 'danger';
-      }
-    }
-    return 'info';
-  });
-
   const setProfileSubTab = useCallback((sub: 'info' | 'devices' | 'audit_logs' | 'danger') => {
     setProfileSubTabState(sub);
     if (typeof window !== 'undefined') {
@@ -300,6 +296,63 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastItem | null>(null);
+  const showToast = useCallback((msg: string, type: string = 'success') => {
+    const normalizedType: ToastItem['type'] =
+      type === 'error' ? 'error' : type === 'info' ? 'info' : 'success';
+    setToast({ message: msg, type: normalizedType });
+  }, []);
+
+  const [, setSettingsTab] = useState<'general' | 'contact' | 'about' | 'domain' | 'danger'>('general');
+  const [storeSettings, setStoreSettings] = useState(() => {
+    let cachedLogo = '';
+    let cachedName = '';
+    let cachedTheme = 'navy';
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = (storeSlug && localStorage.getItem(`catavor_store_${storeSlug.toLowerCase()}`)) || localStorage.getItem('catavor_settings');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          cachedLogo = parsed.store_logo_url || parsed.logo_url || '';
+          cachedName = parsed.store_title || parsed.name || '';
+          cachedTheme = parsed.store_theme || parsed.theme || 'navy';
+        }
+      } catch {}
+    }
+    return {
+      id: undefined as number | undefined,
+      name: cachedName,
+      slogan: '',
+      whatsapp_number: '',
+      address: '',
+      operating_hours: 'Senin - Sabtu: 08:00 - 17:00 WIB',
+      service_commitment: 'Jaminan kualitas terbaik dan garansi kepuasan pelanggan.',
+      logo_url: cachedLogo,
+      banner_url: '',
+      store_theme: cachedTheme,
+      slug: storeSlug,
+      official_website: '',
+      instagram: '',
+      custom_domain: '',
+      custom_domain_status: 'none',
+      show_hours: true,
+      plan: 'free' as string,
+      dormancy_status: 'active' as string,
+      is_suspended: false,
+      suspension_reason: '' as string,
+      dormancy_suspended_at: null as string | null,
+      is_paused: false
+    };
+  });
+  const [quota, setQuota] = useState<StoreQuotaData | null>(null);
+  const [subscriptionOrders, setSubscriptionOrders] = useState<any[]>(() => initialOrders || []);
+  const [selectedTabletOrder, setSelectedTabletOrder] = useState<any | null>(null);
+  const [previewTabletProofImg, setPreviewTabletProofImg] = useState<string | null>(() => initialProofUrl || null);
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [selectedTicketId, setSelectedTicketId] = useState<number | 'new' | null>(null);
+  const [, setTicketForm] = useState({ subject: '', category: 'technical', message: '', priority: 'medium' });
+  const [, setTicketDetails] = useState<any | null>(null);
+  const [, setLoadingTicketDetail] = useState<boolean>(false);
+  const [supportUnreadCount, setSupportUnreadCount] = useState<number>(0);
 
   // Store Chooser & Switcher Modal State (Tablet Native)
   const [userStores, setUserStores] = useState<CatalogStoreItem[]>(() => {
@@ -378,18 +431,33 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     whatsapp_number: '',
     store_theme: 'navy'
   });
-  const [createStoreSlugChecking, setCreateStoreSlugChecking] = useState<boolean>(false);
-  const [createStoreSlugStatus, setCreateStoreSlugStatus] = useState<{ available: boolean; message: string } | null>(null);
+  const [createStoreSlugResult, setCreateStoreSlugResult] = useState<{
+    slug: string;
+    status: { available: boolean; message: string } | null;
+  } | null>(null);
   const [createStoreLoading, setCreateStoreLoading] = useState<boolean>(false);
   const [createStoreError, setCreateStoreError] = useState<string | null>(null);
   const [createStoreFieldErrors, setCreateStoreFieldErrors] = useState<FieldErrors<'store_name' | 'store_slug'>>({});
 
-  useEffect(() => {
+  const [prevShowCreateStoreModal, setPrevShowCreateStoreModal] = useState(showCreateStoreModal);
+  if (prevShowCreateStoreModal !== showCreateStoreModal) {
+    setPrevShowCreateStoreModal(showCreateStoreModal);
     if (showCreateStoreModal) {
       setCreateStoreError(null);
       setCreateStoreFieldErrors({});
     }
-  }, [showCreateStoreModal]);
+  }
+
+  const cleanCreateStoreSlug = createStoreForm.store_slug
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  const shouldCheckCreateStoreSlug = showCreateStoreModal && cleanCreateStoreSlug.length >= 3;
+  const createStoreSlugStatus = shouldCheckCreateStoreSlug && createStoreSlugResult?.slug === cleanCreateStoreSlug
+    ? createStoreSlugResult.status
+    : null;
+  const createStoreSlugChecking = shouldCheckCreateStoreSlug && createStoreSlugResult?.slug !== cleanCreateStoreSlug;
 
   const handleOpenCreateStoreFromChooser = useCallback(() => {
     returnToChooserAfterCreateRef.current = true;
@@ -415,31 +483,34 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   });
 
   useEffect(() => {
-    const clean = createStoreForm.store_slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-    if (!showCreateStoreModal || clean.length < 3) {
-      setCreateStoreSlugStatus(null);
-      setCreateStoreSlugChecking(false);
-      return;
-    }
-    setCreateStoreSlugChecking(true);
+    if (!shouldCheckCreateStoreSlug) return;
+    const clean = cleanCreateStoreSlug;
+    let cancelled = false;
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/user/stores/check-slug?slug=${encodeURIComponent(clean)}`, {
           headers: { 'Accept': 'application/json' }
         });
         const data = await res.json().catch(() => ({}));
-        setCreateStoreSlugStatus({
-          available: Boolean(data.available),
-          message: data.message || (data.available ? 'Username link tersedia!' : 'Username link sudah digunakan.')
+        if (cancelled) return;
+        setCreateStoreSlugResult({
+          slug: clean,
+          status: {
+            available: Boolean(data.available),
+            message: data.message || (data.available ? 'Username link tersedia!' : 'Username link sudah digunakan.')
+          }
         });
       } catch {
-        setCreateStoreSlugStatus(null);
-      } finally {
-        setCreateStoreSlugChecking(false);
+        if (!cancelled) {
+          setCreateStoreSlugResult({ slug: clean, status: null });
+        }
       }
     }, 350);
-    return () => clearTimeout(timer);
-  }, [showCreateStoreModal, createStoreForm.store_slug, token]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [shouldCheckCreateStoreSlug, cleanCreateStoreSlug, fetch, token]);
 
   const handleCreateStoreSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -447,6 +518,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     return runHandleCreateStoreSubmit(e, { createStoreForm, createStoreSlugStatus, currentUser, fetch, onTokenUpdate, setCreateStoreError, setCreateStoreFieldErrors, setCreateStoreLoading, setShowCreateStoreModal, setShowStoreChooserModal, setUserStores, showToast, token });
   };
 
+  const currentUserId = currentUser?.id;
   const recoverMissingTabletAdminStore = useCallback(async (missingSlug: string) => {
     const cleanMissing = (missingSlug || '').trim();
     if (!cleanMissing || RESERVED_SLUGS.includes(cleanMissing.toLowerCase())) return;
@@ -469,7 +541,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           purgeDeletedCatalogClientState({
             deletedSlug: cleanMissing,
             remainingStores: remaining,
-            userId: vData?.user?.id || currentUser?.id,
+            userId: vData?.user?.id || currentUserId,
             reason: 'not_found',
           });
           invalidateStoreProfileCache(cleanMissing);
@@ -479,7 +551,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       }
     } catch {}
     missingStoreRecoveringRef.current = false;
-  }, [currentUser?.id, onUnauthorized]);
+  }, [currentUserId, onUnauthorized]);
 
   const tabletUserStoresInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
   const tabletUserStoresLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
@@ -560,7 +632,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     })();
     tabletUserStoresInFlightRef.current = { key: reqKey, promise: runStoresFetch };
     return runStoresFetch;
-  }, [token, storeSlug, currentUser, recoverMissingTabletAdminStore]);
+  }, [fetch, token, storeSlug, currentUser, recoverMissingTabletAdminStore]);
 
   useEffect(() => {
     fetchUserStores();
@@ -599,13 +671,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const handleSwitchStore = useCallback(async (targetStore: CatalogStoreItem) => {
     const { runHandleSwitchStore } = await import('../actions/tabletMerchantAdminActions');
     return runHandleSwitchStore(targetStore, { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setShowStoreChooserModal, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token });
-  }, [storeSlug, token, currentUser, onThemeChange, onTokenUpdate, onUnauthorized, handleCloseStoreChooserModal, storeChooserComplianceAlert]);
-
-  const showToast = useCallback((msg: string, type: string = 'success') => {
-    const normalizedType: ToastItem['type'] =
-      type === 'error' ? 'error' : type === 'info' ? 'info' : 'success';
-    setToast({ message: msg, type: normalizedType });
-  }, []);
+  }, [storeSlug, token, currentUser, onThemeChange, onTokenUpdate, onUnauthorized, handleCloseStoreChooserModal, storeChooserComplianceAlert, showToast]);
 
   const tabletFetchQuotaRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
   const tabletFetchSubscriptionOrdersRef = useRef<(() => void) | null>(null);
@@ -619,6 +685,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const tabletTicketDebounceRef = useRef<any>(null);
 
   const [tabletPlatformSettings, setTabletPlatformSettings] = useState<Record<string, any>>({});
+  const tabletPlatformSettingsRef = useRef(tabletPlatformSettings);
+  const showToastRef = useRef(showToast);
+  useLayoutEffect(() => {
+    tabletPlatformSettingsRef.current = tabletPlatformSettings;
+    showToastRef.current = showToast;
+  });
   const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null);
   const [gatewayOrderTerminal, setGatewayOrderTerminal] = useState<GatewayOrderTerminalData | null>(null);
   const tabletFetchNotificationsRef = useRef<(() => void) | null>(null);
@@ -641,7 +713,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         if (d && typeof d === 'object') setTabletPlatformSettings(d);
       })
       .catch(() => {});
-  }, []);
+  }, [fetch]);
 
   useEffect(() => {
     try {
@@ -692,7 +764,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 });
               } else if (effStatus === 'expired' || effStatus === 'failed') {
                 tabletFetchNotificationsRef.current?.();
-                let liveSettings: Record<string, any> = { ...tabletPlatformSettings };
+                let liveSettings: Record<string, any> = { ...tabletPlatformSettingsRef.current };
                 try {
                   const sRes = await fetch('/api/settings', { cache: 'no-store' });
                   if (sRes.ok) {
@@ -713,13 +785,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 });
               } else if (effStatus === 'cancelled' || effStatus === 'canceled' || effStatus === 'rejected') {
                 tabletFetchNotificationsRef.current?.();
-                showToast(`Tagihan ${ord} telah dibatalkan`, 'info');
+                showToastRef.current(`Tagihan ${ord} telah dibatalkan`, 'info');
               } else {
-                showToast(`Tagihan ${ord} menunggu pembayaran`, 'info');
+                showToastRef.current(`Tagihan ${ord} menunggu pembayaran`, 'info');
               }
             })
             .catch(() => {
-              showToast(`Memeriksa status tagihan ${ord}...`, 'info');
+              showToastRef.current(`Memeriksa status tagihan ${ord}...`, 'info');
             });
         }
         params.delete('payment');
@@ -728,11 +800,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         window.history.replaceState({}, '', `${window.location.pathname}${newQuery}`);
       }
     } catch {}
-  }, [token]);
+  }, [token, fetch]);
 
   const getHeaders = useCallback(() => ({
     'Content-Type': 'application/json'
-  }), [token]);
+  }), []);
 
   // Utility formatBytes
   const formatBytes = (bytes: number) => {
@@ -782,49 +854,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   // =========================================================================
-  // 1. STORE SETTINGS STATE
+  // 1. STORE SETTINGS STATE (core storeSettings declared above for early sync)
   // =========================================================================
-  const [, setSettingsTab] = useState<'general' | 'contact' | 'about' | 'domain' | 'danger'>('general');
-  const [storeSettings, setStoreSettings] = useState(() => {
-    let cachedLogo = '';
-    let cachedName = '';
-    let cachedTheme = 'navy';
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const raw = (storeSlug && localStorage.getItem(`catavor_store_${storeSlug.toLowerCase()}`)) || localStorage.getItem('catavor_settings');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          cachedLogo = parsed.store_logo_url || parsed.logo_url || '';
-          cachedName = parsed.store_title || parsed.name || '';
-          cachedTheme = parsed.store_theme || parsed.theme || 'navy';
-        }
-      } catch {}
-    }
-    return {
-      id: undefined as number | undefined,
-      name: cachedName,
-      slogan: '',
-      whatsapp_number: '',
-      address: '',
-      operating_hours: 'Senin - Sabtu: 08:00 - 17:00 WIB',
-      service_commitment: 'Jaminan kualitas terbaik dan garansi kepuasan pelanggan.',
-      logo_url: cachedLogo,
-      banner_url: '',
-      store_theme: cachedTheme,
-      slug: storeSlug,
-      official_website: '',
-      instagram: '',
-      custom_domain: '',
-      custom_domain_status: 'none',
-      show_hours: true,
-      plan: 'free' as string,
-      dormancy_status: 'active' as string,
-      is_suspended: false,
-      suspension_reason: '' as string,
-      dormancy_suspended_at: null as string | null,
-      is_paused: false
-    };
-  });
   const [extendingActivity, setExtendingActivity] = useState<boolean>(false);
   const [suspendedViewMode, setSuspendedViewMode] = useState<'summary' | 'appeal'>(() => {
     if (typeof window !== 'undefined') {
@@ -931,26 +962,33 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const handleExtendStoreActivity = useCallback(async () => {
     const { runHandleExtendStoreActivity } = await import('../actions/tabletMerchantAdminActions');
     return runHandleExtendStoreActivity({ fetch, setExtendingActivity, setStoreSettings, setUserStores, showToast, storeSlug });
-  }, [token, storeSlug, showToast]);
+  }, [fetch, storeSlug, showToast]);
 
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('reactivated') === 'true') {
-        showToast('Selamat! Katalog Anda berhasil diaktifkan kembali. Masa aktif diperpanjang 45 hari.');
-        params.delete('reactivated');
-        const newQuery = params.toString() ? `?${params.toString()}` : '';
-        window.history.replaceState({}, '', `${window.location.pathname}${newQuery}`);
-        setStoreSettings(prev => ({
-          ...prev,
-          dormancy_status: 'active',
-          is_suspended: false,
-          suspension_reason: 'none',
-          dormancy_suspended_at: null,
-          is_paused: false
-        }));
-      }
-    } catch {}
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('reactivated') === 'true') {
+          showToast('Selamat! Katalog Anda berhasil diaktifkan kembali. Masa aktif diperpanjang 45 hari.');
+          params.delete('reactivated');
+          const newQuery = params.toString() ? `?${params.toString()}` : '';
+          window.history.replaceState({}, '', `${window.location.pathname}${newQuery}`);
+          setStoreSettings(prev => ({
+            ...prev,
+            dormancy_status: 'active',
+            is_suspended: false,
+            suspension_reason: 'none',
+            dormancy_suspended_at: null,
+            is_paused: false
+          }));
+        }
+      } catch {}
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [showToast]);
 
   // Export Catalog Data (CSV Excel or JSON Lossless Backup)
@@ -962,6 +1000,16 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       return setupModalBackInterceptor(() => setShowExportModal(false));
     }
   }, [showExportModal]);
+
+  const currentStoreObj = useMemo(() => {
+    const matched = userStores.find(s => s.slug?.toLowerCase() === storeSlug.toLowerCase());
+    if (matched) return matched;
+    return {
+      id: (storeSettings as any).id || (currentUser as any)?.store_id || 0,
+      slug: storeSlug,
+      store_title: storeSettings.name || storeSlug
+    };
+  }, [userStores, storeSlug, storeSettings, currentUser]);
 
   const handleExportCatalog = async (format: 'csv' | 'json' = 'csv') => {
     const { runHandleExportCatalog } = await import('../actions/tabletMerchantAdminActions');
@@ -1155,22 +1203,20 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const isHybridStore = availableCatalogTypes.length > 1;
 
   // Auto-reset productTypeFilter to 'all' if store only has 1 catalog type
-  useEffect(() => {
-    if (!isHybridStore && productTypeFilter !== 'all') {
-      setProductTypeFilter('all');
-    }
-  }, [isHybridStore, productTypeFilter]);
+  if (!isHybridStore && productTypeFilter !== 'all') {
+    setProductTypeFilter('all');
+  }
 
-  const handleApplyProductFilters = useCallback((filters: TabletProductFilterValues) => {
+  const handleApplyProductFilters = (filters: TabletProductFilterValues) => {
     setProductStatusFilter(filters.status);
     setProductSortFilter(filters.sort);
     setProductTypeFilter(filters.productType);
     setProductCategoryFilter(filters.categoryId);
     setProductStockFilter(filters.stockStatus);
     setProductPage(1);
-  }, []);
+  };
 
-  const handleResetAllFilters = useCallback(() => {
+  const handleResetAllFilters = () => {
     setProductSearch('');
     setProductStatusFilter('all');
     setProductCategoryFilter('all');
@@ -1178,12 +1224,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setProductSortFilter('newest');
     setProductStockFilter('all');
     setProductPage(1);
-  }, []);
+  };
 
   const [productPhotos, setProductPhotos] = useState<string[]>(['']);
   const [pendingProductPhotoFiles, setPendingProductPhotoFiles] = useState<Record<string, File>>({});
   const pendingProductPhotoFilesRef = useRef<Record<string, File>>({});
-  pendingProductPhotoFilesRef.current = pendingProductPhotoFiles;
+  useLayoutEffect(() => {
+    pendingProductPhotoFilesRef.current = pendingProductPhotoFiles;
+  });
   const [isBatchUploading, setIsBatchUploading] = useState<boolean>(false);
   const [uploadingPhotoIndex, setUploadingPhotoIndex] = useState<number | null>(null);
 
@@ -1284,10 +1332,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const [inlineStoreWaNumber, setInlineStoreWaNumber] = useState<string>('');
   const [inlineStoreWaError, setInlineStoreWaError] = useState<string | null>(null);
   const inlineStoreWaInputRef = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
+  const [prevSelectedProductIdForWa, setPrevSelectedProductIdForWa] = useState(selectedProductId);
+  if (prevSelectedProductIdForWa !== selectedProductId) {
+    setPrevSelectedProductIdForWa(selectedProductId);
     setInlineStoreWaError(null);
     setInlineStoreWaNumber('');
-  }, [selectedProductId]);
+  }
 
   const releasePendingBlobAt = (candidateUrl?: string) => {
     if (candidateUrl && isPendingBlobUrl(candidateUrl)) {
@@ -1395,7 +1445,19 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const handleCancelToProductTypeSelection = useCallback(async () => {
     const { runHandleCancelToProductTypeSelection } = await import('../actions/tabletMerchantAdminActions');
     return runHandleCancelToProductTypeSelection({ categoriesRef, clearAllPendingProductPhotos, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput });
-  }, []);
+  }, [clearAllPendingProductPhotos]);
+
+  const activeHydratingProductIdRef = useRef<number | null>(null);
+  const selectedProductIdRef = useRef(selectedProductId);
+  const handleSelectProduct = async (prod: any) => {
+    const { runHandleSelectProduct } = await import('../actions/tabletMerchantAdminActions');
+    return runHandleSelectProduct(prod, { activeHydratingProductIdRef, categories, clearAllPendingProductPhotos, fetch, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput, showToast, storeSlug, typeDraftsRef });
+  };
+  const handleSelectProductRef = useRef(handleSelectProduct);
+  useLayoutEffect(() => {
+    selectedProductIdRef.current = selectedProductId;
+    handleSelectProductRef.current = handleSelectProduct;
+  });
 
   const fetchProducts = useCallback(async (
     page: number,
@@ -1451,11 +1513,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         setProductTotalRecords(totalItems);
         setHasEverLoadedProducts(true);
 
-        if (selectedProductId && selectedProductId !== 'new') {
-          const targetId = typeof selectedProductId === 'number' ? selectedProductId : parseInt(String(selectedProductId), 10);
+        const activeSelectedId = selectedProductIdRef.current;
+        if (activeSelectedId && activeSelectedId !== 'new') {
+          const targetId = typeof activeSelectedId === 'number' ? activeSelectedId : parseInt(String(activeSelectedId), 10);
           const found = list.find((p: any) => p && p.id === targetId);
           if (found) {
-            handleSelectProduct(found);
+            void handleSelectProductRef.current(found);
           } else {
             try {
               const singleRes = await fetch(`/api/products/${targetId}`, {
@@ -1468,7 +1531,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 const sJson = await singleRes.json();
                 const singleProd = sJson.data || sJson.product;
                 if (singleProd) {
-                  handleSelectProduct(singleProd);
+                  void handleSelectProductRef.current(singleProd);
                 }
               }
             } catch {}
@@ -1480,7 +1543,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [token, storeSlug]);
+  }, [fetch, storeSlug]);
 
   const fetchCatalogMetrics = useCallback(async () => {
     if (!storeSlug) return;
@@ -1498,14 +1561,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         }
       }
     } catch {}
-  }, [storeSlug, token]);
-
-  const activeHydratingProductIdRef = useRef<number | null>(null);
-
-  const handleSelectProduct = async (prod: any) => {
-    const { runHandleSelectProduct } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleSelectProduct(prod, { activeHydratingProductIdRef, categories, clearAllPendingProductPhotos, fetch, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput, showToast, storeSlug, typeDraftsRef });
-  };
+  }, [fetch, storeSlug]);
 
   const handleSelectProductType = (typeId: string) => {
     const targetType = typeId as ItemCategoryType;
@@ -1554,7 +1610,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     showToast(`Format katalog beralih ke ${typeDef?.name || typeId}. Data umum & foto dipertahankan.`, 'success');
   };
 
-  const handleBackToTypeSelection = useCallback(() => {
+  const handleBackToTypeSelection = () => {
     if (productForm.product_type) {
       typeDraftsRef.current = snapshotTypeDraft(
         productForm.product_type as ItemCategoryType,
@@ -1574,7 +1630,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       url.searchParams.delete('catalog_type');
       window.history.replaceState({ tab: 'items', action: 'new' }, '', url.toString());
     } catch {}
-  }, [productForm, showCustomClassInput, customClass]);
+  };
+
+  const handleCloseProductDetail = () => {
+    setPreviewProduct(null);
+    setShowPreviewLightbox(false);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('item');
+      window.history.replaceState({ tab: 'items' }, '', url.toString());
+    } catch {}
+  };
 
   // Sub-workflow Back Interceptor 1 (Step 2 -> Step 1):
   // When merchant is in Step 2 (Product Input Form) during new product creation,
@@ -1676,6 +1742,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     message: string;
   } | null>(null);
 
+  const userStoresRef = useRef(userStores);
+  useLayoutEffect(() => {
+    userStoresRef.current = userStores;
+  });
+
   // Comprehensive browser history listener (activeTab + sub-view query state)
   useEffect(() => {
     const handlePopState = () => {
@@ -1687,7 +1758,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           setStoreChooserComplianceAlert(pendingNotice);
           setIsFirstTimeLogin(true);
         }
-        let storesList: CatalogStoreItem[] = userStores;
+        let storesList: CatalogStoreItem[] = userStoresRef.current;
         if (!storesList || storesList.length === 0) {
           try {
             const raw = localStorage.getItem('catavor_stores');
@@ -1774,7 +1845,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     const { runHandleSaveProduct } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleSaveProduct(e, { categories, clearAllPendingProductPhotos, customClass, fetch, fetchCatalogMetrics, fetchProducts, fetchQuota, getCategoryOptionsForType, getDefaultCategoryForType, inlineStoreWaInputRef, inlineStoreWaNumber, isFreePrice, pendingProductPhotoFilesRef, productCategoryFilter, productForm, productPage, productPhotos, productSearch, productSortFilter, productStatusFilter, productStockFilter, productTypeFilter, selectedProductId, setInlineStoreWaError, setInlineStoreWaNumber, setIsSelectingProductType, setMasterCategories, setProductFieldErrors, setSaving, setSelectedProductId, setStoreSettings, showCustomClassInput, showToast, storeSlug, storefrontWA, token });
+    return runHandleSaveProduct(e, { categories, clearAllPendingProductPhotos, customClass, fetch, fetchCatalogMetrics, fetchProducts, fetchQuota: (forceRefresh?: boolean) => tabletFetchQuotaRef.current?.(forceRefresh), getCategoryOptionsForType, getDefaultCategoryForType, inlineStoreWaInputRef, inlineStoreWaNumber, isFreePrice, pendingProductPhotoFilesRef, productCategoryFilter, productForm, productPage, productPhotos, productSearch, productSortFilter, productStatusFilter, productStockFilter, productTypeFilter, selectedProductId, setInlineStoreWaError, setInlineStoreWaNumber, setIsSelectingProductType, setMasterCategories, setProductFieldErrors, setSaving, setSelectedProductId, setStoreSettings, showCustomClassInput, showToast, storeSlug, storefrontWA, token });
   };
 
   const executeDeleteProduct = async (id: number) => {
@@ -1825,16 +1896,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     return runHandleConfirmArchiveToggle({ archiveConfirmModal, fetch, fetchCatalogMetrics, fetchProducts, getHeaders, productCategoryFilter, productPage, productPerPage, productSearch, productSortFilter, productStatusFilter, productStockFilter, productTypeFilter, setArchiveConfirmModal, setPreviewProduct, showToast });
   };
 
-  const handleCloseProductDetail = useCallback(() => {
-    setPreviewProduct(null);
-    setShowPreviewLightbox(false);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('item');
-      window.history.replaceState({ tab: 'items' }, '', url.toString());
-    } catch {}
-  }, []);
-
   const handleOpenProductDetail = async (item: any) => {
     setPreviewProduct(item);
     setPreviewImageIndex(0);
@@ -1865,24 +1926,34 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   };
 
+  const previewProductRef = useRef(previewProduct);
+  const handleOpenProductDetailRef = useRef(handleOpenProductDetail);
+  useLayoutEffect(() => {
+    previewProductRef.current = previewProduct;
+    handleOpenProductDetailRef.current = handleOpenProductDetail;
+  });
+
   // Auto-open product detail preview modal if ?item=ID is in URL or across refresh
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const detailParam = new URLSearchParams(window.location.search).get('item');
-    if (!detailParam || previewProduct) return;
+    if (!detailParam || previewProductRef.current) return;
     const detailId = parseInt(detailParam, 10);
     if (isNaN(detailId)) return;
 
+    let cancelled = false;
     const foundDetail = products.find((p: any) => p && p.id === detailId);
     if (foundDetail) {
-      handleOpenProductDetail(foundDetail);
+      void Promise.resolve().then(() => {
+        if (!cancelled) void handleOpenProductDetailRef.current(foundDetail);
+      });
     } else {
-      (async () => {
+      void (async () => {
         try {
           const res = await fetch(`/api/products/${detailId}`, {
             headers: getHeaders()
           });
-          if (res.ok) {
+          if (!cancelled && res.ok) {
             const json = await res.json();
             const fullItem = json.data || json.product || json;
             if (fullItem && fullItem.id) {
@@ -1894,7 +1965,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         } catch {}
       })();
     }
-  }, [products]);
+    return () => {
+      cancelled = true;
+    };
+  }, [products, fetch, getHeaders]);
 
   // =========================================================================
   // 3. MASTER CATEGORIES ACTIONS (Two-Tier Data Architecture)
@@ -1911,7 +1985,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     } catch {
       // safe fallback
     }
-  }, [storeSlug, getHeaders]);
+  }, [fetch, storeSlug, getHeaders]);
 
   const handleAddMasterOption = async (value: string, productType: ItemCategoryType, resetInput?: (val: string) => void) => {
     const { runHandleAddMasterOption } = await import('../actions/tabletMerchantAdminActions');
@@ -2069,17 +2143,33 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     })();
     tabletNotifInFlightRef.current = { key: reqKey, promise: runFetch };
     return runFetch;
-  }, [notifFilter, notifDebouncedSearch, storeSlug, getHeaders]);
+  }, [fetch, notifFilter, notifDebouncedSearch, storeSlug, getHeaders]);
 
   // Sync debounced search to backend
+  const notifSearchLatestRef = useRef({ notifFilter, fetchNotifications });
+  useLayoutEffect(() => {
+    notifSearchLatestRef.current = { notifFilter, fetchNotifications };
+  });
   const notifSearchInitialMount = useRef<boolean>(true);
   useEffect(() => {
     if (notifSearchInitialMount.current) {
       notifSearchInitialMount.current = false;
       return;
     }
-    setNotifPage(1);
-    fetchNotifications(1, notifFilter, notifDebouncedSearch);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        setNotifPage(1);
+        void notifSearchLatestRef.current.fetchNotifications(
+          1,
+          notifSearchLatestRef.current.notifFilter,
+          notifDebouncedSearch
+        );
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [notifDebouncedSearch]);
 
   const handleNotifFilterChange = (f: 'all' | 'unread' | 'read' | 'security' | 'system') => {
@@ -2284,43 +2374,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   // =========================================================================
-  // 5. SUBSCRIPTIONS & QUOTA STATE
+  // 5. SUBSCRIPTIONS & QUOTA STATE (core state declared above for early sync)
   // =========================================================================
-  const [quota, setQuota] = useState<StoreQuotaData | null>(null);
-  const [subscriptionOrders, setSubscriptionOrders] = useState<any[]>(() => initialOrders || []);
   const [isSubModalOpen, setIsSubModalOpen] = useState<boolean>(false);
   const [cancellingPendingOrderId, setCancellingPendingOrderId] = useState<number | null>(null);
-
-  const handleCancelPendingOrder = async (orderId: number) => {
-    setCancellingPendingOrderId(orderId);
-    try {
-      const res = await fetch(`/api/subscription/orders/${orderId}/cancel`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
-        }
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Gagal membatalkan tagihan langganan.');
-      }
-      showToast(data.message || 'Tagihan berhasil dibatalkan. Anda kini dapat memilih paket lain.', 'success');
-      setTabletSyncFeedback(null);
-      if (selectedTabletOrder && selectedTabletOrder.id === orderId) {
-        setSelectedTabletOrder(null);
-      }
-      fetchQuota(true);
-      fetchSubscriptionOrders();
-    } catch (err: any) {
-      showToast(err.message || 'Gagal membatalkan tagihan.', 'error');
-    } finally {
-      setCancellingPendingOrderId(null);
-    }
-  };
-  const [selectedTabletOrder, setSelectedTabletOrder] = useState<any | null>(null);
+  const [syncingOrderId, setSyncingOrderId] = useState<number | string | null>(null);
+  const [tabletSyncFeedback, setTabletSyncFeedback] = useState<GatewaySyncFeedback | null>(null);
   const [copiedTabletRefToast, setCopiedTabletRefToast] = useState(false);
-  const [previewTabletProofImg, setPreviewTabletProofImg] = useState<string | null>(() => initialProofUrl || null);
   const [isHydratingProof, setIsHydratingProof] = useState<boolean>(() => {
     if (initialProofUrl) return false;
     if (typeof window !== 'undefined') {
@@ -2387,7 +2447,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         })();
       }
     }
-  }, [token]);
+  }, [token, fetch]);
 
   const handleOpenTabletOrder = useCallback((ord: any) => {
     setSelectedTabletOrder(ord);
@@ -2415,7 +2475,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   }, []);
 
-  const handleOpenTabletProof = useCallback((rawUrl?: string, order?: any) => {
+  const handleOpenTabletProof = (rawUrl?: string, order?: any) => {
     const targetOrd = order || selectedTabletOrder;
     const finalUrl = resolveProofImageUrl(targetOrd, token) || rawUrl || '';
     if (!finalUrl) return;
@@ -2431,7 +2491,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       url.searchParams.set('proof', '1');
       window.history.pushState({ subView: 'order_proof', orderId: targetOrd?.order_number || targetOrd?.id }, '', url.toString());
     }
-  }, [selectedTabletOrder, token]);
+  };
 
   const handleCloseTabletProof = useCallback(() => {
     setPreviewTabletProofImg(null);
@@ -2478,8 +2538,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   }, [storeSlug]);
 
-  tabletApplyQuotaSnapshotRef.current = applyTabletQuotaSnapshot;
-
   const tabletQuotaInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
   const tabletQuotaLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
   const isStaffAdminUser = isPlatformAdmin(currentUser);
@@ -2521,7 +2579,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     })();
     tabletQuotaInFlightRef.current = { key: reqKey, promise: runQuotaFetch };
     return runQuotaFetch;
-  }, [token, storeSlug, isStaffAdminUser, applyTabletQuotaSnapshot]);
+  }, [fetch, token, storeSlug, isStaffAdminUser, applyTabletQuotaSnapshot]);
 
   const fetchSubscriptionOrders = useCallback(async () => {
     if (!token || isPlatformAdmin(currentUser)) return;
@@ -2555,20 +2613,47 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         }
       }
     } catch {}
-  }, [token, storeSlug, currentUser]);
+  }, [fetch, token, storeSlug, currentUser]);
 
-  tabletFetchQuotaRef.current = fetchQuota;
-  tabletFetchSubscriptionOrdersRef.current = fetchSubscriptionOrders;
-
-  const [syncingOrderId, setSyncingOrderId] = useState<number | string | null>(null);
-  const [tabletSyncFeedback, setTabletSyncFeedback] = useState<GatewaySyncFeedback | null>(null);
+  const handleCancelPendingOrder = async (orderId: number) => {
+    setCancellingPendingOrderId(orderId);
+    try {
+      const res = await fetch(`/api/subscription/orders/${orderId}/cancel`, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
+        }
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Gagal membatalkan tagihan langganan.');
+      }
+      showToast(data.message || 'Tagihan berhasil dibatalkan. Anda kini dapat memilih paket lain.', 'success');
+      setTabletSyncFeedback(null);
+      if (selectedTabletOrder && selectedTabletOrder.id === orderId) {
+        setSelectedTabletOrder(null);
+      }
+      fetchQuota(true);
+      fetchSubscriptionOrders();
+    } catch (err: any) {
+      showToast(err.message || 'Gagal membatalkan tagihan.', 'error');
+    } finally {
+      setCancellingPendingOrderId(null);
+    }
+  };
 
   const handleSyncOrder = async (orderId: number | string) => {
     const { runHandleSyncOrder } = await import('../actions/tabletMerchantAdminActions');
     return runHandleSyncOrder(orderId, { applyTabletQuotaSnapshot, fetch, fetchNotifications, fetchQuota, fetchSubscriptionOrders, fetchUserStores, selectedTabletOrder, setSelectedTabletOrder, setSyncingOrderId, setTabletSyncFeedback, showToast, storeSlug });
   };
 
-  tabletFetchNotificationsRef.current = () => { fetchNotifications(); };
+  useLayoutEffect(() => {
+    tabletApplyQuotaSnapshotRef.current = applyTabletQuotaSnapshot;
+    tabletFetchQuotaRef.current = fetchQuota;
+    tabletFetchSubscriptionOrdersRef.current = fetchSubscriptionOrders;
+    tabletFetchNotificationsRef.current = () => { void fetchNotifications(); };
+  });
 
   // SSE Real-Time Quota Listener for Tablet
   useEffect(() => {
@@ -2579,13 +2664,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     unsubscribeStream = subscribeSharedNotificationStream({
       slug: storeSlug,
       onUnauthorized: (msg) => {
-        onUnauthorized?.(msg || 'Sesi Anda telah dicabut atau berakhir.');
+        authFetchDepsRef.current.onUnauthorized?.(msg || 'Sesi Anda telah dicabut atau berakhir.');
       },
       onMessage: (_raw, payload) => {
         try {
             if (payload && payload.event === 'session_revoked') {
               unsubscribeStream();
-              onUnauthorized?.('Sesi Anda telah dicabut dari perangkat lain.');
+              authFetchDepsRef.current.onUnauthorized?.('Sesi Anda telah dicabut dari perangkat lain.');
               return;
             }
             const currentSlug = (storeSlug || '').toLowerCase();
@@ -2597,7 +2682,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               const incomingTicketId = payload.ticket?.ticket_id || payload.ticket?.id;
               const isViewingThisTicket = tabletActiveTicketIdRef.current && String(tabletActiveTicketIdRef.current) === String(incomingTicketId);
               if (!isViewingThisTicket) {
-                showToast('1 pesan masuk pada tiket bantuan', 'success');
+                showToastRef.current('1 pesan masuk pada tiket bantuan', 'success');
               }
               if (tabletTicketDebounceRef.current) {
                 clearTimeout(tabletTicketDebounceRef.current);
@@ -2615,7 +2700,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               if (eventSlug && currentSlug && eventSlug !== currentSlug) {
                 return;
               }
-              showToast('Status tiket bantuan telah diperbarui', 'success');
+              showToastRef.current('Status tiket bantuan telah diperbarui', 'success');
               window.dispatchEvent(new CustomEvent('catavor:tablet-ticket-event', { detail: payload }));
               if (tabletTicketDebounceRef.current) {
                 clearTimeout(tabletTicketDebounceRef.current);
@@ -2646,13 +2731,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     ));
                 if (isBannedEvent) {
                   const bannedMsg = payload.store?.message || `Profil katalog '${eventSlug || currentSlug}' telah dinonaktifkan permanen oleh Tim Kepatuhan platform.`;
-                  showToast(bannedMsg, 'error');
+                  showToastRef.current(bannedMsg, 'error');
                   if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current(true);
                   setShowStoreChooserModal(true);
                 } else if (isSuspendedEvent) {
                   const reason = payload.store?.suspension_reason || 'moderation_violation';
                   const suspendedMsg = payload.store?.message || payload.notification?.message || 'Akun toko Anda telah ditangguhkan sementara oleh Tim Kepatuhan platform.';
-                  showToast(suspendedMsg, 'error');
+                  showToastRef.current(suspendedMsg, 'error');
                   setStoreSettings(prev => ({
                     ...prev,
                     is_suspended: true,
@@ -2665,7 +2750,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current(true);
                   if (tabletFetchTicketsRef.current) tabletFetchTicketsRef.current();
                 } else {
-                  showToast('Akun toko Anda telah dipulihkan oleh Tim Kepatuhan platform.', 'success');
+                  showToastRef.current('Akun toko Anda telah dipulihkan oleh Tim Kepatuhan platform.', 'success');
                   setStoreSettings(prev => ({
                     ...prev,
                     is_suspended: false,
@@ -2702,7 +2787,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               }
               const isTicketNotif = newNotif.type === 'ticket' || (newNotif.link_sub_tab || newNotif.linkSubTab) === 'help' || (newNotif.title && (newNotif.title.includes('CS Catavor') || newNotif.title.includes('Balasan Baru')));
               if (!isTicketNotif && newNotif.title) {
-                showToast(`Notifikasi Baru: ${newNotif.title}`);
+                showToastRef.current(`Notifikasi Baru: ${newNotif.title}`);
               }
               setNotifications(prev => {
                 const isAlreadyPresent = prev.some(n => String(n.id) === notifIdStr);
@@ -2735,14 +2820,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   }, [token, storeSlug]);
 
   // =========================================================================
-  // 6. SUPPORT TICKETS & REAL-TIME REPLIES
+  // 6. SUPPORT TICKETS & REAL-TIME REPLIES (core state declared above)
   // =========================================================================
-  const [tickets, setTickets] = useState<any[]>([]);
-  const [selectedTicketId, setSelectedTicketId] = useState<number | 'new' | null>(null);
-  const [, setTicketForm] = useState({ subject: '', category: 'technical', message: '', priority: 'medium' });
-  const [, setTicketDetails] = useState<any | null>(null);
-  const [, setLoadingTicketDetail] = useState<boolean>(false);
-
   const fetchTickets = useCallback(async () => {
     try {
       const res = await fetch('/api/support/tickets', {
@@ -2761,7 +2840,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     } catch {
       // safe fallback
     }
-  }, [token, storeSlug, isNarrowScreen]);
+  }, [fetch, storeSlug, isNarrowScreen]);
 
   const fetchTicketDetails = useCallback(async (ticketId: number) => {
     if (!token || !ticketId) return;
@@ -2783,9 +2862,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     finally {
       setLoadingTicketDetail(false);
     }
-  }, [token, storeSlug]);
-
-  const [supportUnreadCount, setSupportUnreadCount] = useState<number>(0);
+  }, [fetch, token, storeSlug]);
 
   const tabletTicketsPingInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
   const tabletTicketsPingLastRef = useRef<{ key: string; ts: number } | null>(null);
@@ -2830,14 +2907,16 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     })();
     tabletTicketsPingInFlightRef.current = { key: reqKey, promise: runPing };
     return runPing;
-  }, [token, storeSlug]);
+  }, [fetch, token, storeSlug]);
 
-  tabletFetchTicketsRef.current = fetchTickets;
-  tabletFetchTicketDetailsRef.current = fetchTicketDetails;
-  tabletFetchTicketsPingRef.current = fetchTicketsPing;
-  tabletFetchStoreProfileRef.current = fetchStoreProfile;
-  tabletFetchUserStoresRef.current = fetchUserStores;
-  tabletActiveTicketIdRef.current = selectedTicketId;
+  useLayoutEffect(() => {
+    tabletFetchTicketsRef.current = fetchTickets;
+    tabletFetchTicketDetailsRef.current = fetchTicketDetails;
+    tabletFetchTicketsPingRef.current = fetchTicketsPing;
+    tabletFetchStoreProfileRef.current = fetchStoreProfile;
+    tabletFetchUserStoresRef.current = fetchUserStores;
+    tabletActiveTicketIdRef.current = selectedTicketId;
+  });
 
   // =========================================================================
   // 7. USER PROFILE & PASSWORD (Dual-Mode: SSO Backup vs Standard Change)
@@ -2860,11 +2939,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     return true;
   });
 
-  useEffect(() => {
+  const [prevHasCustomPasswordProp, setPrevHasCustomPasswordProp] = useState(currentUser?.has_custom_password);
+  if (prevHasCustomPasswordProp !== currentUser?.has_custom_password) {
+    setPrevHasCustomPasswordProp(currentUser?.has_custom_password);
     if (currentUser?.has_custom_password !== undefined) {
       setHasCustomPassword(Boolean(currentUser.has_custom_password));
     }
-  }, [currentUser?.has_custom_password]);
+  }
 
   const [passwordForm, setPasswordForm] = useState({ old_password: '', new_password: '', confirm_password: '' });
   const [showOldPassword, setShowOldPassword] = useState<boolean>(false);
@@ -2926,28 +3007,32 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   };
 
-  const handleChangePassword = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const { runHandleChangePassword } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleChangePassword(e, { adminUser, currentUser, fetch, getHeaders, hasCustomPassword, onTokenUpdate, passwordForm, profileName, profileOtpCode, profilePasswordMode, setAdminUser, setBackupPasswordError, setBackupPasswordSuccess, setHasCustomPassword, setMfaStepUpAction, setPasswordFieldErrors, setPasswordForm, setProfileOtpCode, setProfileOtpError, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setSaving, setShowConfirmPassword, setShowNewPassword, setShowOldPassword, showToast });
-  };
-
   // User profile state and name updater
   const [mfaStepUpAction, setMfaStepUpAction] = useState<{
     email: string;
     execute: (code: string, factorType: MFAChallengeFactor) => Promise<void>;
   } | null>(null);
   const [adminUser, setAdminUser] = useState<any>(currentUser);
-  useEffect(() => {
+  const [prevCurrentUserProp, setPrevCurrentUserProp] = useState(currentUser);
+  if (prevCurrentUserProp !== currentUser) {
+    setPrevCurrentUserProp(currentUser);
     if (currentUser) setAdminUser(currentUser);
-  }, [currentUser]);
+  }
 
   const [profileName, setProfileName] = useState<string>(() => currentUser?.name || '');
-  useEffect(() => {
+  const [prevCurrentUserNameProp, setPrevCurrentUserNameProp] = useState(currentUser?.name);
+  if (prevCurrentUserNameProp !== currentUser?.name) {
+    setPrevCurrentUserNameProp(currentUser?.name);
     if (currentUser?.name) setProfileName(currentUser.name);
-  }, [currentUser?.name]);
+  }
 
   const [updatingProfileName, setUpdatingProfileName] = useState<boolean>(false);
+
+  const handleChangePassword = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const { runHandleChangePassword } = await import('../actions/tabletMerchantAdminActions');
+    return runHandleChangePassword(e, { adminUser, currentUser, fetch, getHeaders, hasCustomPassword, onTokenUpdate, passwordForm, profileName, profileOtpCode, profilePasswordMode, setAdminUser, setBackupPasswordError, setBackupPasswordSuccess, setHasCustomPassword, setMfaStepUpAction, setPasswordFieldErrors, setPasswordForm, setProfileOtpCode, setProfileOtpError, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setSaving, setShowConfirmPassword, setShowNewPassword, setShowOldPassword, showToast });
+  };
 
   const handleUpdateProfileName = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -2986,16 +3071,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     clearClientAuthStorage(currentUser?.id);
     onLogout();
   };
-
-  const currentStoreObj = useMemo(() => {
-    const matched = userStores.find(s => s.slug?.toLowerCase() === storeSlug.toLowerCase());
-    if (matched) return matched;
-    return {
-      id: (storeSettings as any).id || (currentUser as any)?.store_id || 0,
-      slug: storeSlug,
-      store_title: storeSettings.name || storeSlug
-    };
-  }, [userStores, storeSlug, storeSettings, currentUser]);
 
   // 1. Initial Core Data Fetching (Run ONCE per store/token mount - Essential store profile, categories, products, notifications & tickets ping)
   const initialLoadedKeyRef = useRef<string>('');
@@ -3062,15 +3137,21 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // 3. Lazy Tab Loading (Only fetch on-demand when switching to the relevant tab)
   const loadedTabsRef = useRef<Set<string>>(new Set(['items']));
   useEffect(() => {
-    if (!loadedTabsRef.current.has(activeTab)) {
+    if (loadedTabsRef.current.has(activeTab)) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled || loadedTabsRef.current.has(activeTab)) return;
       loadedTabsRef.current.add(activeTab);
       if (activeTab === 'notifications') {
-        fetchNotifications();
+        void fetchNotifications();
       } else if (activeTab === 'subscription') {
-        fetchQuota();
-        fetchSubscriptionOrders();
+        void fetchQuota();
+        void fetchSubscriptionOrders();
       }
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeTab, fetchNotifications, fetchQuota, fetchSubscriptionOrders]);
 
   // 4. Ticket Details Fetching: dikelola penuh oleh TabletHelpdeskView saat activeTab === 'help'
@@ -3205,9 +3286,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     toggleThemeMode: toggleAdminTheme,
   } = useMerchantAdminTheme(true);
 
-  useEffect(() => {
+  const [prevStoreSlugForSuspended, setPrevStoreSlugForSuspended] = useState(storeSlug);
+  if (prevStoreSlugForSuspended !== storeSlug) {
+    setPrevStoreSlugForSuspended(storeSlug);
     setSuspendedViewMode('summary');
-  }, [storeSlug]);
+  }
 
   if (isStoreSuspended) {
     return (

@@ -53,7 +53,7 @@ export interface TabletPlatformFinanceViewProps {
   ordersSearchQuery: any;
   pendingOrdersCount: any;
   pendingQRISImage: any;
-  savedQrisImageRef: any;
+  savedQrisImage: string;
   selectedOrder: any;
   selectedOrderId: any;
   setAdminSyncFeedback: any;
@@ -117,7 +117,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
   ordersSearchQuery,
   pendingOrdersCount,
   pendingQRISImage,
-  savedQrisImageRef,
+  savedQrisImage,
   selectedOrder,
   selectedOrderId,
   setAdminSyncFeedback,
@@ -1541,7 +1541,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                     ) : null;
 
                     // PANEL 2: MANUAL PAYMENTS (QRIS, BANK TRANSFER, E-WALLET)
-                    const isQrisStaged = (googleSettings.payment_qris_manual_image || '').trim() !== savedQrisImageRef.current;
+                    const isQrisStaged = (googleSettings.payment_qris_manual_image || '').trim() !== savedQrisImage;
                     const qrisImageControl = (
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.45rem' }}>
@@ -1576,7 +1576,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                             {isQrisStaged && (
                               <button
                                 type="button"
-                                onClick={() => setGoogleSettings((prev: any) => ({ ...prev, payment_qris_manual_image: savedQrisImageRef.current }))}
+                                onClick={() => setGoogleSettings((prev: any) => ({ ...prev, payment_qris_manual_image: savedQrisImage }))}
                                 style={{
                                   border: 'none',
                                   background: 'transparent',

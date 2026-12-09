@@ -9,7 +9,7 @@ import type { FieldErrors } from '../../../shared/validation/commonFormValidatio
 import { isTokenExpired } from '../utils/auth';
 import { broadcastAuthEvent, clearUserActiveSlug, resolveAuthenticatedRedirect, saveUserActiveSlug, subscribeAuthSync } from '../utils/authSync';
 import { isPlatformAdmin } from '../utils/rbac';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export function useTabletAuthSession(ctx: any) {
   const { activeSlug, currentPath, currentUser, isPlatformAdminPath, navigateTo, platformSettings, setActiveSlug, setCurrentUser, setStoreTheme, setToken, token } = ctx;
@@ -72,8 +72,14 @@ export function useTabletAuthSession(ctx: any) {
   };
 
   const handleLogoutRef = useRef(handleLogout);
-
-  handleLogoutRef.current = handleLogout;
+  const latestCallbacksRef = useRef({
+    handleUnauthorized,
+    handleOAuthToken: (_accessToken: string): Promise<void> => Promise.resolve(),
+    navigateTo,
+    setActiveSlug,
+    setCurrentUser,
+    setToken,
+  });
 
   const handleAdminLogout = useCallback(() => {
     void handleLogoutRef.current('/admin');
@@ -85,24 +91,24 @@ export function useTabletAuthSession(ctx: any) {
         if (token) {
           const isStaff = isPlatformAdmin(currentUser);
           const redirectUrl = event.explicit === true ? (isStaff || isPlatformAdminPath ? '/admin' : '/login') : undefined;
-          handleUnauthorized('Sesi akun telah keluar dari tab lain.', redirectUrl, false);
+          latestCallbacksRef.current.handleUnauthorized('Sesi akun telah keluar dari tab lain.', redirectUrl, false);
         }
       } else if (event.type === 'LOGIN_SUCCESS') {
         const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
         if (storedToken) {
-          setToken(storedToken);
+          latestCallbacksRef.current.setToken(storedToken);
           const rawUser = localStorage.getItem('catavor_user');
           let parsedUser: any = null;
           if (rawUser) {
             try {
               parsedUser = JSON.parse(rawUser);
-              setCurrentUser(parsedUser);
+              latestCallbacksRef.current.setCurrentUser(parsedUser);
             } catch { }
           }
           if (isPlatformAdminPath && isPlatformAdmin(parsedUser || currentUser)) {
             const currentTab = new URLSearchParams(window.location.search).get('tab');
             if (!currentTab || currentTab === 'login') {
-              navigateTo('/admin?tab=dashboard');
+              latestCallbacksRef.current.navigateTo('/admin?tab=dashboard');
             }
           }
         }
@@ -173,6 +179,18 @@ export function useTabletAuthSession(ctx: any) {
     } catch { }
     processGoogleUserPayload({ token: accessToken });
   };
+
+  useLayoutEffect(() => {
+    handleLogoutRef.current = handleLogout;
+    latestCallbacksRef.current = {
+      handleUnauthorized,
+      handleOAuthToken,
+      navigateTo,
+      setActiveSlug,
+      setCurrentUser,
+      setToken,
+    };
+  });
 
   useEffect(() => {
     if (token) return;
@@ -275,7 +293,7 @@ export function useTabletAuthSession(ctx: any) {
         const state = params.get('state') || event.data.state || null;
         if (accessToken) {
           if (!validateOAuthState(state)) return;
-          handleOAuthToken(accessToken);
+          void latestCallbacksRef.current.handleOAuthToken(accessToken);
         }
       }
     };
@@ -294,7 +312,7 @@ export function useTabletAuthSession(ctx: any) {
             const state = params.get('state') || event.data.state || null;
             if (accessToken) {
               if (!validateOAuthState(state)) return;
-              handleOAuthToken(accessToken);
+              void latestCallbacksRef.current.handleOAuthToken(accessToken);
             }
           }
         };
@@ -314,7 +332,7 @@ export function useTabletAuthSession(ctx: any) {
             const state = params.get('state') || payload.state || null;
             if (accessToken) {
               if (!validateOAuthState(state)) return;
-              handleOAuthToken(accessToken);
+              void latestCallbacksRef.current.handleOAuthToken(accessToken);
             }
           }
         } catch { }
@@ -335,18 +353,18 @@ export function useTabletAuthSession(ctx: any) {
         const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
         if (storedToken) {
           if (storedToken !== token) {
-            setToken(storedToken);
+            latestCallbacksRef.current.setToken(storedToken);
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = null;
             try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
-            if (parsedUser) setCurrentUser(parsedUser);
+            if (parsedUser) latestCallbacksRef.current.setCurrentUser(parsedUser);
 
             const rawStores = localStorage.getItem('catavor_stores');
             if (rawStores) {
               try {
                 const parsedStores = JSON.parse(rawStores);
                 if (Array.isArray(parsedStores) && parsedStores.length > 0 && parsedStores[0]?.slug) {
-                  setActiveSlug(parsedStores[0].slug);
+                  latestCallbacksRef.current.setActiveSlug(parsedStores[0].slug);
                 }
               } catch { }
             }
@@ -368,20 +386,20 @@ export function useTabletAuthSession(ctx: any) {
 
           if (isLogin || isHome || isChooser || (isGenericAdmin && !isStaff)) {
             const redirectUrl = resolveAuthenticatedRedirect(parsedUser);
-            navigateTo(redirectUrl);
+            latestCallbacksRef.current.navigateTo(redirectUrl);
           }
         }
       } else if (event.type === 'STORE_CHANGED') {
         if ((event.token || hasClientSessionMarker()) && !token) {
           markClientSessionActive();
-          setToken(COOKIE_SESSION_MARKER);
+          latestCallbacksRef.current.setToken(COOKIE_SESSION_MARKER);
         }
         const rawUser = localStorage.getItem('catavor_user');
         if (rawUser) {
-          try { setCurrentUser(JSON.parse(rawUser)); } catch {}
+          try { latestCallbacksRef.current.setCurrentUser(JSON.parse(rawUser)); } catch {}
         }
         if (event.slug && event.slug !== activeSlug) {
-          setActiveSlug(event.slug);
+          latestCallbacksRef.current.setActiveSlug(event.slug);
         }
       }
     });
@@ -391,18 +409,18 @@ export function useTabletAuthSession(ctx: any) {
         const storedToken = getClientSessionMarker();
         if (storedToken && !isTokenExpired(storedToken)) {
           if (storedToken !== token) {
-            setToken(COOKIE_SESSION_MARKER);
+            latestCallbacksRef.current.setToken(COOKIE_SESSION_MARKER);
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = null;
             try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
-            if (parsedUser) setCurrentUser(parsedUser);
+            if (parsedUser) latestCallbacksRef.current.setCurrentUser(parsedUser);
 
             const rawStores = localStorage.getItem('catavor_stores');
             if (rawStores) {
               try {
                 const parsedStores = JSON.parse(rawStores);
                 if (Array.isArray(parsedStores) && parsedStores.length > 0 && parsedStores[0]?.slug) {
-                  setActiveSlug(parsedStores[0].slug);
+                  latestCallbacksRef.current.setActiveSlug(parsedStores[0].slug);
                 }
               } catch { }
             }
@@ -423,7 +441,7 @@ export function useTabletAuthSession(ctx: any) {
 
           if (isLogin || isHome || isChooser || (isGenericAdmin && !isStaff)) {
             const redirectUrl = resolveAuthenticatedRedirect(parsedUser);
-            navigateTo(redirectUrl);
+            latestCallbacksRef.current.navigateTo(redirectUrl);
           }
         }
       }
@@ -498,9 +516,9 @@ export function useTabletAuthSession(ctx: any) {
       const destination = resolveAuthenticatedRedirect(currentUser, merchantSlug);
       const destPath = destination.split('?')[0].toLowerCase();
       if (destPath !== '/admin') {
-        navigateTo(destination);
+        latestCallbacksRef.current.navigateTo(destination);
       } else {
-        navigateTo('/catalogs');
+        latestCallbacksRef.current.navigateTo('/catalogs');
       }
     }
   }, [token, currentUser, currentPath, merchantSlug]);

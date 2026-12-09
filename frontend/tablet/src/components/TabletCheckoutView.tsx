@@ -225,13 +225,13 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   const [aulaaGatewayReady, setAulaaGatewayReady] = useState<boolean | undefined>(undefined);
   const [aulaaGatewayStatus, setAulaaGatewayStatus] = useState<AulaaGatewayReadinessStatus>('loading');
   const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
-  const userPickedFamilyRef = useRef(false);
+  const [userPickedFamily, setUserPickedFamily] = useState(false);
   const [gatewayPhase, setGatewayPhase] = useState<GatewayFlowPhase>('idle');
   const [gatewayRedirectUrl, setGatewayRedirectUrl] = useState<string | null>(null);
   const [gatewayDisruption, setGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
 
   const handleSelectPaymentFamily = (next: ActiveCheckoutFamily) => {
-    userPickedFamilyRef.current = true;
+    setUserPickedFamily(true);
     setSelectedPaymentFamily(next);
     setGatewayDisruption(null);
     setGatewayPhase('idle');
@@ -239,7 +239,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   };
 
   const handleSelectAulaaChannel = (channel: string) => {
-    userPickedFamilyRef.current = true;
+    setUserPickedFamily(true);
     setAulaaChannel(channel);
     setGatewayDisruption(null);
     setGatewayPhase('idle');
@@ -306,20 +306,39 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
     };
   }, []);
 
-  useEffect(() => {
-    if (userPickedFamilyRef.current) return;
-    const fam = resolveEnabledPaymentFamilies(platformSettings);
-    if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
-      setSelectedPaymentFamily('manual');
+  const [prevGatewayAutoSwitch, setPrevGatewayAutoSwitch] = useState<{
+    aulaaGatewayReady: boolean | undefined;
+    platformSettings: Record<string, string>;
+  } | null>(null);
+  if (
+    !prevGatewayAutoSwitch ||
+    prevGatewayAutoSwitch.aulaaGatewayReady !== aulaaGatewayReady ||
+    prevGatewayAutoSwitch.platformSettings !== platformSettings
+  ) {
+    setPrevGatewayAutoSwitch({ aulaaGatewayReady, platformSettings });
+    if (!userPickedFamily) {
+      const fam = resolveEnabledPaymentFamilies(platformSettings);
+      if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
+        setSelectedPaymentFamily('manual');
+      }
     }
-  }, [aulaaGatewayReady, platformSettings]);
+  }
 
   const isCancelledRef = useRef<boolean>(false);
 
   // Auto-fallback selected method/channel when admin toggles active options
-  useEffect(() => {
+  const [prevMethodFallbackSync, setPrevMethodFallbackSync] = useState<{
+    platformSettings: Record<string, string>;
+    liveAulaaMethods: AulaaMethodOption[] | null;
+  } | null>(null);
+  if (
+    !prevMethodFallbackSync ||
+    prevMethodFallbackSync.platformSettings !== platformSettings ||
+    prevMethodFallbackSync.liveAulaaMethods !== liveAulaaMethods
+  ) {
+    setPrevMethodFallbackSync({ platformSettings, liveAulaaMethods });
     const availableManual = resolveAvailableManualMethods(platformSettings);
-    if (!availableManual.includes(paymentMethod)) {
+    if (availableManual.length > 0 && !availableManual.includes(paymentMethod)) {
       setPaymentMethod(availableManual[0]);
     }
     const availability = resolveAvailableAulaaCategories(platformSettings, liveAulaaMethods);
@@ -327,7 +346,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
     if (nextChannel !== aulaaChannel) {
       setAulaaChannel(nextChannel);
     }
-  }, [platformSettings, liveAulaaMethods]);
+  }
 
   // Sync state changes to Session Storage & URL params
   useEffect(() => {
@@ -365,16 +384,19 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   });
   const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  useEffect(() => {
-    if (!appliedCoupon) return;
-    if (isCouponCompatibleWithPlan(appliedCoupon, registerPlan)) return;
+  if (appliedCoupon && !isCouponCompatibleWithPlan(appliedCoupon, registerPlan)) {
     const notice = formatCouponPlanMismatchNotice(appliedCoupon, availablePlans as CouponPlanOption[]);
     setAppliedCoupon(null);
     setCouponMsg(registerPlan === 'free' ? null : { type: 'error', text: notice });
-    try {
-      sessionStorage.removeItem('catavor_applied_coupon');
-    } catch {}
-  }, [registerPlan, appliedCoupon, availablePlans]);
+  }
+
+  useEffect(() => {
+    if (!appliedCoupon) {
+      try {
+        sessionStorage.removeItem('catavor_applied_coupon');
+      } catch {}
+    }
+  }, [appliedCoupon]);
 
   // Upload Proof of Payment State
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);

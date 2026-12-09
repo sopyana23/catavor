@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import '../styles/tabletPublicStorefront.css';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
@@ -231,6 +231,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const [showStickyFilterBar, setShowStickyFilterBar] = useState<boolean>(false);
   const [tabletHeaderHeight, setTabletHeaderHeight] = useState<number>(61);
 
+  const hasSettings = Boolean(settings);
   useEffect(() => {
     const hdr = tabletHeaderRef.current;
     if (!hdr) return;
@@ -249,7 +250,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       ro?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [loading, Boolean(settings), screenWidth, activePublicTab, error, isDetailActive]);
+  }, [loading, hasSettings, screenWidth, activePublicTab, error, isDetailActive]);
 
   // Server-side Catalog & Pagination State (Parity with Desktop & Mobile)
   const [serverCatalogItems, setServerCatalogItems] = useState<any[]>([]);
@@ -423,7 +424,15 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   }, [slug, trackAnalytics]);
 
   const latestSelectedItemRef = useRef<any>(null);
-  latestSelectedItemRef.current = selectedFauna;
+  useLayoutEffect(() => {
+    latestSelectedItemRef.current = selectedFauna;
+  });
+
+  const isDetailActiveRef = useRef<boolean>(false);
+  const catalogScrollYRef = useRef<number>(0);
+  const activeDetailRequestIdRef = useRef<number | null>(null);
+  const fetchDetailsRef = useRef<((id: number, options?: { historyMode?: ItemDetailHistoryMode; initialItem?: any }) => Promise<void>) | null>(null);
+  const closeDetailStateRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const item = latestSelectedItemRef.current;
@@ -564,7 +573,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   }, [slug, onStoreInfoLoaded]);
 
   useEffect(() => {
-    loadStoreData();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadStoreData();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadStoreData]);
 
   // Fetch Server-Side Catalog (Parity with Desktop & Mobile)
@@ -649,9 +664,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
   // Trigger server-side fetch on filter or search change
   useEffect(() => {
-    if (activePublicTab === 'catalog') {
-      fetchServerCatalog(1);
-    }
+    if (activePublicTab !== 'catalog') return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchServerCatalog(1);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchServerCatalog, activePublicTab]);
 
   // WhatsApp Contacts Calculation
@@ -677,21 +697,24 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     [catalogMetrics, serverCatalogItems, productTypeFilter]
   );
 
-  useEffect(() => {
-    const canShow =
-      !error &&
-      !loading &&
-      Boolean(settings) &&
-      !settings?.is_suspended &&
-      settings?.dormancy_status !== 'suspended' &&
-      activePublicTab === 'catalog' &&
-      !selectedFauna &&
-      !isDetailActive &&
-      (totalItemsCount > 0 || serverCatalogItems.length > 0);
+  const canShowStickyFilterBar =
+    !error &&
+    !loading &&
+    Boolean(settings) &&
+    !settings?.is_suspended &&
+    settings?.dormancy_status !== 'suspended' &&
+    activePublicTab === 'catalog' &&
+    !selectedFauna &&
+    !isDetailActive &&
+    (totalItemsCount > 0 || serverCatalogItems.length > 0);
 
-    if (!canShow) {
+  if (!canShowStickyFilterBar && showStickyFilterBar) {
+    setShowStickyFilterBar(false);
+  }
+
+  useEffect(() => {
+    if (!canShowStickyFilterBar) {
       tabletQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
-      setShowStickyFilterBar(false);
       return;
     }
 
@@ -710,7 +733,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         const next = stepSmartScrollReveal(tabletQuickScrollStateRef.current, {
           currentScrollY,
           maxScroll,
-          canShowFloatingBar: canShow,
+          canShowFloatingBar: canShowStickyFilterBar,
           hasScrolledPastTrigger: hasScrolledPastToolbar,
           hideDeltaPx: 12,
           revealDeltaPx: 6,
@@ -725,7 +748,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       window.removeEventListener('scroll', handleTabletScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [error, loading, settings, activePublicTab, selectedFauna, isDetailActive, totalItemsCount, serverCatalogItems.length, tabletHeaderHeight]);
+  }, [canShowStickyFilterBar, tabletHeaderHeight]);
 
   const getTabletSubtypeLabel = (prodType: string) => {
     switch (prodType) {
@@ -771,12 +794,6 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // -------------------------------------------------------------
   // DETAIL PRODUCT FETCHING & FLOW (Identical to Desktop)
   // -------------------------------------------------------------
-  const isDetailActiveRef = useRef<boolean>(false);
-  const catalogScrollYRef = useRef<number>(0);
-  const activeDetailRequestIdRef = useRef<number | null>(null);
-  const fetchDetailsRef = useRef<((id: number, options?: { historyMode?: ItemDetailHistoryMode; initialItem?: any }) => Promise<void>) | null>(null);
-  const closeDetailStateRef = useRef<(() => void) | null>(null);
-
   useEffect(() => {
     isDetailActiveRef.current = isDetailActive;
   }, [isDetailActive]);
@@ -867,8 +884,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     }
   }, [serverCatalogItems, slug, handleCloseDetail]);
 
-  fetchDetailsRef.current = fetchDetails;
-  closeDetailStateRef.current = closeDetailState;
+  useLayoutEffect(() => {
+    fetchDetailsRef.current = fetchDetails;
+    closeDetailStateRef.current = closeDetailState;
+  });
 
   // Guarantee tablet storefront tabs & detail entries always start cleanly at top (0, 0)
   useScrollToTopOnNavigation([slug, activePublicTab], {
@@ -888,8 +907,15 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     if (typeof window !== 'undefined' && settings && !isTabletStoreSuspended) {
       const itemParam = parseDetailItemIdFromSearch(window.location.search);
       if (itemParam !== null) {
-        hasAutoOpenedQueryItemRef.current = true;
-        fetchDetails(itemParam, { historyMode: 'replace' });
+        let cancelled = false;
+        void Promise.resolve().then(() => {
+          if (cancelled || hasAutoOpenedQueryItemRef.current) return;
+          hasAutoOpenedQueryItemRef.current = true;
+          void fetchDetails(itemParam, { historyMode: 'replace' });
+        });
+        return () => {
+          cancelled = true;
+        };
       }
     }
   }, [settings, isTabletStoreSuspended, fetchDetails]);

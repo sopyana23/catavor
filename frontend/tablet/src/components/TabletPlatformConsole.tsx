@@ -14,7 +14,7 @@ import { usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { resolveOrUploadDeferredImage, revokeAttachmentBlobUrls, revokePendingBlobUrl, revokeRemovedAttachmentBlobUrls, rollbackUploadedStorageObject, stageDeferredImageFile } from '../../../shared/upload/deferredImageUpload';
 import type { StagedImageSelection } from '../../../shared/upload/deferredImageUpload';
 import type { AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { Store as StoreIcon, AlertOctagon, LifeBuoy, CreditCard, Radio, Cpu, Layers, History, ShieldCheck, CheckCircle2, AlertTriangle, RefreshCw, Lock, TrendingUp, DollarSign } from 'lucide-react';
 const TabletPolicyManager = React.lazy(() => import('./TabletPolicyManager').then(m => ({ default: m.TabletPolicyManager })));
 import { ErrorBoundary } from './ErrorBoundary';
@@ -149,30 +149,28 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     return 'dashboard';
   }, []);
 
-  const caps = derivePortalCapabilities(currentUser);
-  const {
-    canAccessRBAC,
-    canAccessCompliance,
-    canSuspendStores,
-    canAccessSupport,
-    canManageSupportTemplates,
-    canAccessFinance,
-    canReadOrders,
-    canReadRevenue,
-    canAccessBroadcast,
-    canAccessAutomation,
-    canAccessMonetization,
-    canManageSystemSettings,
-    canAccessMasterData,
-    canAccessSettingsRead,
-    canAccessAudit,
-    canAccessMarketIntel,
-    canReplySupport,
-    canManageOrders: canManageFinance,
-    canManagePaymentSettings,
-    canManageCoupons,
-  } = caps;
-  const canManageReports = canAccessCompliance && (caps.isSuperAdmin || hasPermission(currentUser, 'compliance:reports:manage'));
+  const caps = useMemo(() => derivePortalCapabilities(currentUser), [currentUser]);
+  const canAccessRBAC = Boolean(caps.canAccessRBAC);
+  const canAccessCompliance = Boolean(caps.canAccessCompliance);
+  const canSuspendStores = Boolean(caps.canSuspendStores);
+  const canAccessSupport = Boolean(caps.canAccessSupport);
+  const canManageSupportTemplates = Boolean(caps.canManageSupportTemplates);
+  const canAccessFinance = Boolean(caps.canAccessFinance);
+  const canReadOrders = Boolean(caps.canReadOrders);
+  const canReadRevenue = Boolean(caps.canReadRevenue);
+  const canAccessBroadcast = Boolean(caps.canAccessBroadcast);
+  const canAccessAutomation = Boolean(caps.canAccessAutomation);
+  const canAccessMonetization = Boolean(caps.canAccessMonetization);
+  const canManageSystemSettings = Boolean(caps.canManageSystemSettings);
+  const canAccessMasterData = Boolean(caps.canAccessMasterData);
+  const canAccessSettingsRead = Boolean(caps.canAccessSettingsRead);
+  const canAccessAudit = Boolean(caps.canAccessAudit);
+  const canAccessMarketIntel = Boolean(caps.canAccessMarketIntel);
+  const canReplySupport = Boolean(caps.canReplySupport);
+  const canManageFinance = Boolean(caps.canManageOrders);
+  const canManagePaymentSettings = Boolean(caps.canManagePaymentSettings);
+  const canManageCoupons = Boolean(caps.canManageCoupons);
+  const canManageReports = canAccessCompliance && (Boolean(caps.isSuperAdmin) || hasPermission(currentUser, 'compliance:reports:manage'));
 
   const [activeView, setActiveView] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -300,11 +298,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   }, [activeView, broadcastSubView]);
 
   const onLogoutRef = useRef(onLogout);
-  onLogoutRef.current = onLogout;
   const activeViewRef = useRef(activeView);
-  activeViewRef.current = activeView;
   const tokenRef = useRef(token);
-  tokenRef.current = token;
+  useLayoutEffect(() => {
+    onLogoutRef.current = onLogout;
+    activeViewRef.current = activeView;
+    tokenRef.current = token;
+  });
   // Centralized authenticated fetch with automatic 401 session eviction
   const authFetch = useCallback(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const res = await fetch(input, init);
@@ -346,7 +346,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   // Load metrics from backend (guarded by user permissions & auth-transition ref to prevent token-rotation loops)
   const hasStatsToken = Boolean(token);
   const loadPlatformStats = useCallback(async () => {
-    const activeToken = tokenRef.current || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
+    const activeToken = hasStatsToken
+      ? (tokenRef.current || COOKIE_SESSION_MARKER)
+      : (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
     if (!activeToken) return;
     try {
       // 0. Automation worker health vitals (only if user has automation permission)
@@ -455,7 +457,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   }, [hasStatsToken, canAccessAutomation, canAccessCompliance, canAccessSupport, canReadOrders, authFetch]);
 
   useEffect(() => {
-    loadPlatformStats();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadPlatformStats();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadPlatformStats]);
 
   // Global In-App Document & Image Preview Modal state (matching TabletHelpdeskView & Desktop standards)
@@ -600,21 +608,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   }, [reportTargetCounts]);
 
   // Safety auto-resets for tablet compliance reports
-  useEffect(() => {
-    if (reportsFilter !== 'all' && reportStatusOptions.length > 1) {
-      if (!reportStatusOptions.some(opt => opt.value === reportsFilter)) {
-        setReportsFilter('all');
-      }
-    }
-  }, [reportStatusOptions, reportsFilter]);
-
-  useEffect(() => {
-    if (reportsTargetFilter !== 'all' && reportTargetOptions.length > 1) {
-      if (!reportTargetOptions.some(opt => opt.value === reportsTargetFilter)) {
-        setReportsTargetFilter('all');
-      }
-    }
-  }, [reportTargetOptions, reportsTargetFilter]);
+  if (reportsFilter !== 'all' && reportStatusOptions.length > 1 && !reportStatusOptions.some(opt => opt.value === reportsFilter)) {
+    setReportsFilter('all');
+  }
+  if (reportsTargetFilter !== 'all' && reportTargetOptions.length > 1 && !reportTargetOptions.some(opt => opt.value === reportsTargetFilter)) {
+    setReportsTargetFilter('all');
+  }
 
   useModalBackHandler({
     isOpen: showModerationConfirmModal,
@@ -657,20 +656,25 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   }, [reportsSearchQuery]);
 
   const reportsFilterRef = useRef(reportsFilter);
-  reportsFilterRef.current = reportsFilter;
   const reportsTargetFilterRef = useRef(reportsTargetFilter);
-  reportsTargetFilterRef.current = reportsTargetFilter;
   const debouncedReportsSearchRef = useRef(debouncedReportsSearch);
-  debouncedReportsSearchRef.current = debouncedReportsSearch;
+  useLayoutEffect(() => {
+    reportsFilterRef.current = reportsFilter;
+    reportsTargetFilterRef.current = reportsTargetFilter;
+    debouncedReportsSearchRef.current = debouncedReportsSearch;
+  });
 
   // Server-side fetch compliance reports list
   const fetchReports = useCallback(async (
     page = 1,
-    status = reportsFilterRef.current,
-    target = reportsTargetFilterRef.current,
-    search = debouncedReportsSearchRef.current
+    statusArg?: typeof reportsFilter,
+    targetArg?: typeof reportsTargetFilter,
+    searchArg?: string
   ) => {
     if (!token) return;
+    const status = statusArg ?? reportsFilterRef.current;
+    const target = targetArg ?? reportsTargetFilterRef.current;
+    const search = searchArg ?? debouncedReportsSearchRef.current;
     setReportsLoading(true);
     try {
       const q = new URLSearchParams({
@@ -720,7 +724,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   // Trigger fetch when tab is reports or filters/search change
   useEffect(() => {
     if (activeView === 'reports' && token) {
-      fetchReports(1, reportsFilter, reportsTargetFilter, debouncedReportsSearch);
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) void fetchReports(1, reportsFilter, reportsTargetFilter, debouncedReportsSearch);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [activeView, token, reportsFilter, reportsTargetFilter, debouncedReportsSearch, fetchReports]);
 
@@ -967,30 +977,21 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   };
 
   // Safety auto-resets for tablet support
-  useEffect(() => {
-    const current = ticketPriorityFilter === 'urgent' ? 'urgent' : supportFilter;
-    if (current !== 'all' && dynamicTicketStatusOptions.length > 1) {
-      if (!dynamicTicketStatusOptions.some(o => o.value === current)) {
-        handleTabletTriageFilterChange('all');
-      }
+  const currentTriageFilter = ticketPriorityFilter === 'urgent' ? 'urgent' : supportFilter;
+  if (currentTriageFilter !== 'all' && dynamicTicketStatusOptions.length > 1 && !dynamicTicketStatusOptions.some(o => o.value === currentTriageFilter)) {
+    if (ticketPriorityFilter === 'urgent') {
+      setTicketPriorityFilter('all');
     }
-  }, [dynamicTicketStatusOptions, supportFilter, ticketPriorityFilter]);
-
-  useEffect(() => {
-    if (ticketCategoryFilter !== 'all' && dynamicTicketCategoryOptions.length > 1) {
-      if (!dynamicTicketCategoryOptions.some(o => o.value === ticketCategoryFilter)) {
-        setTicketCategoryFilter('all');
-      }
+    if (supportFilter !== 'all') {
+      setSupportFilter('all');
     }
-  }, [dynamicTicketCategoryOptions, ticketCategoryFilter]);
-
-  useEffect(() => {
-    if (ticketPriorityFilter !== 'all' && dynamicTicketPriorityOptions.length > 1) {
-      if (!dynamicTicketPriorityOptions.some(o => o.value === ticketPriorityFilter)) {
-        setTicketPriorityFilter('all');
-      }
-    }
-  }, [dynamicTicketPriorityOptions, ticketPriorityFilter]);
+  }
+  if (ticketCategoryFilter !== 'all' && dynamicTicketCategoryOptions.length > 1 && !dynamicTicketCategoryOptions.some(o => o.value === ticketCategoryFilter)) {
+    setTicketCategoryFilter('all');
+  }
+  if (ticketPriorityFilter !== 'all' && dynamicTicketPriorityOptions.length > 1 && !dynamicTicketPriorityOptions.some(o => o.value === ticketPriorityFilter)) {
+    setTicketPriorityFilter('all');
+  }
 
   // Support helpers
   const getTicketStatusMeta = useCallback((status: string) => {
@@ -1163,14 +1164,33 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
   useEffect(() => {
     if (activeView === 'support') {
-      fetchTickets(1);
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) {
+          void fetchTickets(
+            1,
+            supportFilter,
+            ticketCategoryFilter,
+            ticketPriorityFilter,
+            ticketSlaFilter,
+            debouncedTicketSearch,
+            resolvedTimeRangeFilter,
+            ticketAssignedFilter
+          );
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [activeView, supportFilter, ticketCategoryFilter, ticketPriorityFilter, ticketSlaFilter, ticketAssignedFilter, debouncedTicketSearch, resolvedTimeRangeFilter, fetchTickets]);
+
+  const isPresenceActive = Boolean(selectedTicketId && activeView === 'support' && token && canAccessSupport);
+  const visibleActivePresences = isPresenceActive ? activePresences : [];
 
   // Periodic Presence Heartbeat (12s < 35s TTL, only when Support view is active)
   useEffect(() => {
     if (!selectedTicketId || activeView !== 'support' || !token || !canAccessSupport) {
-      setActivePresences([]);
       prevTypingSentRef.current = false;
       return;
     }
@@ -1218,6 +1238,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisChange);
+      setActivePresences([]);
+      prevTypingSentRef.current = false;
     };
   }, [selectedTicketId, activeView, token, canAccessSupport, authFetch]);
 
@@ -1282,7 +1304,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     } finally {
       setTicketDetailsLoading(false);
     }
-  }, [token, authFetch, showToast]);
+  }, [authFetch, showToast]);
 
   const fetchTicketsRef = useRef(fetchTickets);
   const fetchTicketDetailRef = useRef(fetchTicketDetail);
@@ -1297,11 +1319,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
   const [platformNotifRefreshSignal, setPlatformNotifRefreshSignal] = useState(0);
   const tabletOrderPageRefreshRef = useRef<(() => void) | null>(null);
+  const sseCallbacksRef = useRef({ onLogout, loadPlatformStats, showToast });
+  useLayoutEffect(() => {
+    sseCallbacksRef.current = { onLogout, loadPlatformStats, showToast };
+  });
 
   // Global Real-Time SSE listener for Tablet Admin Console (without reconnect on ticket/finance switch or token rotation)
   useEffect(() => {
     if (!hasSseToken || (!canAccessSupport && !canReadOrders)) {
-      setSseStatus('idle');
       return;
     }
     let unsubscribeStream: () => void = () => {};
@@ -1317,7 +1342,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           const notif = payload?.notification;
           if (ev === 'session_revoked') {
             unsubscribeStream();
-            onLogout?.();
+            sseCallbacksRef.current.onLogout?.();
             return;
           }
           if (
@@ -1327,7 +1352,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
             ev === 'ticket_internal_note_added'
           ) {
             fetchTicketsRef.current?.(ticketsPageRef.current);
-            loadPlatformStats();
+            sseCallbacksRef.current.loadPlatformStats();
             const activeId = selectedTicketIdRef.current;
             if (activeId && tk && (tk.ticket_id === activeId || tk.id === activeId)) {
               fetchTicketDetailRef.current?.(activeId);
@@ -1335,9 +1360,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           } else if (ev === 'notification' && notif) {
             setPlatformNotifRefreshSignal((n) => n + 1);
             if ((notif.category === 'KEUANGAN' || notif.link_sub_tab === 'finance') && canReadOrders) {
-              showToast(`${notif.title}: ${notif.message}`, 'success');
+              sseCallbacksRef.current.showToast(`${notif.title}: ${notif.message}`, 'success');
               tabletOrderPageRefreshRef.current?.();
-              loadPlatformStats();
+              sseCallbacksRef.current.loadPlatformStats();
             }
           }
         } catch { }
@@ -1569,13 +1594,15 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     ...REKBER_FACTORY_DEFAULTS
   });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
-  const savedQrisImageRef = useRef<string>('');
+  const [savedQrisImage, setSavedQrisImage] = useState<string>('');
   const [pendingQRISImage, setPendingQRISImage] = useState<StagedImageSelection | null>(null);
   const [pendingRekberLogo, setPendingRekberLogo] = useState<StagedImageSelection | null>(null);
   const pendingQRISRef = useRef<StagedImageSelection | null>(null);
   const pendingRekberRef = useRef<StagedImageSelection | null>(null);
-  pendingQRISRef.current = pendingQRISImage;
-  pendingRekberRef.current = pendingRekberLogo;
+  useLayoutEffect(() => {
+    pendingQRISRef.current = pendingQRISImage;
+    pendingRekberRef.current = pendingRekberLogo;
+  });
 
   useEffect(() => {
     return () => {
@@ -1599,7 +1626,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         const j = await res.json();
         if (j.data) {
           const d = j.data;
-          savedQrisImageRef.current = (d.payment_qris_manual_image || '').trim();
+          setSavedQrisImage((d.payment_qris_manual_image || '').trim());
           const stripIcons = (s?: string) => (s || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/^[ \t]+/gm, '');
           setGoogleSettings(prev => ({
             ...prev,
@@ -1630,8 +1657,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const canManagePlans = canManagePaymentSettings || canManageSystemSettings;
   const [financeSubTab, setFinanceSubTab] = useFinanceSection(activeView === 'finance', canManagePaymentSettings, canManageCoupons, canReadOrders, canManagePlans);
   const orderPage = useFinancePage('orders', activeView === 'finance' && financeSubTab === 'orders' && canReadOrders, token);
-  tabletOrderPageRefreshRef.current = orderPage.refresh;
-  orderPageProvidesTotals.current = activeView === 'finance' && financeSubTab === 'orders' && !orderPage.keyword;
+  const nextOrderPageProvidesTotals = activeView === 'finance' && financeSubTab === 'orders' && !orderPage.keyword;
+  useLayoutEffect(() => {
+    tabletOrderPageRefreshRef.current = orderPage.refresh;
+    orderPageProvidesTotals.current = nextOrderPageProvidesTotals;
+  });
   useEffect(() => {
     if (orderPageProvidesTotals.current && orderPage.ready) {
       const { pending = 0, paid = 0, revenue = 0 } = orderPage.summary;
@@ -1670,7 +1700,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   });
 
   // Helper: Normalize & Describe Subscription Order Payment Configuration (100% Parity Across Devices)
-  const describeSubscriptionOrder = useCallback((o: any) => describeSubscriptionOrderHelper(o, googleSettings), [googleSettings.payment_qris_manual_merchant, googleSettings.payment_bank_name, googleSettings.payment_bank_account]);
+  const describeSubscriptionOrder = useCallback((o: any) => describeSubscriptionOrderHelper(o, googleSettings), [googleSettings]);
 
   // Tablet Platform Coupons State
   const [showCouponModal, setShowCouponModal] = useState(false);
@@ -1711,13 +1741,27 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   }, [token]);
   useEffect(() => {
     if (token) {
-      void refreshCouponPlanOptions();
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) void refreshCouponPlanOptions();
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [token, refreshCouponPlanOptions]);
 
   const fetchOrders = orderPage.refresh;
   useEffect(() => {
-    if (activeView === 'finance') fetchSettings();
+    if (activeView === 'finance') {
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) void fetchSettings();
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
   }, [activeView, fetchSettings]);
   const filteredOrders = orders;
   const selectedOrder = orders.find(o => o.id === selectedOrderId) || inspectedOrder;
@@ -1839,7 +1883,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         body: JSON.stringify(payload)
       });
       if (res.ok) {
-        savedQrisImageRef.current = resolvedQris.finalUrl;
+        setSavedQrisImage(resolvedQris.finalUrl);
         showToast('Konfigurasi sistem pembayaran berhasil disimpan!', 'success');
         fetchSettings();
         window.dispatchEvent(new CustomEvent('catavor_platform_settings_updated', { detail: payload }));
@@ -2062,7 +2106,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
   useEffect(() => {
     if ((activeView === 'monetization' && canAccessMonetization) || (activeView === 'master-data' && canAccessMasterData && canManageSystemSettings)) {
-      fetchSettings();
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) void fetchSettings();
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [activeView, canAccessMonetization, canAccessMasterData, canManageSystemSettings, fetchSettings]);
 
@@ -2365,18 +2415,19 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   }, [templateCategoryCounts, templatePagination.total, cannedTemplates.length, templateCategoryLabels]);
 
   // Safety auto-reset: if selected template category filter no longer has data, fallback safely to 'all'
-  useEffect(() => {
-    if (templateCategoryFilter !== 'all' && templateCategoryOptions.length > 1) {
-      const exists = templateCategoryOptions.some(opt => opt.value === templateCategoryFilter);
-      if (!exists) {
-        setTemplateCategoryFilter('all');
-      }
-    }
-  }, [templateCategoryOptions, templateCategoryFilter]);
+  if (templateCategoryFilter !== 'all' && templateCategoryOptions.length > 1 && !templateCategoryOptions.some(opt => opt.value === templateCategoryFilter)) {
+    setTemplateCategoryFilter('all');
+  }
 
   useEffect(() => {
     if (activeView === 'master-data' && masterSubTab === 'templates') {
-      fetchCannedTemplates(templatePage, debouncedTemplateSearch, templateCategoryFilter, templateLimit, true);
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) void fetchCannedTemplates(templatePage, debouncedTemplateSearch, templateCategoryFilter, templateLimit, true);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [activeView, masterSubTab, templatePage, debouncedTemplateSearch, templateCategoryFilter, templateLimit, fetchCannedTemplates]);
 
@@ -2586,17 +2637,29 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     return () => clearTimeout(handler);
   }, [auditSearch]);
 
-  const fetchAuditLogs = useCallback(async (pageToFetch: number = auditPage) => {
+  const fetchAuditLogs = async (
+    pageToFetch: number = auditPage,
+    overrides?: {
+      limit?: number;
+      category?: string;
+      role?: string;
+      search?: string;
+    }
+  ) => {
     if (!token || !canAccessAudit) return;
     setIsLoadingAudit(true);
     try {
+      const targetLimit = overrides?.limit ?? auditLimit;
+      const targetCategory = overrides?.category ?? auditCategoryFilter;
+      const targetRole = overrides?.role ?? auditRoleFilter;
+      const targetSearch = overrides?.search ?? debouncedAuditSearch;
       const params = new URLSearchParams({
         page: String(pageToFetch),
-        limit: String(auditLimit),
+        limit: String(targetLimit),
       });
-      if (auditCategoryFilter !== 'all') params.set('category', auditCategoryFilter);
-      if (auditRoleFilter !== 'all') params.set('role', auditRoleFilter);
-      if (debouncedAuditSearch) params.set('q', debouncedAuditSearch);
+      if (targetCategory !== 'all') params.set('category', targetCategory);
+      if (targetRole !== 'all') params.set('role', targetRole);
+      if (targetSearch) params.set('q', targetSearch);
 
       const res = await authFetch(`/api/admin/audit-logs?${params.toString()}`, {
         credentials: 'include'
@@ -2621,13 +2684,31 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     } finally {
       setIsLoadingAudit(false);
     }
-  }, [token, authFetch, auditLimit, auditCategoryFilter, auditRoleFilter, debouncedAuditSearch, auditPage]);
+  };
+
+  const fetchAuditLogsRef = useRef(fetchAuditLogs);
+  useLayoutEffect(() => {
+    fetchAuditLogsRef.current = fetchAuditLogs;
+  });
 
   useEffect(() => {
-    if (activeView === 'audit' && canAccessAudit) {
-      fetchAuditLogs(auditPage);
+    if (activeView === 'audit' && canAccessAudit && token) {
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) {
+          void fetchAuditLogsRef.current(auditPage, {
+            limit: auditLimit,
+            category: auditCategoryFilter,
+            role: auditRoleFilter,
+            search: debouncedAuditSearch,
+          });
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
-  }, [activeView, canAccessAudit, auditPage, auditCategoryFilter, auditRoleFilter, debouncedAuditSearch, fetchAuditLogs]);
+  }, [activeView, canAccessAudit, token, auditPage, auditLimit, auditCategoryFilter, auditRoleFilter, debouncedAuditSearch]);
 
   const selectedAuditLog = useMemo(() => {
     return auditLogs.find(l => (l.id || l.created_at) === selectedAuditLogId) || null;
@@ -3351,14 +3432,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {/* TAB 4: SUPPORT (PUSAT BANTUAN CS) */}
           {activeView === 'support' && canAccessSupport && (
             <React.Suspense fallback={<div style={{ padding: '2rem', color: '#94a3b8' }}>Memuat modul...</div>}>
-              <TabletPlatformSupportView activePresences={activePresences} activeTabletTriageFilter={activeTabletTriageFilter} assigningTicketId={assigningTicketId} canReplySupport={canReplySupport} currentUser={currentUser} dynamicTicketCategoryOptions={dynamicTicketCategoryOptions} dynamicTicketPriorityOptions={dynamicTicketPriorityOptions} dynamicTicketStatusOptions={dynamicTicketStatusOptions} fetchCannedTemplates={fetchCannedTemplates} fetchTicketDetail={fetchTicketDetail} fetchTickets={fetchTickets} fileInputRef={fileInputRef} formatSupportDateTime={formatSupportDateTime} getStoreDisplayName={getStoreDisplayName} getStorePlanBadge={getStorePlanBadge} getTicketStatusMeta={getTicketStatusMeta} getUserRequesterName={getUserRequesterName} handleAssignTicket={handleAssignTicket} handleDownloadAttachment={handleDownloadAttachment} handleSendTicketReply={handleSendTicketReply} handleTabletTriageFilterChange={handleTabletTriageFilterChange} handleUpdateTicketPriority={handleUpdateTicketPriority} handleUpdateTicketStatus={handleUpdateTicketStatus} handleUploadTicketAttachment={handleUploadTicketAttachment} isInternalNote={isInternalNote} isSendingTicketReply={isSendingTicketReply} isUploadingTicketAttachment={isUploadingTicketAttachment} messagesEndRef={messagesEndRef} openDocumentPreview={openDocumentPreview} resolvedTimeRangeFilter={resolvedTimeRangeFilter} selectedTicketId={selectedTicketId} setIsInternalNote={setIsInternalNote} setResolvedTimeRangeFilter={setResolvedTimeRangeFilter} setSelectedTicketId={setSelectedTicketId} setShowCannedModal={setShowCannedModal} setSupportSearch={setSupportSearch} setTicketAssignedFilter={setTicketAssignedFilter} setTicketCategoryFilter={setTicketCategoryFilter} setTicketDetail={setTicketDetail} setTicketPriorityFilter={setTicketPriorityFilter} setTicketReply={setTicketReply} setTicketReplyAttachments={setTicketReplyAttachments} setTicketSlaFilter={setTicketSlaFilter} supportFilter={supportFilter} supportSearch={supportSearch} ticketAssignedFilter={ticketAssignedFilter} ticketCategoryFilter={ticketCategoryFilter} ticketDetail={ticketDetail} ticketDetailsLoading={ticketDetailsLoading} ticketPriorityFilter={ticketPriorityFilter} ticketReply={ticketReply} ticketReplyAttachments={ticketReplyAttachments} ticketSlaFilter={ticketSlaFilter} tickets={tickets} ticketsLoading={ticketsLoading} ticketsMetrics={ticketsMetrics} ticketsPagination={ticketsPagination} />
+              <TabletPlatformSupportView activePresences={visibleActivePresences} activeTabletTriageFilter={activeTabletTriageFilter} assigningTicketId={assigningTicketId} canReplySupport={canReplySupport} currentUser={currentUser} dynamicTicketCategoryOptions={dynamicTicketCategoryOptions} dynamicTicketPriorityOptions={dynamicTicketPriorityOptions} dynamicTicketStatusOptions={dynamicTicketStatusOptions} fetchCannedTemplates={fetchCannedTemplates} fetchTicketDetail={fetchTicketDetail} fetchTickets={fetchTickets} fileInputRef={fileInputRef} formatSupportDateTime={formatSupportDateTime} getStoreDisplayName={getStoreDisplayName} getStorePlanBadge={getStorePlanBadge} getTicketStatusMeta={getTicketStatusMeta} getUserRequesterName={getUserRequesterName} handleAssignTicket={handleAssignTicket} handleDownloadAttachment={handleDownloadAttachment} handleSendTicketReply={handleSendTicketReply} handleTabletTriageFilterChange={handleTabletTriageFilterChange} handleUpdateTicketPriority={handleUpdateTicketPriority} handleUpdateTicketStatus={handleUpdateTicketStatus} handleUploadTicketAttachment={handleUploadTicketAttachment} isInternalNote={isInternalNote} isSendingTicketReply={isSendingTicketReply} isUploadingTicketAttachment={isUploadingTicketAttachment} messagesEndRef={messagesEndRef} openDocumentPreview={openDocumentPreview} resolvedTimeRangeFilter={resolvedTimeRangeFilter} selectedTicketId={selectedTicketId} setIsInternalNote={setIsInternalNote} setResolvedTimeRangeFilter={setResolvedTimeRangeFilter} setSelectedTicketId={setSelectedTicketId} setShowCannedModal={setShowCannedModal} setSupportSearch={setSupportSearch} setTicketAssignedFilter={setTicketAssignedFilter} setTicketCategoryFilter={setTicketCategoryFilter} setTicketDetail={setTicketDetail} setTicketPriorityFilter={setTicketPriorityFilter} setTicketReply={setTicketReply} setTicketReplyAttachments={setTicketReplyAttachments} setTicketSlaFilter={setTicketSlaFilter} supportFilter={supportFilter} supportSearch={supportSearch} ticketAssignedFilter={ticketAssignedFilter} ticketCategoryFilter={ticketCategoryFilter} ticketDetail={ticketDetail} ticketDetailsLoading={ticketDetailsLoading} ticketPriorityFilter={ticketPriorityFilter} ticketReply={ticketReply} ticketReplyAttachments={ticketReplyAttachments} ticketSlaFilter={ticketSlaFilter} tickets={tickets} ticketsLoading={ticketsLoading} ticketsMetrics={ticketsMetrics} ticketsPagination={ticketsPagination} />
             </React.Suspense>
           )}
 
           {/* TAB 5: FINANCE (KEUANGAN & BILLING) */}
           {activeView === 'finance' && canAccessFinance && (
             <React.Suspense fallback={<div style={{ padding: '2rem', color: '#94a3b8' }}>Memuat modul...</div>}>
-              <TabletPlatformFinanceView actionLoadingOrder={actionLoadingOrder} adminSyncFeedback={adminSyncFeedback} aulaaTestResult={aulaaTestResult} canManageCoupons={canManageCoupons} canManageFinance={canManageFinance} canManagePaymentSettings={canManagePaymentSettings} canManagePlans={canManagePlans} canReadOrders={canReadOrders} canReadRevenue={canReadRevenue} copiedWebhookUrl={copiedWebhookUrl} couponPage={couponPage} couponPlanOptions={couponPlanOptions} couponSearchFilter={couponSearchFilter} coupons={coupons} deletingCouponCode={deletingCouponCode} describeSubscriptionOrder={describeSubscriptionOrder} fetchOrders={fetchOrders} filteredOrders={filteredOrders} financeSubTab={financeSubTab} googleSettings={googleSettings} handleDeleteCoupon={handleDeleteCoupon} handleOpenCreateCouponModal={handleOpenCreateCouponModal} handleOpenEditCouponModal={handleOpenEditCouponModal} handleSavePaymentSettings={handleSavePaymentSettings} handleSyncOrderWithAulaa={handleSyncOrderWithAulaa} handleTestAulaaConnection={handleTestAulaaConnection} handleToggleCoupon={handleToggleCoupon} handleUpdateOrderStatus={handleUpdateOrderStatus} handleUploadQRISImage={handleUploadQRISImage} isDark={isDark} isSavingSettings={isSavingSettings} isTestingAulaa={isTestingAulaa} isUploadingQRISImage={isUploadingQRISImage} loadingCoupons={loadingCoupons} openDocumentPreview={openDocumentPreview} orderPage={orderPage} ordersSearchQuery={ordersSearchQuery} pendingOrdersCount={pendingOrdersCount} pendingQRISImage={pendingQRISImage} savedQrisImageRef={savedQrisImageRef} selectedOrder={selectedOrder} selectedOrderId={selectedOrderId} setAdminSyncFeedback={setAdminSyncFeedback} setConfirmPortalAction={setConfirmPortalAction} setCopiedWebhookUrl={setCopiedWebhookUrl} setCouponSearchFilter={setCouponSearchFilter} setFinanceSubTab={setFinanceSubTab} setGoogleSettings={setGoogleSettings} setOrdersSearchQuery={setOrdersSearchQuery} setPendingQRISImage={setPendingQRISImage} setRejectionReason={setRejectionReason} setSelectedOrderId={setSelectedOrderId} setSelectedReceiptOrder={setSelectedReceiptOrder} setShowAulaaSecrets={setShowAulaaSecrets} setShowRejectModal={setShowRejectModal} showAulaaSecrets={showAulaaSecrets} showToast={showToast} syncingOrderId={syncingOrderId} theme={theme} togglingCouponCode={togglingCouponCode} token={token} />
+              <TabletPlatformFinanceView actionLoadingOrder={actionLoadingOrder} adminSyncFeedback={adminSyncFeedback} aulaaTestResult={aulaaTestResult} canManageCoupons={canManageCoupons} canManageFinance={canManageFinance} canManagePaymentSettings={canManagePaymentSettings} canManagePlans={canManagePlans} canReadOrders={canReadOrders} canReadRevenue={canReadRevenue} copiedWebhookUrl={copiedWebhookUrl} couponPage={couponPage} couponPlanOptions={couponPlanOptions} couponSearchFilter={couponSearchFilter} coupons={coupons} deletingCouponCode={deletingCouponCode} describeSubscriptionOrder={describeSubscriptionOrder} fetchOrders={fetchOrders} filteredOrders={filteredOrders} financeSubTab={financeSubTab} googleSettings={googleSettings} handleDeleteCoupon={handleDeleteCoupon} handleOpenCreateCouponModal={handleOpenCreateCouponModal} handleOpenEditCouponModal={handleOpenEditCouponModal} handleSavePaymentSettings={handleSavePaymentSettings} handleSyncOrderWithAulaa={handleSyncOrderWithAulaa} handleTestAulaaConnection={handleTestAulaaConnection} handleToggleCoupon={handleToggleCoupon} handleUpdateOrderStatus={handleUpdateOrderStatus} handleUploadQRISImage={handleUploadQRISImage} isDark={isDark} isSavingSettings={isSavingSettings} isTestingAulaa={isTestingAulaa} isUploadingQRISImage={isUploadingQRISImage} loadingCoupons={loadingCoupons} openDocumentPreview={openDocumentPreview} orderPage={orderPage} ordersSearchQuery={ordersSearchQuery} pendingOrdersCount={pendingOrdersCount} pendingQRISImage={pendingQRISImage} savedQrisImage={savedQrisImage} selectedOrder={selectedOrder} selectedOrderId={selectedOrderId} setAdminSyncFeedback={setAdminSyncFeedback} setConfirmPortalAction={setConfirmPortalAction} setCopiedWebhookUrl={setCopiedWebhookUrl} setCouponSearchFilter={setCouponSearchFilter} setFinanceSubTab={setFinanceSubTab} setGoogleSettings={setGoogleSettings} setOrdersSearchQuery={setOrdersSearchQuery} setPendingQRISImage={setPendingQRISImage} setRejectionReason={setRejectionReason} setSelectedOrderId={setSelectedOrderId} setSelectedReceiptOrder={setSelectedReceiptOrder} setShowAulaaSecrets={setShowAulaaSecrets} setShowRejectModal={setShowRejectModal} showAulaaSecrets={showAulaaSecrets} showToast={showToast} syncingOrderId={syncingOrderId} theme={theme} togglingCouponCode={togglingCouponCode} token={token} />
             </React.Suspense>
           )}
 

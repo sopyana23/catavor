@@ -13,7 +13,7 @@ import {
   Star,
   Compass,
 } from 'lucide-react';
-import { cleanEmoji } from '../components/TabletAboutComponents';
+import { cleanEmoji } from './tabletAboutHelpers';
 import {
   buildPurchaseActionCopy,
   formatMarketplacePlatformPreview,

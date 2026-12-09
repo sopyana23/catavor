@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { SlidersHorizontal, X, Check, RotateCcw, Search, Layers, ArrowUpDown, Tag, Package, CheckCircle2 } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
 
@@ -54,7 +54,23 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
   const [categorySearchQuery, setCategorySearchQuery] = useState<string>('');
 
   // Synchronize when opening
-  useEffect(() => {
+  const [prevSync, setPrevSync] = useState({
+    isOpen,
+    status,
+    sort,
+    productType,
+    categoryId,
+    stockStatus,
+  });
+  if (
+    prevSync.isOpen !== isOpen ||
+    prevSync.status !== status ||
+    prevSync.sort !== sort ||
+    prevSync.productType !== productType ||
+    prevSync.categoryId !== categoryId ||
+    prevSync.stockStatus !== stockStatus
+  ) {
+    setPrevSync({ isOpen, status, sort, productType, categoryId, stockStatus });
     if (isOpen) {
       setTempStatus(status);
       setTempSort(sort);
@@ -63,7 +79,7 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
       setTempStockStatus(stockStatus);
       setCategorySearchQuery('');
     }
-  }, [isOpen, status, sort, productType, categoryId, stockStatus]);
+  }
 
   // Modal Back Interceptor for Android hardware back & gesture back (Rule 2)
   useModalBackHandler({

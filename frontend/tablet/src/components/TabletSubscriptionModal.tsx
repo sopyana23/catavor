@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
   X,
@@ -174,21 +174,21 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
   const [aulaaGatewayReady, setAulaaGatewayReady] = useState<boolean | undefined>(undefined);
   const [aulaaGatewayStatus, setAulaaGatewayStatus] = useState<AulaaGatewayReadinessStatus>('loading');
-  const userPickedFamilyRef = useRef(false);
+  const [userPickedFamily, setUserPickedFamily] = useState(false);
   const [gatewayPhase, setGatewayPhase] = useState<GatewayFlowPhase>('idle');
   const [gatewayRedirectUrl, setGatewayRedirectUrl] = useState<string | null>(null);
   const [gatewayDisruption, setGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState<boolean>(false);
 
   const handleSelectPaymentFamily = (next: ActiveCheckoutFamily) => {
-    userPickedFamilyRef.current = true;
+    setUserPickedFamily(true);
     setSelectedPaymentFamily(next);
     setGatewayDisruption(null);
     setGatewayPhase('idle');
   };
 
   const handleSelectAulaaChannel = (next: string) => {
-    userPickedFamilyRef.current = true;
+    setUserPickedFamily(true);
     setAulaaChannel(next);
     setGatewayDisruption(null);
     setGatewayPhase('idle');
@@ -234,7 +234,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, fetch]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -278,18 +278,34 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      fetchPlatformSettings();
-    }
+    if (!isOpen) return;
+    void checkoutStep;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchPlatformSettings();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, checkoutStep, fetchPlatformSettings]);
 
-  useEffect(() => {
-    if (userPickedFamilyRef.current) return;
-    const fam = resolveEnabledPaymentFamilies(platformSettings);
-    if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
-      setSelectedPaymentFamily('manual');
+  const [prevGatewayAutoSwitch, setPrevGatewayAutoSwitch] = useState<{
+    aulaaGatewayReady: boolean | undefined;
+    platformSettings: any;
+  } | null>(null);
+  if (
+    !prevGatewayAutoSwitch ||
+    prevGatewayAutoSwitch.aulaaGatewayReady !== aulaaGatewayReady ||
+    prevGatewayAutoSwitch.platformSettings !== platformSettings
+  ) {
+    setPrevGatewayAutoSwitch({ aulaaGatewayReady, platformSettings });
+    if (!userPickedFamily) {
+      const fam = resolveEnabledPaymentFamilies(platformSettings);
+      if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
+        setSelectedPaymentFamily('manual');
+      }
     }
-  }, [aulaaGatewayReady, platformSettings]);
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -315,9 +331,18 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     };
   }, [isOpen, fetchPlatformSettings]);
 
-  useEffect(() => {
+  const [prevMethodFallbackSync, setPrevMethodFallbackSync] = useState<{
+    platformSettings: any;
+    liveAulaaMethods: AulaaMethodOption[] | null;
+  } | null>(null);
+  if (
+    !prevMethodFallbackSync ||
+    prevMethodFallbackSync.platformSettings !== platformSettings ||
+    prevMethodFallbackSync.liveAulaaMethods !== liveAulaaMethods
+  ) {
+    setPrevMethodFallbackSync({ platformSettings, liveAulaaMethods });
     const availableManual = resolveAvailableManualMethods(platformSettings);
-    if (!availableManual.includes(paymentMethod)) {
+    if (availableManual.length > 0 && !availableManual.includes(paymentMethod)) {
       setPaymentMethod(availableManual[0]);
     }
     const availability = resolveAvailableAulaaCategories(platformSettings, liveAulaaMethods);
@@ -325,32 +350,16 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     if (nextChannel !== aulaaChannel) {
       setAulaaChannel(nextChannel);
     }
-  }, [
-    platformSettings?.payment_manual_qris_enabled,
-    platformSettings?.payment_manual_bank_enabled,
-    platformSettings?.payment_manual_ewallet_enabled,
-    platformSettings?.payment_aulaa_channel_qris,
-    platformSettings?.payment_aulaa_channel_va,
-    platformSettings?.payment_aulaa_channel_ewallet,
-    platformSettings?.payment_aulaa_channel_cc,
-    liveAulaaMethods,
-    paymentMethod,
-    aulaaChannel
-  ]);
+  }
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(false);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
-      fetchPlans();
-      fetchPlatformSettings();
       setCheckoutStep('plan_select');
       setOrderInvoice(null);
       setPaymentProofUrl('');
-      setProofPreview((prev) => {
-        if (prev && prev.startsWith('blob:')) {
-          URL.revokeObjectURL(prev);
-        }
-        return null;
-      });
+      setProofPreview(null);
       setSenderAccountName('');
       setSenderPhone('');
       setCouponCode('');
@@ -360,11 +369,25 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       setAulaaChannel('qris');
       const cur = currentQuota?.plan?.code || 'free';
       setSelectedPlanCode(cur === 'free' ? 'pro_starter' : 'pro_business');
+    }
+  }
 
+  const openContextRef = useRef({ hasActivePendingOrder });
+  useLayoutEffect(() => {
+    openContextRef.current = { hasActivePendingOrder };
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      void fetchPlans();
+      void fetchPlatformSettings();
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
         const planParam = params.get('plan');
-        if (!hasActivePendingOrder && planParam && (planParam === 'pro_starter' || planParam === 'pro_business')) {
+        if (!openContextRef.current.hasActivePendingOrder && planParam && (planParam === 'pro_starter' || planParam === 'pro_business')) {
           setSelectedPlanCode(planParam);
           setCheckoutStep('payment_detail');
           const url = new URL(window.location.href);
@@ -372,7 +395,10 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
           window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
         }
       }
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, fetchPlans, fetchPlatformSettings]);
 
   // LIFO Back button interception for nested checkout / downgrade steps (AGENTS.md Rule 2)
@@ -390,9 +416,24 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     };
   }, [proofPreview]);
 
-  if (!isOpen) return null;
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [isOpen]);
 
   const selectedPlan = plans.find(p => p.code === selectedPlanCode) || plans[1] || plans[0];
+  const activeCouponPlanCode = selectedPlan?.code || selectedPlanCode;
+  if (appliedCoupon && activeCouponPlanCode && !isCouponCompatibleWithPlan(appliedCoupon, activeCouponPlanCode)) {
+    setCouponError(formatCouponPlanMismatchNotice(appliedCoupon, plans as CouponPlanOption[]));
+    setCouponSuccessMsg(null);
+    setAppliedCoupon(null);
+  }
+
+  if (!isOpen) return null;
   const months = 1;
   const unitPrice = resolvePlanPricing(selectedPlan).effectivePrice;
   const totalPrice = unitPrice * months;
@@ -476,15 +517,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     setCouponSuccessMsg(null);
   };
 
-  useEffect(() => {
-    const activeCode = selectedPlan?.code || selectedPlanCode;
-    if (!appliedCoupon || !activeCode) return;
-    if (isCouponCompatibleWithPlan(appliedCoupon, activeCode)) return;
-    setCouponError(formatCouponPlanMismatchNotice(appliedCoupon, plans as CouponPlanOption[]));
-    setCouponSuccessMsg(null);
-    setAppliedCoupon(null);
-  }, [selectedPlan?.code, selectedPlanCode, appliedCoupon, plans]);
-
   const { isMaintenance } = resolveEnabledPaymentFamilies(platformSettings);
   const activePaymentFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, platformSettings);
   const maintenanceTitle = platformSettings?.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan';
@@ -537,7 +569,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     currentQuota?.plan_status === 'grace_period' ||
     currentQuota?.plan_status === 'expired' ||
     (currentQuota?.days_remaining !== undefined && currentQuota.days_remaining <= 3) ||
-    (currentQuota?.plan_expires_at && (new Date(currentQuota.plan_expires_at).getTime() - Date.now() <= 3 * 24 * 60 * 60 * 1000))
+    (currentQuota?.plan_expires_at && (new Date(currentQuota.plan_expires_at).getTime() - nowMs <= 3 * 24 * 60 * 60 * 1000))
   );
 
   const handleProceedToPayment = () => {
@@ -974,7 +1006,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
               {/* Grace Period Alert in Tablet Plans View */}
               {currentQuota?.is_in_grace_period && (() => {
                 const graceDaysLeft = currentQuota.grace_period_until
-                  ? Math.max(0, Math.ceil((new Date(currentQuota.grace_period_until).getTime() - Date.now()) / 86400000))
+                  ? Math.max(0, Math.ceil((new Date(currentQuota.grace_period_until).getTime() - nowMs) / 86400000))
                   : 0;
                 return (
                 <div style={{

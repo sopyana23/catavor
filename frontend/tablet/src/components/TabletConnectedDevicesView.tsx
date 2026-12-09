@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import {
   ShieldCheck,
   Laptop,
@@ -45,18 +45,20 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
   onUnauthorized
 }) => {
   const showToastRef = useRef(showToast);
-  showToastRef.current = showToast;
   const onLogoutCurrentRef = useRef(onLogoutCurrent);
-  onLogoutCurrentRef.current = onLogoutCurrent;
   const onLogoutRef = useRef(onLogout);
-  onLogoutRef.current = onLogout;
   const onUnauthorizedRef = useRef(onUnauthorized);
-  onUnauthorizedRef.current = onUnauthorized;
   const tokenRef = useRef(token);
-  tokenRef.current = token;
+  useLayoutEffect(() => {
+    showToastRef.current = showToast;
+    onLogoutCurrentRef.current = onLogoutCurrent;
+    onLogoutRef.current = onLogout;
+    onUnauthorizedRef.current = onUnauthorized;
+    tokenRef.current = token;
+  });
   const loadedSessionKeyRef = useRef('');
   // Centralized authenticated fetch with automatic 401/403 session eviction
-  const fetch = useMemo(() => {
+  const fetch = useCallback((input: RequestInfo | URL, init?: RequestInit) => {
     return createAuthFetch({
       getToken: () => tokenRef.current,
       onUnauthorized: (msg) => {
@@ -68,7 +70,7 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
           onLogoutRef.current();
         }
       }
-    });
+    })(input, init);
   }, []);
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);

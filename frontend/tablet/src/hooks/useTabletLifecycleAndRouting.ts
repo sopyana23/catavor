@@ -31,7 +31,7 @@ import {
   readServerInjectedStoreTheme,
   writeCachedPublicStoreTheme,
 } from '../../../shared/theme/loadingGateTheme';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export interface UseTabletLifecycleAndRoutingCtx {
   token: string | null;
@@ -160,6 +160,88 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     setShowForgotPasswordModal(true);
   };
 
+  const clearRegistrationIfLeavingOrStep1 = useCallback((nextPath: string) => {
+    const normalized = (nextPath || '/').split('?')[0].toLowerCase();
+    const isRegStep1 = normalized === '/register' || normalized === '/register/step-1';
+    const isRegFlow = normalized === '/register' || normalized.startsWith('/register/') || normalized === '/checkout' || normalized.startsWith('/checkout');
+    const isPolicyPath = [
+      '/terms', '/privacy', '/acceptable-use', '/acceptable_use',
+      '/syarat-ketentuan', '/kebijakan-privasi', '/ketentuan-penggunaan',
+      '/policies', '/kebijakan', '/legal', '/prohibited', '/barang-terlarang',
+      '/subscription', '/ketentuan-langganan', '/transactions', '/pedoman-transaksi',
+      '/moderation', '/standar-moderasi'
+    ].includes(normalized);
+    const isPolicyReturningToRegister = isPolicyPath && typeof sessionStorage !== 'undefined' && sessionStorage.getItem('catavor_policy_return_tab') === 'register';
+
+    const hadGoogle = hasGoogleRegistrationState(null);
+    let hasDraft = false;
+    try {
+      hasDraft = typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem(REGISTER_FORM_STORAGE_KEY));
+    } catch {}
+
+    if (isRegStep1) {
+      if (hadGoogle) {
+        clearRegistrationDrafts();
+        clearStoredRegistrationToken();
+        if (clearStorelessGoogleLocalSession()) {
+          setToken('');
+          setCurrentUser(null);
+        }
+        clearGoogleRegistrationOnServer('/api');
+      }
+      return;
+    }
+
+    if (!isRegFlow && !isPolicyReturningToRegister && (hadGoogle || hasDraft)) {
+      clearRegistrationDrafts();
+      clearStoredRegistrationToken();
+      if (clearStorelessGoogleLocalSession()) {
+        setToken('');
+        setCurrentUser(null);
+      }
+      if (hadGoogle) {
+        clearGoogleRegistrationOnServer('/api');
+      }
+    }
+  }, [setCurrentUser, setToken]);
+
+  const navigateTo = useCallback((path: string, options?: { replace?: boolean }) => {
+    const [pathname, searchPart = ''] = path.split('?');
+    const normalizedPath = pathname.toLowerCase();
+    clearRegistrationIfLeavingOrStep1(normalizedPath);
+    if (options?.replace) {
+      window.history.replaceState({}, '', path);
+    } else {
+      window.history.pushState({}, '', path);
+    }
+    setCurrentPath(normalizedPath);
+    const slug = extractSlugFromPath(normalizedPath);
+    setActiveSlug(slug);
+    scrollPageToTop();
+    const recovery = resolveForgotPasswordEntryRoute(normalizedPath, searchPart);
+    if (recovery.isRecoveryRoute && !hasValidSessionToken()) {
+      setForgotEmail(recovery.prefillEmail);
+      setForgotOtpPrefill(recovery.prefillOtp);
+      setForgotPasswordStep(recovery.initialStep);
+      setShowForgotPasswordModal(true);
+    }
+  }, [clearRegistrationIfLeavingOrStep1]);
+
+  const latestRef = useRef({
+    token,
+    activeSlug,
+    currentUser,
+    clearRegistrationIfLeavingOrStep1,
+  });
+  useLayoutEffect(() => {
+    latestRef.current = {
+      token,
+      activeSlug,
+      currentUser,
+      clearRegistrationIfLeavingOrStep1,
+    };
+  });
+
   useModalBackHandler({
     isOpen: showForgotPasswordModal,
     onClose: () => setShowForgotPasswordModal(false),
@@ -201,7 +283,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
         const proofParam = urlParams.get('proof');
         if (orderParam && proofParam) {
           try {
-            const effectiveToken = token || getClientSessionMarker();
+            const effectiveToken = latestRef.current.token || getClientSessionMarker();
             const res = await fetch('/api/subscription/orders', {
               headers: {
                 'Accept': 'application/json',
@@ -332,7 +414,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
         if (s) {
           setPlatformSettings(s);
           seedPlatformBrandingCache(s);
-          if (!activeSlug) {
+          if (!latestRef.current.activeSlug) {
             syncDocumentBranding(s, { isStorefront: false, preloadUsage: 'landing_tablet' });
           }
           // Identitas mitra escrow dipakai landing publik (kartu Rekber).
@@ -408,7 +490,9 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     });
   }, [platformSettings, storeInfo?.plan, storeInfo?.is_suspended, storeInfo?.dormancy_status, storeInfo?.is_blacklisted, activeSlug, currentPath, tabletCatalogAdCtx]);
 
-  useEffect(() => {
+  const [prevActiveSlug, setPrevActiveSlug] = useState(activeSlug);
+  if (prevActiveSlug !== activeSlug) {
+    setPrevActiveSlug(activeSlug);
     setTabletCatalogAdCtx({
       itemCount: 0,
       isSuspended: false,
@@ -418,23 +502,29 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     });
     if (!activeSlug) {
       setStoreInfo(null);
+    } else {
+      let cachedStoreInfo: { title?: string; logo_url?: string; theme?: string } | null = null;
+      try {
+        const perStoreRaw = localStorage.getItem(`catavor_store_${activeSlug.toLowerCase()}`);
+        if (perStoreRaw) {
+          const parsed = JSON.parse(perStoreRaw);
+          cachedStoreInfo = {
+            title: parsed.store_title || parsed.name,
+            logo_url: parsed.store_logo_url || parsed.logo_url,
+            theme: parsed.store_theme || parsed.theme,
+          };
+        }
+      } catch { }
+      setStoreInfo(cachedStoreInfo);
+      const instantPublicTheme = readServerInjectedStoreTheme(activeSlug) || readCachedPublicStoreTheme(activeSlug) || 'navy';
+      setStoreTheme(instantPublicTheme);
+    }
+  }
+
+  useEffect(() => {
+    if (!activeSlug) {
       return;
     }
-    let cachedStoreInfo: { title?: string; logo_url?: string; theme?: string } | null = null;
-    try {
-      const perStoreRaw = localStorage.getItem(`catavor_store_${activeSlug.toLowerCase()}`);
-      if (perStoreRaw) {
-        const parsed = JSON.parse(perStoreRaw);
-        cachedStoreInfo = {
-          title: parsed.store_title || parsed.name,
-          logo_url: parsed.store_logo_url || parsed.logo_url,
-          theme: parsed.store_theme || parsed.theme,
-        };
-      }
-    } catch { }
-    setStoreInfo(cachedStoreInfo);
-    const instantPublicTheme = readServerInjectedStoreTheme(activeSlug) || readCachedPublicStoreTheme(activeSlug) || 'navy';
-    setStoreTheme(instantPublicTheme);
     let isMounted = true;
     const fetchStoreProfile = async () => {
       try {
@@ -546,52 +636,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     return () => {
       isMounted = false;
     };
-  }, [token]);
-
-  const clearRegistrationIfLeavingOrStep1 = useCallback((nextPath: string) => {
-    const normalized = (nextPath || '/').split('?')[0].toLowerCase();
-    const isRegStep1 = normalized === '/register' || normalized === '/register/step-1';
-    const isRegFlow = normalized === '/register' || normalized.startsWith('/register/') || normalized === '/checkout' || normalized.startsWith('/checkout');
-    const isPolicyPath = [
-      '/terms', '/privacy', '/acceptable-use', '/acceptable_use',
-      '/syarat-ketentuan', '/kebijakan-privasi', '/ketentuan-penggunaan',
-      '/policies', '/kebijakan', '/legal', '/prohibited', '/barang-terlarang',
-      '/subscription', '/ketentuan-langganan', '/transactions', '/pedoman-transaksi',
-      '/moderation', '/standar-moderasi'
-    ].includes(normalized);
-    const isPolicyReturningToRegister = isPolicyPath && typeof sessionStorage !== 'undefined' && sessionStorage.getItem('catavor_policy_return_tab') === 'register';
-
-    const hadGoogle = hasGoogleRegistrationState(null);
-    let hasDraft = false;
-    try {
-      hasDraft = typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem(REGISTER_FORM_STORAGE_KEY));
-    } catch {}
-
-    if (isRegStep1) {
-      if (hadGoogle) {
-        clearRegistrationDrafts();
-        clearStoredRegistrationToken();
-        if (clearStorelessGoogleLocalSession()) {
-          setToken('');
-          setCurrentUser(null);
-        }
-        clearGoogleRegistrationOnServer('/api');
-      }
-      return;
-    }
-
-    if (!isRegFlow && !isPolicyReturningToRegister && (hadGoogle || hasDraft)) {
-      clearRegistrationDrafts();
-      clearStoredRegistrationToken();
-      if (clearStorelessGoogleLocalSession()) {
-        setToken('');
-        setCurrentUser(null);
-      }
-      if (hadGoogle) {
-        clearGoogleRegistrationOnServer('/api');
-      }
-    }
-  }, [setCurrentUser, setToken]);
+  }, [token, handleUnauthorizedRef, navigateTo, setCurrentUser, setToken]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -673,41 +718,53 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
 
   useEffect(() => {
     const pathname = window.location.pathname.toLowerCase();
-    clearRegistrationIfLeavingOrStep1(pathname);
-    const curToken = getClientSessionMarker() || token;
-    if (curToken && !isTokenExpired(curToken)) {
-      const rawUser = localStorage.getItem('catavor_user');
-      let u: any = currentUser;
-      if (!u && rawUser) {
-        try { u = JSON.parse(rawUser); } catch { }
-      }
-      const isStaff = isPlatformAdmin(u);
-      const shouldRedirect =
-        pathname === '/login' ||
-        pathname === '/forgot-password' ||
-        pathname === '/reset-password' ||
-        pathname.endsWith('/login') ||
-        pathname === '/checkout' ||
-        pathname.startsWith('/checkout') ||
-        pathname === '/register' ||
-        pathname.startsWith('/register') ||
-        ((pathname === '/admin' || pathname.startsWith('/admin/')) && !isStaff) ||
-        isCatalogChooserRoute(pathname);
+    const {
+      token: curTokenProp,
+      currentUser: curUserProp,
+      clearRegistrationIfLeavingOrStep1: clearRegFn,
+    } = latestRef.current;
+    clearRegFn(pathname);
+    const curToken = getClientSessionMarker() || curTokenProp;
+    if (!curToken || isTokenExpired(curToken)) return;
 
-      if (shouldRedirect) {
-        clearRegistrationDrafts();
-        const destination = resolveAuthenticatedRedirect(u);
-        const destPath = destination.split('?')[0].toLowerCase();
-        if (destPath !== pathname) {
-          window.history.replaceState({}, '', destination);
-          setCurrentPath(destPath);
-          const parts = destPath.split('/').filter(Boolean);
-          if (parts.length > 0 && !RESERVED_SLUGS.includes(parts[0])) {
-            setActiveSlug(parts[0]);
-          }
-        }
-      }
+    const rawUser = localStorage.getItem('catavor_user');
+    let u: any = curUserProp;
+    if (!u && rawUser) {
+      try { u = JSON.parse(rawUser); } catch { }
     }
+    const isStaff = isPlatformAdmin(u);
+    const shouldRedirect =
+      pathname === '/login' ||
+      pathname === '/forgot-password' ||
+      pathname === '/reset-password' ||
+      pathname.endsWith('/login') ||
+      pathname === '/checkout' ||
+      pathname.startsWith('/checkout') ||
+      pathname === '/register' ||
+      pathname.startsWith('/register') ||
+      ((pathname === '/admin' || pathname.startsWith('/admin/')) && !isStaff) ||
+      isCatalogChooserRoute(pathname);
+
+    if (!shouldRedirect) return;
+
+    clearRegistrationDrafts();
+    const destination = resolveAuthenticatedRedirect(u);
+    const destPath = destination.split('?')[0].toLowerCase();
+    if (destPath === pathname) return;
+
+    window.history.replaceState({}, '', destination);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setCurrentPath(destPath);
+      const parts = destPath.split('/').filter(Boolean);
+      if (parts.length > 0 && !RESERVED_SLUGS.includes(parts[0])) {
+        setActiveSlug(parts[0]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Guarantee every route transition on Tablet starts cleanly at the top
@@ -715,28 +772,6 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     skipInitial: false,
     respectHashOnInitial: true,
   });
-
-  const navigateTo = (path: string, options?: { replace?: boolean }) => {
-    const [pathname, searchPart = ''] = path.split('?');
-    const normalizedPath = pathname.toLowerCase();
-    clearRegistrationIfLeavingOrStep1(normalizedPath);
-    if (options?.replace) {
-      window.history.replaceState({}, '', path);
-    } else {
-      window.history.pushState({}, '', path);
-    }
-    setCurrentPath(normalizedPath);
-    const slug = extractSlugFromPath(normalizedPath);
-    setActiveSlug(slug);
-    scrollPageToTop();
-    const recovery = resolveForgotPasswordEntryRoute(normalizedPath, searchPart);
-    if (recovery.isRecoveryRoute && !hasValidSessionToken()) {
-      setForgotEmail(recovery.prefillEmail);
-      setForgotOtpPrefill(recovery.prefillOtp);
-      setForgotPasswordStep(recovery.initialStep);
-      setShowForgotPasswordModal(true);
-    }
-  };
 
   const isPlatformAdminPath = currentPath === '/admin' || currentPath.startsWith('/admin/') || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
 

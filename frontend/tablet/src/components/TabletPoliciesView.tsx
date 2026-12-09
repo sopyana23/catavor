@@ -58,11 +58,13 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  useEffect(() => {
+  const [prevInitialKey, setPrevInitialKey] = useState(initialKey);
+  if (prevInitialKey !== initialKey) {
+    setPrevInitialKey(initialKey);
     if (initialKey) {
       setActiveKey(initialKey);
     }
-  }, [initialKey]);
+  }
 
   const loadData = async () => {
     setIsLoading(true);
@@ -86,16 +88,20 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
   };
 
   useEffect(() => {
-    loadData();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadData();
+    });
 
     const handleUpdate = () => {
-      loadData();
+      void loadData();
     };
 
     window.addEventListener('catavor_policies_updated', handleUpdate);
     window.addEventListener('catavor_settings_updated', handleUpdate);
     window.addEventListener('catavor:refresh-branding', handleUpdate);
     return () => {
+      cancelled = true;
       window.removeEventListener('catavor_policies_updated', handleUpdate);
       window.removeEventListener('catavor_settings_updated', handleUpdate);
       window.removeEventListener('catavor:refresh-branding', handleUpdate);
@@ -113,11 +119,9 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
     [policyDocs]
   );
 
-  useEffect(() => {
-    if (availableDocs.length > 0 && !availableDocs.some(d => d.key === activeKey)) {
-      setActiveKey(availableDocs[0].key);
-    }
-  }, [availableDocs, activeKey]);
+  if (availableDocs.length > 0 && !availableDocs.some(d => d.key === activeKey)) {
+    setActiveKey(availableDocs[0].key);
+  }
 
   const currentDoc = availableDocs.find(doc => doc.key === activeKey) || policyDocs[0];
   const ActiveIcon = currentDoc.icon;

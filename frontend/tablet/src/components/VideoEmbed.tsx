@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { ExternalLink, Play, Video } from 'lucide-react';
 import { parseVideoUrl, type ParsedVideoInfo } from '../../../shared/video/videoUrlParser';
 
-export { parseVideoUrl, type ParsedVideoInfo };
+export type { ParsedVideoInfo };
 
 export const PlatformBrandIcon: React.FC<{
   platform: string;

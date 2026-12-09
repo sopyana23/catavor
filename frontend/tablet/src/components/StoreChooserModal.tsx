@@ -58,9 +58,6 @@ interface StoreChooserModalProps {
   activeTheme?: string;
 }
 
-export const getStoreChooserTheme = (_isFreshLogin: boolean, activeTheme?: string) =>
-  getStoreChooserAdminTheme(activeTheme);
-
 export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
   isOpen,
   onClose,

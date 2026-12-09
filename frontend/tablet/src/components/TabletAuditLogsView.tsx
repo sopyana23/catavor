@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import {
   History,
   Search,
@@ -91,7 +91,9 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
   const [copiedDiff, setCopiedDiff] = useState<boolean>(false);
   const requestSeqRef = React.useRef<number>(0);
   const showToastRef = React.useRef(showToast);
-  showToastRef.current = showToast;
+  useLayoutEffect(() => {
+    showToastRef.current = showToast;
+  });
 
   // Modal Back Interceptor (Rule 2: Hardware/browser back safely closes modal)
   useModalBackHandler({
@@ -164,7 +166,13 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
 
   // Synchronize on page, category, or debounced search changes
   useEffect(() => {
-    fetchLogs(page, categoryFilter, searchQuery, pageSize);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchLogs(page, categoryFilter, searchQuery, pageSize);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [page, categoryFilter, searchQuery, pageSize, fetchLogs]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {

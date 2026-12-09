@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   ShieldAlert, 
   X, 
@@ -22,9 +22,8 @@ import {
   MAX_REPORT_EMAIL_LENGTH,
 } from '../../../shared/reporting/submitReport';
 import { getCatalogReportReasons, getReportingSectorMeta } from '../../../shared/reporting/reportReasons';
-export { getCatalogReportReasons };
 
-export function getReportingSectorInfo(targetType: 'store' | 'item', item?: any): { label: string; color: string; icon: any } {
+function getReportingSectorInfo(targetType: 'store' | 'item', item?: any): { label: string; color: string; icon: any } {
   const meta = getReportingSectorMeta(targetType, item);
   const iconMap = {
     store: Store,
@@ -56,16 +55,16 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
   storeSlug,
   onToast
 }) => {
-  const [reportReason, setReportReason] = useState<string>('');
-  const [reportNotes, setReportNotes] = useState<string>('');
-  const [reportEmail, setReportEmail] = useState<string>('');
-  const [reportFormError, setReportFormError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-
   const reasonList = useMemo(() => {
     if (!reportData) return [];
     return getCatalogReportReasons(reportData.type, reportData.item);
   }, [reportData]);
+
+  const [reportReason, setReportReason] = useState<string>(() => reasonList[0]?.id || '');
+  const [reportNotes, setReportNotes] = useState<string>('');
+  const [reportEmail, setReportEmail] = useState<string>('');
+  const [reportFormError, setReportFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const sectorInfo = useMemo(() => {
     if (!reportData) return { label: 'Profil', color: '#6366f1', icon: Store };
@@ -82,14 +81,16 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
   }, [reportData, storeSettings]);
 
   // Set default reason when reportData changes
-  useEffect(() => {
+  const [prevReportSync, setPrevReportSync] = useState({ reportData, reasonList });
+  if (prevReportSync.reportData !== reportData || prevReportSync.reasonList !== reasonList) {
+    setPrevReportSync({ reportData, reasonList });
     if (reasonList.length > 0) {
       setReportReason(reasonList[0].id);
     }
     setReportNotes('');
     setReportEmail('');
     setReportFormError(null);
-  }, [reportData, reasonList]);
+  }
 
   if (!isOpen || !reportData) return null;
 

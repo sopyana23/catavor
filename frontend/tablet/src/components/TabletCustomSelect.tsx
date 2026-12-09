@@ -203,14 +203,21 @@ export const TabletCustomSelect: React.FC<TabletCustomSelectProps> = ({
     }
   }, [align, direction, maxHeight, menuWidth, options.length, isSearchEnabled]);
 
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) {
+      setSearchQuery('');
+    }
+  }
+
   // Recalculate on open, resize, or parent scroll
   useEffect(() => {
     if (!isOpen) {
-      setSearchQuery('');
       return;
     }
 
-    updatePosition();
+    const rafId = window.requestAnimationFrame(() => updatePosition());
 
     const handleWindowResize = () => updatePosition();
     const handleScroll = (e: Event) => {
@@ -240,6 +247,7 @@ export const TabletCustomSelect: React.FC<TabletCustomSelectProps> = ({
     }, 60);
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleWindowResize);
       window.removeEventListener('scroll', handleScroll, true);
     };

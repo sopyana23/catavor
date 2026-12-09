@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import {
   resolveOrUploadDeferredImage,
   revokePendingBlobUrl,
@@ -81,9 +81,9 @@ export interface OperationalHoursData {
   display_text?: string;
 }
 
-export const INDO_DAYS_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const;
+const INDO_DAYS_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const;
 
-export const DEFAULT_OPERATIONAL_HOURS: OperationalHoursData = {
+const DEFAULT_OPERATIONAL_HOURS: OperationalHoursData = {
   mode: 'everyday',
   timezone: 'WIB',
   everyday: { open: '08:00', close: '21:00', status: 'open' },
@@ -100,7 +100,7 @@ export const DEFAULT_OPERATIONAL_HOURS: OperationalHoursData = {
   }
 };
 
-export function parseOperationalHours(raw?: string): OperationalHoursData {
+function parseOperationalHours(raw?: string): OperationalHoursData {
   if (!raw || !raw.trim()) {
     return DEFAULT_OPERATIONAL_HOURS;
   }
@@ -148,7 +148,7 @@ export function parseOperationalHours(raw?: string): OperationalHoursData {
   return DEFAULT_OPERATIONAL_HOURS;
 }
 
-export const SOCIAL_MEDIA_OPTIONS = [
+const SOCIAL_MEDIA_OPTIONS = [
   { key: 'Instagram', label: 'Instagram' },
   { key: 'Facebook', label: 'Facebook' },
   { key: 'TikTok', label: 'TikTok' },
@@ -158,7 +158,7 @@ export const SOCIAL_MEDIA_OPTIONS = [
   { key: 'Telegram', label: 'Telegram' }
 ];
 
-export const renderSocialIcon = (platform: string, size = 18, color = 'currentColor') => {
+const renderSocialIcon = (platform: string, size = 18, color = 'currentColor') => {
   switch (platform) {
     case 'Instagram':
       return (
@@ -221,7 +221,7 @@ export const renderSocialIcon = (platform: string, size = 18, color = 'currentCo
   }
 };
 
-export const ABOUT_ICONS_OPTIONS = [
+const ABOUT_ICONS_OPTIONS = [
   { key: 'shield', label: 'Garansi / Keamanan' },
   { key: 'lock', label: 'Transaksi / Terpercaya' },
   { key: 'message', label: 'Konsultasi / Chat' },
@@ -232,7 +232,7 @@ export const ABOUT_ICONS_OPTIONS = [
   { key: 'compass', label: 'Eksplorasi / Visi' }
 ];
 
-export const renderAboutIcon = (key: string, size = 20, color = 'var(--primary)') => {
+const renderAboutIcon = (key: string, size = 20, color = 'var(--primary)') => {
   switch (key) {
     case 'shield': return <ShieldCheck size={size} style={{ color }} />;
     case 'lock': return <Lock size={size} style={{ color }} />;
@@ -258,13 +258,14 @@ export function TabletWhatsAppContactsManager({
   onChange: (newVal: string) => void;
 }) {
   const [localContacts, setLocalContacts] = useState<WAContactItem[]>(() => parseWAContacts(value));
-
-  useEffect(() => {
+  const [prevValue, setPrevValue] = useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
     const parsed = parseWAContacts(value);
     if (JSON.stringify(parsed) !== JSON.stringify(localContacts)) {
       setLocalContacts(parsed);
     }
-  }, [value]);
+  }
 
   const updateAll = (newList: WAContactItem[]) => {
     setLocalContacts(newList);
@@ -885,9 +886,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   const pendingLogoRef = useRef<StagedImageSelection | null>(null);
   const pendingCoverRef = useRef<StagedImageSelection | null>(null);
   const pendingBannerRef = useRef<StagedImageSelection | null>(null);
-  pendingLogoRef.current = pendingLogoSelection;
-  pendingCoverRef.current = pendingCoverSelection;
-  pendingBannerRef.current = pendingBannerSelection;
+  useLayoutEffect(() => {
+    pendingLogoRef.current = pendingLogoSelection;
+    pendingCoverRef.current = pendingCoverSelection;
+    pendingBannerRef.current = pendingBannerSelection;
+  });
 
   useEffect(() => {
     return () => {
@@ -986,8 +989,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
   // Slug check state
   const [settingsSlug, setSettingsSlug] = useState<string>(() => (storeSlug || '').toLowerCase());
-  const [slugCheckStatus, setSlugCheckStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current'>('idle');
-  const [slugCheckMessage, setSlugCheckMessage] = useState<string>('');
+  const [slugRemoteCheck, setSlugRemoteCheck] = useState<{
+    slug: string;
+    status: 'available' | 'taken' | 'idle';
+    message: string;
+  } | null>(null);
   const [showSlugConfirmModal, setShowSlugConfirmModal] = useState<boolean>(false);
 
   // Custom domain state
@@ -1002,8 +1008,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     modalId: 'slug-confirm-tablet'
   });
 
-  const tokenRef = useRef(token);
-  tokenRef.current = token;
   const loadedStoreKeyRef = useRef('');
 
   const getAuthHeaders = useCallback(() => ({
@@ -1012,11 +1016,19 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   }), [storeSlug]);
 
   // Load store details
-  const fetchSettings = useCallback(async () => {
+  useEffect(() => {
     if (!storeSlug) return;
-    try {
-      const data = await fetchStoreProfileDeduped(storeSlug, tokenRef.current || undefined);
-      if (data) {
+    const key = `${storeSlug}::${token ? 'auth' : 'anon'}`;
+    if (loadedStoreKeyRef.current === key) return;
+    loadedStoreKeyRef.current = key;
+    let cancelled = false;
+    let completed = false;
+    void (async () => {
+      try {
+        const data = await fetchStoreProfileDeduped(storeSlug, token || undefined);
+        if (cancelled) return;
+        completed = true;
+        if (!data) return;
         const currentTheme = data.store_theme || 'navy';
 
         const fetched = {
@@ -1058,68 +1070,70 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           }
           localStorage.setItem('catavor_settings', JSON.stringify(fetched));
         } catch {}
+      } catch {
+        // silent fallback
       }
-    } catch {
-      // silent fallback
-    }
-  }, [storeSlug]);
+    })();
+    return () => {
+      cancelled = true;
+      if (!completed && loadedStoreKeyRef.current === key) {
+        loadedStoreKeyRef.current = '';
+      }
+    };
+  }, [storeSlug, token]);
 
-  useEffect(() => {
-    if (!storeSlug) return;
-    const key = `${storeSlug}::${token ? 'auth' : 'anon'}`;
-    if (loadedStoreKeyRef.current === key) return;
-    loadedStoreKeyRef.current = key;
-    void fetchSettings();
-  }, [storeSlug, token, fetchSettings]);
+  const normalizedStoreSlug = (storeSlug || '').toLowerCase();
+  const normalizedSettingsSlug = settingsSlug.trim().toLowerCase();
+
+  const { slugCheckStatus, slugCheckMessage } = useMemo<{
+    slugCheckStatus: 'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current';
+    slugCheckMessage: string;
+  }>(() => {
+    if (!normalizedSettingsSlug || normalizedSettingsSlug === normalizedStoreSlug) {
+      return { slugCheckStatus: 'current', slugCheckMessage: 'Tautan saat ini' };
+    }
+    if (normalizedSettingsSlug.length < 3) {
+      return { slugCheckStatus: 'invalid', slugCheckMessage: 'Minimal 3 karakter.' };
+    }
+    if (!/^[a-z0-9-]+$/.test(normalizedSettingsSlug)) {
+      return { slugCheckStatus: 'invalid', slugCheckMessage: 'Hanya huruf kecil, angka, dan tanda hubung (-).' };
+    }
+    if (normalizedSettingsSlug.startsWith('-') || normalizedSettingsSlug.endsWith('-')) {
+      return { slugCheckStatus: 'invalid', slugCheckMessage: 'Tidak boleh diawali atau diakhiri tanda hubung.' };
+    }
+    if (slugRemoteCheck && slugRemoteCheck.slug === normalizedSettingsSlug) {
+      return { slugCheckStatus: slugRemoteCheck.status, slugCheckMessage: slugRemoteCheck.message };
+    }
+    return { slugCheckStatus: 'checking', slugCheckMessage: '' };
+  }, [normalizedSettingsSlug, normalizedStoreSlug, slugRemoteCheck]);
 
   // Debounced live check for slug availability
   useEffect(() => {
-    const currentNormalized = (storeSlug || '').toLowerCase();
-    const clean = settingsSlug.trim().toLowerCase();
-
-    if (!clean || clean === currentNormalized) {
-      setSlugCheckStatus('current');
-      setSlugCheckMessage('Tautan saat ini');
-      return;
-    }
-
-    if (clean.length < 3) {
-      setSlugCheckStatus('invalid');
-      setSlugCheckMessage('Minimal 3 karakter.');
-      return;
-    }
-
-    if (!/^[a-z0-9-]+$/.test(clean)) {
-      setSlugCheckStatus('invalid');
-      setSlugCheckMessage('Hanya huruf kecil, angka, dan tanda hubung (-).');
-      return;
-    }
-
-    if (clean.startsWith('-') || clean.endsWith('-')) {
-      setSlugCheckStatus('invalid');
-      setSlugCheckMessage('Tidak boleh diawali atau diakhiri tanda hubung.');
-      return;
-    }
-
-    setSlugCheckStatus('checking');
+    if (slugCheckStatus !== 'checking') return;
+    const clean = normalizedSettingsSlug;
+    let cancelled = false;
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/check-slug/${encodeURIComponent(clean)}`);
         const data = await res.json();
+        if (cancelled) return;
         if (data.available) {
-          setSlugCheckStatus('available');
-          setSlugCheckMessage('Tautan tersedia!');
+          setSlugRemoteCheck({ slug: clean, status: 'available', message: 'Tautan tersedia!' });
         } else {
-          setSlugCheckStatus('taken');
-          setSlugCheckMessage(data.message || 'Tautan sudah digunakan oleh katalog lain.');
+          setSlugRemoteCheck({ slug: clean, status: 'taken', message: data.message || 'Tautan sudah digunakan oleh katalog lain.' });
         }
       } catch {
-        setSlugCheckStatus('idle');
+        if (!cancelled) {
+          setSlugRemoteCheck({ slug: clean, status: 'idle', message: '' });
+        }
       }
     }, 350);
 
-    return () => clearTimeout(timer);
-  }, [settingsSlug, storeSlug]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [slugCheckStatus, normalizedSettingsSlug]);
 
   // Save Settings
   const handleSettingsSave = async (e?: React.FormEvent, forceConfirmSlug: boolean = false) => {

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Clock,
   Calendar,
@@ -39,9 +39,9 @@ export interface OperationalHoursData {
   days?: Record<string, DaySchedule>;
 }
 
-export const INDO_DAYS_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const;
+const INDO_DAYS_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const;
 
-export const DEFAULT_OPERATIONAL_HOURS: OperationalHoursData = {
+const DEFAULT_OPERATIONAL_HOURS: OperationalHoursData = {
   mode: 'everyday',
   timezone: 'WIB',
   everyday: { open: '08:00', close: '21:00', status: 'open' },
@@ -58,7 +58,7 @@ export const DEFAULT_OPERATIONAL_HOURS: OperationalHoursData = {
   }
 };
 
-export function parseOperationalHours(raw?: string): OperationalHoursData {
+function parseOperationalHours(raw?: string): OperationalHoursData {
   if (!raw || !raw.trim()) {
     return DEFAULT_OPERATIONAL_HOURS;
   }
@@ -90,7 +90,7 @@ export function parseOperationalHours(raw?: string): OperationalHoursData {
   };
 }
 
-export function getOperationalStatus(data: OperationalHoursData) {
+function getOperationalStatus(data: OperationalHoursData) {
   const now = new Date();
   const dayMap = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const todayName = dayMap[now.getDay()];
@@ -366,7 +366,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
   );
 }
 
-export function formatPhoneNumber(phone: string | null | undefined): string {
+function formatPhoneNumber(phone: string | null | undefined): string {
   if (!phone) return '';
   const str = phone.trim();
   if (!str) return '';
@@ -525,7 +525,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
   );
 }
 
-export const renderSocialIcon = (platform: string, size = 18, color = 'currentColor') => {
+const renderSocialIcon = (platform: string, size = 18, color = 'currentColor') => {
   switch (platform) {
     case 'Instagram':
       return (
@@ -588,7 +588,7 @@ export const renderSocialIcon = (platform: string, size = 18, color = 'currentCo
   }
 };
 
-export const extractSocialHandle = (url: string, platform: string, customLabel?: string): string => {
+const extractSocialHandle = (url: string, platform: string, customLabel?: string): string => {
   if (customLabel && customLabel.trim() !== '') {
     return customLabel.trim();
   }
@@ -918,10 +918,6 @@ export function SocialMediaSection({
   );
 }
 
-export const cleanEmoji = (text: string) => {
-  return text.replace(/[\u{1F300}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}\u{1F1E0}-\u{1F1FF}\u{1F191}-\u{1F251}\u{1F004}\u{1F0CF}\u{1F170}-\u{1F171}\u{1F17E}-\u{1F17F}\u{1F18E}\u{3030}\u{2B50}\u{2B55}\u{2934}-\u{2935}\u{2B05}-\u{2B07}\u{2B1B}-\u{2B1C}\u{3297}\u{3299}\u{303D}\u{00A9}\u{00AE}\u{2122}]/gu, '').trim();
-};
-
 export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boolean }> = ({ item, isMobile = false }) => {
   const pType = item?.product_type || 'fauna';
   const [isExpanded, setIsExpanded] = useState(false);
@@ -1038,13 +1034,11 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
     return list;
   }, [item, pType]);
 
-  const [activeTabId, setActiveTabId] = useState<string>('');
+  const [activeTabId, setActiveTabId] = useState<string>(() => infoItems[0]?.id || '');
 
-  useEffect(() => {
-    if (infoItems.length > 0 && !infoItems.some(it => it.id === activeTabId)) {
-      setActiveTabId(infoItems[0].id);
-    }
-  }, [infoItems, activeTabId]);
+  if (infoItems.length > 0 && !infoItems.some(it => it.id === activeTabId)) {
+    setActiveTabId(infoItems[0].id);
+  }
 
   const currentItem = infoItems.find(it => it.id === activeTabId) || infoItems[0];
   const hasMultiple = infoItems.length > 1;

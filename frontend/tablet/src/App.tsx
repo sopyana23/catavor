@@ -5,9 +5,7 @@ import {
   resolvePublicStorefrontRoute,
   type PublicStorefrontRouteMatch,
 } from '../../shared/storefront/publicStorefrontRoute';
-import { isCatalogChooserRoute, extractSlugFromPath } from './utils/tabletRouteHelpers';
-
-export { isCatalogChooserRoute, extractSlugFromPath };
+import { extractSlugFromPath } from './utils/tabletRouteHelpers';
 
 const TabletPublicStorefrontApp = React.lazy(() => import('./shells/TabletPublicStorefrontApp'));
 const TabletPublicLandingApp = React.lazy(() => import('./shells/TabletPublicLandingApp'));

@@ -136,16 +136,30 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
   }, [token]);
 
   useEffect(() => {
+    void revision;
     const controller = new AbortController();
-    loadMarketIntel(controller.signal);
-    return () => controller.abort();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadMarketIntel(controller.signal);
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [loadMarketIntel, revision]);
 
   useEffect(() => {
     if (activeSegment !== 'telemetry') return;
+    void revision;
     const controller = new AbortController();
-    loadGlobalTelemetry(telemetryPeriod, controller.signal);
-    return () => controller.abort();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadGlobalTelemetry(telemetryPeriod, controller.signal);
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [activeSegment, telemetryPeriod, revision, loadGlobalTelemetry]);
 
   const handleDownloadExport = async (format: 'csv' | 'json') => {

@@ -29,12 +29,14 @@ export const TabletDimensionSheet: React.FC<TabletDimensionSheetProps> = ({
     modalId: `tablet-sheet-${dimensionType}`
   });
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setSearchTerm('');
       setSortBy('views_desc');
     }
-  }, [isOpen]);
+  }
 
   // Handle ESC
   useEffect(() => {

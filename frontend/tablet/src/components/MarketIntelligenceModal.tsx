@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Globe,
   ShieldCheck,
@@ -101,7 +101,7 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadingCsv, setDownloadingCsv] = useState(false);
 
-  const fetchMarketIntel = async () => {
+  const fetchMarketIntel = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -135,13 +135,18 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
     } finally {
       setLoading(false);
     }
-  };
+  }, [apiBase]);
 
   useEffect(() => {
-    if (isOpen) {
-      fetchMarketIntel();
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchMarketIntel();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, fetchMarketIntel]);
 
   const handleDownloadCsv = async () => {
     setDownloadingCsv(true);

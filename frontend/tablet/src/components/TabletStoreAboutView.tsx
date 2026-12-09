@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import '../styles/tabletAbout.css';
 import '../../../shared/theme/storefrontAboutLayouts.css';
 import {
@@ -20,12 +20,12 @@ import type { BrandMediaKind } from '../../../shared/media/brandMediaLightbox';
 import { smartBack } from '../utils/navigation';
 import { buildWALink, type ResolvedWAContact } from '../utils/tabletStorefrontContactHelpers';
 import { renderAboutIcon } from '../utils/tabletProductDetailHelpers';
+import { cleanEmoji } from '../utils/tabletAboutHelpers';
 import {
   OperationalHoursCard,
   WhatsAppContactsCard,
   OfficialWebsiteCard,
   SocialMediaSection,
-  cleanEmoji,
 } from './TabletAboutComponents';
 
 const FormattedText = React.lazy(() =>
@@ -58,9 +58,12 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
     respectHashOnInitial: false,
   });
 
-  useEffect(() => {
+  const descResetKey = `${slug}::${settings.about_description ?? ''}`;
+  const [prevDescResetKey, setPrevDescResetKey] = useState(descResetKey);
+  if (prevDescResetKey !== descResetKey) {
+    setPrevDescResetKey(descResetKey);
     setIsDescriptionExpanded(false);
-  }, [slug, settings.about_description]);
+  }
 
   const getPremiumIcon = (card: any) => {
     if (card.icon) {

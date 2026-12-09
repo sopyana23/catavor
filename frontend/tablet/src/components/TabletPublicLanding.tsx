@@ -40,7 +40,7 @@ import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type Dyn
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import { scrollToStickyAnchor } from '../../../shared/navigation/scrollAnchor';
 
-export const CATALOG_TYPES_INFO = [
+const CATALOG_TYPES_INFO = [
   {
     id: 'physical',
     name: 'Barang Fisik',
@@ -120,7 +120,7 @@ export const CATALOG_TYPES_INFO = [
   }
 ];
 
-export const LANDING_FAQS = [
+const LANDING_FAQS = [
   {
     q: 'Apakah saya perlu menyewa hosting atau membeli domain terpisah?',
     a: 'Tidak perlu sama sekali! Catavor adalah platform SaaS lengkap. Begitu Anda mendaftar, link katalog Anda langsung aktif seketika (contoh: catavor.com/nama-usaha) di atas infrastruktur cloud kami yang cepat dan aman tanpa biaya server tambahan.'

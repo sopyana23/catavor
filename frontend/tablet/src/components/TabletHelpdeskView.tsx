@@ -246,23 +246,33 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   }, [ticketPage]);
 
   useEffect(() => {
-    if (initialCreateDraft) {
-      setSelectedTicketId('new');
-      setNewTicketForm({
-        subject: initialCreateDraft.subject,
-        category: initialCreateDraft.category,
-        priority: initialCreateDraft.priority,
-        message: initialCreateDraft.message
-      });
-      onConsumeInitialTicket?.();
-    } else if (initialSelectedTicketId !== undefined && initialSelectedTicketId !== null) {
-      setSelectedTicketId(initialSelectedTicketId);
-      if (initialSelectedTicketId !== 'new') {
-        fetchTicketDetailsRef.current?.(initialSelectedTicketId);
-        syncTicketUrlParam(initialSelectedTicketId);
-      }
-      onConsumeInitialTicket?.();
+    if (!initialCreateDraft && (initialSelectedTicketId === undefined || initialSelectedTicketId === null)) {
+      return;
     }
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (initialCreateDraft) {
+        setSelectedTicketId('new');
+        setNewTicketForm({
+          subject: initialCreateDraft.subject,
+          category: initialCreateDraft.category,
+          priority: initialCreateDraft.priority,
+          message: initialCreateDraft.message
+        });
+        onConsumeInitialTicket?.();
+      } else if (initialSelectedTicketId !== undefined && initialSelectedTicketId !== null) {
+        setSelectedTicketId(initialSelectedTicketId);
+        if (initialSelectedTicketId !== 'new') {
+          fetchTicketDetailsRef.current?.(initialSelectedTicketId);
+          syncTicketUrlParam(initialSelectedTicketId);
+        }
+        onConsumeInitialTicket?.();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [initialSelectedTicketId, initialCreateDraft, onConsumeInitialTicket, syncTicketUrlParam]);
   useEffect(() => {
     showToastRef.current = showToast;
@@ -315,17 +325,24 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   }, [ticketSearch]);
 
   // Reset to page 1 on filter change
-  useEffect(() => {
+  const [prevTicketFilter, setPrevTicketFilter] = useState(ticketFilter);
+  if (prevTicketFilter !== ticketFilter) {
+    setPrevTicketFilter(ticketFilter);
     setTicketPage(1);
-  }, [ticketFilter]);
+  }
 
   // Sync CSAT initial values when ticket details change
-  useEffect(() => {
+  const csatSyncKey = ticketDetails
+    ? `${ticketDetails.id}:${ticketDetails.rating ?? ''}:${ticketDetails.rating_comment ?? ''}`
+    : '';
+  const [prevCsatSyncKey, setPrevCsatSyncKey] = useState(csatSyncKey);
+  if (prevCsatSyncKey !== csatSyncKey) {
+    setPrevCsatSyncKey(csatSyncKey);
     if (ticketDetails) {
       setCsatRating(ticketDetails.rating || 5);
       setCsatComment(ticketDetails.rating_comment || '');
     }
-  }, [ticketDetails?.id, ticketDetails?.rating, ticketDetails?.rating_comment]);
+  }
 
   // Auto-scroll chat to bottom
   useEffect(() => {
@@ -531,16 +548,34 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
 
   // Initial and reactive fetch
   useEffect(() => {
-    fetchSupportTickets();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchSupportTickets();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchSupportTickets]);
+
+  // Clear stale details synchronously on deselect
+  const [prevSelectedTicketIdForClear, setPrevSelectedTicketIdForClear] = useState(selectedTicketId);
+  if (prevSelectedTicketIdForClear !== selectedTicketId) {
+    setPrevSelectedTicketIdForClear(selectedTicketId);
+    if (selectedTicketId === null) {
+      setTicketDetails(null);
+    }
+  }
 
   // Auto-fetch detail when selection changes
   useEffect(() => {
-    if (selectedTicketId && selectedTicketId !== 'new') {
-      fetchTicketDetails(selectedTicketId);
-    } else if (selectedTicketId === null) {
-      setTicketDetails(null);
-    }
+    if (!selectedTicketId || selectedTicketId === 'new') return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchTicketDetails(selectedTicketId);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedTicketId, fetchTicketDetails]);
 
   useEffect(() => {

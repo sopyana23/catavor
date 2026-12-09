@@ -3,7 +3,7 @@
  * Conforms to Catavor Platform Navigation Guidelines (AGENTS.md)
  */
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { activateModalA11yGuard } from '../../../shared/a11y/modalFocusGuard';
 
 interface ModalEntry {
@@ -195,7 +195,9 @@ export function useModalBackHandler({
   disabled = false,
 }: UseModalBackOptions): void {
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   const stateKeyRef = useRef<string | null>(null);
 

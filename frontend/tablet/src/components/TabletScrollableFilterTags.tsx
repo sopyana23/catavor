@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 
 export interface FilterTagItem {
   id: string;
@@ -27,6 +27,7 @@ export const TabletScrollableFilterTags: React.FC<TabletScrollableFilterTagsProp
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
   const startXRef = useRef(0);
   const scrollLeftRef = useRef(0);
   const hasMovedRef = useRef(false);
@@ -36,6 +37,7 @@ export const TabletScrollableFilterTags: React.FC<TabletScrollableFilterTagsProp
     const el = scrollRef.current;
     if (!el) return;
     isDraggingRef.current = true;
+    setIsDragging(true);
     hasMovedRef.current = false;
     startXRef.current = e.pageX - el.offsetLeft;
     scrollLeftRef.current = el.scrollLeft;
@@ -55,6 +57,7 @@ export const TabletScrollableFilterTags: React.FC<TabletScrollableFilterTagsProp
 
   const handleMouseUpOrLeave = () => {
     isDraggingRef.current = false;
+    setIsDragging(false);
   };
 
   // Scroll active item into view smoothly on change
@@ -99,7 +102,7 @@ export const TabletScrollableFilterTags: React.FC<TabletScrollableFilterTagsProp
           WebkitOverflowScrolling: 'touch',
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
-          cursor: isDraggingRef.current ? 'grabbing' : 'default',
+          cursor: isDragging ? 'grabbing' : 'default',
           userSelect: 'none'
         }}
       >
