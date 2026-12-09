@@ -700,19 +700,18 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
             <ProductImportantInfoSection item={selectedFauna} isMobile={true} />
 
             {activeTab !== 'admin' && Boolean(storeSlug) && (
-              <div style={{ padding: '0.5rem 1rem' }}>
-                <AdSenseUnit
-                  storePlan={settings?.plan}
-                  isAdminView={false}
-                  isPublicCatalog={true}
-                  itemCount={selectedFauna ? 1 : 0}
-                  isSuspended={isStoreSuspended}
-                  dormancyStatus={settings?.dormancy_status}
-                  isBlacklisted={Boolean(settings?.is_blacklisted)}
-                  slotType="product_detail"
-                  settings={{ ...platformSettings, ...settings }}
-                />
-              </div>
+              <AdSenseUnit
+                storePlan={settings?.plan}
+                isAdminView={false}
+                isPublicCatalog={true}
+                itemCount={selectedFauna ? 1 : 0}
+                isSuspended={isStoreSuspended}
+                dormancyStatus={settings?.dormancy_status}
+                isBlacklisted={Boolean(settings?.is_blacklisted)}
+                slotType="product_detail"
+                style={{ margin: '0.5rem 1rem', width: 'calc(100% - 2rem)' }}
+                settings={{ ...platformSettings, ...settings }}
+              />
             )}
 
             {/* Universal Multi-Platform Video Embed (YouTube, Shorts, TikTok, IG Reels) */}

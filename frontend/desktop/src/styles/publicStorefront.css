@@ -979,7 +979,7 @@
   gap: 0 !important;
 }
 
-.desktop-store-showcase.has-store-cover::before {
+:root:not([data-ornament="crayon-ribbon"]):not([data-ornament="sketch-wave"]):not([data-ornament="riso-stripe"]):not([data-ornament="notebook-tabs"]) .desktop-store-showcase.has-store-cover::before {
   display: none !important;
 }
 
@@ -988,7 +988,8 @@
   height: auto;
 }
 
-[data-hero="compact"] .desktop-store-cover-strip {
+:root:not([data-cover-ratio]) [data-hero="compact"] .desktop-store-cover-strip,
+[data-hero="compact"]:not([data-cover-ratio]) .desktop-store-cover-strip {
   aspect-ratio: 4 / 1;
   height: auto;
 }

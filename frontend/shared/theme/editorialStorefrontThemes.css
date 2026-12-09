@@ -168,8 +168,8 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
   box-shadow: none !important;
 }
 
-/* 3. Editorial Boutique Product Cards (Shared Desktop / Tablet / Mobile) */
-:is([data-theme="atelier"], [data-theme="velvet"]) .catavor-product-card {
+/* 3. Editorial Boutique Product Cards (Shared Desktop / Tablet / Mobile — yields cleanly when modular [data-surface] is set) */
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .catavor-product-card {
   border-radius: var(--editorial-radius-card);
   border: 1px solid var(--border-light);
   box-shadow: none;
@@ -179,30 +179,30 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
     box-shadow 0.24s var(--editorial-ease);
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .catavor-product-card__media {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .catavor-product-card__media {
   border-start-start-radius: calc(var(--editorial-radius-card) - 1px);
   border-start-end-radius: calc(var(--editorial-radius-card) - 1px);
   background-color: var(--bg-card-hover);
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .catavor-product-card__img {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .catavor-product-card__img {
   transition: transform 0.55s var(--editorial-ease);
 }
 
 @media (hover: hover) {
-  [data-theme="atelier"] .catavor-product-card:hover {
+  [data-theme="atelier"]:not([data-surface]) .catavor-product-card:hover {
     transform: translateY(-4px);
     border-color: var(--border-hover);
     box-shadow: 0 16px 34px -14px rgba(45, 29, 20, 0.16), 0 3px 10px -2px rgba(45, 29, 20, 0.06);
   }
 
-  [data-theme="velvet"] .catavor-product-card:hover {
+  [data-theme="velvet"]:not([data-surface]) .catavor-product-card:hover {
     transform: translateY(-4px);
     border-color: var(--border-hover);
     box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(224, 134, 154, 0.18);
   }
 
-  :is([data-theme="atelier"], [data-theme="velvet"]) .catavor-product-card:hover .catavor-product-card__img {
+  :is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .catavor-product-card:hover .catavor-product-card__img {
     transform: scale(1.045);
   }
 }
@@ -254,7 +254,7 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
   letter-spacing: -0.02em;
 }
 
-:is([data-theme="atelier"], [data-theme="velvet"]) .catavor-product-card__cta {
+:is([data-theme="atelier"], [data-theme="velvet"]):not([data-surface]) .catavor-product-card__cta {
   border-radius: var(--editorial-radius-control);
   font-weight: 600;
   letter-spacing: 0.02em;

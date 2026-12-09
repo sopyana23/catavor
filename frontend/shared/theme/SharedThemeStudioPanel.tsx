@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   Layers,
   Maximize2,
+  Monitor,
   Palette,
   RotateCcw,
   Save,
@@ -179,6 +180,9 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const [activeTab, setActiveTab] = useState<StudioAxisTab>('templates');
   const [templateCategory, setTemplateCategory] = useState<TemplateCategoryId>('all');
   const [previewPage, setPreviewPage] = useState<'catalog' | 'about'>('catalog');
+  const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>(() =>
+    formFactor === 'mobile' ? 'mobile' : 'desktop',
+  );
   const [localSaving, setLocalSaving] = useState(false);
   const [lastInspiration, setLastInspiration] = useState<RandomThemeInspirationResult | null>(null);
   const [inspirationHistory, setInspirationHistory] = useState<StorefrontThemeConfig[]>([]);
@@ -360,9 +364,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
       ? '44px'
       : effectiveCoverRatio === 'tall'
         ? '102px'
-        : draft.hero_layout === 'compact'
-          ? '56px'
-          : '74px';
+        : '74px';
 
   const previewStatusBadgeStyle: React.CSSProperties =
     effectiveBadgeStyle === 'ink' || (effectiveBadgeStyle === 'auto' && draft.surface_style === 'sketch')
@@ -429,14 +431,19 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
   const isHorizontalPreview = effectiveOrientation === 'horizontal';
   const isCenteredCardPreview = !isHorizontalPreview && effectiveCardAlign === 'center';
+  const isMobilePreviewViewport = isMobile || previewViewport === 'mobile';
 
   const previewGridColumnsCss = isHorizontalPreview
     ? '1fr'
-    : (isMobile && effectiveMobileCols === '1') || effectiveCardSize === 'showcase' || effectiveMinWidthPx >= 390
-      ? '1fr'
-      : effectiveCardSize === 'compact' || (effectiveCustomWidth > 0 && effectiveCustomWidth <= 230)
-        ? 'repeat(3, minmax(0, 1fr))'
-        : 'repeat(2, minmax(0, 1fr))';
+    : isMobilePreviewViewport
+      ? effectiveMobileCols === '1'
+        ? '1fr'
+        : 'repeat(2, minmax(0, 1fr))'
+      : effectiveCardSize === 'showcase' || effectiveMinWidthPx >= 390
+        ? '1fr'
+        : effectiveCardSize === 'compact' || (effectiveCustomWidth > 0 && effectiveCustomWidth <= 230)
+          ? 'repeat(3, minmax(0, 1fr))'
+          : 'repeat(2, minmax(0, 1fr))';
 
   const previewSampleItems =
     previewGridColumnsCss === 'repeat(3, minmax(0, 1fr))'
@@ -606,50 +613,103 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             Pratinjau Langsung
           </span>
         </div>
-        <div
-          role="group"
-          aria-label="Pilih halaman pratinjau"
-          style={{
-            display: 'inline-flex',
-            padding: '2px',
-            borderRadius: '999px',
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-light)',
-            gap: '2px',
-          }}
-        >
-          {(
-            [
-              { id: 'catalog', label: 'Etalase' },
-              { id: 'about', label: 'Tentang Kami' },
-            ] as const
-          ).map((mode) => {
-            const activeMode = previewPage === mode.id;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                aria-pressed={activeMode}
-                data-preview-page-toggle={mode.id}
-                onClick={() => setPreviewPage(mode.id)}
-                style={{
-                  minHeight: '26px',
-                  padding: '0.18rem 0.6rem',
-                  borderRadius: '999px',
-                  border: 'none',
-                  backgroundColor: activeMode ? 'var(--primary)' : 'transparent',
-                  color: activeMode ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                  fontSize: '0.66rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {mode.label}
-              </button>
-            );
-          })}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+          {!isMobile && previewPage === 'catalog' && (
+            <div
+              role="group"
+              aria-label="Pilih ukuran layar pratinjau"
+              style={{
+                display: 'inline-flex',
+                padding: '2px',
+                borderRadius: '999px',
+                backgroundColor: 'var(--bg-card)',
+                border: '1px solid var(--border-light)',
+                gap: '2px',
+              }}
+            >
+              {(
+                [
+                  { id: 'desktop', label: 'Desktop', Icon: Monitor },
+                  { id: 'mobile', label: 'HP', Icon: Smartphone },
+                ] as const
+              ).map(({ id, label, Icon }) => {
+                const activeVp = previewViewport === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={activeVp}
+                    data-preview-viewport-toggle={id}
+                    onClick={() => setPreviewViewport(id)}
+                    style={{
+                      minHeight: '26px',
+                      padding: '0.18rem 0.52rem',
+                      borderRadius: '999px',
+                      border: 'none',
+                      backgroundColor: activeVp ? 'var(--primary)' : 'transparent',
+                      color: activeVp ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                      fontSize: '0.64rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.26rem',
+                      transition: 'all 0.15s ease',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <Icon size={11} />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div
+            role="group"
+            aria-label="Pilih halaman pratinjau"
+            style={{
+              display: 'inline-flex',
+              padding: '2px',
+              borderRadius: '999px',
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
+              gap: '2px',
+            }}
+          >
+            {(
+              [
+                { id: 'catalog', label: 'Etalase' },
+                { id: 'about', label: 'Tentang Kami' },
+              ] as const
+            ).map((mode) => {
+              const activeMode = previewPage === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-pressed={activeMode}
+                  data-preview-page-toggle={mode.id}
+                  onClick={() => setPreviewPage(mode.id)}
+                  style={{
+                    minHeight: '26px',
+                    padding: '0.18rem 0.6rem',
+                    borderRadius: '999px',
+                    border: 'none',
+                    backgroundColor: activeMode ? 'var(--primary)' : 'transparent',
+                    color: activeMode ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                    fontSize: '0.66rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -657,6 +717,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
       <div
         data-studio-preview="true"
         data-preview-mode={previewPage}
+        data-preview-viewport={isMobilePreviewViewport ? 'mobile' : 'desktop'}
         data-preview-canvas={draft.canvas_bg}
         data-preview-intensity={previewCanvasIntensity}
         data-preview-ornament={effectiveTopOrnament}
@@ -940,16 +1001,37 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           }}
         >
           <span>
-            Kartu:{' '}
-            <strong style={{ color: palette.textPrimary }}>
-              {effectiveCustomWidth > 0
-                ? `${effectiveCustomWidth}px`
-                : CARD_SIZES.find((s) => s.id === effectiveCardSize)?.name || 'Sedang'}
-            </strong>
+            {isMobilePreviewViewport ? (
+              <>
+                Layar HP:{' '}
+                <strong style={{ color: palette.textPrimary }}>
+                  {isHorizontalPreview
+                    ? '1 Kolom Horizontal'
+                    : effectiveMobileCols === '1'
+                      ? '1 Kolom Besar'
+                      : '2 Kolom'}
+                </strong>
+              </>
+            ) : (
+              <>
+                Kartu:{' '}
+                <strong style={{ color: palette.textPrimary }}>
+                  {effectiveCustomWidth > 0
+                    ? `${effectiveCustomWidth}px`
+                    : CARD_SIZES.find((s) => s.id === effectiveCardSize)?.name || 'Sedang'}
+                </strong>
+              </>
+            )}
             {' · '}Rasio <strong style={{ color: palette.textPrimary }}>{previewRatioLabel}</strong>
           </span>
           <span>
-            {isHorizontalPreview ? 'Horizontal' : `Vertikal · HP ${effectiveMobileCols} Kolom`}
+            {isHorizontalPreview
+              ? isMobilePreviewViewport
+                ? 'Horizontal · Pratinjau HP'
+                : 'Horizontal · 2–3 Kolom Desktop'
+              : isMobilePreviewViewport
+                ? 'Vertikal · Pratinjau HP'
+                : `Vertikal · HP ${effectiveMobileCols} Kolom`}
           </span>
         </div>
 
@@ -958,10 +1040,23 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           data-preview-cards-grid="true"
           data-preview-orientation={effectiveOrientation}
           data-preview-image-fit={effectiveImageFit}
+          data-preview-viewport-frame={isMobilePreviewViewport && !isMobile ? 'phone' : 'full'}
           style={{
             display: 'grid',
             gridTemplateColumns: previewGridColumnsCss,
             gap: previewGridGapCss,
+            ...(isMobilePreviewViewport && !isMobile
+              ? {
+                  width: '100%',
+                  maxWidth: '286px',
+                  marginInline: 'auto',
+                  padding: '0.55rem',
+                  borderRadius: '14px',
+                  border: `1.5px solid ${palette.borderLight}`,
+                  backgroundColor: palette.bgDeep,
+                  boxSizing: 'border-box' as const,
+                }
+              : {}),
           }}
         >
           {previewSampleItems.map((item, idx) => (
@@ -2598,6 +2693,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         data-card-size-option={cs.id}
                         onClick={() => {
                           setPreviewPage('catalog');
+                          if (!isMobile) setPreviewViewport('desktop');
                           setLastInspiration(null);
                           setDraft((prev) => ({
                             ...prev,
@@ -2702,14 +2798,16 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       gap: '0.45rem',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem', fontSize: '0.74rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                         <Smartphone size={13} style={{ color: 'var(--primary)' }} />
                         <span>Kolom di Layar HP</span>
                       </span>
-                      {isHorizontalPreview && (
+                      {isHorizontalPreview ? (
                         <span style={{ fontSize: '0.64rem', color: 'var(--text-secondary)' }}>1 kolom di Horizontal</span>
-                      )}
+                      ) : !isMobile ? (
+                        <span style={{ fontSize: '0.63rem', fontWeight: 700, color: 'var(--primary)' }}>Khusus HP</span>
+                      ) : null}
                     </div>
                     <div role="radiogroup" aria-label="Pilih jumlah kolom katalog di layar HP" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
                       {MOBILE_COLUMN_PRESETS.map((mc) => {
@@ -2724,6 +2822,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                             disabled={isHorizontalPreview}
                             onClick={() => {
                               setPreviewPage('catalog');
+                              if (!isMobile) setPreviewViewport('mobile');
                               updateAxis('mobile_columns', mc.id);
                             }}
                             style={{
@@ -2744,6 +2843,21 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         );
                       })}
                     </div>
+                    {!isMobile && (
+                      <p
+                        data-testid="mobile-columns-scope-hint"
+                        style={{
+                          margin: 0,
+                          fontSize: '0.67rem',
+                          color: 'var(--text-secondary)',
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        {isHorizontalPreview
+                          ? 'Mode Horizontal otomatis tampil 1 kolom di layar HP.'
+                          : 'Hanya mengatur tampilan HP (<768px). Di Desktop & Tablet jumlah kolom mengikuti Ukuran Kartu.'}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -2996,6 +3110,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         aria-valuetext={`${effectiveMinWidthPx} piksel`}
                         onChange={(e) => {
                           setPreviewPage('catalog');
+                          if (!isMobile) setPreviewViewport('desktop');
                           updateAxis('card_custom_width', Number(e.target.value));
                         }}
                         style={{

@@ -2545,19 +2545,18 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 </div>
               ) : (
                 <>
-                  <div style={{ marginBottom: '0.85rem' }}>
-                    <AdSenseUnit
-                      storePlan={settings?.plan}
-                      isAdminView={false}
-                      isPublicCatalog={true}
-                      itemCount={filteredFaunas.length}
-                      isSuspended={isTabletStoreSuspended}
-                      dormancyStatus={settings?.dormancy_status}
-                      isBlacklisted={Boolean(settings?.is_blacklisted)}
-                      slotType="header"
-                      settings={adSettings}
-                    />
-                  </div>
+                  <AdSenseUnit
+                    storePlan={settings?.plan}
+                    isAdminView={false}
+                    isPublicCatalog={true}
+                    itemCount={filteredFaunas.length}
+                    isSuspended={isTabletStoreSuspended}
+                    dormancyStatus={settings?.dormancy_status}
+                    isBlacklisted={Boolean(settings?.is_blacklisted)}
+                    slotType="header"
+                    style={{ margin: '0 0 0.85rem 0' }}
+                    settings={adSettings}
+                  />
                 <div className="tablet-catalog-grid">
                   {filteredFaunas.map((fauna, faunaIdx) => (
                     <React.Fragment key={fauna.id}>
@@ -2675,39 +2674,37 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       />
 
                     {/* Google AdSense In-Feed Banner (Tablet Free Tier only) */}
-                    {faunaIdx === 2 && filteredFaunas.length >= 3 && (
-                      <div style={{ gridColumn: '1 / -1', margin: '0.5rem 0' }}>
-                        <AdSenseUnit
-                          storePlan={settings?.plan}
-                          isAdminView={false}
-                          isPublicCatalog={true}
-                          itemCount={filteredFaunas.length}
-                          isSuspended={isTabletStoreSuspended}
-                          dormancyStatus={settings?.dormancy_status}
-                          isBlacklisted={Boolean(settings?.is_blacklisted)}
-                          slotType="infeed"
-                          settings={adSettings}
-                        />
-                      </div>
+                    {faunaIdx === 5 && filteredFaunas.length >= 6 && (
+                      <AdSenseUnit
+                        storePlan={settings?.plan}
+                        isAdminView={false}
+                        isPublicCatalog={true}
+                        itemCount={filteredFaunas.length}
+                        isSuspended={isTabletStoreSuspended}
+                        dormancyStatus={settings?.dormancy_status}
+                        isBlacklisted={Boolean(settings?.is_blacklisted)}
+                        slotType="infeed"
+                        style={{ gridColumn: '1 / -1', margin: '0.5rem 0' }}
+                        settings={adSettings}
+                      />
                     )}
                   </React.Fragment>
                 ))}
               </div>
 
               {/* Google AdSense Bottom Banner (Tablet Free Tier only, strictly inside non-empty catalog branch) */}
-              <div style={{ marginTop: '1.25rem', marginBottom: '1.25rem' }}>
-                <AdSenseUnit
-                  storePlan={settings?.plan}
-                  isAdminView={false}
-                  isPublicCatalog={true}
-                  itemCount={filteredFaunas.length}
-                  isSuspended={isTabletStoreSuspended}
-                  dormancyStatus={settings?.dormancy_status}
-                  isBlacklisted={Boolean(settings?.is_blacklisted)}
-                  slotType="bottom"
-                  settings={adSettings}
-                />
-              </div>
+              <AdSenseUnit
+                storePlan={settings?.plan}
+                isAdminView={false}
+                isPublicCatalog={true}
+                itemCount={filteredFaunas.length}
+                isSuspended={isTabletStoreSuspended}
+                dormancyStatus={settings?.dormancy_status}
+                isBlacklisted={Boolean(settings?.is_blacklisted)}
+                slotType="bottom"
+                style={{ margin: '1.25rem 0' }}
+                settings={adSettings}
+              />
               </>
             )}
 

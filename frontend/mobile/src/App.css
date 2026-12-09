@@ -1571,7 +1571,7 @@ select option {
   height: auto;
 }
 
-[data-hero="compact"] .mobile-store-cover-strip {
+[data-hero="compact"]:not([data-cover-ratio]) .mobile-store-cover-strip {
   aspect-ratio: 4 / 1;
   height: auto;
 }

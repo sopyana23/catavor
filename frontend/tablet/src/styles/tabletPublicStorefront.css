@@ -61,7 +61,7 @@
 
 
 /* --- Tablet Overlap Cover --- */
-.tablet-storefront-hero.has-store-cover::before {
+:root:not([data-ornament="crayon-ribbon"]):not([data-ornament="sketch-wave"]):not([data-ornament="riso-stripe"]):not([data-ornament="notebook-tabs"]) .tablet-storefront-hero.has-store-cover::before {
   display: none !important;
 }
 [data-surface="glass"] .tablet-storefront-hero-body {
@@ -80,7 +80,8 @@
   height: auto;
 }
 
-[data-hero="compact"] .tablet-store-cover-strip {
+:root:not([data-cover-ratio]) [data-hero="compact"] .tablet-store-cover-strip,
+[data-hero="compact"]:not([data-cover-ratio]) .tablet-store-cover-strip {
   aspect-ratio: 4 / 1;
   height: auto;
 }

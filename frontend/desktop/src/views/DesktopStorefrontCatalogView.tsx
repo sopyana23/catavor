@@ -872,20 +872,19 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     ) : (
                       <>
                         {/* Google AdSense Slim Header Leaderboard (Public Catalog Free Tier only) */}
-                        <div style={{ maxWidth: '970px', margin: '0 auto 0.75rem auto', width: '100%' }}>
-                          <AdSenseUnit
-                            storePlan={settings?.plan}
-                            isAdminView={false}
-                            isPublicCatalog={Boolean(storeSlug)}
-                            itemCount={filteredFaunas.length}
-                            isSuspended={isStoreSuspended}
-                            dormancyStatus={settings?.dormancy_status}
-                            isBlacklisted={Boolean(settings?.is_blacklisted)}
-                            slotType="header"
-                            settings={{ ...platformSettings, ...settings }}
-                            onUpgradeClick={() => setShowSubscriptionModal(true)}
-                          />
-                        </div>
+                        <AdSenseUnit
+                          storePlan={settings?.plan}
+                          isAdminView={false}
+                          isPublicCatalog={Boolean(storeSlug)}
+                          itemCount={filteredFaunas.length}
+                          isSuspended={isStoreSuspended}
+                          dormancyStatus={settings?.dormancy_status}
+                          isBlacklisted={Boolean(settings?.is_blacklisted)}
+                          slotType="header"
+                          style={{ maxWidth: '970px', margin: '0 auto 0.75rem auto', width: '100%' }}
+                          settings={{ ...platformSettings, ...settings }}
+                          onUpgradeClick={() => setShowSubscriptionModal(true)}
+                        />
 
                         <div className="fauna-grid">
                           {filteredFaunas.map((fauna, faunaIdx) => (
@@ -1031,41 +1030,39 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 }
                               />
 
-                        {faunaIdx === 3 && filteredFaunas.length >= 4 && (
-                          <div style={{ gridColumn: '1 / -1' }}>
-                            <AdSenseUnit
-                              storePlan={settings?.plan}
-                              isAdminView={false}
-                              isPublicCatalog={Boolean(storeSlug)}
-                              itemCount={filteredFaunas.length}
-                              isSuspended={isStoreSuspended}
-                              dormancyStatus={settings?.dormancy_status}
-                              isBlacklisted={Boolean(settings?.is_blacklisted)}
-                              slotType="infeed"
-                              settings={{ ...platformSettings, ...settings }}
-                              onUpgradeClick={() => setShowSubscriptionModal(true)}
-                            />
-                          </div>
+                        {faunaIdx === 5 && filteredFaunas.length >= 6 && (
+                          <AdSenseUnit
+                            storePlan={settings?.plan}
+                            isAdminView={false}
+                            isPublicCatalog={Boolean(storeSlug)}
+                            itemCount={filteredFaunas.length}
+                            isSuspended={isStoreSuspended}
+                            dormancyStatus={settings?.dormancy_status}
+                            isBlacklisted={Boolean(settings?.is_blacklisted)}
+                            slotType="infeed"
+                            style={{ gridColumn: '1 / -1' }}
+                            settings={{ ...platformSettings, ...settings }}
+                            onUpgradeClick={() => setShowSubscriptionModal(true)}
+                          />
                         )}
                       </React.Fragment>
                     ))}
                   </div>
 
                   {/* Google AdSense Bottom Banner (Public Catalog Free Tier only) */}
-                  <div style={{ maxWidth: '970px', margin: '0 auto 1.25rem auto', width: '100%' }}>
-                    <AdSenseUnit
-                      storePlan={settings?.plan}
-                      isAdminView={false}
-                      isPublicCatalog={Boolean(storeSlug)}
-                      itemCount={filteredFaunas.length}
-                      isSuspended={isStoreSuspended}
-                      dormancyStatus={settings?.dormancy_status}
-                      isBlacklisted={Boolean(settings?.is_blacklisted)}
-                      slotType="bottom"
-                      settings={{ ...platformSettings, ...settings }}
-                      onUpgradeClick={() => setShowSubscriptionModal(true)}
-                    />
-                  </div>
+                  <AdSenseUnit
+                    storePlan={settings?.plan}
+                    isAdminView={false}
+                    isPublicCatalog={Boolean(storeSlug)}
+                    itemCount={filteredFaunas.length}
+                    isSuspended={isStoreSuspended}
+                    dormancyStatus={settings?.dormancy_status}
+                    isBlacklisted={Boolean(settings?.is_blacklisted)}
+                    slotType="bottom"
+                    style={{ maxWidth: '970px', margin: '0 auto 1.25rem auto', width: '100%' }}
+                    settings={{ ...platformSettings, ...settings }}
+                    onUpgradeClick={() => setShowSubscriptionModal(true)}
+                  />
 
                     {/* Infinite Scroll loading indicator */}
                     {isFetchingMore && (

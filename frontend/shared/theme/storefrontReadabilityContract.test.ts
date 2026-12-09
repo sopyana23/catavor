@@ -69,3 +69,39 @@ test('OfficialWebsiteCard and SocialMediaSection never apply ellipsis truncation
     assert.ok(socialSlice.includes("overflowWrap: 'anywhere'"), `${relPath} SocialMediaSection missing anywhere wrap`);
   }
 });
+
+test('catalog grids never mount unconditional empty AdSense grid-column wrappers that create orphan rows', () => {
+  const catalogFiles = [
+    'frontend/desktop/src/views/DesktopStorefrontCatalogView.tsx',
+    'frontend/tablet/src/components/TabletStoreCatalog.tsx',
+    'frontend/mobile/src/components/mobile/MobileStorefrontCatalogView.tsx',
+  ];
+  for (const relPath of catalogFiles) {
+    const content = readRepoFile(relPath);
+    assert.equal(
+      /<div\s+style=\{\{\s*gridColumn:\s*'1 \/ -1'/.test(content),
+      false,
+      `${relPath} must pass gridColumn: '1 / -1' directly on <AdSenseUnit> so null ads never inject empty grid tracks`,
+    );
+    assert.ok(
+      content.includes("gridColumn: '1 / -1'"),
+      `${relPath} should keep gridColumn: '1 / -1' directly on <AdSenseUnit> for active Free-tier infeed slots`,
+    );
+  }
+});
+
+test('desktop showcase, horizontal scale presets, cover ratios, ornaments on cover, and mobile-column studio hint stay wired', () => {
+  const engineCss = readRepoFile('frontend/shared/theme/modularStorefrontEngine.css');
+  assert.ok(engineCss.includes('minmax(min(460px, 100%), 1fr)'), 'showcase & horizontal standard must guarantee 2-col separation at 1440px');
+  assert.ok(engineCss.includes('[data-cover-ratio="standard"]'), 'cover_ratio="standard" must explicitly enforce 3 / 1 even on compact hero');
+  assert.ok(engineCss.includes(':root[data-ornament="crayon-ribbon"] .desktop-store-showcase::before'), 'top hero ornaments must override cover ::before rule');
+
+  const desktopCss = readRepoFile('frontend/desktop/src/styles/publicStorefront.css');
+  const tabletCss = readRepoFile('frontend/tablet/src/styles/tabletPublicStorefront.css');
+  assert.ok(desktopCss.includes(':not([data-ornament="crayon-ribbon"])'), 'desktop cover rule must not suppress explicit ornaments');
+  assert.ok(tabletCss.includes(':not([data-ornament="crayon-ribbon"])'), 'tablet cover rule must not suppress explicit ornaments');
+
+  const studioTsx = readRepoFile('frontend/shared/theme/SharedThemeStudioPanel.tsx');
+  assert.ok(studioTsx.includes('data-testid="mobile-columns-scope-hint"'), 'Theme Studio must clarify Kolom di Layar HP scope on Desktop/Tablet');
+  assert.ok(studioTsx.includes('data-preview-viewport-toggle='), 'Theme Studio must provide Desktop/HP preview viewport switcher');
+});

@@ -929,47 +929,45 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                           />
 
                                           {((filteredFaunas.length === 1 && itemIdx === 0) || itemIdx === 1) && (
-                                            <div style={{ gridColumn: '1 / -1' }}>
-                                              <AdSenseUnit
-                                                storePlan={settings?.plan}
-                                                isAdminView={false}
-                                                isPublicCatalog={Boolean(storeSlug)}
-                                                itemCount={filteredFaunas.length}
-                                                isSuspended={isStoreSuspended}
-                                                dormancyStatus={settings?.dormancy_status}
-                                                isBlacklisted={Boolean(settings?.is_blacklisted)}
-                                                slotType="header"
-                                                settings={{ ...platformSettings, ...settings }}
-                                                onUpgradeClick={() => {
-                                                  if (isStoreOwner) {
-                                                    setActiveTab('admin');
-                                                    setAdminSubTab('subscription');
-                                                  }
-                                                }}
-                                              />
-                                            </div>
+                                            <AdSenseUnit
+                                              storePlan={settings?.plan}
+                                              isAdminView={false}
+                                              isPublicCatalog={Boolean(storeSlug)}
+                                              itemCount={filteredFaunas.length}
+                                              isSuspended={isStoreSuspended}
+                                              dormancyStatus={settings?.dormancy_status}
+                                              isBlacklisted={Boolean(settings?.is_blacklisted)}
+                                              slotType="header"
+                                              style={{ gridColumn: '1 / -1' }}
+                                              settings={{ ...platformSettings, ...settings }}
+                                              onUpgradeClick={() => {
+                                                if (isStoreOwner) {
+                                                  setActiveTab('admin');
+                                                  setAdminSubTab('subscription');
+                                                }
+                                              }}
+                                            />
                                           )}
 
                                           {itemIdx === 5 && filteredFaunas.length >= 6 && (
-                                            <div style={{ gridColumn: '1 / -1' }}>
-                                              <AdSenseUnit
-                                                storePlan={settings?.plan}
-                                                isAdminView={false}
-                                                isPublicCatalog={Boolean(storeSlug)}
-                                                itemCount={filteredFaunas.length}
-                                                isSuspended={isStoreSuspended}
-                                                dormancyStatus={settings?.dormancy_status}
-                                                isBlacklisted={Boolean(settings?.is_blacklisted)}
-                                                slotType="infeed"
-                                                settings={{ ...platformSettings, ...settings }}
-                                                onUpgradeClick={() => {
-                                                  if (isStoreOwner) {
-                                                    setActiveTab('admin');
-                                                    setAdminSubTab('subscription');
-                                                  }
-                                                }}
-                                              />
-                                            </div>
+                                            <AdSenseUnit
+                                              storePlan={settings?.plan}
+                                              isAdminView={false}
+                                              isPublicCatalog={Boolean(storeSlug)}
+                                              itemCount={filteredFaunas.length}
+                                              isSuspended={isStoreSuspended}
+                                              dormancyStatus={settings?.dormancy_status}
+                                              isBlacklisted={Boolean(settings?.is_blacklisted)}
+                                              slotType="infeed"
+                                              style={{ gridColumn: '1 / -1' }}
+                                              settings={{ ...platformSettings, ...settings }}
+                                              onUpgradeClick={() => {
+                                                if (isStoreOwner) {
+                                                  setActiveTab('admin');
+                                                  setAdminSubTab('subscription');
+                                                }
+                                              }}
+                                            />
                                           )}
                                         </React.Fragment>
                                       ))}
