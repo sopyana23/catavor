@@ -7,7 +7,7 @@ import type { ReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreW
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserTheme';
 import { PUBLIC_PALETTES } from '../../../shared/theme/storefrontThemeStudio';
-import { AlertCircle, Store, X } from 'lucide-react';
+import { AlertCircle, Check, Store, X } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -117,7 +117,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
             </div>
 
             {createStoreError && (
-              <div role="alert" aria-live="assertive" style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div role="alert" aria-live="assertive" style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: adminTheme.isLight ? '#b91c1c' : '#fca5a5', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <AlertCircle size={16} style={{ flexShrink: 0 }} />
                 <span>{createStoreError}</span>
               </div>
@@ -188,9 +188,9 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                 </div>
                 <CatalogFieldError message={createStoreFieldErrors.store_slug} />
                 {createStoreSlugStatus && (
-                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? adminTheme.primary : 'var(--danger)' }}>
-                    {createStoreSlugStatus.available ? '✓ ' : '✕ '}
-                    {createStoreSlugStatus.message}
+                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? (adminTheme.isLight ? '#1d4ed8' : '#93c5fd') : (adminTheme.isLight ? '#b91c1c' : '#fca5a5'), display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                    {createStoreSlugStatus.available ? <Check size={13} style={{ flexShrink: 0 }} /> : <X size={13} style={{ flexShrink: 0 }} />}
+                    <span>{createStoreSlugStatus.message}</span>
                   </div>
                 )}
               </div>

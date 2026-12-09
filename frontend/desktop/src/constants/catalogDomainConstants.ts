@@ -385,72 +385,72 @@ export const PRODUCT_TYPE_META: Record<ItemCategoryType, {
   physical: {
     label: 'Barang',
     icon: Package,
-    color: '#2563eb',
-    textColor: '#2563eb',
+    color: '#1d4ed8',
+    textColor: 'var(--primary, #1d4ed8)',
     bgAlpha: 'rgba(37, 99, 235, 0.10)',
     borderAlpha: 'rgba(37, 99, 235, 0.30)',
     badgeBg: 'rgba(37, 99, 235, 0.14)',
-    badgeText: '#2563eb'
+    badgeText: 'var(--primary, #1d4ed8)'
   },
   food: {
     label: 'Kuliner',
     icon: Utensils,
-    color: '#ea580c',
-    textColor: '#ea580c',
+    color: '#c2410c',
+    textColor: 'var(--status-orange-text, #9a3412)',
     bgAlpha: 'rgba(234, 88, 12, 0.10)',
     borderAlpha: 'rgba(234, 88, 12, 0.30)',
     badgeBg: 'rgba(234, 88, 12, 0.14)',
-    badgeText: '#ea580c'
+    badgeText: 'var(--status-orange-text, #9a3412)'
   },
   service: {
     label: 'Jasa',
     icon: Wrench,
-    color: '#d97706',
-    textColor: '#d97706',
+    color: '#b45309',
+    textColor: 'var(--status-warning-text, #92400e)',
     bgAlpha: 'rgba(217, 119, 6, 0.10)',
     borderAlpha: 'rgba(217, 119, 6, 0.30)',
     badgeBg: 'rgba(217, 119, 6, 0.14)',
-    badgeText: '#d97706'
+    badgeText: 'var(--status-warning-text, #92400e)'
   },
   digital: {
     label: 'Digital',
     icon: FileCode,
-    color: '#7c3aed',
-    textColor: '#7c3aed',
+    color: '#6d28d9',
+    textColor: 'var(--status-purple-text, #6d28d9)',
     bgAlpha: 'rgba(124, 58, 237, 0.10)',
     borderAlpha: 'rgba(124, 58, 237, 0.30)',
     badgeBg: 'rgba(124, 58, 237, 0.14)',
-    badgeText: '#7c3aed'
+    badgeText: 'var(--status-purple-text, #6d28d9)'
   },
   fauna: {
     label: 'Hewan',
     icon: PawPrint,
-    color: '#e11d48',
-    textColor: '#e11d48',
+    color: '#be123c',
+    textColor: 'var(--status-danger-text, #b91c1c)',
     bgAlpha: 'rgba(225, 29, 72, 0.10)',
     borderAlpha: 'rgba(225, 29, 72, 0.30)',
     badgeBg: 'rgba(225, 29, 72, 0.14)',
-    badgeText: '#e11d48'
+    badgeText: 'var(--status-danger-text, #b91c1c)'
   },
   plant: {
     label: 'Tanaman',
     icon: Sprout,
-    color: '#059669',
-    textColor: 'var(--status-success-text, #047857)',
+    color: '#047857',
+    textColor: 'var(--status-success-text, #065f46)',
     bgAlpha: 'rgba(5, 150, 105, 0.10)',
     borderAlpha: 'rgba(5, 150, 105, 0.30)',
     badgeBg: 'rgba(5, 150, 105, 0.14)',
-    badgeText: '#059669'
+    badgeText: 'var(--status-success-text, #065f46)'
   },
   property: {
     label: 'Properti',
     icon: Building2,
-    color: '#0891b2',
-    textColor: '#0891b2',
+    color: '#0369a1',
+    textColor: 'var(--status-info-text, #0369a1)',
     bgAlpha: 'rgba(8, 145, 178, 0.10)',
     borderAlpha: 'rgba(8, 145, 178, 0.30)',
     badgeBg: 'rgba(8, 145, 178, 0.14)',
-    badgeText: '#0891b2'
+    badgeText: 'var(--status-info-text, #0369a1)'
   }
 };
 

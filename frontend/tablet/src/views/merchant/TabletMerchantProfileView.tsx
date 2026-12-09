@@ -197,7 +197,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                     type="button"
                     onClick={() => setProfileSubTab('info')}
                     style={{
-                      minHeight: '40px',
+                      minHeight: '44px',
                       padding: '0.45rem 1rem',
                       borderRadius: '0.55rem',
                       fontSize: '0.8rem',
@@ -223,7 +223,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                     type="button"
                     onClick={() => setProfileSubTab('devices')}
                     style={{
-                      minHeight: '40px',
+                      minHeight: '44px',
                       padding: '0.45rem 1rem',
                       borderRadius: '0.55rem',
                       fontSize: '0.8rem',
@@ -249,7 +249,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                     type="button"
                     onClick={() => setProfileSubTab('audit_logs')}
                     style={{
-                      minHeight: '40px',
+                      minHeight: '44px',
                       padding: '0.45rem 1rem',
                       borderRadius: '0.55rem',
                       fontSize: '0.8rem',
@@ -275,7 +275,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                     type="button"
                     onClick={() => setProfileSubTab('danger')}
                     style={{
-                      minHeight: '40px',
+                      minHeight: '44px',
                       padding: '0.45rem 1rem',
                       borderRadius: '0.55rem',
                       fontSize: '0.8rem',

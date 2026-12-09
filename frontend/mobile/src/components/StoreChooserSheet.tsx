@@ -194,7 +194,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
             alignItems: 'center',
             gap: '0.4rem',
             backgroundColor: theme.isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)',
-            color: '#ef4444',
+            color: theme.isLight ? '#b91c1c' : '#fca5a5',
             border: '1px solid rgba(239, 68, 68, 0.28)',
             cursor: 'pointer',
             transition: 'all 0.18s ease'
@@ -297,7 +297,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                     fontSize: '0.72rem',
                     fontWeight: 800,
                     textTransform: 'uppercase',
-                    color: isInformational ? (theme.isLight ? '#1d4ed8' : '#60a5fa') : complianceAlert.type === 'banned' ? '#ef4444' : '#d97706',
+                    color: isInformational ? (theme.isLight ? '#1d4ed8' : '#93c5fd') : complianceAlert.type === 'banned' ? (theme.isLight ? '#b91c1c' : '#fca5a5') : (theme.isLight ? '#92400e' : '#fcd34d'),
                     display: 'block',
                     marginBottom: '0.2rem'
                   }}
@@ -337,7 +337,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
             style={{
               fontSize: '0.72rem',
               fontWeight: 800,
-              color: theme.primary,
+              color: theme.isLight ? '#1d4ed8' : '#93c5fd',
               backgroundColor: theme.userCardBg,
               border: `1px solid ${theme.borderHover}`,
               padding: '0.25rem 0.65rem',
@@ -469,13 +469,13 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                       </h4>
 
                       {isBanned && (
-                        <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
+                        <span style={{ fontSize: '0.62rem', fontWeight: 800, color: theme.isLight ? '#b91c1c' : '#fca5a5', backgroundColor: 'rgba(239, 68, 68, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
                           BANNED
                         </span>
                       )}
 
                       {isSuspended && (
-                        <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#d97706', backgroundColor: 'rgba(245, 158, 11, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
+                        <span style={{ fontSize: '0.62rem', fontWeight: 800, color: theme.isLight ? '#92400e' : '#fcd34d', backgroundColor: 'rgba(245, 158, 11, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
                           DIBEKUKAN
                         </span>
                       )}
@@ -485,7 +485,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                         <span style={{ 
                           fontSize: '0.62rem', 
                           fontWeight: 800, 
-                          color: theme.primary, 
+                          color: theme.isLight ? '#1d4ed8' : '#93c5fd', 
                           backgroundColor: theme.userCardBg, 
                           border: `1px solid ${theme.borderHover}`, 
                           padding: '0.1rem 0.4rem', 
@@ -494,7 +494,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                           alignItems: 'center',
                           gap: '0.25rem'
                         }}>
-                          <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: theme.primary, display: 'inline-block' }} />
+                          <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: theme.isLight ? '#1d4ed8' : '#93c5fd', display: 'inline-block' }} />
                           DIBUKA
                         </span>
                       )}
@@ -535,16 +535,17 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                         transition: 'all 0.18s ease',
                         ...(isSuspended ? {
                           backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                          color: '#d97706',
+                          color: theme.isLight ? '#92400e' : '#fcd34d',
                           border: '1px solid rgba(245, 158, 11, 0.35)'
                         } : isCurrent ? {
-                          background: theme.headerGradient,
+                          backgroundColor: '#1d4ed8',
+                          backgroundImage: theme.headerGradient,
                           color: '#ffffff',
                           border: 'none',
                           boxShadow: `0 4px 14px ${theme.primaryGlow}`
                         } : {
                           backgroundColor: theme.userCardBg,
-                          color: theme.primary,
+                          color: theme.isLight ? '#1d4ed8' : '#93c5fd',
                           border: `1px solid ${theme.borderHover}`
                         })
                       }}
@@ -617,7 +618,8 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
             gap: '0.5rem',
             cursor: 'pointer',
             border: 'none',
-            background: theme.headerGradient,
+            backgroundColor: '#1d4ed8',
+            backgroundImage: theme.headerGradient,
             color: '#ffffff',
             boxShadow: `0 4px 16px ${theme.primaryGlow}`,
             transition: 'all 0.18s ease'

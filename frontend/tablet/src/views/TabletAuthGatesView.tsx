@@ -480,7 +480,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 borderRadius: '0.75rem',
                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
                 border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: 'var(--danger, #ef4444)',
+                color: 'var(--status-danger-text, #b91c1c)',
                 fontSize: '0.82rem',
                 fontWeight: 600,
                 marginBottom: '1.25rem',
@@ -500,7 +500,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                         minHeight: '44px',
                         padding: '0.55rem 0.85rem',
                         borderRadius: '0.5rem',
-                        backgroundColor: '#ef4444',
+                        backgroundColor: '#b91c1c',
                         color: '#ffffff',
                         border: 'none',
                         fontWeight: 700,
@@ -567,11 +567,11 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.65rem',
-                  padding: '0.72rem 0.95rem',
+                  padding: '0 0.95rem',
                   borderRadius: '0.75rem',
                   backgroundColor: 'var(--bg-deep)',
                   border: '1.5px solid var(--border-light)',
-                  minHeight: '44px',
+                  minHeight: '46px',
                   ...catalogInvalidInputStyle(loginFieldErrors.email)
                 }}>
                   <Mail size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
@@ -587,6 +587,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                     }}
                     style={{
                       flex: 1,
+                      minHeight: '44px',
                       background: 'transparent',
                       border: 'none',
                       color: 'var(--text-primary)',
@@ -625,11 +626,11 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.65rem',
-                  padding: '0.72rem 0.95rem',
+                  padding: '0 0.95rem',
                   borderRadius: '0.75rem',
                   backgroundColor: 'var(--bg-deep)',
                   border: '1.5px solid var(--border-light)',
-                  minHeight: '44px',
+                  minHeight: '46px',
                   ...catalogInvalidInputStyle(loginFieldErrors.password)
                 }}>
                   <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
@@ -645,6 +646,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                     }}
                     style={{
                       flex: 1,
+                      minHeight: '44px',
                       background: 'transparent',
                       border: 'none',
                       color: 'var(--text-primary)',

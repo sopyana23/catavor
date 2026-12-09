@@ -232,8 +232,8 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                 alignItems: 'center',
                 gap: '0.45rem',
                 cursor: 'pointer',
-                backgroundColor: theme.isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.12)',
-                color: '#ef4444',
+                backgroundColor: theme.isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.14)',
+                color: theme.isLight ? '#b91c1c' : '#fca5a5',
                 border: '1px solid rgba(239, 68, 68, 0.28)',
                 transition: 'all 0.18s ease'
               }}
@@ -498,7 +498,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                             padding: '0.15rem 0.55rem',
                             borderRadius: '4px',
                             backgroundColor: store.plan === 'pro_business' ? 'rgba(245, 158, 11, 0.15)' : store.plan === 'pro_starter' ? 'rgba(56, 189, 248, 0.15)' : (theme.isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'),
-                            color: store.plan === 'pro_business' ? '#d97706' : store.plan === 'pro_starter' ? '#0284c7' : theme.textMuted,
+                            color: store.plan === 'pro_business' ? (theme.isLight ? '#92400e' : '#fcd34d') : store.plan === 'pro_starter' ? (theme.isLight ? '#0369a1' : '#7dd3fc') : theme.textMuted,
                             border: `1px solid ${theme.borderLight}`,
                             textTransform: 'uppercase'
                           }}
@@ -524,7 +524,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                           <span style={{ 
                             fontSize: '0.65rem', 
                             fontWeight: 800, 
-                            color: theme.primary, 
+                            color: theme.isLight ? '#1d4ed8' : '#93c5fd', 
                             backgroundColor: theme.userCardBg, 
                             border: `1px solid ${theme.borderHover}`, 
                             padding: '0.15rem 0.6rem', 
@@ -533,7 +533,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                             alignItems: 'center',
                             gap: '0.35rem'
                           }}>
-                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: theme.primary, display: 'inline-block' }} />
+                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: theme.isLight ? '#1d4ed8' : '#93c5fd', display: 'inline-block' }} />
                             SEDANG DIBUKA
                           </span>
                         )}
@@ -574,16 +574,17 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                           transition: 'all 0.18s ease',
                           ...(isSuspended ? {
                             backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                            color: '#d97706',
+                            color: theme.isLight ? '#92400e' : '#fcd34d',
                             border: '1px solid rgba(245, 158, 11, 0.35)'
                           } : isCurrent ? {
-                            background: theme.headerGradient,
+                            backgroundColor: '#1d4ed8',
+                            backgroundImage: theme.headerGradient,
                             color: '#ffffff',
                             border: 'none',
                             boxShadow: `0 4px 14px ${theme.primaryGlow}`
                           } : {
                             backgroundColor: theme.userCardBg,
-                            color: theme.primary,
+                            color: theme.isLight ? '#1d4ed8' : '#93c5fd',
                             border: `1px solid ${theme.borderHover}`
                           })
                         }}
@@ -664,7 +665,8 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
               gap: '0.5rem',
               cursor: 'pointer',
               border: 'none',
-              background: theme.headerGradient,
+              backgroundColor: '#1d4ed8',
+              backgroundImage: theme.headerGradient,
               color: '#ffffff',
               boxShadow: `0 4px 16px ${theme.primaryGlow}`,
               transition: 'all 0.18s ease'

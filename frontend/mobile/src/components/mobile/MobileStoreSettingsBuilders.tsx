@@ -1088,7 +1088,8 @@ export function WhatsAppContactsManager({
         className="btn-secondary"
         onClick={handleAdd}
         style={{
-          padding: '0.6rem 1rem',
+          minHeight: '44px',
+          padding: '0.65rem 1rem',
           fontSize: '0.78rem',
           fontWeight: 800,
           borderRadius: '0.55rem',
@@ -1535,45 +1536,61 @@ export function OperationalHoursBuilder({
             <span style={{
               fontSize: '0.65rem',
               fontWeight: 800,
-              color: showHours ? 'var(--primary)' : 'var(--text-muted)',
+              color: showHours ? 'var(--primary)' : 'var(--text-secondary)',
               padding: '0.15rem 0.5rem',
               borderRadius: '12px',
-              backgroundColor: showHours ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.08)',
+              backgroundColor: showHours ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-deep)',
               border: showHours ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid var(--border-light)'
             }}>
               {showHours ? 'TAMPIL' : 'SEMBUNYI'}
             </span>
 
-            {/* iOS/Canva Style Toggle Switch Button */}
+            {/* iOS/Canva Style Toggle Switch Button with 44x44 accessible hit target */}
             <button
               type="button"
               role="switch"
               aria-checked={showHours}
+              aria-label="Tampilkan jam operasional di katalog"
               onClick={() => onToggleShowHours(!showHours)}
               style={{
-                width: '44px',
-                height: '24px',
-                borderRadius: '14px',
-                backgroundColor: showHours ? 'var(--primary)' : 'rgba(255, 255, 255, 0.2)',
-                border: showHours ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                padding: '2px',
+                minWidth: '44px',
+                minHeight: '44px',
+                padding: 0,
+                background: 'transparent',
+                border: 'none',
                 cursor: 'pointer',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: showHours ? 'flex-end' : 'flex-start',
-                transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)'
+                justifyContent: 'center',
+                flexShrink: 0
               }}
             >
-              <div
+              <span
                 style={{
-                  width: '18px',
-                  height: '18px',
-                  borderRadius: '50%',
-                  backgroundColor: '#ffffff',
-                  boxShadow: '0 2px 5px rgba(0,0,0,0.3)',
-                  transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)'
+                  width: '44px',
+                  height: '24px',
+                  borderRadius: '14px',
+                  backgroundColor: showHours ? 'var(--primary)' : 'var(--border-hover, rgba(148, 163, 184, 0.35))',
+                  border: showHours ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                  padding: '2px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: showHours ? 'flex-end' : 'flex-start',
+                  transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                  boxSizing: 'border-box'
                 }}
-              />
+              >
+                <span
+                  style={{
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '50%',
+                    backgroundColor: '#ffffff',
+                    boxShadow: '0 2px 5px rgba(0,0,0,0.3)',
+                    transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)'
+                  }}
+                />
+              </span>
             </button>
           </div>
         )}

@@ -607,12 +607,15 @@
   --primary-strong: #93c5fd;
   --on-primary: #061021;
   --warning: #fbbf24;
-  --status-success-text: #34d399;
-  --status-warning-text: #fbbf24;
-  --status-info-text: #38bdf8;
-  --status-danger-text: #f87171;
-  --status-accent-text: #c084fc;
-  --status-orange-text: #fb923c;
+  --status-success-text: #6ee7b7;
+  --status-open-text: #6ee7b7;
+  --status-warning-text: #fcd34d;
+  --status-info-text: #7dd3fc;
+  --status-danger-text: #fca5a5;
+  --status-closed-text: #fca5a5;
+  --status-accent-text: #d8b4fe;
+  --status-purple-text: #d8b4fe;
+  --status-orange-text: #fdba74;
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.42);
   --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.30);
 }
@@ -723,6 +726,23 @@
 [data-theme="navy"],
 [data-theme="admin-light"] {
   --primary-strong: #1d4ed8;
+}
+
+:root[data-theme="admin-light"],
+html[data-theme="admin-light"],
+body[data-theme="admin-light"],
+[data-theme="admin-light"] {
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-strong: #1e40af;
+  --status-success-text: #065f46;
+  --status-open-text: #065f46;
+  --status-warning-text: #92400e;
+  --status-info-text: #0369a1;
+  --status-danger-text: #b91c1c;
+  --status-closed-text: #991b1b;
+  --status-orange-text: #9a3412;
+  --status-purple-text: #6d28d9;
 }
 
 * {

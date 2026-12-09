@@ -400,7 +400,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
             }
           : {
-              backgroundColor: '#059669',
+              backgroundColor: '#047857',
               color: '#ffffff',
               border: '1px solid rgba(255,255,255,0.22)',
               borderRadius: effectiveBadgeStyle === 'pill' ? '999px' : '5px',
@@ -644,8 +644,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   data-preview-viewport-toggle={id}
                   onClick={() => setPreviewViewport(id)}
                   style={{
-                    minHeight: '26px',
-                    padding: '0.18rem 0.52rem',
+                    minHeight: isDesktop ? '26px' : '44px',
+                    padding: isDesktop ? '0.18rem 0.52rem' : '0.3rem 0.72rem',
                     borderRadius: '999px',
                     border: 'none',
                     backgroundColor: activeVp ? 'var(--primary)' : 'transparent',
@@ -693,8 +693,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   data-preview-page-toggle={mode.id}
                   onClick={() => setPreviewPage(mode.id)}
                   style={{
-                    minHeight: '26px',
-                    padding: '0.18rem 0.6rem',
+                    minHeight: isDesktop ? '26px' : '44px',
+                    padding: isDesktop ? '0.18rem 0.6rem' : '0.3rem 0.75rem',
                     borderRadius: '999px',
                     border: 'none',
                     backgroundColor: activeMode ? 'var(--primary)' : 'transparent',
@@ -1653,7 +1653,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           onClick={handleResetDefault}
           disabled={isBusy}
           style={{
-            minHeight: '40px',
+            minHeight: isDesktop ? '40px' : '44px',
             padding: '0.45rem 0.8rem',
             borderRadius: '8px',
             border: '1px solid var(--border-light)',
@@ -1677,7 +1677,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           disabled={isBusy}
           data-testid="studio-save-theme-btn"
           style={{
-            minHeight: '42px',
+            minHeight: isDesktop ? '42px' : '44px',
             padding: '0.5rem 1.15rem',
             borderRadius: '8px',
             border: 'none',
@@ -1794,7 +1794,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 data-testid="studio-inspiration-undo-btn"
                 onClick={handleUndoInspiration}
                 style={{
-                  minHeight: isMobile ? '38px' : '32px',
+                  minHeight: isDesktop ? '32px' : '44px',
                   padding: '0.26rem 0.7rem',
                   borderRadius: '7px',
                   border: '1px solid var(--border-light)',
@@ -1858,7 +1858,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   onClick={() => setActiveTab(id)}
                   style={{
                     flex: isMobile ? undefined : '1 1 auto',
-                    minHeight: '42px',
+                    minHeight: isDesktop ? '42px' : '44px',
                     padding: isMobile ? '0.35rem 0.2rem' : '0.4rem 0.55rem',
                     borderRadius: '8px',
                     border: active ? '1px solid var(--primary)' : '1px solid transparent',

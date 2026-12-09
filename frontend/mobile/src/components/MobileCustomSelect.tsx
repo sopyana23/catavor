@@ -618,7 +618,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
                 padding: '0.12rem 0.5rem',
                 borderRadius: '999px',
                 backgroundColor: selectedOption.badgeBg || 'rgba(56, 189, 248, 0.15)',
-                color: selectedOption.badgeColor || '#38bdf8'
+                color: selectedOption.badgeColor || 'var(--status-info-text, #0369a1)'
               }}
             >
               {selectedOption.badge !== undefined ? selectedOption.badge : selectedOption.count}

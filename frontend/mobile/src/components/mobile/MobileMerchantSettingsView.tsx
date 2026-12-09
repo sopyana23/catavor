@@ -893,7 +893,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                           color: storeQuota?.plan?.has_custom_domain ? 'var(--primary)' : '#d97706',
                                           flexShrink: 0
                                         }}>
-                                          <Globe size={20} style={{ color: storeQuota?.plan?.has_custom_domain ? 'var(--primary)' : '#d97706' }} />
+                                          <Globe size={20} style={{ color: storeQuota?.plan?.has_custom_domain ? 'var(--primary)' : 'var(--status-warning-text, #92400e)' }} />
                                         </div>
                                         <div style={{ flex: 1 }}>
                                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
@@ -904,7 +904,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               padding: '2px 6px',
                                               borderRadius: '4px',
                                               backgroundColor: 'rgba(245, 158, 11, 0.16)',
-                                              color: '#d97706',
+                                              color: 'var(--status-warning-text, #92400e)',
                                               border: '1px solid rgba(245, 158, 11, 0.35)',
                                               display: 'inline-flex',
                                               alignItems: 'center',
@@ -1023,20 +1023,20 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   <label className="form-label" style={{ margin: 0 }}>ID / Tautan Katalog *</label>
                                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem' }}>
                                                     {slugCheckStatus === 'checking' && (
-                                                      <span style={{ color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                                      <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                                                         <Loader size={11} className="animate-spin" /> Cek...
                                                       </span>
                                                     )}
                                                     {slugCheckStatus === 'available' && (
-                                                      <span style={{ color: '#34d399', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                                      <span style={{ color: 'var(--status-success-text, #065f46)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                                                         <Check size={12} /> {slugCheckMessage}
                                                       </span>
                                                     )}
                                                     {slugCheckStatus === 'current' && (
-                                                      <span style={{ color: '#94a3b8', fontWeight: 600 }}>Tautan Saat Ini</span>
+                                                      <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Tautan Saat Ini</span>
                                                     )}
                                                     {(slugCheckStatus === 'taken' || slugCheckStatus === 'invalid') && (
-                                                      <span style={{ color: '#f87171', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                                      <span style={{ color: 'var(--status-danger-text, #b91c1c)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                                                         <AlertTriangle size={12} /> {slugCheckMessage}
                                                       </span>
                                                     )}
@@ -1086,7 +1086,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   />
                                                 </div>
                                                 <CatalogFieldError message={settingsFieldErrors.settings_store_slug} />
-                                                <p style={{ fontSize: '0.7rem', color: '#94a3b8', margin: '0.3rem 0 0 0', lineHeight: 1.35 }}>
+                                                <p style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', margin: '0.3rem 0 0 0', lineHeight: 1.35 }}>
                                                   Alamat link publik katalog. Hanya huruf kecil, angka, dan strip (-).
                                                 </p>
                                               </div>
@@ -1367,11 +1367,12 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                             }}
                                                             style={{
                                                               width: '100%',
+                                                              minHeight: '44px',
                                                               display: 'inline-flex',
                                                               alignItems: 'center',
                                                               justifyContent: 'center',
                                                               gap: '0.4rem',
-                                                              padding: '0.6rem 1rem',
+                                                              padding: '0.65rem 1rem',
                                                               fontSize: '0.8rem',
                                                               fontWeight: 800,
                                                               boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
@@ -1526,16 +1527,17 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                       setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
                                                     }}
                                                     style={{
-                                                      display: 'flex',
+                                                      minHeight: '44px',
+                                                      display: 'inline-flex',
                                                       alignItems: 'center',
-                                                      gap: '0.25rem',
-                                                      padding: '0.3rem 0.65rem',
-                                                      fontSize: '0.7rem',
+                                                      gap: '0.3rem',
+                                                      padding: '0.45rem 0.75rem',
+                                                      fontSize: '0.74rem',
                                                       fontWeight: 700,
                                                       backgroundColor: 'var(--primary-glow)',
                                                       color: 'var(--primary)',
                                                       border: '1px solid var(--border-light)',
-                                                      borderRadius: '0.25rem',
+                                                      borderRadius: '0.45rem',
                                                       cursor: 'pointer'
                                                     }}
                                                   >
@@ -1649,6 +1651,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               disabled={settingsLoading || settings.dormancy_status === 'suspended' || settings.is_suspended}
                                               style={{
                                                 marginTop: '0.5rem',
+                                                minHeight: '44px',
                                                 padding: '0.75rem',
                                                 fontWeight: 800,
                                                 ...((settings.dormancy_status === 'suspended' || settings.is_suspended) ? { opacity: 0.5, cursor: 'not-allowed' } : {})
@@ -1676,55 +1679,64 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                             position: 'fixed',
                                             inset: 0,
                                             zIndex: 9999,
-                                            backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                                            backgroundColor: 'rgba(15, 23, 42, 0.68)',
                                             backdropFilter: 'blur(8px)',
+                                            WebkitBackdropFilter: 'blur(8px)',
                                             display: 'flex',
                                             alignItems: 'flex-end',
-                                            justifyContent: 'center'
+                                            justifyContent: 'center',
+                                            touchAction: 'none'
                                           }}
                                         >
                                           <div
+                                            role="dialog"
+                                            aria-modal="true"
+                                            aria-labelledby="mobile-slug-confirm-title"
                                             onClick={(e) => e.stopPropagation()}
                                             style={{
                                               width: '100%',
                                               maxWidth: '480px',
-                                              borderTopLeftRadius: '1.35rem',
-                                              borderTopRightRadius: '1.35rem',
+                                              maxHeight: '90dvh',
+                                              overflowY: 'auto',
+                                              overscrollBehavior: 'contain',
+                                              borderTopLeftRadius: '1.5rem',
+                                              borderTopRightRadius: '1.5rem',
                                               borderTop: '1px solid rgba(239, 68, 68, 0.4)',
-                                              background: 'linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(9, 9, 11, 0.99) 100%)',
-                                              boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.75)',
-                                              paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
-                                              transform: `translateY(${adminSheetDragY < 0 ? adminSheetDragY * 0.16 : adminSheetDragY}px)`,
+                                              backgroundColor: 'var(--bg-card)',
+                                              color: 'var(--text-primary)',
+                                              boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.35)',
+                                              paddingBottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
+                                              transform: `translateY(${adminSheetDragY < 0 ? Math.max(-24, adminSheetDragY * 0.18) : adminSheetDragY}px)`,
                                               transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
                                             }}
                                           >
                                             <div
                                               {...createAdminSheetDragHandlers(() => !settingsLoading && setShowSlugConfirmModal(false))}
-                                              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.9rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.08)', userSelect: 'none' }}
+                                              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.9rem 1.25rem', borderBottom: '1px solid var(--border-light)', userSelect: 'none' }}
                                             >
                                               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
-                                                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'rgba(255,255,255,0.22)' }} />
+                                                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'var(--border-hover, var(--text-muted))', opacity: 0.55 }} />
                                               </div>
                                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                                 <div style={{
                                                   width: '38px',
                                                   height: '38px',
                                                   borderRadius: '9px',
-                                                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                                                  border: '1px solid rgba(239, 68, 68, 0.4)',
+                                                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                                                  border: '1px solid rgba(239, 68, 68, 0.35)',
                                                   display: 'flex',
                                                   alignItems: 'center',
                                                   justifyContent: 'center',
-                                                  color: '#ef4444',
+                                                  color: 'var(--status-danger-text, #b91c1c)',
                                                   flexShrink: 0
                                                 }}>
                                                   <AlertTriangle size={20} />
                                                 </div>
                                                 <div>
-                                                  <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#ffffff' }}>
+                                                  <h3 id="mobile-slug-confirm-title" style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                                                     Ubah Tautan Toko?
                                                   </h3>
-                                                  <p style={{ margin: 0, fontSize: '0.72rem', color: '#94a3b8' }}>
+                                                  <p style={{ margin: 0, fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
                                                     Tautan lama akan langsung dinonaktifkan
                                                   </p>
                                                 </div>
@@ -1740,9 +1752,9 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                 marginBottom: '1rem',
                                                 fontSize: '0.76rem',
                                                 lineHeight: 1.5,
-                                                color: '#fca5a5'
+                                                color: 'var(--text-primary)'
                                               }}>
-                                                <p style={{ margin: '0 0 0.4rem 0', fontWeight: 700, color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                                <p style={{ margin: '0 0 0.4rem 0', fontWeight: 700, color: 'var(--status-danger-text, #b91c1c)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                                   <AlertTriangle size={14} />
                                                   <span>Dampak Pergantian Tautan:</span>
                                                 </p>
@@ -1756,14 +1768,14 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               <div style={{
                                                 marginBottom: '1.25rem',
                                                 padding: '0.75rem 0.85rem',
-                                                background: 'rgba(255,255,255,0.03)',
+                                                backgroundColor: 'var(--bg-deep)',
                                                 borderRadius: '0.55rem',
                                                 border: '1px solid var(--border-light)'
                                               }}>
-                                                <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
+                                                <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
                                                   Tautan Baru Anda:
                                                 </div>
-                                                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#38bdf8', fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                                                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--status-info-text, #0369a1)', fontFamily: 'monospace', wordBreak: 'break-all' }}>
                                                   https://catavor.com/{settingsSlug.trim().toLowerCase()}
                                                 </div>
                                               </div>
@@ -1890,13 +1902,16 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                         type="button"
                                                         onClick={() => setMasterCategoryContextTab(tab.id)}
                                                         style={{
-                                                          padding: '0.32rem 0.65rem',
-                                                          borderRadius: '0.45rem',
-                                                          fontSize: '0.72rem',
+                                                          minHeight: '44px',
+                                                          padding: '0.45rem 0.78rem',
+                                                          borderRadius: '0.5rem',
+                                                          fontSize: '0.74rem',
                                                           fontWeight: 700,
                                                           whiteSpace: 'nowrap',
+                                                          display: 'inline-flex',
+                                                          alignItems: 'center',
                                                           border: masterCategoryContextTab === tab.id ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                                          backgroundColor: masterCategoryContextTab === tab.id ? 'var(--primary)' : 'rgba(255,255,255,0.04)',
+                                                          backgroundColor: masterCategoryContextTab === tab.id ? 'var(--primary)' : 'var(--bg-deep)',
                                                           color: masterCategoryContextTab === tab.id ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                                           cursor: 'pointer'
                                                         }}

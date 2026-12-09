@@ -509,13 +509,14 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                 className="btn-primary"
                                 disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
                                 style={{
-                                  padding: '0.35rem 0.65rem',
+                                  minHeight: '44px',
+                                  padding: '0.4rem 0.75rem',
                                   borderRadius: '0.5rem',
                                   fontSize: '0.75rem',
                                   fontWeight: 800,
                                   display: 'flex',
                                   alignItems: 'center',
-                                  gap: '0.2rem',
+                                  gap: '0.25rem',
                                   cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
                                   opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1,
                                   whiteSpace: 'nowrap',

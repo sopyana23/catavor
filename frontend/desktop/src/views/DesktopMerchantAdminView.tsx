@@ -15,7 +15,7 @@ import { appendViewParam, resolveAuthenticatedRedirect } from '../utils/authSync
 import { smartBack } from '../utils/navigation';
 import { normalizeNotification, parseModerationCase } from '../utils/notificationHelpers';
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
-import { AlertCircle, Archive, ArrowLeft, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Clock, Edit3, Eye, FileText, Layers, Loader, Loader2, Lock, Mail, MessageSquare, Paperclip, RefreshCw, RotateCcw, Scale, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Store, User } from 'lucide-react';
+import { AlertCircle, Archive, ArrowLeft, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Clock, Edit3, Eye, FileText, Layers, Loader, Loader2, Lock, Mail, MessageSquare, Paperclip, RefreshCw, RotateCcw, Scale, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Store, User, X } from 'lucide-react';
 
 const PlatformRolePortal = React.lazy(() => import('../components/PlatformRolePortal').then(m => ({ default: m.PlatformRolePortal })))
 const MerchantAdminShell = React.lazy(() => import('../components/MerchantAdminShell').then(m => ({ default: m.MerchantAdminShell })))
@@ -1375,10 +1375,14 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                   padding: '0.15rem 0.55rem',
                                   borderRadius: '999px',
                                   backgroundColor: effectiveTicket?.status === 'resolved' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.12)',
-                                  color: effectiveTicket?.status === 'resolved' ? '#10b981' : '#ef4444',
-                                  border: `1px solid ${effectiveTicket?.status === 'resolved' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`
+                                  color: effectiveTicket?.status === 'resolved' ? 'var(--status-success-text, #065f46)' : 'var(--status-danger-text, #b91c1c)',
+                                  border: `1px solid ${effectiveTicket?.status === 'resolved' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.3rem'
                                 }}>
-                                  {effectiveTicket?.status === 'resolved' ? '✓ Banding Diterima / Selesai' : '● Sesi Banding Terbuka'}
+                                  {effectiveTicket?.status === 'resolved' ? <Check size={11} /> : <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'currentColor' }} />}
+                                  <span>{effectiveTicket?.status === 'resolved' ? 'Banding Diterima / Selesai' : 'Sesi Banding Terbuka'}</span>
                                 </span>
                               </div>
                               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
@@ -1684,10 +1688,11 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                       )}
                                       <button
                                         type="button"
+                                        aria-label="Hapus lampiran"
                                         onClick={() => setTicketReplyAttachments((prev: any[]) => prev.filter((_: any, i: number) => i !== idx))}
-                                        style={{ position: 'absolute', top: '2px', right: '2px', width: '16px', height: '16px', borderRadius: '50%', backgroundColor: '#ef4444', color: '#fff', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.6rem', cursor: 'pointer', padding: 0 }}
+                                        style={{ position: 'absolute', top: '2px', right: '2px', width: '16px', height: '16px', borderRadius: '50%', backgroundColor: '#b91c1c', color: '#fff', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.6rem', cursor: 'pointer', padding: 0 }}
                                       >
-                                        ✕
+                                        <X size={10} />
                                       </button>
                                     </div>
                                   );
@@ -2391,10 +2396,11 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                             {adminSearch && (
                               <button
                                 type="button"
+                                aria-label="Hapus pencarian"
                                 onClick={() => { setAdminSearch(''); setAdminPage(1); }}
                                 style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'var(--border-light)', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.75rem', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                               >
-                                ✕
+                                <X size={12} />
                               </button>
                             )}
                           </div>
@@ -2494,7 +2500,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                     fontSize: '0.74rem',
                                     fontWeight: 700,
                                     border: 'none',
-                                    backgroundColor: adminActiveFilter === 'active' ? '#10b981' : 'transparent',
+                                    backgroundColor: adminActiveFilter === 'active' ? '#047857' : 'transparent',
                                     color: adminActiveFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease',
@@ -2515,7 +2521,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                     fontSize: '0.74rem',
                                     fontWeight: 700,
                                     border: 'none',
-                                    backgroundColor: adminActiveFilter === 'archived' ? '#ef4444' : 'transparent',
+                                    backgroundColor: adminActiveFilter === 'archived' ? '#b91c1c' : 'transparent',
                                     color: adminActiveFilter === 'archived' ? '#ffffff' : 'var(--text-secondary)',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease',
@@ -2645,14 +2651,14 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                       border: isSelected ? `1px solid ${cfg.color}` : '1px solid var(--border-light)',
                                       cursor: 'pointer',
                                       backgroundColor: isSelected ? `${cfg.color}20` : 'transparent',
-                                      color: isSelected ? cfg.color : 'var(--text-secondary)',
+                                      color: isSelected ? cfg.textColor : 'var(--text-secondary)',
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: '0.35rem',
                                       transition: 'all 0.15s ease'
                                     }}
                                   >
-                                    <Icon size={13} style={{ color: isSelected ? cfg.color : undefined }} />
+                                    <Icon size={13} style={{ color: isSelected ? cfg.textColor : undefined }} />
                                     <span>{cfg.label}</span>
                                     <span style={{
                                       padding: '0.06rem 0.42rem',

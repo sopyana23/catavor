@@ -347,7 +347,7 @@ export const VideoPreviewInput: React.FC<{
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          style={{ width: '100%', fontSize: '0.84rem', paddingRight: parsed?.isValid ? '125px' : '1rem' }}
+          style={{ width: '100%', minHeight: '44px', fontSize: '0.84rem', paddingRight: parsed?.isValid ? '125px' : '1rem' }}
         />
         {parsed?.isValid && (
           <span style={{

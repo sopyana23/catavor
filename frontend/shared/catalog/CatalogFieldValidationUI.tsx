@@ -21,7 +21,7 @@ export const CatalogFieldError: React.FC<CatalogFieldErrorProps> = ({ message, s
         marginTop: '0.3rem',
         fontSize: '0.73rem',
         fontWeight: 600,
-        color: '#ef4444',
+        color: 'var(--status-danger-text, #b91c1c)',
         lineHeight: 1.35,
         ...style
       }}
@@ -58,8 +58,8 @@ export const CatalogFreePriceSwitch: React.FC<CatalogFreePriceSwitchProps> = ({
         display: 'inline-flex',
         alignItems: 'center',
         gap: '0.35rem',
-        padding: compact ? '0.2rem 0.55rem' : '0.25rem 0.65rem',
-        minHeight: compact ? '28px' : '30px',
+        padding: compact ? '0.4rem 0.75rem' : '0.45rem 0.8rem',
+        minHeight: '44px',
         borderRadius: '999px',
         border: isFree ? '1px solid var(--primary)' : '1px solid var(--border-light)',
         backgroundColor: isFree ? 'rgba(16, 185, 129, 0.14)' : 'var(--bg-deep)',

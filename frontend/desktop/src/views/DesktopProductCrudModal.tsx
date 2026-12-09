@@ -242,13 +242,13 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   </span>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '0.5rem' }}>
                     {[
-                      { id: 'physical', name: 'Barang Fisik', icon: Package, color: '#2563eb' },
-                      { id: 'food', name: 'Kuliner', icon: Utensils, color: '#ea580c' },
-                      { id: 'digital', name: 'Item Digital', icon: FileCode, color: '#8b5cf6' },
-                      { id: 'service', name: 'Jasa & Layanan', icon: Wrench, color: '#d97706' },
-                      { id: 'plant', name: 'Tanaman', icon: Sprout, color: '#059669' },
-                      { id: 'fauna', name: 'Hewan', icon: PawPrint, color: '#e11d48' },
-                      { id: 'property', name: 'Properti', icon: Building2, color: '#0891b2' }
+                      { id: 'physical', name: 'Barang Fisik', icon: Package, color: '#1d4ed8', textColor: 'var(--primary)' },
+                      { id: 'food', name: 'Kuliner', icon: Utensils, color: '#c2410c', textColor: 'var(--status-orange-text, #9a3412)' },
+                      { id: 'digital', name: 'Item Digital', icon: FileCode, color: '#6d28d9', textColor: 'var(--status-purple-text, #6d28d9)' },
+                      { id: 'service', name: 'Jasa & Layanan', icon: Wrench, color: '#b45309', textColor: 'var(--status-warning-text, #92400e)' },
+                      { id: 'plant', name: 'Tanaman', icon: Sprout, color: '#047857', textColor: 'var(--status-success-text, #065f46)' },
+                      { id: 'fauna', name: 'Hewan', icon: PawPrint, color: '#be123c', textColor: 'var(--status-danger-text, #b91c1c)' },
+                      { id: 'property', name: 'Properti', icon: Building2, color: '#0369a1', textColor: 'var(--status-info-text, #0369a1)' }
                     ].map((cat) => {
                       const CatIcon = cat.icon;
                       const isSelected = crudForm.product_type === cat.id;
@@ -335,13 +335,13 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                             borderRadius: '0.6rem',
                             border: isSelected ? `2px solid ${cat.color}` : '1px solid var(--border-light)',
                             backgroundColor: isSelected ? `${cat.color}15` : 'var(--bg-deep)',
-                            color: isSelected ? cat.color : 'var(--text-secondary)',
+                            color: isSelected ? cat.textColor : 'var(--text-secondary)',
                             cursor: 'pointer',
                             transition: 'all 0.15s ease',
                             boxShadow: isSelected ? `0 2px 10px ${cat.color}25` : 'none'
                           }}
                         >
-                          <CatIcon size={16} style={{ color: isSelected ? cat.color : 'var(--text-muted)' }} />
+                          <CatIcon size={16} style={{ color: isSelected ? cat.textColor : 'var(--text-muted)' }} />
                           <span style={{ fontSize: '0.78rem', fontWeight: isSelected ? 800 : 600, whiteSpace: 'nowrap' }}>
                             {cat.name}
                           </span>
@@ -385,9 +385,9 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       gap: '0.75rem'
                     }}
                   >
-                    <ShieldAlert size={18} style={{ color: '#d97706', flexShrink: 0, marginTop: '0.1rem' }} />
+                    <ShieldAlert size={18} style={{ color: 'var(--status-warning-text, #92400e)', flexShrink: 0, marginTop: '0.1rem' }} />
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#d97706', marginBottom: '0.2rem' }}>
+                      <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', marginBottom: '0.2rem' }}>
                         Item Memerlukan Perbaikan Data Kepatuhan
                       </div>
                       <p style={{ margin: 0, fontSize: '0.79rem', color: 'var(--text-primary)', lineHeight: 1.45 }}>
@@ -927,7 +927,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                 {/* 2. ITEM DIGITAL */}
                 {crudForm.product_type === 'digital' && (
                   <div style={{ background: 'rgba(139, 92, 246, 0.05)', border: '1px solid rgba(139, 92, 246, 0.2)', padding: '1.25rem', borderRadius: '0.85rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#c084fc', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--status-purple-text, #6d28d9)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
                       Atribut Spesifik Item Digital
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
@@ -995,7 +995,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   ].filter(Boolean).join(' \u00D7 ');
                   return (
                     <div style={{ background: 'rgba(225, 29, 72, 0.05)', border: '1px solid rgba(225, 29, 72, 0.2)', padding: '1.25rem', borderRadius: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#fb7185', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--status-danger-text, #b91c1c)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
                         Atribut Spesifik Hewan
                       </span>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
@@ -1148,7 +1148,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                 {/* TANAMAN */}
                 {crudForm.product_type === 'plant' && (
                   <div style={{ background: 'rgba(5, 150, 105, 0.05)', border: '1px solid rgba(5, 150, 105, 0.2)', padding: '1.25rem', borderRadius: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--status-success-text, #065f46)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
                       Atribut Spesifik Tanaman
                     </span>
 
@@ -1293,7 +1293,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                 {/* 4. JASA & LAYANAN */}
                 {crudForm.product_type === 'service' && (
                   <div style={{ background: 'rgba(217, 119, 6, 0.05)', border: '1px solid rgba(217, 119, 6, 0.2)', padding: '1.25rem', borderRadius: '0.85rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#fbbf24', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
                       Atribut Spesifik Jasa &amp; Layanan
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '0.85rem' }}>
@@ -1552,7 +1552,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                 {/* 6. KULINER & MAKANAN */}
                 {crudForm.product_type === 'food' && (
                   <div style={{ background: 'rgba(220, 38, 38, 0.05)', border: '1px solid rgba(220, 38, 38, 0.2)', padding: '1.25rem', borderRadius: '0.85rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#f87171', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--status-orange-text, #9a3412)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
                       Atribut Spesifik Kuliner &amp; Makanan
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
@@ -2061,8 +2061,8 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                 setShowRekberExplainerModal(true);
                               }}
                               style={{
-                                background: 'var(--primary-glow)',
-                                border: '1px solid rgba(16, 185, 129, 0.25)',
+                                background: 'var(--bg-card)',
+                                border: '1px solid var(--border-light)',
                                 color: 'var(--primary)',
                                 cursor: 'pointer',
                                 fontSize: '0.68rem',
@@ -2070,8 +2070,8 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '0.25rem',
-                                padding: '0.12rem 0.45rem',
-                                borderRadius: '0.3rem',
+                                padding: '0.16rem 0.5rem',
+                                borderRadius: '0.35rem',
                                 whiteSpace: 'nowrap',
                                 transition: 'all 0.15s ease'
                               }}
@@ -2435,7 +2435,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                           style={{ marginTop: '2px' }}
                         />
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#f59e0b' }}>Arsipkan Sementara</div>
+                          <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--status-warning-text, #92400e)' }}>Arsipkan Sementara</div>
                           <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', marginTop: '2px' }}>Sembunyikan dari pembeli (data tersimpan)</div>
                         </div>
                       </label>
@@ -2488,7 +2488,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     fontWeight: 700,
                     borderRadius: '0.5rem',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary, #ffffff)',
                     border: 'none',
                     boxShadow: '0 2px 10px var(--primary-glow)',
                     cursor: crudLoading ? 'not-allowed' : 'pointer',

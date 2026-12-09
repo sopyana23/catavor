@@ -135,8 +135,9 @@ export const MobileQuotaWidget: React.FC<{
           onClick={onOpenUpgrade}
           className={isFree ? "btn-primary" : "btn-secondary"}
           style={{
-            padding: '0.35rem 0.75rem',
-            borderRadius: '0.45rem',
+            minHeight: '44px',
+            padding: '0.45rem 0.85rem',
+            borderRadius: '0.5rem',
             fontSize: '0.74rem',
             fontWeight: 800,
             cursor: 'pointer',
@@ -197,7 +198,7 @@ export const MobileQuotaWidget: React.FC<{
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.67rem', color: 'var(--text-secondary)', marginTop: '0.08rem' }}>
             <span>Hingga {maxImagesPerItem} foto HD/item · WebP otomatis</span>
             {quota.archived_items_count > 0 && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: '#f59e0b', fontWeight: 700 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--status-warning-text, #92400e)', fontWeight: 700 }}>
                 <Archive size={9} strokeWidth={2.4} />
                 <span>{quota.archived_items_count} Diarsipkan</span>
               </span>
@@ -211,7 +212,7 @@ export const MobileQuotaWidget: React.FC<{
             borderRadius: '0.5rem',
             background: quota.is_storage_over_limit ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
             border: `1px solid ${quota.is_storage_over_limit ? 'rgba(239, 68, 68, 0.32)' : 'rgba(245, 158, 11, 0.32)'}`,
-            color: quota.is_storage_over_limit ? '#ef4444' : '#b45309',
+            color: quota.is_storage_over_limit ? 'var(--status-danger-text, #b91c1c)' : 'var(--status-warning-text, #92400e)',
             fontSize: '0.68rem',
             fontWeight: 700,
           }}>

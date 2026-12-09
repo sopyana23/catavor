@@ -226,7 +226,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
         return {
           icon: ShieldCheck,
           label: 'Autentikasi',
-          color: '#10b981',
+          color: 'var(--status-success-text, #065f46)',
           bg: 'rgba(16, 185, 129, 0.15)',
           border: 'rgba(16, 185, 129, 0.3)'
         };
@@ -235,7 +235,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
         return {
           icon: Package,
           label: 'Produk',
-          color: '#60a5fa',
+          color: 'var(--status-info-text, #0369a1)',
           bg: 'rgba(59, 130, 246, 0.15)',
           border: 'rgba(59, 130, 246, 0.3)'
         };
@@ -244,7 +244,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
         return {
           icon: Store,
           label: 'Katalog',
-          color: '#a855f7',
+          color: 'var(--status-purple-text, #6d28d9)',
           bg: 'rgba(168, 85, 247, 0.15)',
           border: 'rgba(168, 85, 247, 0.3)'
         };
@@ -253,7 +253,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
         return {
           icon: CreditCard,
           label: 'Paket',
-          color: '#f59e0b',
+          color: 'var(--status-warning-text, #92400e)',
           bg: 'rgba(245, 158, 11, 0.15)',
           border: 'rgba(245, 158, 11, 0.3)'
         };
@@ -261,7 +261,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
         return {
           icon: Flag,
           label: 'Moderasi',
-          color: '#f43f5e',
+          color: 'var(--status-danger-text, #b91c1c)',
           bg: 'rgba(244, 63, 94, 0.15)',
           border: 'rgba(244, 63, 94, 0.3)'
         };
@@ -269,7 +269,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
         return {
           icon: FileText,
           label: category || 'Aktivitas',
-          color: '#64748b',
+          color: 'var(--text-secondary)',
           bg: 'rgba(148, 163, 184, 0.15)',
           border: 'rgba(148, 163, 184, 0.3)'
         };
@@ -324,7 +324,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
                   cursor: 'pointer',
                   border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                   backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
-                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                  color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   boxShadow: isActive ? '0 2px 8px var(--primary-glow)' : 'none',
                   transition: 'all 0.2s ease',
                   whiteSpace: 'nowrap'
@@ -830,10 +830,10 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
                       type="button"
                       onClick={() => handleCopyDiff(selectedLog.changes)}
                       style={{
-                        minHeight: '36px',
+                        minHeight: '44px',
                         background: 'none',
                         border: 'none',
-                        color: copiedDiff ? '#10b981' : 'var(--primary)',
+                        color: copiedDiff ? 'var(--status-success-text, #065f46)' : 'var(--primary)',
                         fontSize: '0.74rem',
                         fontWeight: 700,
                         cursor: 'pointer',

@@ -3478,8 +3478,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 onClick={() => setIsNavExpanded(true)}
                 title="Perluas Menu Navigasi"
                 style={{
-                  width: '42px',
-                  height: '42px',
+                  width: '44px',
+                  height: '44px',
+                  minWidth: '44px',
+                  minHeight: '44px',
                   borderRadius: '0.65rem',
                   backgroundColor: storeSettings.logo_url ? 'transparent' : 'rgba(30, 58, 138, 0.12)',
                   border: '1px solid var(--border-light)',
@@ -3678,7 +3680,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               title="Keluar Akun"
               style={{
                 width: '100%',
-                height: '42px',
+                minHeight: '44px',
+                height: '44px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.75rem',
@@ -3687,7 +3690,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 borderRadius: '0.6rem',
                 border: '1px solid rgba(239, 68, 68, 0.25)',
                 backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                color: '#ef4444',
+                color: 'var(--status-danger-text, #b91c1c)',
                 cursor: 'pointer',
                 fontWeight: 600
               }}
@@ -3946,7 +3949,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     }}
                     style={{
                       width: '100%',
-                      minHeight: '42px',
+                      minHeight: '44px',
                       padding: '0.55rem 2.2rem 0.55rem 2.35rem',
                       borderRadius: '0.55rem',
                       border: '1px solid var(--border-light)',
@@ -4129,7 +4132,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           fontSize: '0.76rem',
                           fontWeight: 700,
                           border: 'none',
-                          backgroundColor: productStatusFilter === 'active' ? '#10b981' : 'transparent',
+                          backgroundColor: productStatusFilter === 'active' ? '#047857' : 'transparent',
                           color: productStatusFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease',
@@ -4151,7 +4154,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           fontSize: '0.76rem',
                           fontWeight: 700,
                           border: 'none',
-                          backgroundColor: productStatusFilter === 'archived' ? '#ef4444' : 'transparent',
+                          backgroundColor: productStatusFilter === 'archived' ? '#b91c1c' : 'transparent',
                           color: productStatusFilter === 'archived' ? '#ffffff' : 'var(--text-secondary)',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease',
@@ -4256,7 +4259,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         fontWeight: 700,
                         border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                         cursor: 'pointer',
-                        backgroundColor: productTypeFilter === 'all' ? 'rgba(30, 58, 138, 0.12)' : 'transparent',
+                        backgroundColor: productTypeFilter === 'all' ? 'var(--primary-glow)' : 'transparent',
                         color: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--text-secondary)',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -4337,6 +4340,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               className="tablet-sticky-table-container catavor-table-scrollbar"
               style={{
                 width: '100%',
+                maxWidth: '100%',
                 maxHeight: 'none',
                 overflowY: 'hidden',
                 overflowX: 'auto',
@@ -4352,7 +4356,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 className="tablet-sticky-table"
                 style={{
                   width: '100%',
-                  minWidth: '680px',
+                  minWidth: '640px',
                   borderCollapse: 'separate',
                   borderSpacing: 0,
                   textAlign: 'left'
@@ -4404,9 +4408,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     </th>
                     <th
                       style={{
-                        width: '140px',
-                        minWidth: '130px',
-                        padding: '0.85rem 0.75rem',
+                        width: '126px',
+                        minWidth: '116px',
+                        padding: '0.85rem 0.65rem',
                         fontSize: '0.75rem',
                         fontWeight: 700,
                         color: 'var(--text-secondary)',
@@ -4424,9 +4428,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     </th>
                     <th
                       style={{
-                        width: '115px',
-                        minWidth: '105px',
-                        padding: '0.85rem 0.75rem',
+                        width: '104px',
+                        minWidth: '96px',
+                        padding: '0.85rem 0.65rem',
                         fontSize: '0.75rem',
                         fontWeight: 700,
                         color: 'var(--text-secondary)',
@@ -4444,9 +4448,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     </th>
                     <th
                       style={{
-                        width: '100px',
-                        minWidth: '95px',
-                        padding: '0.85rem 0.75rem',
+                        width: '92px',
+                        minWidth: '86px',
+                        padding: '0.85rem 0.65rem',
                         fontSize: '0.75rem',
                         fontWeight: 700,
                         color: 'var(--text-secondary)',
@@ -4464,8 +4468,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     </th>
                     <th
                       style={{
-                        width: '150px',
-                        minWidth: '140px',
+                        width: '180px',
+                        minWidth: '170px',
                         padding: '0.85rem 0.75rem',
                         fontSize: '0.75rem',
                         fontWeight: 700,
@@ -4515,7 +4519,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                               id="btn-tambah-item-pertama"
                               onClick={() => handleCancelToProductTypeSelection()}
                               style={{
-                                minHeight: '40px',
+                                minHeight: '44px',
                                 padding: '0.55rem 1.35rem',
                                 borderRadius: '0.55rem',
                                 backgroundColor: 'var(--primary)',
@@ -4539,7 +4543,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                               type="button"
                               onClick={handleResetAllFilters}
                               style={{
-                                minHeight: '36px',
+                                minHeight: '44px',
                                 padding: '0.45rem 1rem',
                                 borderRadius: '0.5rem',
                                 border: '1px solid var(--border-light)',
@@ -4731,15 +4735,15 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           </td>
 
                           {/* Aksi */}
-                          <td style={{ padding: '0.75rem 0.85rem', verticalAlign: 'middle', borderBottom: '1px solid var(--border-light)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <td style={{ padding: '0.75rem 1rem 0.75rem 0.65rem', verticalAlign: 'middle', borderBottom: '1px solid var(--border-light)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                               <button
                                 type="button"
                                 onClick={() => handleOpenProductDetail(item)}
                                 title="Lihat Detail Item"
                                 style={{
                                   minHeight: '44px',
-                                  padding: '0.35rem 0.7rem',
+                                  padding: '0.35rem 0.6rem',
                                   borderRadius: '0.5rem',
                                   border: '1px solid var(--border-light)',
                                   backgroundColor: 'var(--bg-deep)',
@@ -4748,7 +4752,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   fontWeight: 700,
                                   display: 'inline-flex',
                                   alignItems: 'center',
-                                  gap: '0.3rem',
+                                  gap: '0.28rem',
                                   cursor: 'pointer',
                                   transition: 'all 0.15s ease'
                                 }}
@@ -4764,7 +4768,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   title="Arsipkan Item (Sembunyikan dari pembeli)"
                                   style={{
                                     minHeight: '44px',
-                                    padding: '0.35rem 0.7rem',
+                                    padding: '0.35rem 0.6rem',
                                     borderRadius: '0.5rem',
                                     border: '1px solid rgba(245, 158, 11, 0.3)',
                                     backgroundColor: 'rgba(245, 158, 11, 0.08)',
@@ -4773,7 +4777,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                     fontWeight: 700,
                                     display: 'inline-flex',
                                     alignItems: 'center',
-                                    gap: '0.3rem',
+                                    gap: '0.28rem',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease'
                                   }}
@@ -4791,7 +4795,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                       title={rowModMeta.title}
                                       style={{
                                         minHeight: '44px',
-                                        padding: '0.35rem 0.7rem',
+                                        padding: '0.35rem 0.6rem',
                                         borderRadius: '0.5rem',
                                         border: `1px solid ${rowModMeta.border}`,
                                         backgroundColor: rowModMeta.bg,
@@ -4800,7 +4804,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                         fontWeight: 700,
                                         display: 'inline-flex',
                                         alignItems: 'center',
-                                        gap: '0.3rem',
+                                        gap: '0.28rem',
                                         cursor: 'pointer',
                                         transition: 'all 0.15s ease'
                                       }}
@@ -4819,7 +4823,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                       title={rowModMeta.title}
                                       style={{
                                         minHeight: '44px',
-                                        padding: '0.35rem 0.7rem',
+                                        padding: '0.35rem 0.6rem',
                                         borderRadius: '0.5rem',
                                         border: `1px solid ${rowModMeta.border}`,
                                         backgroundColor: rowModMeta.bg,
@@ -4828,7 +4832,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                         fontWeight: 700,
                                         display: 'inline-flex',
                                         alignItems: 'center',
-                                        gap: '0.3rem',
+                                        gap: '0.28rem',
                                         cursor: 'not-allowed',
                                         opacity: 0.65,
                                         transition: 'all 0.15s ease'
@@ -4846,16 +4850,16 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                     title="Aktifkan Kembali ke Katalog"
                                     style={{
                                       minHeight: '44px',
-                                      padding: '0.35rem 0.7rem',
+                                      padding: '0.35rem 0.6rem',
                                       borderRadius: '0.5rem',
                                       border: '1px solid rgba(16, 185, 129, 0.3)',
                                       backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                                      color: '#10b981',
+                                      color: 'var(--status-open-text, #065f46)',
                                       fontSize: '0.75rem',
                                       fontWeight: 700,
                                       display: 'inline-flex',
                                       alignItems: 'center',
-                                      gap: '0.3rem',
+                                      gap: '0.28rem',
                                       cursor: 'pointer',
                                       transition: 'all 0.15s ease'
                                     }}

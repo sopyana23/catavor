@@ -1170,8 +1170,9 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                             disabled={notifInitialLoading}
                                             className="btn-secondary"
                                             style={{
-                                              padding: '0.35rem 0.65rem',
-                                              fontSize: '0.72rem',
+                                              minHeight: '44px',
+                                              padding: '0.45rem 0.75rem',
+                                              fontSize: '0.74rem',
                                               display: 'flex',
                                               alignItems: 'center',
                                               gap: '0.3rem',
@@ -1283,7 +1284,8 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                             onChange={(e) => setNotifSearchQuery(e.target.value)}
                                             style={{
                                               width: '100%',
-                                              padding: '0.48rem 2rem 0.48rem 2.2rem',
+                                              minHeight: '44px',
+                                              padding: '0.55rem 2rem 0.55rem 2.2rem',
                                               borderRadius: '0.65rem',
                                               border: '1px solid var(--border-light)',
                                               background: 'var(--bg-deep)',
@@ -1310,9 +1312,9 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                           <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', overflowX: 'auto', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
                                             {[
                                               { id: 'all', label: 'Semua', count: totalNotificationsCount },
-                                              { id: 'unread', label: 'Belum Dibaca', count: unreadCount, badgeColor: '#ef4444' },
-                                              { id: 'read', label: 'Terbaca', count: readCount, badgeColor: '#10b981' },
-                                              { id: 'security', label: 'Keamanan & Kepatuhan', count: notifSecurityCount, badgeColor: '#f43f5e' },
+                                              { id: 'unread', label: 'Belum Dibaca', count: unreadCount, badgeColor: '#ef4444', badgeText: 'var(--status-danger-text, #b91c1c)' },
+                                              { id: 'read', label: 'Terbaca', count: readCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' },
+                                              { id: 'security', label: 'Keamanan & Kepatuhan', count: notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
                                               { id: 'system', label: 'Sistem Toko', count: notifSystemCount }
                                             ].map((tab) => {
                                               const isActive = (tab.id === 'all' && notifFilter === 'all' && notifCategoryFilter === 'all') ||
@@ -1325,7 +1327,8 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                   type="button"
                                                   onClick={() => handleNotifFilterChange(tab.id as any)}
                                                   style={{
-                                                    padding: '0.35rem 0.7rem',
+                                                    minHeight: '44px',
+                                                    padding: '0.45rem 0.78rem',
                                                     borderRadius: '9999px',
                                                     fontSize: '0.72rem',
                                                     fontWeight: 800,
@@ -1346,8 +1349,8 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                     fontSize: '0.66rem',
                                                     padding: '0.08rem 0.35rem',
                                                     borderRadius: '999px',
-                                                    backgroundColor: isActive ? 'rgba(255, 255, 255, 0.25)' : (tab.badgeColor ? `${tab.badgeColor}22` : 'rgba(255, 255, 255, 0.08)'),
-                                                    color: isActive ? '#ffffff' : (tab.badgeColor || 'var(--text-muted)')
+                                                    backgroundColor: isActive ? 'rgba(15, 23, 42, 0.18)' : (tab.badgeColor ? `${tab.badgeColor}22` : 'rgba(148, 163, 184, 0.14)'),
+                                                    color: isActive ? 'var(--on-primary, #ffffff)' : (tab.badgeText || 'var(--text-secondary)')
                                                   }}>
                                                     {tab.count}
                                                   </span>
@@ -1362,7 +1365,11 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                 type="button"
                                                 onClick={handleMarkAllAsRead}
                                                 style={{
-                                                  fontSize: '0.72rem',
+                                                  minHeight: '44px',
+                                                  padding: '0 0.4rem',
+                                                  display: 'inline-flex',
+                                                  alignItems: 'center',
+                                                  fontSize: '0.74rem',
                                                   fontWeight: 800,
                                                   color: 'var(--primary)',
                                                   background: 'none',
@@ -1379,9 +1386,13 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                 type="button"
                                                 onClick={() => setPendingNotifDelete({ kind: 'clear_read', readCount: notifications.filter((n: any) => n.read).length })}
                                                 style={{
-                                                  fontSize: '0.72rem',
+                                                  minHeight: '44px',
+                                                  padding: '0 0.4rem',
+                                                  display: 'inline-flex',
+                                                  alignItems: 'center',
+                                                  fontSize: '0.74rem',
                                                   fontWeight: 700,
-                                                  color: 'var(--text-muted)',
+                                                  color: 'var(--text-secondary)',
                                                   background: 'none',
                                                   border: 'none',
                                                   cursor: 'pointer',
@@ -1579,8 +1590,8 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                           setPendingNotifDelete({ kind: 'single', id: item.id, title: item.title });
                                                         }}
                                                         style={{
-                                                          minWidth: '36px',
-                                                          minHeight: '36px',
+                                                          minWidth: '44px',
+                                                          minHeight: '44px',
                                                           display: 'inline-flex',
                                                           alignItems: 'center',
                                                           justifyContent: 'center',

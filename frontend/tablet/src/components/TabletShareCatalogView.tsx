@@ -292,6 +292,7 @@ export const TabletShareCatalogView: React.FC<TabletShareCatalogViewProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             style={{
+              minHeight: '44px',
               fontSize: '0.76rem',
               color: 'var(--primary)',
               fontWeight: 700,
@@ -299,7 +300,7 @@ export const TabletShareCatalogView: React.FC<TabletShareCatalogViewProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
-              padding: '0.4rem 0.95rem',
+              padding: '0.45rem 0.95rem',
               backgroundColor: 'var(--primary-glow)',
               border: '1px solid var(--border-light)',
               borderRadius: '999px',

@@ -1310,11 +1310,13 @@ export const HeadingDropdown: React.FC<{
         style={{
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'center',
           gap: '3px',
+          minHeight: '44px',
           backgroundColor: isHighlighted ? 'var(--primary-glow, rgba(30, 58, 138, 0.15))' : (theme?.card || 'var(--bg-card, #ffffff)'),
           borderColor: isHighlighted ? 'var(--primary, #1e3a8a)' : borderCol,
           color: isHighlighted ? 'var(--primary, #1e3a8a)' : (theme?.textSecondary || 'var(--text-secondary, #334155)'),
-          padding: '0.25rem 0.55rem',
+          padding: '0.25rem 0.65rem',
           borderRadius: '0.35rem',
           fontSize: '0.78rem',
           fontWeight: isHighlighted ? 800 : 700,
@@ -1532,11 +1534,13 @@ export const ListDropdown: React.FC<{
         style={{
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'center',
           gap: '3px',
+          minHeight: '44px',
           backgroundColor: isHighlighted ? 'var(--primary-glow, rgba(30, 58, 138, 0.15))' : (theme?.card || 'var(--bg-card, #ffffff)'),
           borderColor: isHighlighted ? 'var(--primary, #1e3a8a)' : borderCol,
           color: isHighlighted ? 'var(--primary, #1e3a8a)' : (theme?.textSecondary || 'var(--text-secondary, #334155)'),
-          padding: '0.25rem 0.55rem',
+          padding: '0.25rem 0.65rem',
           borderRadius: '0.35rem',
           fontSize: '0.78rem',
           fontWeight: isHighlighted ? 800 : 700,
@@ -3217,6 +3221,11 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             handleFormatBold('standard');
           }}
           style={{
+            minWidth: '44px',
+            minHeight: '44px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
             padding: '0.25rem 0.5rem',
             borderRadius: '0.35rem',
             backgroundColor: activeFormats.bold 
@@ -3251,6 +3260,11 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             handleFormatItalic('standard');
           }}
           style={{
+            minWidth: '44px',
+            minHeight: '44px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
             padding: '0.25rem 0.5rem',
             borderRadius: '0.35rem',
             backgroundColor: activeFormats.italic 
@@ -3305,7 +3319,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             handleOpenLinkModal('standard');
           }}
           style={{
-            padding: '0.25rem 0.5rem',
+            minHeight: '44px',
+            padding: '0.25rem 0.65rem',
             borderRadius: '0.35rem',
             backgroundColor: activeFormats.link 
               ? 'var(--primary-glow, rgba(30, 58, 138, 0.18))' 
@@ -3341,7 +3356,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             handleOpenButtonModal('standard');
           }}
           style={{
-            padding: '0.25rem 0.55rem',
+            minHeight: '44px',
+            padding: '0.25rem 0.65rem',
             borderRadius: '0.35rem',
             backgroundColor: activeFormats.button
               ? 'var(--primary-glow, rgba(30, 58, 138, 0.2))'
@@ -3377,7 +3393,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             display: 'flex',
             alignItems: 'center',
             gap: '0.25rem',
-            padding: '0.25rem 0.55rem',
+            minHeight: '44px',
+            padding: '0.25rem 0.65rem',
             borderRadius: '0.35rem',
             backgroundColor: editorMode === 'visual' ? 'var(--primary-glow, rgba(30, 58, 138, 0.12))' : effectiveTheme.card,
             border: `1px solid ${editorMode === 'visual' ? 'var(--primary, #1e3a8a)' : effectiveTheme.border}`,
@@ -3410,7 +3427,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '0.25rem',
-              padding: '0.25rem 0.55rem',
+              minHeight: '44px',
+              padding: '0.25rem 0.65rem',
               borderRadius: '0.35rem',
               backgroundColor: 'var(--primary-glow, rgba(30, 58, 138, 0.12))',
               border: '1px solid var(--primary, #1e3a8a)',

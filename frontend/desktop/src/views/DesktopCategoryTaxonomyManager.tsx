@@ -103,7 +103,7 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
                 whiteSpace: 'nowrap',
                 border: masterCategoryContextTab === tab.id ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                 backgroundColor: masterCategoryContextTab === tab.id ? 'var(--primary)' : 'var(--bg-card)',
-                color: masterCategoryContextTab === tab.id ? '#ffffff' : 'var(--text-secondary)',
+                color: masterCategoryContextTab === tab.id ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                 cursor: 'pointer',
                 boxShadow: 'none',
                 transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease'
@@ -302,7 +302,7 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
                             borderRadius: '4px',
                             border: '1px solid rgba(239, 68, 68, 0.25)',
                             backgroundColor: 'rgba(239, 68, 68, 0.06)',
-                            color: '#ef4444',
+                            color: 'var(--status-danger-text, #b91c1c)',
                             cursor: 'pointer',
                             boxShadow: 'none',
                             transition: 'all 0.15s ease'

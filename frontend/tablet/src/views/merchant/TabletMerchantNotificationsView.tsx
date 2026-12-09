@@ -536,7 +536,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                         type="button"
                         onClick={handleMarkAllNotifsRead}
                         style={{
-                          minHeight: '38px',
+                          minHeight: '44px',
                           padding: '0.45rem 0.95rem',
                           borderRadius: '0.65rem',
                           border: '1px solid var(--primary)',
@@ -560,7 +560,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                         type="button"
                         onClick={() => setPendingNotifDelete({ kind: 'clear_read', readCount: notifications.filter((n: any) => n.read).length })}
                         style={{
-                          minHeight: '38px',
+                          minHeight: '44px',
                           padding: '0.45rem 0.95rem',
                           borderRadius: '0.65rem',
                           border: '1px solid var(--border-light)',
@@ -585,8 +585,8 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                       onClick={() => fetchNotifications(1, notifFilter, notifDebouncedSearch)}
                       disabled={notifLoading}
                       style={{
-                        minHeight: '38px',
-                        minWidth: '38px',
+                        minHeight: '44px',
+                        minWidth: '44px',
                         padding: '0.45rem',
                         borderRadius: '0.65rem',
                         border: '1px solid var(--border-light)',
@@ -667,6 +667,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                       onChange={(e) => setNotifSearchQuery(e.target.value)}
                       style={{
                         width: '100%',
+                        minHeight: '44px',
                         padding: '0.6rem 2.2rem 0.6rem 2.4rem',
                         borderRadius: '0.65rem',
                         border: '1px solid var(--border-light)',
@@ -705,9 +706,9 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                   <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
                     {[
                       { key: 'all', label: 'Semua', count: notifTotal || notifications.length },
-                      { key: 'unread', label: 'Belum Dibaca', count: notifUnreadCount, badgeColor: '#ef4444' },
-                      { key: 'read', label: 'Terbaca', count: notifReadCount, badgeColor: '#10b981' },
-                      { key: 'security', label: 'Keamanan & Moderasi', count: notifSecurityCount, badgeColor: '#f43f5e' },
+                      { key: 'unread', label: 'Belum Dibaca', count: notifUnreadCount, badgeColor: '#ef4444', badgeText: 'var(--status-danger-text, #b91c1c)' },
+                      { key: 'read', label: 'Terbaca', count: notifReadCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' },
+                      { key: 'security', label: 'Keamanan & Moderasi', count: notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
                       { key: 'system', label: 'Sistem Toko', count: notifSystemCount }
                     ].map(f => {
                       const isActive = notifFilter === f.key;
@@ -717,8 +718,8 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                           type="button"
                           onClick={() => handleNotifFilterChange(f.key as any)}
                           style={{
-                            minHeight: '36px',
-                            padding: '0.35rem 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.45rem 0.9rem',
                             borderRadius: '999px',
                             border: '1px solid',
                             borderColor: isActive ? 'var(--primary)' : 'var(--border-light)',
@@ -739,8 +740,8 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                             fontSize: '0.68rem',
                             padding: '0.1rem 0.4rem',
                             borderRadius: '999px',
-                            backgroundColor: isActive ? 'rgba(255, 255, 255, 0.25)' : (f.badgeColor ? `${f.badgeColor}22` : 'rgba(255, 255, 255, 0.08)'),
-                            color: isActive ? '#ffffff' : (f.badgeColor || 'var(--text-muted)'),
+                            backgroundColor: isActive ? 'rgba(15, 23, 42, 0.18)' : (f.badgeColor ? `${f.badgeColor}22` : 'rgba(148, 163, 184, 0.14)'),
+                            color: isActive ? 'var(--on-primary, #ffffff)' : (f.badgeText || 'var(--text-secondary)'),
                             fontWeight: 800
                           }}>
                             {f.count}

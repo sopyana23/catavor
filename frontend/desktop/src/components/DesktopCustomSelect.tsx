@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useId, useMemo } from 'react';
-import { ChevronDown, Check, Search } from 'lucide-react';
+import { ChevronDown, Check, Search, X } from 'lucide-react';
 
 export interface SelectOption {
   value: string;
@@ -382,6 +382,7 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
                 {searchQuery && (
                   <button
                     type="button"
+                    aria-label="Hapus pencarian"
                     onClick={() => setSearchQuery('')}
                     style={{
                       position: 'absolute',
@@ -392,9 +393,12 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
                       fontSize: '0.72rem',
                       cursor: 'pointer',
                       padding: '2px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
                   >
-                    ✕
+                    <X size={12} />
                   </button>
                 )}
               </div>

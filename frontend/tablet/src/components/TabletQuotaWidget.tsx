@@ -95,7 +95,7 @@ export const TabletQuotaWidget: React.FC<{
                   padding: '1px 5px',
                   borderRadius: '4px',
                   backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                  color: '#d97706',
+                  color: 'var(--status-warning-text, #92400e)',
                   flexShrink: 0,
                   whiteSpace: 'nowrap'
                 }}
@@ -116,7 +116,7 @@ export const TabletQuotaWidget: React.FC<{
             borderRadius: '0.5rem',
             border: hasPendingOrder ? '1px solid rgba(217,119,6,0.45)' : (isFree ? 'none' : '1px solid var(--border-light)'),
             backgroundColor: hasPendingOrder ? 'rgba(217,119,6,0.12)' : (isFree ? 'var(--primary)' : 'var(--bg-deep)'),
-            color: hasPendingOrder ? '#d97706' : (isFree ? '#ffffff' : 'var(--text-primary)'),
+            color: hasPendingOrder ? 'var(--status-warning-text, #92400e)' : (isFree ? 'var(--on-primary, #ffffff)' : 'var(--text-primary)'),
             fontSize: '0.74rem',
             fontWeight: 700,
             cursor: 'pointer',
@@ -153,7 +153,7 @@ export const TabletQuotaWidget: React.FC<{
           alignItems: 'center',
           gap: '0.35rem',
           fontSize: '0.7rem',
-          color: '#d97706',
+          color: 'var(--status-warning-text, #92400e)',
           backgroundColor: 'rgba(245, 158, 11, 0.1)',
           border: '1px solid rgba(245, 158, 11, 0.25)',
           padding: '0.3rem 0.55rem',
@@ -187,7 +187,7 @@ export const TabletQuotaWidget: React.FC<{
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', fontSize: '0.67rem', color: 'var(--text-secondary)', marginTop: '0.08rem' }}>
             <span>Hingga {maxImagesPerItem} foto HD/item · WebP otomatis</span>
             {Boolean(quota?.archived_items_count && quota.archived_items_count > 0) && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: '#f59e0b', fontWeight: 700 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--status-warning-text, #92400e)', fontWeight: 700 }}>
                 <Archive size={10} />
                 <span>{quota?.archived_items_count} Diarsipkan</span>
               </span>
@@ -204,7 +204,7 @@ export const TabletQuotaWidget: React.FC<{
             borderRadius: '0.45rem',
             backgroundColor: isStorageOverLimit ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
             border: `1px solid ${isStorageOverLimit ? 'rgba(239, 68, 68, 0.32)' : 'rgba(245, 158, 11, 0.32)'}`,
-            color: isStorageOverLimit ? '#ef4444' : '#b45309',
+            color: isStorageOverLimit ? 'var(--status-danger-text, #b91c1c)' : 'var(--status-warning-text, #92400e)',
             fontSize: '0.67rem',
             fontWeight: 700,
           }}>

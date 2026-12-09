@@ -354,11 +354,11 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   display: 'flex',
                                   alignItems: 'center',
                                   gap: '0.65rem',
-                                  padding: '0.68rem 0.9rem',
+                                  padding: '0 0.9rem',
                                   borderRadius: '0.75rem',
                                   backgroundColor: 'var(--bg-deep)',
                                   border: '1.5px solid var(--border-light)',
-                                  minHeight: '44px',
+                                  minHeight: '46px',
                                   ...catalogInvalidInputStyle(loginFieldErrors.email)
                                 }}>
                                   <Mail size={17} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
@@ -372,6 +372,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                     }}
                                     style={{
                                       flex: 1,
+                                      minHeight: '44px',
                                       background: 'transparent',
                                       border: 'none',
                                       color: 'var(--text-primary)',
@@ -392,7 +393,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   <button
                                     type="button"
                                     onClick={() => openForgotPasswordModal(loginForm.email || '')}
-                                    style={{ background: 'none', border: 'none', padding: 0, fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 700, cursor: 'pointer' }}
+                                    style={{ background: 'none', border: 'none', padding: '0 0.25rem', minHeight: '44px', display: 'inline-flex', alignItems: 'center', fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 700, cursor: 'pointer' }}
                                   >
                                     Lupa Kata Sandi?
                                   </button>
@@ -401,11 +402,11 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   display: 'flex',
                                   alignItems: 'center',
                                   gap: '0.65rem',
-                                  padding: '0.68rem 0.9rem',
+                                  padding: '0 0.9rem',
                                   borderRadius: '0.75rem',
                                   backgroundColor: 'var(--bg-deep)',
                                   border: '1.5px solid var(--border-light)',
-                                  minHeight: '44px',
+                                  minHeight: '46px',
                                   ...catalogInvalidInputStyle(loginFieldErrors.password)
                                 }}>
                                   <Lock size={17} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
@@ -419,6 +420,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                     }}
                                     style={{
                                       flex: 1,
+                                      minHeight: '44px',
                                       background: 'transparent',
                                       border: 'none',
                                       color: 'var(--text-primary)',
@@ -465,7 +467,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                 }}
                                 style={{
                                   width: '100%',
-                                  minHeight: '40px',
+                                  minHeight: '44px',
                                   background: 'transparent',
                                   color: 'var(--text-muted)',
                                   border: 'none',
@@ -1409,10 +1411,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             }}
                                           >
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.2rem' }}>
-                                              <Zap size={12} style={{ color: '#10b981', flexShrink: 0 }} />
+                                              <Zap size={12} style={{ color: 'var(--status-success-text, #065f46)', flexShrink: 0 }} />
                                               <span style={{
                                                 fontSize: '0.64rem',
-                                                color: '#10b981',
+                                                color: 'var(--status-success-text, #065f46)',
                                                 fontWeight: 600,
                                                 whiteSpace: 'nowrap',
                                                 overflow: 'hidden',
@@ -1424,7 +1426,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             <strong
                                               style={{
                                                 fontSize: '1.05rem',
-                                                color: '#10b981',
+                                                color: 'var(--status-success-text, #065f46)',
                                                 fontWeight: 800,
                                                 fontVariantNumeric: 'tabular-nums',
                                                 letterSpacing: '-0.02em',
@@ -2013,9 +2015,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           type="button"
                                           onClick={() => { setAdminActiveFilter('all'); setItemsPage(1); }}
                                           style={{
-                                            padding: '0.32rem 0.75rem',
+                                            minHeight: '44px',
+                                            padding: '0.45rem 0.85rem',
                                             borderRadius: '20px',
-                                            fontSize: '0.72rem',
+                                            fontSize: '0.74rem',
                                             fontWeight: 700,
                                             border: adminActiveFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                             cursor: 'pointer',
@@ -2023,7 +2026,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             backgroundColor: adminActiveFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
                                             color: adminActiveFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                             boxShadow: adminActiveFilter === 'all' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease'
+                                            transition: 'all 0.2s ease',
+                                            display: 'inline-flex',
+                                            alignItems: 'center'
                                           }}
                                         >
                                           Semua ({totalCatalogItemsCount})
@@ -2032,16 +2037,17 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           type="button"
                                           onClick={() => { setAdminActiveFilter('active'); setItemsPage(1); }}
                                           style={{
-                                            padding: '0.32rem 0.75rem',
+                                            minHeight: '44px',
+                                            padding: '0.45rem 0.85rem',
                                             borderRadius: '20px',
-                                            fontSize: '0.72rem',
+                                            fontSize: '0.74rem',
                                             fontWeight: 700,
-                                            border: adminActiveFilter === 'active' ? '1px solid #10b981' : '1px solid var(--border-light)',
+                                            border: adminActiveFilter === 'active' ? '1px solid #047857' : '1px solid var(--border-light)',
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
-                                            backgroundColor: adminActiveFilter === 'active' ? '#10b981' : 'var(--bg-deep)',
+                                            backgroundColor: adminActiveFilter === 'active' ? '#047857' : 'var(--bg-deep)',
                                             color: adminActiveFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
-                                            boxShadow: adminActiveFilter === 'active' ? '0 2px 8px rgba(16, 185, 129, 0.25)' : 'none',
+                                            boxShadow: adminActiveFilter === 'active' ? '0 2px 8px rgba(4, 120, 87, 0.25)' : 'none',
                                             transition: 'all 0.2s ease',
                                             display: 'inline-flex',
                                             alignItems: 'center',
@@ -2055,19 +2061,20 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           type="button"
                                           onClick={() => { setAdminActiveFilter('archived'); setItemsPage(1); }}
                                           style={{
-                                            padding: '0.32rem 0.75rem',
+                                            minHeight: '44px',
+                                            padding: '0.45rem 0.85rem',
                                             borderRadius: '20px',
-                                            fontSize: '0.72rem',
+                                            fontSize: '0.74rem',
                                             fontWeight: 700,
-                                            border: adminActiveFilter === 'archived' ? '1px solid #f59e0b' : '1px solid var(--border-light)',
+                                            border: adminActiveFilter === 'archived' ? '1px solid #b45309' : '1px solid var(--border-light)',
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
                                             display: 'inline-flex',
                                             alignItems: 'center',
                                             gap: '0.35rem',
-                                            backgroundColor: adminActiveFilter === 'archived' ? '#f59e0b' : 'var(--bg-deep)',
+                                            backgroundColor: adminActiveFilter === 'archived' ? '#b45309' : 'var(--bg-deep)',
                                             color: adminActiveFilter === 'archived' ? '#ffffff' : 'var(--text-secondary)',
-                                            boxShadow: adminActiveFilter === 'archived' ? '0 2px 8px rgba(245, 158, 11, 0.25)' : 'none',
+                                            boxShadow: adminActiveFilter === 'archived' ? '0 2px 8px rgba(180, 83, 9, 0.25)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}
                                         >
@@ -2095,7 +2102,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                               setAdminSortBy('newest');
                                               setItemsPage(1);
                                             }}
-                                            style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                                            style={{ background: 'none', border: 'none', minHeight: '44px', padding: '0 0.35rem', color: 'var(--primary)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
                                           >
                                             Reset Filter
                                           </button>
@@ -2114,7 +2121,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         type="button"
                                         className="btn-primary"
                                         onClick={openCreateSheet}
-                                        style={{ padding: '0.45rem 1rem', fontSize: '0.78rem', borderRadius: '0.5rem', fontWeight: 700 }}
+                                        style={{ minHeight: '44px', padding: '0.55rem 1.1rem', fontSize: '0.78rem', borderRadius: '0.5rem', fontWeight: 700 }}
                                       >
                                         + Tambah Item Pertama
                                       </button>
@@ -2134,7 +2141,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           setAdminSortBy('newest');
                                           setItemsPage(1);
                                         }}
-                                        style={{ padding: '0.4rem 0.85rem', fontSize: '0.75rem', borderRadius: '0.45rem' }}
+                                        style={{ minHeight: '44px', padding: '0.5rem 0.95rem', fontSize: '0.75rem', borderRadius: '0.45rem' }}
                                       >
                                         Reset Filter
                                       </button>
@@ -2227,7 +2234,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                       padding: '0.08rem 0.35rem',
                                                       borderRadius: '3px',
                                                       backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                                                      color: '#f87171',
+                                                      color: 'var(--status-danger-text, #b91c1c)',
                                                       border: '1px solid rgba(239, 68, 68, 0.35)',
                                                       flexShrink: 0
                                                     }}>
@@ -2268,9 +2275,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                 className="btn-secondary"
                                                 onClick={() => openDetailsSheet(item.id)}
                                                 style={{
-                                                  padding: '0.24rem 0.5rem',
+                                                  minHeight: '44px',
+                                                  padding: '0.45rem 0.6rem',
                                                   borderRadius: '0.45rem',
-                                                  fontSize: '0.71rem',
+                                                  fontSize: '0.72rem',
                                                   fontWeight: 700,
                                                   display: 'inline-flex',
                                                   alignItems: 'center',
@@ -2293,16 +2301,17 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                     openArchiveConfirmModal(item, false);
                                                   }}
                                                   style={{
-                                                    padding: '0.24rem 0.5rem',
+                                                    minHeight: '44px',
+                                                    padding: '0.45rem 0.6rem',
                                                     borderRadius: '0.45rem',
-                                                    fontSize: '0.71rem',
+                                                    fontSize: '0.72rem',
                                                     fontWeight: 700,
                                                     display: 'inline-flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
                                                     gap: '0.25rem',
                                                     backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                                                    color: '#f59e0b',
+                                                    color: 'var(--status-warning-text, #92400e)',
                                                     border: '1px solid rgba(245, 158, 11, 0.3)',
                                                     cursor: 'pointer',
                                                     width: '100%'
@@ -2323,9 +2332,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                         openEditSheet(item);
                                                       }}
                                                       style={{
-                                                        padding: '0.24rem 0.5rem',
+                                                        minHeight: '44px',
+                                                        padding: '0.45rem 0.6rem',
                                                         borderRadius: '0.45rem',
-                                                        fontSize: '0.71rem',
+                                                        fontSize: '0.72rem',
                                                         fontWeight: 700,
                                                         display: 'inline-flex',
                                                         alignItems: 'center',
@@ -2352,9 +2362,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                       aria-disabled="true"
                                                       onClick={(e) => e.stopPropagation()}
                                                       style={{
-                                                        padding: '0.24rem 0.5rem',
+                                                        minHeight: '44px',
+                                                        padding: '0.45rem 0.6rem',
                                                         borderRadius: '0.45rem',
-                                                        fontSize: '0.71rem',
+                                                        fontSize: '0.72rem',
                                                         fontWeight: 700,
                                                         display: 'inline-flex',
                                                         alignItems: 'center',
@@ -2382,16 +2393,17 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                       openArchiveConfirmModal(item, true);
                                                     }}
                                                     style={{
-                                                      padding: '0.24rem 0.5rem',
+                                                      minHeight: '44px',
+                                                      padding: '0.45rem 0.6rem',
                                                       borderRadius: '0.45rem',
-                                                      fontSize: '0.71rem',
+                                                      fontSize: '0.72rem',
                                                       fontWeight: 700,
                                                       display: 'inline-flex',
                                                       alignItems: 'center',
                                                       justifyContent: 'center',
                                                       gap: '0.25rem',
                                                       backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                                      color: '#10b981',
+                                                      color: 'var(--status-open-text, #065f46)',
                                                       border: '1px solid rgba(16, 185, 129, 0.3)',
                                                       cursor: 'pointer',
                                                       width: '100%'

@@ -448,12 +448,12 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             type="button"
                             onClick={() => handleDeleteProduct(Number(selectedProductId))}
                             style={{
-                              minHeight: '38px',
+                              minHeight: '44px',
                               padding: '0.4rem 0.85rem',
                               borderRadius: '0.5rem',
                               border: '1px solid rgba(239, 68, 68, 0.3)',
                               backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                              color: '#ef4444',
+                              color: 'var(--status-danger-text, #b91c1c)',
                               fontWeight: 600,
                               fontSize: '0.82rem',
                               display: 'inline-flex',
@@ -484,8 +484,10 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             } catch {}
                           }}
                           style={{
-                            width: '38px',
-                            height: '38px',
+                            width: '44px',
+                            height: '44px',
+                            minWidth: '44px',
+                            minHeight: '44px',
                             borderRadius: '0.5rem',
                             border: '1px solid var(--border-light)',
                             backgroundColor: 'var(--bg-card)',
@@ -529,9 +531,9 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             gap: '0.75rem'
                           }}
                         >
-                          <ShieldAlert size={18} style={{ color: '#d97706', flexShrink: 0, marginTop: '0.1rem' }} />
+                          <ShieldAlert size={18} style={{ color: 'var(--status-warning-text, #92400e)', flexShrink: 0, marginTop: '0.1rem' }} />
                           <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#d97706', marginBottom: '0.2rem' }}>
+                            <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', marginBottom: '0.2rem' }}>
                               Item Memerlukan Perbaikan Data Kepatuhan
                             </div>
                             <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-primary)', lineHeight: 1.45 }}>
@@ -588,8 +590,8 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           data-testid="btn-ganti-tipe"
                           onClick={handleBackToTypeSelection}
                           style={{
-                            minHeight: '36px',
-                            padding: '0.4rem 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.4rem 0.9rem',
                             borderRadius: '999px',
                             backgroundColor: 'var(--bg-card)',
                             border: `1px solid ${activeTypeDef.borderColor}`,
@@ -625,7 +627,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           placeholder={typeConfig.namePlaceholder}
                           style={{
                             width: '100%',
-                            minHeight: '42px',
+                            minHeight: '44px',
                             padding: '0.55rem 0.85rem',
                             borderRadius: '0.5rem',
                             backgroundColor: 'var(--bg-deep)',
@@ -690,7 +692,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             placeholder={isFreePrice ? 'Gratis (Rp 0)' : typeConfig.pricePlaceholder}
                             style={{
                               width: '100%',
-                              minHeight: '42px',
+                              minHeight: '44px',
                               padding: isFreePrice ? '0.55rem 0.85rem' : '0.55rem 0.85rem 0.55rem 2.4rem',
                               borderRadius: '0.5rem',
                               backgroundColor: isFreePrice ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-deep)',
@@ -720,9 +722,10 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               if (!next) setCustomClass('');
                             }}
                             style={{
+                              minHeight: '44px',
                               background: 'none',
                               border: 'none',
-                              padding: '0.2rem 0.4rem',
+                              padding: '0.2rem 0.45rem',
                               color: 'var(--primary)',
                               fontSize: '0.78rem',
                               fontWeight: 700,
@@ -802,7 +805,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                 style={{
                                   flex: '1 1 240px',
                                   minWidth: '200px',
-                                  minHeight: '42px',
+                                  minHeight: '44px',
                                   padding: '0.55rem 0.85rem',
                                   borderRadius: '0.5rem',
                                   backgroundColor: 'var(--bg-card)',
@@ -839,11 +842,11 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                 }}
                                 style={{
                                   flex: '0 0 auto',
-                                  minHeight: '42px',
+                                  minHeight: '44px',
                                   padding: '0 1.25rem',
                                   borderRadius: '0.5rem',
                                   backgroundColor: 'var(--primary)',
-                                  color: '#ffffff',
+                                  color: 'var(--on-primary, #ffffff)',
                                   border: 'none',
                                   fontWeight: 700,
                                   fontSize: '0.82rem',
@@ -902,7 +905,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             placeholder={`Pilih ${typeConfig.categoryLabel.replace('*', '').trim()}...`}
                             searchable={true}
                             searchPlaceholder="Cari kategori..."
-                            triggerStyle={{ minHeight: '42px', fontSize: '0.88rem', ...catalogInvalidInputStyle(productFieldErrors.category) }}
+                            triggerStyle={{ minHeight: '44px', fontSize: '0.88rem', ...catalogInvalidInputStyle(productFieldErrors.category) }}
                           />
                         )}
                         <CatalogFieldError message={productFieldErrors.category} />
@@ -928,7 +931,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             placeholder={typeConfig.minOrderPlaceholder || '1'}
                             style={{
                               width: '100%',
-                              minHeight: '42px',
+                              minHeight: '44px',
                               padding: '0.55rem 0.85rem',
                               borderRadius: '0.5rem',
                               backgroundColor: 'var(--bg-deep)',
@@ -956,7 +959,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             placeholder={typeConfig.maxOrderPlaceholder || 'Tidak dibatasi'}
                             style={{
                               width: '100%',
-                              minHeight: '42px',
+                              minHeight: '44px',
                               padding: '0.55rem 0.85rem',
                               borderRadius: '0.5rem',
                               backgroundColor: 'var(--bg-deep)',
@@ -1956,7 +1959,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                           <label
                             style={{
-                              minHeight: '38px',
+                              minHeight: '44px',
                               padding: '0.4rem 0.85rem',
                               fontSize: '0.8rem',
                               fontWeight: 700,
@@ -1992,13 +1995,13 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             type="button"
                             onClick={handleAddPhotoRow}
                             style={{
-                              minHeight: '38px',
+                              minHeight: '44px',
                               padding: '0.4rem 0.85rem',
                               fontSize: '0.8rem',
                               fontWeight: 700,
                               borderRadius: '0.5rem',
                               backgroundColor: 'var(--primary)',
-                              color: '#ffffff',
+                              color: 'var(--on-primary, #ffffff)',
                               border: 'none',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -2105,7 +2108,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               onChange={(e) => handleUpdateProductPhoto(index, e.target.value)}
                               style={{
                                 flex: 1,
-                                minHeight: '38px',
+                                minHeight: '44px',
                                 padding: '0.45rem 0.75rem',
                                 borderRadius: '0.45rem',
                                 backgroundColor: 'var(--bg-deep)',
@@ -2118,7 +2121,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             />
                             <label
                               style={{
-                                minHeight: '38px',
+                                minHeight: '44px',
                                 padding: '0 0.85rem',
                                 borderRadius: '0.45rem',
                                 backgroundColor: 'var(--bg-deep)',
@@ -2156,12 +2159,14 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               type="button"
                               onClick={() => handleRemovePhotoRow(index)}
                               style={{
-                                width: '38px',
-                                height: '38px',
+                                width: '44px',
+                                height: '44px',
+                                minWidth: '44px',
+                                minHeight: '44px',
                                 borderRadius: '0.45rem',
                                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
                                 border: '1px solid rgba(239, 68, 68, 0.25)',
-                                color: '#ef4444',
+                                color: 'var(--status-danger-text, #b91c1c)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -2224,10 +2229,11 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           type="button"
                           onClick={handleAddPurchaseLink}
                           style={{
+                            minHeight: '44px',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.35rem',
-                            padding: '0.4rem 0.85rem',
+                            padding: '0.45rem 0.9rem',
                             fontSize: '0.78rem',
                             fontWeight: 700,
                             backgroundColor: 'var(--primary-glow)',
@@ -2528,7 +2534,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                   setInlineStoreWaError(null);
                                 }}
                                 style={{
-                                  minHeight: '40px',
+                                  minHeight: '44px',
                                   padding: '0.45rem 0.85rem',
                                   borderRadius: '0.5rem',
                                   border: '1px solid var(--border-light)',
@@ -2708,7 +2714,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             style={{ marginTop: '2px' }}
                           />
                           <div>
-                            <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#f59e0b' }}>Arsipkan Sementara</div>
+                            <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--status-warning-text, #92400e)' }}>Arsipkan Sementara</div>
                             <div style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', marginTop: '2px' }}>Sembunyikan dari pembeli (data tetap tersimpan)</div>
                           </div>
                         </label>
@@ -2769,7 +2775,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           padding: '0.65rem 1.75rem',
                           borderRadius: '0.65rem',
                           backgroundColor: 'var(--primary)',
-                          color: '#ffffff',
+                          color: 'var(--on-primary, #ffffff)',
                           border: 'none',
                           fontWeight: 700,
                           fontSize: '0.9rem',

@@ -174,12 +174,12 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
 }) => {
   return (
     (
-                <div style={{ marginTop: '0.5rem' }}>
+                <div style={{ marginTop: '0.5rem', minWidth: 0, maxWidth: '100%' }}>
                   {/* Segmented Control Header with Guaranteed Consistent Tab Bar Position */}
-                  <div style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
-                    {/* Top Row: Page Title on the Left, Tabs on the Right - Fixed single-line alignment */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '0.75rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                  <div style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem', minWidth: 0, maxWidth: '100%' }}>
+                    {/* Top Row: Page Title on the Left, Tabs on the Right */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem', marginBottom: '0.75rem', minWidth: 0, maxWidth: '100%' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
                         <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
                           <ShieldCheck size={20} />
                         </div>
@@ -188,8 +188,8 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                         </h2>
                       </div>
 
-                      {/* Segmented SubTab Pills - Posisi selalu konsisten & tidak terpengaruh panjang/pendek deskripsi */}
-                      <div style={{ display: 'flex', gap: '0.45rem', backgroundColor: 'var(--bg-deep)', padding: '0.3rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', flexWrap: 'wrap', flexShrink: 0 }}>
+                      {/* Segmented SubTab Pills - Wrap safely within viewport without horizontal overflow */}
+                      <div style={{ display: 'flex', gap: '0.4rem', backgroundColor: 'var(--bg-deep)', padding: '0.3rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
                         <button
                           type="button"
                           onClick={() => {
@@ -691,7 +691,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                   padding: '0.15rem 0.45rem',
                                   borderRadius: '999px',
                                   background: 'rgba(59, 130, 246, 0.12)',
-                                  color: '#60a5fa',
+                                  color: 'var(--status-info-text, #0369a1)',
                                   border: '1px solid rgba(59, 130, 246, 0.25)'
                                 }}>
                                   Best Practice
@@ -715,7 +715,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                       gap: '0.4rem',
                                       fontSize: '0.71rem',
                                       fontWeight: req.valid ? 700 : 500,
-                                      color: req.valid ? '#10b981' : 'var(--text-secondary)',
+                                      color: req.valid ? 'var(--status-success-text, #065f46)' : 'var(--text-secondary)',
                                       transition: 'all 0.2s ease'
                                     }}
                                   >
@@ -727,7 +727,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                       alignItems: 'center',
                                       justifyContent: 'center',
                                       background: req.valid ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                                      color: req.valid ? '#10b981' : 'var(--text-secondary)',
+                                      color: req.valid ? 'var(--status-success-text, #065f46)' : 'var(--text-secondary)',
                                       flexShrink: 0
                                     }}>
                                       {req.valid ? <Check size={10} strokeWidth={3} /> : <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: 'currentColor' }} />}
@@ -1345,33 +1345,33 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                   {activityLogs.map((logItem: any) => {
                                     const cat = (logItem.category || '').toLowerCase();
                                     let iconBg = 'rgba(59, 130, 246, 0.15)';
-                                    let iconColor = '#60a5fa';
+                                    let iconColor = 'var(--status-info-text, #0369a1)';
                                     let IconComp = FileText;
                                     let catLabel = 'Aktivitas';
 
                                     if (cat === 'security') {
                                       iconBg = 'rgba(16, 185, 129, 0.15)';
-                                      iconColor = '#10b981';
+                                      iconColor = 'var(--status-success-text, #065f46)';
                                       IconComp = ShieldCheck;
                                       catLabel = 'Autentikasi';
                                     } else if (cat === 'catalog') {
                                       iconBg = 'rgba(59, 130, 246, 0.15)';
-                                      iconColor = '#60a5fa';
+                                      iconColor = 'var(--status-info-text, #0369a1)';
                                       IconComp = Package;
                                       catLabel = 'Produk';
                                     } else if (cat === 'store') {
                                       iconBg = 'rgba(168, 85, 247, 0.15)';
-                                      iconColor = '#a855f7';
+                                      iconColor = 'var(--status-purple-text, #6d28d9)';
                                       IconComp = Store;
                                       catLabel = 'Katalog';
                                     } else if (cat === 'billing') {
                                       iconBg = 'rgba(245, 158, 11, 0.15)';
-                                      iconColor = '#f59e0b';
+                                      iconColor = 'var(--status-warning-text, #92400e)';
                                       IconComp = CreditCard;
                                       catLabel = 'Paket';
                                     } else if (cat === 'moderation') {
                                       iconBg = 'rgba(244, 63, 94, 0.15)';
-                                      iconColor = '#f43f5e';
+                                      iconColor = 'var(--status-danger-text, #b91c1c)';
                                       IconComp = Flag;
                                       catLabel = 'Moderasi';
                                     }

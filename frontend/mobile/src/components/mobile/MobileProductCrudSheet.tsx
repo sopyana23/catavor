@@ -247,13 +247,14 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                     setView('product-type-selector');
                   }}
                   style={{
+                    minHeight: '44px',
                     background: 'var(--primary-glow)',
                     border: '1px solid var(--primary)',
                     color: 'var(--primary)',
                     fontSize: '0.75rem',
                     fontWeight: 800,
                     cursor: 'pointer',
-                    padding: '0.4rem 0.85rem',
+                    padding: '0.45rem 0.9rem',
                     borderRadius: '9999px',
                     display: 'flex',
                     alignItems: 'center',
@@ -273,7 +274,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
               </div>
 
               {crudError && (
-                <div className="alert-box alert-success" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', marginBottom: '1.25rem' }}>
+                <div className="alert-box alert-success" style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-danger-text, #b91c1c)', border: '1px solid rgba(239, 68, 68, 0.3)', marginBottom: '1.25rem' }}>
                   {crudError}
                 </div>
               )}
@@ -292,9 +293,9 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                     marginBottom: '1rem'
                   }}
                 >
-                  <ShieldAlert size={18} style={{ color: '#d97706', flexShrink: 0, marginTop: '0.1rem' }} />
+                  <ShieldAlert size={18} style={{ color: 'var(--status-warning-text, #92400e)', flexShrink: 0, marginTop: '0.1rem' }} />
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#d97706', marginBottom: '0.2rem' }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', marginBottom: '0.2rem' }}>
                       Item Memerlukan Perbaikan Data
                     </div>
                     <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-primary)', lineHeight: 1.45 }}>
@@ -1882,7 +1883,8 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                               type="button"
                               className="btn-primary"
                               style={{
-                                padding: '0.42rem 0.65rem',
+                                minHeight: '44px',
+                                padding: '0.5rem 0.75rem',
                                 fontSize: '0.74rem',
                                 fontWeight: 700,
                                 borderRadius: '0.45rem',
@@ -2117,16 +2119,17 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                           setCrudForm({ ...crudForm, purchase_links: newLinks })
                         }}
                         style={{
+                          minHeight: '44px',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.25rem',
-                          padding: '0.35rem 0.65rem',
+                          padding: '0.45rem 0.75rem',
                           fontSize: '0.72rem',
                           fontWeight: 700,
                           backgroundColor: 'rgba(16, 185, 129, 0.1)',
                           color: 'var(--primary)',
                           border: '1px solid rgba(16, 185, 129, 0.25)',
-                          borderRadius: '0.35rem',
+                          borderRadius: '0.45rem',
                           cursor: 'pointer'
                         }}
                       >
@@ -2309,17 +2312,18 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                                 setShowRekberExplainerModal(true);
                               }}
                               style={{
-                                background: 'var(--primary-glow)',
-                                border: '1px solid rgba(16, 185, 129, 0.25)',
+                                minHeight: '44px',
+                                background: 'var(--bg-card)',
+                                border: '1px solid var(--border-light)',
                                 color: 'var(--primary)',
                                 cursor: 'pointer',
-                                fontSize: '0.68rem',
+                                fontSize: '0.7rem',
                                 fontWeight: 700,
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '0.2rem',
-                                padding: '0.1rem 0.35rem',
-                                borderRadius: '0.25rem',
+                                gap: '0.25rem',
+                                padding: '0.25rem 0.6rem',
+                                borderRadius: '0.45rem',
                                 whiteSpace: 'nowrap'
                               }}
                               title="Pelajari apa itu Rekber Syariah"
@@ -2680,7 +2684,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                           onChange={() => setCrudForm({ ...crudForm, is_active: false })}
                         />
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#f59e0b' }}>Arsipkan Sementara</div>
+                          <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--status-warning-text, #92400e)' }}>Arsipkan Sementara</div>
                           <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Sembunyikan dari pembeli (data tersimpan aman)</div>
                         </div>
                       </label>

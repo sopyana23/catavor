@@ -3975,7 +3975,7 @@ export const QuotaDashboardWidget: React.FC<{
               <span>Hingga {maxImagesPerItem} foto HD/item (kompresi WebP otomatis)</span>
             </span>
             {quota.archived_items_count > 0 && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700, color: '#f59e0b' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700, color: 'var(--status-warning-text, #92400e)' }}>
                 <Archive size={11} strokeWidth={2.2} /> {quota.archived_items_count.toLocaleString('id-ID')} Diarsipkan
               </span>
             )}
@@ -3992,7 +3992,7 @@ export const QuotaDashboardWidget: React.FC<{
             borderRadius: '0.55rem',
             background: quota.is_storage_over_limit ? 'rgba(239, 68, 68, 0.1)' : 'rgba(245, 158, 11, 0.1)',
             border: `1px solid ${quota.is_storage_over_limit ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
-            color: quota.is_storage_over_limit ? '#ef4444' : '#b45309',
+            color: quota.is_storage_over_limit ? 'var(--status-danger-text, #b91c1c)' : 'var(--status-warning-text, #92400e)',
             fontSize: '0.74rem',
             fontWeight: 700,
           }}>

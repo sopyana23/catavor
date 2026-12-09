@@ -27,13 +27,13 @@ export const DEFAULT_MASTER_CATEGORIES: Record<ItemCategoryType, string[]> = {
 };
 
 export const MASTER_CATEGORY_DEFINITIONS: Array<{ id: ItemCategoryType; label: string; desc: string; icon: React.ComponentType<{ size?: number | string; color?: string; style?: React.CSSProperties }>; color: string }> = [
-  { id: 'physical', label: 'Barang Fisik', desc: 'Produk ritel fisik, pakaian, fashion, elektronik, kerajinan, dan perlengkapan umum', icon: Package, color: '#2563eb' },
-  { id: 'food', label: 'Menu Kuliner (F&B)', desc: 'Makanan siap santap, minuman segar, camilan, bakery, frozen food, dan katering', icon: Utensils, color: '#ea580c' },
-  { id: 'digital', label: 'Item Digital', desc: 'E-book, template dokumen, source code, video materi, dan lisensi software', icon: FileCode, color: '#7c3aed' },
-  { id: 'service', label: 'Jasa & Layanan', desc: 'Jasa konsultasi, perbaikan/servis, desain kreatif, kursus, dan pengerjaan ahli', icon: Wrench, color: '#d97706' },
-  { id: 'plant', label: 'Tanaman & Bibit', desc: 'Tanaman hias, bunga anggrek, bibit buah, kaktus, sukulen, bonsai, dan media tanam', icon: Sprout, color: '#059669' },
-  { id: 'fauna', label: 'Hewan', desc: 'Hewan peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup', icon: PawPrint, color: '#e11d48' },
-  { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa', icon: Building2, color: '#0891b2' }
+  { id: 'physical', label: 'Barang Fisik', desc: 'Produk ritel fisik, pakaian, fashion, elektronik, kerajinan, dan perlengkapan umum', icon: Package, color: 'var(--primary, #1d4ed8)' },
+  { id: 'food', label: 'Menu Kuliner (F&B)', desc: 'Makanan siap santap, minuman segar, camilan, bakery, frozen food, dan katering', icon: Utensils, color: 'var(--status-orange-text, #9a3412)' },
+  { id: 'digital', label: 'Item Digital', desc: 'E-book, template dokumen, source code, video materi, dan lisensi software', icon: FileCode, color: 'var(--status-purple-text, #6d28d9)' },
+  { id: 'service', label: 'Jasa & Layanan', desc: 'Jasa konsultasi, perbaikan/servis, desain kreatif, kursus, dan pengerjaan ahli', icon: Wrench, color: 'var(--status-warning-text, #92400e)' },
+  { id: 'plant', label: 'Tanaman & Bibit', desc: 'Tanaman hias, bunga anggrek, bibit buah, kaktus, sukulen, bonsai, dan media tanam', icon: Sprout, color: 'var(--status-success-text, #065f46)' },
+  { id: 'fauna', label: 'Hewan', desc: 'Hewan peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup', icon: PawPrint, color: 'var(--status-danger-text, #b91c1c)' },
+  { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa', icon: Building2, color: 'var(--status-info-text, #0369a1)' }
 ];
 
 export interface CatalogTypeOption {
@@ -57,7 +57,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     tagline: 'Pakaian, Aksesoris, Gadget, Kerajinan, & Produk Fisik.',
     formHighlights: 'Kondisi, Berat, Bahan, Dimensi, Merek, Varian',
     icon: Package,
-    color: '#2563eb',
+    color: 'var(--primary, #1d4ed8)',
     bgColor: 'rgba(37, 99, 235, 0.12)',
     borderColor: 'rgba(37, 99, 235, 0.28)',
     defaultUnit: 'Pcs'
@@ -69,7 +69,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     tagline: 'Restoran, Kafe, Bakery, Katering, Camilan & Minuman Olahan.',
     formHighlights: 'Porsi, Sertifikasi Halal, Level Rasa, Suhu Simpan',
     icon: Utensils,
-    color: '#ea580c',
+    color: 'var(--status-orange-text, #9a3412)',
     bgColor: 'rgba(234, 88, 12, 0.12)',
     borderColor: 'rgba(234, 88, 12, 0.28)',
     defaultUnit: 'Porsi / Pack'
@@ -81,7 +81,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     tagline: 'E-book, Template Desain, File PDF, Source Code, Lisensi & Unduhan.',
     formHighlights: 'Format File, Ukuran File, & Tipe Lisensi',
     icon: FileCode,
-    color: '#7c3aed',
+    color: 'var(--status-purple-text, #6d28d9)',
     bgColor: 'rgba(124, 58, 237, 0.12)',
     borderColor: 'rgba(124, 58, 237, 0.28)',
     defaultUnit: 'Lisensi'
@@ -93,7 +93,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     tagline: 'Grooming, Desain, Servis, Kursus, Salon, Konsultan & Reparasi.',
     formHighlights: 'Estimasi Durasi, Metode Layanan, & Area Jangkauan',
     icon: Wrench,
-    color: '#d97706',
+    color: 'var(--status-warning-text, #92400e)',
     bgColor: 'rgba(217, 119, 6, 0.12)',
     borderColor: 'rgba(217, 119, 6, 0.28)',
     defaultUnit: 'Sesi'
@@ -105,7 +105,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     tagline: 'Tanaman Hias, Bibit Buah, Aroid, Sukulen, Florist & Nursery.',
     formHighlights: 'Kebutuhan Cahaya, Frekuensi Siram, Media Tanam, Ukuran',
     icon: Sprout,
-    color: 'var(--status-success-text, #047857)',
+    color: 'var(--status-success-text, #065f46)',
     bgColor: 'rgba(5, 150, 105, 0.12)',
     borderColor: 'rgba(5, 150, 105, 0.28)',
     defaultUnit: 'Pot / Bibit'
@@ -117,7 +117,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     tagline: 'Pet Shop, Reptil, Burung, Ikan Hias, Aquascape, & Mamalia.',
     formHighlights: 'Nama Latin, Habitat, Pakan, Ukuran, Berat, Usia',
     icon: PawPrint,
-    color: '#e11d48',
+    color: 'var(--status-danger-text, #b91c1c)',
     bgColor: 'rgba(225, 29, 72, 0.12)',
     borderColor: 'rgba(225, 29, 72, 0.28)',
     defaultUnit: 'Ekor'
@@ -129,7 +129,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     tagline: 'Rumah Tinggal, Ruko, Tanah Kavling, Villa, Apartemen & Sewa.',
     formHighlights: 'Tipe Transaksi, Sertifikat SHM, Luas Tanah/Bangunan, KT/KM',
     icon: Building2,
-    color: '#0891b2',
+    color: 'var(--status-info-text, #0369a1)',
     bgColor: 'rgba(8, 145, 178, 0.12)',
     borderColor: 'rgba(8, 145, 178, 0.28)',
     defaultUnit: 'Unit'
@@ -138,7 +138,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
 
 export const tabletInputStyle: React.CSSProperties = {
   width: '100%',
-  minHeight: '42px',
+  minHeight: '44px',
   padding: '0.55rem 0.85rem',
   borderRadius: '0.5rem',
   backgroundColor: 'var(--bg-card)',

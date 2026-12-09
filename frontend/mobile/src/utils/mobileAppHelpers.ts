@@ -134,7 +134,7 @@ export const parseModerationCase = (notif: any) => {
     if (!notes) {
       const notesMatch =
         combined.match(/Pesan Peninjau[:*]*\s*["“]([\s\S]*?)["”]/i) ||
-        combined.match(/Catatan(?:\s+Resmi)?(?:\s+Tim)?(?:\s+Kepatuhan|\s+Peninjau|\s+Admin|\s+Penguji)?[:*]*\s*(?:>\s*(?:💬\s*)?(?:\*\*Pesan Peninjau:\*\*\s*)?)?["“]([\s\S]*?)["”]/i) ||
+        combined.match(/Catatan(?:\s+Resmi)?(?:\s+Tim)?(?:\s+Kepatuhan|\s+Peninjau|\s+Admin|\s+Penguji)?[:*]*\s*(?:>\s*(?:\uD83D\uDCAC\s*)?(?:\*\*Pesan Peninjau:\*\*\s*)?)?["“]([\s\S]*?)["”]/i) ||
         combined.match(/Catatan & Temuan Peninjau[^:]*:\s*>\s*["“]([\s\S]*?)["”]/i) ||
         combined.match(/Catatan Resmi Kepatuhan:\s*<em>"([^"]+)"<\/em>/i) ||
         combined.match(/Catatan(?:\s+Peninjau|\s+Admin|\s+Kepatuhan|\s+Resmi)?\s*:\s*["']([^"'\r\n]+)["']/i);
@@ -601,40 +601,40 @@ export const getTicketStatusBadge = (status?: string) => {
       case 'resolved':
         return {
           label: 'Selesai',
-          icon: '✓',
-          color: '#10b981',
+          statusIcon: 'check' as const,
+          color: 'var(--status-success-text, #065f46)',
           bg: 'rgba(16, 185, 129, 0.12)',
           border: 'rgba(16, 185, 129, 0.28)'
         };
       case 'in_progress':
         return {
           label: 'Sedang Diproses',
-          icon: '●',
-          color: '#f59e0b',
+          statusIcon: 'dot' as const,
+          color: 'var(--status-warning-text, #92400e)',
           bg: 'rgba(245, 158, 11, 0.12)',
           border: 'rgba(245, 158, 11, 0.28)'
         };
       case 'waiting_agent':
         return {
           label: 'Menunggu CS',
-          icon: '●',
-          color: '#8b5cf6',
+          statusIcon: 'dot' as const,
+          color: 'var(--status-purple-text, #6d28d9)',
           bg: 'rgba(139, 92, 246, 0.12)',
           border: 'rgba(139, 92, 246, 0.28)'
         };
       case 'waiting_user':
         return {
           label: 'Menunggu Balasan',
-          icon: '●',
-          color: '#06b6d4',
+          statusIcon: 'dot' as const,
+          color: 'var(--status-info-text, #0369a1)',
           bg: 'rgba(6, 182, 212, 0.12)',
           border: 'rgba(6, 182, 212, 0.28)'
         };
       case 'closed':
         return {
           label: 'Ditutup',
-          icon: '✕',
-          color: '#64748b',
+          statusIcon: 'closed' as const,
+          color: 'var(--text-secondary)',
           bg: 'rgba(100, 116, 139, 0.12)',
           border: 'rgba(100, 116, 139, 0.28)'
         };
@@ -642,8 +642,8 @@ export const getTicketStatusBadge = (status?: string) => {
       default:
         return {
           label: 'Tiket Baru',
-          icon: '●',
-          color: '#3b82f6',
+          statusIcon: 'dot' as const,
+          color: 'var(--status-info-text, #0369a1)',
           bg: 'rgba(59, 130, 246, 0.12)',
           border: 'rgba(59, 130, 246, 0.28)'
         };

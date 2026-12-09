@@ -10,7 +10,7 @@ import { OfficialContactModal } from '../components/OfficialContactModal';
 import { getChatFirstName } from '../constants/catalogDomainConstants';
 import { API_BASE } from '../utils/apiClient';
 import { smartBack } from '../utils/navigation';
-import { ArrowLeft, BookOpen, Bot, Clock, Download, Eye, FileText, Headphones, HelpCircle, Image, Info, Loader, MessageSquare, Paperclip, Plus, RefreshCw, Scale, Search, Send, ShieldAlert, ShieldCheck, Star, Store, Tag, Upload, User, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Bot, Check, Clock, Download, Eye, FileText, Headphones, HelpCircle, Image, Info, Loader, MessageSquare, Paperclip, Plus, RefreshCw, Scale, Search, Send, ShieldAlert, ShieldCheck, Star, Store, Tag, Upload, User, X } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -82,21 +82,21 @@ const getTicketPriorityMeta = (priority?: string) => {
         case 'urgent':
           return {
             label: 'Mendesak',
-            color: '#ef4444',
+            color: 'var(--status-danger-text, #b91c1c)',
             bg: 'rgba(239, 68, 68, 0.12)',
             border: 'rgba(239, 68, 68, 0.28)'
           };
         case 'high':
           return {
             label: 'Tinggi',
-            color: '#ea580c',
+            color: 'var(--status-orange-text, #9a3412)',
             bg: 'rgba(249, 115, 22, 0.12)',
             border: 'rgba(249, 115, 22, 0.28)'
           };
         case 'low':
           return {
             label: 'Rendah',
-            color: '#64748b',
+            color: 'var(--text-secondary)',
             bg: 'rgba(100, 116, 139, 0.1)',
             border: 'rgba(100, 116, 139, 0.22)'
           };
@@ -104,7 +104,7 @@ const getTicketPriorityMeta = (priority?: string) => {
         default:
           return {
             label: 'Sedang',
-            color: '#0284c7',
+            color: 'var(--status-info-text, #0369a1)',
             bg: 'rgba(2, 132, 199, 0.1)',
             border: 'rgba(2, 132, 199, 0.22)'
           };
@@ -118,32 +118,32 @@ const getTicketStatusBadge = (status?: string) => {
         case 'closed':
           return {
             label: 'Selesai',
-            icon: '✓',
-            color: '#10b981',
+            isResolved: true,
+            color: 'var(--status-success-text, #065f46)',
             bg: 'rgba(16, 185, 129, 0.12)',
             border: 'rgba(16, 185, 129, 0.28)'
           };
         case 'in_progress':
           return {
             label: 'Sedang Diproses',
-            icon: '●',
-            color: '#f59e0b',
+            isResolved: false,
+            color: 'var(--status-warning-text, #92400e)',
             bg: 'rgba(245, 158, 11, 0.12)',
             border: 'rgba(245, 158, 11, 0.28)'
           };
         case 'waiting_agent':
           return {
             label: 'Menunggu CS',
-            icon: '●',
-            color: '#8b5cf6',
+            isResolved: false,
+            color: 'var(--status-purple-text, #6d28d9)',
             bg: 'rgba(139, 92, 246, 0.12)',
             border: 'rgba(139, 92, 246, 0.28)'
           };
         case 'waiting_user':
           return {
             label: 'Menunggu Balasan Anda',
-            icon: '●',
-            color: '#ec4899',
+            isResolved: false,
+            color: 'var(--status-danger-text, #b91c1c)',
             bg: 'rgba(236, 72, 153, 0.12)',
             border: 'rgba(236, 72, 153, 0.28)'
           };
@@ -151,8 +151,8 @@ const getTicketStatusBadge = (status?: string) => {
         default:
           return {
             label: 'Tiket Terbuka',
-            icon: '●',
-            color: '#3b82f6',
+            isResolved: false,
+            color: 'var(--status-info-text, #0369a1)',
             bg: 'rgba(59, 130, 246, 0.12)',
             border: 'rgba(59, 130, 246, 0.28)'
           };
@@ -551,10 +551,11 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                           {ticketSearch && (
                             <button
                               type="button"
+                              aria-label="Hapus pencarian tiket"
                               onClick={() => setTicketSearch('')}
-                              style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.75rem' }}
+                              style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '2px' }}
                             >
-                              ✕
+                              <X size={13} />
                             </button>
                           )}
                         </div>
@@ -720,13 +721,13 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                        fontWeight: 800, 
                                        color: isSelected ? 'var(--primary)' : 'var(--text-secondary)', 
                                        fontFamily: 'monospace',
-                                       backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                                       backgroundColor: 'var(--bg-card)',
                                        padding: '0.12rem 0.4rem',
                                        borderRadius: '0.35rem',
                                        border: '1px solid var(--border-light)',
                                        flexShrink: 0
                                      }}>
-                                      {ticket.ticket_number || ticket.id}
+                                      {ticket.ticket_number || (ticket as any).ticket_code || (ticket.id ? `TCK-#${ticket.id}` : 'TIKET')}
                                     </span>
 
                                     {ticket.store && (
@@ -746,11 +747,15 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     borderRadius: '999px',
                                     whiteSpace: 'nowrap',
                                     flexShrink: 0,
-                                    backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.12)' : (isUnread ? 'rgba(2, 132, 199, 0.14)' : isInProgress ? 'rgba(245, 158, 11, 0.12)' : 'var(--primary-soft)'),
-                                    color: isResolved ? 'var(--status-success-text, #047857)' : (isUnread ? 'var(--status-info-text, #0369a1)' : isInProgress ? 'var(--status-warning-text, #b45309)' : 'var(--primary)'),
-                                    border: `1px solid ${isResolved ? 'rgba(16, 185, 129, 0.28)' : (isUnread ? 'rgba(2, 132, 199, 0.35)' : isInProgress ? 'rgba(245, 158, 11, 0.28)' : 'rgba(59, 130, 246, 0.28)')}`
+                                    backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.12)' : (isUnread ? 'rgba(2, 132, 199, 0.14)' : isInProgress ? 'rgba(245, 158, 11, 0.12)' : 'var(--bg-card)'),
+                                    color: isResolved ? 'var(--status-success-text, #047857)' : (isUnread ? 'var(--status-info-text, #0369a1)' : isInProgress ? 'var(--status-warning-text, #b45309)' : 'var(--status-info-text, #0369a1)'),
+                                    border: `1px solid ${isResolved ? 'rgba(16, 185, 129, 0.28)' : (isUnread ? 'rgba(2, 132, 199, 0.35)' : isInProgress ? 'rgba(245, 158, 11, 0.28)' : 'rgba(59, 130, 246, 0.28)')}`,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.28rem'
                                   }}>
-                                    {isResolved ? '✓ Selesai' : (isUnread ? '● Balasan CS' : isInProgress ? '● Proses' : '● Open')}
+                                    {isResolved ? <Check size={10} /> : <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'currentColor' }} />}
+                                    <span>{isResolved ? 'Selesai' : (isUnread ? 'Balasan CS' : isInProgress ? 'Proses' : 'Open')}</span>
                                   </span>
                                 </div>
 
@@ -976,7 +981,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem', gap: '0.75rem', flexWrap: 'wrap' }}>
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'var(--primary-glow)', padding: '0.2rem 0.65rem', borderRadius: '0.45rem', border: '1px solid var(--border-light)', maxWidth: '100%' }}>
                                 <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--primary)', fontFamily: 'monospace', letterSpacing: '0.02em', wordBreak: 'break-all' }}>
-                                  {selectedTicket.ticket_number || `TCK-#${selectedTicket.id}`}
+                                  {selectedTicket.ticket_number || (selectedTicket as any).ticket_code || (selectedTicket.id ? `TCK-#${selectedTicket.id}` : 'TIKET')}
                                 </span>
                               </div>
 
@@ -1019,8 +1024,8 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                       alignItems: 'center',
                                       gap: '0.3rem'
                                     }}>
-                                      <span>{sMeta.icon}</span>
-                                      {sMeta.label}
+                                      {sMeta.isResolved ? <Check size={12} /> : <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'currentColor' }} />}
+                                      <span>{sMeta.label}</span>
                                     </span>
                                   );
                                 })()}
@@ -1100,13 +1105,13 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     padding: '0.2rem 0.55rem', 
                                     borderRadius: '6px', 
                                     backgroundColor: 'rgba(14, 165, 233, 0.1)', 
-                                    color: '#0284c7', 
+                                    color: 'var(--status-info-text, #0369a1)', 
                                     border: '1px solid rgba(14, 165, 233, 0.25)', 
                                     display: 'inline-flex', 
                                     alignItems: 'center', 
                                     gap: '0.35rem' 
                                   }}>
-                                    <Store size={12} color="#0284c7" />
+                                    <Store size={12} color="currentColor" />
                                     <span>{selectedTicket.store.name}</span>
                                     <span style={{ 
                                       fontSize: '0.58rem', 
@@ -1498,7 +1503,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                           width: '18px',
                                           height: '18px',
                                           borderRadius: '50%',
-                                          backgroundColor: '#ef4444',
+                                          backgroundColor: '#b91c1c',
                                           color: '#ffffff',
                                           border: 'none',
                                           display: 'flex',
@@ -1508,8 +1513,9 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                           cursor: 'pointer',
                                           padding: 0
                                         }}
+                                        aria-label="Hapus lampiran"
                                       >
-                                        ✕
+                                        <X size={11} />
                                       </button>
                                     </div>
                                   );})}
@@ -2208,7 +2214,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                         width: '20px',
                                         height: '20px',
                                         borderRadius: '50%',
-                                        backgroundColor: 'rgba(239, 68, 68, 0.9)',
+                                        backgroundColor: 'rgba(185, 28, 28, 0.92)',
                                         color: '#ffffff',
                                         border: 'none',
                                         display: 'flex',
@@ -2218,8 +2224,9 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                         cursor: 'pointer',
                                         padding: 0
                                       }}
+                                      aria-label="Hapus lampiran"
                                     >
-                                      ✕
+                                      <X size={12} />
                                     </button>
                                   </div>
                                   );})}

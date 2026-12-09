@@ -1,5 +1,5 @@
 import { ErrorBoundary } from '../ErrorBoundary';
-import { Headphones, Store, User, Tag, Bot, ShieldCheck, Paperclip, FileText, Image, Eye, Download, Star, Loader, Send, Scale, MessageSquare, ShieldAlert, HelpCircle, ChevronDown, AlertCircle, Info, Upload, Search, Plus, Check } from 'lucide-react';
+import { Headphones, Store, User, Tag, Bot, ShieldCheck, Paperclip, FileText, Image, Eye, Download, Star, Loader, Send, Scale, MessageSquare, ShieldAlert, HelpCircle, ChevronDown, AlertCircle, Info, Upload, Search, Plus, Check, X } from 'lucide-react';
 import { getChatFirstName, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { API_BASE } from '../../utils/apiClient';
 import { HelpDeflectionSuggestions, SharedHelpKnowledgeBase } from '../../../../shared/support/SharedHelpKnowledgeBase';
@@ -193,8 +193,8 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                   alignItems: 'center',
                                                   gap: '0.25rem'
                                                 }}>
-                                                  <span>{sMeta.icon}</span>
-                                                  {sMeta.label}
+                                                  {sMeta.statusIcon === 'check' ? <Check size={11} /> : sMeta.statusIcon === 'closed' ? <X size={11} /> : <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'currentColor' }} />}
+                                                  <span>{sMeta.label}</span>
                                                 </span>
                                               );
                                             })()}
@@ -729,26 +729,26 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                     )}
                                                     <button
                                                       type="button"
+                                                      aria-label="Hapus lampiran"
                                                       onClick={() => setTicketReplyAttachments((prev: any) => prev.filter((_: any, i: any) => i !== idx))}
                                                       style={{
                                                         position: 'absolute',
                                                         top: '1px',
                                                         right: '1px',
-                                                        width: '16px',
-                                                        height: '16px',
+                                                        width: '18px',
+                                                        height: '18px',
                                                         borderRadius: '50%',
-                                                        backgroundColor: 'rgba(239, 68, 68, 0.9)',
+                                                        backgroundColor: 'rgba(185, 28, 28, 0.92)',
                                                         color: '#ffffff',
                                                         border: 'none',
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
-                                                        fontSize: '0.6rem',
                                                         cursor: 'pointer',
                                                         padding: 0
                                                       }}
                                                     >
-                                                      ✕
+                                                      <X size={11} />
                                                     </button>
                                                   </div>
                                                 );
@@ -1329,6 +1329,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                         )}
                                                         <button
                                                           type="button"
+                                                          aria-label="Hapus lampiran"
                                                           onClick={() => setTicketNewAttachments((prev: any) => prev.filter((_: any, i: any) => i !== idx))}
                                                           style={{
                                                             position: 'absolute',
@@ -1337,19 +1338,17 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                             width: '20px',
                                                             height: '20px',
                                                             borderRadius: '50%',
-                                                            backgroundColor: 'rgba(239, 68, 68, 0.95)',
+                                                            backgroundColor: 'rgba(185, 28, 28, 0.95)',
                                                             color: '#ffffff',
                                                             border: 'none',
                                                             display: 'flex',
                                                             alignItems: 'center',
                                                             justifyContent: 'center',
-                                                            fontSize: '0.68rem',
-                                                            fontWeight: 'bold',
                                                             cursor: 'pointer',
                                                             padding: 0
                                                           }}
                                                         >
-                                                          ✕
+                                                          <X size={12} />
                                                         </button>
                                                       </div>
                                                     );

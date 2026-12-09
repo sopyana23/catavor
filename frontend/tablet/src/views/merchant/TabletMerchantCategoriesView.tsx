@@ -110,7 +110,7 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                       padding: '0.3rem 0.65rem',
                       borderRadius: '6px',
                       backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                      color: '#10b981',
+                      color: 'var(--status-success-text, #065f46)',
                       border: '1px solid rgba(16, 185, 129, 0.25)'
                     }}>
                       +{customCount} Kustom
@@ -122,7 +122,7 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                     padding: '0.3rem 0.75rem',
                     borderRadius: '6px',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff'
+                    color: 'var(--on-primary, #ffffff)'
                   }}>
                     Total {activeCategories.length} Kategori
                   </span>
@@ -167,15 +167,15 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                           whiteSpace: 'nowrap',
                           flex: '0 0 auto',
                           flexShrink: 0,
-                          border: isSelected ? `1.5px solid ${tab.color}` : '1px solid transparent',
-                          backgroundColor: isSelected ? tab.color : 'transparent',
-                          color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                          border: isSelected ? '1.5px solid var(--primary)' : '1px solid transparent',
+                          backgroundColor: isSelected ? 'var(--primary)' : 'transparent',
+                          color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.55rem',
                           transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
-                          boxShadow: isSelected ? `0 2px 10px ${tab.color}35` : 'none',
+                          boxShadow: isSelected ? '0 2px 10px var(--primary-glow)' : 'none',
                           boxSizing: 'border-box'
                         }}
                       >
@@ -183,14 +183,14 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                           width: '28px',
                           height: '28px',
                           borderRadius: '0.5rem',
-                          backgroundColor: isSelected ? 'rgba(255, 255, 255, 0.22)' : `${tab.color}15`,
-                          border: isSelected ? '1px solid rgba(255, 255, 255, 0.35)' : `1px solid ${tab.color}25`,
+                          backgroundColor: isSelected ? 'rgba(15, 23, 42, 0.16)' : 'var(--bg-deep)',
+                          border: isSelected ? '1px solid rgba(15, 23, 42, 0.2)' : '1px solid var(--border-light)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           flexShrink: 0
                         }}>
-                          <TabIcon size={16} color={isSelected ? '#ffffff' : tab.color} />
+                          <TabIcon size={16} color={isSelected ? 'var(--on-primary, #ffffff)' : tab.color} />
                         </div>
                         <span style={{ fontWeight: isSelected ? 800 : 600, whiteSpace: 'nowrap' }}>{tab.label}</span>
                         <span style={{
@@ -198,8 +198,8 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                           fontWeight: 700,
                           padding: '0.1rem 0.45rem',
                           borderRadius: '999px',
-                          backgroundColor: isSelected ? 'rgba(255,255,255,0.25)' : 'var(--bg-card)',
-                          color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                          backgroundColor: isSelected ? 'rgba(15, 23, 42, 0.16)' : 'var(--bg-card)',
+                          color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           border: isSelected ? 'none' : '1px solid var(--border-light)',
                           flexShrink: 0
                         }}>
@@ -215,8 +215,8 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
               <div style={{
                 padding: '0.85rem 1.15rem',
                 borderRadius: '0.75rem',
-                backgroundColor: `${activeTypeDef.color}10`,
-                border: `1px solid ${activeTypeDef.color}28`,
+                backgroundColor: 'var(--primary-glow)',
+                border: '1px solid var(--border-light)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.75rem',
@@ -228,7 +228,8 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                   width: '36px',
                   height: '36px',
                   borderRadius: '0.5rem',
-                  backgroundColor: `${activeTypeDef.color}20`,
+                  backgroundColor: 'var(--bg-card)',
+                  border: '1px solid var(--border-light)',
                   color: activeTypeDef.color,
                   display: 'flex',
                   alignItems: 'center',
@@ -380,7 +381,7 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                               padding: '0.1rem 0.45rem',
                               borderRadius: '999px',
                               backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                              color: '#10b981',
+                              color: 'var(--status-success-text, #065f46)',
                               flexShrink: 0,
                               whiteSpace: 'nowrap'
                             }}>
@@ -424,7 +425,7 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                                 borderRadius: '0.45rem',
                                 border: '1px solid rgba(239, 68, 68, 0.25)',
                                 backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                                color: '#ef4444',
+                                color: 'var(--status-danger-text, #b91c1c)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
