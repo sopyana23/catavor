@@ -90,7 +90,7 @@ export interface TabletMerchantAdminProps {
   onUnauthorized?: (msg?: string) => void;
   onTokenUpdate?: (newToken: string) => void;
   onViewPublicCatalog: () => void;
-  onThemeChange?: (newTheme: string) => void;
+  onThemeChange?: (newTheme: string, newThemeConfig?: Record<string, unknown> | null) => void;
   initialProofUrl?: string | null;
   initialOrders?: any[];
 }
@@ -307,6 +307,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     let cachedLogo = '';
     let cachedName = '';
     let cachedTheme = 'navy';
+    let cachedThemeConfig: Record<string, unknown> | null = null;
     if (typeof localStorage !== 'undefined') {
       try {
         const raw = (storeSlug && localStorage.getItem(`catavor_store_${storeSlug.toLowerCase()}`)) || localStorage.getItem('catavor_settings');
@@ -315,6 +316,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           cachedLogo = parsed.store_logo_url || parsed.logo_url || '';
           cachedName = parsed.store_title || parsed.name || '';
           cachedTheme = parsed.store_theme || parsed.theme || 'navy';
+          cachedThemeConfig = (parsed.theme_config && typeof parsed.theme_config === 'object') ? parsed.theme_config : null;
         }
       } catch {}
     }
@@ -329,6 +331,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       logo_url: cachedLogo,
       banner_url: '',
       store_theme: cachedTheme,
+      theme_config: cachedThemeConfig,
       slug: storeSlug,
       official_website: '',
       instagram: '',
@@ -920,6 +923,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           logo_url: data.store_logo_url || data.logo_url || '',
           banner_url: data.promo_banner || data.banner_url || '',
           store_theme: newTheme,
+          theme_config: (data.theme_config && typeof data.theme_config === 'object') ? data.theme_config : null,
           slug: data.slug || storeSlug,
           official_website: data.official_website || '',
           instagram: data.social_links?.instagram || '',
@@ -948,7 +952,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         if (newTheme && newTheme !== appliedThemeRef.current) {
           appliedThemeRef.current = newTheme;
           if (onThemeChangeRef.current) {
-            onThemeChangeRef.current(newTheme);
+            onThemeChangeRef.current(
+              newTheme,
+              (data.theme_config && typeof data.theme_config === 'object') ? data.theme_config : null,
+            );
           }
         }
       } else if (storeSlug && !RESERVED_SLUGS.includes(storeSlug.toLowerCase()) && !isPlatformAdmin(currentUser)) {
@@ -5103,9 +5110,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             token={token}
             quota={quota}
             isNavExpanded={isNavExpanded}
-            onThemeChange={(newTheme) => {
-              if (onThemeChange) onThemeChange(newTheme);
-              setStoreSettings(prev => ({ ...prev, store_theme: newTheme }));
+            onThemeChange={(newTheme, newThemeConfig) => {
+              if (onThemeChange) onThemeChange(newTheme, newThemeConfig);
+              setStoreSettings(prev => ({
+                ...prev,
+                store_theme: newTheme,
+                ...(newThemeConfig !== undefined ? { theme_config: newThemeConfig } : {}),
+              }));
             }}
             showToast={showToast}
             onOpenSubscriptionModal={() => setIsSubModalOpen(true)}
@@ -5117,13 +5128,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             }}
             onTokenUpdate={onTokenUpdate}
             onStoreUpdated={(updated) => {
-              if (updated.store_logo_url || updated.logo_url) {
-                setStoreSettings(prev => ({
-                  ...prev,
-                  logo_url: updated.store_logo_url || updated.logo_url,
-                  name: updated.name || updated.store_title || prev.name
-                }));
-              }
+              setStoreSettings(prev => ({
+                ...prev,
+                ...(updated.store_logo_url || updated.logo_url ? { logo_url: updated.store_logo_url || updated.logo_url } : {}),
+                ...(updated.name || updated.store_title ? { name: updated.name || updated.store_title } : {}),
+                ...(updated.store_theme ? { store_theme: updated.store_theme } : {}),
+                ...(updated.theme_config !== undefined ? { theme_config: updated.theme_config } : {}),
+              }));
               fetchStoreProfile(true);
               fetchUserStores(true);
             }}

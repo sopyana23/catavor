@@ -629,6 +629,7 @@ export async function runHandleSettingsSave(
       try {
         const slug = store.slug || ctx.getStoreSlug();
         if (slug) {
+          invalidateStoreProfileCache(slug);
           cacheLogoAsBase64(slug, updated.store_logo_url);
           localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(updated));
           writeCachedPublicStoreTheme(slug, updated.store_theme, {
@@ -2830,69 +2831,84 @@ export async function runHandleCustomDomainSave(e: React.FormEvent, ctx: any) {
 }
 
 export async function runHandleThemeSelect(themeId: string, themeName: string, ctx: any, themeConfig?: any) {
-  const { getAuthHeaders, getStoreSlug, setSettings, setSettingsForm, settings, showToast, token } = ctx;
+  const { getAuthHeaders, getStoreSlug, handleUnauthorized, setSettings, setSettingsForm, settings, showToast, token } = ctx;
 
-      setSettingsForm((prev: any) => ({
-        ...prev,
-        store_theme: themeId,
-        ...(themeConfig ? { theme_config: themeConfig } : {}),
-      }));
-      setSettings((prev: any) => ({
-        ...prev,
-        store_theme: themeId,
-        ...(themeConfig ? { theme_config: themeConfig } : {}),
-      }));
-      // Storefront theme ONLY applies to Public Catalog pages; keep Merchant Admin Light/Dark untouched.
-  
-      const slug = getStoreSlug();
-  
-      // 1. Immediately persist to LocalStorage & SSR meta for instant F5 refresh persistence
-      try {
-        if (slug) {
-          writeCachedPublicStoreTheme(slug, themeId, themeConfig ? { theme_config: themeConfig } : undefined);
-          localStorage.setItem(
-            'catavor_settings',
-            JSON.stringify({
-              ...settings,
-              slug: slug.toLowerCase(),
-              store_theme: themeId,
-              ...(themeConfig ? { theme_config: themeConfig } : {}),
-            }),
-          );
-        }
-      } catch {}
-  
-      // 2. Immediately persist to API Database in background
-      if (token) {
-        try {
-          const payload: Record<string, any> = {
-            store_theme: themeId,
-          };
-          if (themeConfig) {
-            payload.theme_config = themeConfig;
-          }
-  
-          const res = await fetch(`${API_BASE}/stores/update`, {
-            method: 'POST',
-            headers: getAuthHeaders(),
-            body: JSON.stringify(payload)
-          });
-  
-          const resData = await res.json();
-          if (res.ok && resData.success) {
-            showToast(`Gaya etalase publik "${themeName}" berhasil disimpan!`, 'success');
-          } else {
-            console.warn('API store_theme update response:', resData);
-            showToast(`Gaya etalase publik "${themeName}" disimpan!`, 'success');
-          }
-        } catch (e) {
-          console.error(e);
-          showToast(`Gaya etalase publik "${themeName}" disimpan secara lokal!`, 'info');
-        }
-      } else {
-        showToast(`Gaya etalase publik "${themeName}" dipilih!`, 'success');
+  if (settings?.dormancy_status === 'suspended' || settings?.is_suspended) {
+    showToast('Pengaturan nonaktif: toko dibekukan', 'error');
+    return;
+  }
+
+  if (!token) {
+    if (handleUnauthorized) {
+      handleUnauthorized();
+    } else {
+      showToast('Sesi Anda telah berakhir. Silakan masuk ulang untuk menyimpan gaya etalase.', 'error');
+    }
+    return;
+  }
+
+  // Persist to PostgreSQL first before committing local state/caches so failed saves
+  // preserve draft dirty state and never show a false success confirmation.
+  try {
+    const payload: Record<string, any> = {
+      store_theme: themeId,
+    };
+    if (themeConfig) {
+      payload.theme_config = themeConfig;
+    }
+
+    const res = await fetch(`${API_BASE}/stores/update`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+
+    const resData = await res.json().catch(() => null);
+    if (!res.ok || !resData?.success) {
+      if (res.status === 401 && handleUnauthorized) {
+        handleUnauthorized();
+        return;
       }
-    
+      showToast(resData?.message || 'Gagal menyimpan gaya etalase publik. Silakan coba lagi.', 'error');
+      return;
+    }
+
+    const savedTheme = resData?.data?.store_theme || themeId;
+    const savedThemeConfig = resData?.data?.theme_config || themeConfig || null;
+
+    setSettingsForm((prev: any) => ({
+      ...prev,
+      store_theme: savedTheme,
+      ...(savedThemeConfig ? { theme_config: savedThemeConfig } : {}),
+    }));
+    setSettings((prev: any) => ({
+      ...prev,
+      store_theme: savedTheme,
+      ...(savedThemeConfig ? { theme_config: savedThemeConfig } : {}),
+    }));
+    // Storefront theme ONLY applies to Public Catalog pages; keep Merchant Admin Light/Dark untouched.
+
+    const slug = (resData?.data?.slug || getStoreSlug() || '').toLowerCase();
+    try {
+      if (slug) {
+        invalidateStoreProfileCache(slug);
+        writeCachedPublicStoreTheme(slug, savedTheme, savedThemeConfig ? { theme_config: savedThemeConfig } : undefined);
+        localStorage.setItem(
+          'catavor_settings',
+          JSON.stringify({
+            ...settings,
+            slug,
+            store_theme: savedTheme,
+            ...(savedThemeConfig ? { theme_config: savedThemeConfig } : {}),
+          }),
+        );
+      }
+    } catch {}
+
+    showToast(`Gaya etalase publik "${themeName}" berhasil disimpan!`, 'success');
+  } catch {
+    showToast('Gagal terhubung ke server. Perubahan tampilan belum tersimpan.', 'error');
+  }
 }
 
 export async function runHandleToggleActiveStatus(item: Fauna, newActive: boolean, ctx: any) {

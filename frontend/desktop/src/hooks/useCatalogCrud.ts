@@ -852,7 +852,7 @@ export function useCatalogCrudActions(ctx: {
 
   const handleThemeSelect = async (themeId: string, themeName: string, themeConfig?: any) => {
       const { runHandleThemeSelect } = await import('../actions/desktopDeferredActions');
-      return runHandleThemeSelect(themeId, themeName, { getAuthHeaders, getStoreSlug, setSettings, setSettingsForm, settings, showToast, token }, themeConfig);
+      return runHandleThemeSelect(themeId, themeName, { getAuthHeaders, getStoreSlug, handleUnauthorized, setSettings, setSettingsForm, settings, showToast, token }, themeConfig);
     };
   const [logoUploading, setLogoUploading] = useState<boolean>(false)
   const pendingStoreLogoRef = useRef<StagedImageSelection | null>(null)

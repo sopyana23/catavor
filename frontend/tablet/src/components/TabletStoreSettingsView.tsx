@@ -7,7 +7,7 @@ import {
   visibleImageUrlValue,
   type StagedImageSelection,
 } from '../../../shared/upload/deferredImageUpload';
-import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
+import { fetchStoreProfileDeduped, invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 import { SharedThemeStudioPanel, type ThemeStudioFocusRequest } from '../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutSummaryCard } from '../../../shared/theme/SharedAboutPagePreview';
@@ -818,7 +818,7 @@ export interface TabletStoreSettingsViewProps {
   storeSlug: string;
   token: string | null;
   quota: StoreQuotaData | null;
-  onThemeChange?: (theme: string) => void;
+  onThemeChange?: (theme: string, themeConfig?: Record<string, unknown> | null) => void;
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   onOpenSubscriptionModal: () => void;
   onRefreshQuota?: () => Promise<void> | void;
@@ -1241,17 +1241,17 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
       if (res.ok && data.success) {
         if (onRefreshQuota) onRefreshQuota();
         setShowSlugConfirmModal(false);
-        if (onThemeChange && settingsForm.store_theme) {
-          onThemeChange(settingsForm.store_theme);
-        }
-
         const activeSlug = (cleanNewSlug || currentNormalized).toLowerCase();
         const savedThemeConfig = data?.data?.theme_config || nextForm.theme_config || null;
+        if (onThemeChange && settingsForm.store_theme) {
+          onThemeChange(settingsForm.store_theme, savedThemeConfig);
+        }
         if (savedThemeConfig) {
           setSettingsForm((prev) => ({ ...prev, theme_config: savedThemeConfig }));
         }
         try {
           if (activeSlug) {
+            invalidateStoreProfileCache(activeSlug);
             localStorage.setItem(`catavor_store_${activeSlug}`, JSON.stringify({ ...payload, theme_config: savedThemeConfig }));
             writeCachedPublicStoreTheme(activeSlug, nextForm.store_theme || 'navy', {
               store_title: nextForm.store_title,
@@ -1305,48 +1305,63 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
   // Dedicated Storefront Theme & Studio Config Save (Applies ONLY to Public Catalog & Item pages; Merchant Admin stays Light/Dark)
   const handleThemeSelect = async (themeId: string, themeName: string, themeConfig?: Record<string, unknown>) => {
-    setSettingsForm(prev => ({
-      ...prev,
-      store_theme: themeId,
-      ...(themeConfig ? { theme_config: themeConfig } : {}),
-    }));
-    if (onThemeChange) onThemeChange(themeId);
+    if (settingsForm.is_paused) {
+      showToast('Pengaturan nonaktif: toko dibekukan', 'error');
+      return;
+    }
 
-    const slug = (storeSlug || '').toLowerCase();
+    if (!token) {
+      if (onUnauthorized) {
+        onUnauthorized();
+      } else {
+        showToast('Sesi Anda telah berakhir. Silakan masuk ulang untuk menyimpan gaya etalase.', 'error');
+      }
+      return;
+    }
+
+    // Persist to PostgreSQL first before committing local state/caches so failed saves
+    // preserve draft dirty state and never show a false success confirmation.
     try {
-      if (slug) {
-        writeCachedPublicStoreTheme(slug, themeId, themeConfig ? { theme_config: themeConfig } : undefined);
-        localStorage.setItem(
-          'catavor_settings',
-          JSON.stringify({
-            ...settingsForm,
-            store_theme: themeId,
-            ...(themeConfig ? { theme_config: themeConfig } : {}),
-          }),
-        );
-      }
-    } catch {}
-
-    if (token) {
-      try {
-        const payload: Record<string, unknown> = { store_theme: themeId };
-        if (themeConfig) payload.theme_config = themeConfig;
-        const res = await fetch('/api/stores/update', {
-          method: 'POST',
-          headers: getAuthHeaders(),
-          body: JSON.stringify(payload)
-        });
-        const resData = await res.json();
-        if (res.ok && resData.success) {
-          showToast(`Gaya etalase publik "${themeName}" berhasil disimpan!`);
-        } else {
-          showToast(`Gaya etalase publik "${themeName}" disimpan!`);
+      const payload: Record<string, unknown> = { store_theme: themeId };
+      if (themeConfig) payload.theme_config = themeConfig;
+      const res = await fetch('/api/stores/update', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const resData = await res.json().catch(() => null);
+      if (!res.ok || !resData?.success) {
+        if (res.status === 401 && onUnauthorized) {
+          onUnauthorized();
+          return;
         }
-      } catch {
-        showToast(`Gaya "${themeName}" diterapkan secara lokal!`);
+        showToast(resData?.message || 'Gagal menyimpan gaya etalase publik. Silakan coba lagi.', 'error');
+        return;
       }
-    } else {
-      showToast(`Gaya "${themeName}" diterapkan!`);
+
+      const savedTheme = resData?.data?.store_theme || themeId;
+      const savedThemeConfig = (resData?.data?.theme_config || themeConfig || null) as Record<string, unknown> | null;
+      const nextForm = {
+        ...settingsForm,
+        store_theme: savedTheme,
+        ...(savedThemeConfig ? { theme_config: savedThemeConfig } : {}),
+      };
+      setSettingsForm(nextForm);
+      if (onThemeChange) onThemeChange(savedTheme, savedThemeConfig);
+
+      const slug = (resData?.data?.slug || storeSlug || '').toLowerCase();
+      try {
+        if (slug) {
+          invalidateStoreProfileCache(slug);
+          writeCachedPublicStoreTheme(slug, savedTheme, savedThemeConfig ? { theme_config: savedThemeConfig } : undefined);
+        }
+        localStorage.setItem('catavor_settings', JSON.stringify(nextForm));
+      } catch {}
+
+      if (onStoreUpdated) onStoreUpdated(nextForm);
+      showToast(`Gaya etalase publik "${themeName}" berhasil disimpan!`, 'success');
+    } catch {
+      showToast('Gagal terhubung ke server. Perubahan tampilan belum tersimpan.', 'error');
     }
   };
 

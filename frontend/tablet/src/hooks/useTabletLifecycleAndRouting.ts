@@ -367,11 +367,15 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
       normalizedPath === '/transactions' || normalizedPath === '/pedoman-transaksi' ||
       normalizedPath === '/moderation' || normalizedPath === '/standar-moderasi';
     if (isPlatformPage) {
-      applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true });
+      applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true, clearModular: true });
       return;
     }
-    applyPublicStoreTheme(storeTheme || 'navy', { isAdminActive: false, forcePublic: true });
-  }, [storeTheme, currentPath]);
+    applyPublicStoreTheme(storeTheme || 'navy', {
+      isAdminActive: false,
+      forcePublic: true,
+      themeConfig: storeInfo?.theme_config,
+    });
+  }, [storeTheme, storeInfo?.theme_config, currentPath]);
 
   const plansFetchedRef = useRef(false);
   const faqsFetchedRef = useRef(false);
@@ -503,7 +507,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     if (!activeSlug) {
       setStoreInfo(null);
     } else {
-      let cachedStoreInfo: { title?: string; logo_url?: string; theme?: string } | null = null;
+      let cachedStoreInfo: { title?: string; logo_url?: string; theme?: string; theme_config?: any } | null = null;
       try {
         const perStoreRaw = localStorage.getItem(`catavor_store_${activeSlug.toLowerCase()}`);
         if (perStoreRaw) {
@@ -512,6 +516,7 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
             title: parsed.store_title || parsed.name,
             logo_url: parsed.store_logo_url || parsed.logo_url,
             theme: parsed.store_theme || parsed.theme,
+            theme_config: parsed.theme_config,
           };
         }
       } catch { }
@@ -775,10 +780,21 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
 
   const isPlatformAdminPath = currentPath === '/admin' || currentPath.startsWith('/admin/') || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
 
-  const handleThemeChange = useCallback((newTheme: string) => {
+  const handleThemeChange = useCallback((newTheme: string, newThemeConfig?: Record<string, unknown> | null) => {
     setStoreTheme(prev => (prev === newTheme ? prev : newTheme));
+    if (newThemeConfig !== undefined) {
+      setStoreInfo(prev =>
+        prev
+          ? { ...prev, theme: newTheme, theme_config: newThemeConfig }
+          : { theme: newTheme, theme_config: newThemeConfig },
+      );
+    }
     if (activeSlug) {
-      writeCachedPublicStoreTheme(activeSlug, newTheme);
+      writeCachedPublicStoreTheme(
+        activeSlug,
+        newTheme,
+        newThemeConfig ? { theme_config: newThemeConfig } : undefined,
+      );
     }
   }, [activeSlug]);
 

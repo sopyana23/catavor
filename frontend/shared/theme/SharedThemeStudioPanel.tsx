@@ -1121,8 +1121,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 <span
                   style={{
                     position: 'absolute',
-                    top: '5px',
-                    left: '5px',
+                    top: '7px',
+                    left: '7px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '3px',
@@ -1153,8 +1153,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 <span
                   style={{
                     position: 'absolute',
-                    bottom: '5px',
-                    right: '5px',
+                    bottom: '6px',
+                    right: '6px',
                     fontSize: '0.52rem',
                     fontWeight: 700,
                     color: palette.textSecondary,

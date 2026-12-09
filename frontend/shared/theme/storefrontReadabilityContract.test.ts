@@ -105,3 +105,48 @@ test('desktop showcase, horizontal scale presets, cover ratios, ornaments on cov
   assert.ok(studioTsx.includes('data-testid="mobile-columns-scope-hint"'), 'Theme Studio must clarify Kolom di Layar HP scope on Desktop/Tablet');
   assert.ok(studioTsx.includes('data-preview-viewport-toggle='), 'Theme Studio must provide Desktop/HP preview viewport switcher');
 });
+
+test('theme save handlers across Desktop, Tablet, and Mobile commit only after server confirmation and invalidate caches cleanly', () => {
+  const handlers = [
+    {
+      relPath: 'frontend/desktop/src/actions/desktopDeferredActions.ts',
+      fnMarker: 'export async function runHandleThemeSelect(',
+    },
+    {
+      relPath: 'frontend/mobile/src/actions/mobileDeferredActions.ts',
+      fnMarker: 'export async function runHandleThemeSelect(',
+    },
+    {
+      relPath: 'frontend/tablet/src/components/TabletStoreSettingsView.tsx',
+      fnMarker: 'const handleThemeSelect = async (',
+    },
+  ];
+
+  for (const { relPath, fnMarker } of handlers) {
+    const content = readRepoFile(relPath);
+    const start = content.indexOf(fnMarker);
+    assert.ok(start > -1, `${relPath} missing ${fnMarker}`);
+    const body = content.slice(start, start + 2600);
+
+    const fetchIdx = body.indexOf('/stores/update');
+    const setSettingsIdx = body.indexOf('setSettingsForm(');
+    assert.ok(fetchIdx > -1, `${relPath} missing /stores/update call`);
+    assert.ok(setSettingsIdx > fetchIdx, `${relPath} must commit settingsForm only after /stores/update succeeds (no fake-clean rollback drift)`);
+
+    assert.ok(body.includes('invalidateStoreProfileCache('), `${relPath} must invalidate store profile cache after theme save`);
+    assert.ok(body.includes("res.status === 401"), `${relPath} must handle HTTP 401 session expiry`);
+    assert.ok(body.includes("'error'"), `${relPath} must surface an error toast on failed theme save`);
+    assert.equal(body.includes('disimpan secara lokal!'), false, `${relPath} must never lie about local-only save on network error`);
+    assert.equal(body.includes('diterapkan secara lokal!'), false, `${relPath} must never lie about local-only apply on network error`);
+  }
+
+  const tabletRouting = readRepoFile('frontend/tablet/src/hooks/useTabletLifecycleAndRouting.ts');
+  assert.ok(
+    tabletRouting.includes('themeConfig: storeInfo?.theme_config'),
+    'Tablet routing theme sync must forward storeInfo.theme_config on Admin -> Public Storefront switch',
+  );
+  assert.ok(
+    tabletRouting.includes('newThemeConfig?: Record<string, unknown> | null'),
+    'Tablet handleThemeChange must sync theme_config in addition to legacy storeTheme',
+  );
+});
