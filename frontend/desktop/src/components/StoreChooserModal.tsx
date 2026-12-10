@@ -179,6 +179,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                   transition: 'all 0.18s ease'
                 }}
                 title="Kembali ke Dashboard"
+                aria-label="Kembali ke Dashboard"
               >
                 <ArrowLeft size={20} />
               </button>
@@ -188,7 +189,8 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                   width: '42px',
                   height: '42px',
                   borderRadius: '12px',
-                  background: theme.headerGradient,
+                  backgroundColor: '#1d4ed8',
+                  backgroundImage: theme.headerGradient,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -257,8 +259,8 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
             backgroundColor: theme.bgDeep,
             scrollbarWidth: 'thin',
             scrollbarColor: theme.isLight ? 'rgba(0, 0, 0, 0.15) transparent' : 'rgba(255, 255, 255, 0.2) transparent',
-            maskImage: 'linear-gradient(to bottom, transparent 0%, black 14px, black calc(100% - 18px), transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 14px, black calc(100% - 18px), transparent 100%)'
+            maskImage: 'linear-gradient(to bottom, black 0%, black calc(100% - 18px), transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black calc(100% - 18px), transparent 100%)'
           }}
         >
           {/* Contextual Notice Banner (Compliance / Deleted Catalog / Not Found Recovery) */}
@@ -324,7 +326,11 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: isInformational ? '#2563eb' : complianceAlert.type === 'banned' ? '#ef4444' : '#f59e0b',
+                    color: isInformational
+                      ? 'var(--primary-strong, #1d4ed8)'
+                      : complianceAlert.type === 'banned'
+                        ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))'
+                        : 'var(--status-warning-text, #92400e)',
                     flexShrink: 0
                   }}
                 >
@@ -338,7 +344,11 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                       fontWeight: 800, 
                       letterSpacing: '0.02em',
                       textTransform: 'uppercase',
-                      color: isInformational ? (theme.isLight ? '#1d4ed8' : '#60a5fa') : complianceAlert.type === 'banned' ? '#ef4444' : '#d97706' 
+                      color: isInformational
+                        ? 'var(--primary-strong, #1d4ed8)'
+                        : complianceAlert.type === 'banned'
+                          ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))'
+                          : 'var(--status-warning-text, #92400e)'
                     }}
                   >
                     {headingText}
@@ -367,6 +377,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                 <Search size={14} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: theme.textMuted }} />
                 <input 
                   type="text"
+                  aria-label="Cari profil katalog"
                   placeholder="Cari katalog..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -467,7 +478,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                           style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
                         />
                       ) : (
-                        <span style={{ fontSize: '1.25rem', fontWeight: 800, color: isBanned ? '#ef4444' : theme.primary }}>
+                        <span style={{ fontSize: '1.25rem', fontWeight: 800, color: isBanned ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))' : 'var(--primary-strong, var(--primary))' }}>
                           {(store.store_title || store.slug || 'K').charAt(0).toUpperCase()}
                         </span>
                       )}
@@ -508,13 +519,13 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
 
                         {/* Status Badges */}
                         {isBanned && (
-                          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '0.12rem 0.5rem', borderRadius: '4px' }}>
+                          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--status-danger-text, var(--status-closed-text, #b91c1c))', backgroundColor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '0.12rem 0.5rem', borderRadius: '4px' }}>
                             DIBLOKIR
                           </span>
                         )}
 
                         {isSuspended && (
-                          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: '#d97706', backgroundColor: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)', padding: '0.12rem 0.5rem', borderRadius: '4px' }}>
+                          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', backgroundColor: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)', padding: '0.12rem 0.5rem', borderRadius: '4px' }}>
                             DIBEKUKAN SEMENTARA
                           </span>
                         )}
@@ -649,7 +660,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
           }}
         >
           <div style={{ fontSize: '0.78rem', color: theme.textMuted }}>
-            Butuh bantuan? Kunjungi <a href="/bantuan" target="_blank" rel="noreferrer" style={{ color: theme.primary, textDecoration: 'underline' }}>Pusat Dukungan Catavor</a>
+            Butuh bantuan? Kunjungi <a href="/bantuan" target="_blank" rel="noreferrer" style={{ color: theme.isLight ? '#1d4ed8' : '#93c5fd', textDecoration: 'underline' }}>Pusat Dukungan Catavor</a>
           </div>
 
           <button

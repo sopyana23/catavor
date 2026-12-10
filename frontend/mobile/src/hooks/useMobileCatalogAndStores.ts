@@ -426,17 +426,22 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   // Mobile Drag-to-Dismiss Gesture for Bottom Sheets
   const [sheetDragY, setSheetDragY] = useState<number>(0)
   const [isSheetDragging, setIsSheetDragging] = useState<boolean>(false)
+  const isSheetDraggingRef = useRef<boolean>(false)
+  const sheetDragYRef = useRef<number>(0)
   const touchStartY = useRef<number>(0)
 
   const handleSheetDragStart = (clientY: number) => {
     touchStartY.current = clientY;
+    isSheetDraggingRef.current = true;
     setIsSheetDragging(true);
   };
 
   const handleSheetDragMove = (clientY: number) => {
-    if (!isSheetDragging) return;
+    if (!isSheetDraggingRef.current) return;
     const delta = clientY - touchStartY.current;
-    setSheetDragY(delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80)));
+    const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+    sheetDragYRef.current = nextY;
+    setSheetDragY(nextY);
   };
 
   type BottomSheetType = 'category' | 'sort' | 'filter' | 'action_menu' | 'report' | 'rekber_explainer' | 'purchase_options' | 'crud_dropdown' | 'stores' | 'create_store' | 'discard_confirm' | 'archive_confirm' | 'export_catalog';
@@ -444,7 +449,11 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
 
   const closeSheetWithAnimation = (type: BottomSheetType) => {
     setClosingSheet(type);
+    isSheetDraggingRef.current = false;
     setIsSheetDragging(false);
+    const exitY = Math.max(typeof window !== 'undefined' ? window.innerHeight : 720, 640);
+    sheetDragYRef.current = exitY;
+    setSheetDragY(exitY);
     setTimeout(() => {
       if (type === 'archive_confirm') setArchiveConfirmModal(null);
       if (type === 'discard_confirm') setShowDiscardConfirmSheet(false);
@@ -466,6 +475,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       }
       if (type === 'export_catalog') setShowExportSheet(false);
       setClosingSheet(null);
+      sheetDragYRef.current = 0;
       setSheetDragY(0);
     }, 240);
   };
@@ -473,16 +483,19 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [createStoreLoading, setCreateStoreLoading] = useState<boolean>(false);
 
   const handleSheetDragEnd = (type: BottomSheetType) => {
-    if (!isSheetDragging) return;
+    if (!isSheetDraggingRef.current) return;
+    isSheetDraggingRef.current = false;
     setIsSheetDragging(false);
     if (type === 'create_store' && createStoreLoading) {
+      sheetDragYRef.current = 0;
       setSheetDragY(0);
       return;
     }
-    if (sheetDragY > 70) {
+    if (sheetDragYRef.current >= 70) {
       closeSheetWithAnimation(type);
       return;
     }
+    sheetDragYRef.current = 0;
     setSheetDragY(0);
   };
 

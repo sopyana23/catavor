@@ -1,18 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserTheme';
-import { 
-  Layers, 
-  ShieldAlert, 
-  ArrowRight, 
-  Plus, 
+import {
+  Layers,
+  ShieldAlert,
+  ArrowRight,
+  Plus,
   ArrowLeft,
   LogOut,
   AlertTriangle,
   Store,
   RefreshCw,
   Search,
-  Info
+  Info,
 } from 'lucide-react';
 
 export interface CatalogStoreItem {
@@ -59,9 +59,20 @@ interface StoreChooserSheetProps {
   activeTheme?: string;
 }
 
+const RESERVED_SLUGS = [
+  'api', 'sanctum', 'desktop', 'mobile', 'tablet', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
+  'catavor', 'catafor', 'katavor', 'katafor', 'platform', 'system', 'ops', 'dashboard',
+  'terms', 'privacy', 'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi',
+  'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
+  'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
+  'explore', 'directory', 'settings', 'notifications', 'articles', 'subscription', 'langganan',
+  'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores',
+];
+
 export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
   isOpen,
   onClose,
+  canDismiss: canDismissProp,
   user,
   stores,
   activeSlug,
@@ -71,15 +82,52 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
   onLogout,
   switchingSlug,
   isFirstTimeLogin = false,
-  activeTheme
+  activeTheme,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (isOpen) {
+      setIsDragging(false);
+      setDragOffset(0);
+    }
+  }
+
+  const isDraggingRef = useRef(false);
+  const startYRef = useRef(0);
+  const dragOffsetRef = useRef(0);
+  const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
   const { adminDataTheme } = useMerchantAdminTheme(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      closingRef.current = false;
+      isDraggingRef.current = false;
+      dragOffsetRef.current = 0;
+    }
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const isFreshLogin = Boolean(isFirstTimeLogin || complianceAlert || !activeSlug);
   const effectiveActiveSlug = isFreshLogin ? null : activeSlug;
+  const canDismiss = typeof canDismissProp === 'boolean' ? canDismissProp : Boolean(effectiveActiveSlug && onClose);
 
   // Always lock Store Chooser Sheet to Merchant Admin Light/Dark default (never public storefront themes).
   const resolvedAdminInput =
@@ -88,546 +136,691 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
       : adminDataTheme;
   const theme = getStoreChooserAdminTheme(resolvedAdminInput);
 
-  const filteredStores = stores.filter((st) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (st.store_title && st.store_title.toLowerCase().includes(q)) ||
-           (st.slug && st.slug.toLowerCase().includes(q));
-  }).sort((a, b) => {
-    if (!effectiveActiveSlug) return 0;
-    const aIsActive = a.slug?.toLowerCase() === effectiveActiveSlug.toLowerCase();
-    const bIsActive = b.slug?.toLowerCase() === effectiveActiveSlug.toLowerCase();
-    if (aIsActive && !bIsActive) return -1;
-    if (!aIsActive && bIsActive) return 1;
-    return 0;
-  });
+  const triggerDismiss = () => {
+    if (closingRef.current || !canDismiss || !onClose) return;
+    closingRef.current = true;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    const exitY = Math.max(typeof window !== 'undefined' ? window.innerHeight : 720, 640);
+    dragOffsetRef.current = exitY;
+    setDragOffset(exitY);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      closingRef.current = false;
+      dragOffsetRef.current = 0;
+      setDragOffset(0);
+      onClose();
+    }, 240);
+  };
+
+  const handleDragStart = (clientY: number) => {
+    if (closingRef.current) return;
+    startYRef.current = clientY;
+    isDraggingRef.current = true;
+    setIsDragging(true);
+  };
+
+  const handleDragMove = (clientY: number) => {
+    if (!isDraggingRef.current || closingRef.current) return;
+    const delta = clientY - startYRef.current;
+    const nextOffset = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+    dragOffsetRef.current = nextOffset;
+    setDragOffset(nextOffset);
+  };
+
+  const handleDragEnd = () => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    if (dragOffsetRef.current >= 70 && canDismiss) {
+      triggerDismiss();
+      return;
+    }
+    dragOffsetRef.current = 0;
+    setDragOffset(0);
+  };
+
+  const filteredStores = stores
+    .filter((st) => {
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        (st.store_title && st.store_title.toLowerCase().includes(q)) ||
+        (st.slug && st.slug.toLowerCase().includes(q))
+      );
+    })
+    .sort((a, b) => {
+      if (!effectiveActiveSlug) return 0;
+      const aIsActive = a.slug?.toLowerCase() === effectiveActiveSlug.toLowerCase();
+      const bIsActive = b.slug?.toLowerCase() === effectiveActiveSlug.toLowerCase();
+      if (aIsActive && !bIsActive) return -1;
+      if (!aIsActive && bIsActive) return 1;
+      return 0;
+    });
 
   return (
-    <div 
+    <div
       data-store-chooser-theme={theme.themeId}
       data-theme={theme.themeId}
+      onClick={() => {
+        if (canDismiss) triggerDismiss();
+      }}
+      onTouchMove={(e) => {
+        if (e.touches[0]) handleDragMove(e.touches[0].clientY);
+      }}
+      onTouchEnd={handleDragEnd}
+      onMouseMove={(e) => handleDragMove(e.clientY)}
+      onMouseUp={handleDragEnd}
       style={{
         ...(theme.cssVars as React.CSSProperties),
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
-        backgroundColor: theme.bgDeep,
+        backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.52)' : 'rgba(5, 10, 24, 0.78)',
+        backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
         display: 'flex',
         flexDirection: 'column',
+        justifyContent: 'flex-end',
         fontFamily: theme.fontFamily,
-        animation: 'fadeIn 0.2s ease-out'
+        animation: 'fadeIn 0.2s ease-out',
       }}
     >
-      {/* Mobile Top Header */}
-      <div 
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-store-chooser-title"
+        data-bottom-sheet="true"
+        onClick={(e) => e.stopPropagation()}
         style={{
-          padding: '0.95rem 1.15rem',
-          borderBottom: `1px solid ${theme.borderLight}`,
+          position: 'relative',
+          width: '100%',
+          maxHeight: '90dvh',
+          borderTopLeftRadius: '1.5rem',
+          borderTopRightRadius: '1.5rem',
+          backgroundColor: theme.bgDeep,
+          borderTop: `1px solid ${theme.borderLight}`,
+          boxShadow: '0 -16px 40px rgba(0, 0, 0, 0.28)',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          backgroundColor: theme.headerBg,
-          boxShadow: theme.isLight ? '0 1px 6px rgba(0, 0, 0, 0.04)' : 'none',
-          flexShrink: 0
+          flexDirection: 'column',
+          transform: `translate3d(0, ${dragOffset}px, 0)`,
+          transition: isDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          {effectiveActiveSlug ? (
-            <button
-              type="button"
-              onClick={onClose}
+        {/* Solid Overdrag Apron */}
+        <div
+          data-sheet-apron="true"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: '-64px',
+            height: '66px',
+            backgroundColor: theme.headerBg,
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Drag Handle + Clean Mobile Sheet Header (zero buttons in top 96px) */}
+        <div
+          onTouchStart={(e) => { if (e.touches[0]) handleDragStart(e.touches[0].clientY); }}
+          onTouchMove={(e) => { if (e.touches[0]) handleDragMove(e.touches[0].clientY); }}
+          onTouchEnd={handleDragEnd}
+          onMouseDown={(e) => handleDragStart(e.clientY)}
+          onMouseMove={(e) => handleDragMove(e.clientY)}
+          onMouseUp={handleDragEnd}
+          style={{
+            touchAction: 'none',
+            borderTopLeftRadius: '1.5rem',
+            borderTopRightRadius: '1.5rem',
+            padding: '0.55rem 1.15rem 0.9rem',
+            borderBottom: `1px solid ${theme.borderLight}`,
+            backgroundColor: theme.headerBg,
+            boxShadow: theme.isLight ? '0 1px 6px rgba(0, 0, 0, 0.04)' : 'none',
+            flexShrink: 0,
+          }}
+        >
+          <div
+            style={{
+              touchAction: 'none',
+              display: 'flex',
+              justifyContent: 'center',
+              padding: '0.15rem 0 0.65rem',
+            }}
+          >
+            <div
               style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '50%',
-                backgroundColor: theme.userCardBg,
-                border: `1px solid ${theme.borderHover}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: theme.primary,
-                cursor: 'pointer',
-                transition: 'all 0.18s ease'
+                width: '40px',
+                height: '4px',
+                borderRadius: '999px',
+                backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.2)' : 'rgba(241, 245, 249, 0.28)',
               }}
-              title="Kembali ke Dashboard"
-            >
-              <ArrowLeft size={18} />
-            </button>
-          ) : (
-            <div 
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', touchAction: 'none' }}>
+            <div
               style={{
-                width: '36px',
-                height: '36px',
+                width: '38px',
+                height: '38px',
                 borderRadius: '10px',
-                background: theme.headerGradient,
+                backgroundColor: '#1d4ed8',
+                backgroundImage: theme.headerGradient,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#fff',
-                boxShadow: `0 4px 14px ${theme.primaryGlow}`
+                color: '#ffffff',
+                boxShadow: `0 4px 14px ${theme.primaryGlow}`,
+                flexShrink: 0,
               }}
             >
               <Layers size={18} />
             </div>
-          )}
-          <div>
-            <h2 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0, color: theme.textPrimary, letterSpacing: '-0.01em' }}>
-              Pusat Profil Katalog
-            </h2>
-            <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>
-              Multi-Katalog Hub
-            </span>
-          </div>
-        </div>
-
-        {/* Tombol Header Kanan: Selalu Tampilkan Logout Sesi Akun yang Elegan */}
-        <button
-          type="button"
-          onClick={onLogout}
-          style={{
-            minHeight: '44px',
-            padding: '0.45rem 0.9rem',
-            borderRadius: '0.55rem',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            backgroundColor: theme.isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)',
-            color: theme.isLight ? '#b91c1c' : '#fca5a5',
-            border: '1px solid rgba(239, 68, 68, 0.28)',
-            cursor: 'pointer',
-            transition: 'all 0.18s ease'
-          }}
-          title="Keluar Sesi Akun"
-        >
-          <LogOut size={14} />
-          <span>Keluar</span>
-        </button>
-      </div>
-
-      {/* Main Content List with Smooth Scroll & CSS Mask */}
-      <div 
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '1.15rem 1rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.85rem',
-          scrollbarWidth: 'thin',
-          scrollbarColor: theme.isLight ? 'rgba(0, 0, 0, 0.15) transparent' : 'rgba(255, 255, 255, 0.2) transparent',
-          maskImage: 'linear-gradient(to bottom, transparent 0%, black 12px, black calc(100% - 16px), transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 12px, black calc(100% - 16px), transparent 100%)'
-        }}
-      >
-        {/* Contextual Notice Banner (Compliance / Deleted Catalog / Not Found Recovery) */}
-        {(() => {
-          if (!complianceAlert) return null;
-          const bSlug = complianceAlert.deletedSlug || complianceAlert.bannedSlug;
-          const RESERVED = [
-            'api', 'sanctum', 'desktop', 'mobile', 'tablet', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
-            'catavor', 'catafor', 'katavor', 'katafor', 'platform', 'system', 'ops', 'dashboard',
-            'terms', 'privacy', 'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi',
-            'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
-            'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
-            'explore', 'directory', 'settings', 'notifications', 'articles', 'subscription', 'langganan',
-            'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'
-          ];
-          if (bSlug && RESERVED.includes(bSlug.toLowerCase())) return null;
-
-          const targetStore = stores.find(s => s.slug?.toLowerCase() === bSlug?.toLowerCase());
-          const displayTitle = targetStore?.store_title ? `'${targetStore.store_title}' (@${bSlug})` : (bSlug ? `'${bSlug}'` : 'katalog Anda');
-          const alertMessage = complianceAlert.message.includes("'catalogs'") 
-            ? complianceAlert.message.replace("'catalogs'", displayTitle)
-            : complianceAlert.message;
-          const isInformational = complianceAlert.type === 'deleted' || complianceAlert.type === 'not_found' || complianceAlert.type === 'info';
-          const headingText = complianceAlert.type === 'deleted'
-            ? 'Profil Katalog Telah Dihapus'
-            : complianceAlert.type === 'not_found'
-              ? 'Pilih Profil Katalog Aktif'
-              : complianceAlert.type === 'info'
-                ? 'Informasi Profil Katalog'
-                : 'Pemberitahuan Kepatuhan';
-
-          return (
-            <div 
-              role="status"
-              aria-live="polite"
-              style={{
-                padding: '0.95rem 1rem',
-                borderRadius: '0.85rem',
-                background: isInformational
-                  ? (theme.isLight ? 'rgba(37, 99, 235, 0.08)' : 'rgba(59, 130, 246, 0.14)')
-                  : complianceAlert.type === 'banned' 
-                    ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(185, 28, 28, 0.08) 100%)' 
-                    : 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(180, 83, 9, 0.08) 100%)',
-                border: isInformational
-                  ? '1px solid rgba(59, 130, 246, 0.35)'
-                  : complianceAlert.type === 'banned' 
-                    ? '1px solid rgba(239, 68, 68, 0.4)' 
-                    : '1px solid rgba(245, 158, 11, 0.4)',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '0.75rem',
-                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)'
-              }}
-            >
-              <div 
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  backgroundColor: isInformational
-                    ? 'rgba(59, 130, 246, 0.18)'
-                    : complianceAlert.type === 'banned' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(245, 158, 11, 0.2)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: isInformational ? '#2563eb' : complianceAlert.type === 'banned' ? '#ef4444' : '#f59e0b',
-                  flexShrink: 0,
-                  marginTop: '2px'
-                }}
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <h2
+                id="mobile-store-chooser-title"
+                style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0, color: theme.textPrimary, letterSpacing: '-0.01em' }}
               >
-                {isInformational ? <Info size={17} strokeWidth={1.75} /> : <ShieldAlert size={18} />}
-              </div>
-              <div style={{ flex: 1 }}>
-                <span 
-                  style={{
-                    fontSize: '0.72rem',
-                    fontWeight: 800,
-                    textTransform: 'uppercase',
-                    color: isInformational ? (theme.isLight ? '#1d4ed8' : '#93c5fd') : complianceAlert.type === 'banned' ? (theme.isLight ? '#b91c1c' : '#fca5a5') : (theme.isLight ? '#92400e' : '#fcd34d'),
-                    display: 'block',
-                    marginBottom: '0.2rem'
-                  }}
-                >
-                  {headingText}
-                </span>
-                <p style={{ margin: 0, fontSize: '0.78rem', color: theme.textSecondary, lineHeight: 1.45 }}>
-                  {alertMessage}
-                </p>
-              </div>
+                Pusat Profil Katalog
+              </h2>
+              <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                Multi-Katalog Hub • {stores.length} Profil
+              </span>
             </div>
-          );
-        })()}
+          </div>
+        </div>
 
-        {/* User Card */}
-        <div 
+        {/* Main Content List with Touch Scroll Isolation */}
+        <div
           style={{
-            padding: '0.85rem 1rem',
-            borderRadius: '0.85rem',
-            backgroundColor: theme.userCardBg,
-            border: `1px solid ${theme.borderLight}`,
+            flex: 1,
+            minHeight: 0,
+            overflowY: 'auto',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            padding: '1rem 1rem 1.25rem',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem'
+            flexDirection: 'column',
+            gap: '0.85rem',
+            scrollbarWidth: 'thin',
+            scrollbarColor: theme.isLight ? 'rgba(0, 0, 0, 0.15) transparent' : 'rgba(255, 255, 255, 0.2) transparent',
           }}
         >
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {user?.name || 'Pengelola'}
-            </div>
-            <div style={{ fontSize: '0.74rem', color: theme.textMuted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {user?.email || '-'}
-            </div>
-          </div>
-          <span 
-            style={{
-              fontSize: '0.72rem',
-              fontWeight: 800,
-              color: theme.isLight ? '#1d4ed8' : '#93c5fd',
-              backgroundColor: theme.userCardBg,
-              border: `1px solid ${theme.borderHover}`,
-              padding: '0.25rem 0.65rem',
-              borderRadius: '999px',
-              flexShrink: 0
-            }}
-          >
-            {stores.length} Profil
-          </span>
-        </div>
+          {/* Contextual Notice Banner (Compliance / Deleted Catalog / Not Found Recovery) */}
+          {(() => {
+            if (!complianceAlert) return null;
+            const bSlug = complianceAlert.deletedSlug || complianceAlert.bannedSlug;
+            if (bSlug && RESERVED_SLUGS.includes(bSlug.toLowerCase())) return null;
 
-        {/* Search Bar if 4 or more stores */}
-        {stores.length >= 4 && (
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: theme.textMuted }} />
-            <input 
-              type="text"
-              placeholder="Cari profil katalog..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '0.6rem 0.85rem 0.6rem 2.25rem',
-                fontSize: '0.8rem',
-                borderRadius: '0.7rem',
-                backgroundColor: theme.bgCard,
-                border: `1px solid ${theme.borderLight}`,
-                color: theme.textPrimary,
-                outline: 'none',
-                boxSizing: 'border-box',
-                boxShadow: theme.isLight ? '0 1px 3px rgba(0, 0, 0, 0.04)' : 'none'
-              }}
-            />
-          </div>
-        )}
-
-        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: theme.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: '0.15rem' }}>
-          Daftar Profil Katalog Anda
-        </div>
-
-        {/* Stores List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {filteredStores.map((store) => {
-            const isBanned = store.dormancy_status === 'banned' || store.is_blacklisted;
-            const isSuspended = store.dormancy_status === 'suspended' || store.is_suspended;
-            // RULE: Pada fresh login, effectiveActiveSlug adalah NULL, sehingga TIDAK ADA yang isCurrent (semua netral!)
-            const isCurrent = effectiveActiveSlug && store.slug.toLowerCase() === effectiveActiveSlug.toLowerCase();
-            const isSwitching = switchingSlug === store.slug;
+            const targetStore = stores.find((s) => s.slug?.toLowerCase() === bSlug?.toLowerCase());
+            const displayTitle = targetStore?.store_title ? `'${targetStore.store_title}' (@${bSlug})` : (bSlug ? `'${bSlug}'` : 'katalog Anda');
+            const alertMessage = complianceAlert.message.includes("'catalogs'")
+              ? complianceAlert.message.replace("'catalogs'", displayTitle)
+              : complianceAlert.message;
+            const isInformational = complianceAlert.type === 'deleted' || complianceAlert.type === 'not_found' || complianceAlert.type === 'info';
+            const headingText = complianceAlert.type === 'deleted'
+              ? 'Profil Katalog Telah Dihapus'
+              : complianceAlert.type === 'not_found'
+                ? 'Pilih Profil Katalog Aktif'
+                : complianceAlert.type === 'info'
+                  ? 'Informasi Profil Katalog'
+                  : 'Pemberitahuan Kepatuhan';
 
             return (
               <div
-                key={store.id}
-                onClick={() => {
-                  if (!isBanned && !isSwitching) {
-                    onSelectStore(store);
-                  }
-                }}
+                role="status"
+                aria-live="polite"
                 style={{
-                  padding: '1rem 1.05rem',
-                  borderRadius: '1rem',
-                  border: isCurrent
-                    ? `2px solid ${theme.primary}`
-                    : isBanned
-                    ? '1px solid rgba(239, 68, 68, 0.3)'
-                    : `1px solid ${theme.borderLight}`,
-                  backgroundColor: isCurrent
-                    ? theme.userCardBg
-                    : isBanned
-                    ? (theme.isLight ? 'rgba(239, 68, 68, 0.04)' : 'rgba(15, 23, 42, 0.4)')
-                    : theme.bgCard,
-                  boxShadow: isCurrent 
-                    ? `0 4px 18px ${theme.primaryGlow}` 
-                    : theme.isLight 
-                    ? '0 2px 8px rgba(0, 0, 0, 0.04)' 
-                    : 'none',
-                  opacity: isBanned ? 0.65 : 1,
+                  padding: '0.95rem 1rem',
+                  borderRadius: '0.85rem',
+                  background: isInformational
+                    ? (theme.isLight ? 'rgba(37, 99, 235, 0.08)' : 'rgba(59, 130, 246, 0.14)')
+                    : complianceAlert.type === 'banned'
+                      ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(185, 28, 28, 0.08) 100%)'
+                      : 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(180, 83, 9, 0.08) 100%)',
+                  border: isInformational
+                    ? '1px solid rgba(59, 130, 246, 0.35)'
+                    : complianceAlert.type === 'banned'
+                      ? '1px solid rgba(239, 68, 68, 0.4)'
+                      : '1px solid rgba(245, 158, 11, 0.4)',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.85rem',
-                  cursor: isBanned ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+                  alignItems: 'flex-start',
+                  gap: '0.75rem',
+                  boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
-                  <div 
+                <div
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
+                    backgroundColor: isInformational
+                      ? 'rgba(59, 130, 246, 0.18)'
+                      : complianceAlert.type === 'banned' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(245, 158, 11, 0.2)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: isInformational
+                      ? 'var(--primary-strong, #1d4ed8)'
+                      : complianceAlert.type === 'banned'
+                        ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))'
+                        : 'var(--status-warning-text, #92400e)',
+                    flexShrink: 0,
+                    marginTop: '2px',
+                  }}
+                >
+                  {isInformational ? <Info size={17} strokeWidth={1.75} /> : <ShieldAlert size={18} />}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <span
                     style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '10px',
-                      backgroundColor: isBanned 
-                        ? 'rgba(239, 68, 68, 0.15)' 
-                        : theme.userCardBg,
-                      border: isCurrent ? `1px solid ${theme.primary}` : `1px solid ${theme.borderLight}`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      overflow: 'hidden',
-                      flexShrink: 0
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      color: isInformational
+                        ? 'var(--primary-strong, #1d4ed8)'
+                        : complianceAlert.type === 'banned'
+                          ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))'
+                          : 'var(--status-warning-text, #92400e)',
+                      display: 'block',
+                      marginBottom: '0.2rem',
                     }}
                   >
-                    {store.store_logo_url ? (
-                      <img 
-                        src={store.store_logo_url} 
-                        alt={store.store_title} 
-                        style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
-                      />
-                    ) : (
-                      <span style={{ fontSize: '1.1rem', fontWeight: 800, color: isBanned ? '#ef4444' : theme.primary }}>
-                        {(store.store_title || store.slug || 'K').charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                      <h4 
-                        style={{
-                          margin: 0,
-                          fontSize: '0.92rem',
-                          fontWeight: 700,
-                          color: isBanned ? theme.textMuted : theme.textPrimary,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}
-                      >
-                        {store.store_title || store.slug}
-                      </h4>
-
-                      {isBanned && (
-                        <span style={{ fontSize: '0.62rem', fontWeight: 800, color: theme.isLight ? '#b91c1c' : '#fca5a5', backgroundColor: 'rgba(239, 68, 68, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
-                          BANNED
-                        </span>
-                      )}
-
-                      {isSuspended && (
-                        <span style={{ fontSize: '0.62rem', fontWeight: 800, color: theme.isLight ? '#92400e' : '#fcd34d', backgroundColor: 'rgba(245, 158, 11, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
-                          DIBEKUKAN
-                        </span>
-                      )}
-
-                      {/* Hanya muncul jika memang ada toko yang aktif dibuka (bukan saat fresh login) */}
-                      {isCurrent && (
-                        <span style={{ 
-                          fontSize: '0.62rem', 
-                          fontWeight: 800, 
-                          color: theme.isLight ? '#1d4ed8' : '#93c5fd', 
-                          backgroundColor: theme.userCardBg, 
-                          border: `1px solid ${theme.borderHover}`, 
-                          padding: '0.1rem 0.4rem', 
-                          borderRadius: '3px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem'
-                        }}>
-                          <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: theme.isLight ? '#1d4ed8' : '#93c5fd', display: 'inline-block' }} />
-                          DIBUKA
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Meta row: fixed layout with ellipsis on slug and nowrap on item count */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.25rem', fontSize: '0.72rem', color: theme.textMuted, minWidth: 0 }}>
-                      <span style={{ fontFamily: 'monospace', color: theme.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 auto' }}>
-                        /{store.slug}
-                      </span>
-                      <span style={{ opacity: 0.5, flexShrink: 0 }}>•</span>
-                      <span style={{ whiteSpace: 'nowrap', flexShrink: 0, fontWeight: 600, color: theme.textSecondary }}>
-                        {Number(store.item_count ?? (store as any).products_count ?? (store as any).product_count ?? (store as any).total_items ?? (store as any).total_products ?? 0)} Item
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ flexShrink: 0 }}>
-                  {isBanned ? (
-                    <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>
-                      Ditutup
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={isSwitching}
-                      style={{
-                        minHeight: '44px',
-                        padding: '0.52rem 0.95rem',
-                        borderRadius: '0.65rem',
-                        fontSize: '0.76rem',
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        cursor: 'pointer',
-                        transition: 'all 0.18s ease',
-                        ...(isSuspended ? {
-                          backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                          color: theme.isLight ? '#92400e' : '#fcd34d',
-                          border: '1px solid rgba(245, 158, 11, 0.35)'
-                        } : isCurrent ? {
-                          backgroundColor: '#1d4ed8',
-                          backgroundImage: theme.headerGradient,
-                          color: '#ffffff',
-                          border: 'none',
-                          boxShadow: `0 4px 14px ${theme.primaryGlow}`
-                        } : {
-                          backgroundColor: theme.userCardBg,
-                          color: theme.isLight ? '#1d4ed8' : '#93c5fd',
-                          border: `1px solid ${theme.borderHover}`
-                        })
-                      }}
-                    >
-                      {isSwitching ? (
-                        <RefreshCw size={12} className="animate-spin" />
-                      ) : isSuspended ? (
-                        <>
-                          <AlertTriangle size={12} />
-                          <span>Banding</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>{isCurrent ? 'Dibuka' : 'Buka'}</span>
-                          <ArrowRight size={12} />
-                        </>
-                      )}
-                    </button>
-                  )}
+                    {headingText}
+                  </span>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: theme.textSecondary, lineHeight: 1.45 }}>
+                    {alertMessage}
+                  </p>
                 </div>
               </div>
             );
-          })}
-        </div>
+          })()}
 
-        {filteredStores.length === 0 && (
-          <div 
+          {/* User Card + Account Logout (placed cleanly in body below top 96px header zone) */}
+          <div
             style={{
-              textAlign: 'center',
-              padding: '2.5rem 1rem',
+              padding: '0.85rem 1rem',
               borderRadius: '0.85rem',
-              backgroundColor: theme.isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(255, 255, 255, 0.02)',
-              border: `1px dashed ${theme.borderLight}`
+              backgroundColor: theme.userCardBg,
+              border: `1px solid ${theme.borderLight}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
             }}
           >
-            <Store size={32} style={{ color: theme.textMuted, margin: '0 auto 0.5rem' }} />
-            <div style={{ color: theme.textPrimary, fontSize: '0.85rem', fontWeight: 700 }}>
-              {searchQuery ? 'Profil Katalog Tidak Ditemukan' : 'Belum Ada Profil Katalog Aktif'}
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {user?.name || 'Pengelola'}
+              </div>
+              <div style={{ fontSize: '0.74rem', color: theme.textMuted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {user?.email || '-'}
+              </div>
             </div>
-            <div style={{ color: theme.textMuted, fontSize: '0.75rem', marginTop: '0.2rem' }}>
-              {searchQuery ? `Tidak ada katalog yang cocok dengan "${searchQuery}"` : 'Akun Anda tetap aktif dan aman. Daftarkan profil katalog baru di bawah untuk memulai.'}
-            </div>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                style={{
+                  minHeight: '44px',
+                  padding: '0.45rem 0.85rem',
+                  borderRadius: '0.6rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.38rem',
+                  backgroundColor: theme.isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.15)',
+                  color: 'var(--status-danger-text, var(--status-closed-text, #b91c1c))',
+                  border: '1px solid rgba(239, 68, 68, 0.28)',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  transition: 'all 0.18s ease',
+                }}
+                title="Keluar Sesi Akun"
+              >
+                <LogOut size={14} />
+                <span>Keluar</span>
+              </button>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Bottom Sticky Action Bar */}
-      <div 
-        style={{
-          padding: '0.9rem 1rem',
-          borderTop: `1px solid ${theme.borderLight}`,
-          backgroundColor: theme.headerBg,
-          boxShadow: theme.isLight ? '0 -2px 10px rgba(0, 0, 0, 0.04)' : 'none',
-          flexShrink: 0
-        }}
-      >
-        <button
-          type="button"
-          onClick={onCreateNewStore}
+          {/* Search Bar if 4 or more stores */}
+          {stores.length >= 4 && (
+            <div style={{ position: 'relative' }}>
+              <Search size={15} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: theme.textMuted, pointerEvents: 'none' }} />
+              <input
+                type="text"
+                aria-label="Cari profil katalog"
+                placeholder="Cari profil katalog..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{
+                  width: '100%',
+                  minHeight: '46px',
+                  padding: '0.65rem 0.85rem 0.65rem 2.35rem',
+                  fontSize: '0.84rem',
+                  borderRadius: '0.7rem',
+                  backgroundColor: theme.bgCard,
+                  border: `1px solid ${theme.borderLight}`,
+                  color: theme.textPrimary,
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                  boxShadow: theme.isLight ? '0 1px 3px rgba(0, 0, 0, 0.04)' : 'none',
+                }}
+              />
+            </div>
+          )}
+
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: theme.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: '0.1rem' }}>
+            Daftar Profil Katalog Anda
+          </div>
+
+          {/* Stores List */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {filteredStores.map((store) => {
+              const isBanned = store.dormancy_status === 'banned' || store.is_blacklisted;
+              const isSuspended = store.dormancy_status === 'suspended' || store.is_suspended;
+              // RULE: Pada fresh login, effectiveActiveSlug adalah NULL, sehingga TIDAK ADA yang isCurrent (semua netral!)
+              const isCurrent = effectiveActiveSlug && store.slug.toLowerCase() === effectiveActiveSlug.toLowerCase();
+              const isSwitching = switchingSlug === store.slug;
+
+              return (
+                <div
+                  key={store.id}
+                  onClick={() => {
+                    if (!isBanned && !isSwitching) {
+                      onSelectStore(store);
+                    }
+                  }}
+                  style={{
+                    padding: '0.95rem 1rem',
+                    borderRadius: '1rem',
+                    border: isCurrent
+                      ? `2px solid ${theme.primary}`
+                      : isBanned
+                        ? '1px solid rgba(239, 68, 68, 0.3)'
+                        : `1px solid ${theme.borderLight}`,
+                    backgroundColor: isCurrent
+                      ? theme.userCardBg
+                      : isBanned
+                        ? (theme.isLight ? 'rgba(239, 68, 68, 0.04)' : 'rgba(15, 23, 42, 0.4)')
+                        : theme.bgCard,
+                    boxShadow: isCurrent
+                      ? `0 4px 18px ${theme.primaryGlow}`
+                      : theme.isLight
+                        ? '0 2px 8px rgba(0, 0, 0, 0.04)'
+                        : 'none',
+                    opacity: isBanned ? 0.65 : 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    cursor: isBanned ? 'not-allowed' : 'pointer',
+                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '10px',
+                        backgroundColor: isBanned
+                          ? 'rgba(239, 68, 68, 0.15)'
+                          : theme.userCardBg,
+                        border: isCurrent ? `1px solid ${theme.primary}` : `1px solid ${theme.borderLight}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {store.store_logo_url ? (
+                        <img
+                          src={store.store_logo_url}
+                          alt={store.store_title}
+                          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                        />
+                      ) : (
+                        <span style={{ fontSize: '1.1rem', fontWeight: 800, color: isBanned ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))' : 'var(--primary-strong, var(--primary))' }}>
+                          {(store.store_title || store.slug || 'K').charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <h4
+                          style={{
+                            margin: 0,
+                            fontSize: '0.92rem',
+                            fontWeight: 700,
+                            color: isBanned ? theme.textMuted : theme.textPrimary,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {store.store_title || store.slug}
+                        </h4>
+
+                        {/* Plan Badge (Desktop/Tablet parity) */}
+                        <span
+                          style={{
+                            fontSize: '0.62rem',
+                            fontWeight: 800,
+                            padding: '0.12rem 0.45rem',
+                            borderRadius: '4px',
+                            backgroundColor: store.plan === 'pro_business'
+                              ? 'rgba(245, 158, 11, 0.15)'
+                              : store.plan === 'pro_starter'
+                                ? 'rgba(56, 189, 248, 0.15)'
+                                : (theme.isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)'),
+                            color: store.plan === 'pro_business'
+                              ? (theme.isLight ? '#92400e' : '#fcd34d')
+                              : store.plan === 'pro_starter'
+                                ? (theme.isLight ? '#0369a1' : '#7dd3fc')
+                                : theme.textMuted,
+                            border: `1px solid ${theme.borderLight}`,
+                            textTransform: 'uppercase',
+                          }}
+                        >
+                          {store.plan === 'pro_business' ? 'Bisnis' : store.plan === 'pro_starter' ? 'Starter' : 'Gratis'}
+                        </span>
+
+                        {isBanned && (
+                          <span style={{ fontSize: '0.62rem', fontWeight: 800, color: 'var(--status-danger-text, var(--status-closed-text, #b91c1c))', backgroundColor: 'rgba(239, 68, 68, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
+                            DIBLOKIR
+                          </span>
+                        )}
+
+                        {isSuspended && (
+                          <span style={{ fontSize: '0.62rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', backgroundColor: 'rgba(245, 158, 11, 0.15)', padding: '0.1rem 0.4rem', borderRadius: '3px' }}>
+                            DIBEKUKAN
+                          </span>
+                        )}
+
+                        {isCurrent && (
+                          <span style={{
+                            fontSize: '0.62rem',
+                            fontWeight: 800,
+                            color: 'var(--primary-strong, #1d4ed8)',
+                            backgroundColor: theme.userCardBg,
+                            border: `1px solid ${theme.borderHover}`,
+                            padding: '0.1rem 0.4rem',
+                            borderRadius: '3px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                          }}>
+                            <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--primary-strong, #1d4ed8)', display: 'inline-block' }} />
+                            DIBUKA
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.25rem', fontSize: '0.72rem', color: theme.textMuted, minWidth: 0 }}>
+                        <span style={{ fontFamily: 'monospace', color: theme.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 auto' }}>
+                          /{store.slug}
+                        </span>
+                        <span style={{ opacity: 0.5, flexShrink: 0 }}>•</span>
+                        <span style={{ whiteSpace: 'nowrap', flexShrink: 0, fontWeight: 600, color: theme.textSecondary }}>
+                          {Number(store.item_count ?? (store as any).products_count ?? (store as any).product_count ?? (store as any).total_items ?? (store as any).total_products ?? 0)} Item
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ flexShrink: 0 }}>
+                    {isBanned ? (
+                      <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                        Ditutup
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isSwitching}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.52rem 0.9rem',
+                          borderRadius: '0.65rem',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          cursor: 'pointer',
+                          transition: 'all 0.18s ease',
+                          ...(isSuspended ? {
+                            backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                            color: 'var(--status-warning-text, #92400e)',
+                            border: '1px solid rgba(245, 158, 11, 0.35)',
+                          } : isCurrent ? {
+                            backgroundColor: '#1d4ed8',
+                            backgroundImage: theme.headerGradient,
+                            color: '#ffffff',
+                            border: 'none',
+                            boxShadow: `0 4px 14px ${theme.primaryGlow}`,
+                          } : {
+                            backgroundColor: theme.userCardBg,
+                            color: 'var(--primary-strong, #1d4ed8)',
+                            border: `1px solid ${theme.borderHover}`,
+                          }),
+                        }}
+                      >
+                        {isSwitching ? (
+                          <RefreshCw size={12} className="animate-spin" />
+                        ) : isSuspended ? (
+                          <>
+                            <AlertTriangle size={12} />
+                            <span>Banding</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>{isCurrent ? 'Dibuka' : 'Buka'}</span>
+                            <ArrowRight size={12} />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {filteredStores.length === 0 && (
+            <div
+              style={{
+                textAlign: 'center',
+                padding: '2.25rem 1rem',
+                borderRadius: '0.85rem',
+                backgroundColor: theme.isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(255, 255, 255, 0.02)',
+                border: `1px dashed ${theme.borderLight}`,
+              }}
+            >
+              <Store size={32} style={{ color: theme.textMuted, margin: '0 auto 0.5rem' }} />
+              <div style={{ color: theme.textPrimary, fontSize: '0.85rem', fontWeight: 700 }}>
+                {searchQuery ? 'Profil Katalog Tidak Ditemukan' : 'Belum Ada Profil Katalog Aktif'}
+              </div>
+              <div style={{ color: theme.textMuted, fontSize: '0.75rem', marginTop: '0.2rem' }}>
+                {searchQuery ? `Tidak ada katalog yang cocok dengan "${searchQuery}"` : 'Akun Anda tetap aktif dan aman. Daftarkan profil katalog baru di bawah untuk memulai.'}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Sticky Action Bar with Safe-Area Padding Floor (>= 20px) */}
+        <div
+          data-sheet-footer="true"
           style={{
-            width: '100%',
-            minHeight: '44px',
-            padding: '0.75rem',
-            borderRadius: '0.75rem',
-            fontSize: '0.85rem',
-            fontWeight: 700,
+            padding: '0.85rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+            borderTop: `1px solid ${theme.borderLight}`,
+            backgroundColor: theme.headerBg,
+            boxShadow: theme.isLight ? '0 -2px 10px rgba(0, 0, 0, 0.04)' : 'none',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            cursor: 'pointer',
-            border: 'none',
-            backgroundColor: '#1d4ed8',
-            backgroundImage: theme.headerGradient,
-            color: '#ffffff',
-            boxShadow: `0 4px 16px ${theme.primaryGlow}`,
-            transition: 'all 0.18s ease'
+            flexDirection: 'column',
+            gap: '0.55rem',
+            flexShrink: 0,
           }}
         >
-          <Plus size={16} />
-          <span>Daftarkan Profil Katalog Baru</span>
-        </button>
+          <button
+            type="button"
+            onClick={onCreateNewStore}
+            style={{
+              width: '100%',
+              minHeight: '46px',
+              padding: '0.75rem',
+              borderRadius: '0.75rem',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              cursor: 'pointer',
+              border: 'none',
+              backgroundColor: '#1d4ed8',
+              backgroundImage: theme.headerGradient,
+              color: '#ffffff',
+              boxShadow: `0 4px 16px ${theme.primaryGlow}`,
+              transition: 'all 0.18s ease',
+            }}
+          >
+            <Plus size={16} />
+            <span>Daftarkan Profil Katalog Baru</span>
+          </button>
+
+          {canDismiss && (
+            <button
+              type="button"
+              onClick={triggerDismiss}
+              style={{
+                width: '100%',
+                minHeight: '44px',
+                padding: '0.65rem 1rem',
+                borderRadius: '0.75rem',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                cursor: 'pointer',
+                backgroundColor: theme.bgDeep,
+                border: `1px solid ${theme.borderLight}`,
+                color: theme.textPrimary,
+                transition: 'all 0.18s ease',
+              }}
+            >
+              <ArrowLeft size={15} />
+              <span>Kembali ke Dashboard</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

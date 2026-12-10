@@ -1176,8 +1176,9 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                   style={{
                     padding: '1.25rem 1.75rem',
                     borderRadius: '1rem',
-                    background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.92) 100%)',
-                    border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.45)' : '1px solid var(--border-light)',
+                    backgroundColor: '#0f172a',
+                    backgroundImage: 'linear-gradient(135deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 41, 59, 0.94) 100%)',
+                    border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(252, 165, 165, 0.42)' : '1px solid rgba(148, 163, 184, 0.25)',
                     boxShadow: settings.dormancy_status === 'warning_2' ? '0 8px 30px rgba(239, 68, 68, 0.16)' : '0 8px 30px rgba(0, 0, 0, 0.28)',
                     display: 'flex',
                     alignItems: 'center',
@@ -1196,7 +1197,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       left: 0,
                       bottom: 0,
                       width: '4px',
-                      backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
+                      backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : '#3b82f6',
                       boxShadow: settings.dormancy_status === 'warning_2' ? '0 0 12px #ef4444' : '0 0 12px var(--primary-glow)'
                     }}
                   />
@@ -1206,12 +1207,12 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       width: '44px', 
                       height: '44px', 
                       borderRadius: '12px', 
-                      backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.15)' : 'var(--primary-glow)', 
-                      border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid var(--border-light)',
+                      backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.18)' : 'rgba(59, 130, 246, 0.18)', 
+                      border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(252, 165, 165, 0.35)' : '1px solid rgba(147, 197, 253, 0.3)',
                       display: 'flex', 
                       alignItems: 'center', 
                       justifyContent: 'center',
-                      color: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
+                      color: settings.dormancy_status === 'warning_2' ? '#fca5a5' : '#93c5fd',
                       flexShrink: 0 
                     }}>
                       <Clock size={22} />
@@ -1226,9 +1227,9 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                           fontWeight: 800, 
                           padding: '0.2rem 0.65rem', 
                           borderRadius: '20px', 
-                          backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.18)' : 'rgba(255, 255, 255, 0.08)', 
-                          color: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--text-primary)',
-                          border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid var(--border-light)',
+                          backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(255, 255, 255, 0.1)', 
+                          color: settings.dormancy_status === 'warning_2' ? '#fca5a5' : '#e2e8f0',
+                          border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(252, 165, 165, 0.38)' : '1px solid rgba(226, 232, 240, 0.24)',
                           letterSpacing: '0.04em',
                           textTransform: 'uppercase'
                         }}>
@@ -1236,7 +1237,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                             width: '6px', 
                             height: '6px', 
                             borderRadius: '50%', 
-                            backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)' 
+                            backgroundColor: settings.dormancy_status === 'warning_2' ? '#fca5a5' : '#60a5fa' 
                           }} />
                           {settings.dormancy_status === 'warning_2' ? 'Peringatan Masa Aktif Katalog' : 'Pemberitahuan Inaktivitas Akun'}
                         </span>
@@ -1244,7 +1245,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       <h4 style={{ fontSize: '0.96rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.25rem 0' }}>
                         {settings.dormancy_status === 'warning_2' ? 'Katalog akan dinonaktifkan sementara dalam beberapa hari' : 'Katalog terdeteksi tidak aktif selama 30 hari'}
                       </h4>
-                      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+                      <p style={{ fontSize: '0.82rem', color: '#cbd5e1', margin: 0, lineHeight: 1.45 }}>
                         Perpanjang masa aktif gratis Anda sekarang agar katalog tetap tampil di publik dan data item Anda tidak terhapus.
                       </p>
                     </div>
@@ -1259,15 +1260,15 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       borderRadius: '0.75rem',
                       fontSize: '0.84rem',
                       fontWeight: 800,
-                      backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
-                      color: settings.dormancy_status === 'warning_2' ? '#ffffff' : 'var(--on-primary, #ffffff)',
+                      backgroundColor: settings.dormancy_status === 'warning_2' ? '#dc2626' : '#1d4ed8',
+                      color: '#ffffff',
                       border: 'none',
                       flexShrink: 0,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.55rem',
                       cursor: 'pointer',
-                      boxShadow: settings.dormancy_status === 'warning_2' ? '0 4px 14px rgba(239, 68, 68, 0.3)' : '0 4px 14px var(--primary-glow)',
+                      boxShadow: settings.dormancy_status === 'warning_2' ? '0 4px 14px rgba(220, 38, 38, 0.35)' : '0 4px 14px var(--primary-glow)',
                       transition: 'all 0.2s ease'
                     }}
                   >
@@ -2398,6 +2399,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                             <input 
                               type="text" 
                               className="desktop-filter-search-input"
+                              aria-label="Cari nama item, ilmiah, kategori, atau deskripsi"
                               placeholder="Cari nama item, ilmiah, kategori, atau deskripsi..."
                               value={adminSearch}
                               onChange={(e) => { setAdminSearch(e.target.value); setAdminPage(1); }}

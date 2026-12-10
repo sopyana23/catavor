@@ -528,6 +528,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                   />
                   <input
                     type="text"
+                    aria-label="Cari katalog atau slug"
                     placeholder="Cari katalog atau @slug..."
                     value={storeSearchQuery}
                     onChange={(e) => setStoreSearchQuery(e.target.value)}
@@ -568,6 +569,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                         alignItems: 'center'
                       }}
                       title="Bersihkan pencarian"
+                      aria-label="Bersihkan pencarian"
                     >
                       <X size={12} />
                     </button>
@@ -652,7 +654,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                                 whiteSpace: 'nowrap', 
                                 overflow: 'hidden', 
                                 textOverflow: 'ellipsis',
-                                color: isCurrent ? 'var(--primary)' : 'var(--text-primary)'
+                                color: isCurrent ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)'
                               }}
                               title={s.store_title || s.slug}
                             >
@@ -760,7 +762,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                     borderRadius: '0.55rem',
                     backgroundColor: 'var(--primary-glow)',
                     border: '1px dashed var(--primary)',
-                    color: 'var(--primary)',
+                    color: 'var(--primary-strong, var(--primary))',
                     fontWeight: 700,
                     fontSize: '0.74rem',
                     cursor: 'pointer',
@@ -980,6 +982,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                   transition: 'all 0.15s ease'
                 }}
                 title="Keluar dari Panel Admin"
+                aria-label="Keluar dari Panel Admin"
               >
                 <LogOut size={15} />
               </button>
@@ -1001,6 +1004,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                 justifyContent: 'center'
               }}
               title="Keluar"
+              aria-label="Keluar dari Panel Admin"
             >
               <LogOut size={16} />
             </button>
@@ -1146,6 +1150,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                     justifyContent: 'center'
                   }}
                   title={isSidebarCollapsed ? 'Buka Sidebar' : 'Ciutkan Sidebar'}
+                  aria-label={isSidebarCollapsed ? 'Buka Sidebar' : 'Ciutkan Sidebar'}
                 >
                   <Menu size={18} />
                 </button>

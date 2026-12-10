@@ -179,6 +179,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                   transition: 'all 0.18s ease'
                 }}
                 title="Kembali ke Dashboard"
+                aria-label="Kembali ke Dashboard"
               >
                 <ArrowLeft size={20} />
               </button>
@@ -188,7 +189,8 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                   width: '42px',
                   height: '42px',
                   borderRadius: '12px',
-                  background: theme.headerGradient,
+                  backgroundColor: '#1d4ed8',
+                  backgroundImage: theme.headerGradient,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -209,12 +211,12 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '0.86rem', fontWeight: 800, color: theme.textPrimary }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
+            <div style={{ textAlign: 'right', minWidth: 0 }}>
+              <div style={{ fontSize: '0.86rem', fontWeight: 800, color: theme.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {user?.name || 'Pengelola'}
               </div>
-              <div style={{ fontSize: '0.74rem', color: theme.textMuted }}>
+              <div style={{ fontSize: '0.74rem', color: theme.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {user?.email || '-'}
               </div>
             </div>
@@ -322,7 +324,11 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: isInformational ? '#2563eb' : complianceAlert.type === 'banned' ? '#ef4444' : '#f59e0b',
+                    color: isInformational
+                      ? 'var(--primary-strong, #1d4ed8)'
+                      : complianceAlert.type === 'banned'
+                        ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))'
+                        : 'var(--status-warning-text, #92400e)',
                     flexShrink: 0
                   }}
                 >
@@ -365,13 +371,15 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                 <Search size={14} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: theme.textMuted }} />
                 <input 
                   type="text"
+                  aria-label="Cari profil katalog"
                   placeholder="Cari katalog..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '0.55rem 0.85rem 0.55rem 2.3rem',
-                    fontSize: '0.8rem',
+                    minHeight: '44px',
+                    padding: '0.6rem 0.85rem 0.6rem 2.3rem',
+                    fontSize: '0.82rem',
                     borderRadius: '0.65rem',
                     backgroundColor: theme.bgCard,
                     border: `1px solid ${theme.borderLight}`,
@@ -461,7 +469,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                           style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
                         />
                       ) : (
-                        <span style={{ fontSize: '1.25rem', fontWeight: 800, color: isBanned ? '#ef4444' : theme.primary }}>
+                        <span style={{ fontSize: '1.25rem', fontWeight: 800, color: isBanned ? 'var(--status-danger-text, var(--status-closed-text, #b91c1c))' : 'var(--primary-strong, var(--primary))' }}>
                           {(store.store_title || store.slug || 'K').charAt(0).toUpperCase()}
                         </span>
                       )}
@@ -633,6 +641,8 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
             backgroundColor: theme.headerBg,
             boxShadow: theme.isLight ? '0 -2px 10px rgba(0, 0, 0, 0.03)' : 'none',
             flexShrink: 0

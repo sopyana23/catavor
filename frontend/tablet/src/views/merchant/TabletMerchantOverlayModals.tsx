@@ -580,9 +580,6 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
         <div
           data-theme={createAdminTheme.themeId}
           data-create-store-theme={createAdminTheme.themeId}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="tablet-create-store-title"
           style={{
             ...(createAdminTheme.cssVars as React.CSSProperties),
             position: 'fixed',
@@ -600,6 +597,9 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
           onClick={() => handleCloseCreateStoreModal()}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tablet-create-store-title"
             style={{
               width: '100%',
               maxWidth: '520px',
@@ -630,7 +630,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   height: '40px',
                   borderRadius: '10px',
                   backgroundColor: createAdminTheme.userCardBg,
-                  color: createAdminTheme.primary,
+                  color: 'var(--primary-strong, var(--primary))',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -671,7 +671,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
               </button>
             </div>
 
-            <form noValidate onSubmit={handleCreateStoreSubmit} style={{ padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto' }}>
+            <form id="tablet-create-store-form" noValidate onSubmit={handleCreateStoreSubmit} style={{ flex: 1, minHeight: 0, padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto', overscrollBehavior: 'contain' }}>
               {createStoreError && (
                 <div
                   role="alert"
@@ -681,7 +681,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                     borderRadius: '0.6rem',
                     backgroundColor: 'rgba(239, 68, 68, 0.12)',
                     border: '1px solid rgba(239, 68, 68, 0.35)',
-                    color: '#ef4444',
+                    color: 'var(--status-danger-text, var(--status-closed-text, #991b1b))',
                     fontSize: '0.82rem',
                     fontWeight: 600,
                     display: 'flex',
@@ -695,10 +695,11 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
               )}
 
               <div data-field-key="create_store_store_name">
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                <label htmlFor="tablet-create-store-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
                   Nama Katalog / Toko *
                 </label>
                 <input
+                  id="tablet-create-store-name"
                   type="text"
                   aria-invalid={Boolean(createStoreFieldErrors.store_name)}
                   value={createStoreForm.store_name}
@@ -718,7 +719,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   disabled={createStoreLoading}
                   style={{
                     width: '100%',
-                    minHeight: '44px',
+                    minHeight: '46px',
                     padding: '0.65rem 0.85rem',
                     borderRadius: '0.6rem',
                     backgroundColor: 'var(--bg-deep)',
@@ -733,10 +734,11 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
               </div>
 
               <div data-field-key="create_store_store_slug">
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                <label htmlFor="tablet-create-store-slug" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
                   Link Username Katalog (Slug) *
                 </label>
                 <input
+                  id="tablet-create-store-slug"
                   type="text"
                   aria-invalid={Boolean(createStoreFieldErrors.store_slug)}
                   value={createStoreForm.store_slug}
@@ -748,7 +750,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   disabled={createStoreLoading}
                   style={{
                     width: '100%',
-                    minHeight: '44px',
+                    minHeight: '46px',
                     padding: '0.65rem 0.85rem',
                     borderRadius: '0.6rem',
                     backgroundColor: 'var(--bg-deep)',
@@ -769,7 +771,9 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   <span style={{
                     fontSize: '0.74rem',
                     fontWeight: 600,
-                    color: createStoreSlugStatus.available ? '#10b981' : '#ef4444',
+                    color: createStoreSlugStatus.available
+                      ? 'var(--status-success-text, var(--status-open-text, #065f46))'
+                      : 'var(--status-danger-text, var(--status-closed-text, #991b1b))',
                     display: 'block',
                     marginTop: '0.25rem'
                   }}>
@@ -779,10 +783,11 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                <label htmlFor="tablet-create-store-slogan" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
                   Slogan Katalog (Opsional)
                 </label>
                 <input
+                  id="tablet-create-store-slogan"
                   type="text"
                   value={createStoreForm.store_slogan || ''}
                   onChange={(e: any) => setCreateStoreForm((prev: any) => ({ ...prev, store_slogan: e.target.value }))}
@@ -790,7 +795,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   disabled={createStoreLoading}
                   style={{
                     width: '100%',
-                    minHeight: '44px',
+                    minHeight: '46px',
                     padding: '0.65rem 0.85rem',
                     borderRadius: '0.6rem',
                     backgroundColor: 'var(--bg-deep)',
@@ -831,11 +836,12 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                       <button
                         key={th.id}
                         type="button"
+                        aria-pressed={active}
                         disabled={createStoreLoading}
                         onClick={() => setCreateStoreForm((prev: any) => ({ ...prev, store_theme: th.id }))}
                         style={{
-                          minHeight: '40px',
-                          padding: '0.42rem 0.6rem',
+                          minHeight: '44px',
+                          padding: '0.48rem 0.65rem',
                           borderRadius: '0.55rem',
                           border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
@@ -859,49 +865,58 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   })}
                 </div>
               </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.4rem' }}>
-                <button
-                  type="button"
-                  onClick={() => handleCloseCreateStoreModal()}
-                  disabled={createStoreLoading}
-                  style={{
-                    minHeight: '44px',
-                    padding: '0.65rem 1.25rem',
-                    borderRadius: '0.6rem',
-                    border: '1px solid var(--border-light)',
-                    backgroundColor: 'transparent',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    cursor: createStoreLoading ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={createStoreLoading || createStoreSlugChecking}
-                  style={{
-                    minHeight: '44px',
-                    padding: '0.65rem 1.35rem',
-                    borderRadius: '0.6rem',
-                    border: 'none',
-                    backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
-                    fontSize: '0.85rem',
-                    fontWeight: 800,
-                    cursor: createStoreLoading ? 'not-allowed' : 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem'
-                  }}
-                >
-                  <Plus size={16} />
-                  <span>{createStoreLoading ? 'Membuat...' : 'Buat Katalog'}</span>
-                </button>
-              </div>
             </form>
+
+            <div style={{
+              padding: '0.95rem 1.5rem',
+              borderTop: '1px solid var(--border-light)',
+              backgroundColor: 'var(--bg-deep)',
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: '0.75rem',
+              flexShrink: 0
+            }}>
+              <button
+                type="button"
+                onClick={() => handleCloseCreateStoreModal()}
+                disabled={createStoreLoading}
+                style={{
+                  minHeight: '44px',
+                  padding: '0.65rem 1.25rem',
+                  borderRadius: '0.6rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-card)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: createStoreLoading ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                form="tablet-create-store-form"
+                disabled={createStoreLoading || createStoreSlugChecking || (createStoreSlugStatus !== null && !createStoreSlugStatus.available)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0.65rem 1.35rem',
+                  borderRadius: '0.6rem',
+                  border: 'none',
+                  backgroundColor: 'var(--primary)',
+                  color: '#ffffff',
+                  fontSize: '0.85rem',
+                  fontWeight: 800,
+                  cursor: createStoreLoading || createStoreSlugChecking || (createStoreSlugStatus !== null && !createStoreSlugStatus.available) ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem'
+                }}
+              >
+                <Plus size={16} />
+                <span>{createStoreLoading ? 'Membuat...' : 'Buat Katalog'}</span>
+              </button>
+            </div>
           </div>
         </div>
         );

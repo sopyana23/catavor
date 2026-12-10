@@ -32,6 +32,7 @@ export interface TabletSuspendedLockViewProps {
   showStoreChooserModal: boolean;
   handleCloseStoreChooserModal: () => void;
   handleSwitchStore: (store: CatalogStoreItem) => void;
+  onCreateNewStore?: () => void;
   switchingSlug: string | null;
   onLogout: () => void;
   onRefreshStatus: () => void;
@@ -58,6 +59,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
   showStoreChooserModal,
   handleCloseStoreChooserModal,
   handleSwitchStore,
+  onCreateNewStore,
   switchingSlug,
   onLogout,
   onRefreshStatus,
@@ -110,7 +112,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#d97706',
+            color: 'var(--status-warning-text, #92400e)',
             flexShrink: 0,
             overflow: 'hidden'
           }}>
@@ -146,7 +148,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                 fontSize: '0.72rem',
                 fontWeight: 700,
                 backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                color: '#d97706',
+                color: 'var(--status-warning-text, #92400e)',
                 border: '1px solid rgba(245, 158, 11, 0.3)'
               }}>
                 <Lock size={12} strokeWidth={1.75} />
@@ -240,7 +242,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
               borderRadius: '0.65rem',
               border: '1px solid rgba(239, 68, 68, 0.28)',
               backgroundColor: 'rgba(239, 68, 68, 0.08)',
-              color: '#ef4444',
+              color: 'var(--status-danger-text, var(--status-closed-text, #991b1b))',
               fontWeight: 700,
               fontSize: '0.82rem',
               display: 'inline-flex',
@@ -303,7 +305,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                 borderRadius: '0.9rem',
                 backgroundColor: 'rgba(245, 158, 11, 0.14)',
                 border: '1px solid rgba(245, 158, 11, 0.35)',
-                color: '#d97706',
+                color: 'var(--status-warning-text, #92400e)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -320,7 +322,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                   borderRadius: '9999px',
                   backgroundColor: 'rgba(245, 158, 11, 0.12)',
                   border: '1px solid rgba(245, 158, 11, 0.3)',
-                  color: '#d97706',
+                  color: 'var(--status-warning-text, #92400e)',
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   letterSpacing: '0.03em',
@@ -364,7 +366,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                 backgroundColor: 'var(--bg-deep)',
                 border: '1px solid var(--border-light)'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', color: '#ef4444', fontWeight: 700, fontSize: '0.82rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', color: 'var(--status-danger-text, var(--status-closed-text, #991b1b))', fontWeight: 700, fontSize: '0.82rem' }}>
                   <EyeOff size={16} strokeWidth={1.75} />
                   Etalase Publik Dinonaktifkan
                 </div>
@@ -379,7 +381,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                 backgroundColor: 'var(--bg-deep)',
                 border: '1px solid var(--border-light)'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', color: '#d97706', fontWeight: 700, fontSize: '0.82rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', color: 'var(--status-warning-text, #92400e)', fontWeight: 700, fontSize: '0.82rem' }}>
                   <Lock size={16} strokeWidth={1.75} />
                   Pengelolaan Item Dikunci
                 </div>
@@ -394,7 +396,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                 backgroundColor: 'var(--bg-deep)',
                 border: '1px solid var(--border-light)'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', color: '#10b981', fontWeight: 700, fontSize: '0.82rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', color: 'var(--status-success-text, var(--status-open-text, #065f46))', fontWeight: 700, fontSize: '0.82rem' }}>
                   <CheckCircle2 size={16} strokeWidth={1.75} />
                   Data &amp; Media Tetap Aman
                 </div>
@@ -447,7 +449,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                       padding: '0 1.45rem',
                       borderRadius: '0.75rem',
                       border: 'none',
-                      backgroundColor: '#10b981',
+                      backgroundColor: '#047857',
                       color: '#ffffff',
                       fontWeight: 800,
                       fontSize: '0.88rem',
@@ -503,7 +505,9 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
             activeSlug={storeSlug}
             onSelectStore={handleSwitchStore}
             onCreateNewStore={() => {
-              window.location.href = '/register/step-1';
+              if (onCreateNewStore) {
+                onCreateNewStore();
+              }
             }}
             onLogout={onLogout}
             switchingSlug={switchingSlug}

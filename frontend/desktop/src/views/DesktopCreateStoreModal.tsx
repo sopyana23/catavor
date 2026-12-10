@@ -117,7 +117,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
             </div>
 
             {createStoreError && (
-              <div role="alert" aria-live="assertive" style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: adminTheme.isLight ? '#b91c1c' : '#fca5a5', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div role="alert" aria-live="assertive" style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--status-danger-text, var(--status-closed-text, #b91c1c))', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <AlertCircle size={16} style={{ flexShrink: 0 }} />
                 <span>{createStoreError}</span>
               </div>
@@ -125,10 +125,11 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
 
             <form noValidate onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div data-field-key="create_store_store_name">
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
+                <label htmlFor="desktop-create-store-name" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                   Nama Katalog / Usaha *
                 </label>
                 <input
+                  id="desktop-create-store-name"
                   type="text"
                   aria-invalid={Boolean(createStoreFieldErrors.store_name)}
                   placeholder="Contoh: Studio Foto Kreatif, Toko Roti Enak"
@@ -161,7 +162,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
               </div>
 
               <div data-field-key="create_store_store_slug">
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
+                <label htmlFor="desktop-create-store-slug" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                   Username Link Katalog (Slug URL) *
                 </label>
                 <div style={{ position: 'relative' }}>
@@ -169,6 +170,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                     catavor.com/
                   </span>
                   <input
+                    id="desktop-create-store-slug"
                     type="text"
                     aria-invalid={Boolean(createStoreFieldErrors.store_slug)}
                     placeholder="nama-katalog"
@@ -188,7 +190,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                 </div>
                 <CatalogFieldError message={createStoreFieldErrors.store_slug} />
                 {createStoreSlugStatus && (
-                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? (adminTheme.isLight ? '#1d4ed8' : '#93c5fd') : (adminTheme.isLight ? '#b91c1c' : '#fca5a5'), display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? 'var(--status-success-text, var(--status-open-text, #047857))' : 'var(--status-danger-text, var(--status-closed-text, #b91c1c))', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                     {createStoreSlugStatus.available ? <Check size={13} style={{ flexShrink: 0 }} /> : <X size={13} style={{ flexShrink: 0 }} />}
                     <span>{createStoreSlugStatus.message}</span>
                   </div>
@@ -196,10 +198,11 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
               </div>
 
               <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
+                <label htmlFor="desktop-create-store-slogan" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                   Slogan Singkat (Opsional)
                 </label>
                 <input
+                  id="desktop-create-store-slogan"
                   type="text"
                   placeholder="Contoh: Solusi fotografi profesional dan estetik"
                   value={createStoreForm.store_slogan}
@@ -236,6 +239,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                     <button
                       key={t.id}
                       type="button"
+                      aria-pressed={createStoreForm.store_theme === t.id}
                       onClick={() => setCreateStoreForm(prev => ({ ...prev, store_theme: t.id }))}
                       style={{
                         padding: '0.5rem 0.65rem',

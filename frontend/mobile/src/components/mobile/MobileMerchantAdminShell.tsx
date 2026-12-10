@@ -914,7 +914,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                                         Kelola Profil Katalog Lain
                                       </div>
-                                      <div style={{ fontSize: '0.7rem', color: 'var(--primary, #10b981)', fontWeight: 700 }}>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--primary-strong, var(--primary, #1d4ed8))', fontWeight: 700 }}>
                                         {userStores && userStores.length > 0 ? `${userStores.length} Profil Katalog Tersedia` : 'Beralih Katalog'}
                                       </div>
                                     </div>
@@ -930,10 +930,11 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   onClick={openStoreChooserModal}
                                   style={{
                                     width: '100%',
+                                    minHeight: '46px',
                                     padding: '0.75rem 1rem',
                                     borderRadius: '0.75rem',
-                                    backgroundColor: 'var(--primary, #10b981)',
-                                    color: '#ffffff',
+                                    backgroundColor: 'var(--primary, #2563eb)',
+                                    color: 'var(--on-primary, #ffffff)',
                                     border: 'none',
                                     fontSize: '0.84rem',
                                     fontWeight: 800,
@@ -965,9 +966,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       style={{
                                         padding: '1rem',
                                         borderRadius: '0.9rem',
-                                        background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.9) 100%)',
-                                        border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.45)' : '1px solid var(--border-light)',
-                                        boxShadow: settings.dormancy_status === 'warning_2' ? '0 6px 20px rgba(239, 68, 68, 0.15)' : '0 6px 20px rgba(0, 0, 0, 0.25)',
+                                        backgroundColor: '#0f172a',
+                                        backgroundImage: 'linear-gradient(135deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 41, 59, 0.94) 100%)',
+                                        border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(252, 165, 165, 0.42)' : '1px solid rgba(148, 163, 184, 0.26)',
+                                        boxShadow: settings.dormancy_status === 'warning_2' ? '0 6px 20px rgba(239, 68, 68, 0.16)' : '0 6px 20px rgba(0, 0, 0, 0.25)',
                                         display: 'flex',
                                         flexDirection: 'column',
                                         gap: '0.85rem',
@@ -983,7 +985,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           left: 0,
                                           bottom: 0,
                                           width: '4px',
-                                          backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
+                                          backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : '#3b82f6',
                                           boxShadow: settings.dormancy_status === 'warning_2' ? '0 0 10px #ef4444' : '0 0 10px var(--primary-glow)'
                                         }}
                                       />
@@ -993,12 +995,12 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           width: '36px',
                                           height: '36px',
                                           borderRadius: '10px',
-                                          backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.15)' : 'var(--primary-glow)',
-                                          border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid var(--border-light)',
+                                          backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.18)' : 'rgba(59, 130, 246, 0.18)',
+                                          border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(252, 165, 165, 0.35)' : '1px solid rgba(147, 197, 253, 0.3)',
                                           display: 'flex',
                                           alignItems: 'center',
                                           justifyContent: 'center',
-                                          color: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
+                                          color: settings.dormancy_status === 'warning_2' ? '#fca5a5' : '#93c5fd',
                                           flexShrink: 0
                                         }}>
                                           <Clock size={18} />
@@ -1013,9 +1015,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                               fontWeight: 800,
                                               padding: '0.2rem 0.55rem',
                                               borderRadius: '20px',
-                                              backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.18)' : 'rgba(255, 255, 255, 0.08)',
-                                              color: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--text-primary)',
-                                              border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid var(--border-light)',
+                                              backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(255, 255, 255, 0.1)',
+                                              color: settings.dormancy_status === 'warning_2' ? '#fca5a5' : '#e2e8f0',
+                                              border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(252, 165, 165, 0.38)' : '1px solid rgba(226, 232, 240, 0.24)',
                                               letterSpacing: '0.04em',
                                               textTransform: 'uppercase'
                                             }}>
@@ -1023,7 +1025,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                 width: '5px',
                                                 height: '5px',
                                                 borderRadius: '50%',
-                                                backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)'
+                                                backgroundColor: settings.dormancy_status === 'warning_2' ? '#fca5a5' : '#60a5fa'
                                               }} />
                                               {settings.dormancy_status === 'warning_2' ? 'Peringatan Masa Aktif' : 'Pemberitahuan Akun'}
                                             </span>
@@ -1031,7 +1033,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           <h4 style={{ fontSize: '0.84rem', color: '#ffffff', margin: '0 0 0.25rem 0', fontWeight: 800, lineHeight: 1.35 }}>
                                             {settings.dormancy_status === 'warning_2' ? 'Katalog akan dinonaktifkan sementara' : 'Katalog terdeteksi tidak aktif selama 30 hari'}
                                           </h4>
-                                          <p style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+                                          <p style={{ fontSize: '0.73rem', color: '#cbd5e1', margin: 0, lineHeight: 1.45 }}>
                                             Perpanjang masa aktif gratis Anda agar etalase katalog tetap tampil publik dan terhindar dari penonaktifan sistem.
                                           </p>
                                         </div>
@@ -1043,15 +1045,16 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         disabled={extendingActivity}
                                         style={{
                                           width: '100%',
-                                          padding: '0.65rem 1rem',
+                                          minHeight: '46px',
+                                          padding: '0.7rem 1rem',
                                           borderRadius: '0.65rem',
                                           fontSize: '0.78rem',
                                           fontWeight: 800,
-                                          backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
-                                          color: settings.dormancy_status === 'warning_2' ? '#ffffff' : 'var(--on-primary, #ffffff)',
+                                          backgroundColor: settings.dormancy_status === 'warning_2' ? '#dc2626' : '#1d4ed8',
+                                          color: '#ffffff',
                                           border: 'none',
                                           cursor: 'pointer',
-                                          boxShadow: settings.dormancy_status === 'warning_2' ? '0 3px 12px rgba(239, 68, 68, 0.3)' : '0 3px 12px var(--primary-glow)',
+                                          boxShadow: settings.dormancy_status === 'warning_2' ? '0 3px 12px rgba(220, 38, 38, 0.35)' : '0 3px 12px var(--primary-glow)',
                                           display: 'flex',
                                           alignItems: 'center',
                                           justifyContent: 'center',
@@ -1102,7 +1105,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           fontSize: '0.68rem',
                                           fontWeight: 700,
                                           backgroundColor: 'var(--primary-glow)',
-                                          color: 'var(--primary)',
+                                          color: 'var(--primary-strong, var(--primary))',
                                           border: '1px solid var(--border-light)',
                                           cursor: 'pointer',
                                           flexShrink: 0

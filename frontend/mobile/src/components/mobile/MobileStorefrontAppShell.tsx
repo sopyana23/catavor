@@ -676,6 +676,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                     }}
                                     style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                     title="Notifikasi"
+                                    aria-label="Notifikasi"
                                   >
                                     <Bell size={17} style={{ color: 'var(--text-secondary)' }} />
                                     {(unreadCount > 0 || unreadTicketsCount > 0) && (
@@ -697,6 +698,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                     className="header-more-btn"
                                     onClick={() => setActionMenuData({ type: 'admin_menu' })}
                                     title="Menu Opsi Katalog"
+                                    aria-label="Menu Opsi Katalog"
                                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                   >
                                     <MoreVertical size={18} style={{ color: 'var(--text-primary)' }} />

@@ -86,7 +86,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
           }}
         >
           <span>{label}</span>
-          <span aria-hidden="true" style={{ color: isLight ? '#dc2626' : '#f87171' }}>*</span>
+          <span aria-hidden="true" style={{ color: isLight ? '#dc2626' : 'var(--status-danger-text, var(--status-closed-text, #dc2626))' }}>*</span>
         </label>
         <span
           style={{
@@ -99,7 +99,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
               ? (isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)')
               : (isLight ? '#f1f5f9' : 'rgba(148, 163, 184, 0.12)'),
             color: isValid
-              ? (isLight ? '#047857' : '#34d399')
+              ? (isLight ? '#047857' : 'var(--status-success-text, var(--status-open-text, #047857))')
               : mutedColor,
             border: isValid
               ? (isLight ? '1px solid #a7f3d0' : '1px solid rgba(16, 185, 129, 0.3)')
@@ -151,7 +151,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
             padding: compact ? '0 0.65rem' : '0 0.85rem',
             backgroundColor: addonBg,
             borderRight: `1px solid ${addonBorder}`,
-            color: isValid ? (isLight ? '#047857' : 'var(--status-success-text, #34d399)') : (isLight ? '#475569' : 'var(--text-secondary)'),
+            color: isValid ? (isLight ? '#047857' : 'var(--status-success-text, var(--status-open-text, #047857))') : (isLight ? '#475569' : 'var(--text-secondary)'),
             fontSize: compact ? '0.78rem' : '0.82rem',
             fontWeight: 700,
             userSelect: 'none'
@@ -204,7 +204,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               paddingRight: compact ? '0.65rem' : '0.85rem',
-              color: isLight ? '#16a34a' : '#34d399'
+              color: isLight ? '#16a34a' : 'var(--status-success-text, var(--status-open-text, #16a34a))'
             }}
           >
             <CheckCircle2 size={16} strokeWidth={2.2} />
@@ -217,7 +217,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
           id={errorId}
           style={{
             fontSize: compact ? '0.72rem' : '0.74rem',
-            color: isLight ? '#dc2626' : '#f87171',
+            color: isLight ? '#dc2626' : 'var(--status-danger-text, var(--status-closed-text, #dc2626))',
             fontWeight: 600,
             lineHeight: 1.4,
             marginTop: '0.1rem'
@@ -234,7 +234,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
             alignItems: 'center',
             gap: '0.38rem',
             fontSize: compact ? '0.71rem' : '0.74rem',
-            color: isLight ? '#047857' : '#34d399',
+            color: isLight ? '#047857' : 'var(--status-success-text, var(--status-open-text, #047857))',
             fontWeight: 600,
             lineHeight: 1.35
           }}
@@ -258,7 +258,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
             borderRadius: '0.55rem',
             border: isLight ? '1px solid #bfdbfe' : '1px solid rgba(59, 130, 246, 0.35)',
             backgroundColor: isLight ? '#eff6ff' : 'rgba(59, 130, 246, 0.12)',
-            color: isLight ? '#1d4ed8' : 'var(--status-info-text, #60a5fa)',
+            color: isLight ? '#1d4ed8' : 'var(--primary-strong, var(--status-info-text, #1d4ed8))',
             fontSize: compact ? '0.73rem' : '0.75rem',
             fontWeight: 700,
             display: 'inline-flex',

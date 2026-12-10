@@ -1200,8 +1200,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       if (typesFromMetrics.length > 0) return typesFromMetrics;
     }
     // 2. Fallback to products array
-    const typesFromProducts = products
-      .map(p => p.product_type || 'physical')
+    const safeProducts = Array.isArray(products) ? products : [];
+    const typesFromProducts = safeProducts
+      .map(p => p?.product_type || 'physical')
       .filter(Boolean);
     return Array.from(new Set(typesFromProducts));
   }, [catalogMetrics, products]);
@@ -1510,7 +1511,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
       if (res.ok) {
         const json = await res.json();
-        const list = json.data || json.products || [];
+        const rawList = json.data ?? json.products;
+        const list = Array.isArray(rawList) ? rawList : Array.isArray(rawList?.items) ? rawList.items : [];
         const pagination = json.pagination;
         const totalItems = pagination?.total_items ?? json.total ?? list.length;
         const totalPages = pagination?.total_pages ?? json.totalPages ?? Math.max(1, Math.ceil(totalItems / perPage));
@@ -1986,7 +1988,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch(endpoint, { headers: getHeaders() });
       if (res.ok) {
         const json = await res.json();
-        const list = json.data || json.categories || [];
+        const rawList = json.data ?? json.categories;
+        const list = Array.isArray(rawList) ? rawList : [];
         setCategories(list);
       }
     } catch {
@@ -3201,13 +3204,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   // Real-time unread notifications count combining server unread_count and local items
   const totalNotifUnread = useMemo(() => {
-    const localUnread = notifications.filter(n => !n.read).length;
+    const localUnread = (Array.isArray(notifications) ? notifications : []).filter(n => !n.read).length;
     return Math.max(notifUnreadCount, localUnread);
   }, [notifUnreadCount, notifications]);
 
   // Real-time unread support count combining active tickets and ping
   const totalHelpUnread = useMemo(() => {
-    const listCount = tickets.filter(t => Boolean(t.has_unread || (t.unread_count && t.unread_count > 0))).length;
+    const listCount = (Array.isArray(tickets) ? tickets : []).filter(t => Boolean(t.has_unread || (t.unread_count && t.unread_count > 0))).length;
     return Math.max(listCount, supportUnreadCount);
   }, [tickets, supportUnreadCount]);
 
@@ -3249,7 +3252,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           icon: Crown,
           badge: quota?.plan?.badge_label || (quota?.plan?.code === 'pro_business' ? 'PRO BISNIS' : quota?.plan?.code === 'pro_starter' ? 'STARTER' : quota?.plan ? 'GRATIS' : undefined),
           badgeColor: (quota?.plan?.code === 'free' || !quota?.plan) ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-          badgeTextColor: (quota?.plan?.code === 'free' || !quota?.plan) ? '#f59e0b' : 'var(--primary)',
+          badgeTextColor: (quota?.plan?.code === 'free' || !quota?.plan) ? 'var(--status-warning-text, #92400e)' : 'var(--primary-strong, var(--primary))',
           showDotInRail: false
         },
         { key: 'profile', label: 'Akun & Keamanan', icon: ShieldCheck }
@@ -3264,7 +3267,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           icon: HelpCircle,
           badge: totalHelpUnread > 0 ? `${totalHelpUnread} Baru` : undefined,
           badgeColor: 'rgba(239, 68, 68, 0.2)',
-          badgeTextColor: '#ef4444',
+          badgeTextColor: 'var(--status-danger-text, var(--status-closed-text, #991b1b))',
           showDotInRail: totalHelpUnread > 0
         },
         {
@@ -3302,35 +3305,99 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   if (isStoreSuspended) {
     return (
       <React.Suspense fallback={<div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--bg-deep)", color: "var(--text-muted)" }}>Memuat status toko...</div>}>
-        <TabletSuspendedLockView
-        token={token}
-        storeSlug={storeSlug}
-        storeSettings={storeSettings}
-        currentUser={currentUser}
-        userStores={userStores}
-        suspendedViewMode={suspendedViewMode}
-        setSuspendedViewMode={setSuspendedViewMode}
-        showToast={showToast}
-        toast={toast}
-        onCloseToast={() => setToast(null)}
-        openStoreChooserModal={openStoreChooserModal}
-        showStoreChooserModal={showStoreChooserModal}
-        handleCloseStoreChooserModal={handleCloseStoreChooserModal}
-        handleSwitchStore={handleSwitchStore}
-        switchingSlug={switchingSlug}
-        onLogout={onLogout}
-        isDarkAdmin={isDarkAdmin}
-        adminDataTheme={adminDataTheme}
-        onToggleAdminTheme={toggleAdminTheme}
-        onRefreshStatus={() => {
-          fetchStoreProfile(true);
-          fetchUserStores(true);
-          showToast('Memperbarui status katalog...');
-        }}
-        onExtendActivity={handleExtendStoreActivity}
-        extendingActivity={extendingActivity}
-        onUpdateUnreadCount={(cnt) => setSupportUnreadCount(cnt)}
-      />
+        <>
+          <TabletSuspendedLockView
+            token={token}
+            storeSlug={storeSlug}
+            storeSettings={storeSettings}
+            currentUser={currentUser}
+            userStores={userStores}
+            suspendedViewMode={suspendedViewMode}
+            setSuspendedViewMode={setSuspendedViewMode}
+            showToast={showToast}
+            toast={toast}
+            onCloseToast={() => setToast(null)}
+            openStoreChooserModal={openStoreChooserModal}
+            showStoreChooserModal={showStoreChooserModal && !showCreateStoreModal}
+            handleCloseStoreChooserModal={handleCloseStoreChooserModal}
+            handleSwitchStore={handleSwitchStore}
+            onCreateNewStore={handleOpenCreateStoreFromChooser}
+            switchingSlug={switchingSlug}
+            onLogout={onLogout}
+            isDarkAdmin={isDarkAdmin}
+            adminDataTheme={adminDataTheme}
+            onToggleAdminTheme={toggleAdminTheme}
+            onRefreshStatus={() => {
+              fetchStoreProfile(true);
+              fetchUserStores(true);
+              showToast('Memperbarui status katalog...');
+            }}
+            onExtendActivity={handleExtendStoreActivity}
+            extendingActivity={extendingActivity}
+            onUpdateUnreadCount={(cnt) => setSupportUnreadCount(cnt)}
+          />
+          {showCreateStoreModal && (
+            <TabletMerchantOverlayModals
+              adminDataTheme={adminDataTheme}
+              confirmDeleteProduct={null}
+              createStoreError={createStoreError}
+              createStoreFieldErrors={createStoreFieldErrors}
+              createStoreForm={createStoreForm}
+              createStoreLoading={createStoreLoading}
+              createStoreSlugChecking={createStoreSlugChecking}
+              createStoreSlugStatus={createStoreSlugStatus}
+              currentUser={currentUser}
+              deleteMasterModalData={null}
+              executeDeleteProduct={executeDeleteProduct}
+              fetchQuota={fetchQuota}
+              fetchSubscriptionOrders={fetchSubscriptionOrders}
+              gatewayActivationSuccess={null}
+              gatewayOrderTerminal={null}
+              handleCloseCreateStoreModal={handleCloseCreateStoreModal}
+              handleCloseStoreChooserModal={handleCloseStoreChooserModal}
+              handleConfirmDeleteMasterOption={handleConfirmDeleteMasterOption}
+              handleCreateStoreSubmit={handleCreateStoreSubmit}
+              handleExportCatalog={handleExportCatalog}
+              handleOpenCreateStoreFromChooser={handleOpenCreateStoreFromChooser}
+              handleRenameMasterOption={handleRenameMasterOption}
+              handleSwitchStore={handleSwitchStore}
+              isDeletingProduct={false}
+              isExportingCatalog={false}
+              isFirstTimeLogin={isFirstTimeLogin}
+              isSubModalOpen={false}
+              mfaStepUpAction={null}
+              onLogout={onLogout}
+              onUnauthorized={onUnauthorized}
+              quota={quota}
+              renameMasterModalData={null}
+              saving={saving}
+              setActiveTab={setActiveTab}
+              setConfirmDeleteProduct={setConfirmDeleteProduct}
+              setCreateStoreError={setCreateStoreError}
+              setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+              setCreateStoreForm={setCreateStoreForm}
+              setDeleteMasterModalData={setDeleteMasterModalData}
+              setGatewayActivationSuccess={setGatewayActivationSuccess}
+              setGatewayOrderTerminal={setGatewayOrderTerminal}
+              setIsSubModalOpen={setIsSubModalOpen}
+              setMfaStepUpAction={setMfaStepUpAction}
+              setRenameMasterModalData={setRenameMasterModalData}
+              setShowCreateStoreModal={setShowCreateStoreModal}
+              setShowExportModal={setShowExportModal}
+              setShowStoreChooserModal={setShowStoreChooserModal}
+              showCreateStoreModal={showCreateStoreModal}
+              showExportModal={false}
+              showStoreChooserModal={false}
+              showToast={showToast}
+              storeChooserComplianceAlert={storeChooserComplianceAlert}
+              storeSettings={storeSettings}
+              storeSlug={storeSlug}
+              switchingSlug={switchingSlug}
+              token={token}
+              userStores={userStores}
+            />
+          )}
+        </>
       </React.Suspense>
     );
   }
@@ -3407,10 +3474,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           }}>
             {isNavExpanded ? (
               <>
-                <div 
+                <button
+                  type="button"
                   onClick={openStoreChooserModal}
                   title="Buka Pusat Pengelolaan Katalog (Ganti Profil)"
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', overflow: 'hidden', cursor: 'pointer' }}
+                  aria-label="Buka Pusat Pengelolaan Katalog"
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', overflow: 'hidden', cursor: 'pointer', background: 'none', border: 'none', padding: 0, textAlign: 'left', minHeight: '44px', flex: 1, minWidth: 0 }}
                 >
                   <div style={{
                     width: '38px',
@@ -3421,7 +3490,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: 'var(--primary)',
+                    color: 'var(--primary-strong, var(--primary))',
                     flexShrink: 0,
                     overflow: 'hidden'
                   }}>
@@ -3440,25 +3509,28 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       <StoreIcon size={20} />
                     )}
                   </div>
-                  <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                  <div style={{ overflow: 'hidden', whiteSpace: 'nowrap', minWidth: 0 }}>
                     <div style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{storeSettings.name || 'Admin Toko'}</span>
-                      <Layers size={13} color="var(--primary)" style={{ flexShrink: 0 }} />
+                      <Layers size={13} color="var(--primary-strong, var(--primary))" style={{ flexShrink: 0 }} />
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 600 }}>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 600 }}>
                       <span>Pusat Katalog</span>
                     </div>
                   </div>
-                </div>
+                </button>
 
                 <button
                   type="button"
                   onClick={() => setIsNavExpanded(false)}
                   title="Ciutkan Menu"
+                  aria-label="Ciutkan menu navigasi"
                   style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '0.5rem',
+                    width: '44px',
+                    height: '44px',
+                    minWidth: '44px',
+                    minHeight: '44px',
+                    borderRadius: '0.55rem',
                     border: '1px solid var(--border-light)',
                     backgroundColor: 'transparent',
                     color: 'var(--text-muted)',
@@ -3477,6 +3549,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 type="button"
                 onClick={() => setIsNavExpanded(true)}
                 title="Perluas Menu Navigasi"
+                aria-label="Perluas menu navigasi"
                 style={{
                   width: '44px',
                   height: '44px',
@@ -3643,6 +3716,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               type="button"
               onClick={openStoreChooserModal}
               title="Pusat Pengelolaan Katalog (Ganti Profil)"
+              aria-label="Pusat Pengelolaan Katalog"
               style={{
                 width: '100%',
                 minHeight: '44px',
@@ -3654,7 +3728,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 borderRadius: '0.6rem',
                 border: '1px solid var(--border-light)',
                 backgroundColor: 'rgba(30, 58, 138, 0.08)',
-                color: 'var(--primary)',
+                color: 'var(--primary-strong, var(--primary))',
                 cursor: 'pointer',
                 fontWeight: 600,
                 fontSize: '0.85rem'
@@ -3832,7 +3906,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     height: '44px',
                     borderRadius: '0.75rem',
                     backgroundColor: storeSettings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.14)',
-                    color: storeSettings.dormancy_status === 'warning_2' ? '#ef4444' : '#d97706',
+                    color: storeSettings.dormancy_status === 'warning_2' ? 'var(--status-danger-text, var(--status-closed-text, #991b1b))' : 'var(--status-warning-text, #92400e)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -3846,7 +3920,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       fontWeight: 800,
                       textTransform: 'uppercase',
                       letterSpacing: '0.04em',
-                      color: storeSettings.dormancy_status === 'warning_2' ? '#ef4444' : '#d97706',
+                      color: storeSettings.dormancy_status === 'warning_2' ? 'var(--status-danger-text, var(--status-closed-text, #991b1b))' : 'var(--status-warning-text, #92400e)',
                       marginBottom: '0.2rem'
                     }}>
                       {storeSettings.dormancy_status === 'warning_2' ? 'Peringatan Akhir (Hari ke-38)' : 'Pemberitahuan Inaktivitas (Hari ke-30)'}
@@ -3872,7 +3946,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     padding: '0.6rem 1.2rem',
                     borderRadius: '0.7rem',
                     border: 'none',
-                    backgroundColor: storeSettings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
+                    backgroundColor: storeSettings.dormancy_status === 'warning_2' ? '#dc2626' : 'var(--primary)',
                     color: storeSettings.dormancy_status === 'warning_2' ? '#ffffff' : 'var(--on-primary, #ffffff)',
                     fontSize: '0.84rem',
                     fontWeight: 800,

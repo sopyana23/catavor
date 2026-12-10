@@ -1353,6 +1353,21 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     view,
   }, fwdRef);
 
+  useModalBackHandler({
+    isOpen: Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal && !isFirstTimeLogin && !storeChooserComplianceAlert && Boolean(storeSlug),
+    onClose: handleCloseStoreChooserModal,
+    modalId: 'desktop-store-switcher-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: Boolean(token) && showCreateStoreModal,
+    onClose: () => {
+      if (!createStoreLoading) setShowCreateStoreModal(false);
+    },
+    modalId: 'desktop-create-store-modal',
+    disabled: Boolean(createStoreLoading)
+  });
+
   // Support Ticket System State (Desktop)
   const {
     attachmentLightbox,
