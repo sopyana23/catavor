@@ -703,341 +703,160 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                               />
                             ) : (
                               <>
-                                {/* Mobile Search & Filters (Clean In-Flow Card - merges into Unified Morphing Header Capsule on scroll-up) */}
-                                <section className="mobile-search-section mobile-search-panel">
-                                  {/* Row 1: Search Input + Unified Advanced Filter Trigger Button */}
-                                  <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%' }}>
-                                    <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-                                      <Search className="search-icon" />
-                                      <input
-                                        type="text"
-                                        className="search-input catavor-filter-input"
-                                        aria-label="Cari item katalog"
-                                        placeholder="Cari item katalog..."
-                                        value={search}
-                                        onChange={(e) => setSearch(e.target.value)}
-                                      />
-                                      {search && (
+                                {/* Mobile Search & Filters - Unified Editorial Command Capsule (merges into Morphing Header Capsule on scroll-up) */}
+                                {(() => {
+                                  const totalCatalogDisplay =
+                                    totalCatalogItemsCount > 0
+                                      ? totalCatalogItemsCount
+                                      : (serverPagination.totalItems || filteredFaunas.length);
+                                  const searchPlaceholder =
+                                    totalCatalogDisplay > 0
+                                      ? `Cari di ${totalCatalogDisplay} koleksi...`
+                                      : 'Cari item katalog...';
+                                  const activeDrawerCount =
+                                    (classFilter !== 'all' ? 1 : 0) +
+                                    (habitatFilter !== 'all' ? 1 : 0) +
+                                    (sortBy !== 'newest' ? 1 : 0);
+                                  const hasAnyActiveFilter = Boolean(
+                                    search.trim() ||
+                                      classFilter !== 'all' ||
+                                      habitatFilter !== 'all' ||
+                                      productTypeFilter !== 'all' ||
+                                      sortBy !== 'newest',
+                                  );
+                                  const mobileTypeChips: { id: string; label: string; count: number }[] = [
+                                    { id: 'all', label: 'Semua', count: totalCatalogItemsCount },
+                                    ...(availableProductTypes.includes('physical') ? [{ id: 'physical', label: 'Barang', count: productTypeCounts['physical'] ?? 0 }] : []),
+                                    ...(availableProductTypes.includes('food') ? [{ id: 'food', label: 'Kuliner', count: productTypeCounts['food'] ?? 0 }] : []),
+                                    ...(availableProductTypes.includes('service') ? [{ id: 'service', label: 'Jasa', count: productTypeCounts['service'] ?? 0 }] : []),
+                                    ...(availableProductTypes.includes('digital') ? [{ id: 'digital', label: 'Digital', count: productTypeCounts['digital'] ?? 0 }] : []),
+                                    ...(availableProductTypes.includes('fauna') ? [{ id: 'fauna', label: 'Hewan', count: productTypeCounts['fauna'] ?? 0 }] : []),
+                                    ...(availableProductTypes.includes('property') ? [{ id: 'property', label: 'Properti', count: productTypeCounts['property'] ?? 0 }] : []),
+                                    ...(availableProductTypes.includes('plant') ? [{ id: 'plant', label: 'Tanaman', count: productTypeCounts['plant'] ?? 0 }] : []),
+                                  ];
+
+                                  return (
+                                    <section className="mobile-search-section">
+                                      {/* Row 1: Unified Editorial Command Capsule */}
+                                      <div className="catavor-command-capsule">
+                                        <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
+                                        <input
+                                          type="text"
+                                          className="catavor-command-capsule__input"
+                                          aria-label="Cari item katalog"
+                                          placeholder={searchPlaceholder}
+                                          value={search}
+                                          onChange={(e) => setSearch(e.target.value)}
+                                        />
+                                        {search && (
+                                          <button
+                                            type="button"
+                                            aria-label="Hapus pencarian"
+                                            onClick={() => setSearch('')}
+                                            className="catavor-command-capsule__clear"
+                                          >
+                                            <span className="catavor-command-capsule__clear-pill">
+                                              <X size={13} />
+                                            </span>
+                                          </button>
+                                        )}
+                                        <span className="catavor-command-capsule__divider" aria-hidden="true" />
                                         <button
                                           type="button"
-                                          aria-label="Hapus pencarian"
-                                          onClick={() => setSearch('')}
-                                          className="search-clear-btn"
+                                          className={`catavor-command-capsule__action${activeDrawerCount > 0 ? ' active' : ''}`}
+                                          onClick={() => setShowFilterSheet(true)}
+                                          aria-label="Filter kategori dan urutan katalog"
+                                          title="Filter Kategori & Urutan Katalog"
                                         >
-                                          <span
-                                            style={{
-                                              width: '22px',
-                                              height: '22px',
-                                              borderRadius: '50%',
-                                              backgroundColor: 'rgba(148, 163, 184, 0.2)',
-                                              display: 'inline-flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'center',
+                                          <SlidersHorizontal size={14} />
+                                          <span>Filter</span>
+                                          {activeDrawerCount > 0 && (
+                                            <span className="catavor-command-capsule__badge">{activeDrawerCount}</span>
+                                          )}
+                                        </button>
+                                      </div>
+
+                                      {/* Row 2: Product Type Filter Chips (Only shown if store has multiple types) */}
+                                      {isHybridStore && (
+                                        <div className="catavor-filter-chips-strip" style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '0.1rem', WebkitOverflowScrolling: 'touch' }}>
+                                          {mobileTypeChips.map((chip) => (
+                                            <button
+                                              key={chip.id}
+                                              type="button"
+                                              className="catavor-type-chip"
+                                              aria-pressed={productTypeFilter === chip.id}
+                                              onClick={() => {
+                                                setProductTypeFilter(chip.id);
+                                                setClassFilter('all');
+                                              }}
+                                            >
+                                              <span>{chip.label}</span>
+                                              <span className="catavor-type-chip__count">{chip.count}</span>
+                                            </button>
+                                          ))}
+                                        </div>
+                                      )}
+
+                                      {/* Row 3: Progressive Disclosure Active Filters & Results Counter (Hidden when unfiltered) */}
+                                      {hasAnyActiveFilter && (
+                                        <div className="catavor-active-filters-bar">
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                                            <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                              <strong style={{ color: 'var(--text-primary)' }}>{serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length}</strong> hasil
+                                            </span>
+                                            {classFilter !== 'all' && (
+                                              <button
+                                                type="button"
+                                                className="catavor-active-filter-pill"
+                                                onClick={() => setClassFilter('all')}
+                                                title="Hapus filter kategori"
+                                              >
+                                                <span>{classFilter}</span>
+                                                <X size={13} />
+                                              </button>
+                                            )}
+                                            {habitatFilter !== 'all' && (
+                                              <button
+                                                type="button"
+                                                className="catavor-active-filter-pill"
+                                                onClick={() => setHabitatFilter('all')}
+                                                title="Hapus filter subtipe"
+                                              >
+                                                <span>{habitatFilter}</span>
+                                                <X size={13} />
+                                              </button>
+                                            )}
+                                            {sortBy !== 'newest' && (
+                                              <button
+                                                type="button"
+                                                className="catavor-active-filter-pill"
+                                                onClick={() => setSortBy('newest')}
+                                                title="Kembalikan urutan default"
+                                              >
+                                                <span>{sortBy === 'price_asc' ? 'Termurah' : sortBy === 'price_desc' ? 'Tertinggi' : sortBy === 'name_asc' ? 'A - Z' : 'Terlama'}</span>
+                                                <X size={13} />
+                                              </button>
+                                            )}
+                                          </div>
+
+                                          <button
+                                            type="button"
+                                            className="catavor-active-filters-reset"
+                                            onClick={() => {
+                                              setSearch('');
+                                              setClassFilter('all');
+                                              setHabitatFilter('all');
+                                              setProductTypeFilter('all');
+                                              setSortBy('newest');
                                             }}
                                           >
-                                            <X size={13} />
-                                          </span>
-                                        </button>
+                                            Reset Semua
+                                          </button>
+                                        </div>
                                       )}
-                                    </div>
-
-                                    {/* Unified Industry-Standard Filter Lanjutan & Urutkan Trigger Button */}
-                                    <button
-                                      type="button"
-                                      className={`advanced-filter-trigger-btn catavor-filter-control ${(classFilter !== 'all' || sortBy !== 'newest') ? 'active' : ''}`}
-                                      onClick={() => setShowFilterSheet(true)}
-                                      title="Filter Kategori & Urutan Katalog"
-                                    >
-                                      <SlidersHorizontal size={14} />
-                                      <span>Filter</span>
-                                      {(classFilter !== 'all' || sortBy !== 'newest') && (
-                                        <span className="filter-badge-dot" />
-                                      )}
-                                    </button>
-                                  </div>
-
-                                  {/* Row 2: Product Type Filter Tabs (Only shown if store has multiple types) */}
-                                  {isHybridStore && (
-                                    <div className="catavor-filter-chips-strip" style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', paddingBottom: '0.15rem', marginTop: '0.35rem', marginBottom: '0.15rem', WebkitOverflowScrolling: 'touch' }}>
-                                      <button
-                                        type="button"
-                                        aria-pressed={productTypeFilter === 'all'}
-                                        onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); }}
-                                        style={{
-                                          minHeight: '44px',
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          padding: '0.32rem 0.75rem',
-                                          borderRadius: '20px',
-                                          fontSize: '0.72rem',
-                                          fontWeight: 700,
-                                          border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                          cursor: 'pointer',
-                                          whiteSpace: 'nowrap',
-                                          backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
-                                          color: productTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                          boxShadow: productTypeFilter === 'all' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                          transition: 'all 0.2s ease'
-                                        }}
-                                      >
-                                        Semua ({totalCatalogItemsCount})
-                                      </button>
-                                      {availableProductTypes.includes('physical') && (
-                                        <button
-                                          type="button"
-                                          aria-pressed={productTypeFilter === 'physical'}
-                                          onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            padding: '0.32rem 0.75rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            border: productTypeFilter === 'physical' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'physical' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                            boxShadow: productTypeFilter === 'physical' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease'
-                                          }}
-                                        >
-                                          Barang ({productTypeCounts['physical'] ?? 0})
-                                        </button>
-                                      )}
-                                      {availableProductTypes.includes('food') && (
-                                        <button
-                                          type="button"
-                                          aria-pressed={productTypeFilter === 'food'}
-                                          onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            padding: '0.32rem 0.75rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            border: productTypeFilter === 'food' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'food' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                            boxShadow: productTypeFilter === 'food' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease'
-                                          }}
-                                        >
-                                          Kuliner ({productTypeCounts['food'] ?? 0})
-                                        </button>
-                                      )}
-                                      {availableProductTypes.includes('service') && (
-                                        <button
-                                          type="button"
-                                          aria-pressed={productTypeFilter === 'service'}
-                                          onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            padding: '0.32rem 0.75rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            border: productTypeFilter === 'service' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'service' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                            boxShadow: productTypeFilter === 'service' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease'
-                                          }}
-                                        >
-                                          Jasa ({productTypeCounts['service'] ?? 0})
-                                        </button>
-                                      )}
-                                      {availableProductTypes.includes('digital') && (
-                                        <button
-                                          type="button"
-                                          aria-pressed={productTypeFilter === 'digital'}
-                                          onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            padding: '0.32rem 0.75rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            border: productTypeFilter === 'digital' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'digital' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                            boxShadow: productTypeFilter === 'digital' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease'
-                                          }}
-                                        >
-                                          Digital ({productTypeCounts['digital'] ?? 0})
-                                        </button>
-                                      )}
-                                      {availableProductTypes.includes('fauna') && (
-                                        <button
-                                          type="button"
-                                          aria-pressed={productTypeFilter === 'fauna'}
-                                          onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            padding: '0.32rem 0.75rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            border: productTypeFilter === 'fauna' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'fauna' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                            boxShadow: productTypeFilter === 'fauna' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease'
-                                          }}
-                                        >
-                                          Hewan ({productTypeCounts['fauna'] ?? 0})
-                                        </button>
-                                      )}
-                                      {availableProductTypes.includes('property') && (
-                                        <button
-                                          type="button"
-                                          aria-pressed={productTypeFilter === 'property'}
-                                          onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            padding: '0.32rem 0.75rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            border: productTypeFilter === 'property' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'property' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                            boxShadow: productTypeFilter === 'property' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease'
-                                          }}
-                                        >
-                                          Properti ({productTypeCounts['property'] ?? 0})
-                                        </button>
-                                      )}
-                                      {availableProductTypes.includes('plant') && (
-                                        <button
-                                          type="button"
-                                          aria-pressed={productTypeFilter === 'plant'}
-                                          onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            padding: '0.32rem 0.75rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            border: productTypeFilter === 'plant' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'plant' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                            boxShadow: productTypeFilter === 'plant' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease'
-                                          }}
-                                        >
-                                          Tanaman ({productTypeCounts['plant'] ?? 0})
-                                        </button>
-                                      )}
-                                    </div>
-                                  )}
-
-                                  {/* Row 3: Active Filter Tags & Results Counter */}
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.2rem 0.15rem 0', marginTop: '0.2rem', flexWrap: 'wrap', gap: '0.35rem' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                                      <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                        <strong style={{ color: 'var(--text-primary)' }}>{serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length}</strong> item
-                                      </span>
-                                      {classFilter !== 'all' && (
-                                        <button
-                                          type="button"
-                                          onClick={() => setClassFilter('all')}
-                                          style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '0.3rem',
-                                            minHeight: '44px',
-                                            padding: '0.35rem 0.75rem',
-                                            borderRadius: '999px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            backgroundColor: 'var(--primary-glow)',
-                                            color: 'var(--primary-strong, var(--primary))',
-                                            border: '1px solid var(--primary)',
-                                            cursor: 'pointer'
-                                          }}
-                                          title="Hapus filter kategori"
-                                        >
-                                          <span>{classFilter}</span>
-                                          <X size={13} />
-                                        </button>
-                                      )}
-                                      {sortBy !== 'newest' && (
-                                        <button
-                                          type="button"
-                                          onClick={() => setSortBy('newest')}
-                                          style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '0.3rem',
-                                            minHeight: '44px',
-                                            padding: '0.35rem 0.75rem',
-                                            borderRadius: '999px',
-                                            fontSize: '0.72rem',
-                                            fontWeight: 700,
-                                            backgroundColor: 'var(--primary-glow)',
-                                            color: 'var(--primary-strong, var(--primary))',
-                                            border: '1px solid var(--primary)',
-                                            cursor: 'pointer'
-                                          }}
-                                          title="Kembalikan urutan default"
-                                        >
-                                          <span>{sortBy === 'price_asc' ? 'Termurah' : sortBy === 'price_desc' ? 'Tertinggi' : sortBy === 'name_asc' ? 'A - Z' : 'Terlama'}</span>
-                                          <X size={13} />
-                                        </button>
-                                      )}
-                                    </div>
-
-                                    {(search || classFilter !== 'all' || habitatFilter !== 'all' || productTypeFilter !== 'all' || sortBy !== 'newest') && (
-                                      <button
-                                        type="button"
-                                        onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
-                                        style={{
-                                          background: 'none',
-                                          border: 'none',
-                                          color: 'var(--primary-strong, var(--primary))',
-                                          fontSize: '0.74rem',
-                                          fontWeight: 700,
-                                          cursor: 'pointer',
-                                          minHeight: '44px',
-                                          padding: '0 0.5rem',
-                                          display: 'inline-flex',
-                                          alignItems: 'center'
-                                        }}
-                                      >
-                                        Reset Semua
-                                      </button>
-                                    )}
-                                  </div>
-                                </section>
+                                    </section>
+                                  );
+                                })()}
                                 <div ref={bindCatalogSentinelRef} aria-hidden="true" style={{ height: 0, width: '100%', pointerEvents: 'none' }} />
 
                                 {isCatalogLoading ? (

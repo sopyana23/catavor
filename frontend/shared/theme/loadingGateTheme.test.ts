@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   getThemeGateStyles,
   isPlatformAdminConsolePathname,
@@ -49,6 +52,7 @@ function createFakeBrowser(
   meta?: FakeMetaEntry,
   extraMetas?: Record<string, FakeMetaEntry>,
   domSurface?: string,
+  domCardRadius?: string,
 ) {
   const store = new Map<string, string>(Object.entries(initialStorage));
   const metasByName = new Map<string, Map<string, string>>();
@@ -93,7 +97,11 @@ function createFakeBrowser(
   };
   (globalThis as any).document = {
     documentElement: {
-      getAttribute: (name: string) => (name === 'data-surface' ? (domSurface ?? null) : null),
+      getAttribute: (name: string) => {
+        if (name === 'data-surface') return domSurface ?? null;
+        if (name === 'data-card-radius') return domCardRadius ?? null;
+        return null;
+      },
     },
     querySelector: (selector: string) => {
       const m = selector.match(/meta\[name="([^"]+)"\]/);
@@ -575,4 +583,45 @@ test('writeCachedPublicStoreTheme clears stale cached store logo and base64 cach
   } finally {
     env.restore();
   }
+});
+
+test('resolveLoadingGateLogoFrameStyle honors card_radius overrides, elevated circularity, and DOM data-card-radius fallback', () => {
+  const styles = getThemeGateStyles('atelier', false);
+
+  // Explicit card_radius overrides beat surface_style so circular logos never flash square
+  assert.equal(resolveLoadingGateLogoFrameStyle('sharp', styles, 'store', 'rounded').borderRadius, '999px');
+  assert.equal(resolveLoadingGateLogoFrameStyle('default', styles, 'store', 'rounded').borderRadius, '999px');
+  assert.equal(resolveLoadingGateLogoFrameStyle('elevated', styles, 'store', 'sharp').borderRadius, '4px');
+  assert.equal(resolveLoadingGateLogoFrameStyle('elevated', styles, 'store', 'soft').borderRadius, '12px');
+  assert.equal(
+    resolveLoadingGateLogoFrameStyle('sharp', styles, 'store', 'organic').borderRadius,
+    '20px 13px 22px 14px / 14px 22px 13px 20px',
+  );
+
+  // Elevated surface with card_radius=auto resolves to circular 999px
+  assert.equal(resolveLoadingGateLogoFrameStyle('elevated', styles, 'store', 'auto').borderRadius, '999px');
+
+  // Platform logo stays default platform frame radius (ignores store card_radius)
+  assert.equal(resolveLoadingGateLogoFrameStyle('elevated', styles, 'platform', 'rounded').borderRadius, '1.25rem');
+
+  // Falls back to documentElement[data-card-radius] when cardRadius argument is omitted
+  const env = createFakeBrowser({}, undefined, undefined, 'sharp', 'rounded');
+  try {
+    assert.equal(resolveLoadingGateLogoFrameStyle('sharp', styles, 'store').borderRadius, '999px');
+  } finally {
+    env.restore();
+  }
+});
+
+test('LightweightBootGate remains dependency-free (React only) and matches full loading gate circular radius', () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const bootGateSource = fs.readFileSync(path.join(dir, 'LightweightBootGate.tsx'), 'utf8');
+  const importLines = bootGateSource
+    .split('\n')
+    .filter((line) => /^\s*import\s+/.test(line));
+  assert.equal(importLines.length, 1, 'LightweightBootGate must import only React to stay tiny');
+  assert.match(importLines[0], /from\s+['"]react['"]/);
+  assert.match(bootGateSource, /cleanRadius === 'rounded'[\s\S]*?'999px'/);
+  assert.match(bootGateSource, /case 'elevated':[\s\S]*?'999px'/);
+  assert.match(bootGateSource, /data-loading-logo-frame="true"/);
 });

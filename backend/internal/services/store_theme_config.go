@@ -45,6 +45,7 @@ type StoreThemeConfig struct {
 	CanvasBg        string  `json:"canvas_bg,omitempty"`
 	CanvasIntensity string  `json:"canvas_intensity,omitempty"`
 	AccentOrnament  string  `json:"accent_ornament,omitempty"`
+	DetailSurface   string  `json:"detail_surface,omitempty"`
 }
 
 var (
@@ -330,6 +331,18 @@ func sanitizeAccentOrnament(raw string, fallback string) string {
 	}
 }
 
+func sanitizeDetailSurface(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "auto", "card", "transparent":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		if fallback != "" {
+			return fallback
+		}
+		return "auto"
+	}
+}
+
 func sanitizeAccentHex(raw string) string {
 	clean := strings.TrimSpace(raw)
 	if clean == "" {
@@ -393,6 +406,9 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 	}
 	if cfg.CoverRatio == "" {
 		cfg.CoverRatio = "standard"
+	}
+	if cfg.DetailSurface == "" {
+		cfg.DetailSurface = "auto"
 	}
 	return cfg
 }
@@ -588,6 +604,7 @@ func SanitizeStoreThemeConfig(candidate StoreThemeConfig, fallbackPalette string
 		CanvasBg:        sanitizeCanvasBg(candidate.CanvasBg, defaults.CanvasBg),
 		CanvasIntensity: sanitizeCanvasIntensity(candidate.CanvasIntensity, defaults.CanvasIntensity),
 		AccentOrnament:  sanitizeAccentOrnament(candidate.AccentOrnament, defaults.AccentOrnament),
+		DetailSurface:   sanitizeDetailSurface(candidate.DetailSurface, defaults.DetailSurface),
 	}
 }
 
@@ -660,6 +677,7 @@ func parseTolerantStoreThemeConfig(rawBytes []byte) (StoreThemeConfig, bool) {
 		CanvasBg:        strField("canvas_bg"),
 		CanvasIntensity: strField("canvas_intensity"),
 		AccentOrnament:  strField("accent_ornament"),
+		DetailSurface:   strField("detail_surface"),
 	}, true
 }
 

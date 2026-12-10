@@ -668,40 +668,38 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
             })()}
 
             {/* Text Info (Price, Title, Category) */}
-            <div style={{ padding: '1rem', borderBottom: '1px solid var(--border-light)' }}>
+            <div className="catavor-detail-hero-info" style={{ padding: '1rem', borderBottom: '1px solid var(--border-light)' }}>
               <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginBottom: '0.35rem' }}>
                 {formatRupiah(selectedFauna.price)}
               </div>
-              {((((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) || ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0))) || (selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status) || (selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type)) && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+              {(Boolean(selectedFauna.conservation_status) || (((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) || ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0))) || (selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status) || (selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type)) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
+                  {selectedFauna.conservation_status && (
+                    <span
+                      className="catavor-detail-tag catavor-detail-status-badge"
+                      data-tag-tone={/habis|sold|tidak tersedia/i.test(selectedFauna.conservation_status) ? 'muted' : 'accent'}
+                    >
+                      <span className="catavor-detail-tag__dot" aria-hidden="true" />
+                      {selectedFauna.conservation_status}
+                    </span>
+                  )}
                   {selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type && (
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'var(--status-info-bg, rgba(37, 99, 235, 0.10))', color: 'var(--status-info-text, #1d4ed8)', border: '1px solid var(--status-info-border, rgba(37, 99, 235, 0.28))' }}>
+                    <span className="catavor-detail-tag">
                       {selectedFauna.attributes.transaction_type}
                     </span>
                   )}
                   {selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status && (
-                    <span style={{
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      padding: '0.22rem 0.6rem',
-                      borderRadius: '6px',
-                      background: 'var(--primary-glow)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--primary)',
-                      letterSpacing: '0.01em',
-                      display: 'inline-flex',
-                      alignItems: 'center'
-                    }}>
+                    <span className="catavor-detail-tag">
                       {selectedFauna.attributes.halal_status}
                     </span>
                   )}
                   {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'var(--status-info-bg, rgba(37, 99, 235, 0.10))', color: 'var(--status-info-text, #1d4ed8)', border: '1px solid var(--status-info-border, rgba(37, 99, 235, 0.28))' }}>
+                    <span className="catavor-detail-tag">
                       {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {selectedFauna.min_order || selectedFauna.attributes?.min_order} {getCatalogItemUnit(selectedFauna)}
                     </span>
                   )}
                   {selectedFauna.product_type !== 'property' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '6px', background: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', border: '1px solid var(--border-light)' }}>
+                    <span className="catavor-detail-tag">
                       {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {selectedFauna.max_order || selectedFauna.attributes?.max_order} {getCatalogItemUnit(selectedFauna)}
                     </span>
                   )}
@@ -715,8 +713,11 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                   {selectedFauna.scientific_name}
                 </div>
               )}
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                Kategori: <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{selectedFauna.class.toUpperCase()}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                <span>Kategori:</span>
+                <span className="catavor-detail-category-pill">
+                  {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'UMUM'}
+                </span>
               </div>
             </div>
 
@@ -750,7 +751,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
             {/* Universal Multi-Platform Video Embed (YouTube, Shorts, TikTok, IG Reels) */}
             {selectedFauna.video_url && (
-              <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border-light)' }}>
+              <div className="catavor-detail-video-section" style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border-light)' }}>
                 <VideoPlayerEmbed 
                   url={selectedFauna.video_url} 
                   title={selectedFauna.product_type === 'plant' ? 'Video Kondisi & Review Tanaman' : (selectedFauna.product_type === 'property' ? 'Video Virtual Tour Properti' : (selectedFauna.product_type === 'fauna' ? 'Video Hewan / Feeding Video' : (selectedFauna.product_type === 'digital' ? 'Video Preview & Demo' : (selectedFauna.product_type === 'service' ? 'Video Dokumentasi / Hasil Kerja' : (selectedFauna.product_type === 'food' ? 'Video Review & Penyajian' : 'Video Review & Unboxing')))))} 
@@ -761,7 +762,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
             {/* Recommendations Section (Multi-Sector Recommendation & Graceful Hiding) */}
             {activeTab !== 'admin' && getRecommendations(selectedFauna).length > 0 && (
-              <div style={{ padding: '1rem', borderTop: '1px solid var(--border-light)', marginTop: '1rem' }}>
+              <div className="catavor-detail-recs-section" style={{ padding: '1rem', borderTop: '1px solid var(--border-light)', marginTop: '1rem' }}>
                 <div style={{ marginBottom: '0.75rem' }}>
                   <h3 className="catavor-detail-section-heading" style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', margin: 0 }}>
                     Rekomendasi Katalog Lainnya

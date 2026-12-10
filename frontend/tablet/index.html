@@ -237,14 +237,21 @@
               }
               if (ssrVal && validPublic.test(ssrVal) && (!ssrSlug || ssrSlug === slug)) {
                 theme = normalizePub(ssrVal);
-              } else {
+              }
+              if (!modCfg || !(ssrVal && validPublic.test(ssrVal) && (!ssrSlug || ssrSlug === slug))) {
                 var raw = localStorage.getItem('catavor_store_' + slug);
                 if (raw) {
                   var parsed = JSON.parse(raw);
-                  var cached = String((parsed && (parsed.store_theme || parsed.theme)) || '').trim().toLowerCase();
-                  if (cached && validPublic.test(cached)) theme = normalizePub(cached);
-                  if (!modCfg && parsed && parsed.theme_config && typeof parsed.theme_config === 'object') {
-                    modCfg = parsed.theme_config;
+                  if (!(ssrVal && validPublic.test(ssrVal) && (!ssrSlug || ssrSlug === slug))) {
+                    var cached = String((parsed && (parsed.store_theme || parsed.theme)) || '').trim().toLowerCase();
+                    if (cached && validPublic.test(cached)) theme = normalizePub(cached);
+                  }
+                  if (!modCfg && parsed && parsed.theme_config) {
+                    if (typeof parsed.theme_config === 'object') {
+                      modCfg = parsed.theme_config;
+                    } else if (typeof parsed.theme_config === 'string' && parsed.theme_config.trim().charAt(0) === '{') {
+                      try { modCfg = JSON.parse(parsed.theme_config); } catch (e) {}
+                    }
                   }
                 }
               }
@@ -271,6 +278,14 @@
                 document.documentElement.setAttribute('data-card-density', String(modCfg.card_density));
                 document.body.setAttribute('data-card-density', String(modCfg.card_density));
               }
+              if (/^(auto|sharp|soft|rounded|organic)$/.test(String(modCfg.card_radius || ''))) {
+                document.documentElement.setAttribute('data-card-radius', String(modCfg.card_radius));
+                document.body.setAttribute('data-card-radius', String(modCfg.card_radius));
+              }
+              if (/^(auto|pill|ink|stamp|minimal)$/.test(String(modCfg.badge_style || ''))) {
+                document.documentElement.setAttribute('data-badge-style', String(modCfg.badge_style));
+                document.body.setAttribute('data-badge-style', String(modCfg.badge_style));
+              }
               if (/^(bento|editorial|showcase|compact)$/.test(String(modCfg.about_layout || ''))) {
                 document.documentElement.setAttribute('data-about-layout', String(modCfg.about_layout));
                 document.body.setAttribute('data-about-layout', String(modCfg.about_layout));
@@ -278,6 +293,10 @@
               if (/^(solid|ambient|grain|dots|grid|organic|crayon-strokes|doodle|notebook)$/.test(String(modCfg.canvas_bg || ''))) {
                 document.documentElement.setAttribute('data-canvas', String(modCfg.canvas_bg));
                 document.body.setAttribute('data-canvas', String(modCfg.canvas_bg));
+              }
+              if (/^(auto|card|transparent)$/.test(String(modCfg.detail_surface || ''))) {
+                document.documentElement.setAttribute('data-detail-surface', String(modCfg.detail_surface));
+                document.body.setAttribute('data-detail-surface', String(modCfg.detail_surface));
               }
             }
           }

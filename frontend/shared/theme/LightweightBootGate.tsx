@@ -65,10 +65,107 @@ function classifyBootKind(pathname: string, slug?: string | null): BootGateKind 
   return 'portal';
 }
 
-function resolveSurfaceFrameRadius(surface: string | null): string {
-  if (surface === 'sharp' || surface === 'risograph') return '6px';
-  if (surface === 'notebook-tab') return '10px';
-  return '20px';
+function readBootThemeConfig(slug?: string | null): { surface: string | null; cardRadius: string | null } {
+  let surface: string | null = null;
+  let cardRadius: string | null = null;
+
+  if (typeof document !== 'undefined' && document.documentElement) {
+    surface = document.documentElement.getAttribute('data-surface') || null;
+    cardRadius = document.documentElement.getAttribute('data-card-radius') || null;
+  }
+
+  if ((!surface || !cardRadius) && slug) {
+    const metaRaw = readMetaContent('catavor-store-theme-config', slug);
+    if (metaRaw && metaRaw.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(metaRaw);
+        if (!surface && typeof parsed?.surface_style === 'string') {
+          surface = parsed.surface_style.trim().toLowerCase() || null;
+        }
+        if (!cardRadius && typeof parsed?.card_radius === 'string') {
+          cardRadius = parsed.card_radius.trim().toLowerCase() || null;
+        }
+      } catch {}
+    }
+  }
+
+  if ((!surface || !cardRadius) && slug && typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const raw = window.localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        let cfg = parsed?.theme_config;
+        if (typeof cfg === 'string' && cfg.trim().startsWith('{')) {
+          cfg = JSON.parse(cfg);
+        }
+        if (cfg && typeof cfg === 'object') {
+          if (!surface && typeof cfg.surface_style === 'string') {
+            surface = cfg.surface_style.trim().toLowerCase() || null;
+          }
+          if (!cardRadius && typeof cfg.card_radius === 'string') {
+            cardRadius = cfg.card_radius.trim().toLowerCase() || null;
+          }
+        }
+      }
+    } catch {}
+  }
+
+  return { surface, cardRadius };
+}
+
+function resolveBootStoreLogoFrame(
+  surface: string | null | undefined,
+  cardRadius: string | null | undefined,
+): { frameRadius: string; imgRadius: string; progressRadius: string } {
+  const cleanRadius = String(cardRadius || '').trim().toLowerCase();
+  if (cleanRadius && cleanRadius !== 'auto') {
+    if (cleanRadius === 'rounded') {
+      return { frameRadius: '999px', imgRadius: '999px', progressRadius: '999px' };
+    }
+    if (cleanRadius === 'sharp') {
+      return { frameRadius: '4px', imgRadius: '2px', progressRadius: '0px' };
+    }
+    if (cleanRadius === 'soft') {
+      return { frameRadius: '12px', imgRadius: '11px', progressRadius: '999px' };
+    }
+    if (cleanRadius === 'organic') {
+      return {
+        frameRadius: '20px 13px 22px 14px / 14px 22px 13px 20px',
+        imgRadius: '16px',
+        progressRadius: '999px',
+      };
+    }
+  }
+
+  switch (String(surface || '').trim().toLowerCase()) {
+    case 'elevated':
+      return { frameRadius: '999px', imgRadius: '999px', progressRadius: '999px' };
+    case 'sketch':
+      return {
+        frameRadius: '56% 44% 52% 48% / 48% 54% 46% 52%',
+        imgRadius: '50%',
+        progressRadius: '6px',
+      };
+    case 'crayon':
+      return {
+        frameRadius: '20px 14px 22px 16px / 16px 22px 14px 20px',
+        imgRadius: '16px',
+        progressRadius: '999px',
+      };
+    case 'sharp':
+      return { frameRadius: '4px', imgRadius: '2px', progressRadius: '0px' };
+    case 'risograph':
+      return { frameRadius: '6px', imgRadius: '4px', progressRadius: '2px' };
+    case 'notebook-tab':
+      return { frameRadius: '10px 10px 4px 4px', imgRadius: '8px', progressRadius: '4px' };
+    case 'hairline':
+      return { frameRadius: '12px', imgRadius: '11px', progressRadius: '4px' };
+    case 'glass':
+      return { frameRadius: '18px', imgRadius: '17px', progressRadius: '999px' };
+    case 'default':
+    default:
+      return { frameRadius: '16px', imgRadius: '15px', progressRadius: '999px' };
+  }
 }
 
 /**
@@ -86,10 +183,12 @@ export const LightweightBootGate: React.FC<LightweightBootGateProps> = ({
   const kind = classifyBootKind(pathname, cleanSlug);
   const isPublicStore = kind === 'public-store';
 
-  const surfaceAttr =
-    typeof document !== 'undefined'
-      ? document.documentElement.getAttribute('data-surface')
-      : null;
+  const bootThemeCfg = isPublicStore
+    ? readBootThemeConfig(cleanSlug)
+    : { surface: null, cardRadius: null };
+  const logoFrameMetrics = isPublicStore
+    ? resolveBootStoreLogoFrame(bootThemeCfg.surface, bootThemeCfg.cardRadius)
+    : { frameRadius: '1.25rem', imgRadius: '0.25rem', progressRadius: '2px' };
 
   const isDarkAdmin = (() => {
     if (typeof window === 'undefined' || !window.localStorage) return kind === 'platform-admin';
@@ -174,8 +273,21 @@ export const LightweightBootGate: React.FC<LightweightBootGateProps> = ({
       ? '1px solid rgba(148, 163, 184, 0.2)'
       : '1px solid rgba(15, 23, 42, 0.08)';
 
-  const logoSize = formFactor === 'mobile' ? (isPublicStore ? '84px' : '80px') : '88px';
-  const frameRadius = isPublicStore ? resolveSurfaceFrameRadius(surfaceAttr) : '20px';
+  const logoSize =
+    formFactor === 'mobile'
+      ? isPublicStore
+        ? '84px'
+        : '80px'
+      : formFactor === 'tablet'
+        ? isPublicStore
+          ? '88px'
+          : '84px'
+        : isPublicStore
+          ? '92px'
+          : '88px';
+  const frameRadius = logoFrameMetrics.frameRadius;
+  const imgRadius = logoFrameMetrics.imgRadius;
+  const progressRadius = logoFrameMetrics.progressRadius;
 
   return (
     <div
@@ -233,6 +345,7 @@ export const LightweightBootGate: React.FC<LightweightBootGateProps> = ({
               height: '100%',
               objectFit: isPublicStore ? 'cover' : 'contain',
               display: 'block',
+              borderRadius: imgRadius,
             }}
           />
         </div>
@@ -284,7 +397,7 @@ export const LightweightBootGate: React.FC<LightweightBootGateProps> = ({
         style={{
           width: formFactor === 'mobile' ? '156px' : '180px',
           height: '3px',
-          borderRadius: '999px',
+          borderRadius: progressRadius,
           backgroundColor: trackBg,
           overflow: 'hidden',
           marginTop: '1.35rem',
@@ -294,7 +407,7 @@ export const LightweightBootGate: React.FC<LightweightBootGateProps> = ({
           style={{
             width: '40%',
             height: '100%',
-            borderRadius: '999px',
+            borderRadius: progressRadius,
             backgroundColor: accent,
             animation: 'catavorBootLoaderSlide 1.3s ease-in-out infinite',
           }}

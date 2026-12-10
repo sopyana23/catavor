@@ -460,7 +460,7 @@ body[data-font] {
 [data-surface="hairline"] .desktop-action-toolbar,
 [data-surface="hairline"] .tablet-storefront-toolbar,
 [data-surface="hairline"] .mobile-promo-banner,
-[data-surface="hairline"] .mobile-search-panel {
+[data-surface="hairline"] .catavor-command-capsule {
   border-radius: 10px !important;
   border: 1px solid var(--border-light) !important;
   box-shadow: var(--shadow-md) !important;
@@ -547,7 +547,7 @@ body[data-font] {
 [data-surface="elevated"] .desktop-action-toolbar,
 [data-surface="elevated"] .tablet-storefront-toolbar,
 [data-surface="elevated"] .mobile-promo-banner,
-[data-surface="elevated"] .mobile-search-panel {
+[data-surface="elevated"] .catavor-command-capsule {
   border-radius: 18px !important;
   box-shadow: var(--shadow-md) !important;
 }
@@ -579,7 +579,7 @@ body[data-font] {
 [data-surface="sharp"] .desktop-action-toolbar,
 [data-surface="sharp"] .tablet-storefront-toolbar,
 [data-surface="sharp"] .mobile-promo-banner,
-[data-surface="sharp"] .mobile-search-panel,
+[data-surface="sharp"] .catavor-command-capsule,
 [data-surface="sharp"] .catavor-about-showcase-banner,
 [data-surface="sharp"] .desktop-bento-card,
 [data-surface="sharp"] .tablet-bento-card,
@@ -683,7 +683,7 @@ body[data-font] {
 [data-surface="glass"] .desktop-action-toolbar,
 [data-surface="glass"] .tablet-storefront-toolbar,
 [data-surface="glass"] .mobile-promo-banner,
-[data-surface="glass"] .mobile-search-panel,
+[data-surface="glass"] .catavor-command-capsule,
 [data-surface="glass"] .catavor-about-showcase-banner,
 [data-surface="glass"] .desktop-bento-card,
 [data-surface="glass"] .tablet-bento-card,
@@ -882,7 +882,7 @@ body[data-font] {
 [data-surface="crayon"] .desktop-action-toolbar,
 [data-surface="crayon"] .tablet-storefront-toolbar,
 [data-surface="crayon"] .mobile-promo-banner,
-[data-surface="crayon"] .mobile-search-panel {
+[data-surface="crayon"] .catavor-command-capsule {
   border-radius: 18px 14px 20px 15px / 15px 20px 14px 18px !important;
   border: 2px solid var(--crayon-ink) !important;
   box-shadow: 4px 4px 0px color-mix(in srgb, var(--crayon-c2) 55%, transparent) !important;
@@ -1171,7 +1171,7 @@ body[data-font] {
 [data-surface="sketch"] .desktop-action-toolbar,
 [data-surface="sketch"] .tablet-storefront-toolbar,
 [data-surface="sketch"] .mobile-promo-banner,
-[data-surface="sketch"] .mobile-search-panel {
+[data-surface="sketch"] .catavor-command-capsule {
   border-radius: var(--sketch-radius-md) !important;
   border: 2px solid var(--sketch-ink) !important;
   box-shadow: 4px 4px 0px color-mix(in srgb, var(--text-primary) 32%, transparent) !important;
@@ -1451,7 +1451,7 @@ body[data-font] {
 [data-surface="risograph"] .desktop-action-toolbar,
 [data-surface="risograph"] .tablet-storefront-toolbar,
 [data-surface="risograph"] .mobile-promo-banner,
-[data-surface="risograph"] .mobile-search-panel {
+[data-surface="risograph"] .catavor-command-capsule {
   border-radius: 6px !important;
   border: 2px solid var(--riso-ink) !important;
   box-shadow: 4px 4px 0px color-mix(in srgb, var(--primary) 34%, transparent) !important;
@@ -1689,7 +1689,7 @@ body[data-font] {
 [data-surface="notebook-tab"] .desktop-action-toolbar,
 [data-surface="notebook-tab"] .tablet-storefront-toolbar,
 [data-surface="notebook-tab"] .mobile-promo-banner,
-[data-surface="notebook-tab"] .mobile-search-panel {
+[data-surface="notebook-tab"] .catavor-command-capsule {
   border-radius: 10px 10px 6px 6px !important;
   border: 1.5px solid var(--tab-ink) !important;
   border-bottom-width: 3px !important;
@@ -2678,6 +2678,7 @@ body[data-theme][data-card-cta="hidden"] .catavor-product-card__cta {
   --catavor-chip-fade-start-pos: 0;
   --catavor-chip-fade-end-pos: 100%;
   scroll-padding-inline: var(--catavor-chip-fade-size);
+  scroll-snap-type: inline proximity;
   scrollbar-width: none;
 }
 
@@ -3331,17 +3332,60 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
   font-family: var(--font-body, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif);
 }
 
-/* 7C. Detail Adaptive Category Pill (Light & Dark Safe) */
+/* 7C. Detail Adaptive Category Pill & Theme-Harmonized Tags (Light & Dark Safe, WCAG AA >= 4.5:1) */
 .catavor-detail-category-pill {
-  background-color: color-mix(in srgb, var(--bg-deep) 78%, var(--bg-card)) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.62rem;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  background-color: color-mix(in oklab, var(--primary) 9%, var(--bg-card)) !important;
   color: var(--text-primary) !important;
-  border: 1px solid var(--border-light) !important;
+  border: 1px solid color-mix(in oklab, var(--primary) 24%, var(--border-light)) !important;
+}
+
+.catavor-detail-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.24rem 0.64rem;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  background-color: color-mix(in oklab, var(--primary) 13%, var(--bg-card));
+  color: var(--primary-strong, var(--primary));
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, var(--border-light));
+  white-space: nowrap;
+}
+
+.catavor-detail-tag[data-tag-tone="muted"] {
+  background-color: color-mix(in oklab, var(--text-secondary) 11%, var(--bg-card));
+  color: var(--text-primary);
+  border-color: color-mix(in oklab, var(--text-secondary) 28%, var(--border-light));
+}
+
+.catavor-detail-tag__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.catavor-detail-tag[data-tag-tone="muted"] .catavor-detail-tag__dot {
+  background-color: var(--text-secondary);
 }
 
 /* 7D. Unified Detail & Card CTA Radius Override ([data-card-radius]) */
 [data-card-radius="sharp"] .catavor-detail-gallery-frame,
 [data-card-radius="sharp"] .catavor-detail-spec-tile,
 [data-card-radius="sharp"] .catavor-detail-spec-table,
+[data-card-radius="sharp"] .catavor-detail-terms-box,
 [data-card-radius="sharp"] .catavor-detail-cta-primary,
 [data-card-radius="sharp"] .catavor-detail-cta-secondary,
 [data-card-radius="sharp"] .catavor-header-action-btn,
@@ -3357,54 +3401,97 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
 
 [data-card-radius="soft"] .catavor-detail-spec-tile,
 [data-card-radius="soft"] .catavor-detail-spec-table,
+[data-card-radius="soft"] .catavor-detail-terms-box,
 [data-card-radius="soft"] .catavor-detail-cta-primary,
 [data-card-radius="soft"] .catavor-detail-cta-secondary,
 [data-card-radius="soft"] .catavor-header-action-btn {
   border-radius: 0.7rem !important;
 }
 
-[data-card-radius="pill"] .catavor-detail-gallery-frame,
-[data-card-radius="pill"] .catavor-store-login-card {
+:is([data-card-radius="pill"], [data-card-radius="rounded"]) .catavor-detail-gallery-frame,
+:is([data-card-radius="pill"], [data-card-radius="rounded"]) .catavor-store-login-card {
   border-radius: 1.5rem !important;
 }
 
-[data-card-radius="pill"] .catavor-detail-spec-tile,
-[data-card-radius="pill"] .catavor-detail-spec-table {
+:is([data-card-radius="pill"], [data-card-radius="rounded"]) .catavor-detail-spec-tile,
+:is([data-card-radius="pill"], [data-card-radius="rounded"]) .catavor-detail-spec-table,
+:is([data-card-radius="pill"], [data-card-radius="rounded"]) .catavor-detail-terms-box {
   border-radius: 1.05rem !important;
 }
 
-[data-card-radius="pill"] .catavor-detail-cta-primary,
-[data-card-radius="pill"] .catavor-detail-cta-secondary,
-[data-card-radius="pill"] .catavor-header-action-btn {
+:is([data-card-radius="pill"], [data-card-radius="rounded"]) .catavor-detail-cta-primary,
+:is([data-card-radius="pill"], [data-card-radius="rounded"]) .catavor-detail-cta-secondary,
+:is([data-card-radius="pill"], [data-card-radius="rounded"]) .catavor-header-action-btn {
   border-radius: 999px !important;
 }
 
-/* 7E. Unified Detail Status Badge Styles ([data-badge-style]) */
-[data-badge-style="pill"] .catavor-detail-status-badge {
-  border-radius: 999px !important;
-  padding-inline: 0.72rem !important;
+[data-card-radius="organic"] .catavor-detail-spec-tile,
+[data-card-radius="organic"] .catavor-detail-spec-table,
+[data-card-radius="organic"] .catavor-detail-terms-box {
+  border-radius: 16px 11px 15px 12px / 12px 15px 11px 16px !important;
 }
 
-[data-badge-style="ink"] .catavor-detail-status-badge {
+/* 7E. Unified Detail Status & Attribute Tag Styles ([data-badge-style]) */
+[data-badge-style="pill"] .catavor-detail-tag,
+[data-badge-style="pill"] .catavor-detail-status-badge,
+[data-badge-style="pill"] .catavor-detail-category-pill {
+  border-radius: 999px !important;
+  padding-inline: 0.75rem !important;
+}
+
+[data-badge-style="ink"] .catavor-detail-tag,
+[data-badge-style="ink"] .catavor-detail-status-badge,
+[data-badge-style="ink"] .catavor-detail-category-pill {
   border-radius: 4px !important;
   border-width: 1.5px !important;
   border-color: var(--text-primary) !important;
-  box-shadow: 2px 2px 0 color-mix(in srgb, var(--text-primary) 28%, transparent) !important;
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--text-primary) 28%, transparent) !important;
 }
 
+[data-badge-style="stamp"] .catavor-detail-tag,
 [data-badge-style="stamp"] .catavor-detail-status-badge {
   border-radius: 3px !important;
   border-width: 1.75px !important;
   border-style: dashed !important;
   text-transform: uppercase !important;
   letter-spacing: 0.05em !important;
+}
+
+[data-badge-style="stamp"] .catavor-detail-status-badge {
   transform: rotate(-1.2deg);
 }
 
+[data-badge-style="minimal"] .catavor-detail-tag,
 [data-badge-style="minimal"] .catavor-detail-status-badge {
-  background: transparent !important;
+  background-color: transparent !important;
   border-color: transparent !important;
   padding-inline: 0.25rem !important;
+}
+
+[data-detail-surface="transparent"][data-badge-style="minimal"] .catavor-detail-tag,
+[data-detail-surface="transparent"][data-badge-style="minimal"] .catavor-detail-status-badge {
+  background-color: color-mix(in oklab, var(--bg-card) 88%, transparent) !important;
+  padding-inline: 0.5rem !important;
+}
+
+@media (forced-colors: active) {
+  .catavor-detail-tag,
+  .catavor-detail-category-pill,
+  .catavor-detail-spec-tile,
+  .catavor-detail-spec-table,
+  .catavor-detail-terms-box,
+  .catavor-detail-terms-tab {
+    border: 1px solid CanvasText !important;
+    background-color: Canvas !important;
+    color: CanvasText !important;
+    forced-color-adjust: auto;
+  }
+
+  .catavor-detail-terms-tab.is-active {
+    background-color: Highlight !important;
+    color: HighlightText !important;
+    border-color: Highlight !important;
+  }
 }
 
 /* 7F. Surface Craft Rules across Detail, Public Header, Bottom Nav, Footer & Store Login */
@@ -3638,13 +3725,654 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
 /* Elevation Override on Detail Cards */
 [data-card-elevation="flat"] .catavor-detail-gallery-frame,
 [data-card-elevation="flat"] .catavor-detail-spec-tile,
-[data-card-elevation="flat"] .catavor-detail-spec-table {
+[data-card-elevation="flat"] .catavor-detail-spec-table,
+[data-card-elevation="flat"] .catavor-detail-terms-box {
   box-shadow: none !important;
 }
 
 [data-card-elevation="bold"] .catavor-detail-gallery-frame,
-[data-card-elevation="bold"] .catavor-detail-spec-table {
-  box-shadow: 0 18px 40px -10px color-mix(in srgb, var(--text-primary) 22%, transparent) !important;
+[data-card-elevation="bold"] .catavor-detail-spec-table,
+[data-card-elevation="bold"] .catavor-detail-terms-box {
+  box-shadow: 0 18px 40px -10px color-mix(in oklab, var(--text-primary) 22%, transparent) !important;
 }
+
+/* ==========================================================================
+   7G. ADAPTIVE DETAIL SURFACE SYSTEM ([data-detail-surface="auto|card|transparent"])
+   Guarantees opaque/legible reading surfaces over patterned canvases (grid,
+   notebook, dots, grain, organic, crayon-strokes, doodle) while letting
+   merchants explicitly opt into "card" or "transparent" from Theme Studio.
+   ========================================================================== */
+
+/* Base Opaque Inner Reading Surfaces (eliminates translucent var(--primary-glow)
+   & rgba(255,255,255,0.02) holes on Luas Tanah, Spesifikasi, & Ketentuan & Garansi) */
+.catavor-detail-spec-tile {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+}
+
+.catavor-detail-spec-tile--accent {
+  background-color: color-mix(in oklab, var(--primary) 12%, var(--bg-card));
+  border: 1px solid color-mix(in oklab, var(--primary) 34%, var(--border-light));
+}
+
+.catavor-detail-spec-table {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+}
+
+.catavor-detail-terms-box {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+}
+
+.catavor-detail-terms-tab {
+  background-color: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  box-shadow: none;
+}
+
+.catavor-detail-terms-tab svg {
+  color: var(--primary-strong, var(--primary));
+}
+
+.catavor-detail-terms-tab.is-active {
+  background-color: var(--primary);
+  color: var(--on-primary, #ffffff);
+  border-color: var(--primary);
+  box-shadow: 0 2px 10px color-mix(in oklab, var(--primary) 26%, transparent);
+}
+
+.catavor-detail-terms-tab.is-active svg {
+  color: var(--on-primary, #ffffff);
+}
+
+/* Card-Protected Outer Sections:
+   Active whenever detail_surface === "card", OR when detail_surface is "auto" (default)
+   paired with any patterned canvas background. */
+:is(
+  [data-detail-surface="card"],
+  :is([data-detail-surface="auto"], :not([data-detail-surface])):is(
+    [data-canvas="grain"],
+    [data-canvas="dots"],
+    [data-canvas="grid"],
+    [data-canvas="organic"],
+    [data-canvas="crayon-strokes"],
+    [data-canvas="doodle"],
+    [data-canvas="notebook"]
+  )
+) [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  background-color: var(--bg-card) !important;
+  border: 1px solid var(--border-light) !important;
+  border-radius: 1rem;
+  box-shadow: 0 4px 18px -6px color-mix(in oklab, var(--text-primary) 10%, transparent);
+}
+
+@media (max-width: 767px) {
+  :is(
+    [data-detail-surface="card"],
+    :is([data-detail-surface="auto"], :not([data-detail-surface])):is(
+      [data-canvas="grain"],
+      [data-canvas="dots"],
+      [data-canvas="grid"],
+      [data-canvas="organic"],
+      [data-canvas="crayon-strokes"],
+      [data-canvas="doodle"],
+      [data-canvas="notebook"]
+    )
+  ) [data-detail-context="public"] :is(
+    .catavor-detail-hero-info,
+    .catavor-detail-spec-section,
+    .catavor-detail-desc-section,
+    .catavor-detail-terms-section,
+    .catavor-detail-video-section,
+    .catavor-detail-recs-section
+  ) {
+    margin: 0.75rem 0.85rem !important;
+    padding: 1rem !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  :is(
+    [data-detail-surface="card"],
+    :is([data-detail-surface="auto"], :not([data-detail-surface])):is(
+      [data-canvas="grain"],
+      [data-canvas="dots"],
+      [data-canvas="grid"],
+      [data-canvas="organic"],
+      [data-canvas="crayon-strokes"],
+      [data-canvas="doodle"],
+      [data-canvas="notebook"]
+    )
+  ) [data-detail-context="public"] :is(
+    .catavor-detail-hero-info,
+    .catavor-detail-spec-section,
+    .catavor-detail-desc-section,
+    .catavor-detail-terms-section,
+    .catavor-detail-video-section
+  ) {
+    padding: 1.15rem 1.25rem !important;
+    margin: 0 !important;
+  }
+
+  :is(
+    [data-detail-surface="card"],
+    :is([data-detail-surface="auto"], :not([data-detail-surface])):is(
+      [data-canvas="grain"],
+      [data-canvas="dots"],
+      [data-canvas="grid"],
+      [data-canvas="organic"],
+      [data-canvas="crayon-strokes"],
+      [data-canvas="doodle"],
+      [data-canvas="notebook"]
+    )
+  ) [data-detail-context="public"] .catavor-detail-recs-section {
+    padding: 1.35rem 1.4rem !important;
+    margin-top: 2rem !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  :is(
+    [data-detail-surface="card"],
+    :is([data-detail-surface="auto"], :not([data-detail-surface])):is(
+      [data-canvas="grain"],
+      [data-canvas="dots"],
+      [data-canvas="grid"],
+      [data-canvas="organic"],
+      [data-canvas="crayon-strokes"],
+      [data-canvas="doodle"],
+      [data-canvas="notebook"]
+    )
+  ) [data-detail-context="public"] :is(
+    .catavor-detail-hero-info,
+    .catavor-detail-spec-section,
+    .catavor-detail-desc-section,
+    .catavor-detail-terms-section,
+    .catavor-detail-video-section
+  ) {
+    padding: 1.25rem 1.35rem !important;
+    margin-bottom: 1.15rem !important;
+  }
+
+  :is(
+    [data-detail-surface="card"],
+    :is([data-detail-surface="auto"], :not([data-detail-surface])):is(
+      [data-canvas="grain"],
+      [data-canvas="dots"],
+      [data-canvas="grid"],
+      [data-canvas="organic"],
+      [data-canvas="crayon-strokes"],
+      [data-canvas="doodle"],
+      [data-canvas="notebook"]
+    )
+  ) [data-detail-context="public"] .catavor-detail-recs-section {
+    padding: 1.65rem 1.75rem !important;
+    margin-top: 2.5rem !important;
+  }
+}
+
+/* Inner subtle separation inside card-protected outer sections */
+:is(
+  [data-detail-surface="card"],
+  :is([data-detail-surface="auto"], :not([data-detail-surface])):is(
+    [data-canvas="grain"],
+    [data-canvas="dots"],
+    [data-canvas="grid"],
+    [data-canvas="organic"],
+    [data-canvas="crayon-strokes"],
+    [data-canvas="doodle"],
+    [data-canvas="notebook"]
+  )
+) [data-detail-context="public"] :is(.catavor-detail-spec-tile:not(.catavor-detail-spec-tile--accent), .catavor-detail-spec-table, .catavor-detail-terms-box) {
+  background-color: color-mix(in oklab, var(--bg-deep) 55%, var(--bg-card));
+}
+
+/* Frosted Glass Surface Style for Card-Protected Detail Sections */
+[data-surface="glass"]:is(
+  [data-detail-surface="card"],
+  :is([data-detail-surface="auto"], :not([data-detail-surface])):is(
+    [data-canvas="grain"],
+    [data-canvas="dots"],
+    [data-canvas="grid"],
+    [data-canvas="organic"],
+    [data-canvas="crayon-strokes"],
+    [data-canvas="doodle"],
+    [data-canvas="notebook"]
+  )
+) [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  background-color: color-mix(in oklab, var(--bg-card) 90%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.25) !important;
+  border-color: color-mix(in oklab, var(--text-primary) 16%, transparent) !important;
+}
+
+/* Craft Surface & Radius Overrides on Card-Protected Detail Sections */
+[data-surface="sharp"] [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+[data-surface="crayon"] [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  border-radius: 16px 20px 15px 18px / 18px 15px 19px 16px;
+}
+
+[data-surface="sketch"] [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  border-radius: 12px 7px 14px 8px / 8px 14px 7px 12px;
+}
+
+[data-card-radius="sharp"] [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  border-radius: 4px !important;
+}
+
+[data-card-radius="rounded"] [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  border-radius: 1.35rem !important;
+}
+
+[data-card-radius="organic"] [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  border-radius: 20px 13px 18px 14px / 14px 19px 13px 18px !important;
+}
+
+[data-surface="crayon"] .catavor-detail-tag,
+[data-surface="crayon"] .catavor-detail-terms-box {
+  border-width: 1.75px;
+}
+
+[data-surface="sketch"] .catavor-detail-tag,
+[data-surface="sketch"] .catavor-detail-terms-box {
+  border-color: var(--text-primary);
+}
+
+[data-surface="risograph"] .catavor-detail-terms-box {
+  border: 1.75px solid var(--primary) !important;
+  border-radius: 6px !important;
+  box-shadow: 4px 4px 0 color-mix(in oklab, var(--accent-blue, #e11d48) 52%, transparent) !important;
+}
+
+[data-surface="notebook-tab"] .catavor-detail-terms-box {
+  border: 1.5px solid color-mix(in oklab, var(--text-primary) 34%, var(--border-light)) !important;
+  border-top-width: 3px !important;
+  border-top-color: var(--primary) !important;
+  border-radius: 10px !important;
+}
+
+/* Explicit Transparent Mode ([data-detail-surface="transparent"]):
+   Lets the store's chosen canvas breathe right through detail sections while
+   keeping lightweight translucent frames on inner spec tiles & terms boxes. */
+[data-detail-surface="transparent"] [data-detail-context="public"] :is(
+  .catavor-detail-hero-info,
+  .catavor-detail-spec-section,
+  .catavor-detail-desc-section,
+  .catavor-detail-terms-section,
+  .catavor-detail-video-section,
+  .catavor-detail-recs-section
+) {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-detail-surface="transparent"] [data-detail-context="public"] :is(
+  .catavor-detail-spec-tile,
+  .catavor-detail-spec-table,
+  .catavor-detail-terms-box
+) {
+  background-color: color-mix(in oklab, var(--bg-card) 42%, transparent) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+[data-detail-surface="transparent"] [data-detail-context="public"] .catavor-detail-spec-tile--accent {
+  background-color: color-mix(in oklab, var(--primary) 10%, color-mix(in oklab, var(--bg-card) 42%, transparent)) !important;
+}
+
+[data-detail-surface="transparent"] [data-detail-context="public"] .catavor-detail-terms-tab:not(.is-active) {
+  background-color: color-mix(in oklab, var(--bg-card) 48%, transparent);
+}
+
+/* ==========================================================================
+   7H. UNIFIED EDITORIAL COMMAND CAPSULE & HYBRID TYPE CHIPS
+   Replaces heavy box-in-box search panels across Mobile, Tablet, and Desktop
+   with a single tactile editorial capsule, hairline divider, numeric active
+   filter counter, and scroll-faded tabular type chips.
+   ========================================================================== */
+.catavor-command-capsule {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 3px 4px 3px 14px;
+  background-color: var(--bg-card);
+  border: 1px solid color-mix(in oklab, var(--text-primary) 13%, var(--border-light));
+  border-radius: 999px;
+  box-shadow: 0 4px 18px -6px color-mix(in oklab, var(--text-primary) 12%, transparent);
+  transition: border-color 0.2s var(--studio-ease, cubic-bezier(0.16, 1, 0.3, 1)),
+    box-shadow 0.2s var(--studio-ease, cubic-bezier(0.16, 1, 0.3, 1));
+  box-sizing: border-box;
+  gap: 0.25rem;
+}
+
+.catavor-command-capsule:focus-within {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent),
+    0 6px 20px -6px color-mix(in oklab, var(--primary) 20%, transparent);
+}
+
+.catavor-command-capsule__icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  pointer-events: none;
+  transition: color 0.18s ease;
+}
+
+.catavor-command-capsule:focus-within .catavor-command-capsule__icon {
+  color: var(--primary-strong, var(--primary));
+}
+
+.catavor-command-capsule__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.45rem;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--text-primary);
+  font-size: 0.87rem;
+  font-weight: 500;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.catavor-command-capsule__input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.88;
+}
+
+.catavor-command-capsule__clear {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin-right: -4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.catavor-command-capsule__clear-pill {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: color-mix(in oklab, var(--text-secondary) 16%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.catavor-command-capsule__divider {
+  width: 1px;
+  height: 22px;
+  background-color: color-mix(in oklab, var(--text-primary) 14%, var(--border-light));
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+.catavor-command-capsule__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.catavor-command-capsule__action:hover,
+.catavor-command-capsule__action:active {
+  background-color: color-mix(in oklab, var(--text-primary) 6%, transparent);
+}
+
+.catavor-command-capsule__action.active {
+  background-color: color-mix(in oklab, var(--primary) 13%, var(--bg-card));
+  color: var(--primary-strong, var(--primary));
+  border-color: color-mix(in oklab, var(--primary) 28%, transparent);
+}
+
+.catavor-command-capsule__badge {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  color: var(--on-primary, #ffffff);
+  font-size: 0.69rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Radius adaptation for Command Capsule */
+[data-card-radius="sharp"] .catavor-command-capsule,
+[data-surface="sharp"] .catavor-command-capsule {
+  border-radius: 4px !important;
+}
+
+[data-card-radius="sharp"] .catavor-command-capsule__action,
+[data-surface="sharp"] .catavor-command-capsule__action {
+  border-radius: 3px;
+}
+
+[data-card-radius="soft"] .catavor-command-capsule {
+  border-radius: 0.9rem !important;
+}
+
+[data-card-radius="soft"] .catavor-command-capsule__action {
+  border-radius: 0.65rem;
+}
+
+[data-surface="risograph"] .catavor-command-capsule__action,
+[data-surface="notebook-tab"] .catavor-command-capsule__action {
+  border-radius: 6px;
+}
+
+/* Unified Hybrid Product-Type Chips with Separated Tabular Counts */
+.catavor-type-chip {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.32rem 0.72rem 0.32rem 0.82rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: inherit;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  scroll-snap-align: start;
+  background-color: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  box-shadow: 0 1px 4px color-mix(in oklab, var(--text-primary) 6%, transparent);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.catavor-type-chip:hover {
+  border-color: color-mix(in oklab, var(--primary) 42%, var(--border-light));
+  color: var(--text-primary);
+}
+
+.catavor-type-chip[aria-pressed="true"] {
+  background-color: var(--primary) !important;
+  color: var(--on-primary, #ffffff) !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 3px 10px color-mix(in oklab, var(--primary) 28%, transparent);
+}
+
+.catavor-type-chip__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.25rem;
+  padding: 0 0.36rem;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background-color: color-mix(in oklab, var(--text-primary) 8%, transparent);
+  color: var(--text-secondary);
+}
+
+.catavor-type-chip[aria-pressed="true"] .catavor-type-chip__count {
+  background-color: color-mix(in oklab, var(--on-primary, #ffffff) 22%, transparent);
+  color: var(--on-primary, #ffffff);
+}
+
+/* Progressive Disclosure Active Filters Summary Bar (only mounted when filtering) */
+.catavor-active-filters-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.15rem 0.2rem 0;
+}
+
+.catavor-active-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 44px;
+  padding: 0.3rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-family: inherit;
+  background-color: color-mix(in oklab, var(--primary) 13%, var(--bg-card));
+  color: var(--primary-strong, var(--primary));
+  border: 1px solid color-mix(in oklab, var(--primary) 32%, var(--border-light));
+  cursor: pointer;
+}
+
+.catavor-active-filters-reset {
+  background: none;
+  border: none;
+  color: var(--primary-strong, var(--primary));
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.tablet-storefront-capsule-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1.1rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (forced-colors: active) {
+  .catavor-command-capsule,
+  .catavor-type-chip,
+  .catavor-active-filter-pill {
+    border: 1px solid CanvasText !important;
+    background-color: Canvas !important;
+    color: CanvasText !important;
+  }
+
+  .catavor-type-chip[aria-pressed="true"] {
+    background-color: Highlight !important;
+    color: HighlightText !important;
+    border-color: Highlight !important;
+  }
+}
+
+
 
 

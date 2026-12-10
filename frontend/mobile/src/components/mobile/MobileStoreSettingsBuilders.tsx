@@ -113,7 +113,7 @@ export const ProductDescriptionView: React.FC<{ description?: string; isMobile?:
   const isLong = cleanDesc.length > 180 || cleanDesc.split('\n').length > 3;
 
   return (
-    <div style={{
+    <div className="catavor-detail-desc-section" style={{
       padding: isMobile ? '1rem' : '1.25rem 0',
       borderBottom: '1px solid var(--border-light)',
       marginBottom: isMobile ? 0 : '1.5rem'
@@ -337,7 +337,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
   const isLong = cleanContent.length > 200 || cleanContent.split('\n').length > 3;
 
   return (
-    <div style={{
+    <div className="catavor-detail-terms-section" style={{
       padding: isMobile ? '1rem' : '1.25rem 0',
       borderBottom: '1px solid var(--border-light)',
       marginBottom: isMobile ? 0 : '1.5rem'
@@ -371,6 +371,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
                 key={info.id}
                 type="button"
                 aria-pressed={isActive}
+                className={`catavor-detail-terms-tab${isActive ? ' is-active' : ''}`}
                 onClick={() => {
                   setActiveTabId(info.id);
                   setIsExpanded(false);
@@ -387,14 +388,10 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   transition: 'all 0.15s ease',
-                  backgroundColor: isActive ? 'var(--primary)' : 'rgba(255, 255, 255, 0.03)',
-                  color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                  border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                  boxShadow: isActive ? '0 2px 8px rgba(var(--primary-rgb), 0.2)' : 'none',
                   flexShrink: 0
                 }}
               >
-                <IconComp size={13} style={{ color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--primary-strong, var(--primary))' }} />
+                <IconComp size={13} />
                 <span>{info.label}</span>
               </button>
             );
@@ -403,9 +400,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
       )}
 
       {/* Clean Container (matching Spesifikasi & Deskripsi styling) */}
-      <div style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
-        border: '1px solid var(--border-light)',
+      <div className="catavor-detail-terms-box" style={{
         borderRadius: '0.75rem',
         padding: isMobile ? '0.85rem 1rem' : '0.9rem 1.25rem'
       }}>

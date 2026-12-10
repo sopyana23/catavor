@@ -23,6 +23,7 @@ import {
   COVER_RATIO_PRESETS,
   CURATED_ACCENT_SWATCHES,
   DARK_ACCENT_SWATCHES,
+  DETAIL_SURFACE_PRESETS,
   FONT_PAIRINGS,
   GRID_GAP_PRESETS,
   LIGHT_ACCENT_SWATCHES,
@@ -33,6 +34,8 @@ import {
   SURFACE_STYLES,
   TEMPLATE_CATEGORIES,
   THEME_STUDIO_TEMPLATES,
+  applyStorefrontModularThemeToDocument,
+  clearStorefrontModularThemeFromDocument,
   defaultStorefrontThemeConfig,
   generateRandomThemeInspiration,
   getContrastRatio,
@@ -714,4 +717,59 @@ test('resolveStoreLogoRadius synchronizes store logo shapes across all surface s
 
   assert.equal(resolveStoreLogoRadius({ surface_style: 'sharp', card_radius: 'organic' }, 'sm'), '13px 8px 14px 9px / 9px 14px 8px 13px');
   assert.equal(resolveStoreLogoRadius({ surface_style: 'sharp', card_radius: 'organic' }, 'md'), '20px 13px 22px 14px / 14px 22px 13px 20px');
+});
+
+test('detail_surface presets normalize cleanly and sync data-detail-surface attribute to documentElement and body', () => {
+  assert.deepEqual(
+    DETAIL_SURFACE_PRESETS.map((p) => p.id),
+    ['auto', 'card', 'transparent'],
+  );
+
+  // Default & valid values
+  assert.equal(defaultStorefrontThemeConfig('atelier').detail_surface, 'auto');
+  assert.equal(normalizeStorefrontThemeConfig({ palette: 'atelier' }).detail_surface, 'auto');
+  assert.equal(normalizeStorefrontThemeConfig({ palette: 'atelier', detail_surface: 'card' }).detail_surface, 'card');
+  assert.equal(normalizeStorefrontThemeConfig({ palette: 'atelier', detail_surface: 'transparent' }).detail_surface, 'transparent');
+  assert.equal(normalizeStorefrontThemeConfig({ palette: 'atelier', detail_surface: 'invalid-mode' }).detail_surface, 'auto');
+
+  // DOM attribute sync & cleanup
+  const makeFakeEl = () => {
+    const attrs = new Map<string, string>();
+    const styles = new Map<string, string>();
+    return {
+      attrs,
+      setAttribute: (k: string, v: string) => attrs.set(k, v),
+      getAttribute: (k: string) => attrs.get(k) ?? null,
+      removeAttribute: (k: string) => attrs.delete(k),
+      style: {
+        setProperty: (k: string, v: string) => styles.set(k, v),
+        removeProperty: (k: string) => styles.delete(k),
+      },
+    };
+  };
+
+  const prevDoc = (globalThis as any).document;
+  const fakeHtml = makeFakeEl();
+  const fakeBody = makeFakeEl();
+  (globalThis as any).document = {
+    documentElement: fakeHtml,
+    body: fakeBody,
+    head: { appendChild: () => {} },
+    getElementById: () => ({ id: 'existing-font-link' }),
+  };
+  try {
+    applyStorefrontModularThemeToDocument({ palette: 'atelier', canvas_bg: 'grid', detail_surface: 'card' });
+    assert.equal(fakeHtml.getAttribute('data-detail-surface'), 'card');
+    assert.equal(fakeBody.getAttribute('data-detail-surface'), 'card');
+
+    applyStorefrontModularThemeToDocument({ palette: 'atelier', canvas_bg: 'grid', detail_surface: 'transparent' });
+    assert.equal(fakeHtml.getAttribute('data-detail-surface'), 'transparent');
+    assert.equal(fakeBody.getAttribute('data-detail-surface'), 'transparent');
+
+    clearStorefrontModularThemeFromDocument();
+    assert.equal(fakeHtml.getAttribute('data-detail-surface'), null);
+    assert.equal(fakeBody.getAttribute('data-detail-surface'), null);
+  } finally {
+    (globalThis as any).document = prevDoc;
+  }
 });

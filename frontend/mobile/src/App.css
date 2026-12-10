@@ -619,18 +619,18 @@ button.public-header-brand-anchor:focus-visible,
   height: 1.25rem;
 }
 
-/* Mobile Search & Filter Bar - Clean In-Flow Card (Scroll-up search/filter merges into Unified Morphing Header Capsule) */
+/* Mobile Search & Filter Bar - Transparent Layout Wrapper hosting Unified Editorial Command Capsule */
 .mobile-search-section {
   position: relative;
   z-index: 1;
-  background: var(--bg-card);
-  padding: 0.75rem 0.85rem 0.65rem;
-  border: 1px solid var(--border-light);
-  border-radius: 1rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.55rem;
   margin-top: 0.75rem;
   margin-bottom: 0.85rem;
   box-sizing: border-box;

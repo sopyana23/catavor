@@ -885,7 +885,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
             {/* Right Column: Product Info & Specs */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div>
+              <div className="catavor-detail-hero-info">
                 <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginBottom: '0.45rem', letterSpacing: '-0.02em' }}>
                   {formatRupiah(selectedFauna.price)}
                 </div>
@@ -893,42 +893,36 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 {/* Badges Row */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
                   {selectedFauna.conservation_status && (
-                    <span className="catavor-detail-status-badge" style={{
-                      fontSize: '0.76rem',
-                      fontWeight: 800,
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '6px',
-                      backgroundColor: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))'
-                        : selectedFauna.conservation_status === 'Pre-Order'
-                          ? 'var(--status-warning-bg, rgba(217, 119, 6, 0.11))'
-                          : 'var(--status-open-bg, rgba(16, 185, 129, 0.12))',
-                      color: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'var(--status-closed-text, #991b1b)'
-                        : selectedFauna.conservation_status === 'Pre-Order'
-                          ? 'var(--status-warning-text, #92400e)'
-                          : 'var(--status-open-text, #065f46)',
-                      border: `1px solid ${selectedFauna.conservation_status === 'Habis Terjual' ? 'var(--status-closed-border, rgba(220, 38, 38, 0.28))' : selectedFauna.conservation_status === 'Pre-Order' ? 'var(--status-warning-border, rgba(217, 119, 6, 0.30))' : 'var(--status-open-border, rgba(5, 150, 105, 0.28))'}`,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem'
-                    }}>
-                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'currentColor' }} />
+                    <span
+                      className="catavor-detail-tag catavor-detail-status-badge"
+                      data-tag-tone={/habis|sold|tidak tersedia/i.test(selectedFauna.conservation_status) ? 'muted' : 'accent'}
+                    >
+                      <span className="catavor-detail-tag__dot" aria-hidden="true" />
                       {selectedFauna.conservation_status}
                     </span>
                   )}
 
-                  {minOrderVal > 1 && (
-                    <span style={{
-                      fontSize: '0.76rem',
-                      fontWeight: 700,
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '6px',
-                      backgroundColor: 'var(--status-info-bg, rgba(37, 99, 235, 0.10))',
-                      color: 'var(--status-info-text, #1d4ed8)',
-                      border: '1px solid var(--status-info-border, rgba(37, 99, 235, 0.28))'
-                    }}>
-                      Min. Beli: {minOrderVal} {itemUnit}
+                  {selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type && (
+                    <span className="catavor-detail-tag">
+                      {selectedFauna.attributes.transaction_type}
+                    </span>
+                  )}
+
+                  {selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status && (
+                    <span className="catavor-detail-tag">
+                      {selectedFauna.attributes.halal_status}
+                    </span>
+                  )}
+
+                  {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && minOrderVal > 1 && (
+                    <span className="catavor-detail-tag">
+                      {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {minOrderVal} {itemUnit}
+                    </span>
+                  )}
+
+                  {selectedFauna.product_type !== 'property' && maxOrderVal && maxOrderVal > 0 && (
+                    <span className="catavor-detail-tag">
+                      {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {maxOrderVal} {itemUnit}
                     </span>
                   )}
                 </div>
@@ -937,23 +931,15 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                   {selectedFauna.name}
                 </h1>
 
-                {isNonEmptyValue(selectedFauna.scientific_name) && (
+                {(selectedFauna.product_type === 'fauna' || selectedFauna.product_type === 'plant') && isNonEmptyValue(selectedFauna.scientific_name) && (
                   <div style={{ fontStyle: 'italic', fontSize: '0.92rem', color: 'var(--primary-strong, var(--primary))', marginBottom: '0.85rem' }}>
                     {selectedFauna.scientific_name}
                   </div>
                 )}
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>Kategori:</span>
-                  <span className="catavor-detail-category-pill" style={{
-                    color: 'var(--text-primary)',
-                    fontWeight: 700,
-                    fontSize: '0.86rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    padding: '0.15rem 0.55rem',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border-light)'
-                  }}>
+                  <span className="catavor-detail-category-pill">
                     {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'UMUM'}
                   </span>
                 </div>
@@ -963,7 +949,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
               <SharedProductSpecPanel item={selectedFauna} variant="tablet-full" />
 
               {/* Product Description */}
-              <div>
+              <div className="catavor-detail-desc-section">
                 <h3 className="catavor-detail-section-heading" style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', margin: '0 0 0.5rem 0' }}>
                   Deskripsi Lengkap
                 </h3>
@@ -991,7 +977,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
               {/* Video Embed Player if available */}
               {selectedFauna.video_url && (
-                <div style={{ marginTop: '0.5rem' }}>
+                <div className="catavor-detail-video-section" style={{ marginTop: '0.5rem' }}>
                   <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
                     Video Preview Produk
                   </h3>
@@ -1012,19 +998,11 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
             const recs = getRecommendations(selectedFauna);
             if (!recs || recs.length === 0) return null;
             return (
-              <div style={{ marginTop: '3rem', borderTop: '1px solid var(--border-light)', paddingTop: '2rem' }}>
+              <div className="catavor-detail-recs-section" style={{ marginTop: '3rem', borderTop: '1px solid var(--border-light)', paddingTop: '2rem' }}>
                 <div style={{ marginBottom: '1.25rem' }}>
-                  <div style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    padding: '0.2rem 0.65rem',
-                    borderRadius: '999px',
-                    backgroundColor: 'var(--primary-glow)',
-                    color: 'var(--primary-strong, var(--primary))',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
+                  <div className="catavor-detail-tag" style={{
                     textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
                     marginBottom: '0.4rem'
                   }}>
                     <Sparkles size={12} />

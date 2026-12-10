@@ -550,312 +550,216 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                   />
                 ) : (
                   <>
-                    {/* Unified Desktop Action Toolbar (Structured 2-Tier) */}
-                    <section ref={desktopToolbarRef} className="desktop-action-toolbar">
-                      {/* Tier 1: Search & Filter Dropdowns */}
-                      <div className="desktop-toolbar-main-row">
-                        <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: '260px' }}>
-                          <Search className="search-icon" size={15} />
-                          <input 
-                            type="text" 
-                            className="search-input catavor-filter-input" 
-                            aria-label="Cari produk atau item katalog"
-                            placeholder="Cari produk / item katalog..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                          />
-                          {search && (
-                            <button
-                              type="button"
-                              onClick={() => setSearch('')}
-                              aria-label="Hapus pencarian"
-                              style={{
-                                position: 'absolute',
-                                right: '0.85rem',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                background: 'var(--bg-card-hover)',
-                                border: 'none',
-                                color: 'var(--text-secondary)',
-                                width: '22px',
-                                height: '22px',
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                              }}
-                              title="Hapus pencarian"
-                            >
-                              <X size={13} />
-                            </button>
+                    {/* Unified Desktop Editorial Command Toolbar */}
+                    {(() => {
+                      const desktopSearchPlaceholder =
+                        totalCatalogItemsCount > 0
+                          ? `Cari di ${totalCatalogItemsCount} koleksi...`
+                          : 'Cari produk / item katalog...';
+                      const desktopActiveFilterCount = countActiveCatalogFilters({
+                        search,
+                        productTypeFilter,
+                        classFilter,
+                        habitatFilter,
+                        sortBy,
+                      });
+                      const desktopTypeChips = [
+                        { id: 'all', label: 'Semua', count: totalCatalogItemsCount, Icon: Layers },
+                        ...(availableProductTypes.includes('physical') ? [{ id: 'physical', label: 'Barang', count: productTypeCounts.physical ?? 0, Icon: Package }] : []),
+                        ...(availableProductTypes.includes('food') ? [{ id: 'food', label: 'Kuliner', count: productTypeCounts.food ?? 0, Icon: Utensils }] : []),
+                        ...(availableProductTypes.includes('service') ? [{ id: 'service', label: 'Jasa', count: productTypeCounts.service ?? 0, Icon: Wrench }] : []),
+                        ...(availableProductTypes.includes('digital') ? [{ id: 'digital', label: 'Digital', count: productTypeCounts.digital ?? 0, Icon: FileCode }] : []),
+                        ...(availableProductTypes.includes('fauna') ? [{ id: 'fauna', label: 'Hewan', count: productTypeCounts.fauna ?? 0, Icon: PawPrint }] : []),
+                        ...(availableProductTypes.includes('plant') ? [{ id: 'plant', label: 'Tanaman', count: productTypeCounts.plant ?? 0, Icon: Sprout }] : []),
+                        ...(availableProductTypes.includes('property') ? [{ id: 'property', label: 'Properti', count: productTypeCounts.property ?? 0, Icon: Building2 }] : []),
+                      ];
+
+                      return (
+                        <>
+                          <section ref={desktopToolbarRef} className="desktop-action-toolbar">
+                            {/* Tier 1: Seamless Search + Divider + Filter Dropdowns */}
+                            <div className="desktop-toolbar-main-row">
+                              <div className="desktop-command-search">
+                                <Search className="catavor-command-capsule__icon" size={16} aria-hidden="true" />
+                                <input
+                                  type="text"
+                                  className="catavor-command-capsule__input"
+                                  aria-label="Cari produk atau item katalog"
+                                  placeholder={desktopSearchPlaceholder}
+                                  value={search}
+                                  onChange={(e) => setSearch(e.target.value)}
+                                />
+                                {search && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSearch('')}
+                                    aria-label="Hapus pencarian"
+                                    className="catavor-command-capsule__clear"
+                                    title="Hapus pencarian"
+                                  >
+                                    <span className="catavor-command-capsule__clear-pill">
+                                      <X size={13} />
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
+
+                              <span className="catavor-command-capsule__divider" aria-hidden="true" />
+
+                              <div className="desktop-toolbar-dropdowns">
+                                {/* Category Dropdown */}
+                                <DesktopCustomSelect
+                                  value={classFilter}
+                                  onChange={(val) => setClassFilter(val)}
+                                  searchable={availableCategories.length >= 5}
+                                  searchPlaceholder="Cari kategori..."
+                                  options={[
+                                    {
+                                      value: 'all',
+                                      label: 'Semua Kategori',
+                                      count: productTypeFilter === 'all'
+                                        ? totalCatalogItemsCount
+                                        : (productTypeCounts[productTypeFilter] ?? 0)
+                                    },
+                                    ...availableCategories.map(cat => ({
+                                      value: cat,
+                                      label: cat,
+                                      count: categoryCounts[cat] ?? 0
+                                    }))
+                                  ]}
+                                  placeholder="Semua Kategori"
+                                  ariaLabel="Filter Kategori Produk"
+                                  style={{ minWidth: '175px', width: 'auto' }}
+                                  dropdownStyle={{ minWidth: '220px' }}
+                                />
+
+                                {/* Subtype Dropdown (Dynamically displayed when subcategories exist) */}
+                                {availableSubTypes.length > 0 && (
+                                  <DesktopCustomSelect
+                                    value={habitatFilter}
+                                    onChange={(val) => setHabitatFilter(val)}
+                                    searchable={availableSubTypes.length >= 5}
+                                    searchPlaceholder="Cari subtipe..."
+                                    options={[
+                                      {
+                                        value: 'all',
+                                        label: getSubtypeLabel(productTypeFilter) || 'Semua Subtipe',
+                                      },
+                                      ...availableSubTypes.map(type => ({
+                                        value: type,
+                                        label: type,
+                                        count: subTypeCounts[type] ?? 0
+                                      }))
+                                    ]}
+                                    placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
+                                    ariaLabel={getSubtypeLabel(productTypeFilter)}
+                                    style={{ minWidth: '165px', width: 'auto' }}
+                                    dropdownStyle={{ minWidth: '195px' }}
+                                  />
+                                )}
+
+                                {/* Sort Dropdown */}
+                                <DesktopCustomSelect
+                                  value={sortBy}
+                                  onChange={(val) => setSortBy(val as any)}
+                                  options={[
+                                    { value: 'newest', label: 'Terbaru' },
+                                    { value: 'price_asc', label: 'Harga: Termurah' },
+                                    { value: 'price_desc', label: 'Harga: Tertinggi' },
+                                    { value: 'name_asc', label: 'Nama (A-Z)' },
+                                    { value: 'oldest', label: 'Terlama' },
+                                  ]}
+                                  placeholder="Urutan Produk"
+                                  ariaLabel="Urutan Produk"
+                                  style={{ minWidth: '160px', width: 'auto' }}
+                                  dropdownStyle={{ minWidth: '175px' }}
+                                />
+
+                                {desktopActiveFilterCount > 0 && (
+                                  <button
+                                    type="button"
+                                    className="catavor-filter-control"
+                                    onClick={() => {
+                                      setSearch('');
+                                      setClassFilter('all');
+                                      setHabitatFilter('all');
+                                      setProductTypeFilter('all');
+                                      setSortBy('newest');
+                                    }}
+                                    title="Reset semua filter"
+                                    style={{
+                                      minHeight: '42px',
+                                      padding: '0 0.85rem',
+                                      borderRadius: '0.6rem',
+                                      border: '1px solid color-mix(in oklab, var(--primary) 30%, var(--border-light))',
+                                      backgroundColor: 'color-mix(in oklab, var(--primary) 13%, var(--bg-card))',
+                                      color: 'var(--primary-strong, var(--primary))',
+                                      fontSize: '0.8rem',
+                                      fontWeight: 700,
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.4rem',
+                                      cursor: 'pointer',
+                                      whiteSpace: 'nowrap'
+                                    }}
+                                  >
+                                    <RotateCcw size={14} />
+                                    <span>Reset</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Tier 2: Product Type Chips Carousel (Only shown when merchant has >1 catalog type) */}
+                            {availableProductTypes.length > 1 && (
+                              <div className="desktop-toolbar-chips-row">
+                                <div className="desktop-toolbar-chips catavor-filter-chips-strip">
+                                  {desktopTypeChips.map(({ id, label, count, Icon }) => (
+                                    <button
+                                      key={id}
+                                      type="button"
+                                      className="catavor-type-chip"
+                                      aria-pressed={productTypeFilter === id}
+                                      onClick={() => {
+                                        setProductTypeFilter(id as any);
+                                        setClassFilter('all');
+                                        setHabitatFilter('all');
+                                      }}
+                                    >
+                                      <Icon size={13} />
+                                      <span>{label}</span>
+                                      <span className="catavor-type-chip__count">{count}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </section>
+
+                          {/* Progressive Disclosure Results Counter & Active Filter Chips Bar */}
+                          {desktopActiveFilterCount > 0 && (
+                            <div className="catavor-active-filters-bar" style={{ marginBottom: '1.15rem', padding: '0 0.35rem' }}>
+                              <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{serverCatalogItems.length}</strong> {serverPagination.totalItems > 0 ? `dari ${serverPagination.totalItems} hasil` : 'hasil'}
+                              </span>
+                              <ActiveCatalogFilterChips
+                                search={search}
+                                productTypeFilter={productTypeFilter}
+                                classFilter={classFilter}
+                                habitatFilter={habitatFilter}
+                                sortBy={sortBy}
+                                onClearSearch={() => setSearch('')}
+                                onClearProductType={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
+                                onClearCategory={() => setClassFilter('all')}
+                                onClearSubType={() => setHabitatFilter('all')}
+                                onResetSort={() => setSortBy('newest')}
+                                onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
+                              />
+                            </div>
                           )}
-                        </div>
-
-                        <div className="desktop-toolbar-dropdowns">
-                          {/* Category Dropdown */}
-                          <DesktopCustomSelect
-                            value={classFilter}
-                            onChange={(val) => setClassFilter(val)}
-                            searchable={availableCategories.length >= 5}
-                            searchPlaceholder="Cari kategori..."
-                            options={[
-                              { 
-                                value: 'all', 
-                                label: 'Semua Kategori', 
-                                count: productTypeFilter === 'all' 
-                                  ? totalCatalogItemsCount 
-                                  : (productTypeCounts[productTypeFilter] ?? 0) 
-                              },
-                              ...availableCategories.map(cat => ({
-                                value: cat,
-                                label: cat,
-                                count: categoryCounts[cat] ?? 0
-                              }))
-                            ]}
-                            placeholder="Semua Kategori"
-                            ariaLabel="Filter Kategori Produk"
-                            style={{ minWidth: '175px', width: 'auto' }}
-                            dropdownStyle={{ minWidth: '220px' }}
-                          />
-
-                          {/* Subtype Dropdown (Dynamically displayed when subcategories exist) */}
-                          {availableSubTypes.length > 0 && (
-                            <DesktopCustomSelect
-                              value={habitatFilter}
-                              onChange={(val) => setHabitatFilter(val)}
-                              searchable={availableSubTypes.length >= 5}
-                              searchPlaceholder="Cari subtipe..."
-                              options={[
-                                { 
-                                  value: 'all', 
-                                  label: getSubtypeLabel(productTypeFilter) || 'Semua Subtipe',
-                                },
-                                ...availableSubTypes.map(type => ({
-                                  value: type,
-                                  label: type,
-                                  count: subTypeCounts[type] ?? 0
-                                }))
-                              ]}
-                              placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
-                              ariaLabel={getSubtypeLabel(productTypeFilter)}
-                              style={{ minWidth: '165px', width: 'auto' }}
-                              dropdownStyle={{ minWidth: '195px' }}
-                            />
-                          )}
-
-                          {/* Sort Dropdown */}
-                          <DesktopCustomSelect
-                            value={sortBy}
-                            onChange={(val) => setSortBy(val as any)}
-                            options={[
-                              { value: 'newest', label: 'Terbaru' },
-                              { value: 'price_asc', label: 'Harga: Termurah' },
-                              { value: 'price_desc', label: 'Harga: Tertinggi' },
-                              { value: 'name_asc', label: 'Nama (A-Z)' },
-                              { value: 'oldest', label: 'Terlama' },
-                            ]}
-                            placeholder="Urutan Produk"
-                            ariaLabel="Urutan Produk"
-                            style={{ minWidth: '160px', width: 'auto' }}
-                            dropdownStyle={{ minWidth: '175px' }}
-                          />
-
-                          {countActiveCatalogFilters({
-                            search,
-                            productTypeFilter,
-                            classFilter,
-                            habitatFilter,
-                            sortBy,
-                          }) > 0 && (
-                            <button
-                              type="button"
-                              className="catavor-filter-control"
-                              onClick={() => {
-                                setSearch('');
-                                setClassFilter('all');
-                                setHabitatFilter('all');
-                                setProductTypeFilter('all');
-                                setSortBy('newest');
-                              }}
-                              title="Reset semua filter"
-                              style={{
-                                minHeight: '42px',
-                                padding: '0 0.85rem',
-                                borderRadius: '0.6rem',
-                                border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
-                                backgroundColor: 'var(--primary-glow)',
-                                color: 'var(--primary-strong, var(--primary))',
-                                fontSize: '0.8rem',
-                                fontWeight: 700,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.4rem',
-                                cursor: 'pointer',
-                                whiteSpace: 'nowrap'
-                              }}
-                            >
-                              <RotateCcw size={14} />
-                              <span>Reset</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Tier 2: Product Type Chips Carousel (Only shown when merchant has >1 catalog type) */}
-                      {availableProductTypes.length > 1 && (
-                        <div className="desktop-toolbar-chips-row">
-                          <div className="desktop-toolbar-chips catavor-filter-chips-strip">
-                            <button
-                              type="button"
-                              className="desktop-chip-btn"
-                              aria-pressed={productTypeFilter === 'all'}
-                              onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
-                              style={{
-                                border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
-                              }}
-                            >
-                              <Layers size={13} />
-                              <span>Semua ({totalCatalogItemsCount})</span>
-                            </button>
-                            {availableProductTypes.includes('physical') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                aria-pressed={productTypeFilter === 'physical'}
-                                onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'physical' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'physical' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Package size={13} />
-                                <span>Barang ({productTypeCounts.physical ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('food') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                aria-pressed={productTypeFilter === 'food'}
-                                onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'food' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'food' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Utensils size={13} />
-                                <span>Kuliner ({productTypeCounts.food ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('service') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                aria-pressed={productTypeFilter === 'service'}
-                                onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'service' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'service' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Wrench size={13} />
-                                <span>Jasa ({productTypeCounts.service ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('digital') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                aria-pressed={productTypeFilter === 'digital'}
-                                onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'digital' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'digital' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <FileCode size={13} />
-                                <span>Digital ({productTypeCounts.digital ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('fauna') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                aria-pressed={productTypeFilter === 'fauna'}
-                                onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'fauna' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'fauna' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <PawPrint size={13} />
-                                <span>Hewan ({productTypeCounts.fauna ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('plant') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                aria-pressed={productTypeFilter === 'plant'}
-                                onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'plant' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'plant' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Sprout size={13} />
-                                <span>Tanaman ({productTypeCounts.plant ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('property') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                aria-pressed={productTypeFilter === 'property'}
-                                onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'property' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'property' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Building2 size={13} />
-                                <span>Properti ({productTypeCounts.property ?? 0})</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </section>
-
-                    {/* Results Counter & Active Filter Chips Bar */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem', marginBottom: '1.25rem', padding: '0 0.5rem' }}>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                        Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{serverCatalogItems.length}</strong> {serverPagination.totalItems > 0 ? `dari ${serverPagination.totalItems} item` : 'item'}
-                      </span>
-                      <ActiveCatalogFilterChips
-                        search={search}
-                        productTypeFilter={productTypeFilter}
-                        classFilter={classFilter}
-                        habitatFilter={habitatFilter}
-                        sortBy={sortBy}
-                        onClearSearch={() => setSearch('')}
-                        onClearProductType={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
-                        onClearCategory={() => setClassFilter('all')}
-                        onClearSubType={() => setHabitatFilter('all')}
-                        onResetSort={() => setSortBy('newest')}
-                        onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
-                      />
-                    </div>
+                        </>
+                      );
+                    })()}
 
                     {isCatalogLoading ? (
                       /* Initial Server Fetch Skeleton Loader */

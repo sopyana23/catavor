@@ -47,6 +47,7 @@ import {
   CARD_SIZES,
   CARD_TEXT_ALIGN_PRESETS,
   COVER_RATIO_PRESETS,
+  DETAIL_SURFACE_PRESETS,
   FONT_PAIRINGS,
   FONT_PAIRING_MAP,
   GRID_GAP_PRESETS,
@@ -90,6 +91,7 @@ import {
   type CardSizeId,
   type CardTextAlignId,
   type CoverRatioId,
+  type DetailSurfaceId,
   type FontPairingId,
   type GridGapId,
   type HeroLayoutId,
@@ -2867,6 +2869,75 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 </div>
                 <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                   {(CANVAS_INTENSITY_PRESETS.find((l) => l.id === previewCanvasIntensity) || CANVAS_INTENSITY_PRESETS[1]).desc}
+                </p>
+              </div>
+
+              {/* Detail Item Reading Surface Selector */}
+              <div
+                style={{
+                  marginTop: '0.9rem',
+                  padding: '0.85rem 0.95rem',
+                  borderRadius: '11px',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-card-hover)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.6rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Latar Panel Detail Item
+                  </span>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+                    Keterbacaan teks di atas motif latar
+                  </span>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label="Pilih gaya latar halaman detail item"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: '0.5rem',
+                  }}
+                >
+                  {DETAIL_SURFACE_PRESETS.map((opt) => {
+                    const currentDetailSurface: DetailSurfaceId = draft.detail_surface || 'auto';
+                    const active = currentDetailSurface === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        data-detail-surface-option={opt.id}
+                        onClick={() => updateAxis('detail_surface', opt.id)}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.55rem 0.65rem',
+                          borderRadius: '9px',
+                          border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                          backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-card)',
+                          color: active ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
+                          fontSize: '0.76rem',
+                          fontWeight: active ? 800 : 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          transition: 'all 0.16s ease',
+                        }}
+                      >
+                        {active && <Check size={14} />}
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                  {(DETAIL_SURFACE_PRESETS.find((o) => o.id === (draft.detail_surface || 'auto')) || DETAIL_SURFACE_PRESETS[0]).desc}
                 </p>
               </div>
             </div>

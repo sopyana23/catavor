@@ -70,6 +70,7 @@ export type CanvasBgId =
   | 'doodle'
   | 'notebook';
 export type CanvasIntensityId = 'subtle' | 'balanced' | 'bold';
+export type DetailSurfaceId = 'auto' | 'card' | 'transparent';
 export type AccentOrnamentId =
   | 'auto'
   | 'none'
@@ -108,6 +109,7 @@ export interface StorefrontThemeConfig {
   canvas_bg: CanvasBgId;
   canvas_intensity?: CanvasIntensityId;
   accent_ornament?: AccentOrnamentId;
+  detail_surface?: DetailSurfaceId;
 }
 
 export interface PaletteDefinition {
@@ -1163,6 +1165,28 @@ export const CANVAS_INTENSITY_PRESETS: ReadonlyArray<{
   },
 ];
 
+export const DETAIL_SURFACE_PRESETS: ReadonlyArray<{
+  id: DetailSurfaceId;
+  label: string;
+  desc: string;
+}> = [
+  {
+    id: 'auto',
+    label: 'Otomatis',
+    desc: 'Otomatis memakai kartu pelindung saat kanvas berpola (kotak/titik/sketsa), tetap ringan di latar polos.',
+  },
+  {
+    id: 'card',
+    label: 'Kartu Jelas',
+    desc: 'Seluruh bagian detail item selalu dibingkai permukaan kartu solid agar teks tegas di semua latar.',
+  },
+  {
+    id: 'transparent',
+    label: 'Transparan',
+    desc: 'Bagian detail menyatu langsung dengan latar halaman tanpa bingkai kartu pembungkus.',
+  },
+];
+
 export const ACCENT_ORNAMENT_PRESETS: ReadonlyArray<{
   id: AccentOrnamentId;
   label: string;
@@ -1860,6 +1884,7 @@ const VALID_COVER_RATIOS = new Set<string>(COVER_RATIO_PRESETS.map((r) => r.id))
 const VALID_ABOUT_LAYOUTS = new Set<string>(ABOUT_LAYOUTS.map((a) => a.id));
 const VALID_CANVAS_BGS = new Set<string>(CANVAS_BG_PRESETS.map((c) => c.id));
 const VALID_CANVAS_INTENSITIES = new Set<string>(CANVAS_INTENSITY_PRESETS.map((i) => i.id));
+const VALID_DETAIL_SURFACES = new Set<string>(DETAIL_SURFACE_PRESETS.map((d) => d.id));
 const VALID_ACCENT_ORNAMENTS = new Set<string>(ACCENT_ORNAMENT_PRESETS.map((o) => o.id));
 const STRICT_HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const TEMPLATE_ID_RE = /^[a-z0-9-]{1,40}$/;
@@ -1891,6 +1916,7 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
     cover_ratio: base.cover_ratio || 'standard',
     canvas_intensity: base.canvas_intensity || 'balanced',
     accent_ornament: base.accent_ornament || 'auto',
+    detail_surface: base.detail_surface || 'auto',
   };
 }
 
@@ -2112,6 +2138,8 @@ export function normalizeStorefrontThemeConfig(
     typeof obj.canvas_intensity === 'string' ? obj.canvas_intensity.trim().toLowerCase() : '';
   const rawAccentOrnament =
     typeof obj.accent_ornament === 'string' ? obj.accent_ornament.trim().toLowerCase() : '';
+  const rawDetailSurface =
+    typeof obj.detail_surface === 'string' ? obj.detail_surface.trim().toLowerCase() : '';
 
   return {
     template_id: TEMPLATE_ID_RE.test(rawTemplate) ? rawTemplate : '',
@@ -2164,6 +2192,9 @@ export function normalizeStorefrontThemeConfig(
     accent_ornament: VALID_ACCENT_ORNAMENTS.has(rawAccentOrnament)
       ? (rawAccentOrnament as AccentOrnamentId)
       : defaults.accent_ornament || 'auto',
+    detail_surface: VALID_DETAIL_SURFACES.has(rawDetailSurface)
+      ? (rawDetailSurface as DetailSurfaceId)
+      : defaults.detail_surface || 'auto',
   };
 }
 
@@ -2734,6 +2765,7 @@ const MODULAR_DATA_ATTRS = [
   'data-canvas',
   'data-canvas-intensity',
   'data-ornament',
+  'data-detail-surface',
 ] as const;
 
 export function clearStorefrontModularThemeFromDocument(): void {
@@ -2791,6 +2823,7 @@ export function applyStorefrontModularThemeToDocument(
     el.setAttribute('data-canvas', cfg.canvas_bg);
     el.setAttribute('data-canvas-intensity', cfg.canvas_intensity || 'balanced');
     el.setAttribute('data-ornament', resolveEffectiveTopOrnament(cfg.surface_style, cfg.accent_ornament));
+    el.setAttribute('data-detail-surface', cfg.detail_surface || 'auto');
 
     if (customWidth > 0) {
       el.setAttribute('data-card-custom-width', 'true');

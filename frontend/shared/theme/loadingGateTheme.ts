@@ -15,6 +15,7 @@ import {
   resolveAccessibleAccent,
   sanitizePaletteId,
   writeServerInjectedStoreThemeConfig,
+  type CardRadiusId,
   type PublicPaletteId,
   type StorefrontThemeConfig,
   type SurfaceStyleId,
@@ -238,10 +239,26 @@ export function readCachedPublicStoreThemeConfig(
   }
 }
 
+const VALID_CARD_RADII = new Set<CardRadiusId>(['auto', 'sharp', 'soft', 'rounded', 'organic']);
+
+function sanitizeGateCardRadius(raw?: string | null): CardRadiusId | null {
+  const cleaned = String(raw || '').trim().toLowerCase() as CardRadiusId;
+  return VALID_CARD_RADII.has(cleaned) ? cleaned : null;
+}
+
 function readDomSurfaceStyle(): SurfaceStyleId | null {
   if (typeof document === 'undefined' || !document.documentElement) return null;
   try {
     return sanitizeSurfaceStyle(document.documentElement.getAttribute?.('data-surface'));
+  } catch {
+    return null;
+  }
+}
+
+function readDomCardRadius(): CardRadiusId | null {
+  if (typeof document === 'undefined' || !document.documentElement) return null;
+  try {
+    return sanitizeGateCardRadius(document.documentElement.getAttribute?.('data-card-radius'));
   } catch {
     return null;
   }
@@ -812,6 +829,7 @@ export function resolveLoadingGateLogoFrameStyle(
   surfaceStyle: SurfaceStyleId,
   themeStyles: LoadingGateThemeStyles,
   source: 'platform' | 'merchant' | 'none',
+  cardRadius?: CardRadiusId | string | null,
 ): LoadingGateLogoFrameStyle {
   if (source === 'platform') {
     return {
@@ -827,9 +845,10 @@ export function resolveLoadingGateLogoFrameStyle(
     };
   }
 
+  let base: LoadingGateLogoFrameStyle;
   switch (surfaceStyle) {
     case 'elevated':
-      return {
+      base = {
         borderRadius: '999px',
         border: themeStyles.isDark
           ? '2px solid rgba(255, 255, 255, 0.20)'
@@ -844,8 +863,9 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '999px',
         progressRadius: '999px',
       };
+      break;
     case 'hairline':
-      return {
+      base = {
         borderRadius: '12px',
         border: themeStyles.logoBoxBorder,
         boxShadow: themeStyles.isDark
@@ -858,8 +878,9 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '11px',
         progressRadius: '4px',
       };
+      break;
     case 'sharp':
-      return {
+      base = {
         borderRadius: '4px',
         border: themeStyles.isDark
           ? '1.5px solid rgba(255, 255, 255, 0.28)'
@@ -872,8 +893,9 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '2px',
         progressRadius: '0px',
       };
+      break;
     case 'glass':
-      return {
+      base = {
         borderRadius: '18px',
         border: themeStyles.isDark
           ? '1px solid rgba(255, 255, 255, 0.24)'
@@ -890,8 +912,9 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '17px',
         progressRadius: '999px',
       };
+      break;
     case 'crayon':
-      return {
+      base = {
         borderRadius: '20px 14px 22px 16px / 16px 22px 14px 20px',
         border: themeStyles.isDark ? '2.5px solid #f4f1e6' : '2.5px solid #1e1b2e',
         boxShadow: `4px 4px 0px ${themeStyles.accent}`,
@@ -902,8 +925,9 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '16px',
         progressRadius: '999px',
       };
+      break;
     case 'sketch':
-      return {
+      base = {
         borderRadius: '56% 44% 52% 48% / 48% 54% 46% 52%',
         border: themeStyles.isDark ? '2px solid #f4f1e6' : '2px solid #1a1916',
         boxShadow: themeStyles.isDark
@@ -916,8 +940,9 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '50%',
         progressRadius: '6px',
       };
+      break;
     case 'risograph':
-      return {
+      base = {
         borderRadius: '6px',
         border: themeStyles.isDark ? '2px solid #fafafa' : '2px solid #0a0a0a',
         boxShadow: `4px 4px 0px ${themeStyles.accent}`,
@@ -928,8 +953,9 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '4px',
         progressRadius: '2px',
       };
+      break;
     case 'notebook-tab':
-      return {
+      base = {
         borderRadius: '10px 10px 4px 4px',
         border: themeStyles.isDark ? '1.5px solid rgba(250, 250, 250, 0.72)' : '1.5px solid rgba(26, 25, 22, 0.72)',
         boxShadow: `0 4px 0 ${themeStyles.accent}`,
@@ -940,9 +966,10 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '8px',
         progressRadius: '4px',
       };
+      break;
     case 'default':
     default:
-      return {
+      base = {
         borderRadius: '16px',
         border: themeStyles.logoBoxBorder,
         boxShadow: themeStyles.logoBoxShadow,
@@ -953,7 +980,27 @@ export function resolveLoadingGateLogoFrameStyle(
         imgBorderRadius: '15px',
         progressRadius: '999px',
       };
+      break;
   }
+
+  const effectiveRadius = sanitizeGateCardRadius(cardRadius) || readDomCardRadius() || 'auto';
+  if (effectiveRadius === 'rounded') {
+    return { ...base, borderRadius: '999px', imgBorderRadius: '999px', progressRadius: '999px' };
+  }
+  if (effectiveRadius === 'sharp') {
+    return { ...base, borderRadius: '4px', imgBorderRadius: '2px', progressRadius: '0px' };
+  }
+  if (effectiveRadius === 'soft') {
+    return { ...base, borderRadius: '12px', imgBorderRadius: '11px' };
+  }
+  if (effectiveRadius === 'organic') {
+    return {
+      ...base,
+      borderRadius: '20px 13px 22px 14px / 14px 22px 13px 20px',
+      imgBorderRadius: '16px',
+    };
+  }
+  return base;
 }
 
 export function resolveLoadingGateTheme(

@@ -86,6 +86,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
     resolved.surfaceStyle,
     themeStyles,
     isPublicStore ? (hasVisibleLogo ? resolvedLogo.source : 'none') : 'platform',
+    resolved.themeConfig?.card_radius,
   );
   const useLogoLessPublicLayout = isPublicStore && !hasVisibleLogo;
 

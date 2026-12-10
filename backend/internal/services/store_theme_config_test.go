@@ -276,3 +276,52 @@ func TestSanitizeStoreThemeConfig_CardDimensionsAndCreativeAxes(t *testing.T) {
 		t.Fatalf("adversarial card fallback mismatch: %+v", adversarial)
 	}
 }
+
+func TestSanitizeStoreThemeConfig_DetailSurfaceAllowlist(t *testing.T) {
+	// Default value must be "auto"
+	def := DefaultStoreThemeConfig("atelier")
+	if def.DetailSurface != "auto" {
+		t.Fatalf("expected default DetailSurface 'auto', got %q", def.DetailSurface)
+	}
+
+	// Valid options round-trip cleanly (case-insensitive & trimmed)
+	cases := map[string]string{
+		"auto":          "auto",
+		" AUTO ":        "auto",
+		"card":          "card",
+		" CARD ":        "card",
+		"transparent":   "transparent",
+		" Transparent ": "transparent",
+	}
+	for rawVal, want := range cases {
+		cfg, encoded, ok := SanitizeStoreThemeConfigFromAny(map[string]any{
+			"palette":        "atelier",
+			"canvas_bg":      "grid",
+			"detail_surface": rawVal,
+		}, "navy")
+		if !ok {
+			t.Fatalf("expected valid detail_surface %q to sanitize cleanly", rawVal)
+		}
+		if cfg.DetailSurface != want {
+			t.Fatalf("detail_surface %q -> got %q, want %q", rawVal, cfg.DetailSurface, want)
+		}
+		rt := ResolveStoreThemeConfig("navy", encoded)
+		if rt.DetailSurface != want {
+			t.Fatalf("detail_surface round-trip %q -> got %q, want %q", rawVal, rt.DetailSurface, want)
+		}
+	}
+
+	// Adversarial/unknown values safely fall back to "auto"
+	for _, bad := range []any{`glass"><script>alert(1)</script>`, "floating", "", 123, true} {
+		cfg, _, ok := SanitizeStoreThemeConfigFromAny(map[string]any{
+			"palette":        "navy",
+			"detail_surface": bad,
+		}, "navy")
+		if !ok {
+			t.Fatalf("expected adversarial detail_surface %#v to fall back cleanly", bad)
+		}
+		if cfg.DetailSurface != "auto" {
+			t.Fatalf("adversarial detail_surface %#v -> got %q, want 'auto'", bad, cfg.DetailSurface)
+		}
+	}
+}
