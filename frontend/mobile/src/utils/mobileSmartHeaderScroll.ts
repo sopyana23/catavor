@@ -1,0 +1,80 @@
+export interface SmartHeaderScrollState {
+  lastScrollY: number;
+  accumulatedUp: number;
+  accumulatedDown: number;
+}
+
+export type SmartHeaderScrollAction = 'none' | 'show' | 'hide';
+
+export interface SmartHeaderScrollInput {
+  curY: number;
+  maxScroll: number;
+  activeTab: string;
+  forceShow: boolean;
+}
+
+export function createSmartHeaderScrollState(initialScrollY = 0): SmartHeaderScrollState {
+  return {
+    lastScrollY: Math.max(0, initialScrollY),
+    accumulatedUp: 0,
+    accumulatedDown: 0,
+  };
+}
+
+/**
+ * Pure scroll-direction state machine for mobile storefront headers.
+ * - Ignores sub-1.5px micro-jitter without resetting opposite accumulation.
+ * - Uses opposing-direction deadband (>= 5px down / >= 4px up) so thumb tremors never cancel reveal.
+ * - Uses a fast 8px upward threshold on Tentang Kami ('about') so even slight upward scrolls reliably reveal the header.
+ */
+export function stepSmartHeaderScroll(
+  state: SmartHeaderScrollState,
+  input: SmartHeaderScrollInput,
+): SmartHeaderScrollAction {
+  const curY = Math.max(0, input.curY);
+  const maxScroll = Math.max(0, input.maxScroll);
+
+  if (input.forceShow) {
+    state.accumulatedUp = 0;
+    state.accumulatedDown = 0;
+    state.lastScrollY = curY;
+    return 'show';
+  }
+
+  const delta = curY - state.lastScrollY;
+  if (Math.abs(delta) < 1.5) {
+    return 'none';
+  }
+
+  state.lastScrollY = curY;
+
+  if (delta > 0) {
+    state.accumulatedDown += delta;
+    if (state.accumulatedDown >= 5) {
+      state.accumulatedUp = 0;
+    }
+    if (state.accumulatedDown >= 16) {
+      return 'hide';
+    }
+    return 'none';
+  }
+
+  state.accumulatedUp += Math.abs(delta);
+  if (state.accumulatedUp >= 4) {
+    state.accumulatedDown = 0;
+  }
+
+  const isAboutTab = input.activeTab === 'about';
+  const isNearBottomBounce = isAboutTab
+    ? maxScroll > 48 && curY >= maxScroll - 10
+    : maxScroll > 48 && curY >= maxScroll - 18;
+  const revealThreshold = isAboutTab
+    ? (isNearBottomBounce ? 14 : 8)
+    : (isNearBottomBounce ? 26 : 18);
+
+  if (state.accumulatedUp >= revealThreshold) {
+    return 'show';
+  }
+
+  return 'none';
+}

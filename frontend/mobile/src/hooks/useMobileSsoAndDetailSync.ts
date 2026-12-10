@@ -13,6 +13,7 @@ import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { restoreTypeDraft } from '../utils/catalogDraftBuffer';
 import { resolveRecommendationsList } from '../../../shared/catalog/catalogMetricsFacets';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
+import { createSmartHeaderScrollState, stepSmartHeaderScroll } from '../utils/mobileSmartHeaderScroll';
 
 export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
   const {
@@ -113,17 +114,17 @@ useEffect(() => {
     let accumulatedDown = 0;
     let rafId: number | null = null;
     const c = ctxRef.current;
+    const initialScrollY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
+    const smartScrollState = createSmartHeaderScrollState(initialScrollY);
 
     if (isDetailActive) {
-      const initialY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
-      c.lastDetailScrollYRef.current = initialY;
-      if (initialY <= 36) {
+      c.lastDetailScrollYRef.current = initialScrollY;
+      if (initialScrollY <= 36) {
         c.setIsDetailHeaderHidden(false);
       }
     } else {
-      const initialY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
-      c.lastFilterScrollYRef.current = initialY;
-      if (initialY <= 30) {
+      c.lastFilterScrollYRef.current = initialScrollY;
+      if (initialScrollY <= 36 || activeTab === 'about') {
         c.setIsFilterHidden(false);
       }
     }
@@ -172,51 +173,31 @@ useEffect(() => {
 
         // Keep the floating morphing header pinned open while inline search is actively expanded
         // so virtual-keyboard viewport shifts on mobile never auto-hide the input mid-typing.
-        if (latest.mobileTopStackRef.current?.getAttribute('data-header-search-expanded') === 'true') {
-          latest.setIsFilterHidden(false);
-          accumulatedUp = 0;
-          accumulatedDown = 0;
-          latest.lastFilterScrollYRef.current = currentScrollY;
-          return;
-        }
+        const isSearchExpanded =
+          latest.mobileTopStackRef.current?.getAttribute('data-header-search-expanded') === 'true';
 
         // Prevent hiding sticky header while still above the in-flow catalog filter sentinel
         const previewOffset = isStoreOwner ? ((document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 0) : 0;
-        let hasScrolledPastStickySlot = false;
-        if (latest.catalogStickySentinelRef.current) {
+        let isAboveStickySlot = false;
+        if (activeTab === 'catalog' && latest.catalogStickySentinelRef.current) {
           const sentinelTop = latest.catalogStickySentinelRef.current.getBoundingClientRect().top;
-          hasScrolledPastStickySlot = sentinelTop <= (previewOffset + 12);
-        } else {
+          isAboveStickySlot = sentinelTop > (previewOffset + 12);
+        } else if (activeTab !== 'about') {
           const topStackH = latest.mobileTopStackRef.current?.offsetHeight || 64;
-          hasScrolledPastStickySlot = currentScrollY > (topStackH + previewOffset + 16);
+          isAboveStickySlot = currentScrollY <= (topStackH + previewOffset + 16);
         }
 
-        if (currentScrollY <= 36 || !hasScrolledPastStickySlot) {
+        const action = stepSmartHeaderScroll(smartScrollState, {
+          curY: currentScrollY,
+          maxScroll,
+          activeTab,
+          forceShow: isSearchExpanded || currentScrollY <= 36 || isAboveStickySlot,
+        });
+
+        if (action === 'show') {
           latest.setIsFilterHidden(false);
-          accumulatedUp = 0;
-          accumulatedDown = 0;
-          latest.lastFilterScrollYRef.current = currentScrollY;
-          return;
-        }
-
-        const delta = currentScrollY - latest.lastFilterScrollYRef.current;
-
-        if (delta > 0) {
-          // User is scrolling DOWN past the in-flow filter sentinel
-          accumulatedUp = 0;
-          accumulatedDown += delta;
-          if (accumulatedDown >= 16) {
-            latest.setIsFilterHidden(true);
-          }
-        } else if (delta < 0) {
-          // User is scrolling UP: require deliberate upward scroll (>= 28px) so micro thumb jitter never drops the header
-          accumulatedDown = 0;
-          accumulatedUp += Math.abs(delta);
-          const isNearBottomBounce = maxScroll > 48 && currentScrollY >= maxScroll - 24;
-          const revealThreshold = isNearBottomBounce ? 36 : 28;
-          if (accumulatedUp >= revealThreshold) {
-            latest.setIsFilterHidden(false);
-          }
+        } else if (action === 'hide') {
+          latest.setIsFilterHidden(true);
         }
 
         latest.lastFilterScrollYRef.current = currentScrollY;

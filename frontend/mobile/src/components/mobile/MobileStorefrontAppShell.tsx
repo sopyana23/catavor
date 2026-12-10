@@ -1,6 +1,6 @@
 import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, BookOpen, Info, Search, SlidersHorizontal, X } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
-import { resolveActiveStoreSlug, getMobileHeaderScale, appendViewParam } from '../../utils/mobileLightRouteUtils';
+import { resolveActiveStoreSlug, appendViewParam } from '../../utils/mobileLightRouteUtils';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
 import React from 'react';
@@ -314,7 +314,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                   </div>
                 </header>
               ) : (
-                <header className={`mobile-header${activeTab !== 'admin' ? ' catavor-public-header' : ''}${isMorphingCatalogHeaderActive ? ' is-floating-dock' : ''}`}>
+                <header className={`mobile-header${activeTab !== 'admin' ? ' catavor-public-header' : ''}${isMorphingCatalogHeaderActive || (activeTab === 'about' && aboutSubView !== 'qrcode') ? ' is-floating-dock' : ''}`}>
                   <div className="container">
                     {(() => {
                       // About Page Sub-View: QR Code Sub-Page Header
@@ -804,7 +804,6 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
                       // Standard Store Header (Shown on Store Catalog, About, Articles, etc.)
                       const titleText = settings.store_title || 'Catavor';
-                      const scale = getMobileHeaderScale(titleText);
                       const isCompactDeferredBar = isDeferredMobileTopHeader;
                       const isDeferredBarHidden = isCompactDeferredBar && !isDeferredCompactHeaderVisible;
 
@@ -1043,42 +1042,77 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                         );
                       }
 
+                      const isStoreActiveForHeader =
+                        settings.dormancy_status !== 'suspended' &&
+                        !settings.is_suspended &&
+                        settings.dormancy_status !== 'banned';
+                      const isAboutMainHeader = activeTab === 'about' && aboutSubView !== 'qrcode';
+                      const useScrollToTopBrandButton = isCompactDeferredBar || isAboutMainHeader;
+
+                      const brandEmblemNode = (
+                        <span className="catavor-header-logo-emblem" aria-hidden="true">
+                          {settings.store_logo_url ? (
+                            <img
+                              src={settings.store_logo_url}
+                              alt=""
+                              width={32}
+                              height={32}
+                              decoding="async"
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            titleText.charAt(0).toUpperCase()
+                          )}
+                        </span>
+                      );
+
                       return (
-                        <div className="mobile-header-bar mobile-header-bar--public" style={{ gap: scale.gap }}>
-                          <div className="mobile-header-center-spacer" aria-hidden="true" style={{ display: 'none', width: '38px', flexShrink: 0 }} />
-                          <div className="mobile-header-brand" style={{ gap: scale.gap }}>
-                            {settings.store_logo_url ? (
-                              <img
-                                src={settings.store_logo_url}
-                                alt="Logo"
-                                width={scale.iconSize}
-                                height={scale.iconSize}
-                                decoding="async"
-                                style={{ height: `${scale.iconSize}px`, width: 'auto', maxWidth: '100px', objectFit: 'contain', borderRadius: '4px', flexShrink: 0 }}
-                              />
-                            ) : null}
-                            <div className="mobile-header-title-wrapper" style={{ gap: '0.35rem' }}>
-                              {isCompactDeferredBar ? (
-                                <span
-                                  className="logo-title"
-                                  style={{ fontSize: scale.titleFontSize }}
-                                  title={titleText}
-                                >
-                                  {titleText}
-                                </span>
-                              ) : (
-                                <h1
-                                  className="logo-title"
-                                  style={{ fontSize: scale.titleFontSize }}
-                                  title={titleText}
-                                >
+                        <div className="mobile-header-bar mobile-header-bar--public mobile-header-bar--public-brand">
+                          {useScrollToTopBrandButton ? (
+                            <button
+                              type="button"
+                              className="public-header-brand-anchor"
+                              tabIndex={isDeferredBarHidden ? -1 : 0}
+                              aria-label={`Kembali ke puncak halaman ${titleText}`}
+                              title={titleText}
+                              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                            >
+                              {brandEmblemNode}
+                              <span className="public-header-title-stack">
+                                <span className="public-header-store-name">{titleText}</span>
+                                {isAboutMainHeader && (
+                                  <span className="public-header-eyebrow">Tentang Kami</span>
+                                )}
+                              </span>
+                            </button>
+                          ) : (
+                            <div className="public-header-brand-anchor">
+                              {brandEmblemNode}
+                              <div className="public-header-title-stack">
+                                <h1 className="public-header-store-name" title={titleText}>
                                   {titleText}
                                 </h1>
-                              )}
+                              </div>
                             </div>
-                          </div>
-                          {settings.dormancy_status !== 'suspended' && !settings.is_suspended && settings.dormancy_status !== 'banned' ? (
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem' }}>
+                          )}
+
+                          {isStoreActiveForHeader ? (
+                            <div className="public-header-actions">
+                              {isAboutMainHeader && (
+                                <button
+                                  type="button"
+                                  className="public-header-catalog-pill"
+                                  tabIndex={isDeferredBarHidden ? -1 : 0}
+                                  onClick={() => goToCatalog?.()}
+                                  aria-label="Lihat Katalog Produk"
+                                  title="Lihat Katalog Produk"
+                                >
+                                  <span className="public-header-catalog-pill__inner">
+                                    <BookOpen size={13} aria-hidden="true" />
+                                    <span className="public-header-catalog-pill__label">Katalog</span>
+                                  </span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 className="header-more-btn"
@@ -1087,11 +1121,11 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                 aria-label={activeTab === 'admin' ? 'Menu Opsi Pengelola' : 'Menu & Opsi Katalog'}
                                 title={activeTab === 'admin' ? 'Menu Opsi Pengelola' : 'Menu & Opsi Katalog'}
                               >
-                                <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
+                                <MoreVertical size={18} style={{ color: 'var(--primary-strong, var(--primary))' }} />
                               </button>
                             </div>
                           ) : (
-                            <div style={{ width: '38px', flexShrink: 0 }} />
+                            <div style={{ width: '44px', height: '44px', flexShrink: 0 }} />
                           )}
                         </div>
                       );

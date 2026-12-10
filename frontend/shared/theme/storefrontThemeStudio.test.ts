@@ -43,6 +43,7 @@ import {
   resolveAccessibleAccent,
   resolveCanvasIntensityMultiplier,
   resolveCardRatioDisplayLabel,
+  resolveStoreLogoRadius,
   resolveCoverObjectPosition,
   resolveEffectiveCardAspectCss,
   resolveEffectiveCardMinWidthPx,
@@ -668,4 +669,49 @@ test('resolveStudioPreviewGridLayout matches real Desktop & Mobile storefront co
   for (const cs of CARD_SIZES) {
     assert.ok(cs.badge.length > 0 && cs.horizontalBadge.length > 0, `CARD_SIZES[${cs.id}] missing vertical or horizontal badge`);
   }
+});
+
+test('resolveStoreLogoRadius synchronizes store logo shapes across all surface styles, card_radius overrides, and size tiers', () => {
+  // Surface style defaults when card_radius is auto
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'elevated', card_radius: 'auto' }, 'sm'), '999px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'elevated', card_radius: 'auto' }, 'md'), '999px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'elevated', card_radius: 'auto' }, 'lg'), '999px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'sharp', card_radius: 'auto' }, 'sm'), '3px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'sharp', card_radius: 'auto' }, 'md'), '4px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'risograph', card_radius: 'auto' }, 'sm'), '4px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'risograph', card_radius: 'auto' }, 'md'), '6px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'sketch', card_radius: 'auto' }, 'sm'), '56% 44% 52% 48% / 48% 54% 46% 52%');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'sketch', card_radius: 'auto' }, 'md'), '56% 44% 52% 48% / 48% 54% 46% 52%');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'crayon', card_radius: 'auto' }, 'sm'), '13px 9px 14px 10px / 10px 14px 9px 13px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'crayon', card_radius: 'auto' }, 'md'), '20px 14px 22px 16px / 16px 22px 14px 20px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'notebook-tab', card_radius: 'auto' }, 'sm'), '8px 8px 3px 3px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'notebook-tab', card_radius: 'auto' }, 'md'), '10px 10px 4px 4px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'hairline', card_radius: 'auto' }, 'sm'), '8px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'hairline', card_radius: 'auto' }, 'md'), '12px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'default', card_radius: 'auto' }, 'sm'), '9px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'default', card_radius: 'auto' }, 'md'), '12px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'default', card_radius: 'auto' }, 'lg'), '14px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'glass', card_radius: 'auto' }, 'md'), '12px');
+
+  // Explicit card_radius overrides beat surface_style across all tiers
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'elevated', card_radius: 'sharp' }, 'sm'), '3px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'elevated', card_radius: 'sharp' }, 'md'), '4px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'sharp', card_radius: 'rounded' }, 'sm'), '999px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'default', card_radius: 'rounded' }, 'md'), '999px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'default', card_radius: 'rounded' }, 'lg'), '999px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'elevated', card_radius: 'soft' }, 'sm'), '8px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'elevated', card_radius: 'soft' }, 'md'), '10px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'elevated', card_radius: 'soft' }, 'lg'), '12px');
+
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'sharp', card_radius: 'organic' }, 'sm'), '13px 8px 14px 9px / 9px 14px 8px 13px');
+  assert.equal(resolveStoreLogoRadius({ surface_style: 'sharp', card_radius: 'organic' }, 'md'), '20px 13px 22px 14px / 14px 22px 13px 20px');
 });

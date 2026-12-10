@@ -31,8 +31,8 @@ export interface MobileStorefrontAboutTabProps {
   canShowStoreActionMenu: boolean;
   setActionMenuData: (v: any) => void;
   openBrandMediaPreview: (kind: BrandMediaKind, rawUrl?: string | null) => void;
-  aboutShowcaseHeroRef: React.RefObject<HTMLDivElement | null>;
-  aboutProfileHeroRef: React.RefObject<HTMLDivElement | null>;
+  aboutShowcaseHeroRef: React.Ref<HTMLDivElement>;
+  aboutProfileHeroRef: React.Ref<HTMLDivElement>;
   handleSafeExternalRedirect: (rawUrl?: string, e?: React.MouseEvent) => void;
 }
 
@@ -357,7 +357,7 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
                     openBrandMediaPreview('logo', settings.store_logo_url);
                   }
                 } : undefined}
-                style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', borderRadius: '50%', width: '44px', height: '44px', display: 'flex', alignItems: 'center', flexShrink: 0, justifyContent: 'center', border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.08rem', fontFamily: 'var(--font-heading)' }}
+                style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', borderRadius: '12px', width: '44px', height: '44px', display: 'flex', alignItems: 'center', flexShrink: 0, justifyContent: 'center', border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.08rem', fontFamily: 'var(--font-heading)' }}
               >
                 {settings.store_logo_url ? (
                   <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

@@ -2869,6 +2869,52 @@ export function resolveCoverObjectPosition(raw?: string | null): string {
   return 'center center';
 }
 
+export type StoreLogoRadiusTier = 'sm' | 'md' | 'lg';
+
+export function resolveStoreLogoRadius(
+  cfg: Pick<StorefrontThemeConfig, 'surface_style' | 'card_radius'>,
+  sizeTier: StoreLogoRadiusTier = 'md',
+): string {
+  const radiusOverride = cfg.card_radius || 'auto';
+  if (radiusOverride !== 'auto') {
+    if (radiusOverride === 'sharp') {
+      return sizeTier === 'sm' ? '3px' : '4px';
+    }
+    if (radiusOverride === 'soft') {
+      return sizeTier === 'sm' ? '8px' : sizeTier === 'lg' ? '12px' : '10px';
+    }
+    if (radiusOverride === 'rounded') {
+      return '999px';
+    }
+    if (radiusOverride === 'organic') {
+      return sizeTier === 'sm'
+        ? '13px 8px 14px 9px / 9px 14px 8px 13px'
+        : '20px 13px 22px 14px / 14px 22px 13px 20px';
+    }
+  }
+
+  switch (cfg.surface_style) {
+    case 'elevated':
+      return '999px';
+    case 'sharp':
+      return sizeTier === 'sm' ? '3px' : '4px';
+    case 'risograph':
+      return sizeTier === 'sm' ? '4px' : '6px';
+    case 'sketch':
+      return '56% 44% 52% 48% / 48% 54% 46% 52%';
+    case 'crayon':
+      return sizeTier === 'sm'
+        ? '13px 9px 14px 10px / 10px 14px 9px 13px'
+        : '20px 14px 22px 16px / 16px 22px 14px 20px';
+    case 'notebook-tab':
+      return sizeTier === 'sm' ? '8px 8px 3px 3px' : '10px 10px 4px 4px';
+    case 'hairline':
+      return sizeTier === 'sm' ? '8px' : '12px';
+    default:
+      return sizeTier === 'sm' ? '9px' : sizeTier === 'lg' ? '14px' : '12px';
+  }
+}
+
 export function writeServerInjectedStoreThemeConfig(slug: string, cfg: StorefrontThemeConfig): void {
   if (typeof document === 'undefined') return;
   try {

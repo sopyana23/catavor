@@ -16,6 +16,7 @@ import {
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
   resolveCoverObjectPosition,
+  resolveStoreLogoRadius,
   type StorefrontThemeConfig,
 } from './storefrontThemeStudio';
 import {
@@ -267,7 +268,7 @@ export const SharedAboutPagePreviewCanvas: React.FC<SharedAboutPagePreviewCanvas
                     marginTop: displayCover ? '-22px' : undefined,
                     position: 'relative',
                     zIndex: 2,
-                    borderRadius: cfg.surface_style === 'elevated' ? '999px' : cfg.surface_style === 'sharp' ? '4px' : '8px',
+                    borderRadius: resolveStoreLogoRadius(cfg, 'sm'),
                     backgroundColor: palette.bgCard,
                     border: `2px solid ${palette.bgCard}`,
                     boxShadow: '0 4px 10px rgba(0,0,0,0.14)',
@@ -357,7 +358,7 @@ export const SharedAboutPagePreviewCanvas: React.FC<SharedAboutPagePreviewCanvas
             style={{
               width: '34px',
               height: '34px',
-              borderRadius: cfg.surface_style === 'elevated' ? '999px' : cfg.surface_style === 'sharp' ? '4px' : '8px',
+              borderRadius: resolveStoreLogoRadius(cfg, 'sm'),
               backgroundColor: previewGlow,
               border: `1px solid ${palette.borderLight}`,
               color: previewTextAccent,

@@ -104,7 +104,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
               style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer', flexShrink: 0 }}
               title="Klik untuk kembali ke paling atas"
             >
-              <div style={{ width: '32px', height: '32px', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'var(--primary-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', border: '1px solid var(--border-light)' }}>
+              <div className="desktop-sticky-quick-logo" style={{ width: '32px', height: '32px', borderRadius: '9px', overflow: 'hidden', backgroundColor: 'var(--primary-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', border: '1px solid var(--border-light)' }}>
                 {settings.store_logo_url ? (
                   <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (

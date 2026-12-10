@@ -18,6 +18,7 @@ import { MobileSplashGate } from '../components/mobile/MobileSplashGate';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { hasActiveModalOverlay, useModalBackHandler } from '../utils/navigation';
+import { createSmartHeaderScrollState, stepSmartHeaderScroll } from '../utils/mobileSmartHeaderScroll';
 
 const MobileStorefrontAppShell = React.lazy(() =>
   import('../components/mobile/MobileStorefrontAppShell').then((m) => ({ default: m.MobileStorefrontAppShell })),
@@ -127,83 +128,76 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   });
   const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
 
+  // Reset sticky visibility when switching between Catalog and Tentang Kami tabs
+  const [prevScrollResetKey, setPrevScrollResetKey] = useState(`${ctrl.activeTab}:${ctrl.aboutSubView}`);
+  const currentScrollResetKey = `${ctrl.activeTab}:${ctrl.aboutSubView}`;
+  if (prevScrollResetKey !== currentScrollResetKey) {
+    setPrevScrollResetKey(currentScrollResetKey);
+    setIsFilterHidden(false);
+    setIsBottomNavVisible(true);
+  }
+
   // Auto-hide mobile filter/bottom nav on downward scroll & trigger infinite scroll near bottom
-  const lastScrollYRef = useRef(0);
+  const ctrlRef = useRef(ctrl);
   const paginationRef = useRef(ctrl.serverPagination);
   const isLoadingMoreRef = useRef(ctrl.isCatalogLoading || ctrl.isFetchingMore);
   useLayoutEffect(() => {
+    ctrlRef.current = ctrl;
     paginationRef.current = ctrl.serverPagination;
     isLoadingMoreRef.current = ctrl.isCatalogLoading || ctrl.isFetchingMore;
   });
 
   useEffect(() => {
-    let accumulatedUp = 0;
-    let accumulatedDown = 0;
+    const scrollState = createSmartHeaderScrollState(
+      window.scrollY || document.documentElement.scrollTop || 0,
+    );
     let rafId: number | null = null;
-    lastScrollYRef.current = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
 
     const onScroll = () => {
       if (rafId !== null) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = null;
+        const latestCtrl = ctrlRef.current;
         const curY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
-        // Keep header pinned visible while inline header search is actively expanded
-        if (mobileTopStackRef.current?.getAttribute('data-header-search-expanded') === 'true') {
-          setIsFilterHidden(false);
-          accumulatedUp = 0;
-          accumulatedDown = 0;
-          lastScrollYRef.current = curY;
-          return;
-        }
-
-        const delta = curY - lastScrollYRef.current;
+        const isSearchExpanded =
+          mobileTopStackRef.current?.getAttribute('data-header-search-expanded') === 'true';
         const sentinelTop = catalogStickySentinelRef.current?.getBoundingClientRect().top;
         const isStillAboveCatalogFilter =
-          !ctrl.isDetailActive &&
-          ctrl.activeTab === 'catalog' &&
+          !latestCtrl.isDetailActive &&
+          latestCtrl.activeTab === 'catalog' &&
           typeof sentinelTop === 'number' &&
           sentinelTop > 12;
 
-        if (curY <= 36 || isStillAboveCatalogFilter) {
+        const action = stepSmartHeaderScroll(scrollState, {
+          curY,
+          maxScroll,
+          activeTab: latestCtrl.activeTab,
+          forceShow: isSearchExpanded || curY <= 36 || isStillAboveCatalogFilter,
+        });
+
+        if (action === 'show') {
           setIsFilterHidden(false);
           setIsBottomNavVisible(true);
           setIsDetailHeaderHidden(false);
-          accumulatedUp = 0;
-          accumulatedDown = 0;
-        } else if (delta > 0) {
-          accumulatedUp = 0;
-          accumulatedDown += delta;
-          if (accumulatedDown >= 16) {
-            setIsFilterHidden(true);
-            setIsBottomNavVisible(false);
-            setIsDetailHeaderHidden(true);
-          }
-        } else if (delta < 0) {
-          accumulatedDown = 0;
-          accumulatedUp += Math.abs(delta);
-          const isNearBottomBounce = maxScroll > 48 && curY >= maxScroll - 24;
-          const revealThreshold = isNearBottomBounce ? 36 : 28;
-          if (accumulatedUp >= revealThreshold) {
-            setIsFilterHidden(false);
-            setIsBottomNavVisible(true);
-            setIsDetailHeaderHidden(false);
-          }
+        } else if (action === 'hide') {
+          setIsFilterHidden(true);
+          setIsBottomNavVisible(false);
+          setIsDetailHeaderHidden(true);
         }
-        lastScrollYRef.current = curY;
 
         // Infinite scroll for public catalog tab
         if (
-          !ctrl.isDetailActive &&
-          ctrl.activeTab === 'catalog' &&
+          !latestCtrl.isDetailActive &&
+          latestCtrl.activeTab === 'catalog' &&
           !isLoadingMoreRef.current &&
           paginationRef.current.hasNext
         ) {
           const remaining = document.documentElement.scrollHeight - (curY + window.innerHeight);
           if (remaining < 420) {
             isLoadingMoreRef.current = true;
-            void ctrl.fetchServerCatalog(paginationRef.current.currentPage + 1, true);
+            void latestCtrl.fetchServerCatalog(paginationRef.current.currentPage + 1, true);
           }
         }
       });
@@ -213,7 +207,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
       window.removeEventListener('scroll', onScroll);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, [ctrl]);
+  }, [ctrl.activeTab, ctrl.aboutSubView, ctrl.isDetailActive]);
 
   const handleSheetDragStart = useCallback((clientY: number) => {
     touchStartYRef.current = clientY;

@@ -1,4 +1,8 @@
 /* Hide scrollbars for WebKit and Firefox */
+html {
+  scroll-padding-top: 68px;
+}
+
 * {
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none;  /* IE and Edge */
@@ -69,12 +73,25 @@
   transition: padding 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s ease, box-shadow 0.22s ease;
 }
 
+/* Unified Public Storefront Header Geometry (Exact height parity across Catalog & Tentang Kami) */
+.mobile-header.catavor-public-header,
 .mobile-header.is-floating-dock {
-  padding: 0.45rem 0.75rem !important;
+  padding: 0.45rem 0.85rem !important;
   background: var(--bg-card) !important;
   background-color: var(--bg-card) !important;
   border-bottom: 1px solid var(--border-light);
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.16);
+}
+
+.mobile-header.is-floating-dock {
   box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.22);
+}
+
+@media (max-width: 379px) {
+  .mobile-header.catavor-public-header,
+  .mobile-header.is-floating-dock {
+    padding: 0.45rem 0.72rem !important;
+  }
 }
 
 @supports (backdrop-filter: blur(18px)) or (-webkit-backdrop-filter: blur(18px)) {
@@ -83,6 +100,158 @@
     background-color: color-mix(in srgb, var(--bg-card) 88%, transparent) !important;
     backdrop-filter: blur(20px) saturate(1.22);
     -webkit-backdrop-filter: blur(20px) saturate(1.22);
+  }
+}
+
+/* Luxury Unified Public Brand Header Bar (In-flow Catalog & Tentang Kami) */
+.mobile-header-bar--public-brand {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+}
+
+.public-header-brand-anchor {
+  min-height: 44px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-primary);
+  text-align: left;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+button.public-header-brand-anchor {
+  cursor: pointer;
+}
+
+button.public-header-brand-anchor:focus-visible,
+.public-header-catalog-pill:focus-visible,
+.morph-brand-anchor:focus-visible {
+  outline: 2px solid var(--primary-strong, var(--primary));
+  outline-offset: 2px;
+}
+
+.catavor-header-logo-emblem {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  background: var(--primary-glow);
+  color: var(--primary-strong, var(--primary));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-family: var(--font-heading);
+  overflow: hidden;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.public-header-title-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  flex: 1;
+  gap: 0.06rem;
+}
+
+.public-header-store-name {
+  font-family: var(--font-heading);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  display: block;
+}
+
+.public-header-eyebrow {
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--primary-strong, var(--primary));
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.public-header-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.public-header-catalog-pill {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  transition: transform 0.15s ease;
+}
+
+.public-header-catalog-pill:active {
+  transform: scale(0.96);
+}
+
+.public-header-catalog-pill__inner {
+  height: 32px;
+  padding: 0 0.72rem;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border-light));
+  color: var(--primary-strong, var(--primary));
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  box-sizing: border-box;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+@media (max-width: 349px) {
+  .public-header-catalog-pill__inner {
+    width: 34px;
+    padding: 0;
+  }
+
+  .public-header-catalog-pill__label {
+    display: none;
   }
 }
 
@@ -117,7 +286,7 @@
 .morph-brand-emblem {
   width: 32px;
   height: 32px;
-  border-radius: 0.55rem;
+  border-radius: 9px;
   border: 1px solid var(--border-light);
   background: var(--primary-glow);
   color: var(--primary-strong, var(--primary));
@@ -126,8 +295,10 @@
   justify-content: center;
   font-size: 0.84rem;
   font-weight: 800;
+  font-family: var(--font-heading);
   overflow: hidden;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .morph-brand-title {

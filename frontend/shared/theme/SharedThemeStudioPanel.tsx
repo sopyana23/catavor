@@ -70,6 +70,7 @@ import {
   resolveEffectiveCardHeightFactor,
   resolveEffectiveCardMinWidthPx,
   resolveEffectiveTopOrnament,
+  resolveStoreLogoRadius,
   resolveStudioPreviewGridLayout,
   sanitizeCardCustomRatio,
   sanitizeCardCustomWidth,
@@ -1007,18 +1008,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   : undefined,
                 position: 'relative',
                 zIndex: 2,
-                borderRadius:
-                  draft.surface_style === 'elevated'
-                    ? '999px'
-                    : draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
-                      ? '4px'
-                      : draft.surface_style === 'sketch'
-                        ? '56% 44% 52% 48% / 48% 54% 46% 52%'
-                        : draft.surface_style === 'crayon'
-                          ? '14px 10px 15px 11px'
-                          : draft.surface_style === 'notebook-tab'
-                            ? '9px 9px 3px 3px'
-                            : '10px',
+                borderRadius: resolveStoreLogoRadius(draft, isSimulatedPhoneFrame ? 'sm' : 'md'),
                 backgroundColor: (storeCoverUrl || '').trim() ? palette.bgCard : previewGlow,
                 border: (storeCoverUrl || '').trim()
                   ? `3px solid ${palette.bgCard}`

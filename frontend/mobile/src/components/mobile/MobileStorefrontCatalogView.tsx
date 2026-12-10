@@ -85,9 +85,19 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     totalCatalogItemsCount,
   } = ctx;
 
-  const centeredHeroRef = React.useRef<HTMLElement | null>(null);
-  const aboutShowcaseHeroRef = React.useRef<HTMLDivElement | null>(null);
-  const aboutProfileHeroRef = React.useRef<HTMLDivElement | null>(null);
+  const [centeredHeroEl, setCenteredHeroEl] = useState<HTMLElement | null>(null);
+  const [aboutShowcaseHeroEl, setAboutShowcaseHeroEl] = useState<HTMLDivElement | null>(null);
+  const [aboutProfileHeroEl, setAboutProfileHeroEl] = useState<HTMLDivElement | null>(null);
+  const [catalogSentinelEl, setCatalogSentinelEl] = useState<HTMLDivElement | null>(null);
+  const bindCatalogSentinelRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      if (catalogStickySentinelRef) {
+        catalogStickySentinelRef.current = node;
+      }
+      setCatalogSentinelEl(node);
+    },
+    [catalogStickySentinelRef],
+  );
   const [brandMediaPreview, setBrandMediaPreview] = useState<BrandMediaLightboxItem | null>(null);
   const openBrandMediaPreview = (kind: BrandMediaKind, rawUrl?: string | null) => {
     const item = buildBrandMediaLightboxItem(kind, rawUrl, settings?.store_title);
@@ -108,56 +118,84 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     }
 
     const heroEl = hasMobileCatalogHero
-      ? centeredHeroRef.current
+      ? centeredHeroEl
       : resolvedAboutLayout === 'showcase'
-        ? aboutShowcaseHeroRef.current
-        : aboutProfileHeroRef.current;
-
-    if (!heroEl) {
-      onDynamicHeroPassedChange(false);
-      return;
-    }
+        ? (aboutShowcaseHeroEl || aboutProfileHeroEl)
+        : (aboutProfileHeroEl || aboutShowcaseHeroEl);
 
     const getPreviewOffset = () => {
       if (!isPublicPreviewMode) return 0;
       return (document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 34;
     };
 
-    const syncPassedState = () => {
-      const topThreshold = getPreviewOffset() + 4;
-      if ((window.scrollY || 0) <= 12) {
-        onDynamicHeroPassedChange(false);
-        return;
+    let lastPassed = false;
+    const emitPassed = (next: boolean) => {
+      if (next !== lastPassed) {
+        lastPassed = next;
+        onDynamicHeroPassedChange(next);
       }
-      const rect = heroEl.getBoundingClientRect();
-      onDynamicHeroPassedChange(rect.bottom <= topThreshold);
     };
 
+    const syncPassedState = () => {
+      const scrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+      const topThreshold = getPreviewOffset() + 4;
+
+      if (hasMobileCatalogHero) {
+        if (!heroEl || scrollY <= 12) {
+          emitPassed(false);
+          return;
+        }
+        const rect = heroEl.getBoundingClientRect();
+        emitPassed(rect.bottom <= topThreshold);
+        return;
+      }
+
+      // Tentang Kami deferred hero: track when the top brand identity band exits the header zone
+      // with clean hysteresis so slight upward scrolls never fall into a hero-bottom dead-zone.
+      if (!heroEl) {
+        emitPassed(scrollY > 56);
+        return;
+      }
+
+      if (scrollY <= 32) {
+        emitPassed(false);
+        return;
+      }
+
+      const rect = heroEl.getBoundingClientRect();
+      if (!lastPassed) {
+        if (scrollY > 44 && (rect.top <= topThreshold - 52 || rect.bottom <= topThreshold + 16)) {
+          emitPassed(true);
+        }
+      } else if (rect.top >= topThreshold - 20) {
+        emitPassed(false);
+      }
+    };
+
+    onDynamicHeroPassedChange(false);
     syncPassedState();
 
     let observer: IntersectionObserver | null = null;
-    if (typeof IntersectionObserver !== 'undefined') {
+    if (heroEl && typeof IntersectionObserver !== 'undefined') {
       const previewOffset = getPreviewOffset();
       observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0];
-          if (!entry) return;
-          const topThreshold = getPreviewOffset() + 4;
-          const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= topThreshold;
-          onDynamicHeroPassedChange(passed);
+        () => {
+          syncPassedState();
         },
         {
           rootMargin: `-${previewOffset}px 0px 0px 0px`,
-          threshold: 0,
+          threshold: [0, 0.25, 0.5, 0.75, 1],
         },
       );
       observer.observe(heroEl);
     }
 
     window.addEventListener('scroll', syncPassedState, { passive: true });
+    window.addEventListener('resize', syncPassedState, { passive: true });
     return () => {
       observer?.disconnect();
       window.removeEventListener('scroll', syncPassedState);
+      window.removeEventListener('resize', syncPassedState);
     };
   }, [
     isDeferredMobileTopHeader,
@@ -170,6 +208,9 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     activeTab,
     aboutSubView,
     isPublicPreviewMode,
+    centeredHeroEl,
+    aboutShowcaseHeroEl,
+    aboutProfileHeroEl,
     onDynamicHeroPassedChange,
   ]);
 
@@ -180,7 +221,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
       return;
     }
 
-    const sentinelEl = catalogStickySentinelRef?.current;
+    const sentinelEl = catalogSentinelEl || catalogStickySentinelRef?.current;
     if (!sentinelEl) {
       onCatalogFilterPassedChange(false);
       return;
@@ -235,6 +276,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     error,
     loading,
     isPublicPreviewMode,
+    catalogSentinelEl,
     catalogStickySentinelRef,
     onCatalogFilterPassedChange,
     totalCatalogItemsCount,
@@ -262,7 +304,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
       {/* Single Dynamic Storefront Header on Mobile (replaces default top bar when hero_layout === 'centered' OR when store has a Cover Banner) */}
       {hasMobileCatalogHero && (
         <header
-          ref={centeredHeroRef}
+          ref={setCenteredHeroEl}
           data-mobile-boutique-hero="true"
           data-has-cover={hasMobileCatalogCover ? 'true' : undefined}
           className={`mobile-storefront-hero-banner animate-fade-in${hasMobileCatalogCover ? ' has-store-cover' : ''}`}
@@ -995,7 +1037,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     )}
                                   </div>
                                 </section>
-                                <div ref={catalogStickySentinelRef} aria-hidden="true" style={{ height: 0, width: '100%', pointerEvents: 'none' }} />
+                                <div ref={bindCatalogSentinelRef} aria-hidden="true" style={{ height: 0, width: '100%', pointerEvents: 'none' }} />
 
                                 {isCatalogLoading ? (
                                   <div className="mobile-list-grid" style={{ marginTop: '0.75rem' }}>
@@ -1187,8 +1229,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                           canShowStoreActionMenu={canShowStoreActionMenu}
                           setActionMenuData={setActionMenuData}
                           openBrandMediaPreview={openBrandMediaPreview}
-                          aboutShowcaseHeroRef={aboutShowcaseHeroRef}
-                          aboutProfileHeroRef={aboutProfileHeroRef}
+                          aboutShowcaseHeroRef={setAboutShowcaseHeroEl}
+                          aboutProfileHeroRef={setAboutProfileHeroEl}
                           handleSafeExternalRedirect={handleSafeExternalRedirect}
                         />
                       </React.Suspense>
