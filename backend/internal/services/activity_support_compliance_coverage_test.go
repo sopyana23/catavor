@@ -196,6 +196,96 @@ func TestActivityLogRedactionChainVerifyCleanAndCSV(t *testing.T) {
 	}
 }
 
+func TestVerifyActivityLogChain_Survives90DaySelectiveArchivalAndKeyRotation(t *testing.T) {
+	db := openWave2ServicesDB(t)
+	oldKey := "legacy-jwt-secret-before-audit-separation-32chars"
+	newAuditKey := "standalone-audit-hmac-key-post-launch-64chars-0123456789abcdef"
+
+	t.Setenv("AUDIT_HMAC_LEGACY_DIGESTS", "")
+	t.Setenv("AUDIT_HMAC_PREVIOUS_KEYS", "")
+	ConfigureAuditHMACKey("", oldKey)
+	defer ConfigureAuditHMACKey("", "")
+
+	freeStore := models.Store{UserID: 1, Slug: "free-chain-arch", StoreTitle: "Free Arch", Plan: "free"}
+	if err := db.Create(&freeStore).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	// Record 3 chained rows: seq=1 (free catalog), seq=2 (free security), seq=3 (free catalog recent).
+	if err := RecordActivityErr(RecordActivityParams{
+		DB: db, StoreID: &freeStore.ID, ActorRole: "merchant", ActorName: "M1",
+		Action: "product.create", Category: "catalog", Description: "old free catalog",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecordActivityErr(RecordActivityParams{
+		DB: db, StoreID: &freeStore.ID, ActorRole: "merchant", ActorName: "M1",
+		Action: "auth.login", Category: "security", Description: "old free security",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecordActivityErr(RecordActivityParams{
+		DB: db, StoreID: &freeStore.ID, ActorRole: "merchant", ActorName: "M1",
+		Action: "product.update", Category: "catalog", Description: "recent catalog",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Age seq=1 and seq=2 to 120 days ago and re-sign cleanly so seq=1..3 form a valid aged chain.
+	agedTS := time.Now().UTC().AddDate(0, 0, -120).Truncate(time.Microsecond)
+	var rows []models.ActivityLog
+	if err := db.Order("chain_seq ASC").Find(&rows).Error; err != nil || len(rows) != 3 {
+		t.Fatalf("expected 3 chained rows, got %d err=%v", len(rows), err)
+	}
+	rows[0].CreatedAt = agedTS
+	rows[0].EntryHash = ComputeActivityHash(&rows[0], getAuditHMACKey())
+	_ = db.Save(&rows[0]).Error
+	rows[1].CreatedAt = agedTS.Add(time.Minute)
+	rows[1].PrevHash = rows[0].EntryHash
+	rows[1].EntryHash = ComputeActivityHash(&rows[1], getAuditHMACKey())
+	_ = db.Save(&rows[1]).Error
+	rows[2].PrevHash = rows[1].EntryHash
+	rows[2].EntryHash = ComputeActivityHash(&rows[2], getAuditHMACKey())
+	_ = db.Save(&rows[2]).Error
+
+	// Run 90-day selective cleanup: moves seq=1 (free catalog >90d) to archived_activity_logs, keeps seq=2 & seq=3 in activity_logs.
+	processed, err := CleanOldActivityLogs(db)
+	if err != nil || processed != 1 {
+		t.Fatalf("CleanOldActivityLogs = (%d, %v), want (1, nil)", processed, err)
+	}
+
+	// VerifyActivityLogChain MUST remain Intact=true across archived + hot union!
+	repAfterArchive, err := VerifyActivityLogChain(db, 100)
+	if err != nil || !repAfterArchive.Intact || repAfterArchive.ChainedCount != 3 {
+		t.Fatalf("chain must stay intact across 90-day selective archival, got %+v err=%v", repAfterArchive, err)
+	}
+
+	// Rotate to standalone AUDIT_HMAC_KEY with ONLY one-way legacy digest (zero plaintext oldKey passed!).
+	t.Setenv("AUDIT_HMAC_LEGACY_DIGESTS", DeriveAuditHMACDigestHex(oldKey))
+	ConfigureAuditHMACKey(newAuditKey, "")
+
+	if err := RecordActivityErr(RecordActivityParams{
+		DB: db, StoreID: &freeStore.ID, ActorRole: "superadmin", ActorName: "SA",
+		Action: "security.key_rotated", Category: "superadmin", Description: "signed with standalone AUDIT_HMAC_KEY",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	repAfterRotate, err := VerifyActivityLogChain(db, 100)
+	if err != nil || !repAfterRotate.Intact || repAfterRotate.ChainedCount != 4 || repAfterRotate.LastChainSeq != 4 {
+		t.Fatalf("chain must verify intact across standalone AUDIT_HMAC_KEY rotation, got %+v err=%v", repAfterRotate, err)
+	}
+
+	// Tampering an archived row MUST still be caught!
+	if err := db.Model(&models.ArchivedActivityLog{}).Where("chain_seq = ?", 1).Update("description", "TAMPERED_IN_ARCHIVE").Error; err != nil {
+		t.Fatal(err)
+	}
+	repArchTamper, err := VerifyActivityLogChain(db, 100)
+	if err != nil || repArchTamper.Intact {
+		t.Fatalf("tampering archived_activity_logs must fail verification, got %+v err=%v", repArchTamper, err)
+	}
+}
+
 func TestSupportLifecycleAndComplianceEmails(t *testing.T) {
 	if _, err := RunSupportLifecycle(nil, nil, "cron", "system"); err == nil {
 		t.Fatal("RunSupportLifecycle(nil) must error")

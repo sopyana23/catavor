@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -32,6 +33,7 @@ var (
 	activityChainMu    sync.Mutex
 	auditKeyMu         sync.RWMutex
 	auditHMACKey       []byte
+	auditVerifyKeys    [][]byte
 	auditWriteFailures atomic.Uint64
 )
 
@@ -41,19 +43,74 @@ func init() {
 	ConfigureAuditHMACKey(envKey, jwtSecret)
 }
 
+func deriveAuditKeyBytes(material string) []byte {
+	sum := sha256.Sum256([]byte("catavor-audit-hmac-v1|" + strings.TrimSpace(material)))
+	out := make([]byte, len(sum))
+	copy(out, sum[:])
+	return out
+}
+
+// DeriveAuditHMACDigestHex computes the one-way 64-hex SHA-256 HMAC key digest for a key material.
+// Storing this digest in AUDIT_HMAC_LEGACY_DIGESTS allows verifying historical rows after key rotation
+// without retaining the prior plaintext secret.
+func DeriveAuditHMACDigestHex(material string) string {
+	return hex.EncodeToString(deriveAuditKeyBytes(material))
+}
+
+func appendUniqueAuditKey(keys [][]byte, candidate []byte) [][]byte {
+	if len(candidate) != sha256.Size {
+		return keys
+	}
+	for _, existing := range keys {
+		if hmac.Equal(existing, candidate) {
+			return keys
+		}
+	}
+	cp := make([]byte, len(candidate))
+	copy(cp, candidate)
+	return append(keys, cp)
+}
+
 // ConfigureAuditHMACKey configures the domain-separated HMAC-SHA256 signing key
-// used for tamper-evident audit log chaining.
+// and verification key ring (supporting zero-downtime key rotation via
+// AUDIT_HMAC_LEGACY_DIGESTS and AUDIT_HMAC_PREVIOUS_KEYS without mutating historical rows).
 func ConfigureAuditHMACKey(explicitAuditKey, jwtSecret string) {
-	material := strings.TrimSpace(explicitAuditKey)
+	explicit := strings.TrimSpace(explicitAuditKey)
+	jwt := strings.TrimSpace(jwtSecret)
+	material := explicit
 	if material == "" {
-		material = strings.TrimSpace(jwtSecret)
+		material = jwt
 	}
 	if material == "" {
 		material = defaultTestHMACSeed
 	}
-	sum := sha256.Sum256([]byte("catavor-audit-hmac-v1|" + material))
+	primary := deriveAuditKeyBytes(material)
+	ring := appendUniqueAuditKey(nil, primary)
+
+	// 1. One-way 64-hex SHA-256 digests of retired audit signing keys (preimage-resistant).
+	for _, part := range strings.Split(os.Getenv("AUDIT_HMAC_LEGACY_DIGESTS"), ",") {
+		clean := strings.TrimSpace(part)
+		if len(clean) == sha256.Size*2 {
+			if decoded, err := hex.DecodeString(clean); err == nil && len(decoded) == sha256.Size {
+				ring = appendUniqueAuditKey(ring, decoded)
+			}
+		}
+	}
+	// 2. Optional previous raw audit keys (derived identically).
+	for _, part := range strings.Split(os.Getenv("AUDIT_HMAC_PREVIOUS_KEYS"), ",") {
+		clean := strings.TrimSpace(part)
+		if clean != "" {
+			ring = appendUniqueAuditKey(ring, deriveAuditKeyBytes(clean))
+		}
+	}
+	// 3. Seamless read-only verification of legacy rows when migrating from JWT_SECRET -> AUDIT_HMAC_KEY.
+	if explicit != "" && jwt != "" && explicit != jwt {
+		ring = appendUniqueAuditKey(ring, deriveAuditKeyBytes(jwt))
+	}
+
 	auditKeyMu.Lock()
-	auditHMACKey = sum[:]
+	auditHMACKey = primary
+	auditVerifyKeys = ring
 	auditKeyMu.Unlock()
 }
 
@@ -61,12 +118,37 @@ func getAuditHMACKey() []byte {
 	auditKeyMu.RLock()
 	defer auditKeyMu.RUnlock()
 	if len(auditHMACKey) == 0 {
-		sum := sha256.Sum256([]byte("catavor-audit-hmac-v1|" + defaultTestHMACSeed))
-		return sum[:]
+		return deriveAuditKeyBytes(defaultTestHMACSeed)
 	}
 	out := make([]byte, len(auditHMACKey))
 	copy(out, auditHMACKey)
 	return out
+}
+
+func getAuditVerifyKeys() [][]byte {
+	auditKeyMu.RLock()
+	defer auditKeyMu.RUnlock()
+	if len(auditVerifyKeys) == 0 {
+		return [][]byte{deriveAuditKeyBytes(defaultTestHMACSeed)}
+	}
+	out := make([][]byte, len(auditVerifyKeys))
+	for i, k := range auditVerifyKeys {
+		cp := make([]byte, len(k))
+		copy(cp, k)
+		out[i] = cp
+	}
+	return out
+}
+
+func matchesAnyAuditKey(entry *models.ActivityLog, storedHash string, keys [][]byte) bool {
+	storedBytes := []byte(storedHash)
+	for _, k := range keys {
+		computed := ComputeActivityHash(entry, k)
+		if hmac.Equal([]byte(computed), storedBytes) {
+			return true
+		}
+	}
+	return false
 }
 
 // GetAuditWriteFailures returns the total count of failed audit persistence attempts since boot.
@@ -323,6 +405,26 @@ func RecordActivityErr(params RecordActivityParams) error {
 			return err
 		}
 
+		// Also consult cold archive table so chain_seq never resets to 1 even if all hot rows were archived.
+		if tx.Migrator().HasTable(&models.ArchivedActivityLog{}) {
+			var archPrev struct {
+				ChainSeq  uint64
+				EntryHash string
+			}
+			archErr := tx.Model(&models.ArchivedActivityLog{}).
+				Select("chain_seq, entry_hash").
+				Where("entry_hash <> ''").
+				Order("chain_seq DESC, original_id DESC").
+				Limit(1).
+				Take(&archPrev).Error
+			if archErr == nil && strings.TrimSpace(archPrev.EntryHash) != "" {
+				if err == gorm.ErrRecordNotFound || archPrev.ChainSeq > prevRow.ChainSeq {
+					prevRow = archPrev
+					err = nil
+				}
+			}
+		}
+
 		prevHash := auditGenesisPrevHash
 		var nextSeq uint64 = 1
 		if err == nil && strings.TrimSpace(prevRow.EntryHash) != "" {
@@ -354,9 +456,69 @@ func VerifyActivityLogChain(db *gorm.DB, limit int) (*AuditChainReport, error) {
 		limit = 5000
 	}
 
-	var rows []models.ActivityLog
-	if err := db.Order("chain_seq ASC, id ASC").Limit(limit).Find(&rows).Error; err != nil {
+	var hotRows []models.ActivityLog
+	if err := db.Order("chain_seq DESC, id DESC").Limit(limit).Find(&hotRows).Error; err != nil {
 		return nil, err
+	}
+
+	hasArchive := db.Migrator().HasTable(&models.ArchivedActivityLog{})
+	rows := make([]models.ActivityLog, 0, len(hotRows))
+	seenChained := make(map[uint64]bool, len(hotRows))
+	for _, r := range hotRows {
+		if r.ChainSeq > 0 {
+			seenChained[r.ChainSeq] = true
+		}
+		rows = append(rows, r)
+	}
+
+	if hasArchive {
+		var archRows []models.ArchivedActivityLog
+		if err := db.Order("chain_seq DESC, original_id DESC").Limit(limit).Find(&archRows).Error; err != nil {
+			return nil, err
+		}
+		for _, a := range archRows {
+			if a.ChainSeq > 0 && seenChained[a.ChainSeq] {
+				continue
+			}
+			if a.ChainSeq > 0 {
+				seenChained[a.ChainSeq] = true
+			}
+			rows = append(rows, models.ActivityLog{
+				ID:          a.OriginalID,
+				StoreID:     a.StoreID,
+				UserID:      a.UserID,
+				ActorRole:   a.ActorRole,
+				ActorName:   a.ActorName,
+				ActorEmail:  a.ActorEmail,
+				Action:      a.Action,
+				Category:    a.Category,
+				EntityType:  a.EntityType,
+				EntityID:    a.EntityID,
+				EntityTitle: a.EntityTitle,
+				Description: a.Description,
+				Changes:     a.Changes,
+				IPAddress:   a.IPAddress,
+				UserAgent:   a.UserAgent,
+				ChainSeq:    a.ChainSeq,
+				PrevHash:    a.PrevHash,
+				EntryHash:   a.EntryHash,
+				CreatedAt:   a.CreatedAt,
+			})
+		}
+	}
+
+	// Sort descending to keep the newest `limit` head window, then reverse to chronological ascending order.
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].ChainSeq != rows[j].ChainSeq {
+			return rows[i].ChainSeq > rows[j].ChainSeq
+		}
+		return rows[i].ID > rows[j].ID
+	})
+	if len(rows) > limit {
+		rows = rows[:limit]
+	}
+	for i, j := 0, len(rows)-1; i < j; i, j = i+1, j-1 {
+		rows[i], rows[j] = rows[j], rows[i]
 	}
 
 	report := &AuditChainReport{
@@ -368,10 +530,28 @@ func VerifyActivityLogChain(db *gorm.DB, limit int) (*AuditChainReport, error) {
 		return report, nil
 	}
 
-	key := getAuditHMACKey()
+	verifyKeys := getAuditVerifyKeys()
 	chainStarted := false
 	expectedPrev := auditGenesisPrevHash
 	var expectedSeq uint64 = 1
+
+	lookupPredecessorHash := func(seq uint64) (string, bool) {
+		var hotPred struct {
+			EntryHash string
+		}
+		if err := db.Model(&models.ActivityLog{}).Select("entry_hash").Where("chain_seq = ? AND entry_hash <> ''", seq).Take(&hotPred).Error; err == nil && strings.TrimSpace(hotPred.EntryHash) != "" {
+			return strings.TrimSpace(hotPred.EntryHash), true
+		}
+		if hasArchive {
+			var archPred struct {
+				EntryHash string
+			}
+			if err := db.Model(&models.ArchivedActivityLog{}).Select("entry_hash").Where("chain_seq = ? AND entry_hash <> ''", seq).Take(&archPred).Error; err == nil && strings.TrimSpace(archPred.EntryHash) != "" {
+				return strings.TrimSpace(archPred.EntryHash), true
+			}
+		}
+		return "", false
+	}
 
 	for i := range rows {
 		r := rows[i]
@@ -391,11 +571,16 @@ func VerifyActivityLogChain(db *gorm.DB, limit int) (*AuditChainReport, error) {
 
 		if !chainStarted {
 			chainStarted = true
-			// Support partial windowed verification starting past seq=1 only when limit truncated earlier records;
-			// when starting from the beginning, seq=1 expects GENESIS.
+			// Support windowed head verification starting past seq=1; validate against immediate predecessor
+			// across activity_logs / archived_activity_logs whenever that predecessor exists in DB.
 			if r.ChainSeq > 1 && r.PrevHash != auditGenesisPrevHash {
-				expectedSeq = r.ChainSeq
-				expectedPrev = r.PrevHash
+				if predHash, found := lookupPredecessorHash(r.ChainSeq - 1); found {
+					expectedSeq = r.ChainSeq
+					expectedPrev = predHash
+				} else {
+					expectedSeq = r.ChainSeq
+					expectedPrev = r.PrevHash
+				}
 			}
 		}
 
@@ -415,8 +600,7 @@ func VerifyActivityLogChain(db *gorm.DB, limit int) (*AuditChainReport, error) {
 			return report, nil
 		}
 
-		computed := ComputeActivityHash(&r, key)
-		if !hmac.Equal([]byte(computed), []byte(r.EntryHash)) {
+		if !matchesAnyAuditKey(&r, r.EntryHash, verifyKeys) {
 			idCopy := r.ID
 			report.Intact = false
 			report.BrokenAtID = &idCopy

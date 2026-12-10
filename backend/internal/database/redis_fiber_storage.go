@@ -133,7 +133,29 @@ func (m *memoryFiberStorage) Close() error {
 	return nil
 }
 
-var lastDegradeWarnUnix atomic.Int64
+const redisStorageCircuitCooldown = 5 * time.Second
+
+var (
+	lastDegradeWarnUnix         atomic.Int64
+	redisStorageCooldownUntilMs atomic.Int64
+)
+
+// ResetRedisStorageCircuitForTest resets the Redis rate-limiter fallback cooldown between tests.
+func ResetRedisStorageCircuitForTest() {
+	redisStorageCooldownUntilMs.Store(0)
+}
+
+func isRedisStorageHealthyNow() bool {
+	if !IsRedisAvailable() {
+		return false
+	}
+	return time.Now().UnixMilli() >= redisStorageCooldownUntilMs.Load()
+}
+
+func tripRedisStorageCircuit(err error, op string) {
+	redisStorageCooldownUntilMs.Store(time.Now().Add(redisStorageCircuitCooldown).UnixMilli())
+	logRedisStorageDegraded(err, op)
+}
 
 func logRedisStorageDegraded(err error, op string) {
 	now := time.Now().Unix()
@@ -158,18 +180,22 @@ func (s *RedisFiberStorage) Get(key string) ([]byte, error) {
 	if key == "" {
 		return nil, nil
 	}
-	if !IsRedisAvailable() {
+	if !isRedisStorageHealthyNow() {
+		return s.memoryFallback.Get(key)
+	}
+	client := activeRedisClient()
+	if client == nil {
 		return s.memoryFallback.Get(key)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 
-	val, err := RedisClient.Get(ctx, s.prefix+key).Bytes()
+	val, err := client.Get(ctx, s.prefix+key).Bytes()
 	if err != nil {
 		if err == redis.Nil {
 			return nil, nil // Kunci belum ada (cache miss normal)
 		}
-		logRedisStorageDegraded(err, "Get")
+		tripRedisStorageCircuit(err, "Get")
 		return s.memoryFallback.Get(key)
 	}
 	return val, nil
@@ -179,15 +205,19 @@ func (s *RedisFiberStorage) Set(key string, val []byte, exp time.Duration) error
 	if key == "" || len(val) == 0 {
 		return nil
 	}
-	if !IsRedisAvailable() {
+	if !isRedisStorageHealthyNow() {
+		return s.memoryFallback.Set(key, val, exp)
+	}
+	client := activeRedisClient()
+	if client == nil {
 		return s.memoryFallback.Set(key, val, exp)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 
-	err := RedisClient.Set(ctx, s.prefix+key, val, exp).Err()
+	err := client.Set(ctx, s.prefix+key, val, exp).Err()
 	if err != nil {
-		logRedisStorageDegraded(err, "Set")
+		tripRedisStorageCircuit(err, "Set")
 		return s.memoryFallback.Set(key, val, exp)
 	}
 	return nil
@@ -198,13 +228,21 @@ func (s *RedisFiberStorage) Delete(key string) error {
 		return nil
 	}
 	_ = s.memoryFallback.Delete(key)
-	if !IsRedisAvailable() {
+	if !isRedisStorageHealthyNow() {
+		return nil
+	}
+	client := activeRedisClient()
+	if client == nil {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 
-	return RedisClient.Del(ctx, s.prefix+key).Err()
+	if err := client.Del(ctx, s.prefix+key).Err(); err != nil {
+		tripRedisStorageCircuit(err, "Delete")
+		return err
+	}
+	return nil
 }
 
 // Reset menghapus seluruh entri dengan prefix penyimpanan ini.

@@ -1,9 +1,11 @@
 package middleware
 
 import (
+	"errors"
 	"fmt"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -116,6 +118,57 @@ func buildStaticCSPDirectives(cfg *config.Config) (string, string) {
 		"connect-src " + connectSrc + "; " +
 		"frame-ancestors 'self'; form-action 'self'; object-src 'none'; base-uri 'self';"
 	return cspStaticPrefix, cspStaticSuffix
+}
+
+var errorLogBotTokenRe = regexp.MustCompile(`/bot[^/\s"']+`)
+
+// SanitizedErrorHandler prevents raw internal Go errors or recovered panic strings
+// from leaking to HTTP clients in staging/production while keeping 4xx client errors clear.
+func SanitizedErrorHandler(cfg *config.Config) fiber.ErrorHandler {
+	exposeInternal := false
+	if cfg != nil {
+		env := strings.ToLower(strings.TrimSpace(cfg.AppEnv))
+		exposeInternal = env == "local" || env == "development" || env == "dev"
+	}
+	return func(c *fiber.Ctx, err error) error {
+		code := fiber.StatusInternalServerError
+		msg := "Terjadi kesalahan internal pada server."
+
+		var fe *fiber.Error
+		if errors.As(err, &fe) && fe != nil {
+			code = fe.Code
+			if code < fiber.StatusInternalServerError || exposeInternal {
+				msg = fe.Message
+			}
+		} else if exposeInternal && err != nil {
+			msg = err.Error()
+		}
+
+		reqID, _ := c.Locals("requestid").(string)
+		if reqID == "" {
+			reqID = c.GetRespHeader("X-Request-ID")
+		}
+		if code >= fiber.StatusInternalServerError && err != nil {
+			safeErr := errorLogBotTokenRe.ReplaceAllString(err.Error(), "/bot[REDACTED]")
+			log.Error().
+				Int("status", code).
+				Str("method", c.Method()).
+				Str("path", c.Path()).
+				Str("request_id", reqID).
+				Str("error", safeErr).
+				Msg("Unhandled HTTP server error")
+		}
+
+		c.Set(fiber.HeaderContentType, fiber.MIMEApplicationJSONCharsetUTF8)
+		resp := fiber.Map{
+			"success": false,
+			"message": msg,
+		}
+		if reqID != "" {
+			resp["request_id"] = reqID
+		}
+		return c.Status(code).JSON(resp)
+	}
 }
 
 // RuntimeErrorNotifyHook receives critical 5xx/panic alerts without introducing package cycles.

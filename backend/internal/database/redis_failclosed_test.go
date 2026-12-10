@@ -65,3 +65,52 @@ func TestRedisMidRuntimeOutage_FailsClosedInProduction(t *testing.T) {
 		}
 	})
 }
+
+func TestRedisFiberStorage_CircuitBreakerSkipsRepeatedTimeouts(t *testing.T) {
+	mr, err := miniredis.Run()
+	if err != nil {
+		t.Fatalf("miniredis.Run: %v", err)
+	}
+	addr := mr.Addr()
+	mr.Close() // Closed loopback port causes immediate failure / short timeout on 1st call
+
+	client := redis.NewClient(&redis.Options{
+		Addr:        addr,
+		DialTimeout: 150 * time.Millisecond,
+		ReadTimeout: 150 * time.Millisecond,
+		MaxRetries:  0,
+	})
+	t.Cleanup(func() { _ = client.Close() })
+
+	restore := SetRedisClientForTesting(client, true)
+	t.Cleanup(func() {
+		ResetRedisStorageCircuitForTest()
+		restore()
+	})
+	ResetRedisStorageCircuitForTest()
+
+	st := NewRedisFiberStorage("test:cb:")
+
+	// 1st call hits dead Redis and trips the 5s circuit-breaker cooldown, falling back to memory.
+	if err := st.Set("k1", []byte("v1"), time.Minute); err != nil {
+		t.Fatalf("Set fallback failed: %v", err)
+	}
+	if isRedisStorageHealthyNow() {
+		t.Fatal("expected Redis storage circuit breaker to be tripped after error")
+	}
+
+	// 25 subsequent Get/Set calls MUST execute purely in memory (< 80ms total, zero Redis wait).
+	start := time.Now()
+	for i := 0; i < 25; i++ {
+		val, getErr := st.Get("k1")
+		if getErr != nil || string(val) != "v1" {
+			t.Fatalf("Get fallback #%d = (%q, %v), want (\"v1\", nil)", i, string(val), getErr)
+		}
+		if setErr := st.Set("k1", []byte("v1"), time.Minute); setErr != nil {
+			t.Fatalf("Set fallback #%d err=%v", i, setErr)
+		}
+	}
+	if elapsed := time.Since(start); elapsed > 100*time.Millisecond {
+		t.Fatalf("25 circuit-open rate limiter calls took %v, expected < 100ms", elapsed)
+	}
+}

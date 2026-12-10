@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -74,7 +75,17 @@ const SettingKeyPlatformStaffMFARequired = "platform_staff_mfa_required"
 //   - explicit=true jika setting eksplisit tersimpan di DB ("true"/"false").
 //   - explicit=false jika belum ada; default environment (false di local/development,
 //     fail-closed true di staging/production).
+// IsPlatformStaffMFAPolicyLocked reports whether server configuration permanently locks
+// mandatory MFA for platform staff (LOCK_PLATFORM_STAFF_MFA_REQUIRED=true).
+func IsPlatformStaffMFAPolicyLocked() bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv("LOCK_PLATFORM_STAFF_MFA_REQUIRED")))
+	return v == "true" || v == "1" || v == "yes"
+}
+
 func IsPlatformStaffMFAPolicyRequired(db *gorm.DB) (required bool, explicit bool) {
+	if IsPlatformStaffMFAPolicyLocked() {
+		return true, true
+	}
 	defaultRequired := true
 	if config.AppConfig != nil && (config.AppConfig.AppEnv == "local" || config.AppConfig.AppEnv == "development") {
 		defaultRequired = false

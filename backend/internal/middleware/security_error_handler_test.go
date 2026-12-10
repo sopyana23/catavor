@@ -1,0 +1,74 @@
+package middleware
+
+import (
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"catavor-backend/internal/config"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func TestSanitizedErrorHandler_HidesInternal500AndPreserves4xx(t *testing.T) {
+	cfg := &config.Config{AppEnv: "production", Port: "8000"}
+	app := fiber.New(fiber.Config{
+		ErrorHandler: SanitizedErrorHandler(cfg),
+	})
+	SetupSecurityMiddlewares(app, cfg)
+
+	app.Get("/panic", func(c *fiber.Ctx) error {
+		panic("pq: password authentication failed for user catavor_secret_db")
+	})
+	app.Get("/raw-err", func(c *fiber.Ctx) error {
+		return errors.New("dial tcp 127.0.0.1:5432: secret connection detail")
+	})
+	app.Get("/client-400", func(c *fiber.Ctx) error {
+		return fiber.NewError(fiber.StatusBadRequest, "Parameter halaman tidak valid.")
+	})
+
+	// 1. Panic must return sanitized JSON 500 without leaking panic string.
+	reqPanic := httptest.NewRequest(http.MethodGet, "/panic", nil)
+	respPanic, err := app.Test(reqPanic, 5000)
+	if err != nil {
+		t.Fatalf("panic request failed: %v", err)
+	}
+	panicBody, _ := io.ReadAll(respPanic.Body)
+	_ = respPanic.Body.Close()
+	if respPanic.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("panic status=%d, want 500", respPanic.StatusCode)
+	}
+	if strings.Contains(string(panicBody), "catavor_secret_db") || !strings.Contains(string(panicBody), "Terjadi kesalahan internal pada server.") {
+		t.Fatalf("panic response leaked internals or missing generic message: %s", string(panicBody))
+	}
+
+	// 2. Raw Go error must return sanitized JSON 500 without leaking dial/db string.
+	reqRaw := httptest.NewRequest(http.MethodGet, "/raw-err", nil)
+	respRaw, err := app.Test(reqRaw, 5000)
+	if err != nil {
+		t.Fatalf("raw-err request failed: %v", err)
+	}
+	rawBody, _ := io.ReadAll(respRaw.Body)
+	_ = respRaw.Body.Close()
+	if respRaw.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("raw-err status=%d, want 500", respRaw.StatusCode)
+	}
+	if strings.Contains(string(rawBody), "5432") || strings.Contains(string(rawBody), "secret connection") {
+		t.Fatalf("raw-err leaked internal details: %s", string(rawBody))
+	}
+
+	// 3. 4xx Fiber error must preserve status and client-safe message.
+	req400 := httptest.NewRequest(http.MethodGet, "/client-400", nil)
+	resp400, err := app.Test(req400, 5000)
+	if err != nil {
+		t.Fatalf("client-400 request failed: %v", err)
+	}
+	body400, _ := io.ReadAll(resp400.Body)
+	_ = resp400.Body.Close()
+	if resp400.StatusCode != http.StatusBadRequest || !strings.Contains(string(body400), "Parameter halaman tidak valid.") {
+		t.Fatalf("400 response mismatch: status=%d body=%s", resp400.StatusCode, string(body400))
+	}
+}

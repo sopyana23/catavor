@@ -338,9 +338,10 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	app := fiber.New(fiber.Config{
 		AppName:                 "Catavor Multi-Channel Commerce Server",
 		BodyLimit:               12 * 1024 * 1024,  // 12 MB max payload
-		ReadTimeout:             0,                 // Unlimited for streaming & SSE
+		ReadTimeout:             35 * time.Second,  // Melindungi origin dari slow-body/Slowloris (selaras read_body Caddy 30s)
 		WriteTimeout:            0,                 // Unlimited write deadline for persistent SSE streams (prevents net::ERR_INCOMPLETE_CHUNKED_ENCODING)
 		IdleTimeout:             300 * time.Second, // 5 menit (mencegah socket hangup saat tab idle)
+		ErrorHandler:            middleware.SanitizedErrorHandler(cfg),
 		DisableStartupMessage:   false,
 		ProxyHeader:             fiber.HeaderXForwardedFor,
 		EnableTrustedProxyCheck: true,

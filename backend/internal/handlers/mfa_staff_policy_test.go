@@ -6,6 +6,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
+	"catavor-backend/internal/mfa"
 	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
@@ -189,5 +190,55 @@ func TestPlatformStaffMFAPolicyToggle_EndToEnd(t *testing.T) {
 	}
 	if _, exists := mData["staff_policy_required"]; exists {
 		t.Fatalf("merchant mfa status must not expose staff_policy_required, got %v", mData)
+	}
+}
+
+func TestPlatformStaffMFAPolicy_LockedByServerEnv(t *testing.T) {
+	t.Setenv("LOCK_PLATFORM_STAFF_MFA_REQUIRED", "true")
+
+	prevCfg := config.AppConfig
+	cfg := testCfg()
+	cfg.AppEnv = "production"
+	config.AppConfig = cfg
+	defer func() { config.AppConfig = prevCfg }()
+
+	db := newTestDB(t)
+	// Even if a stale DB setting row says false, server env lock MUST override to (true, true).
+	_ = db.Create(&models.Setting{Key: mfa.SettingKeyPlatformStaffMFARequired, Value: "false"}).Error
+	if req, explicit := mfa.IsPlatformStaffMFAPolicyRequired(db); !req || !explicit {
+		t.Fatalf("LOCK_PLATFORM_STAFF_MFA_REQUIRED=true must force (true, true), got (%v, %v)", req, explicit)
+	}
+
+	app, _, mfaHandler := newFullMFARoutingApp(t, db, cfg)
+	adminApi := app.Group("/api/admin",
+		middleware.AuthRequired(cfg),
+		middleware.RequireAdmin(cfg),
+		middleware.RequireMFACompleted(cfg),
+	)
+	adminApi.Post("/security/staff-mfa-policy", middleware.RequirePermission(cfg, "system:admins:manage"), mfaHandler.SetPlatformStaffPolicy)
+
+	sa := models.User{Name: "Locked SA", Email: "sa-locked@catavor.test", PlatformRole: "superadmin", TwoFactorEnforced: true, TokenVersion: 1}
+	if err := sa.SetPassword("SuperPass#2026!"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&sa).Error; err != nil {
+		t.Fatal(err)
+	}
+	saSecret, _ := seedEnrolledMFAForUser(t, db, cfg, sa.ID, true)
+	saTok, saJTI, saExp, _ := middleware.GenerateTokenWithIDVerified(&sa, nil, cfg)
+	if _, err := services.CreateDurableUserSession(db, sa.ID, saJTI, saExp, "127.0.0.1", "sa-ua"); err != nil {
+		t.Fatal(err)
+	}
+
+	saCode, err := security.GenerateTOTPCode(saSecret, security.TOTPStepAt(time.Now().UTC()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, body, _ := doJSONReq(t, app, "POST", "/api/admin/security/staff-mfa-policy", saTok, map[string]interface{}{
+		"required": false,
+		"code":     saCode,
+	})
+	if st != fiber.StatusForbidden || body["code"] != "STAFF_MFA_POLICY_LOCKED" {
+		t.Fatalf("expected 403 STAFF_MFA_POLICY_LOCKED when env locked, got %d (%v)", st, body)
 	}
 }

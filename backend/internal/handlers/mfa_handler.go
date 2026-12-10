@@ -963,6 +963,10 @@ func (h *MFAHandler) SetPlatformStaffPolicy(c *fiber.Ctx) error {
 	}
 
 	targetRequired := *req.Required
+	if !targetRequired && mfa.IsPlatformStaffMFAPolicyLocked() {
+		return h.fail(c, fiber.StatusForbidden, "STAFF_MFA_POLICY_LOCKED",
+			"Kewajiban MFA staf pengelola dikunci permanen oleh konfigurasi server produksi.")
+	}
 	if targetRequired && !h.guard(c) {
 		return nil
 	}
