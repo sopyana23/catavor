@@ -1037,6 +1037,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                     <button
                       type="button"
                       className={`nav-item ${activeTab === 'catalog' ? 'active' : ''}`}
+                      aria-current={activeTab === 'catalog' ? 'page' : undefined}
                       onClick={goToCatalog}
                     >
                       <BookOpen size={20} />
@@ -1045,6 +1046,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                     <button
                       type="button"
                       className={`nav-item ${activeTab === 'about' ? 'active' : ''}`}
+                      aria-current={activeTab === 'about' ? 'page' : undefined}
                       onClick={goToAbout}
                     >
                       <Info size={20} />

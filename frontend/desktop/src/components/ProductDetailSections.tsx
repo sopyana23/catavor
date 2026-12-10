@@ -3,7 +3,7 @@ import { Calendar, ChevronDown, ChevronUp, Download, FileCheck, Heart, MapPin, P
 import { FormattedText } from './FormattedText';
 import { isNonEmptyValue } from '../constants/catalogDomainConstants';
 
-export const ProductDescriptionView: React.FC<{ description?: string; isMobile?: boolean; title?: string }> = ({ description, title }) => {
+export const ProductDescriptionView: React.FC<{ description?: string; isMobile?: boolean; title?: string }> = ({ description, isMobile = false, title }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (!isNonEmptyValue(description)) return null;
@@ -54,12 +54,14 @@ export const ProductDescriptionView: React.FC<{ description?: string; isMobile?:
       {isLong && (
         <button
           type="button"
+          aria-expanded={isExpanded}
           onClick={() => setIsExpanded(!isExpanded)}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.4rem',
-            color: 'var(--primary)',
+            minHeight: isMobile ? '44px' : undefined,
+            color: 'var(--primary-strong, var(--primary))',
             fontSize: '0.88rem',
             fontWeight: 700,
             background: 'transparent',
@@ -268,6 +270,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
               <button
                 key={info.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   setActiveTabId(info.id);
                   setIsExpanded(false);
@@ -276,6 +279,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
+                  minHeight: isMobile ? '44px' : undefined,
                   padding: isMobile ? '0.38rem 0.85rem' : '0.42rem 0.95rem',
                   borderRadius: '0.5rem',
                   fontSize: isMobile ? '0.78rem' : '0.82rem',
@@ -290,7 +294,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
                   flexShrink: 0
                 }}
               >
-                <IconComp size={13} style={{ color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--primary)' }} />
+                <IconComp size={13} style={{ color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--primary-strong, var(--primary))' }} />
                 <span>{info.label}</span>
               </button>
             );
@@ -332,12 +336,14 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
         {isLong && (
           <button
             type="button"
+            aria-expanded={isExpanded}
             onClick={() => setIsExpanded(!isExpanded)}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem',
-              color: 'var(--primary)',
+              minHeight: isMobile ? '44px' : undefined,
+              color: 'var(--primary-strong, var(--primary))',
               fontSize: isMobile ? '0.8rem' : '0.84rem',
               fontWeight: 700,
               background: 'transparent',

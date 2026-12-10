@@ -15,6 +15,7 @@ export interface ActiveCatalogFilterChipsProps {
   onClearSubType: () => void;
   onResetSort: () => void;
   onResetAll: () => void;
+  touchFriendly?: boolean;
 }
 
 /**
@@ -32,6 +33,7 @@ export const ActiveCatalogFilterChips: React.FC<ActiveCatalogFilterChipsProps> =
   onClearSubType,
   onResetSort,
   onResetAll,
+  touchFriendly = false,
 }) => {
   const chips: { key: string; label: string; onClear: () => void }[] = [];
 
@@ -63,9 +65,10 @@ export const ActiveCatalogFilterChips: React.FC<ActiveCatalogFilterChipsProps> =
           className="catavor-filter-chip"
           onClick={chip.onClear}
           title={`Hapus filter ${chip.label}`}
+          aria-label={`Hapus filter ${chip.label}`}
           style={{
-            minHeight: '32px',
-            padding: '0 0.65rem',
+            minHeight: touchFriendly ? '44px' : '32px',
+            padding: touchFriendly ? '0 0.85rem' : '0 0.65rem',
             borderRadius: '999px',
             backgroundColor: 'var(--primary-glow)',
             border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
@@ -87,8 +90,8 @@ export const ActiveCatalogFilterChips: React.FC<ActiveCatalogFilterChipsProps> =
         className="catavor-filter-reset-btn"
         onClick={onResetAll}
         style={{
-          minHeight: '32px',
-          padding: '0 0.65rem',
+          minHeight: touchFriendly ? '44px' : '32px',
+          padding: touchFriendly ? '0 0.85rem' : '0 0.65rem',
           borderRadius: '999px',
           background: 'none',
           border: 'none',

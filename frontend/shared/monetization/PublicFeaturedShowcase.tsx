@@ -155,7 +155,7 @@ export const PublicFeaturedShowcase: React.FC<PublicFeaturedShowcaseProps> = ({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.74rem', fontWeight: 700, color: '#2563eb', marginBottom: '0.25rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.74rem', fontWeight: 700, color: isDark ? '#93c5fd' : '#1d4ed8', marginBottom: '0.25rem' }}>
               <Sparkles size={14} />
               <span>Etalase Unggulan &amp; Mitra Terkurasi</span>
             </div>
@@ -179,6 +179,7 @@ export const PublicFeaturedShowcase: React.FC<PublicFeaturedShowcaseProps> = ({
                 <button
                   key={s.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSector(s.id)}
                   style={{
                     minHeight: device === 'desktop' ? '34px' : '44px',
@@ -267,7 +268,9 @@ export const PublicFeaturedShowcase: React.FC<PublicFeaturedShowcaseProps> = ({
                           padding: '0.12rem 0.45rem',
                           borderRadius: '999px',
                           backgroundColor: item.is_sponsored ? 'rgba(234, 179, 8, 0.16)' : 'rgba(37, 99, 235, 0.12)',
-                          color: item.is_sponsored ? '#b45309' : '#1d4ed8',
+                          color: item.is_sponsored
+                            ? (isDark ? '#fcd34d' : '#92400e')
+                            : (isDark ? '#93c5fd' : '#1d4ed8'),
                           marginBottom: '0.25rem',
                         }}
                       >
@@ -300,7 +303,15 @@ export const PublicFeaturedShowcase: React.FC<PublicFeaturedShowcaseProps> = ({
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.35rem', borderTop: `1px solid ${isDark ? 'rgba(148,163,184,0.14)' : '#e2e8f0'}` }}>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: isProduct ? '#059669' : '#2563eb' }}>
+                    <span
+                      style={{
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        color: isProduct
+                          ? (isDark ? '#6ee7b7' : '#047857')
+                          : (isDark ? '#93c5fd' : '#1d4ed8'),
+                      }}
+                    >
                       {isProduct && item.product_price ? formatRupiah(item.product_price) : 'Buka Katalog'}
                     </span>
                     <ArrowUpRight size={15} color={isDark ? '#94a3b8' : '#64748b'} />

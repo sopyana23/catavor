@@ -187,7 +187,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       borderRadius: '999px',
                       backgroundColor: 'var(--primary-soft)',
                       border: '1px solid var(--border-light)',
-                      color: 'var(--primary)',
+                      color: 'var(--primary-strong, var(--primary))',
                       fontSize: '0.66rem',
                       fontWeight: 800,
                       letterSpacing: '0.02em',
@@ -212,7 +212,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                   aria-label="Lihat Versi Publik"
                   title="Buka halaman detail versi publik (tema etalase toko)"
                   style={{
-                    color: 'var(--primary)',
+                    color: 'var(--primary-strong, var(--primary))',
                     backgroundColor: 'var(--primary-soft)',
                     border: '1px solid var(--border-light)',
                     display: 'inline-flex',
@@ -234,7 +234,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -669,7 +669,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
             {/* Text Info (Price, Title, Category) */}
             <div style={{ padding: '1rem', borderBottom: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary)', marginBottom: '0.35rem' }}>
+              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginBottom: '0.35rem' }}>
                 {formatRupiah(selectedFauna.price)}
               </div>
               {((((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) || ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0))) || (selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status) || (selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type)) && (
@@ -711,7 +711,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                 {selectedFauna.name}
               </h2>
               {(selectedFauna.product_type === 'fauna' || selectedFauna.product_type === 'plant') && isNonEmptyValue(selectedFauna.scientific_name) && (
-                <div style={{ fontStyle: 'italic', fontSize: '0.85rem', color: 'var(--primary)', marginBottom: '0.5rem' }}>
+                <div style={{ fontStyle: 'italic', fontSize: '0.85rem', color: 'var(--primary-strong, var(--primary))', marginBottom: '0.5rem' }}>
                   {selectedFauna.scientific_name}
                 </div>
               )}
@@ -900,7 +900,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                         borderRadius: '0.6rem',
                         border: '1px solid var(--border-light)',
                         backgroundColor: 'var(--bg-card-hover)',
-                        color: 'var(--primary)',
+                        color: 'var(--primary-strong, var(--primary))',
                         fontSize: '0.82rem',
                         fontWeight: 700,
                         cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
@@ -1101,6 +1101,8 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                   : selectedFauna.image_url) || '';
               const displayedSubView = activePurchaseSubView === 'root' ? lastPurchaseSubView : activePurchaseSubView;
               const isDrilledDown = activePurchaseSubView !== 'root';
+              const actionConfig = getItemActionConfig(selectedFauna, platformSettings?.rekber_partner_name);
+              const HeaderIcon = actionConfig.Icon;
 
               return (
                 <div
@@ -1109,6 +1111,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                   onClick={() => closeSheetWithAnimation('purchase_options')}
                 >
                   <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={actionConfig.modalTitle}
+                    data-bottom-sheet="true"
                     data-purchase-modal="true"
                     data-rekber-modal={showRekberInSheet ? 'true' : undefined}
                     className={`bottom-sheet-content ${closingSheet === 'purchase_options' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
@@ -1130,6 +1136,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                   >
                     {/* Smooth Drag Handle Area */}
                     <div
+                      data-sheet-drag-handle="true"
                       className="bottom-sheet-handle-bar"
                       onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
                       onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
@@ -1144,8 +1151,6 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
                     {/* Horizontal In-Sheet Drill-Down Track (Single Sheet & Single Backdrop) */}
                     {(() => {
-                      const actionConfig = getItemActionConfig(selectedFauna, platformSettings?.rekber_partner_name);
-                      const HeaderIcon = actionConfig.Icon;
                       return (
                         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                         <div
@@ -1421,7 +1426,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                               </div>
                             </div>
 
-                            <div style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
+                            <div data-sheet-footer="true" style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
                               <button
                                 type="button"
                                 className="btn-secondary catavor-public-modal-control"
@@ -1552,7 +1557,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                   </div>
                                 </div>
 
-                                <div style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexShrink: 0 }}>
+                                <div data-sheet-footer="true" style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexShrink: 0 }}>
                                   <a
                                     className="catavor-public-modal-control"
                                     href={safeResolveRekberHref(platformSettings?.rekber_website_url)}
@@ -1638,7 +1643,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                   </div>
                                 </div>
 
-                                <div style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
+                                <div data-sheet-footer="true" style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
                                   <button
                                     type="button"
                                     className="btn-secondary catavor-public-modal-control"

@@ -219,8 +219,8 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
             aria-label="Tutup dialog laporan"
             className="catavor-public-modal-control"
             style={{
-              minWidth: '44px',
-              minHeight: '44px',
+              minWidth: '46px',
+              minHeight: '46px',
               borderRadius: '10px',
               border: '1px solid var(--border-light)',
               background: 'var(--bg-card-hover)',
@@ -354,10 +354,19 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                 return (
                   <div
                     key={reason.id}
+                    role="radio"
+                    aria-checked={isSelected}
+                    tabIndex={0}
                     className="catavor-public-modal-control"
                     onClick={() => setReportReason(reason.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setReportReason(reason.id);
+                      }
+                    }}
                     style={{
-                      minHeight: '44px',
+                      minHeight: '46px',
                       padding: '0.85rem 1rem',
                       borderRadius: '10px',
                       border: isSelected ? '1.5px solid var(--status-closed-border, #b91c1c)' : '1px solid var(--border-light)',
@@ -414,7 +423,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
 
           {/* Section: Keterangan Tambahan */}
           <div>
-            <label style={{
+            <label htmlFor="tablet-report-notes" style={{
               fontSize: '0.78rem',
               fontWeight: 700,
               color: 'var(--text-primary)',
@@ -426,6 +435,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
               Keterangan Tambahan (Opsional)
             </label>
             <textarea
+              id="tablet-report-notes"
               className="catavor-public-modal-control"
               placeholder="Jelaskan rincian atau bukti pelanggaran yang Anda temukan untuk mempermudah investigasi..."
               value={reportNotes}
@@ -459,7 +469,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
 
           {/* Section: Email Pelapor */}
           <div>
-            <label style={{
+            <label htmlFor="tablet-report-email" style={{
               fontSize: '0.78rem',
               fontWeight: 700,
               color: 'var(--text-primary)',
@@ -472,6 +482,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
             </label>
             <div style={{ position: 'relative' }}>
               <input
+                id="tablet-report-email"
                 type="email"
                 className="catavor-public-modal-control"
                 placeholder="email@anda.com"
@@ -483,7 +494,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
                 }}
                 style={{
                   width: '100%',
-                  minHeight: '44px',
+                  minHeight: '46px',
                   padding: '0.65rem 0.75rem 0.65rem 2.4rem',
                   borderRadius: '8px',
                   border: '1px solid var(--border-light)',
@@ -548,7 +559,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
               disabled={isSubmitting}
               style={{
                 flex: 1,
-                minHeight: '44px',
+                minHeight: '46px',
                 padding: '0 1rem',
                 fontSize: '0.86rem',
                 fontWeight: 600,
@@ -570,7 +581,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
               onClick={handleSubmit}
               style={{
                 flex: 2,
-                minHeight: '44px',
+                minHeight: '46px',
                 padding: '0 1.25rem',
                 fontSize: '0.88rem',
                 fontWeight: 700,

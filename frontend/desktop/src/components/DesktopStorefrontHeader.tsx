@@ -45,7 +45,7 @@ export const DesktopStoreOwnerPreviewBar: React.FC<{
               borderRadius: '50%',
               backgroundColor: 'var(--primary-glow)',
               border: '1px solid var(--border-light)',
-              color: 'var(--primary)',
+              color: 'var(--primary-strong, var(--primary))',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -76,7 +76,7 @@ export const DesktopStoreOwnerPreviewBar: React.FC<{
               }}
               style={{
                 backgroundColor: 'var(--primary)',
-                color: '#ffffff',
+                color: 'var(--on-primary, #ffffff)',
                 border: 'none',
                 padding: '0.35rem 0.95rem',
                 borderRadius: '999px',
@@ -182,6 +182,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                     <button
                       type="button"
                       className={`catavor-pro-header-tab${activePublicTab === 'catalog' ? ' is-active' : ''}`}
+                      aria-current={activePublicTab === 'catalog' ? 'page' : undefined}
                       onClick={() => {
                         if (onSelectPublicTab) {
                           onSelectPublicTab('catalog');
@@ -199,6 +200,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                     <button
                       type="button"
                       className={`catavor-pro-header-tab${activePublicTab === 'about' ? ' is-active' : ''}`}
+                      aria-current={activePublicTab === 'about' ? 'page' : undefined}
                       onClick={() => {
                         if (onSelectPublicTab) {
                           onSelectPublicTab('about');
@@ -225,7 +227,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                       <span style={{
                         fontSize: '1.25rem',
                         fontWeight: 850,
-                        color: 'var(--primary)',
+                        color: 'var(--primary-strong, var(--primary))',
                         letterSpacing: '-0.025em',
                         fontFamily: "'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif",
                         textShadow: '0 0 16px var(--primary-glow)',

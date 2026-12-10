@@ -360,7 +360,7 @@ Terima kasih.`;
               <FormattedText text={policies[activePolicyModal].content} />
             </div>
             <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid rgba(255, 255, 255, 0.1)', background: 'rgba(15, 23, 42, 0.95)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                 Perlindungan Data & UU PDP Compliant
               </span>
               <button 
@@ -788,6 +788,7 @@ Terima kasih.`;
             className="glass-panel animate-scale-up" 
             role="dialog"
             aria-modal="true"
+            aria-labelledby="desktop-action-menu-title"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -820,7 +821,7 @@ Terima kasih.`;
                   {actionMenuData.type === 'store' ? <Store size={18} /> : <Package size={18} />}
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                  <h3 id="desktop-action-menu-title" style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                     {actionMenuData.type === 'admin_menu'
                       ? (settings.store_title || storeSlug || 'Pengelola Katalog')
                       : actionMenuData.type === 'store' 
@@ -1297,8 +1298,17 @@ Terima kasih.`;
                       return (
                         <div
                           key={reason.id}
+                          role="radio"
+                          aria-checked={isSelected}
+                          tabIndex={0}
                           className="catavor-public-modal-control"
                           onClick={() => setReportReason(reason.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setReportReason(reason.id);
+                            }
+                          }}
                           style={{
                             padding: '0.75rem 0.95rem',
                             borderRadius: '10px',
@@ -1368,7 +1378,7 @@ Terima kasih.`;
 
                 {/* Section: Keterangan Tambahan */}
                 <div>
-                  <label style={{
+                  <label htmlFor="desktop-report-notes" style={{
                     fontSize: '0.76rem',
                     fontWeight: 700,
                     color: 'var(--text-primary)',
@@ -1380,6 +1390,7 @@ Terima kasih.`;
                     Keterangan Tambahan (Opsional)
                   </label>
                   <textarea
+                    id="desktop-report-notes"
                     className="catavor-public-modal-control"
                     placeholder="Jelaskan rincian atau bukti pelanggaran yang Anda temukan untuk mempermudah investigasi..."
                     value={reportNotes}
@@ -1412,7 +1423,7 @@ Terima kasih.`;
 
                 {/* Section: Email Pelapor */}
                 <div>
-                  <label style={{
+                  <label htmlFor="desktop-report-email" style={{
                     fontSize: '0.76rem',
                     fontWeight: 700,
                     color: 'var(--text-primary)',
@@ -1425,6 +1436,7 @@ Terima kasih.`;
                   </label>
                   <div style={{ position: 'relative' }}>
                     <input
+                      id="desktop-report-email"
                       type="email"
                       className="catavor-public-modal-control"
                       placeholder="email@anda.com"

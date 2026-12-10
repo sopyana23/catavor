@@ -3384,7 +3384,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
             height: '20px',
             borderRadius: '50%',
             backgroundColor: 'var(--primary-glow)',
-            color: 'var(--primary)',
+            color: 'var(--primary-strong, var(--primary))',
             border: '1px solid var(--border-light)',
             flexShrink: 0
           }}>
@@ -3432,24 +3432,38 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.26rem 0.65rem',
-                borderRadius: '999px',
-                backgroundColor: 'var(--primary)',
-                color: 'var(--on-primary)',
+                justifyContent: 'center',
+                minWidth: '44px',
+                minHeight: '44px',
+                margin: '-10px -4px',
+                padding: '0 4px',
+                backgroundColor: 'transparent',
                 border: 'none',
-                fontSize: '0.68rem',
-                fontWeight: 800,
                 cursor: 'pointer',
-                whiteSpace: 'nowrap',
                 flexShrink: 0,
-                boxShadow: '0 2px 8px var(--primary-glow)',
-                transition: 'all 0.15s ease'
               }}
+              aria-label="Kembali ke Dashboard Admin"
               title="Kembali ke Dashboard Admin"
             >
-              <LayoutDashboard size={11} />
-              <span>Admin</span>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  padding: '0.26rem 0.65rem',
+                  borderRadius: '999px',
+                  backgroundColor: 'var(--primary)',
+                  color: 'var(--on-primary, #ffffff)',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  whiteSpace: 'nowrap',
+                  boxShadow: '0 2px 8px var(--primary-glow)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <LayoutDashboard size={11} />
+                <span>Admin</span>
+              </span>
             </button>
           </div>
         )}

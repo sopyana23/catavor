@@ -1186,6 +1186,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         }}
       >
         <div
+          data-bottom-sheet="true"
           data-mobile-bottom-sheet="unified-share"
           onClick={(e) => e.stopPropagation()}
           style={{
@@ -1325,6 +1326,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
 
           {/* Sticky Bottom Footer with Safe-Area Floor */}
           <div
+            data-sheet-footer="true"
             style={{
               flexShrink: 0,
               padding: '0.75rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',

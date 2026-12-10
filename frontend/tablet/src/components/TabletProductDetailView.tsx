@@ -478,7 +478,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK'}
               </span>
               <ChevronRight size={13} style={{ color: 'var(--text-muted)' }} />
-              <span style={{ color: 'var(--primary)', fontWeight: 800, maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ color: 'var(--primary-strong, var(--primary))', fontWeight: 800, maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {selectedFauna.name}
               </span>
             </nav>
@@ -488,6 +488,8 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
           <div style={{ position: 'relative' }} ref={detailActionDropdownRef}>
             <button
               type="button"
+              aria-label="Opsi produk"
+              aria-expanded={showDetailActionDropdown}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowDetailActionDropdown(prev => !prev);
@@ -500,7 +502,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 backgroundColor: showDetailActionDropdown ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
                 border: showDetailActionDropdown ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                 borderRadius: '10px',
-                color: showDetailActionDropdown ? 'var(--primary)' : 'var(--text-secondary)',
+                color: showDetailActionDropdown ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -884,7 +886,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
             {/* Right Column: Product Info & Specs */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div>
-                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary)', marginBottom: '0.45rem', letterSpacing: '-0.02em' }}>
+                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginBottom: '0.45rem', letterSpacing: '-0.02em' }}>
                   {formatRupiah(selectedFauna.price)}
                 </div>
 
@@ -936,7 +938,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 </h1>
 
                 {isNonEmptyValue(selectedFauna.scientific_name) && (
-                  <div style={{ fontStyle: 'italic', fontSize: '0.92rem', color: 'var(--primary)', marginBottom: '0.85rem' }}>
+                  <div style={{ fontStyle: 'italic', fontSize: '0.92rem', color: 'var(--primary-strong, var(--primary))', marginBottom: '0.85rem' }}>
                     {selectedFauna.scientific_name}
                   </div>
                 )}
@@ -1085,7 +1087,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
             <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
               Harga Produk
             </span>
-            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary)' }}>
+            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))' }}>
               {formatRupiah(selectedFauna.price)}
             </span>
           </div>

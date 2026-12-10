@@ -164,7 +164,7 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
                 <span
                   style={{
                     fontWeight: 700,
-                    color: row.highlight ? 'var(--primary)' : 'var(--text-primary)',
+                    color: row.highlight ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                     textAlign: 'right',
                     wordBreak: 'break-word',
                     letterSpacing: '0.01em',

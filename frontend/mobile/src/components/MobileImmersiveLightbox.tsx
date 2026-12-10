@@ -577,8 +577,8 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 20,
-              width: '42px',
-              height: '42px',
+              width: '44px',
+              height: '44px',
               borderRadius: '999px',
               backgroundColor: 'rgba(15, 23, 42, 0.65)',
               border: '1px solid rgba(255,255,255,0.2)',
@@ -610,8 +610,8 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 20,
-              width: '42px',
-              height: '42px',
+              width: '44px',
+              height: '44px',
               borderRadius: '999px',
               backgroundColor: 'rgba(15, 23, 42, 0.65)',
               border: '1px solid rgba(255,255,255,0.2)',
@@ -689,7 +689,7 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
             }}
             disabled={zoom <= 1.02}
             style={{
-              minHeight: '34px',
+              minHeight: '44px',
               padding: '0 0.75rem',
               borderRadius: '999px',
               border: 'none',

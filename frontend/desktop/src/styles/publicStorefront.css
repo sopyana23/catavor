@@ -628,7 +628,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary);
+  color: var(--primary-strong, var(--primary));
   font-size: 1.85rem;
   font-weight: 800;
   overflow: hidden;

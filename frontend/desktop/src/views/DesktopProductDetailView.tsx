@@ -148,6 +148,8 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <button 
+                  type="button"
+                  aria-label={isAdminDetail ? 'Kembali ke daftar item admin' : 'Kembali ke katalog'}
                   onClick={() => {
                     const slug = storeSlug || getStoreSlug() || '';
                     smartBack(() => {
@@ -206,7 +208,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   {isAdminDetail ? 'Daftar Item' : (selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK')}
                 </span>
                 <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
-                <span style={{ color: 'var(--primary)', fontWeight: 800, maxWidth: '340px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ color: 'var(--primary-strong, var(--primary))', fontWeight: 800, maxWidth: '340px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {selectedFauna.name}
                 </span>
                 {isAdminDetail && (
@@ -220,7 +222,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       borderRadius: '999px',
                       backgroundColor: 'var(--primary-soft)',
                       border: '1px solid var(--border-light)',
-                      color: 'var(--primary)',
+                      color: 'var(--primary-strong, var(--primary))',
                       fontSize: '0.7rem',
                       fontWeight: 800,
                       letterSpacing: '0.02em',
@@ -298,6 +300,8 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
               <div style={{ position: 'relative' }} ref={detailActionDropdownRef}>
                 <button
                   type="button"
+                  aria-label="Opsi dan aksi produk"
+                  aria-expanded={showDetailActionDropdown}
                   onClick={() => setShowDetailActionDropdown(prev => !prev)}
                 style={{
                   width: '36px',
@@ -305,7 +309,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   background: showDetailActionDropdown ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
                   border: showDetailActionDropdown ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                   borderRadius: '10px',
-                  color: showDetailActionDropdown ? 'var(--primary)' : 'var(--text-secondary)',
+                  color: showDetailActionDropdown ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -316,7 +320,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                 onMouseEnter={e => {
                   if (!showDetailActionDropdown) {
                     e.currentTarget.style.borderColor = 'var(--border-focus)';
-                    e.currentTarget.style.color = 'var(--primary)';
+                    e.currentTarget.style.color = 'var(--primary-strong, var(--primary))';
                   }
                 }}
                 onMouseLeave={e => {
@@ -370,9 +374,9 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           fontWeight: 700,
                           padding: '0.15rem 0.45rem',
                           borderRadius: '4px',
-                          backgroundColor: (selectedFauna as any).is_active !== false ? 'rgba(34, 197, 94, 0.12)' : 'rgba(148, 163, 184, 0.15)',
-                          color: (selectedFauna as any).is_active !== false ? '#16a34a' : 'var(--text-secondary)',
-                          border: `1px solid ${(selectedFauna as any).is_active !== false ? 'rgba(34, 197, 94, 0.3)' : 'rgba(148, 163, 184, 0.3)'}`
+                          backgroundColor: (selectedFauna as any).is_active !== false ? 'var(--status-open-bg, rgba(16, 185, 129, 0.12))' : 'rgba(148, 163, 184, 0.15)',
+                          color: (selectedFauna as any).is_active !== false ? 'var(--status-open-text, #065f46)' : 'var(--text-secondary)',
+                          border: `1px solid ${(selectedFauna as any).is_active !== false ? 'var(--status-open-border, rgba(5, 150, 105, 0.28))' : 'rgba(148, 163, 184, 0.3)'}`
                         }}>
                           {(selectedFauna as any).is_active !== false ? 'Aktif' : 'Diarsipkan'}
                         </span>
@@ -497,7 +501,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                             padding: '0.55rem 0.75rem',
                             fontSize: '0.84rem',
                             fontWeight: 500,
-                            color: '#ef4444',
+                            color: 'var(--status-closed-text, #991b1b)',
                             background: 'none',
                             border: 'none',
                             borderRadius: '0.45rem',
@@ -509,7 +513,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                         >
-                          <Trash2 size={15} style={{ color: '#ef4444', flexShrink: 0 }} />
+                          <Trash2 size={15} style={{ color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }} />
                           <span>Hapus Item</span>
                         </button>
                       </>
@@ -537,7 +541,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                             padding: '0.55rem 0.75rem',
                             fontSize: '0.84rem',
                             fontWeight: 500,
-                            color: '#ef4444',
+                            color: 'var(--status-closed-text, #991b1b)',
                             background: 'none',
                             border: 'none',
                             borderRadius: '0.45rem',
@@ -548,7 +552,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                         >
-                          <Flag size={15} style={{ color: '#ef4444', flexShrink: 0 }} />
+                          <Flag size={15} style={{ color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }} />
                           <span>Laporkan Item Ini</span>
                         </button>
                       </>
@@ -917,7 +921,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
 
               {/* Right Column: Info details */}
               <div>
-                <div style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--primary)', marginBottom: '0.5rem' }}>
+                <div style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginBottom: '0.5rem' }}>
                   {formatRupiah(selectedFauna.price)}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
@@ -1020,7 +1024,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                 </h2>
                 
                 {(selectedFauna.product_type === 'fauna' || selectedFauna.product_type === 'plant') && isNonEmptyValue(selectedFauna.scientific_name) && (
-                  <div style={{ fontStyle: 'italic', fontSize: '1rem', color: 'var(--primary)', marginBottom: '1.25rem' }}>
+                  <div style={{ fontStyle: 'italic', fontSize: '1rem', color: 'var(--primary-strong, var(--primary))', marginBottom: '1.25rem' }}>
                     {selectedFauna.scientific_name}
                   </div>
                 )}
@@ -1060,7 +1064,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         cursor: "pointer",
                         backgroundColor: "var(--primary-soft)",
                         border: "1px solid var(--border-light)",
-                        color: "var(--primary)",
+                        color: "var(--primary-strong, var(--primary))",
                         transition: "all 0.15s ease"
                       }}
                       onMouseEnter={(e) => {
@@ -1069,7 +1073,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.backgroundColor = "var(--primary-soft)";
-                        e.currentTarget.style.color = "var(--primary)";
+                        e.currentTarget.style.color = "var(--primary-strong, var(--primary))";
                       }}
                       title="Kelola & Atur Kategori Etalase untuk tipe produk ini"
                     >
@@ -1211,7 +1215,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
           }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.03em', textTransform: 'uppercase' }}>Harga Produk</span>
-              <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary)', letterSpacing: '-0.02em' }}>{formatRupiah(selectedFauna.price)}</span>
+              <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', letterSpacing: '-0.02em' }}>{formatRupiah(selectedFauna.price)}</span>
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
@@ -1371,7 +1375,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         borderRadius: '0.5rem',
                         border: '1px solid var(--border-light)',
                         backgroundColor: 'var(--bg-card-hover)',
-                        color: 'var(--primary)',
+                        color: 'var(--primary-strong, var(--primary))',
                         fontSize: '0.88rem',
                         fontWeight: 700,
                         cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',

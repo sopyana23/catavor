@@ -58,7 +58,7 @@ export function OfficialWebsiteCard({
           <Globe size={16} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.08rem', minWidth: 0, flex: 1 }}>
-          <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+          <span style={{ fontSize: '0.65rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
             Website Resmi
           </span>
           <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800, whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.35 }}>
@@ -155,6 +155,7 @@ export const ProductDescriptionView: React.FC<{ description?: string; isMobile?:
       {isLong && (
         <button
           type="button"
+          aria-expanded={isExpanded}
           onClick={() => setIsExpanded(!isExpanded)}
           style={{
             display: 'inline-flex',
@@ -369,6 +370,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
               <button
                 key={info.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   setActiveTabId(info.id);
                   setIsExpanded(false);
@@ -392,7 +394,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
                   flexShrink: 0
                 }}
               >
-                <IconComp size={13} style={{ color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--primary)' }} />
+                <IconComp size={13} style={{ color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--primary-strong, var(--primary))' }} />
                 <span>{info.label}</span>
               </button>
             );
@@ -434,6 +436,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
         {isLong && (
           <button
             type="button"
+            aria-expanded={isExpanded}
             onClick={() => setIsExpanded(!isExpanded)}
             style={{
               display: 'inline-flex',
@@ -620,7 +623,7 @@ export function SocialMediaSection({
                   </span>
                   <span style={{
                     fontSize: '0.74rem',
-                    color: hasHandle ? 'var(--primary)' : 'var(--text-secondary)',
+                    color: hasHandle ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                     fontWeight: hasHandle ? 700 : 500,
                     whiteSpace: 'normal',
                     overflowWrap: 'anywhere',
@@ -770,7 +773,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
           <MessageCircle size={18} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', flex: '1 1 150px', textAlign: 'left', minWidth: 0 }}>
-          <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', overflowWrap: 'break-word', lineHeight: 1.3 }}>{c.label || 'WhatsApp Official'}</span>
+          <span style={{ fontSize: '0.65rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', overflowWrap: 'break-word', lineHeight: 1.3 }}>{c.label || 'WhatsApp Official'}</span>
           <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 800, overflowWrap: 'anywhere', lineHeight: 1.3 }}>
             {formatPhoneNumber(c.number)}
           </span>
@@ -839,7 +842,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.14rem', minWidth: 0, flex: '1 1 150px' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.38rem' }}>
                   <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary)', boxShadow: '0 0 5px var(--primary)', flexShrink: 0, marginTop: '0.28rem' }} />
-                  <span style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', overflowWrap: 'break-word', lineHeight: 1.3 }}>
+                  <span style={{ fontSize: '0.68rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', overflowWrap: 'break-word', lineHeight: 1.3 }}>
                     {c.label || `CS ${idx + 1}`}
                   </span>
                 </div>
@@ -1341,7 +1344,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
           border: '1px solid var(--border-light)'
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', minWidth: 0, flex: '1 1 115px' }}>
-            <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+            <span style={{ fontSize: '0.65rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
               Hari Ini ({statusInfo.todayName})
             </span>
             <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800, overflowWrap: 'break-word', lineHeight: 1.3 }}>
@@ -1351,6 +1354,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
 
           <button
             type="button"
+            aria-expanded={expanded}
             onClick={(e) => {
               e.stopPropagation();
               setExpanded(!expanded);
@@ -1393,8 +1397,8 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
           gap: '0.5rem',
           animation: 'fadeIn 0.2s ease'
         }}>
-          <div style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Calendar size={12} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+          <div style={{ fontSize: '0.68rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <Calendar size={12} style={{ color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }} />
             <span>RINCIAN JADWAL MINGGUAN ({data.timezone})</span>
           </div>
 

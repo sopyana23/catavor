@@ -528,36 +528,57 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-quick-policy-title"
+            data-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
-              maxHeight: '85vh',
+              maxHeight: '90dvh',
               display: 'flex',
               flexDirection: 'column',
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               borderTop: '1px solid var(--border-light)',
               backgroundColor: 'var(--bg-card)',
               boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.28)',
+              overflow: 'visible',
               transform: isClosingQuickPolicy
                 ? 'translateY(100%)'
-                : `translateY(${Math.max(0, quickPolicyDragY)}px)`,
+                : `translateY(${quickPolicyDragY}px)`,
               transition: isQuickPolicyDragging
                 ? 'none'
                 : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               willChange: 'transform',
-              paddingBottom: 'env(safe-area-inset-bottom, 0px)'
+              paddingBottom: 0
             }}
           >
+            {/* Solid bottom apron covering elastic upward rubber-band overdrag */}
+            <div
+              aria-hidden="true"
+              data-sheet-apron="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '65px',
+                backgroundColor: 'var(--bg-card)',
+                pointerEvents: 'none',
+              }}
+            />
             {/* Clean Drag Handle + Header (Zero 'X' button per AGENTS.md Rule 7.A.3) */}
             <div
+              data-sheet-drag-handle="true"
               onTouchStart={(e) => {
                 quickPolicyTouchStartYRef.current = e.touches[0].clientY;
                 setIsQuickPolicyDragging(true);
               }}
               onTouchMove={(e) => {
                 const delta = e.touches[0].clientY - quickPolicyTouchStartYRef.current;
-                setQuickPolicyDragY(delta > 0 ? delta : 0);
+                setQuickPolicyDragY(delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80)));
               }}
               onTouchEnd={() => {
                 setIsQuickPolicyDragging(false);
@@ -585,8 +606,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 }}
               />
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldCheck size={18} strokeWidth={1.75} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                <ShieldCheck size={18} strokeWidth={1.75} style={{ color: 'var(--primary-strong, var(--primary))' }} />
+                <span id="mobile-quick-policy-title" style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {showQuickPolicyModal === 'terms' ? 'Syarat & Ketentuan' : showQuickPolicyModal === 'privacy' ? 'Kebijakan Privasi' : 'Ketentuan Penggunaan'}
                 </span>
               </div>
@@ -607,7 +628,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               <FormattedText text={policies[showQuickPolicyModal]?.content || ''} />
             </div>
 
-            <div style={{ padding: '0.85rem 1.25rem 1rem 1.25rem', borderTop: '1px solid var(--border-light)' }}>
+            <div data-sheet-footer="true" style={{ padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)' }}>
               <button
                 type="button"
                 className="btn-primary btn-full"
@@ -807,6 +828,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           style={{ touchAction: 'none' }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-filter-sheet-title"
+            data-bottom-sheet="true"
             className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -821,6 +846,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           >
             {/* Smooth Drag Handle Area */}
             <div
+              data-sheet-drag-handle="true"
               className="bottom-sheet-handle-bar"
               onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
@@ -845,9 +871,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               style={{ padding: '0 1.25rem 0.65rem', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab' }}
             >
               <div className="bottom-sheet-title-box">
-                <SlidersHorizontal size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                <SlidersHorizontal size={18} style={{ color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }} />
                 <div>
-                  <h3 className="bottom-sheet-title">Filter &amp; Urutkan Item</h3>
+                  <h3 id="mobile-filter-sheet-title" className="bottom-sheet-title">Filter &amp; Urutkan Item</h3>
                 </div>
               </div>
             </div>
@@ -872,6 +898,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                       <button
                         key={s.key}
                         type="button"
+                        aria-pressed={isSelected}
                         className="catavor-filter-option"
                         onClick={() => setSortBy(s.key as any)}
                         style={{
@@ -923,9 +950,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     <input
                       type="text"
                       className="category-search-input catavor-filter-input"
+                      aria-label="Cari kategori cepat"
                       placeholder="Cari kategori cepat..."
                       value={safeCategorySearch}
                       onChange={(e) => setCategorySearch(e.target.value)}
+                      style={{ minHeight: '44px' }}
                     />
                     {safeCategorySearch && (
                       <button
@@ -944,6 +973,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 <div className="unified-category-list-scroll-box">
                   <button
                     type="button"
+                    aria-pressed={classFilter === 'all'}
                     className={`unified-category-item catavor-filter-option ${classFilter === 'all' ? 'active' : ''}`}
                     onClick={() => setClassFilter('all')}
                   >
@@ -969,6 +999,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                         <button
                           key={cat}
                           type="button"
+                          aria-pressed={isSelected}
                           className={`unified-category-item catavor-filter-option ${isSelected ? 'active' : ''}`}
                           onClick={() => setClassFilter(cat)}
                         >
@@ -989,7 +1020,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             </div>
 
             {/* Footer Bottom Sticky Actions (Pinned Flush to Screen Bottom) */}
-            <div className="bottom-sheet-sticky-footer">
+            <div data-sheet-footer="true" className="bottom-sheet-sticky-footer">
               <button
                 type="button"
                 className="btn-secondary catavor-filter-control"
@@ -1356,6 +1387,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           onClick={() => closeSheetWithAnimation('action_menu')}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-action-menu-title"
+            data-bottom-sheet="true"
             className={`bottom-sheet-content action-menu-modal-content ${closingSheet === 'action_menu' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -1367,6 +1402,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           >
             {/* Drag Handle */}
             <div
+              data-sheet-drag-handle="true"
               className="bottom-sheet-handle-bar"
               onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
@@ -1405,7 +1441,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   {actionMenuData.type === 'store' ? <Store size={17} /> : <Package size={17} />}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h3 className="bottom-sheet-title" style={{ fontSize: '0.92rem' }}>
+                  <h3 id="mobile-action-menu-title" className="bottom-sheet-title" style={{ fontSize: '0.92rem' }}>
                     {actionMenuData.type === 'admin_menu'
                       ? (settings.store_title || storeSlug || 'Pengelola Katalog')
                       : actionMenuData.type === 'store'
@@ -1676,7 +1712,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             )}
 
             {/* Bottom Safe Cancel */}
-            <div className="bottom-sheet-sticky-footer" style={{ borderTop: 'none', paddingTop: '0.35rem' }}>
+            <div data-sheet-footer="true" className="bottom-sheet-sticky-footer" style={{ borderTop: 'none', paddingTop: '0.35rem' }}>
               <button
                 type="button"
                 className="btn-secondary btn-full"
@@ -1696,6 +1732,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           onClick={() => closeSheetWithAnimation('report')}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-report-sheet-title"
+            data-bottom-sheet="true"
             className={`bottom-sheet-content ${closingSheet === 'report' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -1709,6 +1749,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           >
             {/* Sheet Handle - Centered */}
             <div
+              data-sheet-drag-handle="true"
               className="bottom-sheet-handle-bar"
               style={{
                 width: '100%',
@@ -1758,7 +1799,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   <ShieldAlert size={18} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h3 className="bottom-sheet-title" style={{ fontSize: '0.92rem', color: 'var(--status-closed-text, #991b1b)' }}>
+                  <h3 id="mobile-report-sheet-title" className="bottom-sheet-title" style={{ fontSize: '0.92rem', color: 'var(--status-closed-text, #991b1b)' }}>
                     {reportModalData.type === 'store'
                       ? (settings.store_title ? `Laporkan Katalog: ${settings.store_title}` : 'Laporkan Katalog Ini')
                       : `Laporkan Item: ${reportModalData.item?.name || 'Item Katalog'}`}
@@ -1784,6 +1825,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                       <button
                         key={reason.id}
                         type="button"
+                        aria-pressed={isSelected}
                         className={`unified-category-item catavor-public-modal-control ${isSelected ? 'active' : ''}`}
                         onClick={() => setReportReason(reason.id)}
                         style={{ padding: '0.65rem 0.85rem' }}
@@ -1807,10 +1849,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
               {/* Additional Details (Textarea) */}
               <div>
-                <label style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <label htmlFor="mobile-report-notes" style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Keterangan Tambahan (Opsional)
                 </label>
                 <textarea
+                  id="mobile-report-notes"
                   className="search-input catavor-public-modal-control"
                   placeholder="Jelaskan detail pelanggaran yang Anda temukan..."
                   value={reportNotes}
@@ -1837,10 +1880,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
               {/* Email (Optional) */}
               <div>
-                <label style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <label htmlFor="mobile-report-email" style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Email Pelapor (Opsional)
                 </label>
                 <input
+                  id="mobile-report-email"
                   type="email"
                   className="search-input catavor-public-modal-control"
                   placeholder="email@anda.com (untuk pembaruan status laporan)"
@@ -1876,6 +1920,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
             {/* Sticky Action Footer */}
             <div
+              data-sheet-footer="true"
               className="bottom-sheet-sticky-footer"
               style={{
                 padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
@@ -1970,6 +2015,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           onClick={() => closeSheetWithAnimation('category')}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-category-sheet-title"
+            data-bottom-sheet="true"
             className={`bottom-sheet-content ${closingSheet === 'category' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -1979,6 +2028,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           >
             {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
             <div
+              data-sheet-drag-handle="true"
               className="bottom-sheet-handle-bar"
               onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
@@ -2001,14 +2051,15 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               onMouseUp={() => handleSheetDragEnd('category')}
             >
               <div className="bottom-sheet-title-box">
-                <Layers size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                <h3 className="bottom-sheet-title">Pilih Kategori Item</h3>
+                <Layers size={18} style={{ color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }} />
+                <h3 id="mobile-category-sheet-title" className="bottom-sheet-title">Pilih Kategori Item</h3>
               </div>
             </div>
 
             <div className="bottom-sheet-scrollable-body">
               <button
                 type="button"
+                aria-pressed={classFilter === 'all'}
                 className={`bottom-sheet-item ${classFilter === 'all' ? 'active' : ''}`}
                 onClick={() => {
                   setClassFilter('all');
@@ -2033,6 +2084,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   <button
                     key={cat}
                     type="button"
+                    aria-pressed={isSelected}
                     className={`bottom-sheet-item ${isSelected ? 'active' : ''}`}
                     onClick={() => {
                       setClassFilter(cat);
@@ -2062,6 +2114,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           onClick={() => closeSheetWithAnimation('sort')}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-sort-sheet-title"
+            data-bottom-sheet="true"
             className={`bottom-sheet-content ${closingSheet === 'sort' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -2071,6 +2127,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           >
             {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
             <div
+              data-sheet-drag-handle="true"
               className="bottom-sheet-handle-bar"
               onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
@@ -2093,8 +2150,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               onMouseUp={() => handleSheetDragEnd('sort')}
             >
               <div className="bottom-sheet-title-box">
-                <ArrowUpDown size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                <h3 className="bottom-sheet-title">Urutkan Item</h3>
+                <ArrowUpDown size={18} style={{ color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }} />
+                <h3 id="mobile-sort-sheet-title" className="bottom-sheet-title">Urutkan Item</h3>
               </div>
             </div>
 
@@ -2111,6 +2168,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={isSelected}
                     className={`bottom-sheet-item ${isSelected ? 'active' : ''}`}
                     onClick={() => {
                       setSortBy(opt.id as any);
@@ -2266,6 +2324,10 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           onClick={() => closeSheetWithAnimation('rekber_explainer')}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-rekber-sheet-title"
+            data-bottom-sheet="true"
             data-rekber-modal="true"
             className={`bottom-sheet-content ${closingSheet === 'rekber_explainer' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
@@ -2285,6 +2347,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           >
             {/* Smooth Drag Handle Area (Swipe up/down to drag and close) */}
             <div
+              data-sheet-drag-handle="true"
               className="bottom-sheet-handle-bar"
               onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
@@ -2312,7 +2375,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   <ShieldCheck size={20} />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+                  <h3 id="mobile-rekber-sheet-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
                     {safePlatformSettings.rekber_partner_name || 'Rekber Syariah'}
                   </h3>
                   <span style={{ fontSize: '0.7rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700 }}>
@@ -2391,7 +2454,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             </div>
 
             {/* Footer Button & Official Website Link */}
-            <div style={{ marginTop: '0.75rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexShrink: 0 }}>
+            <div data-sheet-footer="true" style={{ marginTop: '0.75rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexShrink: 0 }}>
               <a
                 className="catavor-public-modal-control"
                 href={safeResolveRekberHref(safePlatformSettings.rekber_website_url)}

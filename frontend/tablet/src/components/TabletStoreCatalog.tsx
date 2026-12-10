@@ -1478,6 +1478,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <button
                     type="button"
                     className={`catavor-pro-header-tab${activePublicTab === 'catalog' ? ' is-active' : ''}`}
+                    aria-current={activePublicTab === 'catalog' ? 'page' : undefined}
                     style={{ minHeight: '44px' }}
                     onClick={() => {
                       setSelectedFauna(null);
@@ -1499,6 +1500,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <button
                     type="button"
                     className={`catavor-pro-header-tab${activePublicTab === 'about' ? ' is-active' : ''}`}
+                    aria-current={activePublicTab === 'about' ? 'page' : undefined}
                     style={{ minHeight: '44px' }}
                     onClick={() => {
                       setSelectedFauna(null);
@@ -1535,7 +1537,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <span style={{
                     fontSize: '1.25rem',
                     fontWeight: 850,
-                    color: 'var(--primary)',
+                    color: 'var(--primary-strong, var(--primary))',
                     letterSpacing: '-0.025em',
                     fontFamily: "'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif",
                     textShadow: '0 0 16px var(--primary-glow)',
@@ -1753,7 +1755,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   borderRadius: '0.65rem',
                   border: activeFilterCount > 0 ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                   backgroundColor: activeFilterCount > 0 ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
-                  color: activeFilterCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
+                  color: activeFilterCount > 0 ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                   fontSize: '0.82rem',
                   fontWeight: 700,
                   display: 'inline-flex',
@@ -1805,7 +1807,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     borderRadius: '0.65rem',
                     border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
                     backgroundColor: 'var(--primary-glow)',
-                    color: 'var(--primary)',
+                    color: 'var(--primary-strong, var(--primary))',
                     fontSize: '0.78rem',
                     fontWeight: 700,
                     display: 'inline-flex',
@@ -1861,7 +1863,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   fontWeight: 900,
                   fontSize: isTabletMini ? '1.5rem' : '1.85rem'
                 }}
@@ -1913,7 +1915,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   )}
 
                   {settings.show_hours && (
-                    <span style={{ fontSize: '0.8rem', color: 'var(--status-success-text, #047857)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--status-open-text, #065f46)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
                       <Clock size={14} /> Buka Layanan
                     </span>
                   )}
@@ -2322,7 +2324,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           borderRadius: '0.65rem',
                           border: activeInlineCount > 0 ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: activeInlineCount > 0 ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                          color: activeInlineCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
+                          color: activeInlineCount > 0 ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                           fontSize: '0.82rem',
                           fontWeight: 700,
                           display: 'inline-flex',
@@ -2367,6 +2369,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   }}>
                     <button
                       type="button"
+                      aria-pressed={productTypeFilter === 'all'}
                       onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); }}
                       style={{
                         minHeight: '44px',
@@ -2391,6 +2394,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {availableProductTypes.includes('physical') && (
                       <button
                         type="button"
+                        aria-pressed={productTypeFilter === 'physical'}
                         onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); }}
                         style={{
                           minHeight: '44px',
@@ -2416,6 +2420,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {availableProductTypes.includes('food') && (
                       <button
                         type="button"
+                        aria-pressed={productTypeFilter === 'food'}
                         onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); }}
                         style={{
                           minHeight: '44px',
@@ -2441,6 +2446,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {availableProductTypes.includes('service') && (
                       <button
                         type="button"
+                        aria-pressed={productTypeFilter === 'service'}
                         onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); }}
                         style={{
                           minHeight: '44px',
@@ -2466,6 +2472,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {availableProductTypes.includes('digital') && (
                       <button
                         type="button"
+                        aria-pressed={productTypeFilter === 'digital'}
                         onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); }}
                         style={{
                           minHeight: '44px',
@@ -2491,6 +2498,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {availableProductTypes.includes('fauna') && (
                       <button
                         type="button"
+                        aria-pressed={productTypeFilter === 'fauna'}
                         onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); }}
                         style={{
                           minHeight: '44px',
@@ -2516,6 +2524,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {availableProductTypes.includes('plant') && (
                       <button
                         type="button"
+                        aria-pressed={productTypeFilter === 'plant'}
                         onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); }}
                         style={{
                           minHeight: '44px',
@@ -2541,6 +2550,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {availableProductTypes.includes('property') && (
                       <button
                         type="button"
+                        aria-pressed={productTypeFilter === 'property'}
                         onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); }}
                         style={{
                           minHeight: '44px',
@@ -2572,6 +2582,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{serverPagination.totalItems > 0 ? `${((serverPagination.currentPage - 1) * 15) + 1} - ${Math.min(serverPagination.currentPage * 15, serverPagination.totalItems)} dari ${serverPagination.totalItems}` : `${filteredFaunas.length} dari ${totalItemsCount}`}</strong> item
                 </span>
                 <ActiveCatalogFilterChips
+                  touchFriendly={true}
                   search={search}
                   productTypeFilter={productTypeFilter}
                   classFilter={classFilter}
@@ -2612,13 +2623,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '0 0 0.4rem 0', color: 'var(--text-primary)' }}>
                     Item Tidak Ditemukan
                   </h3>
-                  <p style={{ fontSize: '0.86rem', margin: '0 0 1.25rem 0' }}>
+                  <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0 0 1.25rem 0' }}>
                     Tidak ada produk yang cocok dengan pencarian atau filter yang dipilih.
                   </p>
                   <button
                     type="button"
-                    onClick={() => { setSearch(''); setClassFilter('all'); setProductTypeFilter('all'); }}
+                    onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); }}
                     style={{
+                      minHeight: '44px',
                       padding: '0.55rem 1.25rem',
                       borderRadius: '0.55rem',
                       backgroundColor: 'var(--bg-card-hover)',
@@ -2661,6 +2673,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           <div style={{ position: 'relative' }}>
                             <button
                               type="button"
+                              aria-expanded={openCardActionMenuId === fauna.id}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setOpenCardActionMenuId(prev => prev === fauna.id ? null : fauna.id);
@@ -2673,7 +2686,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                 borderRadius: '10px',
                                 backgroundColor: 'transparent',
                                 border: 'none',
-                                color: '#ffffff',
+                                color: openCardActionMenuId === fauna.id ? 'var(--on-primary, #ffffff)' : '#ffffff',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -2732,6 +2745,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                     alignItems: 'center',
                                     gap: '0.55rem',
                                     width: '100%',
+                                    minHeight: '44px',
                                     padding: '0.5rem 0.65rem',
                                     fontSize: '0.82rem',
                                     fontWeight: 600,
@@ -2759,6 +2773,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                     alignItems: 'center',
                                     gap: '0.55rem',
                                     width: '100%',
+                                    minHeight: '44px',
                                     padding: '0.5rem 0.65rem',
                                     fontSize: '0.82rem',
                                     fontWeight: 600,
@@ -2874,6 +2889,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         <button
                           key={pageNum}
                           type="button"
+                          aria-current={isActive ? 'page' : undefined}
                           disabled={isCatalogLoading}
                           onClick={() => {
                             fetchServerCatalog(pageNum);

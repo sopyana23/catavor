@@ -110,8 +110,8 @@ export const TabletScrollableFilterTags: React.FC<TabletScrollableFilterTagsProp
           const isSelected = selectedId === item.id;
           const Icon = item.icon;
 
-          const itemColor = isSelected ? (item.color || 'var(--primary)') : 'var(--text-secondary)';
-          const itemBg = isSelected ? (item.bgColor || 'rgba(30, 58, 138, 0.12)') : 'var(--bg-card)';
+          const itemColor = isSelected ? (item.color || 'var(--primary-strong, var(--primary))') : 'var(--text-secondary)';
+          const itemBg = isSelected ? (item.bgColor || 'var(--primary-glow)') : 'var(--bg-card)';
           const itemBorder = isSelected
             ? (item.borderColor || item.color || 'var(--primary)')
             : 'var(--border-light)';
@@ -120,6 +120,7 @@ export const TabletScrollableFilterTags: React.FC<TabletScrollableFilterTagsProp
             <button
               key={item.id}
               type="button"
+              aria-pressed={isSelected}
               data-tag-id={item.id}
               onClick={() => {
                 if (hasMovedRef.current) return;
@@ -129,8 +130,8 @@ export const TabletScrollableFilterTags: React.FC<TabletScrollableFilterTagsProp
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                minHeight: '34px',
-                padding: '0.28rem 0.72rem',
+                minHeight: '44px',
+                padding: '0.28rem 0.78rem',
                 borderRadius: '999px',
                 border: `1.5px solid ${itemBorder}`,
                 backgroundColor: itemBg,
@@ -147,7 +148,7 @@ export const TabletScrollableFilterTags: React.FC<TabletScrollableFilterTagsProp
               {Icon && (
                 <Icon
                   size={14}
-                  color={isSelected ? (item.color || 'var(--primary)') : 'var(--text-muted)'}
+                  color={isSelected ? (item.color || 'var(--primary-strong, var(--primary))') : 'var(--text-muted)'}
                   style={{ flexShrink: 0 }}
                 />
               )}

@@ -180,7 +180,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                 padding: '0.15rem 0.5rem',
                 borderRadius: '999px',
                 backgroundColor: 'var(--bg-card)',
-                color: 'var(--primary)',
+                color: 'var(--primary-strong, var(--primary))',
                 border: '1px solid var(--border-light)',
               }}
             >
@@ -260,7 +260,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
               <span aria-hidden="true">/</span>
               <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{settings.store_title || 'Katalog'}</span>
               <span aria-hidden="true">/</span>
-              <span style={{ fontWeight: 700, color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+              <span style={{ fontWeight: 700, color: 'var(--primary-strong, var(--primary))', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                 <Info size={14} /> Tentang Kami
               </span>
             </div>
@@ -369,7 +369,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                       padding: '0.15rem 0.5rem',
                       borderRadius: '999px',
                       backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary)',
+                      color: 'var(--primary-strong, var(--primary))',
                       border: '1px solid var(--border-light)',
                     }}
                   >

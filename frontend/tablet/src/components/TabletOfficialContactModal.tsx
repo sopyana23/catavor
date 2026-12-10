@@ -411,7 +411,7 @@ export const TabletOfficialContactModal: React.FC<TabletOfficialContactModalProp
                 padding: '0.65rem 1.15rem',
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--primary, #0284c7)',
-                color: '#ffffff',
+                color: 'var(--on-primary, #ffffff)',
                 border: 'none',
                 fontSize: '0.84rem',
                 fontWeight: 700,

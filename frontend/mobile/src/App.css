@@ -715,7 +715,7 @@
 }
 
 .bottom-sheet-item.active .bottom-sheet-item-name {
-  color: var(--primary);
+  color: var(--primary-strong, var(--primary));
   font-weight: 800;
 }
 
@@ -736,8 +736,9 @@
 }
 
 .bottom-sheet-item.active .bottom-sheet-item-badge {
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--primary-strong, var(--primary));
 }
 
 .bottom-sheet-radio {
@@ -857,7 +858,7 @@
 }
 
 .unified-category-item.active .unified-category-name {
-  color: var(--primary);
+  color: var(--primary-strong, var(--primary));
   font-weight: 700;
 }
 
@@ -911,12 +912,13 @@
 
 .category-search-input {
   width: 100%;
+  min-height: 44px;
   background: var(--bg-deep);
   border: 1px solid var(--border-light);
   border-radius: 0.6rem;
-  padding: 0.48rem 1.8rem 0.48rem 2rem;
+  padding: 0.55rem 2.75rem 0.55rem 2rem;
   color: var(--text-primary);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   outline: none;
   box-sizing: border-box;
   font-family: inherit;

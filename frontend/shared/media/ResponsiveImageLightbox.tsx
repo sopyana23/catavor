@@ -863,7 +863,7 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
             }}
             disabled={zoom <= 1.02}
             style={{
-              minHeight: '34px',
+              minHeight: isDesktop ? '34px' : '44px',
               padding: '0 0.78rem',
               borderRadius: '999px',
               border: 'none',

@@ -279,7 +279,7 @@
 .catavor-product-card__price {
   font-size: 1.04rem;
   font-weight: 800;
-  color: var(--primary);
+  color: var(--primary-strong, var(--primary));
   letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;

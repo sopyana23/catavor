@@ -2517,7 +2517,7 @@ body[data-theme][data-card-cta="hidden"] .catavor-product-card__cta {
 
 .catavor-pro-header-tab.is-active {
   background: var(--bg-card);
-  color: var(--primary);
+  color: var(--primary-strong, var(--primary));
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 
@@ -2617,7 +2617,7 @@ body[data-theme][data-card-cta="hidden"] .catavor-product-card__cta {
   padding: 0.06rem 0.42rem;
   border-radius: 999px;
   background: var(--primary-glow);
-  color: var(--primary);
+  color: var(--primary-strong, var(--primary));
   line-height: 1.35;
 }
 
@@ -3514,7 +3514,7 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
 
 /* Mobile Bottom Nav Active Accent & Icon Harmonization */
 .catavor-public-bottom-nav .nav-item.active {
-  color: var(--primary) !important;
+  color: var(--primary-strong, var(--primary)) !important;
 }
 
 /* Elevation Override on Detail Cards */

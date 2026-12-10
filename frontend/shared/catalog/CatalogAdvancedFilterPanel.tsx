@@ -126,7 +126,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
               height: '36px',
               borderRadius: '0.6rem',
               backgroundColor: 'var(--primary-glow)',
-              color: 'var(--primary)',
+              color: 'var(--primary-strong, var(--primary))',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -197,9 +197,10 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
               <button
                 type="button"
                 className="catavor-filter-chip"
+                aria-pressed={productTypeFilter === 'all'}
                 onClick={() => onChangeProductType('all')}
                 style={{
-                  minHeight: '40px',
+                  minHeight: isDesktopModal ? '40px' : '44px',
                   padding: '0 0.85rem',
                   borderRadius: '999px',
                   border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -223,9 +224,10 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                     key={def.key}
                     type="button"
                     className="catavor-filter-chip"
+                    aria-pressed={isSelected}
                     onClick={() => onChangeProductType(def.key)}
                     style={{
-                      minHeight: '40px',
+                      minHeight: isDesktopModal ? '40px' : '44px',
                       padding: '0 0.85rem',
                       borderRadius: '999px',
                       border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -289,6 +291,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                       key={opt.key}
                       type="button"
                       className="catavor-filter-option"
+                      aria-pressed={isSelected}
                       onClick={() => onChangeSortBy(opt.key)}
                       style={{
                         minHeight: '44px',
@@ -296,7 +299,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                         borderRadius: '0.65rem',
                         border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                         backgroundColor: isSelected ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                        color: isSelected ? 'var(--primary)' : 'var(--text-primary)',
+                        color: isSelected ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                         fontSize: '0.8rem',
                         fontWeight: isSelected ? 800 : 600,
                         textAlign: 'left',
@@ -333,7 +336,18 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                     <button
                       type="button"
                       onClick={() => onChangeSubType('all')}
-                      style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--primary-strong, var(--primary))',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        minHeight: isDesktopModal ? '32px' : '44px',
+                        padding: '0 0.4rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                      }}
                     >
                       Pilih Semua
                     </button>
@@ -343,14 +357,15 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                   <button
                     type="button"
                     className="catavor-filter-chip"
+                    aria-pressed={habitatFilter === 'all'}
                     onClick={() => onChangeSubType('all')}
                     style={{
-                      minHeight: '40px',
+                      minHeight: isDesktopModal ? '40px' : '44px',
                       padding: '0 0.8rem',
                       borderRadius: '0.6rem',
                       border: habitatFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                       backgroundColor: habitatFilter === 'all' ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                      color: habitatFilter === 'all' ? 'var(--primary)' : 'var(--text-secondary)',
+                      color: habitatFilter === 'all' ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                       fontSize: '0.78rem',
                       fontWeight: habitatFilter === 'all' ? 800 : 600,
                       cursor: 'pointer',
@@ -365,14 +380,15 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                         key={sub}
                         type="button"
                         className="catavor-filter-chip"
+                        aria-pressed={isSelected}
                         onClick={() => onChangeSubType(sub)}
                         style={{
-                          minHeight: '40px',
+                          minHeight: isDesktopModal ? '40px' : '44px',
                           padding: '0 0.8rem',
                           borderRadius: '0.6rem',
                           border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: isSelected ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                          color: isSelected ? 'var(--primary)' : 'var(--text-secondary)',
+                          color: isSelected ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                           fontSize: '0.78rem',
                           fontWeight: isSelected ? 800 : 600,
                           cursor: 'pointer',
@@ -405,7 +421,18 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                 <button
                   type="button"
                   onClick={() => onChangeCategory('all')}
-                  style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--primary-strong, var(--primary))',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    minHeight: isDesktopModal ? '32px' : '44px',
+                    padding: '0 0.4rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
                 >
                   Pilih Semua
                 </button>
@@ -421,13 +448,14 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                 <input
                   type="text"
                   className="catavor-filter-input"
+                  aria-label="Cari kategori cepat"
                   placeholder="Cari kategori cepat..."
                   value={categoryQuery}
                   onChange={(e) => setCategoryQuery(e.target.value)}
                   style={{
                     width: '100%',
-                    minHeight: '42px',
-                    padding: '0 2.1rem 0 2.2rem',
+                    minHeight: isDesktopModal ? '42px' : '44px',
+                    padding: isDesktopModal ? '0 2.1rem 0 2.2rem' : '0 2.9rem 0 2.2rem',
                     borderRadius: '0.6rem',
                     border: '1px solid var(--border-light)',
                     backgroundColor: 'var(--bg-deep)',
@@ -443,9 +471,11 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                     aria-label="Hapus pencarian kategori"
                     style={{
                       position: 'absolute',
-                      right: '0.55rem',
+                      right: isDesktopModal ? '0.45rem' : '0.1rem',
                       top: '50%',
                       transform: 'translateY(-50%)',
+                      minWidth: isDesktopModal ? '28px' : '44px',
+                      minHeight: isDesktopModal ? '28px' : '44px',
                       background: 'none',
                       border: 'none',
                       color: 'var(--text-muted)',
@@ -474,6 +504,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
               <button
                 type="button"
                 className="catavor-filter-option"
+                aria-pressed={classFilter === 'all'}
                 onClick={() => onChangeCategory('all')}
                 style={{
                   minHeight: '44px',
@@ -495,7 +526,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                   style={{
                     fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: classFilter === 'all' ? 'var(--primary)' : 'var(--text-secondary)',
+                    color: classFilter === 'all' ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.45rem',
@@ -513,6 +544,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                     key={cat}
                     type="button"
                     className="catavor-filter-option"
+                    aria-pressed={isSelected}
                     onClick={() => onChangeCategory(cat)}
                     style={{
                       minHeight: '44px',
@@ -536,7 +568,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                       style={{
                         fontSize: '0.74rem',
                         fontWeight: 700,
-                        color: isSelected ? 'var(--primary)' : 'var(--text-secondary)',
+                        color: isSelected ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',

@@ -209,7 +209,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
           </p>
           <div className="desktop-store-badges-row">
             <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Package size={14} style={{ color: 'var(--primary)' }} />
+              <Package size={14} style={{ color: 'var(--primary-strong, var(--primary))' }} />
               <strong>{totalCatalogItemsCount}</strong> Total Item
             </span>
             {settings.about_location && (
@@ -221,7 +221,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
               </span>
             )}
             {settings.show_hours && (
-              <span style={{ fontSize: '0.78rem', color: 'var(--status-success-text, #047857)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--status-open-text, #065f46)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
                 <Clock size={14} /> Buka Layanan
               </span>
             )}
@@ -281,7 +281,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
           }}
           title="Lihat Profil & Informasi Lengkap"
         >
-          <Info size={16} style={{ color: 'var(--primary)' }} />
+          <Info size={16} style={{ color: 'var(--primary-strong, var(--primary))' }} />
           <span>Tentang Kami</span>
         </button>
       </div>
@@ -378,7 +378,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     display: 'flex', 
                     alignItems: 'center', 
                     justifyContent: 'center', 
-                    color: 'var(--primary)', 
+                    color: 'var(--primary-strong, var(--primary))', 
                     flexShrink: 0 
                   }}>
                     <Sparkles size={16} />
@@ -546,6 +546,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                           <input 
                             type="text" 
                             className="search-input catavor-filter-input" 
+                            aria-label="Cari produk atau item katalog"
                             placeholder="Cari produk / item katalog..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -671,7 +672,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 borderRadius: '0.6rem',
                                 border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
                                 backgroundColor: 'var(--primary-glow)',
-                                color: 'var(--primary)',
+                                color: 'var(--primary-strong, var(--primary))',
                                 fontSize: '0.8rem',
                                 fontWeight: 700,
                                 display: 'inline-flex',
@@ -695,6 +696,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                             <button
                               type="button"
                               className="desktop-chip-btn"
+                              aria-pressed={productTypeFilter === 'all'}
                               onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
                               style={{
                                 border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -709,6 +711,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               <button
                                 type="button"
                                 className="desktop-chip-btn"
+                                aria-pressed={productTypeFilter === 'physical'}
                                 onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); setHabitatFilter('all'); }}
                                 style={{
                                   border: productTypeFilter === 'physical' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -724,6 +727,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               <button
                                 type="button"
                                 className="desktop-chip-btn"
+                                aria-pressed={productTypeFilter === 'food'}
                                 onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); setHabitatFilter('all'); }}
                                 style={{
                                   border: productTypeFilter === 'food' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -739,6 +743,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               <button
                                 type="button"
                                 className="desktop-chip-btn"
+                                aria-pressed={productTypeFilter === 'service'}
                                 onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); setHabitatFilter('all'); }}
                                 style={{
                                   border: productTypeFilter === 'service' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -754,6 +759,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               <button
                                 type="button"
                                 className="desktop-chip-btn"
+                                aria-pressed={productTypeFilter === 'digital'}
                                 onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); setHabitatFilter('all'); }}
                                 style={{
                                   border: productTypeFilter === 'digital' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -769,6 +775,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               <button
                                 type="button"
                                 className="desktop-chip-btn"
+                                aria-pressed={productTypeFilter === 'fauna'}
                                 onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); setHabitatFilter('all'); }}
                                 style={{
                                   border: productTypeFilter === 'fauna' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -784,6 +791,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               <button
                                 type="button"
                                 className="desktop-chip-btn"
+                                aria-pressed={productTypeFilter === 'plant'}
                                 onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); setHabitatFilter('all'); }}
                                 style={{
                                   border: productTypeFilter === 'plant' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -799,6 +807,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               <button
                                 type="button"
                                 className="desktop-chip-btn"
+                                aria-pressed={productTypeFilter === 'property'}
                                 onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); setHabitatFilter('all'); }}
                                 style={{
                                   border: productTypeFilter === 'property' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -865,9 +874,10 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                       /* SEARCH NO RESULTS EMPTY STATE */
                       <div className="glass-panel animate-fade-in" style={{ padding: '3.5rem 2rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '1rem' }}>
                         <Search size={44} style={{ marginBottom: '0.85rem', color: 'var(--text-muted)' }} />
-                        <h3 style={{ color: '#fff', fontSize: '1.2rem', fontWeight: 800, marginBottom: '0.35rem' }}>Item Tidak Ditemukan</h3>
-                        <p style={{ fontSize: '0.85rem', color: '#9ca3af' }}>Tidak ada item yang sesuai dengan kriteria pencarian atau filter katalog Anda.</p>
+                        <h3 style={{ color: 'var(--text-primary)', fontSize: '1.2rem', fontWeight: 800, marginBottom: '0.35rem' }}>Item Tidak Ditemukan</h3>
+                        <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Tidak ada item yang sesuai dengan kriteria pencarian atau filter katalog Anda.</p>
                         <button 
+                          type="button"
                           className="btn-secondary" 
                           onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); }}
                           style={{ marginTop: '1.25rem', padding: '0.55rem 1.25rem', fontSize: '0.8rem', fontWeight: 700, borderRadius: '0.5rem', cursor: 'pointer' }}
@@ -907,6 +917,8 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                   <div className="card-action-popover-container" style={{ position: 'relative' }}>
                                     <button
                                       type="button"
+                                      aria-label="Opsi produk"
+                                      aria-expanded={openCardActionMenuId === fauna.id}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setOpenCardActionMenuId(prev => prev === fauna.id ? null : fauna.id);
@@ -920,13 +932,13 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
-                                        color: '#ffffff',
+                                        color: openCardActionMenuId === fauna.id ? 'var(--on-primary, #ffffff)' : '#ffffff',
                                         cursor: 'pointer',
                                         transition: 'all 0.15s ease',
                                         backdropFilter: 'blur(8px)',
                                         boxShadow: openCardActionMenuId === fauna.id ? '0 0 10px var(--primary-glow)' : 'none'
                                       }}
-                                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--primary)'; e.currentTarget.style.color = '#ffffff'; }}
+                                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--primary)'; e.currentTarget.style.color = 'var(--on-primary, #ffffff)'; }}
                                       onMouseLeave={(e) => { 
                                         if (openCardActionMenuId !== fauna.id) {
                                           e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.55)'; 

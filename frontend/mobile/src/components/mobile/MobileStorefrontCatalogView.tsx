@@ -234,7 +234,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
               aria-label="Menu & Opsi Katalog"
               title="Menu & Opsi Katalog"
             >
-              <MoreVertical size={18} style={{ color: hasMobileCatalogCover ? 'var(--text-primary)' : 'var(--primary)' }} />
+              <MoreVertical size={18} style={{ color: hasMobileCatalogCover ? 'var(--text-primary)' : 'var(--primary-strong, var(--primary))' }} />
             </button>
           )}
 
@@ -298,7 +298,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                 borderRadius: '14px',
                 backgroundColor: hasMobileCatalogCover ? 'var(--bg-card)' : 'var(--primary-glow)',
                 border: hasMobileCatalogCover ? '3.5px solid var(--bg-card)' : '1px solid var(--border-light)',
-                color: 'var(--primary)',
+                color: 'var(--primary-strong, var(--primary))',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -385,7 +385,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            color: 'var(--primary)',
+                            color: 'var(--primary-strong, var(--primary))',
                             flexShrink: 0
                           }}>
                             <Sparkles size={14} />
@@ -601,6 +601,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       <input
                                         type="text"
                                         className="search-input catavor-filter-input"
+                                        aria-label="Cari item katalog"
                                         placeholder="Cari item katalog..."
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
@@ -649,8 +650,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     <div className="catavor-filter-chips-strip" style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', paddingBottom: '0.15rem', marginTop: '0.35rem', marginBottom: '0.15rem', WebkitOverflowScrolling: 'touch' }}>
                                       <button
                                         type="button"
+                                        aria-pressed={productTypeFilter === 'all'}
                                         onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); }}
                                         style={{
+                                          minHeight: '44px',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
                                           padding: '0.32rem 0.75rem',
                                           borderRadius: '20px',
                                           fontSize: '0.72rem',
@@ -669,8 +674,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       {availableProductTypes.includes('physical') && (
                                         <button
                                           type="button"
+                                          aria-pressed={productTypeFilter === 'physical'}
                                           onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); }}
                                           style={{
+                                            minHeight: '44px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
                                             padding: '0.32rem 0.75rem',
                                             borderRadius: '20px',
                                             fontSize: '0.72rem',
@@ -690,8 +699,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       {availableProductTypes.includes('food') && (
                                         <button
                                           type="button"
+                                          aria-pressed={productTypeFilter === 'food'}
                                           onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); }}
                                           style={{
+                                            minHeight: '44px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
                                             padding: '0.32rem 0.75rem',
                                             borderRadius: '20px',
                                             fontSize: '0.72rem',
@@ -711,8 +724,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       {availableProductTypes.includes('service') && (
                                         <button
                                           type="button"
+                                          aria-pressed={productTypeFilter === 'service'}
                                           onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); }}
                                           style={{
+                                            minHeight: '44px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
                                             padding: '0.32rem 0.75rem',
                                             borderRadius: '20px',
                                             fontSize: '0.72rem',
@@ -732,8 +749,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       {availableProductTypes.includes('digital') && (
                                         <button
                                           type="button"
+                                          aria-pressed={productTypeFilter === 'digital'}
                                           onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); }}
                                           style={{
+                                            minHeight: '44px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
                                             padding: '0.32rem 0.75rem',
                                             borderRadius: '20px',
                                             fontSize: '0.72rem',
@@ -753,8 +774,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       {availableProductTypes.includes('fauna') && (
                                         <button
                                           type="button"
+                                          aria-pressed={productTypeFilter === 'fauna'}
                                           onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); }}
                                           style={{
+                                            minHeight: '44px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
                                             padding: '0.32rem 0.75rem',
                                             borderRadius: '20px',
                                             fontSize: '0.72rem',
@@ -774,8 +799,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       {availableProductTypes.includes('property') && (
                                         <button
                                           type="button"
+                                          aria-pressed={productTypeFilter === 'property'}
                                           onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); }}
                                           style={{
+                                            minHeight: '44px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
                                             padding: '0.32rem 0.75rem',
                                             borderRadius: '20px',
                                             fontSize: '0.72rem',
@@ -795,8 +824,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       {availableProductTypes.includes('plant') && (
                                         <button
                                           type="button"
+                                          aria-pressed={productTypeFilter === 'plant'}
                                           onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); }}
                                           style={{
+                                            minHeight: '44px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
                                             padding: '0.32rem 0.75rem',
                                             borderRadius: '20px',
                                             fontSize: '0.72rem',
@@ -922,12 +955,13 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                   /* SEARCH NO RESULTS EMPTY STATE */
                                   <div className="glass-panel animate-fade-in" style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '0.85rem' }}>
                                     <Search size={36} style={{ marginBottom: '0.65rem', color: 'var(--text-muted)' }} />
-                                    <h3 style={{ color: '#fff', fontSize: '1rem', fontWeight: 800, marginBottom: '0.25rem' }}>Item Tidak Ditemukan</h3>
-                                    <p style={{ fontSize: '0.75rem', color: '#9ca3af' }}>Tidak ada item yang sesuai dengan kriteria pencarian atau filter katalog Anda.</p>
+                                    <h3 style={{ color: 'var(--text-primary)', fontSize: '1rem', fontWeight: 800, marginBottom: '0.25rem' }}>Item Tidak Ditemukan</h3>
+                                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Tidak ada item yang sesuai dengan kriteria pencarian atau filter katalog Anda.</p>
                                     <button
+                                      type="button"
                                       className="btn-secondary"
                                       onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); }}
-                                      style={{ marginTop: '1rem', padding: '0.5rem 1rem', fontSize: '0.75rem', fontWeight: 700, borderRadius: '0.45rem' }}
+                                      style={{ marginTop: '1rem', minHeight: '44px', padding: '0.5rem 1.1rem', fontSize: '0.78rem', fontWeight: 700, borderRadius: '0.5rem' }}
                                     >
                                       Reset Filter Pencarian
                                     </button>
@@ -947,6 +981,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             actionSlot={
                                               <button
                                                 type="button"
+                                                aria-label="Opsi item"
                                                 onClick={(e) => {
                                                   e.stopPropagation();
                                                   setActionMenuData({ type: 'item', item });
