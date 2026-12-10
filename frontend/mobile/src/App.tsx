@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useState } from 'react';
 import { hasClientSessionMarker } from '../../shared/auth/cookieSession';
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
 import {
   resolvePublicStorefrontRoute,
   type PublicStorefrontRouteMatch,
 } from '../../shared/storefront/publicStorefrontRoute';
+import { LightweightBootGate } from '../../shared/theme/LightweightBootGate';
 import type { RichTextareaProps } from './components/LazyRichTextarea';
 import { getStoreSlug } from './utils/mobileLightRouteUtils';
 
@@ -13,6 +14,8 @@ export type { RichTextareaProps };
 const MobilePublicStorefrontApp = React.lazy(() => import('./shells/MobilePublicStorefrontApp'));
 const MobilePublicLandingApp = React.lazy(() => import('./shells/MobilePublicLandingApp'));
 const MobileFullWorkspaceApp = React.lazy(() => import('./shells/MobileFullWorkspaceApp'));
+
+const POLICY_BOOT_RE = /^\/(terms|privacy|acceptable-use|acceptable_use|prohibited|subscription|transactions|moderation|syarat-ketentuan|kebijakan-privasi|ketentuan-penggunaan|barang-terlarang|ketentuan-langganan|langganan|pedoman-transaksi|standar-moderasi|policies|kebijakan|legal)(?:\/|$)/;
 
 function evaluateMobileRoute(): PublicStorefrontRouteMatch {
   if (typeof window === 'undefined') {
@@ -45,9 +48,14 @@ function evaluateMobileRoute(): PublicStorefrontRouteMatch {
   });
 }
 
-// Preload exact route shell + view chunk in parallel at t=0 to eliminate Suspense waterfalls
+// Preload exact route shell + deep leaf view chunk in parallel at t=0 to eliminate Suspense waterfalls
 const INITIAL_MOBILE_ROUTE = evaluateMobileRoute();
 if (typeof window !== 'undefined') {
+  const bootPath = window.location.pathname.toLowerCase();
+  const bootSearch = window.location.search.toLowerCase();
+  const isAboutBootPath = bootPath.includes('/about') || bootPath.includes('/tentang');
+  const isItemBootPath = bootSearch.includes('item=') || /\/p\/\d+/.test(bootPath);
+
   if (INITIAL_MOBILE_ROUTE.isPublicStorefront) {
     void import('./shells/MobilePublicStorefrontApp');
     if (INITIAL_MOBILE_ROUTE.initialItemId !== null) {
@@ -55,45 +63,59 @@ if (typeof window !== 'undefined') {
     } else {
       void import('./components/mobile/MobileStorefrontAppShell');
       void import('./components/mobile/MobileStorefrontCatalogView');
+      if (INITIAL_MOBILE_ROUTE.initialTab === 'about' || isAboutBootPath) {
+        void import('./components/mobile/MobileStorefrontAboutTab');
+      }
     }
   } else if (INITIAL_MOBILE_ROUTE.isPublicLanding) {
     void import('./shells/MobilePublicLandingApp');
     if (INITIAL_MOBILE_ROUTE.initialLandingTab === 'home') {
       void import('./components/mobile/MobileLandingHomeView');
+    } else if (INITIAL_MOBILE_ROUTE.initialLandingTab === 'help') {
+      void import('../../shared/support/SharedPublicHelpPage');
+    } else if (
+      INITIAL_MOBILE_ROUTE.initialLandingTab === 'about' ||
+      INITIAL_MOBILE_ROUTE.initialLandingTab === 'contact'
+    ) {
+      void import('../../shared/platform/SharedPublicAboutContactPage');
+    } else {
+      void import('./components/MobilePoliciesView');
     }
   } else {
     void import('./shells/MobileFullWorkspaceApp');
-    const bootPath = window.location.pathname.toLowerCase();
+    const resolvedSlug = INITIAL_MOBILE_ROUTE.slug || getStoreSlug();
     if (INITIAL_MOBILE_ROUTE.isPlatformAdminPath) {
       void import('./components/PlatformRolePortal');
       void import('./components/mobile/MobilePlatformLoginGate');
-    } else if (!INITIAL_MOBILE_ROUTE.slug && !getStoreSlug()) {
+    } else if (!resolvedSlug) {
       void import('./components/mobile/MobilePublicPortalShell');
       if (bootPath.includes('/checkout')) {
         void import('./components/mobile/MobileCheckoutView');
       } else if (bootPath.includes('/register')) {
         void import('./components/mobile/MobileRegisterWizardView');
+      } else if (/^\/(bantuan|help|support)(?:\/|$)/.test(bootPath)) {
+        void import('../../shared/support/SharedPublicHelpPage');
+      } else if (/^\/(tentang-kami|tentang|about|kontak|contact)(?:\/|$)/.test(bootPath)) {
+        void import('../../shared/platform/SharedPublicAboutContactPage');
+      } else if (POLICY_BOOT_RE.test(bootPath)) {
+        void import('./components/MobilePoliciesView');
       } else {
         void import('./components/mobile/MobileLandingHomeView');
       }
     } else if (bootPath.includes('/admin')) {
       void import('./components/mobile/MobileStorefrontAppShell');
       void import('./components/mobile/MobileMerchantAdminShell');
+    } else if (isItemBootPath) {
+      void import('./components/mobile/MobileProductDetailView');
+    } else {
+      void import('./components/mobile/MobileStorefrontAppShell');
+      void import('./components/mobile/MobileStorefrontCatalogView');
+      if (isAboutBootPath) {
+        void import('./components/mobile/MobileStorefrontAboutTab');
+      }
     }
   }
 }
-
-const ThinShellFallback: React.FC = () => (
-  <div
-    role="status"
-    aria-live="polite"
-    style={{
-      minHeight: '100vh',
-      width: '100%',
-      backgroundColor: 'var(--bg-deep, #f8fafc)',
-    }}
-  />
-);
 
 function App() {
   const [routeMatch, setRouteMatch] = useState<PublicStorefrontRouteMatch>(INITIAL_MOBILE_ROUTE);
@@ -102,7 +124,10 @@ function App() {
   );
 
   const handleSwitchToFullWorkspace = useCallback(() => {
-    setForceFullWorkspace(true);
+    void import('./shells/MobileFullWorkspaceApp');
+    startTransition(() => {
+      setForceFullWorkspace(true);
+    });
   }, []);
 
   // Automatically hand off to FullWorkspaceApp if another tab authenticates or URL leaves public thin shells
@@ -115,17 +140,21 @@ function App() {
         e.key === 'catavor_oauth_broadcast'
       ) {
         if (hasClientSessionMarker()) {
-          setForceFullWorkspace(true);
+          startTransition(() => {
+            setForceFullWorkspace(true);
+          });
         }
       }
     };
     const onPopState = () => {
       const next = evaluateMobileRoute();
-      if (!next.isPublicStorefront && !next.isPublicLanding) {
-        setForceFullWorkspace(true);
-      } else {
-        setRouteMatch(next);
-      }
+      startTransition(() => {
+        if (!next.isPublicStorefront && !next.isPublicLanding) {
+          setForceFullWorkspace(true);
+        } else {
+          setRouteMatch(next);
+        }
+      });
     };
     window.addEventListener('storage', onStorage);
     window.addEventListener('popstate', onPopState);
@@ -135,9 +164,12 @@ function App() {
     };
   }, [forceFullWorkspace]);
 
+  const activeSlug = routeMatch.slug || getStoreSlug();
+  const unifiedBootFallback = <LightweightBootGate slug={activeSlug} formFactor="mobile" />;
+
   if (!forceFullWorkspace && routeMatch.isPublicStorefront) {
     return (
-      <React.Suspense fallback={<ThinShellFallback />}>
+      <React.Suspense fallback={unifiedBootFallback}>
         <MobilePublicStorefrontApp
           initialRoute={routeMatch}
           onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
@@ -148,7 +180,7 @@ function App() {
 
   if (!forceFullWorkspace && routeMatch.isPublicLanding) {
     return (
-      <React.Suspense fallback={<ThinShellFallback />}>
+      <React.Suspense fallback={unifiedBootFallback}>
         <MobilePublicLandingApp
           initialRoute={routeMatch}
           onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
@@ -158,7 +190,7 @@ function App() {
   }
 
   return (
-    <React.Suspense fallback={<ThinShellFallback />}>
+    <React.Suspense fallback={unifiedBootFallback}>
       <MobileFullWorkspaceApp />
     </React.Suspense>
   );

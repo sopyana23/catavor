@@ -674,7 +674,23 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     return (
       <div style={{ maxWidth: '850px', margin: '0 auto', padding: '1rem 0.75rem 4rem 0.75rem' }}>
         <ErrorBoundary sectionName="Kebijakan Platform">
-          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Memuat dokumen kebijakan...</div>}>
+          <React.Suspense
+            fallback={
+              <MobileSplashGate
+                ctx={{
+                  activeTab: 'catalog',
+                  dynamicPlatformLightLogo,
+                  getStoreSlug: () => null,
+                  initialGateLogo: null,
+                  platformBranding,
+                  settings: {},
+                  settingsForm: {},
+                  storeSlug: null,
+                  themeMode: 'light',
+                }}
+              />
+            }
+          >
             <MobilePoliciesView
               initialKey={targetKey}
               onBack={() => {

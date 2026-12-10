@@ -468,9 +468,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       const params = new URLSearchParams(window.location.search);
       const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
       if (params.get('tab') === 'about' || cleanPath.endsWith('/about')) {
-        setActivePublicTab('about');
+        React.startTransition(() => {
+          setActivePublicTab('about');
+        });
       } else {
-        setActivePublicTab('catalog');
+        React.startTransition(() => {
+          setActivePublicTab('catalog');
+        });
         const parsed = parseCatalogFilterFromSearch(window.location.search);
         isPopstateFilterSyncRef.current = true;
         setSearch(parsed.search);
@@ -1111,32 +1115,49 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
 
 
+  useEffect(() => {
+    if (loading || error) return;
+    const warmSiblings = () => {
+      void import('./TabletStoreAboutView');
+      void import('./TabletProductDetailView');
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmSiblings, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmSiblings, 180);
+    return () => window.clearTimeout(timer);
+  }, [loading, error]);
+
+  const tabletGateNode = (
+    <TabletAppInitializingGate
+      activeSlug={slug}
+      currentPath={typeof window !== 'undefined' ? window.location.pathname : `/${slug}`}
+      isMerchantAdmin={false}
+      storeInfo={
+        settings
+          ? {
+              title: settings.store_title,
+              logo_url: settings.store_logo_url || '',
+              theme: settings.store_theme,
+              theme_config: settings.theme_config,
+              is_hydrated: true,
+            }
+          : null
+      }
+      storeTheme={settings?.store_theme || 'navy'}
+      dynamicPlatformLightLogo=""
+      dynamicPlatformDarkLogo=""
+      platformBranding={{ siteTitle: 'Catavor' }}
+    />
+  );
+
   // -------------------------------------------------------------
   // RENDER: Loading State (unified dynamic themed loading gate)
   // -------------------------------------------------------------
-  if (loading) {
-    return (
-      <TabletAppInitializingGate
-        activeSlug={slug}
-        currentPath={typeof window !== 'undefined' ? window.location.pathname : `/${slug}`}
-        isMerchantAdmin={false}
-        storeInfo={
-          settings
-            ? {
-                title: settings.store_title,
-                logo_url: settings.store_logo_url || '',
-                theme: settings.store_theme,
-                theme_config: settings.theme_config,
-                is_hydrated: true,
-              }
-            : null
-        }
-        storeTheme={settings?.store_theme || 'navy'}
-        dynamicPlatformLightLogo=""
-        dynamicPlatformDarkLogo=""
-        platformBranding={{ siteTitle: 'Catavor' }}
-      />
-    );
+  if (!error && (loading || (isDetailActive && !selectedFauna))) {
+    return tabletGateNode;
   }
 
   // -------------------------------------------------------------
@@ -1401,13 +1422,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // =============================================================
   if (isDetailActive && selectedFauna) {
     return (
-      <React.Suspense
-        fallback={
-          <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem' }}>
-            Memuat detail produk...
-          </div>
-        }
-      >
+      <React.Suspense fallback={tabletGateNode}>
         <TabletProductDetailView
           selectedFauna={selectedFauna}
           settings={settings}
@@ -1483,7 +1498,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     onClick={() => {
                       setSelectedFauna(null);
                       setIsDetailActive(false);
-                      setActivePublicTab('catalog');
+                      React.startTransition(() => {
+                        setActivePublicTab('catalog');
+                      });
                       const activeSlug = slug || settings?.slug || '';
                       if (activeSlug) {
                         window.history.pushState({}, '', buildPublicStorePath(activeSlug));
@@ -1505,7 +1522,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     onClick={() => {
                       setSelectedFauna(null);
                       setIsDetailActive(false);
-                      setActivePublicTab('about');
+                      React.startTransition(() => {
+                        setActivePublicTab('about');
+                      });
                       const activeSlug = slug || settings?.slug || '';
                       if (activeSlug) {
                         window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search));
@@ -1956,7 +1975,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 onClick={() => {
                   setSelectedFauna(null);
                   setIsDetailActive(false);
-                  setActivePublicTab('about');
+                  React.startTransition(() => {
+                    setActivePublicTab('about');
+                  });
                   const activeSlug = slug || settings?.slug || '';
                   if (activeSlug) {
                     window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search));
@@ -2132,20 +2153,16 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {/* 4. TAB CONTENT: TENTANG KAMI (PARITY WITH DESKTOP + TABLET RESPONSIVE ADAPTATION) */}
       {/* 4. TAB CONTENT: TENTANG KAMI (LAZY CHUNK) */}
       {!isStoreSuspended && activePublicTab === 'about' && (
-        <React.Suspense
-          fallback={
-            <div style={{ maxWidth: '1024px', margin: '2rem auto', padding: '0 1.5rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              Memuat profil katalog...
-            </div>
-          }
-        >
+        <React.Suspense fallback={tabletGateNode}>
           <TabletStoreAboutView
             slug={slug}
             settings={settings}
             isTabletMini={isTabletMini}
             storefrontWA={storefrontWA}
             onBackToCatalog={() => {
-              setActivePublicTab('catalog');
+              React.startTransition(() => {
+                setActivePublicTab('catalog');
+              });
               const activeSlug = slug || settings?.slug || '';
               if (activeSlug) {
                 const qs = buildCatalogFilterSearch(

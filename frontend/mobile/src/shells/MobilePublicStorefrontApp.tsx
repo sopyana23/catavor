@@ -385,6 +385,21 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
 
   const isHybridStore = ctrl.facets.availableProductTypes.length > 1;
 
+  useEffect(() => {
+    if (ctrl.loading || ctrl.error) return;
+    const warmSiblings = () => {
+      void import('../components/mobile/MobileStorefrontAboutTab');
+      void import('../components/mobile/MobileProductDetailView');
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmSiblings, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmSiblings, 180);
+    return () => window.clearTimeout(timer);
+  }, [ctrl.loading, ctrl.error]);
+
   const splashCtx: Record<string, any> = {
     activeTab: ctrl.activeTab,
     dynamicPlatformLightLogo,
@@ -397,7 +412,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     themeMode: 'light',
   };
 
-  if (ctrl.loading && !ctrl.error && !ctrl.isDetailActive) {
+  if (!ctrl.error && (ctrl.loading || (ctrl.isDetailActive && !ctrl.selectedFauna))) {
     return <MobileSplashGate ctx={splashCtx} />;
   }
 

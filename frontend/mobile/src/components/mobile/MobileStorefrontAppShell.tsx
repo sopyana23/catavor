@@ -6,6 +6,7 @@ import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
 import React from 'react';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
+import { MobileSplashGate } from './MobileSplashGate';
 
 const MobileStorefrontCatalogView = React.lazy(() => import('./MobileStorefrontCatalogView').then((m) => ({ default: m.MobileStorefrontCatalogView })));
 const MobileMerchantAdminShell = React.lazy(() => import('./MobileMerchantAdminShell').then((m) => ({ default: m.MobileMerchantAdminShell })));
@@ -1098,21 +1099,6 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
                           {isStoreActiveForHeader ? (
                             <div className="public-header-actions">
-                              {isAboutMainHeader && (
-                                <button
-                                  type="button"
-                                  className="public-header-catalog-pill"
-                                  tabIndex={isDeferredBarHidden ? -1 : 0}
-                                  onClick={() => goToCatalog?.()}
-                                  aria-label="Lihat Katalog Produk"
-                                  title="Lihat Katalog Produk"
-                                >
-                                  <span className="public-header-catalog-pill__inner">
-                                    <BookOpen size={13} aria-hidden="true" />
-                                    <span className="public-header-catalog-pill__label">Katalog</span>
-                                  </span>
-                                </button>
-                              )}
                               <button
                                 type="button"
                                 className="header-more-btn"
@@ -1291,7 +1277,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                   <>
                     {/* Free Plan Branding Banner (Mobile) */}
                     {(activeTab === 'catalog' || activeTab === 'about') && (
-                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-muted)' }}>Memuat katalog...</div>}>
+                    <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
                       <MobileStorefrontCatalogView ctx={catalogViewCtx} />
                     </React.Suspense>
                   )}
@@ -1300,7 +1286,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
            TAB 3: ADMIN PANEL (MOBILE) WITH STRICT MULTI-TENANT GUARD
            ========================================================== */}
                     {activeTab === 'admin' && (
-                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-muted)' }}>Memuat panel pengelola...</div>}>
+                    <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
                       <MobileMerchantAdminShell ctx={ctx} />
                     </React.Suspense>
                   )}

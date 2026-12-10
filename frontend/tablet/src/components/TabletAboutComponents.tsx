@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronRight,
-  AlertCircle,
   MessageCircle,
   Globe,
   ExternalLink,
@@ -213,23 +212,16 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
             </div>
           </div>
 
-          <span style={{ 
-            fontSize: '0.72rem', 
-            fontWeight: 800, 
-            padding: '0.28rem 0.7rem', 
-            borderRadius: '20px', 
-            backgroundColor: statusInfo.badgeBg, 
-            color: statusInfo.badgeColor, 
-            border: `1px solid ${statusInfo.badgeBorder}`, 
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            whiteSpace: 'nowrap',
-            flexShrink: 0,
-            marginLeft: 'auto',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
-          }}>
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: statusInfo.badgeColor, display: 'inline-block', flexShrink: 0, boxShadow: `0 0 6px ${statusInfo.badgeColor}` }} />
+          <span
+            className="catavor-about-hours-badge"
+            data-hours-status={statusInfo.status}
+            style={{
+              fontSize: '0.72rem',
+              padding: '0.28rem 0.7rem',
+              marginLeft: 'auto',
+            }}
+          >
+            <span className="catavor-about-hours-badge__dot" aria-hidden="true" />
             {statusInfo.badgeText}
           </span>
         </div>
@@ -333,30 +325,24 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
                       {day}
                     </span>
                   </div>
-                  <span style={{ 
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    color: isClosed ? 'var(--status-closed-text, #991b1b)' : (isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)'), 
-                    fontWeight: isClosed ? 800 : (isToday ? 800 : 700),
-                    fontSize: isClosed ? '0.74rem' : '0.78rem',
-                    backgroundColor: isClosed ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))' : 'transparent',
-                    padding: isClosed ? '0.12rem 0.5rem' : '0',
-                    borderRadius: isClosed ? '9999px' : '0',
-                    border: isClosed ? '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))' : 'none'
-                  }}>
-                    {isClosed ? (
-                      <>
-                        <AlertCircle size={11} style={{ flexShrink: 0, color: 'var(--status-closed-text, #991b1b)' }} />
-                        <span>TUTUP</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock size={11} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)' }} />
-                        <span>{`${daySched.open} - ${daySched.close} ${data.timezone}`}</span>
-                      </>
-                    )}
-                  </span>
+                  {isClosed ? (
+                    <span className="catavor-about-day-closed-badge" style={{ fontSize: '0.74rem' }}>
+                      <Clock size={11} style={{ flexShrink: 0, opacity: 0.72 }} />
+                      <span>Tutup</span>
+                    </span>
+                  ) : (
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                      color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
+                      fontWeight: isToday ? 800 : 700,
+                      fontSize: '0.78rem',
+                    }}>
+                      <Clock size={11} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)' }} />
+                      <span>{`${daySched.open} - ${daySched.close} ${data.timezone}`}</span>
+                    </span>
+                  )}
                 </div>
               );
             })}

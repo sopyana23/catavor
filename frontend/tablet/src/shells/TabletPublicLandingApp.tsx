@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import '../styles/publicLanding.css';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
@@ -9,6 +9,7 @@ import {
 } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { TabletAppInitializingGate } from '../components/TabletAppShellGates';
 import type { PolicyKey } from '../components/TabletPoliciesView';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 
@@ -56,6 +57,8 @@ export const TabletPublicLandingApp: React.FC<TabletPublicLandingAppProps> = ({
     portalTab,
     setPortalTab,
     platformSettings,
+    platformBranding,
+    dynamicPlatformLightLogo,
     subscriptionPlans,
     dynamicFaqs,
     handleLandingPlanSelect,
@@ -67,6 +70,38 @@ export const TabletPublicLandingApp: React.FC<TabletPublicLandingAppProps> = ({
     onSwitchToFullWorkspace,
     onSyncAnalytics: handleSyncAnalytics,
   });
+
+  useEffect(() => {
+    const warmSiblings = () => {
+      void import('../components/TabletPublicLanding');
+      void import('../../../shared/support/SharedPublicHelpPage');
+      void import('../../../shared/platform/SharedPublicAboutContactPage');
+      void import('../components/TabletPoliciesView');
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmSiblings, { timeout: 1400 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmSiblings, 200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const landingGateFallback = useMemo(
+    () => (
+      <TabletAppInitializingGate
+        activeSlug={null}
+        currentPath={typeof window !== 'undefined' ? window.location.pathname : '/'}
+        isMerchantAdmin={false}
+        storeInfo={null}
+        storeTheme="navy"
+        dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+        dynamicPlatformDarkLogo=""
+        platformBranding={platformBranding}
+      />
+    ),
+    [dynamicPlatformLightLogo, platformBranding],
+  );
 
   const handleSubpageNavigate = useCallback(
     (targetPath: string) => {
@@ -119,24 +154,7 @@ export const TabletPublicLandingApp: React.FC<TabletPublicLandingAppProps> = ({
       </React.Suspense>
 
       {portalTab === 'home' ? (
-        <React.Suspense
-          fallback={
-            <div
-              style={{
-                minHeight: '100vh',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: '#f8fafc',
-                color: '#475569',
-                fontSize: '0.92rem',
-                fontWeight: 600,
-              }}
-            >
-              Memuat beranda Catavor...
-            </div>
-          }
-        >
+        <React.Suspense fallback={landingGateFallback}>
           <TabletPublicLanding
             rekberEnabled={rekberEnabled}
             rekberLogoUrl={rekberLogoUrl}
@@ -212,13 +230,7 @@ export const TabletPublicLandingApp: React.FC<TabletPublicLandingAppProps> = ({
           {portalTab === 'help' && (
             <main style={{ padding: '0.5rem 0 3rem 0' }}>
               <ErrorBoundary sectionName="Pusat Bantuan">
-                <React.Suspense
-                  fallback={
-                    <div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>
-                      Memuat pusat bantuan...
-                    </div>
-                  }
-                >
+                <React.Suspense fallback={landingGateFallback}>
                   <SharedPublicHelpPage
                     formFactor="tablet"
                     platformSettings={platformSettings}
@@ -233,13 +245,7 @@ export const TabletPublicLandingApp: React.FC<TabletPublicLandingAppProps> = ({
           {(portalTab === 'about' || portalTab === 'contact') && (
             <main style={{ padding: '0.5rem 0 3rem 0' }}>
               <ErrorBoundary sectionName={portalTab === 'contact' ? 'Kontak Resmi' : 'Tentang Kami'}>
-                <React.Suspense
-                  fallback={
-                    <div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>
-                      Memuat halaman...
-                    </div>
-                  }
-                >
+                <React.Suspense fallback={landingGateFallback}>
                   <SharedPublicAboutContactPage
                     mode={portalTab === 'contact' ? 'contact' : 'about'}
                     formFactor="tablet"
@@ -254,20 +260,7 @@ export const TabletPublicLandingApp: React.FC<TabletPublicLandingAppProps> = ({
           {PUBLIC_LANDING_POLICY_TABS.has(portalTab) && (
             <main style={{ padding: '1rem 0 3rem 0' }}>
               <ErrorBoundary sectionName="Kebijakan Platform">
-                <React.Suspense
-                  fallback={
-                    <div
-                      style={{
-                        padding: '2rem',
-                        textAlign: 'center',
-                        color: '#475569',
-                        fontSize: '0.875rem',
-                      }}
-                    >
-                      Memuat kebijakan...
-                    </div>
-                  }
-                >
+                <React.Suspense fallback={landingGateFallback}>
                   <TabletPoliciesView
                     initialKey={portalTab as PolicyKey}
                     onOpenHelpdesk={() => setPortalTab('login')}

@@ -1,4 +1,4 @@
-import { ShieldCheck, Lock, MessageCircle, Heart, Truck, Globe, ExternalLink, ChevronUp, ChevronDown, MapPin, Calendar, Download, Package, FileCheck, Sprout, ChevronLeft, ChevronRight, Trash2, Smartphone, CheckCircle2, Plus, Share2, Check, Copy, QrCode, Clock, AlertCircle } from 'lucide-react';
+import { ShieldCheck, Lock, MessageCircle, Heart, Truck, Globe, ExternalLink, ChevronUp, ChevronDown, MapPin, Calendar, Download, Package, FileCheck, Sprout, ChevronLeft, ChevronRight, Trash2, Smartphone, CheckCircle2, Plus, Share2, Check, Copy, QrCode, Clock } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
 import { isNonEmptyValue, extractSocialHandle, type PaginationProps, parseWAContacts, formatPhoneNumber, type WAContactItem, parseOperationalHours, getOperationalStatus, type DaySchedule, INDO_DAYS_LIST, DEFAULT_OPERATIONAL_HOURS, type OperationalHoursData } from '../../utils/mobileAppConstants';
 import { renderSocialIcon } from '../../utils/mobileStoreIcons';
@@ -1310,23 +1310,16 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
             </div>
           </div>
 
-          <span style={{
-            fontSize: '0.68rem',
-            fontWeight: 800,
-            padding: '0.25rem 0.65rem',
-            borderRadius: '20px',
-            backgroundColor: statusInfo.badgeBg,
-            color: statusInfo.badgeColor,
-            border: `1px solid ${statusInfo.badgeBorder}`,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.3rem',
-            whiteSpace: 'nowrap',
-            flexShrink: 0,
-            marginLeft: 'auto',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
-          }}>
-            <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: statusInfo.badgeColor, display: 'inline-block', flexShrink: 0, boxShadow: `0 0 6px ${statusInfo.badgeColor}` }} />
+          <span
+            className="catavor-about-hours-badge"
+            data-hours-status={statusInfo.status}
+            style={{
+              fontSize: '0.68rem',
+              padding: '0.25rem 0.65rem',
+              marginLeft: 'auto',
+            }}
+          >
+            <span className="catavor-about-hours-badge__dot" aria-hidden="true" style={{ width: '5px', height: '5px' }} />
             {statusInfo.badgeText}
           </span>
         </div>
@@ -1430,30 +1423,24 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
                       {day}
                     </span>
                   </div>
-                  <span style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.25rem',
-                    color: isClosed ? 'var(--status-closed-text, #991b1b)' : (isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)'),
-                    fontWeight: isClosed ? 800 : (isToday ? 800 : 700),
-                    fontSize: isClosed ? '0.72rem' : '0.75rem',
-                    backgroundColor: isClosed ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))' : 'transparent',
-                    padding: isClosed ? '0.1rem 0.45rem' : '0',
-                    borderRadius: isClosed ? '9999px' : '0',
-                    border: isClosed ? '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))' : 'none'
-                  }}>
-                    {isClosed ? (
-                      <>
-                        <AlertCircle size={10} style={{ flexShrink: 0, color: 'var(--status-closed-text, #991b1b)' }} />
-                        <span>TUTUP</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock size={10} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)' }} />
-                        <span>{`${daySched.open} - ${daySched.close} ${data.timezone}`}</span>
-                      </>
-                    )}
-                  </span>
+                  {isClosed ? (
+                    <span className="catavor-about-day-closed-badge" style={{ fontSize: '0.7rem' }}>
+                      <Clock size={10} style={{ flexShrink: 0, opacity: 0.72 }} />
+                      <span>Tutup</span>
+                    </span>
+                  ) : (
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.25rem',
+                      color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
+                      fontWeight: isToday ? 800 : 700,
+                      fontSize: '0.75rem',
+                    }}>
+                      <Clock size={10} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)' }} />
+                      <span>{`${daySched.open} - ${daySched.close} ${data.timezone}`}</span>
+                    </span>
+                  )}
                 </div>
               );
             })}

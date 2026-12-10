@@ -73,11 +73,6 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
-.catavor-about-disclaimer-card {
-  background: var(--bg-card) !important;
-  border-inline-start: 3.5px solid var(--primary) !important;
-}
-
 .catavor-about-showcase-banner {
   display: none;
 }
@@ -514,6 +509,189 @@
 [data-about-layout="editorial"] .catavor-about-readmore-wrap {
   display: flex;
   justify-content: center;
+}
+
+/* ==========================================================================
+   5H. THEME-HARMONIZED TENTANG KAMI BADGES
+   Adapts operational hours ("Buka Sekarang" / "Tutup") & metadata pills
+   ("Resmi", "X Komitmen") seamlessly to [data-theme], [data-surface], and
+   [data-badge-style] while maintaining WCAG AA contrast (>= 4.5:1).
+   ========================================================================== */
+.catavor-about-hours-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 800;
+  line-height: 1.25;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.catavor-about-hours-badge[data-hours-status="open"] {
+  background-color: var(--primary-glow);
+  background-color: color-mix(in oklab, var(--primary) 13%, var(--bg-card));
+  color: var(--primary-strong, var(--primary));
+  border: 1px solid var(--border-hover, var(--border-light));
+  border-color: color-mix(in oklab, var(--primary-strong, var(--primary)) 32%, var(--border-light));
+}
+
+.catavor-about-hours-badge[data-hours-status="closed"] {
+  background-color: var(--bg-card-hover);
+  background-color: color-mix(in oklab, var(--text-secondary) 10%, var(--bg-card));
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  border-color: color-mix(in oklab, var(--text-secondary) 28%, var(--border-light));
+}
+
+.catavor-about-hours-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+  background-color: currentColor;
+}
+
+.catavor-about-hours-badge[data-hours-status="closed"] .catavor-about-hours-badge__dot {
+  opacity: 0.68;
+}
+
+.catavor-about-day-closed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background-color: var(--bg-card-hover);
+  background-color: color-mix(in oklab, var(--text-secondary) 10%, var(--bg-card));
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  border-color: color-mix(in oklab, var(--text-secondary) 26%, var(--border-light));
+}
+
+.catavor-about-meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background-color: var(--primary-glow);
+  background-color: color-mix(in oklab, var(--primary) 11%, var(--bg-card));
+  color: var(--primary-strong, var(--primary));
+  border: 1px solid var(--border-light);
+  border-color: color-mix(in oklab, var(--primary-strong, var(--primary)) 26%, var(--border-light));
+}
+
+.catavor-about-meta-badge--count {
+  background-color: var(--bg-card-hover);
+  background-color: color-mix(in oklab, var(--primary) 8%, var(--bg-card));
+  color: var(--primary-strong, var(--primary));
+  border-color: color-mix(in oklab, var(--primary-strong, var(--primary)) 22%, var(--border-light));
+}
+
+/* Explicit [data-badge-style] geometry & ink overrides */
+[data-badge-style="pill"] .catavor-about-hours-badge,
+[data-badge-style="pill"] .catavor-about-day-closed-badge,
+[data-badge-style="pill"] .catavor-about-meta-badge {
+  border-radius: 999px !important;
+}
+
+[data-badge-style="ink"] .catavor-about-hours-badge,
+[data-badge-style="ink"] .catavor-about-day-closed-badge,
+[data-badge-style="ink"] .catavor-about-meta-badge {
+  border-radius: 5px !important;
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[data-badge-style="ink"] .catavor-about-hours-badge[data-hours-status="open"],
+[data-badge-style="ink"] .catavor-about-meta-badge {
+  border-color: var(--text-primary) !important;
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--text-primary) 24%, transparent) !important;
+}
+
+[data-badge-style="ink"] .catavor-about-hours-badge[data-hours-status="closed"],
+[data-badge-style="ink"] .catavor-about-day-closed-badge {
+  border-color: color-mix(in oklab, var(--text-secondary) 55%, var(--border-light)) !important;
+  box-shadow: none !important;
+}
+
+[data-badge-style="stamp"] .catavor-about-hours-badge,
+[data-badge-style="stamp"] .catavor-about-day-closed-badge,
+[data-badge-style="stamp"] .catavor-about-meta-badge {
+  border-radius: 3px !important;
+  border-width: 1.5px !important;
+  border-style: dashed !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+[data-badge-style="minimal"] .catavor-about-hours-badge,
+[data-badge-style="minimal"] .catavor-about-day-closed-badge,
+[data-badge-style="minimal"] .catavor-about-meta-badge {
+  border-radius: 6px !important;
+  background-color: var(--bg-card-hover) !important;
+  border-color: var(--border-light) !important;
+  box-shadow: none !important;
+}
+
+/* Surface craft defaults when badge_style is auto/unset */
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="sharp"] .catavor-about-hours-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="sharp"] .catavor-about-day-closed-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="sharp"] .catavor-about-meta-badge {
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="crayon"] .catavor-about-hours-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="crayon"] .catavor-about-day-closed-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="crayon"] .catavor-about-meta-badge {
+  border-radius: 12px 9px 13px 9px !important;
+  border-width: 2px !important;
+}
+
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="sketch"] .catavor-about-hours-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="sketch"] .catavor-about-day-closed-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="sketch"] .catavor-about-meta-badge {
+  border-radius: 10px 4px 10px 4px !important;
+  border-style: dashed !important;
+}
+
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="risograph"] .catavor-about-hours-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="risograph"] .catavor-about-day-closed-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="risograph"] .catavor-about-meta-badge {
+  border-radius: 4px !important;
+  border-width: 1.5px !important;
+}
+
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="notebook-tab"] .catavor-about-hours-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="notebook-tab"] .catavor-about-day-closed-badge,
+:is([data-badge-style="auto"], :not([data-badge-style]))[data-surface="notebook-tab"] .catavor-about-meta-badge {
+  border-radius: 6px !important;
+}
+
+@media (forced-colors: active) {
+  .catavor-about-hours-badge,
+  .catavor-about-day-closed-badge,
+  .catavor-about-meta-badge {
+    border: 1px solid CanvasText !important;
+    color: CanvasText !important;
+    background-color: Canvas !important;
+  }
 }
 
 

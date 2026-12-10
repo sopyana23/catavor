@@ -928,7 +928,19 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     return (
       <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '1.5rem 1.5rem 4rem 1.5rem' }}>
         <ErrorBoundary sectionName="Kebijakan Platform">
-          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat dokumen kebijakan...</div>}>
+          <React.Suspense
+            fallback={
+              <DesktopLoadingGate
+                storeSlug={null}
+                settings={{}}
+                settingsForm={{}}
+                platformBranding={platformBranding}
+                dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+                getStoreSlug={getStoreSlug}
+                isMerchantAdmin={false}
+              />
+            }
+          >
           <PlatformPoliciesView
             initialKey={targetKey}
             onBack={() => {
@@ -2209,21 +2221,23 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   // Dynamic Theme Style Resolver for Multi-Tenant Loading Gate Screen
   
 
+  const desktopLoadingGateNode = (
+    <DesktopLoadingGate
+      storeSlug={storeSlug}
+      settings={settings}
+      settingsForm={settingsForm}
+      platformBranding={platformBranding}
+      dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+      initialFastLogo={initialGateLogo}
+      getStoreSlug={getStoreSlug}
+      isMerchantAdmin={view === 'admin' && Boolean(storeSlug || getStoreSlug())}
+      merchantAdminThemeMode={themeMode}
+    />
+  );
+
   // Render App Readiness Loader Gate Screen
   if (isAppInitializing) {
-    return (
-      <DesktopLoadingGate
-        storeSlug={storeSlug}
-        settings={settings}
-        settingsForm={settingsForm}
-        platformBranding={platformBranding}
-        dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-        initialFastLogo={initialGateLogo}
-        getStoreSlug={getStoreSlug}
-        isMerchantAdmin={view === 'admin' && Boolean(storeSlug || getStoreSlug())}
-        merchantAdminThemeMode={themeMode}
-      />
-    );
+    return desktopLoadingGateNode;
   }
 
   // Render Dedicated Platform Administration Console for Platform Admins (Superadmin, Compliance, Support, Finance, Content)
@@ -2232,7 +2246,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   if (token && isPlatformAdmin(adminUser) && isPlatformAdminPath) {
     return (
       <>
-        <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#0b0f19', color: '#94a3b8', fontSize: '0.9rem' }}>Memuat konsol platform...</div>}>
+        <React.Suspense fallback={desktopLoadingGateNode}>
           <PlatformRolePortal
             token={token || ''}
             currentUser={adminUser}
@@ -2273,7 +2287,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       );
     }
     return (
-      <React.Suspense fallback={<main style={{ minHeight: '100vh', backgroundColor: '#0b0f19', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>Memuat portal pengelola...</main>}>
+      <React.Suspense fallback={desktopLoadingGateNode}>
         <DesktopPlatformLoginGate
           finalizeLogin={finalizeLogin}
           handleLoginSubmit={handleLoginSubmit}
@@ -2352,7 +2366,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   if (!storeSlug && !error && !isAnyAdminPath) {
     return (
       <>
-      <React.Suspense fallback={<main style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.92rem' }}>Memuat Catavor...</main>}>
+      <React.Suspense fallback={desktopLoadingGateNode}>
         <DesktopPublicPortalShell
           POLICY_TAB_LABELS={POLICY_TAB_LABELS}
           adminUser={adminUser}
@@ -2571,7 +2585,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     <>
       {isDetailActive ? (
         selectedFauna ? (
-          <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', color: 'var(--text-secondary)' }}>Memuat detail produk...</div>}>
+          <React.Suspense fallback={desktopLoadingGateNode}>
             <DesktopProductDetailView
               activeImageIndex={activeImageIndex}
               adminThemeMode={themeMode}
@@ -2617,34 +2631,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             />
           </React.Suspense>
         ) : (
-          <div style={{
-            minHeight: '100vh',
-            display: 'flex',
-            flexDirection: 'column',
-            backgroundColor: 'var(--bg-card)',
-          }}>
-            {renderStoreOwnerPreviewBar({ isDetail: true })}
-            <div style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '1rem'
-            }}>
-              <div style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '50%',
-                border: '3px solid var(--border-light)',
-                borderTopColor: 'var(--primary)',
-                animation: 'spin 0.8s linear infinite'
-              }} />
-              <span style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Memuat detail produk...
-              </span>
-            </div>
-          </div>
+          desktopLoadingGateNode
         )
       ) : (
         <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -2661,7 +2648,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           onSelectPublicTab={(nextTab) => {
             setSelectedFauna(null);
             activeDetailItemIdRef.current = null;
-            setActivePublicTab(nextTab);
+            React.startTransition(() => {
+              setActivePublicTab(nextTab);
+            });
             const activeSlug = storeSlug || getStoreSlug() || '';
             if (activeSlug) {
               const basePath = buildPublicStorePath(activeSlug);
@@ -2719,7 +2708,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           <DesktopNotFoundCard storeSlug={storeSlug} />
         ) : (
         view === 'catalog' ? (
-          <React.Suspense fallback={<div style={{ padding: '2rem 0' }}><h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>{settings?.store_title || 'Catavor'}</h1></div>}>
+          <React.Suspense fallback={desktopLoadingGateNode}>
             <DesktopStorefrontCatalogView
               activeDetailItemIdRef={activeDetailItemIdRef}
               activePublicTab={activePublicTab}
@@ -2780,7 +2769,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             />
           </React.Suspense>
         ) : view === 'admin' ? (
-          <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat dashboard toko...</div>}>
+          <React.Suspense fallback={desktopLoadingGateNode}>
             <DesktopMerchantAdminView
               activityCategory={activityCategory}
               activityHasMore={activityHasMore}

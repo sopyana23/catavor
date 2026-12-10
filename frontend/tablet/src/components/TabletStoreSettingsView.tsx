@@ -1050,7 +1050,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           about_title: data.about_title || '',
           about_slogan: data.about_slogan || '',
           about_description: data.about_description || '',
-          about_disclaimer: data.about_disclaimer || data.service_commitment || '',
+          about_disclaimer: data.about_disclaimer || '',
           about_cards: data.about_cards ? (typeof data.about_cards === 'string' ? data.about_cards : JSON.stringify(data.about_cards)) : '[]',
           social_links: data.social_links ? (typeof data.social_links === 'string' ? data.social_links : JSON.stringify(data.social_links)) : '[]',
           custom_domain: data.custom_domain || '',

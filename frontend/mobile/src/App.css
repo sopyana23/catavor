@@ -135,7 +135,6 @@ button.public-header-brand-anchor {
 }
 
 button.public-header-brand-anchor:focus-visible,
-.public-header-catalog-pill:focus-visible,
 .morph-brand-anchor:focus-visible {
   outline: 2px solid var(--primary-strong, var(--primary));
   outline-offset: 2px;
@@ -201,58 +200,6 @@ button.public-header-brand-anchor:focus-visible,
   justify-content: flex-end;
   gap: 0.3rem;
   flex-shrink: 0;
-}
-
-.public-header-catalog-pill {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-family: inherit;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  transition: transform 0.15s ease;
-}
-
-.public-header-catalog-pill:active {
-  transform: scale(0.96);
-}
-
-.public-header-catalog-pill__inner {
-  height: 32px;
-  padding: 0 0.72rem;
-  border-radius: 999px;
-  background: var(--bg-deep);
-  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border-light));
-  color: var(--primary-strong, var(--primary));
-  font-size: 0.73rem;
-  font-weight: 700;
-  letter-spacing: -0.005em;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.32rem;
-  white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-  box-sizing: border-box;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
-}
-
-@media (max-width: 349px) {
-  .public-header-catalog-pill__inner {
-    width: 34px;
-    padding: 0;
-  }
-
-  .public-header-catalog-pill__label {
-    display: none;
-  }
 }
 
 /* Unified Morphing Header Capsule (Opsi 1 - Appears on intentional scroll-up past in-flow filter) */

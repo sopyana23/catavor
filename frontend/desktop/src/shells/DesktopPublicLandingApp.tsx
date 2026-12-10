@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { ArrowRight, ChevronLeft } from 'lucide-react';
 import '../styles/publicLanding.css';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
@@ -10,6 +10,7 @@ import {
 } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
 import type { PolicyKey } from '../components/PlatformPoliciesView';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 
@@ -51,6 +52,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
     portalTab,
     setPortalTab,
     platformSettings,
+    platformBranding,
     identity,
     dynamicPlatformLightLogo,
     dynamicPlatformLandingLogo,
@@ -69,6 +71,37 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
     onSwitchToFullWorkspace,
     onSyncAnalytics: handleSyncAnalytics,
   });
+
+  useEffect(() => {
+    const warmSiblings = () => {
+      void import('../views/DesktopLandingHomeView');
+      void import('../../../shared/support/SharedPublicHelpPage');
+      void import('../../../shared/platform/SharedPublicAboutContactPage');
+      void import('../components/PlatformPoliciesView');
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmSiblings, { timeout: 1400 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmSiblings, 200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const landingGateFallback = useMemo(
+    () => (
+      <DesktopLoadingGate
+        storeSlug={null}
+        settings={{}}
+        settingsForm={{}}
+        platformBranding={platformBranding}
+        dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+        getStoreSlug={() => null}
+        isMerchantAdmin={false}
+      />
+    ),
+    [platformBranding, dynamicPlatformLightLogo],
+  );
 
   const isInfoOrPolicyTab = portalTab !== 'home';
 
@@ -255,22 +288,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
         </header>
 
         {portalTab === 'home' && (
-          <React.Suspense
-            fallback={
-              <div
-                style={{
-                  minHeight: '60vh',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#475569',
-                  fontSize: '0.9rem',
-                }}
-              >
-                Memuat beranda Catavor...
-              </div>
-            }
-          >
+          <React.Suspense fallback={landingGateFallback}>
             <DesktopLandingHomeView
               desktopIdentity={identity}
               dynamicFaqs={dynamicFaqs}
@@ -288,13 +306,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
         )}
 
         {portalTab === 'help' && (
-          <React.Suspense
-            fallback={
-              <div style={{ padding: '2rem', textAlign: 'center', color: '#475569' }}>
-                Memuat pusat bantuan...
-              </div>
-            }
-          >
+          <React.Suspense fallback={landingGateFallback}>
             <SharedPublicHelpPage
               formFactor="desktop"
               platformSettings={platformSettings}
@@ -305,13 +317,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
         )}
 
         {(portalTab === 'about' || portalTab === 'contact') && (
-          <React.Suspense
-            fallback={
-              <div style={{ padding: '2rem', textAlign: 'center', color: '#475569' }}>
-                Memuat halaman...
-              </div>
-            }
-          >
+          <React.Suspense fallback={landingGateFallback}>
             <SharedPublicAboutContactPage
               mode={portalTab === 'contact' ? 'contact' : 'about'}
               formFactor="desktop"
@@ -324,13 +330,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
         {PUBLIC_LANDING_POLICY_TABS.has(portalTab) && (
           <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '1.5rem 1.5rem 4rem 1.5rem' }}>
             <ErrorBoundary sectionName="Kebijakan Platform">
-              <React.Suspense
-                fallback={
-                  <div style={{ padding: '2rem', textAlign: 'center', color: '#475569', fontSize: '0.875rem' }}>
-                    Memuat dokumen kebijakan...
-                  </div>
-                }
-              >
+              <React.Suspense fallback={landingGateFallback}>
                 <PlatformPoliciesView
                   initialKey={portalTab as PolicyKey}
                   onBack={handlePolicyBack}

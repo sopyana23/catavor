@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '../styles/publicStorefront.css';
 import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { buildCatalogFilterSearch, buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
@@ -283,19 +283,47 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     [ctrl, onSwitchToFullWorkspace],
   );
 
-  if (ctrl.loading && !ctrl.error && !ctrl.isDetailActive) {
-    return (
-      <DesktopLoadingGate
-        storeSlug={ctrl.storeSlug}
-        settings={ctrl.settings}
-        settingsForm={ctrl.settings}
-        platformBranding={platformBranding}
-        dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-        initialFastLogo={initialGateLogo}
-        getStoreSlug={ctrl.getStoreSlug}
-        isMerchantAdmin={false}
-      />
-    );
+  useEffect(() => {
+    if (ctrl.loading || ctrl.error) return;
+    const warmSiblings = () => {
+      void import('../views/DesktopStorefrontAboutTab');
+      void import('../views/DesktopProductDetailView');
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmSiblings, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmSiblings, 180);
+    return () => window.clearTimeout(timer);
+  }, [ctrl.loading, ctrl.error]);
+
+  const handleFetchDetailsWithPreview = useCallback(
+    (id: number, options?: { historyMode?: 'push' | 'replace' | 'none'; previewItem?: any }) => {
+      const previewItem = options?.previewItem ?? ctrl.serverCatalogItems.find((x) => x.id === id);
+      return ctrl.fetchDetails(id, {
+        historyMode: options?.historyMode ?? 'push',
+        previewItem,
+      });
+    },
+    [ctrl],
+  );
+
+  const desktopGateNode = (
+    <DesktopLoadingGate
+      storeSlug={ctrl.storeSlug}
+      settings={ctrl.settings}
+      settingsForm={ctrl.settings}
+      platformBranding={platformBranding}
+      dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+      initialFastLogo={initialGateLogo}
+      getStoreSlug={ctrl.getStoreSlug}
+      isMerchantAdmin={false}
+    />
+  );
+
+  if (!ctrl.error && (ctrl.loading || (ctrl.isDetailActive && !ctrl.selectedFauna))) {
+    return desktopGateNode;
   }
 
   const hasAnyPublicOverlayOpen = Boolean(
@@ -318,17 +346,11 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     <>
       {ctrl.isDetailActive ? (
         ctrl.selectedFauna ? (
-          <React.Suspense
-            fallback={
-              <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-                Memuat detail produk...
-              </div>
-            }
-          >
+          <React.Suspense fallback={desktopGateNode}>
             <DesktopProductDetailView
               activeImageIndex={ctrl.activeImageIndex}
               detailActionDropdownRef={detailActionDropdownRef}
-              fetchDetails={ctrl.fetchDetails}
+              fetchDetails={handleFetchDetailsWithPreview}
               formatRupiah={formatPublicRupiah}
               getCatalogItemUnit={getCatalogItemUnit}
               getRecommendations={ctrl.getRecommendations}
@@ -368,10 +390,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
             />
           </React.Suspense>
         ) : (
-          <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', backgroundColor: 'var(--bg-card)' }}>
-            <div style={{ width: '42px', height: '42px', borderRadius: '50%', border: '3px solid var(--border-light)', borderTopColor: 'var(--primary)', animation: 'spin 0.8s linear infinite' }} />
-            <span style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Memuat detail produk...</span>
-          </div>
+          desktopGateNode
         )
       ) : (
         <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -384,7 +403,9 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
             onSelectPublicTab={(nextTab) => {
               ctrl.setSelectedFauna(null);
               ctrl.clearActiveDetailItemId();
-              ctrl.setActiveTab(nextTab);
+              startTransition(() => {
+                ctrl.setActiveTab(nextTab);
+              });
               const slug = ctrl.storeSlug || '';
               if (slug) {
                 if (nextTab === 'about') {
@@ -441,13 +462,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
               {ctrl.error ? (
                 <DesktopNotFoundCard storeSlug={ctrl.storeSlug} />
               ) : (
-                <React.Suspense
-                  fallback={
-                    <div style={{ padding: '2rem 0' }}>
-                      <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>{ctrl.settings?.store_title || 'Catavor'}</h1>
-                    </div>
-                  }
-                >
+                <React.Suspense fallback={desktopGateNode}>
                   <DesktopStorefrontCatalogView
                     activeDetailItemIdRef={ctrl.activeDetailItemIdRef}
                     activePublicTab={ctrl.activeTab}
@@ -460,7 +475,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
                     debouncedSearch={ctrl.debouncedSearch}
                     desktopToolbarRef={desktopToolbarRef}
                     error={ctrl.error}
-                    fetchDetails={ctrl.fetchDetails}
+                    fetchDetails={handleFetchDetailsWithPreview}
                     fetchServerCatalog={ctrl.fetchServerCatalog}
                     filteredFaunas={ctrl.serverCatalogItems}
                     formatRupiah={formatPublicRupiah}

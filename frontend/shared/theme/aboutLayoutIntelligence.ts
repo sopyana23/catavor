@@ -146,7 +146,8 @@ export function analyzeAboutContent(input: AboutContentAnalysisInput): AboutCont
 
   const hasDescription = descCharCount > 0;
   const hasCards = cardCount > 0;
-  const hasDisclaimer = Boolean(input.aboutDisclaimer && input.aboutDisclaimer.trim());
+  // Retired from public Tentang Kami UI; ignore legacy DB text so it never blocks short-narrative reflow
+  const hasDisclaimer = false;
   const hasSocial = socialCount > 0;
 
   const hasOperationalGroup = Boolean(input.hasLocation || input.hasHours || input.hasWhatsapp);
@@ -158,7 +159,7 @@ export function analyzeAboutContent(input: AboutContentAnalysisInput): AboutCont
   const totalChannelModules =
     operationalModules + (input.hasWebsite ? 1 : 0) + (hasSocial ? 1 : 0);
 
-  const isShortNarrative = descCharCount < 360 && cardCount <= 1 && !hasDisclaimer;
+  const isShortNarrative = descCharCount < 360 && cardCount <= 1;
   const isLongEditorialProse = descCharCount > 180 || descParagraphCount >= 2;
   const shouldCollapseOnNarrow = descCharCount > 320 || descParagraphCount >= 3;
   const shouldReflowShortNarrative =

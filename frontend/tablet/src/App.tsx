@@ -1,15 +1,18 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useState } from 'react';
 import { hasClientSessionMarker } from '../../shared/auth/cookieSession';
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
 import {
   resolvePublicStorefrontRoute,
   type PublicStorefrontRouteMatch,
 } from '../../shared/storefront/publicStorefrontRoute';
+import { LightweightBootGate } from '../../shared/theme/LightweightBootGate';
 import { extractSlugFromPath } from './utils/tabletRouteHelpers';
 
 const TabletPublicStorefrontApp = React.lazy(() => import('./shells/TabletPublicStorefrontApp'));
 const TabletPublicLandingApp = React.lazy(() => import('./shells/TabletPublicLandingApp'));
 const TabletFullWorkspaceApp = React.lazy(() => import('./shells/TabletFullWorkspaceApp'));
+
+const POLICY_BOOT_RE = /^\/(terms|privacy|acceptable-use|acceptable_use|prohibited|subscription|transactions|moderation|syarat-ketentuan|kebijakan-privasi|ketentuan-penggunaan|barang-terlarang|ketentuan-langganan|langganan|pedoman-transaksi|standar-moderasi|policies|kebijakan|legal)(?:\/|$)/;
 
 function evaluateTabletRoute(): PublicStorefrontRouteMatch {
   if (typeof window === 'undefined') {
@@ -35,25 +38,38 @@ function evaluateTabletRoute(): PublicStorefrontRouteMatch {
   });
 }
 
-// Preload exact route shell + view chunk in parallel at t=0 to eliminate Suspense waterfalls
+// Preload exact route shell + deep leaf view chunk in parallel at t=0 to eliminate Suspense waterfalls
 const INITIAL_TABLET_ROUTE = evaluateTabletRoute();
 if (typeof window !== 'undefined') {
+  const bootPath = window.location.pathname.toLowerCase();
+  const bootSearch = window.location.search.toLowerCase();
+  const isAboutBootPath = bootPath.includes('/about') || bootPath.includes('/tentang');
+  const isItemBootPath = bootSearch.includes('item=') || /\/p\/\d+/.test(bootPath);
+
   if (INITIAL_TABLET_ROUTE.isPublicStorefront) {
     void import('./shells/TabletPublicStorefrontApp');
     void import('./components/TabletStoreCatalog');
-    if (INITIAL_TABLET_ROUTE.initialItemId !== null) {
+    if (INITIAL_TABLET_ROUTE.initialItemId !== null || isItemBootPath) {
       void import('./components/TabletProductDetailView');
-    } else if (INITIAL_TABLET_ROUTE.initialTab === 'about') {
+    } else if (INITIAL_TABLET_ROUTE.initialTab === 'about' || isAboutBootPath) {
       void import('./components/TabletStoreAboutView');
     }
   } else if (INITIAL_TABLET_ROUTE.isPublicLanding) {
     void import('./shells/TabletPublicLandingApp');
     if (INITIAL_TABLET_ROUTE.initialLandingTab === 'home') {
       void import('./components/TabletPublicLanding');
+    } else if (INITIAL_TABLET_ROUTE.initialLandingTab === 'help') {
+      void import('../../shared/support/SharedPublicHelpPage');
+    } else if (
+      INITIAL_TABLET_ROUTE.initialLandingTab === 'about' ||
+      INITIAL_TABLET_ROUTE.initialLandingTab === 'contact'
+    ) {
+      void import('../../shared/platform/SharedPublicAboutContactPage');
+    } else {
+      void import('./components/TabletPoliciesView');
     }
   } else {
     void import('./shells/TabletFullWorkspaceApp');
-    const bootPath = window.location.pathname.toLowerCase();
     const bootSlug = extractSlugFromPath(bootPath);
     if (INITIAL_TABLET_ROUTE.isPlatformAdminPath) {
       void import('./components/TabletPlatformConsole');
@@ -64,6 +80,12 @@ if (typeof window !== 'undefined') {
         void import('./components/TabletRegisterView');
       } else if (bootPath === '/login' || bootPath.startsWith('/login/')) {
         void import('./views/TabletAuthGatesView');
+      } else if (/^\/(bantuan|help|support)(?:\/|$)/.test(bootPath)) {
+        void import('../../shared/support/SharedPublicHelpPage');
+      } else if (/^\/(tentang-kami|tentang|about|kontak|contact)(?:\/|$)/.test(bootPath)) {
+        void import('../../shared/platform/SharedPublicAboutContactPage');
+      } else if (POLICY_BOOT_RE.test(bootPath)) {
+        void import('./components/TabletPoliciesView');
       } else {
         void import('./components/TabletPublicLanding');
       }
@@ -71,21 +93,14 @@ if (typeof window !== 'undefined') {
       void import('./components/TabletMerchantAdmin');
     } else if (!bootPath.endsWith('/login')) {
       void import('./components/TabletStoreCatalog');
+      if (isItemBootPath) {
+        void import('./components/TabletProductDetailView');
+      } else if (isAboutBootPath) {
+        void import('./components/TabletStoreAboutView');
+      }
     }
   }
 }
-
-const ThinShellFallback: React.FC = () => (
-  <div
-    role="status"
-    aria-live="polite"
-    style={{
-      minHeight: '100vh',
-      width: '100%',
-      backgroundColor: 'var(--bg-deep, #f8fafc)',
-    }}
-  />
-);
 
 export const App: React.FC = () => {
   const [routeMatch, setRouteMatch] = useState<PublicStorefrontRouteMatch>(INITIAL_TABLET_ROUTE);
@@ -94,7 +109,10 @@ export const App: React.FC = () => {
   );
 
   const handleSwitchToFullWorkspace = useCallback(() => {
-    setForceFullWorkspace(true);
+    void import('./shells/TabletFullWorkspaceApp');
+    startTransition(() => {
+      setForceFullWorkspace(true);
+    });
   }, []);
 
   // Automatically hand off to TabletFullWorkspaceApp if another tab authenticates or URL leaves public thin shells
@@ -107,17 +125,21 @@ export const App: React.FC = () => {
         e.key === 'catavor_oauth_broadcast'
       ) {
         if (hasClientSessionMarker()) {
-          setForceFullWorkspace(true);
+          startTransition(() => {
+            setForceFullWorkspace(true);
+          });
         }
       }
     };
     const onPopState = () => {
       const next = evaluateTabletRoute();
-      if (!next.isPublicStorefront && !next.isPublicLanding) {
-        setForceFullWorkspace(true);
-      } else {
-        setRouteMatch(next);
-      }
+      startTransition(() => {
+        if (!next.isPublicStorefront && !next.isPublicLanding) {
+          setForceFullWorkspace(true);
+        } else {
+          setRouteMatch(next);
+        }
+      });
     };
     window.addEventListener('storage', onStorage);
     window.addEventListener('popstate', onPopState);
@@ -127,9 +149,13 @@ export const App: React.FC = () => {
     };
   }, [forceFullWorkspace]);
 
+  const currentBootPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const activeSlug = routeMatch.slug || extractSlugFromPath(currentBootPath);
+  const unifiedBootFallback = <LightweightBootGate slug={activeSlug} formFactor="tablet" />;
+
   if (!forceFullWorkspace && routeMatch.isPublicStorefront && routeMatch.slug) {
     return (
-      <React.Suspense fallback={<ThinShellFallback />}>
+      <React.Suspense fallback={unifiedBootFallback}>
         <TabletPublicStorefrontApp
           slug={routeMatch.slug}
           onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
@@ -140,7 +166,7 @@ export const App: React.FC = () => {
 
   if (!forceFullWorkspace && routeMatch.isPublicLanding) {
     return (
-      <React.Suspense fallback={<ThinShellFallback />}>
+      <React.Suspense fallback={unifiedBootFallback}>
         <TabletPublicLandingApp
           initialRoute={routeMatch}
           onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
@@ -150,7 +176,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <React.Suspense fallback={<ThinShellFallback />}>
+    <React.Suspense fallback={unifiedBootFallback}>
       <TabletFullWorkspaceApp />
     </React.Suspense>
   );

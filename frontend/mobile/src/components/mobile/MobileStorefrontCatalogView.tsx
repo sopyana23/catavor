@@ -8,6 +8,7 @@ import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontT
 import React, { useState } from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
 import { useModalBackHandler } from '../../utils/navigation';
+import { MobileSplashGate } from './MobileSplashGate';
 
 const MobileImmersiveLightbox = React.lazy(() =>
   import('../MobileImmersiveLightbox').then((m) => ({ default: m.MobileImmersiveLightbox })),
@@ -1205,13 +1206,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
            TAB 2: TENTANG KAMI (Lazy-loaded so initial catalog route skips About/QR/Share chunks)
            ========================================================== */}
                     {activeTab === 'about' && (
-                      <React.Suspense
-                        fallback={
-                          <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                            Memuat profil toko...
-                          </div>
-                        }
-                      >
+                      <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
                         <MobileStorefrontAboutTab
                           aboutSubView={aboutSubView}
                           setAboutSubView={setAboutSubView}

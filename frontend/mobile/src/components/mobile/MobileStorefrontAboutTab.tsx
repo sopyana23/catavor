@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import '../../../../shared/theme/storefrontAboutLayouts.css';
-import { CheckCircle2, ChevronDown, ChevronUp, MapPin, MessageCircle, MoreVertical, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, MapPin, MessageCircle, MoreVertical } from 'lucide-react';
 import type { BrandMediaKind } from '../../../../shared/media/brandMediaLightbox';
 import { analyzeAboutContent } from '../../../../shared/theme/aboutLayoutIntelligence';
 import { useScrollToTopOnNavigation } from '../../../../shared/navigation/scrollToPageTop';
@@ -136,7 +136,6 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
   const analysis = analyzeAboutContent({
     aboutDescription: settings.about_description,
     aboutCards: settings.about_cards,
-    aboutDisclaimer: settings.about_disclaimer,
     hasLocation,
     hasHours,
     hasWhatsapp,
@@ -155,7 +154,7 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
   const showAboutShowcaseHero = resolvedAboutLayout === 'showcase';
   const showAboutProfileMoreBtn = Boolean(isDeferredAboutHero && !showAboutShowcaseHero);
   const showAboutShowcaseMoreBtn = Boolean(isDeferredAboutHero && showAboutShowcaseHero);
-  const showAboutNarrativeCard = !showAboutShowcaseHero || hasDescription || hasCards || analysis.hasDisclaimer;
+  const showAboutNarrativeCard = !showAboutShowcaseHero || hasDescription || hasCards;
 
   return (
     <div
@@ -225,7 +224,7 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
                       {aboutDisplayTitle}
                     </h2>
                   )}
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.64rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '999px', backgroundColor: 'var(--bg-card)', color: 'var(--primary-strong, var(--primary))', border: '1px solid var(--border-light)' }}>
+                  <span className="catavor-about-meta-badge" style={{ fontSize: '0.64rem', padding: '0.12rem 0.45rem' }}>
                     <CheckCircle2 size={10} /> Resmi
                   </span>
                 </div>
@@ -434,29 +433,6 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
                     </div>
                   </div>
                 ))}
-              </div>
-            )}
-
-            {/* Optional Disclaimer (Parity with Desktop & Tablet) */}
-            {analysis.hasDisclaimer && (
-              <div
-                style={{
-                  backgroundColor: 'var(--primary-glow)',
-                  borderRadius: '0.75rem',
-                  border: '1px solid var(--border-light)',
-                  padding: '0.9rem 1rem',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '0.65rem',
-                }}
-              >
-                <ShieldCheck size={17} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} />
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                  <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.15rem' }}>
-                    Ketentuan &amp; Penafian Resmi
-                  </strong>
-                  <FormattedText text={settings.about_disclaimer || ''} />
-                </div>
               </div>
             )}
           </div>

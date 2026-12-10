@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, HelpCircle, Menu, X } from 'lucide-react';
 import '../styles/publicLanding.css';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
@@ -11,6 +11,7 @@ import {
 } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { MobileSplashGate } from '../components/mobile/MobileSplashGate';
 import type { PolicyKey } from '../components/MobilePoliciesView';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
@@ -63,7 +64,9 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
     portalTab,
     setPortalTab,
     platformSettings,
+    platformBranding,
     identity,
+    dynamicPlatformLightLogo,
     dynamicPlatformLandingLogo,
     subscriptionPlans,
     dynamicFaqs,
@@ -80,6 +83,41 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
     onSwitchToFullWorkspace,
     onSyncAnalytics: handleSyncAnalytics,
   });
+
+  useEffect(() => {
+    const warmSiblings = () => {
+      void import('../components/mobile/MobileLandingHomeView');
+      void import('../../../shared/support/SharedPublicHelpPage');
+      void import('../../../shared/platform/SharedPublicAboutContactPage');
+      void import('../components/MobilePoliciesView');
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmSiblings, { timeout: 1400 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmSiblings, 200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const landingSplashFallback = useMemo(
+    () => (
+      <MobileSplashGate
+        ctx={{
+          activeTab: 'catalog',
+          dynamicPlatformLightLogo,
+          getStoreSlug: () => null,
+          initialGateLogo: null,
+          platformBranding,
+          settings: {},
+          settingsForm: {},
+          storeSlug: null,
+          themeMode: 'light',
+        }}
+      />
+    ),
+    [dynamicPlatformLightLogo, platformBranding],
+  );
 
   const handleSafeExternalRedirect = useCallback((rawUrl?: string) => {
     const safeUrl = sanitizePublicRekberHref(rawUrl);
@@ -447,25 +485,13 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
         </header>
 
         {portalTab === 'home' && (
-          <React.Suspense
-            fallback={
-              <div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: '#64748b' }}>
-                Memuat halaman...
-              </div>
-            }
-          >
+          <React.Suspense fallback={landingSplashFallback}>
             <MobileLandingHomeView ctx={landingCtx} />
           </React.Suspense>
         )}
 
         {portalTab === 'help' && (
-          <React.Suspense
-            fallback={
-              <div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: '#64748b' }}>
-                Memuat...
-              </div>
-            }
-          >
+          <React.Suspense fallback={landingSplashFallback}>
             <SharedPublicHelpPage
               formFactor="mobile"
               platformSettings={platformSettings}
@@ -476,13 +502,7 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
         )}
 
         {(portalTab === 'about' || portalTab === 'contact') && (
-          <React.Suspense
-            fallback={
-              <div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: '#64748b' }}>
-                Memuat...
-              </div>
-            }
-          >
+          <React.Suspense fallback={landingSplashFallback}>
             <SharedPublicAboutContactPage
               mode={portalTab === 'contact' ? 'contact' : 'about'}
               formFactor="mobile"
@@ -495,13 +515,7 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
         {PUBLIC_LANDING_POLICY_TABS.has(portalTab) && (
           <div style={{ maxWidth: '850px', margin: '0 auto', padding: '1rem 0.75rem 4rem 0.75rem' }}>
             <ErrorBoundary sectionName="Kebijakan Platform">
-              <React.Suspense
-                fallback={
-                  <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
-                    Memuat dokumen kebijakan...
-                  </div>
-                }
-              >
+              <React.Suspense fallback={landingSplashFallback}>
                 <MobilePoliciesView
                   initialKey={portalTab as PolicyKey}
                   onBack={handlePolicyBack}

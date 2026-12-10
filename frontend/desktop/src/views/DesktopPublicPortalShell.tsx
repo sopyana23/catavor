@@ -8,6 +8,7 @@ import { scrollToStickyAnchor } from '../../../shared/navigation/scrollAnchor';
 import { SharedCheckoutOnboardingGate } from '../../../shared/subscription/SharedCheckoutOnboardingGate';
 import { extractReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { type PolicyKey } from '../components/PlatformPoliciesView';
+import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { type UserStoreSummary } from '../constants/catalogDomainConstants';
 import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, saveUserActiveSlug } from '../utils/authSync';
@@ -264,6 +265,18 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
   verificationToken
 }) => {
     const [showPortalLoginPassword, setShowPortalLoginPassword] = useState(false);
+
+    const portalGateFallback = (
+      <DesktopLoadingGate
+        storeSlug={null}
+        settings={{}}
+        settingsForm={{}}
+        platformBranding={platformBranding}
+        dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+        getStoreSlug={() => null}
+        isMerchantAdmin={false}
+      />
+    );
 
     const safeRekberWebsiteSec = checkUrlSecurity(platformSettings.rekber_website_url || 'https://rekbersyariah.com');
     const safeRekberHref = (safeRekberWebsiteSec.isSafe && safeRekberWebsiteSec.sanitizedUrl !== '#') ? safeRekberWebsiteSec.sanitizedUrl : 'https://rekbersyariah.com';
@@ -544,7 +557,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
         )}
 
         {portalTab === 'home' && (
-          <React.Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.9rem' }}>Memuat beranda Catavor...</div>}>
+          <React.Suspense fallback={portalGateFallback}>
             <DesktopLandingHomeView
               desktopIdentity={desktopIdentity}
               dynamicFaqs={dynamicFaqs}
@@ -791,7 +804,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
         )}
 
         {portalTab === 'register' && (
-          <React.Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.9rem' }}>Memuat formulir pendaftaran...</div>}>
+          <React.Suspense fallback={portalGateFallback}>
             <DesktopRegisterWizardView
               agreeTerms={agreeTerms}
               agreeTermsError={agreeTermsError}
@@ -860,7 +873,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
         )}
 
         {portalTab === 'checkout' && hasRegistrationCheckoutDraft(registerForm) && (
-          <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat halaman pembayaran...</div>}>
+          <React.Suspense fallback={portalGateFallback}>
           <DesktopCheckoutView
             initialPlan={registerPlan}
             initialBilling={registerBillingCycle}
@@ -916,7 +929,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
 
           {['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab) && renderPolicyPage(portalTab as any)}
           {portalTab === 'help' && (
-            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat pusat bantuan...</div>}>
+            <React.Suspense fallback={portalGateFallback}>
             <SharedPublicHelpPage
               formFactor="desktop"
               platformSettings={platformSettings}
@@ -937,7 +950,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
             </React.Suspense>
           )}
           {(portalTab === 'about' || portalTab === 'contact') && (
-            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat halaman...</div>}>
+            <React.Suspense fallback={portalGateFallback}>
             <SharedPublicAboutContactPage
               mode={portalTab === 'contact' ? 'contact' : 'about'}
               formFactor="desktop"

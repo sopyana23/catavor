@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+
+function readRepoFile(relPath: string): string {
+  return fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
+}
+
+test('Mobile Tentang Kami header removes redundant Katalog pill across JSX and CSS', () => {
+  const shellTsx = readRepoFile('frontend/mobile/src/components/mobile/MobileStorefrontAppShell.tsx');
+  const mobileAppCss = readRepoFile('frontend/mobile/src/App.css');
+  const engineCss = readRepoFile('frontend/shared/theme/modularStorefrontEngine.css');
+
+  assert.equal(shellTsx.includes('public-header-catalog-pill'), false);
+  assert.equal(mobileAppCss.includes('public-header-catalog-pill'), false);
+  assert.equal(engineCss.includes('public-header-catalog-pill'), false);
+  // Bottom navigation still retains Katalog & Tentang Kami navigation
+  assert.ok(shellTsx.includes('onClick={goToCatalog}'));
+  assert.ok(shellTsx.includes('onClick={goToAbout}'));
+});
+
+test('Ketentuan & Penafian Resmi is retired from Mobile, Tablet, and Desktop Tentang Kami views and global seeder', () => {
+  const mobileAbout = readRepoFile('frontend/mobile/src/components/mobile/MobileStorefrontAboutTab.tsx');
+  const desktopAbout = readRepoFile('frontend/desktop/src/views/DesktopStorefrontAboutTab.tsx');
+  const tabletAbout = readRepoFile('frontend/tablet/src/components/TabletStoreAboutView.tsx');
+  const aboutCss = readRepoFile('frontend/shared/theme/storefrontAboutLayouts.css');
+  const seederGo = readRepoFile('backend/cmd/seed_master/main.go');
+  const tabletAdmin = readRepoFile('frontend/tablet/src/components/TabletMerchantAdmin.tsx');
+
+  for (const [label, src] of [
+    ['MobileStorefrontAboutTab', mobileAbout],
+    ['DesktopStorefrontAboutTab', desktopAbout],
+    ['TabletStoreAboutView', tabletAbout],
+  ]) {
+    assert.equal(src.includes('Ketentuan &amp; Penafian Resmi'), false, `${label} must not render retired disclaimer`);
+    assert.equal(src.includes('Ketentuan & Penafian Resmi'), false, `${label} must not render retired disclaimer`);
+    assert.equal(src.includes('about_disclaimer'), false, `${label} must not read retired about_disclaimer`);
+  }
+
+  assert.equal(aboutCss.includes('.catavor-about-disclaimer-card'), false);
+  assert.equal(seederGo.includes('Informasi harga, ketersediaan stok, dan spesifikasi produk dapat berubah sewaktu-waktu'), false);
+  assert.equal(tabletAdmin.includes('Jaminan kualitas terbaik dan garansi kepuasan pelanggan.'), false);
+});
+
+test('Tentang Kami operational hours and metadata badges harmonize with store theme, surface, and badge-style tokens', () => {
+  const aboutCss = readRepoFile('frontend/shared/theme/storefrontAboutLayouts.css');
+  const mobileBuilders = readRepoFile('frontend/mobile/src/components/mobile/MobileStoreSettingsBuilders.tsx');
+  const tabletAboutCards = readRepoFile('frontend/tablet/src/components/TabletAboutComponents.tsx');
+  const desktopAboutCards = readRepoFile('frontend/desktop/src/components/StorefrontAboutCards.tsx');
+
+  for (const selector of [
+    '.catavor-about-hours-badge[data-hours-status="open"]',
+    '.catavor-about-hours-badge[data-hours-status="closed"]',
+    '.catavor-about-day-closed-badge',
+    '.catavor-about-meta-badge',
+    '[data-badge-style="pill"]',
+    '[data-badge-style="ink"]',
+    '[data-badge-style="stamp"]',
+    '[data-badge-style="minimal"]',
+    '[data-surface="sharp"]',
+    '[data-surface="crayon"]',
+    '[data-surface="sketch"]',
+    '[data-surface="risograph"]',
+    '[data-surface="notebook-tab"]',
+    '@media (forced-colors: active)',
+  ]) {
+    assert.ok(aboutCss.includes(selector), `storefrontAboutLayouts.css must define ${selector}`);
+  }
+
+  // Must not use color-mix(in oklch, ...) with neutrals
+  assert.equal(aboutCss.includes('color-mix(in oklch'), false);
+
+  for (const [label, src] of [
+    ['MobileStoreSettingsBuilders', mobileBuilders],
+    ['TabletAboutComponents', tabletAboutCards],
+    ['StorefrontAboutCards', desktopAboutCards],
+  ]) {
+    assert.ok(src.includes('catavor-about-hours-badge'), `${label} must use theme-harmonized hours badge`);
+    assert.ok(src.includes('catavor-about-day-closed-badge'), `${label} must use theme-harmonized closed day badge`);
+    assert.equal(src.includes('<AlertCircle'), false, `${label} must not use danger AlertCircle for normal closed hours`);
+  }
+});
+
+test('Root App entrypoints use zero-bloat LightweightBootGate, deep t=0 leaf preloads, and zero raw Memuat portal fallbacks', () => {
+  const mobileApp = readRepoFile('frontend/mobile/src/App.tsx');
+  const desktopApp = readRepoFile('frontend/desktop/src/App.tsx');
+  const tabletApp = readRepoFile('frontend/tablet/src/App.tsx');
+  const bootGate = readRepoFile('frontend/shared/theme/LightweightBootGate.tsx');
+  const desktopPortal = readRepoFile('frontend/desktop/src/views/DesktopPublicPortalShell.tsx');
+  const mobilePortal = readRepoFile('frontend/mobile/src/components/mobile/MobilePublicPortalShell.tsx');
+
+  // LightweightBootGate must stay dependency-free (no loadingGateTheme / storefrontThemeStudio bloat on entry)
+  assert.equal(bootGate.includes('loadingGateTheme'), false);
+  assert.equal(bootGate.includes('storefrontThemeStudio'), false);
+  assert.equal(bootGate.includes('lucide-react'), false);
+
+  for (const [label, src] of [
+    ['mobile/App.tsx', mobileApp],
+    ['desktop/App.tsx', desktopApp],
+    ['tablet/App.tsx', tabletApp],
+  ]) {
+    assert.equal(src.includes('ThinShellFallback'), false, `${label} must not render blank ThinShellFallback`);
+    assert.equal(src.includes('loadingGateTheme'), false, `${label} must not pull heavy loadingGateTheme into entry chunk`);
+    assert.ok(src.includes('LightweightBootGate'), `${label} must use LightweightBootGate`);
+    assert.ok(src.includes('startTransition'), `${label} must use startTransition for smooth route handoffs`);
+  }
+
+  assert.ok(mobileApp.includes("import('./components/mobile/MobileStorefrontAboutTab')"));
+  assert.ok(desktopApp.includes("import('./views/DesktopStorefrontAboutTab')"));
+  assert.ok(tabletApp.includes("import('./components/TabletStoreAboutView')"));
+
+  // Authenticated portal shells must not flash raw Memuat text fallbacks
+  assert.equal(desktopPortal.includes('Memuat halaman...'), false);
+  assert.equal(desktopPortal.includes('Memuat beranda Catavor...'), false);
+  assert.equal(mobilePortal.includes('Memuat halaman...'), false);
+  assert.equal(mobilePortal.includes('Memuat pendaftaran...'), false);
+});

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fetchPublicPlatformSettings, seedPlatformBrandingCache } from '../branding/platformBranding';
 import { deriveCatalogFacets } from '../catalog/catalogMetricsFacets';
 import { buildPublicStorePath } from '../custom-domain/hostContext';
@@ -768,11 +768,13 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         return;
       }
 
-      if (match.slug !== storeSlug) {
-        setStoreSlug(match.slug);
-      }
-      setActiveTab(match.initialTab);
-      setAboutSubView(match.initialAboutSubView);
+      startTransition(() => {
+        if (match.slug !== storeSlug) {
+          setStoreSlug(match.slug);
+        }
+        setActiveTab(match.initialTab);
+        setAboutSubView(match.initialAboutSubView);
+      });
 
       if (match.initialTab === 'catalog') {
         const parsedFilters = parseCatalogFilterFromSearch(window.location.search);
@@ -850,8 +852,10 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
 
   const goToCatalog = useCallback(() => {
     handleCloseDetail();
-    setActiveTab('catalog');
-    setAboutSubView('main');
+    startTransition(() => {
+      setActiveTab('catalog');
+      setAboutSubView('main');
+    });
     if (storeSlug && typeof window !== 'undefined') {
       const qs = buildCatalogFilterSearch(
         {
@@ -872,8 +876,10 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
 
   const goToAbout = useCallback(() => {
     handleCloseDetail();
-    setActiveTab('about');
-    setAboutSubView('main');
+    startTransition(() => {
+      setActiveTab('about');
+      setAboutSubView('main');
+    });
     if (storeSlug && typeof window !== 'undefined') {
       window.history.pushState({}, '', buildPublicAboutPath(storeSlug, window.location.search));
     }

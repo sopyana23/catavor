@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   fetchPublicPlatformSettings,
   resolveBrandingAssetSrc,
@@ -199,7 +199,9 @@ export function usePublicLandingData({
         return;
       }
       const nextTab = (target || 'home') as PublicLandingTab;
-      setPortalTabState(nextTab);
+      startTransition(() => {
+        setPortalTabState(nextTab);
+      });
       if (typeof window !== 'undefined') {
         const nextUrl = resolvePortalTabPath({
           portalTab: nextTab,
@@ -231,17 +233,19 @@ export function usePublicLandingData({
         onSwitchToFullWorkspace();
         return;
       }
-      if (p === '/' || p === '') setPortalTabState('home');
-      else if (p === '/tentang-kami' || p === '/tentang' || p === '/about') setPortalTabState('about');
-      else if (p === '/kontak' || p === '/contact') setPortalTabState('contact');
-      else if (p === '/bantuan' || p === '/help' || p === '/support') setPortalTabState('help');
-      else if (p === '/privacy' || p === '/kebijakan-privasi') setPortalTabState('privacy');
-      else if (p === '/acceptable-use' || p === '/acceptable_use' || p === '/ketentuan-penggunaan') setPortalTabState('acceptable_use');
-      else if (p === '/prohibited' || p === '/barang-terlarang') setPortalTabState('prohibited');
-      else if (p === '/subscription' || p === '/ketentuan-langganan' || p === '/langganan') setPortalTabState('subscription');
-      else if (p === '/transactions' || p === '/pedoman-transaksi') setPortalTabState('transactions');
-      else if (p === '/moderation' || p === '/standar-moderasi') setPortalTabState('moderation');
-      else if (p === '/terms' || p === '/syarat-ketentuan' || p === '/policies' || p === '/kebijakan' || p === '/legal') setPortalTabState('terms');
+      startTransition(() => {
+        if (p === '/' || p === '') setPortalTabState('home');
+        else if (p === '/tentang-kami' || p === '/tentang' || p === '/about') setPortalTabState('about');
+        else if (p === '/kontak' || p === '/contact') setPortalTabState('contact');
+        else if (p === '/bantuan' || p === '/help' || p === '/support') setPortalTabState('help');
+        else if (p === '/privacy' || p === '/kebijakan-privasi') setPortalTabState('privacy');
+        else if (p === '/acceptable-use' || p === '/acceptable_use' || p === '/ketentuan-penggunaan') setPortalTabState('acceptable_use');
+        else if (p === '/prohibited' || p === '/barang-terlarang') setPortalTabState('prohibited');
+        else if (p === '/subscription' || p === '/ketentuan-langganan' || p === '/langganan') setPortalTabState('subscription');
+        else if (p === '/transactions' || p === '/pedoman-transaksi') setPortalTabState('transactions');
+        else if (p === '/moderation' || p === '/standar-moderasi') setPortalTabState('moderation');
+        else if (p === '/terms' || p === '/syarat-ketentuan' || p === '/policies' || p === '/kebijakan' || p === '/legal') setPortalTabState('terms');
+      });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);

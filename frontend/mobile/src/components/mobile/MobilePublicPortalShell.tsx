@@ -10,6 +10,7 @@ import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValida
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { MobileCreateStoreSheet } from '../MobileCreateStoreSheet';
+import { MobileSplashGate } from './MobileSplashGate';
 
 const SharedPublicHelpPage = React.lazy(() => import('../../../../shared/support/SharedPublicHelpPage').then((m) => ({ default: m.SharedPublicHelpPage })));
 const SharedPublicAboutContactPage = React.lazy(() => import('../../../../shared/platform/SharedPublicAboutContactPage').then((m) => ({ default: m.SharedPublicAboutContactPage })));
@@ -523,7 +524,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
           )}
 
           {portalTab === 'home' && (
-            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: '#64748b' }}>Memuat halaman...</div>}>
+            <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
               <MobileLandingHomeView ctx={ctx} />
             </React.Suspense>
           )}
@@ -792,21 +793,21 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
 
           {/* REGISTER TAB VIEW MOBILE - CLEAN MODERN COMMERCE */}
           {portalTab === 'register' && (
-            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: '#64748b' }}>Memuat pendaftaran...</div>}>
+            <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
               <MobileRegisterWizardView ctx={ctx} />
             </React.Suspense>
           )}
 
           {/* CHECKOUT TAB VIEW MOBILE - CLEAN MODERN COMMERCE */}
           {portalTab === 'checkout' && (
-            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: '#64748b' }}>Memuat checkout...</div>}>
+            <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
               <MobileCheckoutView ctx={ctx} />
             </React.Suspense>
           )}
 
           {['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab) && renderPolicyPage(portalTab as any)}
           {portalTab === 'help' && (
-            <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><SharedPublicHelpPage
+            <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}><SharedPublicHelpPage
               formFactor="mobile"
               platformSettings={platformSettings}
               faqs={dynamicFaqs}
@@ -825,7 +826,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
             /></React.Suspense>
           )}
           {(portalTab === 'about' || portalTab === 'contact') && (
-            <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><SharedPublicAboutContactPage
+            <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}><SharedPublicAboutContactPage
               mode={portalTab === 'contact' ? 'contact' : 'about'}
               formFactor="mobile"
               platformSettings={platformSettings}

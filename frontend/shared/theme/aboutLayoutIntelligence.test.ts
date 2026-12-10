@@ -37,11 +37,11 @@ test('parseSocialLinks handles string and array payloads and drops incomplete en
   assert.deepEqual(parseSocialLinks('not-json'), []);
 });
 
-test('analyzeAboutContent activates anti-P-flag reflow for short bio + rich channels', () => {
+test('analyzeAboutContent activates anti-P-flag reflow for short bio + rich channels even with legacy aboutDisclaimer', () => {
   const analysis = analyzeAboutContent({
     aboutDescription: 'Toko pilihan berkualitas dengan layanan cepat dan transparan.',
     aboutCards: [],
-    aboutDisclaimer: '',
+    aboutDisclaimer: 'Informasi harga, ketersediaan stok, dan spesifikasi produk dapat berubah sewaktu-waktu.',
     hasLocation: true,
     hasHours: true,
     hasWhatsapp: true,
@@ -54,6 +54,7 @@ test('analyzeAboutContent activates anti-P-flag reflow for short bio + rich chan
     ],
   });
 
+  assert.equal(analysis.hasDisclaimer, false);
   assert.equal(analysis.isShortNarrative, true);
   assert.equal(analysis.shouldReflowShortNarrative, true);
   assert.equal(analysis.useCompactSocialGrid, true);

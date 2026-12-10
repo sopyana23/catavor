@@ -1127,7 +1127,6 @@ export async function runHandleSaveSettings(e: React.FormEvent | undefined, ctx:
           about_location: storeSettings.address,
           about_hours: storeSettings.operating_hours,
           show_hours: storeSettings.show_hours,
-          about_disclaimer: storeSettings.service_commitment,
           promo_banner: storeSettings.banner_url,
           social_links: {
             instagram: storeSettings.instagram

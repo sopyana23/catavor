@@ -10,6 +10,7 @@ import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThem
 import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
+import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
 import { buildWALink } from '../constants/catalogCoreDefaults';
 import { useModalBackHandler } from '../utils/navigation';
 import { ArrowRight, Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sparkles, Sprout, Utensils, Wrench, X } from 'lucide-react';
@@ -336,7 +337,19 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             )}
 
             {/* Public Tab Active View */}
-            {activePublicTab === 'about' ? <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat profil katalog...</div>}>
+            {activePublicTab === 'about' ? <React.Suspense
+              fallback={
+                <DesktopLoadingGate
+                  storeSlug={storeSlug}
+                  settings={settings}
+                  settingsForm={settings}
+                  platformBranding={{ siteTitle: 'Catavor' }}
+                  dynamicPlatformLightLogo=""
+                  getStoreSlug={getStoreSlug}
+                  isMerchantAdmin={false}
+                />
+              }
+            >
   <DesktopStorefrontAboutTab
     getStoreSlug={getStoreSlug}
     handleSafeExternalRedirect={handleSafeExternalRedirect}

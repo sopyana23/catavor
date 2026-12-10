@@ -92,7 +92,6 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
   const analysis = analyzeAboutContent({
     aboutDescription: settings.about_description,
     aboutCards: settings.about_cards,
-    aboutDisclaimer: settings.about_disclaimer,
     hasLocation,
     hasHours,
     hasWhatsapp,
@@ -170,20 +169,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
             >
               {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
             </h1>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                padding: '0.15rem 0.5rem',
-                borderRadius: '999px',
-                backgroundColor: 'var(--bg-card)',
-                color: 'var(--primary-strong, var(--primary))',
-                border: '1px solid var(--border-light)',
-              }}
-            >
+            <span className="catavor-about-meta-badge" style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem' }}>
               <CheckCircle2 size={12} /> Resmi
             </span>
           </div>
@@ -359,20 +345,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                   >
                     {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
                   </h1>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.25rem',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      padding: '0.15rem 0.5rem',
-                      borderRadius: '999px',
-                      backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary-strong, var(--primary))',
-                      border: '1px solid var(--border-light)',
-                    }}
-                  >
+                  <span className="catavor-about-meta-badge" style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem' }}>
                     <CheckCircle2 size={12} /> Resmi
                   </span>
                 </div>
@@ -457,17 +430,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                     </h3>
                   </div>
                 </div>
-                <span
-                  style={{
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    color: 'var(--text-secondary)',
-                    padding: '0.2rem 0.6rem',
-                    borderRadius: '6px',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                  }}
-                >
+                <span className="catavor-about-meta-badge catavor-about-meta-badge--count" style={{ fontSize: '0.74rem', padding: '0.2rem 0.6rem' }}>
                   {parsedCards.length} Komitmen
                 </span>
               </div>
@@ -513,30 +476,6 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {/* Optional Disclaimer Card */}
-          {settings.about_disclaimer && (
-            <div
-              className="tablet-bento-card catavor-about-card catavor-about-disclaimer-card"
-              style={{
-                borderRadius: '0.85rem',
-                padding: '1.25rem',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '0.75rem',
-              }}
-            >
-              <ShieldCheck size={20} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.2rem' }}>
-                  Ketentuan &amp; Penafian Resmi
-                </strong>
-                <React.Suspense fallback={<span>{settings.about_disclaimer}</span>}>
-                  <FormattedText text={settings.about_disclaimer} />
-                </React.Suspense>
               </div>
             </div>
           )}

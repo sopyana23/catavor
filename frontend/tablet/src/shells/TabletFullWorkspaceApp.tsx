@@ -17,7 +17,7 @@ import { isPlatformAdmin } from '../utils/rbac';
 import type { UserRBACInfo } from '../utils/rbac';
 import { ChevronLeft } from 'lucide-react';
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { RESERVED_SLUGS, getThemeGateStyles } from '../utils/tabletRouteHelpers';
+import { RESERVED_SLUGS } from '../utils/tabletRouteHelpers';
 import { TabletGlobalSecurityModal, TabletAppInitializingGate } from '../components/TabletAppShellGates';
 import { useTabletLifecycleAndRouting } from '../hooks/useTabletLifecycleAndRouting';
 import { useTabletAuthSession } from '../hooks/useTabletAuthSession';
@@ -132,23 +132,25 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     handleUnauthorizedRef.current = handleUnauthorized;
   });
 
+  const initializingGateNode = (
+    <TabletAppInitializingGate
+      activeSlug={activeSlug}
+      currentPath={currentPath}
+      isMerchantAdmin={Boolean(isStoreAdminRoute)}
+      storeInfo={storeInfo}
+      storeTheme={storeTheme}
+      dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+      dynamicPlatformDarkLogo={dynamicPlatformDarkLogo}
+      platformBranding={platformBranding}
+    />
+  );
+
   const renderContent = () => {
   // 1. PUBLIC STORE CATALOG ROUTE (e.g. /:slug and not admin, platform, ops, or login)
 
   if (activeSlug && !isStoreAdminRoute && !isLoginRoute && !isPlatformAdminPath) {
     return (
-      <React.Suspense fallback={
-        <TabletAppInitializingGate
-          activeSlug={activeSlug}
-          currentPath={currentPath}
-          isMerchantAdmin={false}
-          storeInfo={storeInfo}
-          storeTheme={storeTheme}
-          dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-          dynamicPlatformDarkLogo={dynamicPlatformDarkLogo}
-          platformBranding={platformBranding}
-        />
-      }>
+      <React.Suspense fallback={initializingGateNode}>
 <TabletStoreCatalog
         slug={activeSlug}
         onBackToExplore={() => smartBack('/')}
@@ -163,7 +165,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     // 2A. Authenticated Platform Staff
     if (token && isPlatformAdmin(currentUser)) {
       return (
-        <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat konsol platform...</div>}>
+        <React.Suspense fallback={initializingGateNode}>
           <TabletPlatformConsole
             token={token}
             currentUser={currentUser}
@@ -179,7 +181,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
       // Pure ops & internal platform admin paths require platform staff privileges
       if (currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/')) {
         return (
-      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-muted)' }}>Memuat halaman...</div>}>
+      <React.Suspense fallback={initializingGateNode}>
         <TabletAuthGatesView mode="platform_denied" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
       </React.Suspense>
     );
@@ -211,7 +213,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
 
     // 2C. Unauthenticated on Platform Admin Route -> Dedicated Platform Staff Login Screen
     return (
-      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-muted)' }}>Memuat halaman...</div>}>
+      <React.Suspense fallback={initializingGateNode}>
         <TabletAuthGatesView mode="platform_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
       </React.Suspense>
     );
@@ -225,7 +227,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
         return null;
       }
       return (
-      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-muted)' }}>Memuat halaman...</div>}>
+      <React.Suspense fallback={initializingGateNode}>
         <TabletAuthGatesView mode="store_admin_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
       </React.Suspense>
     );
@@ -253,18 +255,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     }
 
     return (
-      <React.Suspense fallback={
-        <TabletAppInitializingGate
-          activeSlug={activeSlug}
-          currentPath={currentPath}
-          isMerchantAdmin={Boolean(isStoreAdminRoute)}
-          storeInfo={storeInfo}
-          storeTheme={storeTheme}
-          dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-          dynamicPlatformDarkLogo={dynamicPlatformDarkLogo}
-          platformBranding={platformBranding}
-        />
-      }>
+      <React.Suspense fallback={initializingGateNode}>
         <TabletMerchantAdmin
           token={token}
           currentUser={currentUser}
@@ -322,7 +313,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     }
 
     return (
-      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat halaman pembayaran...</div>}>
+      <React.Suspense fallback={initializingGateNode}>
         <TabletCheckoutView
           initialPlan={resolvedPlan}
           initialBilling={resolvedBilling}
@@ -369,7 +360,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     else if (currentPath === '/register/step-3') regStep = 3;
 
     return (
-      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat pendaftaran...</div>}>
+      <React.Suspense fallback={initializingGateNode}>
         <TabletRegisterView
           initialStep={regStep}
           onNavigateStep={(step) => {
@@ -508,7 +499,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
 
         <main style={{ padding: '1rem 0 3rem 0' }}>
           <ErrorBoundary sectionName="Kebijakan Platform">
-            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat kebijakan...</div>}>
+            <React.Suspense fallback={initializingGateNode}>
               <TabletPoliciesView
                 initialKey={policyKey}
                 onSelectKey={(nextKey) => {
@@ -571,7 +562,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
 
         <main style={{ padding: '0.5rem 0 3rem 0' }}>
           <ErrorBoundary sectionName="Pusat Bantuan">
-            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat pusat bantuan...</div>}>
+            <React.Suspense fallback={initializingGateNode}>
 <SharedPublicHelpPage
               formFactor="tablet"
               platformSettings={platformSettings}
@@ -631,7 +622,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
 
         <div style={{ padding: '0.5rem 0 3rem 0' }}>
           <ErrorBoundary sectionName={isContactRoute ? 'Kontak Resmi' : 'Tentang Kami'}>
-            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat halaman...</div>}>
+            <React.Suspense fallback={initializingGateNode}>
 <SharedPublicAboutContactPage
               mode={isContactRoute ? 'contact' : 'about'}
               formFactor="tablet"
@@ -655,7 +646,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     }
 
     return (
-      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-muted)' }}>Memuat halaman...</div>}>
+      <React.Suspense fallback={initializingGateNode}>
         <TabletAuthGatesView mode="general_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
       </React.Suspense>
     );
@@ -685,7 +676,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     : 'Dashboard Toko';
 
   return (
-    <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: getThemeGateStyles('portal', true).bg, color: getThemeGateStyles('portal', true).titleColor, fontSize: '0.92rem', fontWeight: 600 }}>Memuat tampilan...</div>}>
+    <React.Suspense fallback={initializingGateNode}>
 <TabletPublicLanding
       rekberEnabled={platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'}
       rekberLogoUrl={rekberSettings.logoUrl}
@@ -746,18 +737,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
   };
 
   if (isAppInitializing) {
-    return (
-      <TabletAppInitializingGate
-        activeSlug={activeSlug}
-        currentPath={currentPath}
-        isMerchantAdmin={Boolean(isStoreAdminRoute)}
-        storeInfo={storeInfo}
-        storeTheme={storeTheme}
-        dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-        dynamicPlatformDarkLogo={dynamicPlatformDarkLogo}
-        platformBranding={platformBranding}
-      />
-    );
+    return initializingGateNode;
   }
 
   return (

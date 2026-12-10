@@ -3601,43 +3601,33 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
   border-radius: 8px !important;
 }
 
-/* Mobile Morphing Header Capsule & About Pill Surface Craft Alignment */
+/* Mobile Morphing Header Capsule Surface Craft Alignment */
 [data-surface="sharp"] .morph-header-capsule,
 [data-surface="sharp"] .morph-expanded-input,
 [data-surface="sharp"] .morph-expanded-filter-btn,
-[data-surface="sharp"] .morph-expanded-close-btn,
-[data-surface="sharp"] .public-header-catalog-pill__inner {
+[data-surface="sharp"] .morph-expanded-close-btn {
   border-radius: 4px !important;
   border-color: color-mix(in srgb, var(--text-primary) 34%, var(--border-light)) !important;
   box-shadow: none !important;
 }
 
 [data-surface="crayon"] .morph-header-capsule,
-[data-surface="crayon"] .morph-expanded-input,
-[data-surface="crayon"] .public-header-catalog-pill__inner {
+[data-surface="crayon"] .morph-expanded-input {
   border: 2px solid color-mix(in srgb, var(--text-primary) 78%, var(--primary)) !important;
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--primary) 35%, transparent) !important;
 }
 
 [data-surface="sketch"] .morph-header-capsule,
-[data-surface="sketch"] .morph-expanded-input,
-[data-surface="sketch"] .public-header-catalog-pill__inner {
+[data-surface="sketch"] .morph-expanded-input {
   border: 1.75px solid var(--text-primary) !important;
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--text-primary) 35%, transparent) !important;
 }
 
 [data-surface="risograph"] .morph-header-capsule,
-[data-surface="risograph"] .morph-expanded-input,
-[data-surface="risograph"] .public-header-catalog-pill__inner {
+[data-surface="risograph"] .morph-expanded-input {
   border: 1.5px solid var(--primary) !important;
   border-radius: 6px !important;
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent-blue, #e11d48) 38%, transparent) !important;
-}
-
-[data-surface="notebook-tab"] .public-header-catalog-pill__inner {
-  border-radius: 8px 8px 4px 4px !important;
-  border: 1.5px solid color-mix(in srgb, var(--text-primary) 50%, var(--border-light)) !important;
-  border-bottom-width: 2.5px !important;
 }
 
 /* Mobile Bottom Nav Active Accent & Icon Harmonization */

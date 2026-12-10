@@ -362,7 +362,7 @@ func main() {
 			AboutLocation:           sd.AboutLocation,
 			AboutHours:              sd.AboutHours,
 			ShowHours:               true,
-			AboutDisclaimer:         "Informasi harga, ketersediaan stok, dan spesifikasi produk dapat berubah sewaktu-waktu sesuai kebijakan merchant.",
+			AboutDisclaimer:         "",
 			SocialLinks:             datatypes.JSON([]byte(sd.SocialJSON)),
 			Plan:                    sd.Plan,
 			PaymentStatus:           "paid",
