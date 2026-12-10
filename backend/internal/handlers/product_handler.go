@@ -22,6 +22,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ProductHandler struct {
@@ -1871,7 +1872,104 @@ func formatRupiahInt(n int) string {
 	return string(out)
 }
 
-// GetRecommendations returns related products within the same store.
+func relatedCatalogTypes(productType string) []string {
+	switch strings.ToLower(strings.TrimSpace(productType)) {
+	case "fauna":
+		return []string{"plant", "physical"}
+	case "plant":
+		return []string{"fauna", "physical"}
+	case "physical":
+		return []string{"food", "plant", "fauna"}
+	case "food":
+		return []string{"physical"}
+	case "digital":
+		return []string{"service"}
+	case "service":
+		return []string{"digital", "property"}
+	case "property":
+		return []string{"service"}
+	default:
+		return nil
+	}
+}
+
+func buildRecommendationOrderExpr(current models.Product) (string, []interface{}) {
+	currentType := strings.ToLower(strings.TrimSpace(current.ProductType))
+	if currentType == "" {
+		currentType = "physical"
+	}
+	currentClass := strings.ToLower(strings.TrimSpace(current.Class))
+	currentHabitat := strings.ToLower(strings.TrimSpace(current.Habitat))
+	hasCatID := current.CategoryID != nil && *current.CategoryID > 0
+	hasClass := currentClass != ""
+	hasHabitat := currentHabitat != ""
+	related := relatedCatalogTypes(currentType)
+
+	args := make([]interface{}, 0, 16)
+	sameTypeExpr := "LOWER(TRIM(COALESCE(product_type, 'physical'))) = ?"
+	appendSameCat := func() string {
+		switch {
+		case hasCatID && hasClass:
+			args = append(args, *current.CategoryID, currentClass)
+			return "(category_id = ? OR LOWER(TRIM(COALESCE(class, ''))) = ?)"
+		case hasCatID:
+			args = append(args, *current.CategoryID)
+			return "(category_id = ?)"
+		case hasClass:
+			args = append(args, currentClass)
+			return "(LOWER(TRIM(COALESCE(class, ''))) = ?)"
+		default:
+			return "(1 = 0)"
+		}
+	}
+
+	var caseClauses []string
+	// Tier 0: Same catalog type + same category + same subtype (habitat)
+	if (hasCatID || hasClass) && hasHabitat {
+		args = append(args, currentType)
+		catCond := appendSameCat()
+		args = append(args, currentHabitat)
+		caseClauses = append(caseClauses, fmt.Sprintf("WHEN (%s AND %s AND LOWER(TRIM(COALESCE(habitat, ''))) = ?) THEN 0", sameTypeExpr, catCond))
+	}
+	// Tier 1: Same catalog type + same category
+	if hasCatID || hasClass {
+		args = append(args, currentType)
+		catCond := appendSameCat()
+		caseClauses = append(caseClauses, fmt.Sprintf("WHEN (%s AND %s) THEN 1", sameTypeExpr, catCond))
+	}
+	// Tier 2: Same catalog type + same subtype (habitat)
+	if hasHabitat {
+		args = append(args, currentType, currentHabitat)
+		caseClauses = append(caseClauses, fmt.Sprintf("WHEN (%s AND LOWER(TRIM(COALESCE(habitat, ''))) = ?) THEN 2", sameTypeExpr))
+	}
+	// Tier 3: Same catalog type
+	args = append(args, currentType)
+	caseClauses = append(caseClauses, fmt.Sprintf("WHEN (%s) THEN 3", sameTypeExpr))
+
+	// Tier 4: Related catalog type family
+	if len(related) > 0 {
+		placeholders := make([]string, len(related))
+		for i, rt := range related {
+			placeholders[i] = "?"
+			args = append(args, rt)
+		}
+		caseClauses = append(caseClauses, fmt.Sprintf("WHEN (LOWER(TRIM(COALESCE(product_type, 'physical'))) IN (%s)) THEN 4", strings.Join(placeholders, ",")))
+	}
+
+	// Price proximity tie-breaker using decimal/numeric arithmetic (PostgreSQL + SQLite compatible)
+	args = append(args, current.Price.FormatDecimal())
+
+	orderSQL := fmt.Sprintf(
+		"CASE WHEN LOWER(TRIM(COALESCE(conservation_status, ''))) IN ('sold_out', 'sold', 'habis', 'terjual', 'unavailable', 'out_of_stock') THEN 1 ELSE 0 END ASC, "+
+			"CASE %s ELSE 5 END ASC, "+
+			"ABS(CAST(COALESCE(price, 0) AS NUMERIC) - CAST(? AS NUMERIC)) ASC, "+
+			"popularity_score DESC, id DESC",
+		strings.Join(caseClauses, " "),
+	)
+	return orderSQL, args
+}
+
+// GetRecommendations returns hierarchically ranked related products within the same store.
 func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
@@ -1888,7 +1986,7 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 	}
 	var current models.Product
 	if err := h.db.
-		Select("id, store_id, category_id, class, product_type, is_active, moderation_status").
+		Select("id, store_id, category_id, class, habitat, product_type, price, is_active, moderation_status").
 		Preload("Store", func(db *gorm.DB) *gorm.DB {
 			return db.Select(storeSummarySelectColumns)
 		}).
@@ -1935,8 +2033,8 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 	}
 
 	storeVer := database.GetStoreCacheVersion(c.Context(), current.StoreID)
-	recsETag := buildWeakStoreETag("recs", current.StoreID, storeVer, strconv.FormatUint(uint64(current.ID), 10))
-	recsCacheKey := fmt.Sprintf("catavor:store:%d:v%d:recs:%d", current.StoreID, storeVer, current.ID)
+	recsETag := buildWeakStoreETag("recs2", current.StoreID, storeVer, strconv.FormatUint(uint64(current.ID), 10))
+	recsCacheKey := fmt.Sprintf("catavor:store:%d:v%d:recs2:%d", current.StoreID, storeVer, current.ID)
 
 	if !isAuthorized {
 		if tryRespondNotModified(c, recsETag, publicMetricsCacheControl) {
@@ -1958,10 +2056,10 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 	recQ := applyProductListPreloads(
 		h.db.Model(&models.Product{}).Select(productListSelectColumns(false)),
 	).Where("store_id = ? AND id != ? AND is_active = ? AND (moderation_status IS NULL OR moderation_status = '' OR moderation_status NOT IN ('banned', 'hidden'))", current.StoreID, current.ID, true)
-	recQ.Order(gorm.Expr(
-		"CASE WHEN class = ? AND product_type = ? THEN 0 WHEN product_type = ? THEN 1 ELSE 2 END, id DESC",
-		current.Class, current.ProductType, current.ProductType,
-	)).Limit(4).Find(&recs)
+	orderSQL, orderArgs := buildRecommendationOrderExpr(current)
+	recQ.Clauses(clause.OrderBy{
+		Expression: gorm.Expr(orderSQL, orderArgs...),
+	}).Limit(4).Find(&recs)
 
 	responsePayload := fiber.Map{
 		"success": true,

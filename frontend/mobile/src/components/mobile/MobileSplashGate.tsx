@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react';
 import React, { useState } from 'react';
 import {
   resolveLoadingGateDisplayLogo,
@@ -54,6 +53,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
   });
 
   const [logoLoadError, setLogoLoadError] = useState(false);
+  const [syncAnimDelay] = useState(() => `-${Date.now() % 1100}ms`);
   const [prevLogoSrc, setPrevLogoSrc] = useState(resolvedLogo.src);
   if (prevLogoSrc !== resolvedLogo.src) {
     setPrevLogoSrc(resolvedLogo.src);
@@ -159,6 +159,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
       <div
         role="status"
         aria-live="polite"
+        data-loading-title="true"
         style={{
           margin: useLogoLessPublicLayout ? '0 0 0.4rem 0' : '0 0 0.3rem 0',
           fontSize: useLogoLessPublicLayout ? '1.42rem' : '1.2rem',
@@ -166,6 +167,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
           fontWeight: 800,
           color: themeStyles.titleColor,
           fontFamily: resolved.headingFontFamily,
+          fontSizeAdjust: 'from-font',
           letterSpacing: '-0.02em',
           textAlign: 'center',
           maxWidth: '300px',
@@ -176,6 +178,7 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
 
       {/* Subtitle */}
       <p
+        data-loading-subtitle="true"
         style={{
           margin: 0,
           fontSize: useLogoLessPublicLayout ? '0.82rem' : '0.78rem',
@@ -208,30 +211,10 @@ export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
             backgroundColor: themeStyles.accent,
             borderRadius: frameStyle.progressRadius,
             animation: 'loaderSlide 1.1s infinite ease-in-out',
+            animationDelay: syncAnimDelay,
           }}
         />
       </div>
-
-      {isPortalLanding && (
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            marginTop: '1.15rem',
-            padding: '0.2rem 0.65rem',
-            borderRadius: '999px',
-            background: '#eff6ff',
-            border: '1px solid #bfdbfe',
-            color: '#1d4ed8',
-            fontSize: '0.7rem',
-            fontWeight: 700,
-          }}
-        >
-          <Sparkles size={12} />
-          <span>Memuat Platform...</span>
-        </div>
-      )}
     </div>
   );
 };

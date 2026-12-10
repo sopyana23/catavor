@@ -45,17 +45,39 @@ describe('catalogMetricsFacets', () => {
     assert.equal(hasFullProductDetail({ description: 'Lengkap', detailed_info: { images: [] } }), true);
   });
 
-  it('prefers server recommendations and falls back to 3-tier waterfall cleanly', () => {
-    const current = { id: 1, class: 'A', product_type: 'physical' };
-    const serverRecs = [{ id: 10, class: 'A', product_type: 'physical' }];
+  it('prefers server recommendations and ranks fallback pool via availability-first 6-tier relevance waterfall', () => {
+    const current = {
+      id: 1,
+      product_type: 'fauna',
+      class: 'Reptil',
+      habitat: 'Terestrial',
+      price: 500000,
+    };
+    const serverRecs = [{ id: 10, class: 'Reptil', product_type: 'fauna' }];
     assert.deepEqual(resolveRecommendationsList(serverRecs, current, []).map((x) => x.id), [10]);
 
     const pool = [
-      { id: 1, class: 'A', product_type: 'physical' },
-      { id: 2, class: 'B', product_type: 'food' },
-      { id: 3, class: 'C', product_type: 'physical' },
-      { id: 4, class: 'A', product_type: 'physical' },
+      { id: 1, product_type: 'fauna', class: 'Reptil', habitat: 'Terestrial', price: 500000, conservation_status: 'available' },
+      // Tier 5 (unrelated digital, available)
+      { id: 2, product_type: 'digital', class: 'Ebook', habitat: 'PDF', price: 500000, conservation_status: 'available' },
+      // Tier 0 BUT sold out -> must demote below available items
+      { id: 3, product_type: 'fauna', class: 'Reptil', habitat: 'Terestrial', price: 500000, conservation_status: 'sold_out' },
+      // Tier 4 (related family: plant, available)
+      { id: 4, product_type: 'plant', class: 'Aroid', habitat: 'Indoor', price: 450000, conservation_status: 'available' },
+      // Tier 2 (same type + same subtype, different class)
+      { id: 5, product_type: 'fauna', class: 'Mamalia', habitat: 'Terestrial', price: 600000, conservation_status: 'available' },
+      // Tier 1 (same type + same class, different subtype)
+      { id: 6, product_type: 'fauna', class: 'Reptil', habitat: 'Akuatik', price: 520000, conservation_status: 'available' },
+      // Tier 0 (same type + same class + same subtype, farther price)
+      { id: 7, product_type: 'fauna', class: 'Reptil', habitat: 'Terestrial', price: 900000, conservation_status: 'available' },
+      // Tier 0 (same type + same class + same subtype, closer price -> must beat #7)
+      { id: 8, product_type: 'fauna', class: 'Reptil', habitat: 'Terestrial', price: 530000, conservation_status: 'available' },
     ];
-    assert.deepEqual(resolveRecommendationsList(null, current, pool).map((x) => x.id), [4, 3, 2]);
+    // Top 4 should be: #8 (Tier 0 close price), #7 (Tier 0 far price), #6 (Tier 1), #5 (Tier 2)
+    assert.deepEqual(resolveRecommendationsList(null, current, pool).map((x) => x.id), [8, 7, 6, 5]);
+
+    // When only lower tiers + sold-out Tier 0 remain, available related/fallback beat sold-out
+    const lowerPool = [pool[1], pool[2], pool[3]]; // #2 (digital avail), #3 (fauna sold_out), #4 (plant avail)
+    assert.deepEqual(resolveRecommendationsList(null, current, lowerPool).map((x) => x.id), [4, 2, 3]);
   });
 });

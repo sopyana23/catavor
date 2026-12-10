@@ -855,3 +855,110 @@ func TestProductStore_StructuredAttributeSchemaRetention(t *testing.T) {
 		}
 	})
 }
+
+func TestGetRecommendations_HierarchicalRelevanceAndSoldOutDemotion(t *testing.T) {
+	db := newTestDB(t)
+	_, st := merchantFixtures(t, db)
+	ph := NewProductHandler(testCfg(), db)
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/products/:id/recommendations", ph.GetRecommendations)
+
+	// Target item: fauna / Reptil / Terestrial / Rp 500.000
+	target := &models.Product{
+		StoreID:            st.ID,
+		Name:               "Target Gecko",
+		ProductType:        "fauna",
+		Class:              "Reptil",
+		Habitat:            "Terestrial",
+		ConservationStatus: "available",
+		Price:              security.MoneyFromRupiah(500000),
+		IsActive:           true,
+	}
+	mustCreate(t, db, target)
+
+	// Seed candidates across tiers + sold-out + price proximity
+	soldOutTier0 := &models.Product{
+		StoreID: st.ID, Name: "SoldOut Exact", ProductType: "fauna", Class: "Reptil", Habitat: "Terestrial",
+		ConservationStatus: "sold_out", Price: security.MoneyFromRupiah(500000), PopularityScore: 999, IsActive: true,
+	}
+	tier0Far := &models.Product{
+		StoreID: st.ID, Name: "Tier0 Far Price", ProductType: "fauna", Class: "Reptil", Habitat: "Terestrial",
+		ConservationStatus: "available", Price: security.MoneyFromRupiah(1500000), PopularityScore: 10, IsActive: true,
+	}
+	tier0Close := &models.Product{
+		StoreID: st.ID, Name: "Tier0 Close Price", ProductType: "fauna", Class: "Reptil", Habitat: "Terestrial",
+		ConservationStatus: "available", Price: security.MoneyFromRupiah(520000), PopularityScore: 5, IsActive: true,
+	}
+	tier1 := &models.Product{
+		StoreID: st.ID, Name: "Tier1 SameTypeClass", ProductType: "fauna", Class: "Reptil", Habitat: "Akuatik",
+		ConservationStatus: "available", Price: security.MoneyFromRupiah(500000), PopularityScore: 20, IsActive: true,
+	}
+	tier2 := &models.Product{
+		StoreID: st.ID, Name: "Tier2 SameTypeHabitat", ProductType: "fauna", Class: "Mamalia", Habitat: "Terestrial",
+		ConservationStatus: "available", Price: security.MoneyFromRupiah(500000), PopularityScore: 30, IsActive: true,
+	}
+	tier3 := &models.Product{
+		StoreID: st.ID, Name: "Tier3 SameTypeOnly", ProductType: "fauna", Class: "Aves", Habitat: "Arboreal",
+		ConservationStatus: "available", Price: security.MoneyFromRupiah(500000), PopularityScore: 40, IsActive: true,
+	}
+	tier4 := &models.Product{
+		StoreID: st.ID, Name: "Tier4 RelatedPlant", ProductType: "plant", Class: "Aroid", Habitat: "Indoor",
+		ConservationStatus: "available", Price: security.MoneyFromRupiah(500000), PopularityScore: 50, IsActive: true,
+	}
+	tier5 := &models.Product{
+		StoreID: st.ID, Name: "Tier5 UnrelatedDigital", ProductType: "digital", Class: "Ebook", Habitat: "PDF",
+		ConservationStatus: "available", Price: security.MoneyFromRupiah(500000), PopularityScore: 100, IsActive: true,
+	}
+	for _, p := range []*models.Product{soldOutTier0, tier0Far, tier0Close, tier1, tier2, tier3, tier4, tier5} {
+		mustCreate(t, db, p)
+	}
+
+	// Case 1: Top 4 must follow Tier 0 (closest price first) -> Tier 0 (farther) -> Tier 1 -> Tier 2, demoting sold_out
+	res := call(t, app, "GET", "/products/"+strconv.FormatUint(uint64(target.ID), 10)+"/recommendations", nil)
+	if res.Status != 200 {
+		t.Fatalf("recommendations status = %d; body=%s", res.Status, res.Raw)
+	}
+	var payload struct {
+		Success bool `json:"success"`
+		Data    []struct {
+			ID   uint   `json:"id"`
+			Name string `json:"name"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(res.Raw), &payload); err != nil {
+		t.Fatalf("unmarshal recommendations: %v", err)
+	}
+	wantOrder1 := []string{"Tier0 Close Price", "Tier0 Far Price", "Tier1 SameTypeClass", "Tier2 SameTypeHabitat"}
+	if len(payload.Data) != len(wantOrder1) {
+		t.Fatalf("got %d recs, want %d: %+v", len(payload.Data), len(wantOrder1), payload.Data)
+	}
+	for i, wantName := range wantOrder1 {
+		if payload.Data[i].Name != wantName {
+			t.Errorf("rec[%d] = %q, want %q (all=%+v)", i, payload.Data[i].Name, wantName, payload.Data)
+		}
+	}
+
+	// Case 2: Deactivate top 4 so fallback waterfall exercises Tier 3 -> Tier 4 (related family) -> Tier 5 -> sold_out
+	db.Model(&models.Product{}).Where("id IN ?", []uint{tier0Close.ID, tier0Far.ID, tier1.ID, tier2.ID}).Update("is_active", false)
+	res2 := call(t, app, "GET", "/products/"+strconv.FormatUint(uint64(target.ID), 10)+"/recommendations", nil)
+	if res2.Status != 200 {
+		t.Fatalf("recommendations fallback status = %d; body=%s", res2.Status, res2.Raw)
+	}
+	var payload2 struct {
+		Data []struct {
+			Name string `json:"name"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(res2.Raw), &payload2); err != nil {
+		t.Fatalf("unmarshal recommendations fallback: %v", err)
+	}
+	wantOrder2 := []string{"Tier3 SameTypeOnly", "Tier4 RelatedPlant", "Tier5 UnrelatedDigital", "SoldOut Exact"}
+	if len(payload2.Data) != len(wantOrder2) {
+		t.Fatalf("fallback got %d recs, want %d: %+v", len(payload2.Data), len(wantOrder2), payload2.Data)
+	}
+	for i, wantName := range wantOrder2 {
+		if payload2.Data[i].Name != wantName {
+			t.Errorf("fallback rec[%d] = %q, want %q (all=%+v)", i, payload2.Data[i].Name, wantName, payload2.Data)
+		}
+	}
+}

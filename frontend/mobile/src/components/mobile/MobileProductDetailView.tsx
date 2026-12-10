@@ -3,7 +3,7 @@ import { smartBack, useModalBackHandler } from '../../utils/navigation';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
-import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ZoomIn, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard, CheckCircle2, Shield, Scale } from 'lucide-react';
+import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ArrowUpRight, ZoomIn, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard, CheckCircle2, Shield, Scale } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../../shared/media/productThumbnailUrl';
 import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';
@@ -75,11 +75,13 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
   } = ctx;
   const [showRekberInSheet, setShowRekberInSheet] = React.useState(false);
   const [lastPurchaseSubView, setLastPurchaseSubView] = React.useState<'marketplaces' | 'rekber'>('marketplaces');
+  const [purchaseViewportHeight, setPurchaseViewportHeight] = React.useState<number | null>(null);
   const [prevShowPurchaseOptions, setPrevShowPurchaseOptions] = React.useState<boolean>(Boolean(showPurchaseOptions));
   if (prevShowPurchaseOptions !== Boolean(showPurchaseOptions)) {
     setPrevShowPurchaseOptions(Boolean(showPurchaseOptions));
     if (!showPurchaseOptions) {
       setShowRekberInSheet(false);
+      setPurchaseViewportHeight(null);
     }
   }
   const activePurchaseSubView: 'root' | 'marketplaces' | 'rekber' = showRekberInSheet
@@ -87,6 +89,33 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
     : showMarketplacesSubMenu
       ? 'marketplaces'
       : 'root';
+  const rootPurchasePanelRef = React.useRef<HTMLDivElement | null>(null);
+  const subPurchasePanelRef = React.useRef<HTMLDivElement | null>(null);
+  React.useLayoutEffect(() => {
+    if (!showPurchaseOptions) return;
+    const targetEl = activePurchaseSubView === 'root'
+      ? rootPurchasePanelRef.current
+      : subPurchasePanelRef.current;
+    if (!targetEl) return;
+
+    const measure = () => {
+      const maxViewportH = Math.floor(window.innerHeight * 0.84);
+      const nextH = Math.min(Math.ceil(targetEl.getBoundingClientRect().height), maxViewportH);
+      if (nextH > 0) {
+        setPurchaseViewportHeight((prev) => (prev === nextH ? prev : nextH));
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(measure);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(targetEl);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [showPurchaseOptions, activePurchaseSubView, lastPurchaseSubView, selectedFauna?.id]);
   useModalBackHandler({
     isOpen: Boolean(showPurchaseOptions) && showRekberInSheet,
     onClose: () => setShowRekberInSheet(false),
@@ -1113,11 +1142,6 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               const showRekberOption = !isProperty && hasPhone && settings.enable_wa_rekber !== false && isItemWARekberEnabled && platformSettings.rekber_enabled !== '0';
               const showDirectOption = hasPhone && settings.enable_wa_direct !== false && isItemWADirectEnabled;
               const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
-
-              const purchaseThumbSrc =
-                (Array.isArray(selectedFauna.detailed_info?.images) && selectedFauna.detailed_info.images.length > 0
-                  ? selectedFauna.detailed_info.images[0]
-                  : selectedFauna.image_url) || '';
               const displayedSubView = activePurchaseSubView === 'root' ? lastPurchaseSubView : activePurchaseSubView;
               const isDrilledDown = activePurchaseSubView !== 'root';
               const actionConfig = getItemActionConfig(selectedFauna, platformSettings?.rekber_partner_name);
@@ -1171,20 +1195,33 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     {/* Horizontal In-Sheet Drill-Down Track (Single Sheet & Single Backdrop) */}
                     {(() => {
                       return (
-                        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                        <div
+                          className="catavor-purchase-sheet-viewport"
+                          style={{
+                            overflow: 'hidden',
+                            height: purchaseViewportHeight !== null ? `${purchaseViewportHeight}px` : 'auto',
+                            transition: isSheetDragging ? 'none' : 'height 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+                            flexShrink: 0,
+                          }}
+                        >
                         <div
                           style={{
                             display: 'flex',
+                            alignItems: 'flex-start',
                             width: '200%',
-                            flex: 1,
-                            minHeight: 0,
                             transform: isDrilledDown ? 'translateX(-50%)' : 'translateX(0%)',
                             transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
                             willChange: 'transform',
                           }}
                         >
                           {/* PANEL 1: Root Purchase Options */}
-                          <div style={{ width: '50%', flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                          <div
+                            ref={rootPurchasePanelRef}
+                            data-purchase-panel="root"
+                            inert={isDrilledDown}
+                            aria-hidden={isDrilledDown}
+                            style={{ width: '50%', flexShrink: 0, display: 'flex', flexDirection: 'column', maxHeight: '84dvh' }}
+                          >
                             <div
                               onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
                               onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
@@ -1209,50 +1246,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                               </div>
                             </div>
 
-                            <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1, minHeight: 0, maxHeight: '60dvh' }}>
-                              {/* Compact Item Summary Context Strip */}
-                              <div
-                                className="catavor-public-modal-card"
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '0.75rem',
-                                  padding: '0.65rem 0.75rem',
-                                  borderRadius: '0.75rem',
-                                  border: '1px solid var(--border-light)',
-                                  backgroundColor: 'var(--bg-deep)',
-                                  flexShrink: 0,
-                                }}
-                              >
-                                {purchaseThumbSrc && (
-                                  <img
-                                    src={toProductCardThumbnailUrl(purchaseThumbSrc)}
-                                    alt=""
-                                    loading="lazy"
-                                    decoding="async"
-                                    onError={(e) => {
-                                      const orig = purchaseThumbSrc.trim();
-                                      const el = e.currentTarget;
-                                      const isSameNode = el.dataset.thumbOrig === orig;
-                                      if ((!isSameNode || el.dataset.thumbStage !== 'original') && orig && toProductCardThumbnailUrl(orig) !== orig) {
-                                        applyThumbnailErrorFallback(el, orig);
-                                      } else {
-                                        el.style.display = 'none';
-                                      }
-                                    }}
-                                    style={{ width: '44px', height: '44px', borderRadius: '0.5rem', objectFit: 'cover', flexShrink: 0, backgroundColor: 'var(--bg-card-hover)' }}
-                                  />
-                                )}
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {selectedFauna.name}
-                                  </div>
-                                  <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginTop: '0.1rem' }}>
-                                    {formatRupiah(selectedFauna.price)}
-                                  </div>
-                                </div>
-                              </div>
-
+                            <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: '0 1 auto', minHeight: 0, maxHeight: '60dvh' }}>
                               <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', margin: '0 0 0.15rem 0', lineHeight: 1.4 }}>
                                 {actionConfig.modalSubtitle}
                               </p>
@@ -1360,35 +1354,40 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                           {actionConfig.rekberSubtitle}
                                         </span>
                                       </div>
-                                      <ChevronRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.85, flexShrink: 0 }} />
+                                      <ArrowUpRight size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
                                     </a>
                                     <button
                                       type="button"
+                                      data-rekber-info-trigger="true"
                                       onClick={() => {
                                         setShowMarketplacesSubMenu(false);
                                         setLastPurchaseSubView('rekber');
                                         setShowRekberInSheet(true);
                                       }}
                                       style={{
-                                        minWidth: '48px',
+                                        minWidth: '54px',
                                         minHeight: '56px',
-                                        padding: '0 0.7rem',
-                                        background: 'none',
+                                        padding: '0.45rem 0.65rem',
+                                        backgroundColor: 'color-mix(in oklab, var(--primary) 7%, var(--bg-card))',
                                         border: 'none',
                                         borderLeft: '1px solid var(--border-light)',
                                         color: 'var(--primary-strong, var(--primary))',
                                         cursor: 'pointer',
                                         display: 'inline-flex',
+                                        flexDirection: 'column',
                                         alignItems: 'center',
                                         justifyContent: 'center',
-                                        gap: '0.1rem',
+                                        gap: '0.18rem',
                                         flexShrink: 0,
+                                        transition: 'background-color 0.16s ease',
                                       }}
                                       title="Pelajari apa itu Rekber Syariah"
                                       aria-label="Pelajari apa itu Rekber Syariah"
                                     >
-                                      <HelpCircle size={18} strokeWidth={1.75} />
-                                      <ChevronRight size={13} strokeWidth={2} />
+                                      <HelpCircle size={17} strokeWidth={1.85} />
+                                      <span style={{ fontSize: '0.64rem', fontWeight: 700, lineHeight: 1, letterSpacing: '0.01em' }}>
+                                        Info
+                                      </span>
                                     </button>
                                   </div>
                                 )}
@@ -1458,44 +1457,28 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           </div>
 
                           {/* PANEL 2: In-Sheet Drill-Down (Marketplaces OR Rekber Explainer) */}
-                          <div style={{ width: '50%', flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                          <div
+                            ref={subPurchasePanelRef}
+                            data-purchase-panel={displayedSubView}
+                            inert={!isDrilledDown}
+                            aria-hidden={!isDrilledDown}
+                            style={{ width: '50%', flexShrink: 0, display: 'flex', flexDirection: 'column', maxHeight: '84dvh' }}
+                          >
                             <div
+                              data-purchase-subview-header="true"
                               onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
                               onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
                               onTouchEnd={() => handleSheetDragEnd('purchase_options')}
                               onMouseDown={(e) => handleSheetDragStart(e.clientY)}
                               onMouseMove={(e) => handleSheetDragMove(e.clientY)}
                               onMouseUp={() => handleSheetDragEnd('purchase_options')}
-                              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.7rem', padding: '0 1.25rem 0.65rem', borderBottom: '1px solid var(--border-light)', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab', flexShrink: 0 }}
+                              style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.7rem', padding: '0 1.25rem 0.65rem', borderBottom: '1px solid var(--border-light)', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab', flexShrink: 0 }}
                             >
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setShowRekberInSheet(false);
-                                  setShowMarketplacesSubMenu(false);
-                                }}
-                                aria-label="Kembali ke opsi pembelian"
-                                style={{
-                                  minHeight: '44px',
-                                  minWidth: '44px',
-                                  padding: '0.4rem 0.65rem 0.4rem 0.35rem',
-                                  borderRadius: '0.6rem',
-                                  border: '1px solid var(--border-light)',
-                                  backgroundColor: 'var(--bg-card-hover)',
-                                  color: 'var(--text-primary)',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.25rem',
-                                  fontSize: '0.82rem',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  flexShrink: 0,
-                                }}
-                              >
-                                <ChevronLeft size={17} strokeWidth={2} />
-                                <span>Kembali</span>
-                              </button>
+                              <div className="catavor-public-modal-icon" style={{ width: '36px', height: '36px', borderRadius: '0.55rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                {displayedSubView === 'rekber'
+                                  ? <ShieldCheck size={20} />
+                                  : (selectedFauna.product_type === 'service' ? <Briefcase size={19} /> : <Store size={19} />)}
+                              </div>
                               <div style={{ minWidth: 0, flex: 1 }}>
                                 <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {displayedSubView === 'rekber'
@@ -1512,7 +1495,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
                             {displayedSubView === 'rekber' ? (
                               <>
-                                <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', color: 'var(--text-secondary)', fontSize: '0.79rem', lineHeight: 1.5, flex: 1, minHeight: 0, maxHeight: '56dvh' }}>
+                                <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', color: 'var(--text-secondary)', fontSize: '0.79rem', lineHeight: 1.5, flex: '0 1 auto', minHeight: 0, maxHeight: '56dvh' }}>
                                   <div className="catavor-public-modal-card" style={{ padding: '0.75rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)' }}>
                                     <p style={{ margin: 0, color: 'var(--text-primary)' }}>
                                       <strong>Rekening Bersama (Rekber) Syariah</strong> adalah penengah amanah (<em>Escrow</em>) yang menjaga uang pembayaran pembeli secara aman sampai barang/jasa diterima dan diverifikasi sesuai pesanan.
@@ -1613,53 +1596,58 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                               </>
                             ) : (
                               <>
-                                <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1, minHeight: 0, maxHeight: '60dvh' }}>
-                                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', margin: 0, lineHeight: 1.4, flexShrink: 0 }}>
-                                    {actionConfig.marketplaceSubmenuIntro}
-                                  </p>
+                                <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', margin: '0 0 0.55rem 0', padding: '0 1.25rem', lineHeight: 1.4, flexShrink: 0 }}>
+                                  {actionConfig.marketplaceSubmenuIntro}
+                                </p>
 
-                                  <div className="catavor-purchase-marketplace-list" style={{ maxHeight: '50dvh' }}>
-                                    {normalizedLinks.map((link: any, index: any) => {
-                                      const sec = checkUrlSecurity(link.url);
-                                      return (
-                                        <a
-                                          key={index}
-                                          className="catavor-public-modal-card catavor-purchase-marketplace-item"
-                                          href={sec.isSafe ? sec.sanitizedUrl : '#'}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          onClick={(e) => {
-                                            if (!isStoreOwner) {
-                                              trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { platform: link.platform, product_name: selectedFauna.name });
-                                            }
-                                            handleSafeExternalRedirect(link.url, e);
-                                          }}
-                                          style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '0.8rem',
-                                            minHeight: '50px',
-                                            padding: '0.72rem 0.95rem',
-                                            borderRadius: '0.75rem',
-                                            border: '1px solid var(--border-light)',
-                                            backgroundColor: 'var(--bg-card-hover)',
-                                            color: 'var(--text-primary)',
-                                            textDecoration: 'none',
-                                            boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                                            flexShrink: 0
-                                          }}
-                                        >
-                                          <div className="catavor-public-modal-icon" style={{ width: '34px', height: '34px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                            {selectedFauna.product_type === 'service' ? <Briefcase size={17} /> : <Store size={17} />}
-                                          </div>
-                                          <span style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
-                                            {getMarketplaceCardLabel(link.platform, selectedFauna.product_type)}
-                                          </span>
-                                          <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
-                                        </a>
-                                      );
-                                    })}
-                                  </div>
+                                <div
+                                  className="catavor-purchase-marketplace-list"
+                                  style={{
+                                    maxHeight: 'min(48dvh, 360px)',
+                                    padding: '0.15rem 1.25rem 0.5rem',
+                                    flex: '0 1 auto',
+                                  }}
+                                >
+                                  {normalizedLinks.map((link: any, index: any) => {
+                                    const sec = checkUrlSecurity(link.url);
+                                    return (
+                                      <a
+                                        key={index}
+                                        className="catavor-public-modal-card catavor-purchase-marketplace-item"
+                                        href={sec.isSafe ? sec.sanitizedUrl : '#'}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => {
+                                          if (!isStoreOwner) {
+                                            trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { platform: link.platform, product_name: selectedFauna.name });
+                                          }
+                                          handleSafeExternalRedirect(link.url, e);
+                                        }}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '0.8rem',
+                                          minHeight: '50px',
+                                          padding: '0.72rem 0.95rem',
+                                          borderRadius: '0.75rem',
+                                          border: '1px solid var(--border-light)',
+                                          backgroundColor: 'var(--bg-card-hover)',
+                                          color: 'var(--text-primary)',
+                                          textDecoration: 'none',
+                                          boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                                          flexShrink: 0
+                                        }}
+                                      >
+                                        <div className="catavor-public-modal-icon" style={{ width: '34px', height: '34px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                          {selectedFauna.product_type === 'service' ? <Briefcase size={17} /> : <Store size={17} />}
+                                        </div>
+                                        <span style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
+                                          {getMarketplaceCardLabel(link.platform, selectedFauna.product_type)}
+                                        </span>
+                                        <ExternalLink size={16} style={{ color: 'var(--primary-strong, var(--primary))', opacity: 0.9, flexShrink: 0 }} />
+                                      </a>
+                                    );
+                                  })}
                                 </div>
 
                                 <div data-sheet-footer="true" style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>

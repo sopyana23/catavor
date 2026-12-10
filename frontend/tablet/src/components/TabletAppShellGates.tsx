@@ -74,6 +74,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
   });
 
   const [logoLoadError, setLogoLoadError] = useState(false);
+  const [syncAnimDelay] = useState(() => `-${Date.now() % 1100}ms`);
   const [prevLogoSrc, setPrevLogoSrc] = useState(resolvedLogo.src);
   if (prevLogoSrc !== resolvedLogo.src) {
     setPrevLogoSrc(resolvedLogo.src);
@@ -177,6 +178,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
       ) : null}
 
       <div
+        data-loading-title="true"
         style={{
           margin: useLogoLessPublicLayout ? '0 0 0.42rem 0' : '0 0 0.35rem 0',
           fontSize: useLogoLessPublicLayout ? '1.56rem' : '1.35rem',
@@ -184,6 +186,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
           fontWeight: 800,
           color: themeStyles.titleColor,
           fontFamily: resolved.headingFontFamily,
+          fontSizeAdjust: 'from-font',
           letterSpacing: '-0.02em',
           textAlign: 'center',
           maxWidth: '420px',
@@ -193,6 +196,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
       </div>
 
       <p
+        data-loading-subtitle="true"
         style={{
           margin: 0,
           fontSize: useLogoLessPublicLayout ? '0.86rem' : '0.84rem',
@@ -224,6 +228,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
             backgroundColor: themeStyles.accent,
             borderRadius: frameStyle.progressRadius,
             animation: 'loaderSlide 1.1s infinite ease-in-out',
+            animationDelay: syncAnimDelay,
           }}
         />
       </div>

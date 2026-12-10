@@ -17,13 +17,13 @@ export interface CookieBannerLayout {
 }
 
 /**
- * Computes responsive placement for CookieConsentBanner across Desktop, Tablet, and Mobile
- * plus the body bottom padding needed so footers can scroll cleanly above the fixed banner.
+ * Computes responsive floating placement for CookieConsentBanner across Desktop, Tablet, and Mobile.
+ * The banner behaves purely as a fixed overlay (`bodyPaddingBottomPx: 0`) so it never shifts
+ * page flow or pushes footers upward behind the overlay.
  */
 export function computeCookieBannerLayout(input: CookieBannerLayoutInput): CookieBannerLayout {
   const vw = Math.max(320, Math.round(input.viewportWidth || 1024));
   const vh = Math.max(320, Math.round(input.viewportHeight || 768));
-  const measuredHeight = Math.max(0, Math.ceil(input.bannerHeight || 0));
 
   const isDesktop = vw >= 1024;
   const isTablet = vw >= 768 && vw < 1024;
@@ -44,8 +44,6 @@ export function computeCookieBannerLayout(input: CookieBannerLayoutInput): Cooki
   const maxWidthPx = isDesktop ? 420 : isTablet ? 520 : 480;
   const sideMarginPx = isDesktop ? 20 : 12;
 
-  const bodyPaddingBottomPx = measuredHeight > 0 ? measuredHeight + bottomPx + 16 : 0;
-
   return {
     anchor,
     bottomPx,
@@ -54,6 +52,6 @@ export function computeCookieBannerLayout(input: CookieBannerLayoutInput): Cooki
     widthStyle: `calc(100% - ${sideMarginPx * 2}px)`,
     maxWidthPx,
     isCompactMobile,
-    bodyPaddingBottomPx,
+    bodyPaddingBottomPx: 0,
   };
 }

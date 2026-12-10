@@ -197,9 +197,12 @@ export function readCachedPublicStoreLogo(slug?: string | null): string | null {
   if (!cleanSlug || typeof window === 'undefined' || !window.localStorage) return null;
   try {
     const raw = window.localStorage.getItem(`catavor_store_${cleanSlug}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return sanitizeGateLogoUrl(parsed?.store_logo_url || parsed?.logo_url);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const fromStore = sanitizeGateLogoUrl(parsed?.store_logo_url || parsed?.logo_url);
+      if (fromStore) return fromStore;
+    }
+    return sanitizeGateLogoUrl(window.localStorage.getItem(`catavor_logo_b64_${cleanSlug}`));
   } catch {
     return null;
   }

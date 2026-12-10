@@ -234,6 +234,18 @@
               if (ssrVal && validPublic.test(ssrVal) && (!ssrSlug || ssrSlug === slug)) {
                 theme = normalizePub(ssrVal);
               }
+              var ssrLogoMeta = document.querySelector('meta[name="catavor-store-logo"]');
+              var ssrLogoSlug = ssrLogoMeta ? (ssrLogoMeta.getAttribute('data-slug') || '').trim().toLowerCase() : '';
+              var ssrLogoUrl = (ssrLogoMeta && (!ssrLogoSlug || ssrLogoSlug === slug))
+                ? (ssrLogoMeta.getAttribute('content') || '').trim()
+                : '';
+              if (ssrLogoUrl && ssrLogoUrl !== 'null' && ssrLogoUrl !== 'undefined') {
+                var preloadLink = document.createElement('link');
+                preloadLink.rel = 'preload';
+                preloadLink.as = 'image';
+                preloadLink.href = ssrLogoUrl;
+                document.head.appendChild(preloadLink);
+              }
               if (!modCfg || !(ssrVal && validPublic.test(ssrVal) && (!ssrSlug || ssrSlug === slug))) {
                 var raw = localStorage.getItem('catavor_store_' + slug);
                 if (raw) {
@@ -254,9 +266,36 @@
             }
             if (modCfg && typeof modCfg === 'object') {
               if (modCfg.palette && validPublic.test(String(modCfg.palette))) theme = normalizePub(String(modCfg.palette));
-              if (/^(modern|editorial|swiss|artisanal|studio|classic|playful|sketch)$/.test(String(modCfg.font_pairing || ''))) {
-                document.documentElement.setAttribute('data-font', String(modCfg.font_pairing));
-                document.body.setAttribute('data-font', String(modCfg.font_pairing));
+              var fpId = String(modCfg.font_pairing || '');
+              if (/^(modern|editorial|swiss|artisanal|studio|classic|playful|sketch)$/.test(fpId)) {
+                document.documentElement.setAttribute('data-font', fpId);
+                document.body.setAttribute('data-font', fpId);
+                var fpMap = {
+                  modern: ["'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", null],
+                  editorial: ["'Cormorant Garamond', Georgia, 'Times New Roman', serif", "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", null],
+                  swiss: ["'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'],
+                  artisanal: ["'Fraunces', Georgia, serif", "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&display=swap'],
+                  studio: ["'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif", "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap'],
+                  classic: ["'Playfair Display', Georgia, serif", "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap'],
+                  playful: ["'Fredoka', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif", "'Nunito', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif", 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap'],
+                  sketch: ["'Patrick Hand', 'Architects Daughter', Georgia, cursive, sans-serif", "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", 'https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap']
+                };
+                var fpSpec = fpMap[fpId];
+                if (fpSpec) {
+                  document.documentElement.style.setProperty('--font-heading', fpSpec[0]);
+                  document.documentElement.style.setProperty('--font-body', fpSpec[1]);
+                  if (fpSpec[2] && !document.head.querySelector('link[data-catavor-font-pairing="' + fpId + '"]')) {
+                    var fontLink = document.createElement('link');
+                    fontLink.rel = 'stylesheet';
+                    fontLink.href = fpSpec[2];
+                    fontLink.setAttribute('data-catavor-font-pairing', fpId);
+                    document.head.appendChild(fontLink);
+                  }
+                }
+              }
+              if (/^(vertical|horizontal)$/.test(String(modCfg.card_orientation || ''))) {
+                document.documentElement.setAttribute('data-card-orientation', String(modCfg.card_orientation));
+                document.body.setAttribute('data-card-orientation', String(modCfg.card_orientation));
               }
               if (/^(default|hairline|elevated|sharp|glass|crayon|sketch|risograph|notebook-tab)$/.test(String(modCfg.surface_style || ''))) {
                 document.documentElement.setAttribute('data-surface', String(modCfg.surface_style));

@@ -184,23 +184,12 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   );
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    if (!shouldRender || layout.bodyPaddingBottomPx <= 0) {
-      window.dispatchEvent(new Event('catavor:cookie-layout'));
-      return;
-    }
-
-    const prevInlinePaddingBottom = document.body.style.paddingBottom;
-    const existingComputedPx = parseFloat(window.getComputedStyle(document.body).paddingBottom || '0') || 0;
-    const targetPaddingPx = Math.max(existingComputedPx, layout.bodyPaddingBottomPx);
-    document.body.style.paddingBottom = `${targetPaddingPx}px`;
+    if (typeof window === 'undefined') return;
     window.dispatchEvent(new Event('catavor:cookie-layout'));
-
     return () => {
-      document.body.style.paddingBottom = prevInlinePaddingBottom;
       window.dispatchEvent(new Event('catavor:cookie-layout'));
     };
-  }, [shouldRender, layout.bodyPaddingBottomPx, layout.bottomPx]);
+  }, [shouldRender, bannerHeight, layout.bottomPx]);
 
   if (!shouldRender) {
     return null;

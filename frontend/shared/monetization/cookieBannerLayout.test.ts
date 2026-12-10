@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { computeCookieBannerLayout } from './cookieBannerLayout.ts';
 
-test('desktop docks CookieConsentBanner bottom-left with full footer scroll clearance', () => {
+test('desktop docks CookieConsentBanner bottom-left as pure floating overlay without body padding', () => {
   const layout = computeCookieBannerLayout({
     viewportWidth: 1280,
     viewportHeight: 800,
@@ -14,10 +14,10 @@ test('desktop docks CookieConsentBanner bottom-left with full footer scroll clea
   assert.equal(layout.transformStyle, 'none');
   assert.equal(layout.maxWidthPx, 420);
   assert.equal(layout.bottomPx, 20);
-  assert.equal(layout.bodyPaddingBottomPx, 192);
+  assert.equal(layout.bodyPaddingBottomPx, 0);
 });
 
-test('mobile lifts CookieConsentBanner above sticky storefront action bars and reserves footer space', () => {
+test('mobile lifts CookieConsentBanner above sticky storefront action bars without pushing page footer', () => {
   const layout = computeCookieBannerLayout({
     viewportWidth: 390,
     viewportHeight: 844,
@@ -28,10 +28,10 @@ test('mobile lifts CookieConsentBanner above sticky storefront action bars and r
   assert.equal(layout.anchor, 'bottom-center');
   assert.equal(layout.isCompactMobile, true);
   assert.equal(layout.bottomPx, 82);
-  assert.equal(layout.bodyPaddingBottomPx, 246);
+  assert.equal(layout.bodyPaddingBottomPx, 0);
 });
 
-test('tablet centers CookieConsentBanner cleanly without side overflow', () => {
+test('tablet centers CookieConsentBanner cleanly as pure floating overlay without body padding', () => {
   const layout = computeCookieBannerLayout({
     viewportWidth: 820,
     viewportHeight: 1024,
@@ -42,5 +42,5 @@ test('tablet centers CookieConsentBanner cleanly without side overflow', () => {
   assert.equal(layout.isCompactMobile, false);
   assert.equal(layout.maxWidthPx, 520);
   assert.equal(layout.bottomPx, 16);
-  assert.equal(layout.bodyPaddingBottomPx, 182);
+  assert.equal(layout.bodyPaddingBottomPx, 0);
 });

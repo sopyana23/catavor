@@ -137,20 +137,104 @@ export function hasFullProductDetail(item: {
   return item.detailed_info !== undefined && item.detailed_info !== null && typeof item.description === 'string' && item.description.length > 0;
 }
 
+const RELATED_CATALOG_TYPES: Record<string, readonly string[]> = {
+  fauna: ['plant', 'physical'],
+  plant: ['fauna', 'physical'],
+  physical: ['food', 'plant', 'fauna'],
+  food: ['physical'],
+  digital: ['service'],
+  service: ['digital', 'property'],
+  property: ['service'],
+};
+
+const SOLD_OUT_STATUSES = new Set([
+  'sold_out',
+  'sold',
+  'habis',
+  'terjual',
+  'unavailable',
+  'out_of_stock',
+]);
+
+function normalizeTextToken(raw: unknown): string {
+  return String(raw || '').trim().toLowerCase();
+}
+
+function normalizeProductTypeToken(raw: unknown): string {
+  return normalizeTextToken(raw) || 'physical';
+}
+
+function toNumericPrice(raw: unknown): number {
+  const num = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(/[^0-9.-]/g, ''));
+  return Number.isFinite(num) ? num : 0;
+}
+
 /**
- * Resolves 3-tier waterfall recommendations preferring authoritative server /recommendations
- * results and falling back safely to already-loaded catalog items when offline/loading.
+ * Resolves availability-first 6-tier hierarchical recommendations preferring authoritative
+ * server /recommendations results and falling back to an identical relevance waterfall over
+ * already-loaded catalog items when offline/loading.
  */
 export function resolveRecommendationsList<
-  T extends { id: number; class?: string; product_type?: string; is_active?: boolean }
+  T extends {
+    id: number;
+    category_id?: number | null;
+    class?: string | null;
+    habitat?: string | null;
+    product_type?: string | null;
+    conservation_status?: string | null;
+    price?: number | string | null;
+    popularity_score?: number | null;
+    is_active?: boolean;
+  }
 >(serverRecs: T[] | null | undefined, current: T | null | undefined, fallbackPool: T[] = []): T[] {
   if (!current) return [];
   if (Array.isArray(serverRecs) && serverRecs.length > 0) {
     return serverRecs.filter((r) => r && r.id !== current.id).slice(0, 4);
   }
   const activePool = fallbackPool.filter((f) => f && f.id !== current.id && f.is_active !== false);
-  const tier1 = activePool.filter((f) => f.class === current.class && f.product_type === current.product_type);
-  const tier2 = activePool.filter((f) => f.product_type === current.product_type && f.class !== current.class);
-  const tier3 = activePool.filter((f) => f.product_type !== current.product_type);
-  return [...tier1, ...tier2, ...tier3].slice(0, 4);
+  const currentType = normalizeProductTypeToken(current.product_type);
+  const currentClass = normalizeTextToken(current.class);
+  const currentHabitat = normalizeTextToken(current.habitat);
+  const currentCategoryId = typeof current.category_id === 'number' && current.category_id > 0 ? current.category_id : null;
+  const currentPrice = toNumericPrice(current.price);
+  const relatedTypes = new Set(RELATED_CATALOG_TYPES[currentType] || []);
+
+  const scoreItem = (item: T) => {
+    const availRank = SOLD_OUT_STATUSES.has(normalizeTextToken(item.conservation_status)) ? 1 : 0;
+    const itemType = normalizeProductTypeToken(item.product_type);
+    const sameType = itemType === currentType;
+    const itemClass = normalizeTextToken(item.class);
+    const sameCategory =
+      (currentCategoryId !== null && item.category_id === currentCategoryId) ||
+      (currentClass !== '' && itemClass === currentClass);
+    const itemHabitat = normalizeTextToken(item.habitat);
+    const sameSubtype = currentHabitat !== '' && itemHabitat === currentHabitat;
+
+    let tier = 5;
+    if (sameType && sameCategory && sameSubtype) tier = 0;
+    else if (sameType && sameCategory) tier = 1;
+    else if (sameType && sameSubtype) tier = 2;
+    else if (sameType) tier = 3;
+    else if (relatedTypes.has(itemType)) tier = 4;
+
+    return {
+      item,
+      availRank,
+      tier,
+      priceDiff: Math.abs(toNumericPrice(item.price) - currentPrice),
+      popularity: Number(item.popularity_score) || 0,
+    };
+  };
+
+  return activePool
+    .map(scoreItem)
+    .sort((a, b) => {
+      if (a.availRank !== b.availRank) return a.availRank - b.availRank;
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.priceDiff !== b.priceDiff) return a.priceDiff - b.priceDiff;
+      if (a.popularity !== b.popularity) return b.popularity - a.popularity;
+      return b.item.id - a.item.id;
+    })
+    .slice(0, 4)
+    .map((entry) => entry.item);
 }

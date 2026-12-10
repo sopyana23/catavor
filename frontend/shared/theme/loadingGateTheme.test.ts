@@ -613,7 +613,7 @@ test('resolveLoadingGateLogoFrameStyle honors card_radius overrides, elevated ci
   }
 });
 
-test('LightweightBootGate remains dependency-free (React only) and matches full loading gate circular radius', () => {
+test('LightweightBootGate remains dependency-free (React only), matches full loading gate circular radius, and shares 1:1 subtitles & font-size-adjust', () => {
   const dir = path.dirname(fileURLToPath(import.meta.url));
   const bootGateSource = fs.readFileSync(path.join(dir, 'LightweightBootGate.tsx'), 'utf8');
   const importLines = bootGateSource
@@ -624,4 +624,15 @@ test('LightweightBootGate remains dependency-free (React only) and matches full 
   assert.match(bootGateSource, /cleanRadius === 'rounded'[\s\S]*?'999px'/);
   assert.match(bootGateSource, /case 'elevated':[\s\S]*?'999px'/);
   assert.match(bootGateSource, /data-loading-logo-frame="true"/);
+
+  // Exact subtitle parity with loadingGateTheme.ts (eliminates Phase 1 -> Phase 2 copy jump)
+  assert.match(bootGateSource, /'Mempersiapkan Halaman\.\.\.'/);
+  assert.match(bootGateSource, /'Platform Katalog Digital & Biolink Usaha'/);
+  assert.match(bootGateSource, /'Mempersiapkan Panel Admin\.\.\.'/);
+  assert.match(bootGateSource, /'Mempersiapkan Konsol Platform\.\.\.'/);
+  assert.doesNotMatch(bootGateSource, /Menyiapkan etalase katalog/);
+  assert.doesNotMatch(bootGateSource, /Katalog Bisnis Digital/);
+  assert.doesNotMatch(bootGateSource, /Panel Pengelola/);
+  assert.match(bootGateSource, /fontSizeAdjust:\s*'from-font'/);
+  assert.match(bootGateSource, /loaderSlide 1\.1s infinite ease-in-out/);
 });
