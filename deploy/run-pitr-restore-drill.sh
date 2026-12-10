@@ -14,6 +14,31 @@ DRILL_PORT="${DRILL_PORT:-55432}"
 PG_BIN_DIR="${PG_BIN_DIR:-/usr/lib/postgresql/17/bin}"
 PITR_R2_BIN="${PITR_R2_BIN:-/usr/local/sbin/catavor-pitr-r2.py}"
 PG_DB="${PG_DB:-catavor}"
+INTERNAL_BACKUP_EVENT_URL="${CATAVOR_INTERNAL_BACKUP_EVENT_URL:-http://127.0.0.1:8000/internal/ops/backup-event}"
+
+report_drill_event() {
+  local status="$1"
+  local dur_ms="$2"
+  local err_msg="$3"
+  local payload
+  payload="$(python3 -c 'import json,sys; print(json.dumps({
+    "job_kind":"pitr_restore_drill",
+    "status":sys.argv[1],
+    "trigger_source":"systemd_timer",
+    "artifact_name":"offsite-r2-pitr-drill",
+    "size_bytes":0,
+    "checksum_sha256":"",
+    "duration_ms":int(sys.argv[2] or 0),
+    "encrypted_gpg":True,
+    "r2_synced":True,
+    "error_message":sys.argv[3]
+  }))' "$status" "$dur_ms" "$err_msg" 2>/dev/null || true)"
+  if [ -n "$payload" ]; then
+    curl -fsS -m 5 -X POST "$INTERNAL_BACKUP_EVENT_URL" \
+      -H "Content-Type: application/json" \
+      -d "$payload" >/dev/null 2>&1 || true
+  fi
+}
 
 for arg in "$@"; do
   case "$arg" in
@@ -57,6 +82,7 @@ cleanup() {
     local now_ms
     now_ms="$(date +%s%3N)"
     "$PITR_R2_BIN" record-drill --ok 0 --rto-ms "$((now_ms - T_START_MS))" >/dev/null 2>&1 || true
+    report_drill_event "failed" "$((now_ms - T_START_MS))" "Uji restore PITR mingguan dari Cloudflare R2 gagal. Periksa journalctl -u catavor-pitr-drill.service."
   fi
 }
 trap cleanup EXIT
@@ -195,4 +221,5 @@ done
 
 DRILL_PASSED=1
 "$PITR_R2_BIN" record-drill --ok 1 --rto-ms "$TOTAL_PITR_RTO_MS"
+report_drill_event "success" "$TOTAL_PITR_RTO_MS" ""
 echo "OFFSITE_R2_PITR_DRILL=PASSED"

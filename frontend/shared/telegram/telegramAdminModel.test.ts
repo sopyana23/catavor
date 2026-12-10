@@ -3,7 +3,11 @@ import test from 'node:test';
 import { derivePortalCapabilities, isViewPermitted } from '../rbac/model.ts';
 import {
   buildTelegramLogsQueryString,
+  formatBytes,
   formatIntervalSeconds,
+  getBackupComplianceMeta,
+  getBackupJobKindLabel,
+  getBackupStatusMeta,
   getTelegramSeverityMeta,
   getTelegramStatusMeta,
   validateBotTokenFormat,
@@ -101,4 +105,11 @@ test('status, severity, and interval helpers produce deterministic Indonesian UI
   assert.deepEqual(getTelegramStatusMeta('sent'), { label: 'Terkirim', tone: 'success' });
   assert.deepEqual(getTelegramSeverityMeta('critical'), { label: 'Kritis', tone: 'danger' });
   assert.equal(formatIntervalSeconds(3500), '3.5 dtk/pesan · maks 17/mnt');
+  assert.equal(formatBytes(0), '0 B');
+  assert.equal(formatBytes(283545), '276.90 KB');
+  assert.deepEqual(getBackupStatusMeta('success'), { label: 'Sukses', tone: 'success' });
+  assert.deepEqual(getBackupStatusMeta('overdue'), { label: 'Terlambat SLA', tone: 'warning' });
+  assert.deepEqual(getBackupStatusMeta('failed'), { label: 'Gagal', tone: 'danger' });
+  assert.deepEqual(getBackupComplianceMeta('healthy'), { label: 'Sesuai Jadwal', tone: 'success' });
+  assert.equal(getBackupJobKindLabel('pg_dump'), 'Backup Rutin PostgreSQL (pg_dump)');
 });

@@ -41,6 +41,7 @@ func (h *TelegramAdminHandler) RegisterRoutes(adminApi fiber.Router, cfg *config
 
 	tg.Get("/overview", readGuard, h.GetOverview)
 	tg.Get("/logs", readGuard, h.ListOutboxLogs)
+	tg.Get("/backup-runs", readGuard, h.ListBackupRuns)
 
 	tg.Post("/bots", writeGuard, h.CreateBot)
 	tg.Put("/bots/:id", writeGuard, h.UpdateBot)
@@ -57,6 +58,9 @@ func (h *TelegramAdminHandler) RegisterRoutes(adminApi fiber.Router, cfg *config
 
 	tg.Post("/test-send", writeGuard, h.TestSend)
 	tg.Post("/import-env", writeGuard, h.ImportEnv)
+
+	tg.Put("/backup-policy", writeGuard, h.UpdateBackupPolicy)
+	tg.Post("/backup-check", writeGuard, h.TriggerBackupCheck)
 
 	tg.Post("/logs/retry-failed", writeGuard, h.RetryFailedLogs)
 	tg.Post("/logs/purge", writeGuard, h.PurgeLogs)
@@ -434,6 +438,8 @@ func (h *TelegramAdminHandler) GetOverview(c *fiber.Ctx) error {
 		})
 	}
 
+	backupCompliance, _ := services.EvaluateDatabaseBackupCompliance(h.db, now, false)
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"data": fiber.Map{
@@ -455,6 +461,7 @@ func (h *TelegramAdminHandler) GetOverview(c *fiber.Ctx) error {
 			},
 			"event_catalog":        services.TelegramEventCatalog(),
 			"env_import_available": services.HasLegacyTelegramEnvConfig(),
+			"backup_compliance":    backupCompliance,
 		},
 	})
 }
@@ -1604,5 +1611,179 @@ func (h *TelegramAdminHandler) PurgeLogs(c *fiber.Ctx) error {
 		"success": true,
 		"message": fmt.Sprintf("%d log Telegram lama berhasil dibersihkan.", deleted),
 		"data":    fiber.Map{"deleted_count": deleted},
+	})
+}
+
+func (h *TelegramAdminHandler) ListBackupRuns(c *fiber.Ctx) error {
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	if page < 1 {
+		page = 1
+	}
+	limit, _ := strconv.Atoi(c.Query("limit", "20"))
+	if limit < 10 {
+		limit = 10
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	status := strings.ToLower(strings.TrimSpace(c.Query("status")))
+	jobKind := strings.ToLower(strings.TrimSpace(c.Query("job_kind")))
+
+	query := h.db.Model(&models.DatabaseBackupRun{})
+	if status != "" && status != "all" {
+		query = query.Where("status = ?", status)
+	}
+	if jobKind != "" && jobKind != "all" {
+		query = query.Where("job_kind = ?", jobKind)
+	}
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"success": false, "message": "Gagal menghitung riwayat backup database."})
+	}
+	var runs []models.DatabaseBackupRun
+	if err := query.Order("finished_at DESC, id DESC").Offset((page - 1) * limit).Limit(limit).Find(&runs).Error; err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"success": false, "message": "Gagal memuat riwayat backup database."})
+	}
+	totalPages := int((total + int64(limit) - 1) / int64(limit))
+	if totalPages < 1 {
+		totalPages = 1
+	}
+
+	compliance, _ := services.EvaluateDatabaseBackupCompliance(h.db, time.Now().UTC(), false)
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data":    runs,
+		"pagination": fiber.Map{
+			"page":        page,
+			"limit":       limit,
+			"total":       total,
+			"total_pages": totalPages,
+		},
+		"compliance": compliance,
+	})
+}
+
+func (h *TelegramAdminHandler) UpdateBackupPolicy(c *fiber.Ctx) error {
+	var req services.DatabaseBackupPolicyInput
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "Format pengaturan aturan backup tidak valid."})
+	}
+	policy, err := services.UpdateDatabaseBackupPolicy(h.db, req)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"success": false, "message": "Gagal menyimpan aturan pemantauan backup database."})
+	}
+	compliance, _ := services.EvaluateDatabaseBackupCompliance(h.db, time.Now().UTC(), false)
+	h.audit(c, "telegram.backup_policy_update", "database_backup_policy", &policy.ID, "Aturan Pemantauan Backup Database", fmt.Sprintf("Memperbarui aturan backup: interval=%dj, toleransi=%dm, PITR=%dj, sukses=%v, gagal=%v, watchdog=%v", policy.ExpectedIntervalHours, policy.GraceMinutes, policy.PITRBasebackupIntervalHours, policy.NotifyOnSuccess, policy.NotifyOnFailure, policy.WatchdogEnabled), map[string]interface{}{
+		"expected_interval_hours":        policy.ExpectedIntervalHours,
+		"grace_minutes":                  policy.GraceMinutes,
+		"pitr_basebackup_interval_hours": policy.PITRBasebackupIntervalHours,
+		"notify_on_success":              policy.NotifyOnSuccess,
+		"notify_on_failure":              policy.NotifyOnFailure,
+		"watchdog_enabled":               policy.WatchdogEnabled,
+	})
+	return c.JSON(fiber.Map{
+		"success":    true,
+		"message":    "Aturan pemantauan backup database berhasil diperbarui.",
+		"data":       policy,
+		"compliance": compliance,
+	})
+}
+
+func (h *TelegramAdminHandler) TriggerBackupCheck(c *fiber.Ctx) error {
+	var req struct {
+		SendReport bool `json:"send_report"`
+	}
+	_ = c.BodyParser(&req)
+
+	_, _, actorName, _ := telegramActorFromCtx(c)
+	if req.SendReport {
+		status, dispatched, err := services.SendDatabaseBackupComplianceReport(h.db, actorName)
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"success": false, "message": "Gagal membuat laporan kepatuhan backup database."})
+		}
+		msg := "Pemeriksaan kepatuhan selesai dan laporan dikirim ke antrean topik Backup Database."
+		if !dispatched {
+			msg = "Pemeriksaan kepatuhan selesai. Belum ada bot Telegram aktif di database untuk pengiriman laporan."
+		}
+		return c.JSON(fiber.Map{
+			"success":    true,
+			"message":    msg,
+			"dispatched": dispatched,
+			"compliance": status,
+		})
+	}
+
+	reconciled, _ := services.ReconcileLocalR2BackupStateFile(h.db, "")
+	status, err := services.EvaluateDatabaseBackupCompliance(h.db, time.Now().UTC(), true)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"success": false, "message": "Gagal memeriksa kepatuhan backup database."})
+	}
+	msg := "Pemeriksaan kepatuhan backup database selesai."
+	if reconciled != nil {
+		msg = fmt.Sprintf("Sinkronisasi state server berhasil (%s · %s) dan kepatuhan telah diperbarui.", reconciled.ArtifactName, reconciled.Status)
+	}
+	return c.JSON(fiber.Map{
+		"success":    true,
+		"message":    msg,
+		"reconciled": reconciled != nil,
+		"compliance": status,
+	})
+}
+
+// InternalIngestBackupEvent accepts backup execution reports strictly from local loopback
+// VPS scripts (127.0.0.1 / ::1 with zero reverse-proxy forwarding headers).
+func (h *TelegramAdminHandler) InternalIngestBackupEvent(c *fiber.Ctx) error {
+	if c == nil || c.Context() == nil || hasForwardedClientHeaders(c) {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"success": false, "message": "forbidden"})
+	}
+	peerIP := c.Context().RemoteIP()
+	if peerIP == nil || !peerIP.IsLoopback() {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"success": false, "message": "forbidden"})
+	}
+
+	var req struct {
+		JobKind        string `json:"job_kind"`
+		Status         string `json:"status"`
+		TriggerSource  string `json:"trigger_source"`
+		ArtifactName   string `json:"artifact_name"`
+		SizeBytes      int64  `json:"size_bytes"`
+		ChecksumSHA256 string `json:"checksum_sha256"`
+		DurationMs     int64  `json:"duration_ms"`
+		EncryptedGPG   bool   `json:"encrypted_gpg"`
+		R2Synced       bool   `json:"r2_synced"`
+		ErrorMessage   string `json:"error_message"`
+		FinishedAt     string `json:"finished_at"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "invalid backup event payload"})
+	}
+	var finishedAt time.Time
+	if strings.TrimSpace(req.FinishedAt) != "" {
+		if parsed, err := time.Parse(time.RFC3339, strings.TrimSpace(req.FinishedAt)); err == nil {
+			finishedAt = parsed
+		}
+	}
+
+	run, dispatched, err := services.RecordDatabaseBackupEvent(h.db, services.DatabaseBackupEventInput{
+		JobKind:        req.JobKind,
+		Status:         req.Status,
+		TriggerSource:  req.TriggerSource,
+		ArtifactName:   req.ArtifactName,
+		SizeBytes:      req.SizeBytes,
+		ChecksumSHA256: req.ChecksumSHA256,
+		DurationMs:     req.DurationMs,
+		EncryptedGPG:   req.EncryptedGPG,
+		R2Synced:       req.R2Synced,
+		ErrorMessage:   req.ErrorMessage,
+		FinishedAt:     finishedAt,
+	})
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"success": false, "message": "failed to record backup event"})
+	}
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+		"success":    true,
+		"dispatched": dispatched,
+		"data":       run,
 	})
 }

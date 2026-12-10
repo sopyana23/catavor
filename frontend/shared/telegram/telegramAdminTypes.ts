@@ -1,5 +1,5 @@
 export type TelegramScopeMode = 'all' | 'group' | 'topic' | 'bot';
-export type TelegramWorkspaceTab = 'monitoring' | 'routing' | 'bots';
+export type TelegramWorkspaceTab = 'monitoring' | 'routing' | 'bots' | 'backups';
 export type TelegramDispatchMode = 'smart_digest' | 'instant_paced';
 export type TelegramChatType = 'supergroup' | 'group' | 'channel';
 export type TelegramOutboxStatus =
@@ -128,6 +128,59 @@ export interface TelegramEventCategoryMeta {
   description: string;
 }
 
+export interface DatabaseBackupPolicy {
+  id: number;
+  expected_interval_hours: number;
+  grace_minutes: number;
+  pitr_basebackup_interval_hours: number;
+  notify_on_success: boolean;
+  notify_on_failure: boolean;
+  watchdog_enabled: boolean;
+  last_overdue_alert_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DatabaseBackupRunItem {
+  id: number;
+  job_kind: 'pg_dump' | 'pitr_basebackup' | 'pitr_restore_drill' | 'watchdog_sla' | string;
+  status: 'success' | 'failed' | 'overdue' | string;
+  trigger_source: string;
+  artifact_name: string;
+  size_bytes: number;
+  checksum_sha256: string;
+  duration_ms: number;
+  encrypted_gpg: boolean;
+  r2_synced: boolean;
+  error_message: string;
+  finished_at: string;
+  created_at: string;
+}
+
+export interface DatabaseBackupCompliance {
+  state: 'healthy' | 'overdue' | 'failed' | 'awaiting_first_run' | string;
+  policy: DatabaseBackupPolicy;
+  max_allowed_minutes: number;
+  age_minutes?: number | null;
+  last_success_at?: string | null;
+  next_deadline_at?: string | null;
+  last_run?: DatabaseBackupRunItem | null;
+  success_count_7d: number;
+  failed_count_7d: number;
+  subscribed_topics_count: number;
+}
+
+export interface DatabaseBackupRunsResponse {
+  data: DatabaseBackupRunItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    total_pages: number;
+  };
+  compliance: DatabaseBackupCompliance | null;
+}
+
 export interface TelegramOverviewResponse {
   bots: TelegramBotItem[];
   groups: TelegramGroupItem[];
@@ -135,6 +188,7 @@ export interface TelegramOverviewResponse {
   metrics: TelegramOverviewMetrics;
   event_catalog: TelegramEventCategoryMeta[];
   env_import_available: boolean;
+  backup_compliance?: DatabaseBackupCompliance | null;
 }
 
 export interface TelegramLogsStatusSummary {
@@ -275,6 +329,59 @@ export function formatTelegramTimestamp(iso?: string | null): string {
     minute: '2-digit',
     second: '2-digit',
   });
+}
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let idx = 0;
+  let val = bytes;
+  while (val >= 1024 && idx < units.length - 1) {
+    val /= 1024;
+    idx++;
+  }
+  return idx === 0 ? `${Math.round(val)} B` : `${val.toFixed(2)} ${units[idx]}`;
+}
+
+export function getBackupStatusMeta(status: string): TelegramBadgeMeta {
+  switch (status) {
+    case 'success':
+      return { label: 'Sukses', tone: 'success' };
+    case 'overdue':
+      return { label: 'Terlambat SLA', tone: 'warning' };
+    case 'failed':
+      return { label: 'Gagal', tone: 'danger' };
+    default:
+      return { label: status || 'Tidak Diketahui', tone: 'neutral' };
+  }
+}
+
+export function getBackupComplianceMeta(state: string): TelegramBadgeMeta {
+  switch (state) {
+    case 'healthy':
+      return { label: 'Sesuai Jadwal', tone: 'success' };
+    case 'overdue':
+      return { label: 'Terlambat / Melewati Batas', tone: 'warning' };
+    case 'failed':
+      return { label: 'Backup Terakhir Gagal', tone: 'danger' };
+    default:
+      return { label: 'Menunggu Eksekusi Pertama', tone: 'info' };
+  }
+}
+
+export function getBackupJobKindLabel(kind: string): string {
+  switch (kind) {
+    case 'pg_dump':
+      return 'Backup Rutin PostgreSQL (pg_dump)';
+    case 'pitr_basebackup':
+      return 'Basebackup Fisik PITR (pg_basebackup)';
+    case 'pitr_restore_drill':
+      return 'Uji Restore PITR Offsite (R2)';
+    case 'watchdog_sla':
+      return 'Watchdog Jadwal Backup';
+    default:
+      return kind || '-';
+  }
 }
 
 export const EMPTY_TELEGRAM_SUMMARY: TelegramLogsStatusSummary = {

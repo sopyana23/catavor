@@ -271,6 +271,8 @@ func BootstrapProductionSchema(db *gorm.DB) error {
 		},
 		{
 			&models.TelegramOutboxLog{},
+			&models.DatabaseBackupPolicy{},
+			&models.DatabaseBackupRun{},
 		},
 	}
 	for waveIdx, wave := range migrationWaves {

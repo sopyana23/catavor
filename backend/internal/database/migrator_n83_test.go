@@ -48,3 +48,34 @@ func TestN83TelegramBotOutboxMigrationEmbeddedAndIdempotent(t *testing.T) {
 		t.Error("n83 migration must not contain destructive DROP TABLE statements")
 	}
 }
+
+func TestN84DatabaseBackupMonitoringMigrationEmbeddedAndIdempotent(t *testing.T) {
+	files, err := loadMigrations()
+	if err != nil {
+		t.Fatalf("loadMigrations failed: %v", err)
+	}
+	var found *migrationFile
+	for i := range files {
+		if files[i].version == "20261210_n84_database_backup_monitoring.sql" {
+			found = &files[i]
+			break
+		}
+	}
+	if found == nil {
+		t.Fatalf("expected 20261210_n84_database_backup_monitoring.sql to be embedded in migrationFS")
+	}
+	for _, snippet := range []string{
+		"CREATE TABLE IF NOT EXISTS database_backup_policies",
+		"CREATE TABLE IF NOT EXISTS database_backup_runs",
+		"ON CONFLICT (id) DO NOTHING",
+		"idx_db_backup_kind_created",
+		"idx_db_backup_status_created",
+	} {
+		if !strings.Contains(found.body, snippet) {
+			t.Errorf("n84 migration missing expected DDL/seed snippet %q", snippet)
+		}
+	}
+	if strings.Contains(strings.ToUpper(found.body), "DROP TABLE") {
+		t.Error("n84 migration must not contain destructive DROP TABLE statements")
+	}
+}

@@ -25,9 +25,10 @@ const (
 	TelegramCatRegistration  = "registration"
 	TelegramCatSupport       = "support"
 	TelegramCatModeration    = "moderation"
-	TelegramCatSystemError   = "system_error"
-	TelegramCatSecurityAudit = "security_audit"
-	TelegramCatTest          = "test"
+	TelegramCatSystemError    = "system_error"
+	TelegramCatSecurityAudit  = "security_audit"
+	TelegramCatDatabaseBackup = "database_backup"
+	TelegramCatTest           = "test"
 
 	TelegramDispatchSmartDigest  = "smart_digest"
 	TelegramDispatchInstantPaced = "instant_paced"
@@ -84,6 +85,11 @@ func TelegramEventCatalog() []TelegramEventCategoryMeta {
 			Label:       "Keamanan & Audit Staf",
 			Description: "Lockout brute-force login serta aksi kritis Admin Pengelola (RBAC, suspend, kebijakan, pengaturan).",
 		},
+		{
+			Code:        TelegramCatDatabaseBackup,
+			Label:       "Backup Database",
+			Description: "Laporan kritis eksekusi backup database terjadwal (sukses maupun gagal), verifikasi enkripsi GPG/R2/PITR, dan peringatan keterlambatan jadwal backup.",
+		},
 	}
 }
 
@@ -94,8 +100,9 @@ func NormalizeTelegramEventCategories(raw []string) []string {
 		TelegramCatRegistration:  true,
 		TelegramCatSupport:       true,
 		TelegramCatModeration:    true,
-		TelegramCatSystemError:   true,
-		TelegramCatSecurityAudit: true,
+		TelegramCatSystemError:    true,
+		TelegramCatSecurityAudit:  true,
+		TelegramCatDatabaseBackup: true,
 	}
 	seen := make(map[string]bool, len(raw))
 	out := make([]string, 0, len(raw))
@@ -124,6 +131,8 @@ func TelegramEventCategoryLabel(code string) string {
 		return "Error Sistem & Webhook"
 	case TelegramCatSecurityAudit:
 		return "Keamanan & Audit Staf"
+	case TelegramCatDatabaseBackup:
+		return "Backup Database"
 	case TelegramCatTest:
 		return "Pesan Uji Coba"
 	default:
@@ -531,7 +540,7 @@ func DispatchTelegramEvent(ev TelegramEventInput) bool {
 		topicID := route.TopicID
 
 		err := eng.db.Transaction(func(tx *gorm.DB) error {
-			if route.DispatchMode == TelegramDispatchSmartDigest && cat != TelegramCatTest {
+			if route.DispatchMode == TelegramDispatchSmartDigest && cat != TelegramCatTest && cat != TelegramCatDatabaseBackup {
 				burstDur := time.Duration(route.BurstWindowSec) * time.Second
 				windowStart := now.Add(-burstDur)
 
@@ -1141,6 +1150,10 @@ func PurgeOldTelegramOutboxLogs(db *gorm.DB, sentRetentionDays, failedRetentionD
 		return totalDeleted, res2.Error
 	}
 	totalDeleted += res2.RowsAffected
+
+	if db.Migrator().HasTable(&models.DatabaseBackupRun{}) {
+		_ = db.Where("created_at < ?", now.AddDate(0, 0, -90)).Delete(&models.DatabaseBackupRun{}).Error
+	}
 
 	return totalDeleted, nil
 }

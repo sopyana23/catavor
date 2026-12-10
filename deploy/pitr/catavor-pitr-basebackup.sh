@@ -12,10 +12,41 @@ KEY_FILE="${KEY_FILE:-/etc/catavor/backup-encryption.key}"
 PITR_R2_BIN="${PITR_R2_BIN:-/usr/local/sbin/catavor-pitr-r2.py}"
 RETENTION_DAYS="${PITR_RETENTION_DAYS:-14}"
 LOCAL_RETAIN_DAYS="${PITR_LOCAL_BASE_RETAIN_DAYS:-3}"
+INTERNAL_BACKUP_EVENT_URL="${CATAVOR_INTERNAL_BACKUP_EVENT_URL:-http://127.0.0.1:8000/internal/ops/backup-event}"
+START_MS="$(date +%s%3N)"
 
 TMP_BASE=""
 RAW_TAR=""
 ENC_TMP=""
+
+report_pitr_event() {
+  local status="$1"
+  local artifact="$2"
+  local size_bytes="$3"
+  local sha256="$4"
+  local r2_synced="$5"
+  local err_msg="$6"
+  local now_ms dur_ms payload
+  now_ms="$(date +%s%3N)"
+  dur_ms=$((now_ms - START_MS))
+  payload="$(python3 -c 'import json,sys; print(json.dumps({
+    "job_kind":"pitr_basebackup",
+    "status":sys.argv[1],
+    "trigger_source":"systemd_timer",
+    "artifact_name":sys.argv[2],
+    "size_bytes":int(sys.argv[3] or 0),
+    "checksum_sha256":sys.argv[4],
+    "duration_ms":int(sys.argv[5] or 0),
+    "encrypted_gpg":True,
+    "r2_synced":sys.argv[6] == "true",
+    "error_message":sys.argv[7]
+  }))' "$status" "$artifact" "$size_bytes" "$sha256" "$dur_ms" "$r2_synced" "$err_msg" 2>/dev/null || true)"
+  if [ -n "$payload" ]; then
+    curl -fsS -m 5 -X POST "$INTERNAL_BACKUP_EVENT_URL" \
+      -H "Content-Type: application/json" \
+      -d "$payload" >/dev/null 2>&1 || true
+  fi
+}
 
 cleanup() {
   [ -n "$TMP_BASE" ] && rm -rf "$TMP_BASE" || true
@@ -28,6 +59,7 @@ on_error() {
   local line="${1:-unknown}"
   cleanup
   logger -t catavor-pitr-basebackup "basebackup failed exit=${rc} line=${line}" || true
+  report_pitr_event "failed" "" "0" "" "false" "Physical pg_basebackup gagal (exit=${rc}, line=${line}). Periksa journalctl -u catavor-pitr-basebackup.service."
   if [ -x /usr/local/sbin/catavor-healthcheck.py ]; then
     /usr/local/sbin/catavor-healthcheck.py --send-alert "[Catavor PITR] Basebackup FAILED" "Physical pg_basebackup gagal (exit=${rc}, line=${line}) pada $(date -u +%Y-%m-%dT%H:%M:%SZ). Periksa journalctl -u catavor-pitr-basebackup.service." >/dev/null 2>&1 || true
   fi
@@ -101,4 +133,7 @@ if [ "${#LOCAL_BASES[@]}" -gt 2 ]; then
   done
 fi
 
-echo "PITR_BASEBACKUP_OK file=$(basename "$ENC_FINAL") bytes=$(stat -c %s "$ENC_FINAL")"
+BASE_BYTES="$(stat -c %s "$ENC_FINAL")"
+BASE_SHA="$(sha256sum "$ENC_FINAL" | awk '{print $1}')"
+report_pitr_event "success" "$(basename "$ENC_FINAL")" "$BASE_BYTES" "$BASE_SHA" "true" ""
+echo "PITR_BASEBACKUP_OK file=$(basename "$ENC_FINAL") bytes=${BASE_BYTES}"

@@ -102,6 +102,7 @@ func main() {
 	services.InitTelegramNotifier()
 	services.InitTelegramOutbox(database.DB, cfg)
 	services.StartTelegramOutboxRetentionCleaner(workerCtx, database.DB, 24*time.Hour)
+	services.StartDatabaseBackupWatchdog(workerCtx, database.DB, 15*time.Minute)
 	middleware.RuntimeErrorNotifyHook = services.NotifyTelegramSystemError
 
 	// Initialize OTP Service for Email Verification & Password Recovery
@@ -637,6 +638,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	app.Get("/internal/metrics", metricsHandler.InternalMetrics)
 	// Caddy On-Demand TLS certificate authorization endpoint (hanya menerima trusted internal loopback tanpa header proxy)
 	app.Get("/internal/tls-ask", subscriptionHandler.CheckTLSAsk)
+	// Internal VPS database backup event reporter (strictly direct local loopback, zero proxy headers)
+	app.Post("/internal/ops/backup-event", telegramAdminHandler.InternalIngestBackupEvent)
 	api := app.Group("/api", middleware.CustomDomainTenantIsolation(db, cfg), middleware.GlobalAPIRateLimiter())
 
 	// Catalog Data Portability & Export (Must precede :id wildcard to prevent route shadowing)

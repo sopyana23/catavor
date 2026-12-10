@@ -392,7 +392,7 @@ func TestAutomationRuntime(t *testing.T) {
 		operator = &models.User{PlatformRole: "support"}
 		snapshot := request("GET", "status", 200)["data"].(map[string]interface{})
 		workers := snapshot["workers"].([]interface{})
-		if len(workers) != 28 {
+		if len(workers) != 29 {
 			t.Fatalf("catalog has %d entries", len(workers))
 		}
 		manual := 0

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -33,6 +34,8 @@ func setupTelegramHandlerTestApp(t *testing.T) (*fiber.App, *gorm.DB, *config.Co
 		&models.TelegramGroup{},
 		&models.TelegramTopic{},
 		&models.TelegramOutboxLog{},
+		&models.DatabaseBackupPolicy{},
+		&models.DatabaseBackupRun{},
 		&models.ActivityLog{},
 	); err != nil {
 		t.Fatalf("automigrate: %v", err)
@@ -60,6 +63,7 @@ func setupTelegramHandlerTestApp(t *testing.T) (*fiber.App, *gorm.DB, *config.Co
 	})
 	h := NewTelegramAdminHandler(cfg, db)
 	h.RegisterRoutes(app, cfg)
+	app.Post("/internal/ops/backup-event", h.InternalIngestBackupEvent)
 
 	return app, db, cfg, &currentOperator
 }
@@ -258,5 +262,135 @@ func TestTelegramAdminHandler_FullCRUD_ZeroTokenLeak_LogFiltering_AndRBAC(t *tes
 	_ = db.First(&refreshed, failedLog.ID).Error
 	if refreshed.Status != "cancelled" {
 		t.Fatalf("expected cancelled status, got %s", refreshed.Status)
+	}
+}
+
+func TestTelegramAdminHandler_DatabaseBackupPolicyRunsAndLoopbackGuard(t *testing.T) {
+	app, db, _, opPtr := setupTelegramHandlerTestApp(t)
+	*opPtr = &models.User{ID: 1, Name: "Dzik Admin", Email: "dzik@catavor.test", PlatformRole: "superadmin"}
+
+	// Setup a bot, group, and dedicated database_backup topic
+	_, _, botRes := tgDoJSONReq(t, app, http.MethodPost, "/telegram/bots", map[string]interface{}{
+		"name":      "Bot Backup DB",
+		"bot_token": "8555666777:AAH1234567890abcdefghijkLMNOPQRSTUV",
+	})
+	botID := uint(botRes["data"].(map[string]interface{})["id"].(float64))
+	_, _, grpRes := tgDoJSONReq(t, app, http.MethodPost, "/telegram/groups", map[string]interface{}{
+		"default_bot_id": botID,
+		"name":           "Grup Infra",
+		"chat_id":        "-100777888999",
+	})
+	grpID := uint(grpRes["data"].(map[string]interface{})["id"].(float64))
+	code, raw, _ := tgDoJSONReq(t, app, http.MethodPost, "/telegram/topics", map[string]interface{}{
+		"group_id":         grpID,
+		"name":             "Backup Database",
+		"thread_id":        88,
+		"event_categories": []string{"database_backup"},
+		"dispatch_mode":    "instant_paced",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create backup topic expected 201, got %d: %s", code, raw)
+	}
+
+	// 1. Non-loopback app.Test (0.0.0.0 remote IP) MUST be rejected with 403
+	rawBody, _ := json.Marshal(map[string]interface{}{"job_kind": "pg_dump", "status": "success"})
+	nonLoopbackReq := httptest.NewRequest(http.MethodPost, "/internal/ops/backup-event", bytes.NewReader(rawBody))
+	nonLoopbackReq.Header.Set("Content-Type", "application/json")
+	nonLoopbackResp, err := app.Test(nonLoopbackReq, 5000)
+	if err != nil {
+		t.Fatalf("non-loopback test err: %v", err)
+	}
+	_ = nonLoopbackResp.Body.Close()
+	if nonLoopbackResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("non-loopback /internal/ops/backup-event expected 403, got %d", nonLoopbackResp.StatusCode)
+	}
+
+	// 2. Real TCP loopback listener: X-Forwarded-For -> 403, direct 127.0.0.1 -> 201 for both success & failed
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen loopback: %v", err)
+	}
+	defer ln.Close()
+	go func() { _ = app.Listener(ln) }()
+	defer func() { _ = app.Shutdown() }()
+
+	baseURL := "http://" + ln.Addr().String()
+	httpClient := &http.Client{Timeout: 5 * time.Second}
+
+	proxiedReq, _ := http.NewRequest(http.MethodPost, baseURL+"/internal/ops/backup-event", bytes.NewReader(rawBody))
+	proxiedReq.Header.Set("Content-Type", "application/json")
+	proxiedReq.Header.Set("X-Forwarded-For", "203.0.113.10")
+	proxiedResp, err := httpClient.Do(proxiedReq)
+	if err != nil {
+		t.Fatalf("proxied loopback err: %v", err)
+	}
+	_ = proxiedResp.Body.Close()
+	if proxiedResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("proxied loopback /internal/ops/backup-event expected 403, got %d", proxiedResp.StatusCode)
+	}
+
+	for _, st := range []string{"success", "failed"} {
+		payloadBytes, _ := json.Marshal(map[string]interface{}{
+			"job_kind":        "pg_dump",
+			"status":          st,
+			"trigger_source":  "cron",
+			"artifact_name":   "catavor-test-" + st + ".dump.gpg",
+			"size_bytes":      285000,
+			"checksum_sha256": "deadbeef12345678",
+			"duration_ms":     3500,
+			"encrypted_gpg":   true,
+			"r2_synced":       st == "success",
+			"error_message":   map[bool]string{true: "pg_dump exit=2"}[st == "failed"],
+		})
+		directReq, _ := http.NewRequest(http.MethodPost, baseURL+"/internal/ops/backup-event", bytes.NewReader(payloadBytes))
+		directReq.Header.Set("Content-Type", "application/json")
+		directResp, err := httpClient.Do(directReq)
+		if err != nil {
+			t.Fatalf("direct loopback (%s) err: %v", st, err)
+		}
+		respBytes, _ := io.ReadAll(directResp.Body)
+		_ = directResp.Body.Close()
+		if directResp.StatusCode != http.StatusCreated {
+			t.Fatalf("loopback ingest (%s) expected 201, got %d: %s", st, directResp.StatusCode, string(respBytes))
+		}
+	}
+
+	// 3. Update backup policy via PUT /telegram/backup-policy
+	code, raw, polRes := tgDoJSONReq(t, app, http.MethodPut, "/telegram/backup-policy", map[string]interface{}{
+		"expected_interval_hours":        6,
+		"grace_minutes":                  45,
+		"pitr_basebackup_interval_hours": 24,
+		"notify_on_success":              true,
+		"notify_on_failure":              true,
+		"watchdog_enabled":               true,
+	})
+	if code != http.StatusOK {
+		t.Fatalf("update backup policy expected 200, got %d: %s", code, raw)
+	}
+	if polRes["data"].(map[string]interface{})["grace_minutes"].(float64) != 45 {
+		t.Fatalf("expected updated grace_minutes=45, got %v", polRes["data"])
+	}
+
+	// 4. List backup runs via GET /telegram/backup-runs
+	code, raw, runsRes := tgDoJSONReq(t, app, http.MethodGet, "/telegram/backup-runs?limit=10", nil)
+	if code != http.StatusOK {
+		t.Fatalf("list backup runs expected 200, got %d: %s", code, raw)
+	}
+	if len(runsRes["data"].([]interface{})) != 2 {
+		t.Fatalf("expected 2 backup runs, got %d", len(runsRes["data"].([]interface{})))
+	}
+
+	// 5. Trigger manual compliance report -> queues 3rd database_backup outbox message
+	code, raw, _ = tgDoJSONReq(t, app, http.MethodPost, "/telegram/backup-check", map[string]interface{}{
+		"send_report": true,
+	})
+	if code != http.StatusOK {
+		t.Fatalf("backup-check expected 200, got %d: %s", code, raw)
+	}
+
+	var outboxCount int64
+	_ = db.Model(&models.TelegramOutboxLog{}).Where("event_category = ?", "database_backup").Count(&outboxCount).Error
+	if outboxCount != 3 {
+		t.Fatalf("expected 3 database_backup Telegram outbox rows (success + failed + manual report), got %d", outboxCount)
 	}
 }

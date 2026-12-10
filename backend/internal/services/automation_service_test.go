@@ -235,14 +235,17 @@ func TestAutomationTracker_SnapshotLogsDiagnosticsAndManualTriggers(t *testing.T
 
 func TestAutomationCatalog_AllEntriesHaveMetadataAndSearchRollup(t *testing.T) {
 	catalog := automationWorkers()
-	if len(catalog) != 28 {
-		t.Fatalf("automationWorkers() len = %d, want 28", len(catalog))
+	if len(catalog) != 29 {
+		t.Fatalf("automationWorkers() len = %d, want 29", len(catalog))
 	}
 	if _, ok := catalog["telegram_outbox"]; !ok {
 		t.Fatal("automationWorkers() missing telegram_outbox")
 	}
 	if _, ok := catalog["telegram_outbox_cleaner"]; !ok {
 		t.Fatal("automationWorkers() missing telegram_outbox_cleaner")
+	}
+	if _, ok := catalog["database_backup_watchdog"]; !ok {
+		t.Fatal("automationWorkers() missing database_backup_watchdog")
 	}
 	rollup, ok := catalog["search_rollup"]
 	if !ok || rollup == nil {

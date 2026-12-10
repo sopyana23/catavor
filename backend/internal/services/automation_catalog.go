@@ -27,6 +27,7 @@ func automationWorkers() map[string]*WorkerStatus {
 		{"email_queue", "Antrean email", "system", "Saat antrean masuk atau setiap 5 detik", "Memproses email yang jatuh tempo serta menjadwalkan ulang pengiriman gagal.", false},
 		{"telegram_outbox", "Antrean bot Telegram", "system", "Saat event masuk atau setiap 1,5 detik", "Mengirim antrean notifikasi Telegram dengan pacing 3,5 detik/grup, Smart Burst Digest 20 detik, dan retry otomatis HTTP 429.", false},
 		{"telegram_outbox_cleaner", "Retensi log antrean Telegram", "system", "Setiap 24 jam", "Menghapus log antrean Telegram terkirim/dibatalkan lewat 30 hari dan log gagal lewat 60 hari.", false},
+		{"database_backup_watchdog", "Watchdog kepatuhan backup database", "system", "Setiap 15 menit", "Merekonsiliasi status backup PostgreSQL/R2 dan memantau kepatuhan jadwal backup serta mengirim peringatan kritis bila terlambat.", false},
 		{"search_ingest", "Pencatatan pencarian", "analytics", "50 event atau 500 ms", "Menyimpan data pencarian dan jumlah hasil nihil.", false},
 		{"search_rollup", "Agregasi harian pencarian", "analytics", "50 event atau 500 ms", "Memperbarui volume pencarian, hasil nihil, dan CTR harian kata kunci secara langsung.", false},
 		{"search_click", "Atribusi klik pencarian", "analytics", "Saat klik diterima", "Memperbarui jumlah klik dan CTR kata kunci.", false},

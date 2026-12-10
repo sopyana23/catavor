@@ -114,3 +114,45 @@ type TelegramOutboxLog struct {
 func (TelegramOutboxLog) TableName() string {
 	return "telegram_outbox_logs"
 }
+
+// DatabaseBackupPolicy holds the singleton SLA & alerting rule configuration for
+// automated database backups (expected cadence, grace window, and notification switches).
+type DatabaseBackupPolicy struct {
+	ID                          uint       `gorm:"primaryKey" json:"id"`
+	ExpectedIntervalHours       int        `gorm:"not null;default:6" json:"expected_interval_hours"`
+	GraceMinutes                int        `gorm:"not null;default:60" json:"grace_minutes"`
+	PITRBasebackupIntervalHours int        `gorm:"not null;default:24" json:"pitr_basebackup_interval_hours"`
+	NotifyOnSuccess             bool       `gorm:"not null;default:true" json:"notify_on_success"`
+	NotifyOnFailure             bool       `gorm:"not null;default:true" json:"notify_on_failure"`
+	WatchdogEnabled             bool       `gorm:"not null;default:true" json:"watchdog_enabled"`
+	LastReconciledStateTS       string     `gorm:"size:64;not null;default:''" json:"-"`
+	LastOverdueAlertAt          *time.Time `json:"last_overdue_alert_at,omitempty"`
+	CreatedAt                   time.Time  `gorm:"not null" json:"created_at"`
+	UpdatedAt                   time.Time  `gorm:"not null" json:"updated_at"`
+}
+
+func (DatabaseBackupPolicy) TableName() string {
+	return "database_backup_policies"
+}
+
+// DatabaseBackupRun records every database backup execution (success, failed, or SLA overdue)
+// so Platform Admins have a durable, queryable audit trail alongside Telegram topic alerts.
+type DatabaseBackupRun struct {
+	ID             uint64    `gorm:"primaryKey;autoIncrement" json:"id"`
+	JobKind        string    `gorm:"size:50;not null;index:idx_db_backup_kind_created,priority:1" json:"job_kind"`
+	Status         string    `gorm:"size:24;not null;index:idx_db_backup_status_created,priority:1" json:"status"`
+	TriggerSource  string    `gorm:"size:32;not null;default:'cron'" json:"trigger_source"`
+	ArtifactName   string    `gorm:"size:255;not null;default:''" json:"artifact_name"`
+	SizeBytes      int64     `gorm:"not null;default:0" json:"size_bytes"`
+	ChecksumSHA256 string    `gorm:"size:64;not null;default:''" json:"checksum_sha256"`
+	DurationMs     int64     `gorm:"not null;default:0" json:"duration_ms"`
+	EncryptedGPG   bool      `gorm:"not null;default:false" json:"encrypted_gpg"`
+	R2Synced       bool      `gorm:"not null;default:false" json:"r2_synced"`
+	ErrorMessage   string    `gorm:"type:text;not null;default:''" json:"error_message"`
+	FinishedAt     time.Time `gorm:"not null" json:"finished_at"`
+	CreatedAt      time.Time `gorm:"not null;index:idx_db_backup_kind_created,priority:2,sort:desc;index:idx_db_backup_status_created,priority:2,sort:desc" json:"created_at"`
+}
+
+func (DatabaseBackupRun) TableName() string {
+	return "database_backup_runs"
+}

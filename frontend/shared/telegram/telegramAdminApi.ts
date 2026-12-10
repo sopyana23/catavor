@@ -1,6 +1,9 @@
 import { buildCookieSessionHeaders } from '../auth/cookieSession';
 import {
   buildTelegramLogsQueryString,
+  type DatabaseBackupCompliance,
+  type DatabaseBackupPolicy,
+  type DatabaseBackupRunsResponse,
   type TelegramBotItem,
   type TelegramChatType,
   type TelegramDispatchMode,
@@ -264,5 +267,50 @@ export async function purgeTelegramLogs(
   return telegramRequest('/api/admin/telegram/logs/purge', {
     method: 'POST',
     body: JSON.stringify({ older_than_days: olderThanDays }),
+  }, opts);
+}
+
+export async function fetchTelegramBackupRuns(
+  params: { page?: number; limit?: number; status?: string; jobKind?: string },
+  opts: TelegramApiClientOptions
+): Promise<DatabaseBackupRunsResponse> {
+  const qs = new URLSearchParams();
+  qs.set('page', String(Math.max(1, params.page ?? 1)));
+  qs.set('limit', String(Math.min(100, Math.max(10, params.limit ?? 20))));
+  if (params.status && params.status !== 'all') qs.set('status', params.status);
+  if (params.jobKind && params.jobKind !== 'all') qs.set('job_kind', params.jobKind);
+  return telegramRequest<DatabaseBackupRunsResponse>(
+    `/api/admin/telegram/backup-runs?${qs.toString()}`,
+    { method: 'GET' },
+    opts
+  );
+}
+
+export interface UpdateBackupPolicyPayload {
+  expected_interval_hours: number;
+  grace_minutes: number;
+  pitr_basebackup_interval_hours: number;
+  notify_on_success: boolean;
+  notify_on_failure: boolean;
+  watchdog_enabled: boolean;
+}
+
+export async function updateTelegramBackupPolicy(
+  payload: UpdateBackupPolicyPayload,
+  opts: TelegramApiClientOptions
+): Promise<{ message: string; data: DatabaseBackupPolicy; compliance: DatabaseBackupCompliance | null }> {
+  return telegramRequest('/api/admin/telegram/backup-policy', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  }, opts);
+}
+
+export async function triggerTelegramBackupCheck(
+  sendReport: boolean,
+  opts: TelegramApiClientOptions
+): Promise<{ message: string; dispatched?: boolean; compliance: DatabaseBackupCompliance | null }> {
+  return telegramRequest('/api/admin/telegram/backup-check', {
+    method: 'POST',
+    body: JSON.stringify({ send_report: sendReport }),
   }, opts);
 }

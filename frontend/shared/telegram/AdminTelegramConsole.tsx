@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Database,
   Download,
   Edit3,
   Eye,
@@ -31,6 +32,7 @@ import {
   deleteTelegramBot,
   deleteTelegramGroup,
   deleteTelegramTopic,
+  fetchTelegramBackupRuns,
   fetchTelegramLogs,
   fetchTelegramOverview,
   importTelegramEnv,
@@ -38,6 +40,8 @@ import {
   retryFailedTelegramLogs,
   retryTelegramLog,
   sendTelegramTestMessage,
+  triggerTelegramBackupCheck,
+  updateTelegramBackupPolicy,
   updateTelegramBot,
   updateTelegramGroup,
   updateTelegramTopic,
@@ -45,12 +49,18 @@ import {
 } from './telegramAdminApi';
 import {
   EMPTY_TELEGRAM_SUMMARY,
+  formatBytes,
   formatIntervalSeconds,
   formatTelegramTimestamp,
+  getBackupComplianceMeta,
+  getBackupJobKindLabel,
+  getBackupStatusMeta,
   getTelegramSeverityMeta,
   getTelegramStatusMeta,
   validateBotTokenFormat,
   validateTelegramChatId,
+  type DatabaseBackupCompliance,
+  type DatabaseBackupRunItem,
   type TelegramBotItem,
   type TelegramChatType,
   type TelegramDispatchMode,
@@ -178,6 +188,23 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
   // Action states
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
+  // Database Backup Monitoring & Policy states
+  const [backupRuns, setBackupRuns] = useState<DatabaseBackupRunItem[]>([]);
+  const [backupRunsPagination, setBackupRunsPagination] = useState({ page: 1, limit: 20, total: 0, total_pages: 1 });
+  const [backupCompliance, setBackupCompliance] = useState<DatabaseBackupCompliance | null>(null);
+  const [backupRunsLoading, setBackupRunsLoading] = useState(false);
+  const [backupFilterStatus, setBackupFilterStatus] = useState<string>('all');
+  const [backupFilterKind, setBackupFilterKind] = useState<string>('all');
+  const [backupPage, setBackupPage] = useState(1);
+  const [backupPolicyDraft, setBackupPolicyDraft] = useState({
+    expected_interval_hours: '6',
+    grace_minutes: '60',
+    pitr_basebackup_interval_hours: '24',
+    notify_on_success: true,
+    notify_on_failure: true,
+    watchdog_enabled: true,
+  });
+
   // Modals / Bottom Sheets
   const [botForm, setBotForm] = useState<BotFormState | null>(null);
   const [groupForm, setGroupForm] = useState<GroupFormState | null>(null);
@@ -221,6 +248,18 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
         const data = await fetchTelegramOverview(apiOpts(signal));
         setOverview(data);
         setNowSnapshotMs(Date.now());
+        if (data.backup_compliance) {
+          setBackupCompliance(data.backup_compliance);
+          const pol = data.backup_compliance.policy;
+          setBackupPolicyDraft({
+            expected_interval_hours: String(pol.expected_interval_hours),
+            grace_minutes: String(pol.grace_minutes),
+            pitr_basebackup_interval_hours: String(pol.pitr_basebackup_interval_hours),
+            notify_on_success: Boolean(pol.notify_on_success),
+            notify_on_failure: Boolean(pol.notify_on_failure),
+            watchdog_enabled: Boolean(pol.watchdog_enabled),
+          });
+        }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         const msg = err instanceof Error ? err.message : 'Gagal memuat konfigurasi Bot Telegram.';
@@ -259,6 +298,18 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
         setOverview(data);
         setOverviewError(null);
         setNowSnapshotMs(Date.now());
+        if (data.backup_compliance) {
+          setBackupCompliance(data.backup_compliance);
+          const pol = data.backup_compliance.policy;
+          setBackupPolicyDraft({
+            expected_interval_hours: String(pol.expected_interval_hours),
+            grace_minutes: String(pol.grace_minutes),
+            pitr_basebackup_interval_hours: String(pol.pitr_basebackup_interval_hours),
+            notify_on_success: Boolean(pol.notify_on_success),
+            notify_on_failure: Boolean(pol.notify_on_failure),
+            watchdog_enabled: Boolean(pol.watchdog_enabled),
+          });
+        }
       })
       .catch((err) => {
         if (!active || (err instanceof DOMException && err.name === 'AbortError')) return;
@@ -333,9 +384,65 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
     };
   }, [apiOpts, effectiveFilters, revision, toast]);
 
+  const loadBackupRuns = useCallback(
+    async (pageNum: number, statusVal: string, kindVal: string, signal?: AbortSignal) => {
+      setBackupRunsLoading(true);
+      try {
+        const res = await fetchTelegramBackupRuns(
+          { page: pageNum, limit: 20, status: statusVal, jobKind: kindVal },
+          apiOpts(signal)
+        );
+        setBackupRuns(Array.isArray(res.data) ? res.data : []);
+        setBackupRunsPagination(res.pagination || { page: pageNum, limit: 20, total: 0, total_pages: 1 });
+        if (res.compliance) {
+          setBackupCompliance(res.compliance);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        toast(err instanceof Error ? err.message : 'Gagal memuat riwayat backup database.', 'error');
+      } finally {
+        setBackupRunsLoading(false);
+      }
+    },
+    [apiOpts, toast]
+  );
+
+  useEffect(() => {
+    if (workspaceTab !== 'backups') return;
+    const controller = new AbortController();
+    let active = true;
+    fetchTelegramBackupRuns(
+      { page: backupPage, limit: 20, status: backupFilterStatus, jobKind: backupFilterKind },
+      apiOpts(controller.signal)
+    )
+      .then((res) => {
+        if (!active) return;
+        setBackupRuns(Array.isArray(res.data) ? res.data : []);
+        setBackupRunsPagination(res.pagination || { page: backupPage, limit: 20, total: 0, total_pages: 1 });
+        if (res.compliance) {
+          setBackupCompliance(res.compliance);
+        }
+      })
+      .catch((err) => {
+        if (!active || (err instanceof DOMException && err.name === 'AbortError')) return;
+        toast(err instanceof Error ? err.message : 'Gagal memuat riwayat backup database.', 'error');
+      })
+      .finally(() => {
+        if (active) setBackupRunsLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [apiOpts, backupFilterKind, backupFilterStatus, backupPage, revision, toast, workspaceTab]);
+
   const refreshAll = useCallback(async () => {
-    await Promise.all([loadOverview(), loadLogs(effectiveFilters)]);
-  }, [effectiveFilters, loadLogs, loadOverview]);
+    await Promise.all([
+      loadOverview(),
+      loadLogs(effectiveFilters),
+      ...(workspaceTab === 'backups' ? [loadBackupRuns(backupPage, backupFilterStatus, backupFilterKind)] : []),
+    ]);
+  }, [backupFilterKind, backupFilterStatus, backupPage, effectiveFilters, loadBackupRuns, loadLogs, loadOverview, workspaceTab]);
 
   const bots = useMemo(() => overview?.bots ?? [], [overview]);
   const groups = useMemo(() => overview?.groups ?? [], [overview]);
@@ -445,7 +552,7 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
     });
   };
 
-  const openCreateTopic = (presetGroupId?: number) => {
+  const openCreateTopic = (presetGroupId?: number, presetBackupOnly = false) => {
     if (groups.length === 0) {
       toast('Tambahkan minimal 1 Grup Telegram terlebih dahulu sebelum menambahkan topik.', 'info');
       openCreateGroup();
@@ -456,10 +563,10 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
       id: null,
       groupId: String(presetGroupId ?? groups[0].id),
       botOverrideId: '0',
-      name: '',
+      name: presetBackupOnly ? 'Backup Database' : '',
       threadId: '0',
-      eventCategories: ['transaction', 'system_error'],
-      dispatchMode: 'smart_digest',
+      eventCategories: presetBackupOnly ? ['database_backup'] : ['transaction', 'system_error'],
+      dispatchMode: presetBackupOnly ? 'instant_paced' : 'smart_digest',
       burstWindowSec: '20',
       isActive: true,
     });
@@ -745,6 +852,49 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
       await refreshAll();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Gagal membersihkan log lama.', 'error');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSaveBackupPolicy = async () => {
+    setBusyAction('save-backup-policy');
+    try {
+      const res = await updateTelegramBackupPolicy(
+        {
+          expected_interval_hours: Math.min(168, Math.max(1, Number.parseInt(backupPolicyDraft.expected_interval_hours, 10) || 6)),
+          grace_minutes: Math.min(720, Math.max(5, Number.parseInt(backupPolicyDraft.grace_minutes, 10) || 60)),
+          pitr_basebackup_interval_hours: Math.min(336, Math.max(6, Number.parseInt(backupPolicyDraft.pitr_basebackup_interval_hours, 10) || 24)),
+          notify_on_success: backupPolicyDraft.notify_on_success,
+          notify_on_failure: backupPolicyDraft.notify_on_failure,
+          watchdog_enabled: backupPolicyDraft.watchdog_enabled,
+        },
+        apiOpts()
+      );
+      if (res.compliance) {
+        setBackupCompliance(res.compliance);
+      }
+      toast(res.message, 'success');
+      await loadOverview();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Gagal menyimpan aturan pemantauan backup.', 'error');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleTriggerBackupCheck = async (sendReport: boolean) => {
+    const key = sendReport ? 'backup-report' : 'backup-check';
+    setBusyAction(key);
+    try {
+      const res = await triggerTelegramBackupCheck(sendReport, apiOpts());
+      if (res.compliance) {
+        setBackupCompliance(res.compliance);
+      }
+      toast(res.message, 'success');
+      await refreshAll();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Gagal memeriksa kepatuhan backup database.', 'error');
     } finally {
       setBusyAction(null);
     }
@@ -1382,6 +1532,21 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
           <Bot size={16} strokeWidth={1.75} />
           <span>Daftar Bot Telegram</span>
           <span className="tg-tab-count">{bots.length}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          className="tg-tab"
+          aria-selected={workspaceTab === 'backups'}
+          tabIndex={workspaceTab === 'backups' ? 0 : -1}
+          onClick={() => setWorkspaceTab('backups')}
+        >
+          <Database size={16} strokeWidth={1.75} />
+          <span>Aturan &amp; Backup DB</span>
+          <span className="tg-tab-count">
+            {backupCompliance ? `${backupCompliance.success_count_7d}/${backupCompliance.failed_count_7d}` : '0/0'}
+          </span>
         </button>
       </div>
 
@@ -2181,6 +2346,406 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
           )}
         </div>
       )}
+
+      {/* ==================================================================== */}
+      {/* TAB 4: ATURAN & RIWAYAT BACKUP DATABASE (KRITIS TERPISAH)            */}
+      {/* ==================================================================== */}
+      {workspaceTab === 'backups' && (() => {
+        const comp = backupCompliance ?? overview?.backup_compliance ?? null;
+        const compMeta = getBackupComplianceMeta(comp?.state || 'awaiting_first_run');
+        const subscribedCount = comp?.subscribed_topics_count ?? 0;
+        const backupJobOptions: MobileSelectOptionLike[] = [
+          { value: 'all', label: 'Semua Jenis Backup' },
+          { value: 'pg_dump', label: 'Backup Rutin PostgreSQL (pg_dump)' },
+          { value: 'pitr_basebackup', label: 'Basebackup Fisik PITR (pg_basebackup)' },
+          { value: 'pitr_restore_drill', label: 'Uji Restore PITR Offsite (R2)' },
+          { value: 'watchdog_sla', label: 'Watchdog Jadwal Backup' },
+        ];
+
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }} role="tabpanel" aria-label="Aturan dan Riwayat Backup Database">
+            {/* Isolation Banner: Encourage dedicated topic for Backup Database */}
+            <div
+              className="tg-panel"
+              style={{
+                borderColor: subscribedCount === 0 ? 'var(--tg-warning-fg)' : 'var(--tg-border)',
+                background: subscribedCount === 0 ? 'var(--tg-warning-bg)' : 'var(--tg-surface)',
+              }}
+            >
+              <div className="tg-toolbar">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <Database size={17} strokeWidth={1.75} />
+                    <strong style={{ fontSize: '0.94rem' }}>Pemantauan Backup Database (Kategori Kritis Terpisah)</strong>
+                    <span className={`tg-badge tg-badge-${compMeta.tone}`}>{compMeta.label}</span>
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--tg-text-secondary)' }}>
+                    {subscribedCount > 0
+                      ? `${subscribedCount} topik Telegram aktif berlangganan kategori Backup Database. Setiap eksekusi sukses, gagal, maupun keterlambatan jadwal dicatat ke DB dan dikirim terpisah tanpa dilebur ke digest.`
+                      : 'Belum ada topik Telegram yang berlangganan kategori Backup Database. Pisahkan ke topik khusus agar bukti backup sukses & alert kegagalan tidak tercampur dengan notifikasi rutin.'}
+                  </div>
+                </div>
+                {canManage && (
+                  <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    {subscribedCount === 0 && (
+                      <button
+                        type="button"
+                        className="tg-btn tg-btn-primary tg-btn-sm"
+                        onClick={() => openCreateTopic(undefined, true)}
+                      >
+                        <Plus size={14} strokeWidth={2} />
+                        <span>Buat Topik Khusus Backup Database</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="tg-btn tg-btn-sm"
+                      disabled={busyAction === 'backup-check'}
+                      onClick={() => void handleTriggerBackupCheck(false)}
+                    >
+                      <RefreshCw size={14} strokeWidth={1.75} />
+                      <span>{busyAction === 'backup-check' ? 'Memeriksa...' : 'Periksa Kepatuhan'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="tg-btn tg-btn-sm"
+                      disabled={busyAction === 'backup-report'}
+                      onClick={() => void handleTriggerBackupCheck(true)}
+                    >
+                      <Send size={14} strokeWidth={1.75} />
+                      <span>{busyAction === 'backup-report' ? 'Mengirim...' : 'Kirim Laporan Status'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: device === 'mobile' ? '1fr' : 'repeat(4, minmax(0, 1fr))',
+                  gap: '0.65rem',
+                  fontSize: '0.78rem',
+                }}
+              >
+                <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.65rem', background: 'var(--tg-surface-alt)', border: '1px solid var(--tg-border)' }}>
+                  <div style={{ color: 'var(--tg-text-muted)', fontSize: '0.71rem' }}>Backup Sukses Terakhir</div>
+                  <div style={{ fontWeight: 700, marginTop: '0.15rem' }}>
+                    {formatTelegramTimestamp(comp?.last_success_at)}
+                  </div>
+                </div>
+                <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.65rem', background: 'var(--tg-surface-alt)', border: '1px solid var(--tg-border)' }}>
+                  <div style={{ color: 'var(--tg-text-muted)', fontSize: '0.71rem' }}>Batas Jadwal Berikutnya</div>
+                  <div style={{ fontWeight: 700, marginTop: '0.15rem' }}>
+                    {formatTelegramTimestamp(comp?.next_deadline_at)}
+                  </div>
+                </div>
+                <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.65rem', background: 'var(--tg-surface-alt)', border: '1px solid var(--tg-border)' }}>
+                  <div style={{ color: 'var(--tg-text-muted)', fontSize: '0.71rem' }}>Statistik 7 Hari Terakhir</div>
+                  <div style={{ fontWeight: 700, marginTop: '0.15rem' }}>
+                    {comp?.success_count_7d ?? 0} sukses · {comp?.failed_count_7d ?? 0} gagal/terlambat
+                  </div>
+                </div>
+                <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.65rem', background: 'var(--tg-surface-alt)', border: '1px solid var(--tg-border)' }}>
+                  <div style={{ color: 'var(--tg-text-muted)', fontSize: '0.71rem' }}>Topik Backup Terhubung</div>
+                  <div style={{ fontWeight: 700, marginTop: '0.15rem' }}>
+                    {subscribedCount} topik aktif
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Backup Rules / SLA Configuration Panel */}
+            <div className="tg-panel">
+              <div>
+                <h3 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800 }}>
+                  Aturan Pengaturan &amp; Watchdog Backup Database
+                </h3>
+                <div className="tg-field-help">
+                  Selaraskan dengan cron VPS (bawaan: pg_dump tiap 6 jam + toleransi 60 menit, PITR basebackup tiap 24 jam). Jika backup melampaui batas waktu atau gagal, Watchdog otomatis mencatat dan mengirim peringatan kritis.
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: device === 'mobile' ? '1fr' : 'repeat(3, minmax(0, 1fr))',
+                  gap: '0.75rem',
+                }}
+              >
+                <div className="tg-field">
+                  <label className="tg-field-label" htmlFor="tg-bkp-interval">
+                    Interval Backup Rutin pg_dump (Jam)
+                  </label>
+                  <input
+                    id="tg-bkp-interval"
+                    type="number"
+                    min={1}
+                    max={168}
+                    disabled={!canManage}
+                    className="tg-input tg-mono"
+                    value={backupPolicyDraft.expected_interval_hours}
+                    onChange={(e) => setBackupPolicyDraft((p) => ({ ...p, expected_interval_hours: e.target.value }))}
+                  />
+                </div>
+                <div className="tg-field">
+                  <label className="tg-field-label" htmlFor="tg-bkp-grace">
+                    Toleransi Keterlambatan / Grace (Menit)
+                  </label>
+                  <input
+                    id="tg-bkp-grace"
+                    type="number"
+                    min={5}
+                    max={720}
+                    disabled={!canManage}
+                    className="tg-input tg-mono"
+                    value={backupPolicyDraft.grace_minutes}
+                    onChange={(e) => setBackupPolicyDraft((p) => ({ ...p, grace_minutes: e.target.value }))}
+                  />
+                </div>
+                <div className="tg-field">
+                  <label className="tg-field-label" htmlFor="tg-bkp-pitr">
+                    Interval Basebackup Fisik PITR (Jam)
+                  </label>
+                  <input
+                    id="tg-bkp-pitr"
+                    type="number"
+                    min={6}
+                    max={336}
+                    disabled={!canManage}
+                    className="tg-input tg-mono"
+                    value={backupPolicyDraft.pitr_basebackup_interval_hours}
+                    onChange={(e) => setBackupPolicyDraft((p) => ({ ...p, pitr_basebackup_interval_hours: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    disabled={!canManage}
+                    checked={backupPolicyDraft.notify_on_success}
+                    onChange={(e) => setBackupPolicyDraft((p) => ({ ...p, notify_on_success: e.target.checked }))}
+                  />
+                  <span>Catat &amp; kirim ke topik saat backup SUKSES</span>
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    disabled={!canManage}
+                    checked={backupPolicyDraft.notify_on_failure}
+                    onChange={(e) => setBackupPolicyDraft((p) => ({ ...p, notify_on_failure: e.target.checked }))}
+                  />
+                  <span>Catat &amp; kirim ke topik saat backup GAGAL / TERLAMBAT</span>
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    disabled={!canManage}
+                    checked={backupPolicyDraft.watchdog_enabled}
+                    onChange={(e) => setBackupPolicyDraft((p) => ({ ...p, watchdog_enabled: e.target.checked }))}
+                  />
+                  <span>Aktifkan Watchdog pendeteksi keterlambatan jadwal</span>
+                </label>
+              </div>
+
+              {canManage && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="tg-btn tg-btn-primary"
+                    disabled={busyAction === 'save-backup-policy'}
+                    onClick={() => void handleSaveBackupPolicy()}
+                  >
+                    {busyAction === 'save-backup-policy' ? 'Menyimpan...' : 'Simpan Aturan Backup'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Backup Execution Runs Table / Cards */}
+            <div className="tg-panel">
+              <div className="tg-toolbar">
+                <div className="tg-pills-row" role="group" aria-label="Filter status eksekusi backup database">
+                  {[
+                    { key: 'all', label: 'Semua Status' },
+                    { key: 'success', label: 'Sukses' },
+                    { key: 'failed', label: 'Gagal' },
+                    { key: 'overdue', label: 'Terlambat SLA' },
+                  ].map((st) => (
+                    <button
+                      key={st.key}
+                      type="button"
+                      className="tg-pill"
+                      aria-pressed={backupFilterStatus === st.key}
+                      onClick={() => {
+                        setBackupFilterStatus(st.key);
+                        setBackupPage(1);
+                      }}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ minWidth: device === 'mobile' ? '100%' : 250 }}>
+                  {renderAdaptiveSelect({
+                    value: backupFilterKind,
+                    onChange: (val) => {
+                      setBackupFilterKind(val);
+                      setBackupPage(1);
+                    },
+                    options: backupJobOptions,
+                    title: 'Filter Jenis Backup Database',
+                    ariaLabel: 'Filter jenis backup database',
+                  })}
+                </div>
+              </div>
+
+              {backupRunsLoading && backupRuns.length === 0 ? (
+                <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--tg-text-muted)', fontSize: '0.84rem' }}>
+                  Memuat riwayat backup database...
+                </div>
+              ) : backupRuns.length === 0 ? (
+                <div
+                  style={{
+                    padding: '1.75rem 1rem',
+                    textAlign: 'center',
+                    border: '1px dashed var(--tg-border-strong)',
+                    borderRadius: '0.8rem',
+                    color: 'var(--tg-text-secondary)',
+                    fontSize: '0.82rem',
+                  }}
+                >
+                  Belum ada rekaman eksekusi backup database di tabel ini. Klik <strong>Periksa Kepatuhan</strong> untuk menyinkronkan state server atau tunggu siklus cron berikutnya.
+                </div>
+              ) : device === 'desktop' ? (
+                <div
+                  className="tg-table-region"
+                  role="region"
+                  tabIndex={0}
+                  aria-label="Tabel riwayat eksekusi backup database"
+                >
+                  <table className="tg-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">ID &amp; Waktu</th>
+                        <th scope="col">Jenis Backup</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Berkas &amp; Ukuran</th>
+                        <th scope="col">Keamanan &amp; Offsite</th>
+                        <th scope="col">Catatan / Error</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {backupRuns.map((run) => {
+                        const st = getBackupStatusMeta(run.status);
+                        return (
+                          <tr key={run.id}>
+                            <th scope="row">
+                              <div className="tg-mono">#{run.id}</div>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--tg-text-muted)', fontWeight: 500 }}>
+                                {formatTelegramTimestamp(run.finished_at)}
+                              </div>
+                            </th>
+                            <td>
+                              <div style={{ fontWeight: 700 }}>{getBackupJobKindLabel(run.job_kind)}</div>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--tg-text-muted)' }}>
+                                Sumber: {run.trigger_source || '-'} · Durasi: {run.duration_ms > 0 ? `${(run.duration_ms / 1000).toFixed(1)} dtk` : '-'}
+                              </div>
+                            </td>
+                            <td>
+                              <span className={`tg-badge tg-badge-${st.tone}`}>{st.label}</span>
+                            </td>
+                            <td>
+                              <div className="tg-mono" style={{ fontWeight: 600 }}>{run.artifact_name || '-'}</div>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--tg-text-muted)' }}>
+                                {formatBytes(run.size_bytes)}
+                                {run.checksum_sha256 ? ` · SHA ${run.checksum_sha256.slice(0, 12)}...` : ''}
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                                <span className={`tg-badge ${run.encrypted_gpg ? 'tg-badge-success' : 'tg-badge-neutral'}`}>
+                                  GPG: {run.encrypted_gpg ? 'AES-256' : 'Tidak'}
+                                </span>
+                                <span className={`tg-badge ${run.r2_synced ? 'tg-badge-info' : 'tg-badge-neutral'}`}>
+                                  R2: {run.r2_synced ? 'Tersinkron' : 'Belum'}
+                                </span>
+                              </div>
+                            </td>
+                            <td>
+                              {run.error_message ? (
+                                <span style={{ color: 'var(--tg-danger-fg)', fontSize: '0.76rem' }}>{run.error_message}</span>
+                              ) : (
+                                <span style={{ color: 'var(--tg-text-muted)', fontSize: '0.76rem' }}>Terverifikasi normal</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  {backupRuns.map((run) => {
+                    const st = getBackupStatusMeta(run.status);
+                    return (
+                      <div key={run.id} className="tg-topic-row">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                          <span className="tg-mono" style={{ fontSize: '0.73rem', color: 'var(--tg-text-muted)' }}>
+                            #{run.id} · {formatTelegramTimestamp(run.finished_at)}
+                          </span>
+                          <span className={`tg-badge tg-badge-${st.tone}`}>{st.label}</span>
+                        </div>
+                        <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>{getBackupJobKindLabel(run.job_kind)}</div>
+                        <div className="tg-mono" style={{ fontSize: '0.74rem', color: 'var(--tg-text-secondary)' }}>
+                          {run.artifact_name || '-'} ({formatBytes(run.size_bytes)})
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                          <span className={`tg-badge ${run.encrypted_gpg ? 'tg-badge-success' : 'tg-badge-neutral'}`}>
+                            GPG: {run.encrypted_gpg ? 'AES-256' : 'Tidak'}
+                          </span>
+                          <span className={`tg-badge ${run.r2_synced ? 'tg-badge-info' : 'tg-badge-neutral'}`}>
+                            R2: {run.r2_synced ? 'Tersinkron' : 'Belum'}
+                          </span>
+                        </div>
+                        {run.error_message && (
+                          <div style={{ fontSize: '0.76rem', color: 'var(--tg-danger-fg)' }}>{run.error_message}</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {backupRunsPagination.total_pages > 1 && (
+                <div className="tg-pagination">
+                  <button
+                    type="button"
+                    className="tg-btn tg-btn-sm"
+                    disabled={backupPage <= 1}
+                    onClick={() => setBackupPage((p) => Math.max(1, p - 1))}
+                  >
+                    Sebelumnya
+                  </button>
+                  <span style={{ fontWeight: 700 }}>
+                    Hal {backupPage} / {backupRunsPagination.total_pages} ({backupRunsPagination.total})
+                  </span>
+                  <button
+                    type="button"
+                    className="tg-btn tg-btn-sm"
+                    disabled={backupPage >= backupRunsPagination.total_pages}
+                    onClick={() => setBackupPage((p) => Math.min(backupRunsPagination.total_pages, p + 1))}
+                  >
+                    Berikutnya
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ==================================================================== */}
       {/* OVERLAYS: LOG DETAIL (Desktop, Tablet Mini, Mobile)                  */}
