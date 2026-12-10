@@ -261,6 +261,16 @@ func BootstrapProductionSchema(db *gorm.DB) error {
 			&models.AdCampaign{},
 			&models.AdOrder{},
 			&models.AdDailyMetric{},
+			&models.TelegramBot{},
+		},
+		{
+			&models.TelegramGroup{},
+		},
+		{
+			&models.TelegramTopic{},
+		},
+		{
+			&models.TelegramOutboxLog{},
 		},
 	}
 	for waveIdx, wave := range migrationWaves {

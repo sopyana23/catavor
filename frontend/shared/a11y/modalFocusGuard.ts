@@ -263,6 +263,13 @@ function moveInitialFocusIntoDialog(entry: A11yModalEntry, preferUnowned = false
   const container = resolveDialogContainer(entry, preferUnowned);
   if (!container) return false;
 
+  const isNativeDialog = container.tagName?.toUpperCase() === 'DIALOG';
+  if (isNativeDialog) {
+    // Native <dialog> opened via showModal() already provides built-in modal semantics,
+    // top-layer inertness, focus trapping, and initial focus placement.
+    return true;
+  }
+
   if (container.getAttribute && !container.getAttribute('role')) {
     container.setAttribute?.('role', 'dialog');
   }
@@ -306,9 +313,9 @@ function ensureKeydownListener(doc: DocumentLike): void {
 
     if (event.key === 'Escape') {
       if (event.defaultPrevented) return;
-      // Native <dialog open> handles its own Escape/cancel flow unless explicitly managed here.
+      // Native <dialog open> handles its own Escape/cancel/close flow natively.
       const nativeDialog = doc.querySelector('dialog[open]');
-      if (nativeDialog && nativeDialog !== top.dialogEl) {
+      if (nativeDialog) {
         return;
       }
       event.preventDefault();
@@ -323,6 +330,9 @@ function ensureKeydownListener(doc: DocumentLike): void {
     if (event.key === 'Tab') {
       const container = resolveDialogContainer(top);
       if (!container) return;
+      if (container.tagName?.toUpperCase() === 'DIALOG') {
+        return;
+      }
 
       const focusables = getFocusableElements(container);
       if (focusables.length === 0) {

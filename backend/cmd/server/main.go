@@ -100,6 +100,8 @@ func main() {
 	// Start Background Transactional Email Queue Worker (Outbox Pattern with Exponential Retry)
 	services.InitEmailQueue(database.DB)
 	services.InitTelegramNotifier()
+	services.InitTelegramOutbox(database.DB, cfg)
+	services.StartTelegramOutboxRetentionCleaner(workerCtx, database.DB, 24*time.Hour)
 	middleware.RuntimeErrorNotifyHook = services.NotifyTelegramSystemError
 
 	// Initialize OTP Service for Email Verification & Password Recovery
@@ -377,6 +379,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	catalogExportHandler := handlers.NewCatalogExportHandler(cfg, db)
 	spaHandler := handlers.NewSPAHandler(cfg, db)
 	adHandler := handlers.NewAdHandler(cfg, db, storageService)
+	telegramAdminHandler := handlers.NewTelegramAdminHandler(cfg, db)
 
 	// 7. Static Asset Directories with Hardened Security Headers
 	// SECURITY (ST-01, N-58): route statis /storage hanya boleh menyajikan aset
@@ -938,6 +941,9 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	{
 		// System Bot & Automation Engine Monitoring & Sandbox
 		notificationHandler.RegisterAutomationRoutes(adminApi, cfg)
+
+		// Dynamic Telegram Bot, Group/Topic Routing, & Anti-Spam Transactional Outbox Console
+		telegramAdminHandler.RegisterRoutes(adminApi, cfg)
 
 		// Dynamic RBAC Matrix & Staff Management (Superadmin / Staff Governance)
 		adminApi.Get("/rbac/me", rbacHandler.GetMyPermissions)

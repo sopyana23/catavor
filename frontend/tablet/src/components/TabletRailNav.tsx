@@ -8,6 +8,7 @@ import {
   CreditCard,
   Radio,
   Cpu,
+  Send,
   DollarSign,
   Layers,
   History,
@@ -63,6 +64,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
     canAccessFinance,
     canAccessBroadcast,
     canAccessAutomation,
+    canAccessTelegram,
     canAccessMonetization,
     canManageSystemSettings,
     canAccessMasterData,
@@ -125,6 +127,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
         { key: 'market_intel', label: 'Riset Pasar B2B', icon: TrendingUp, visible: canAccessMarketIntel },
         { key: 'monetization', label: 'Monetisasi & Iklan', icon: DollarSign, visible: canAccessMonetization },
         { key: 'automation', label: 'Mesin Otomatisasi', icon: Cpu, visible: canAccessAutomation },
+        { key: 'telegram', label: 'Bot Telegram', icon: Send, visible: canAccessTelegram },
       ]
     },
     {

@@ -326,3 +326,30 @@ test('activateModalA11yGuard focuses newly-mounted child modal instead of re-bin
   assert.equal(doc.activeElement, parentBtn);
   cleanupParent();
 });
+
+test('activateModalA11yGuard preserves native <dialog> without adding role, aria-modal, or manual Tab trap', () => {
+  const doc = new FakeDocument();
+  const nativeDialog = new FakeElement(doc, 'dialog');
+  nativeDialog.append(new FakeElement(doc, 'button'));
+  doc.nativeOpenDialog = nativeDialog;
+  doc.dialogs.push(nativeDialog);
+
+  let escCalled = false;
+  const cleanup = activateModalA11yGuard('native-modal', () => { escCalled = true; }, {
+    container: nativeDialog,
+    doc,
+    schedule: syncSchedule,
+  });
+
+  assert.equal(nativeDialog.getAttribute('role'), null);
+  assert.equal(nativeDialog.getAttribute('aria-modal'), null);
+
+  const tab = doc.dispatchKey('Tab', false);
+  assert.equal(tab.prevented, false);
+
+  const esc = doc.dispatchKey('Escape');
+  assert.equal(esc.prevented, false);
+  assert.equal(escCalled, false);
+
+  cleanup();
+});

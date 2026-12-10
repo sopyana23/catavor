@@ -16,7 +16,7 @@ import { resolveOrUploadDeferredImage, revokeAttachmentBlobUrls, revokePendingBl
 import { type AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { compactToastMessage } from '../../../shared/feedback/toastHelpers';
-import { ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, RefreshCw, RotateCcw, ChevronRight, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, LogOut, Copy, Store, Sun, Moon, Zap, Bot, ArrowUp, Database } from 'lucide-react';
+import { ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, RefreshCw, RotateCcw, ChevronRight, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, LogOut, Copy, Store, Sun, Moon, Zap, Bot, Send, ArrowUp, Database } from 'lucide-react';
 import {
   type UserRBACInfo,
   hasPermission,
@@ -39,6 +39,7 @@ const PlatformPolicyManager = React.lazy(() => import('./PlatformPolicyManager')
 const MFASettingsView = React.lazy(() => import('./MFASettingsView').then(m => ({ default: m.MFASettingsView })));
 const ConnectedDevicesView = React.lazy(() => import('./ConnectedDevicesView').then(m => ({ default: m.ConnectedDevicesView })));
 const DesktopAutomationConsole = React.lazy(() => import('./AutomationCatalog').then(m => ({ default: m.DesktopAutomationConsole })));
+const AdminTelegramConsole = React.lazy(() => import('../../../shared/telegram/AdminTelegramConsole').then(m => ({ default: m.AdminTelegramConsole })));
 const PlatformReportsComplianceView = React.lazy(() => import('../views/PlatformReportsComplianceView').then(m => ({ default: m.PlatformReportsComplianceView })));
 const PlatformSupportHelpdeskView = React.lazy(() => import('../views/PlatformSupportHelpdeskView').then(m => ({ default: m.PlatformSupportHelpdeskView })));
 const PlatformFinanceConsoleView = React.lazy(() => import('../views/PlatformFinanceConsoleView').then(m => ({ default: m.PlatformFinanceConsoleView })));
@@ -110,6 +111,7 @@ type ActiveView =
   | 'monetization' 
   | 'broadcast' 
   | 'automation'
+  | 'telegram'
   | 'audit'
   | 'safe_domains'
   | 'master_data'
@@ -200,6 +202,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     canAccessMonetization,
     canAccessBroadcast,
     canAccessAutomation,
+    canAccessTelegram,
+    canManageTelegram,
     canAccessAudit,
     canManageSystemSettings,
     canAccessMasterData,
@@ -294,6 +298,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       if (['monetization', 'iklan', 'ads', 'google'].includes(tabParam)) return 'monetization';
       if (['broadcast', 'siaran', 'notifikasi'].includes(tabParam)) return 'broadcast';
       if (['automation', 'bot', 'bots', 'otomatisasi', 'cron', 'engine', 'workers'].includes(tabParam)) return 'automation';
+      if (['telegram', 'telegram_bots', 'telegram-bot', 'tg'].includes(tabParam)) return 'telegram';
       if (['market_intel', 'market-intel', 'intel', 'intelligence', 'riset', 'riset-pasar', 'b2b'].includes(tabParam)) return 'market_intel';
       if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) return 'policies';
       if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) return 'branding';
@@ -1330,6 +1335,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [broadcastRefreshRev, setBroadcastRefreshRev] = useState<number>(0);
 
   const [automationRevision, setAutomationRevision] = useState(0);
+  const [telegramRevision, setTelegramRevision] = useState(0);
 
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [auditTotal, setAuditTotal] = useState<number>(0);
@@ -2264,6 +2270,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setActiveView('broadcast');
           } else if (['automation', 'bot', 'bots', 'otomatisasi', 'cron', 'engine', 'workers'].includes(tabParam)) {
             setActiveView('automation');
+          } else if (['telegram', 'telegram_bots', 'telegram-bot', 'tg'].includes(tabParam)) {
+            setActiveView('telegram');
           } else if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) {
             setActiveView('policies');
           } else if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) {
@@ -3591,6 +3599,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       visible: canAccessAutomation
     },
     {
+      id: 'telegram' as ActiveView,
+      title: 'Bot Telegram',
+      subtitle: 'Multi-bot, grup/topik & antrean anti-spam',
+      icon: <Send size={20} />,
+      color: '#0284c7',
+      bg: isDark ? 'rgba(2, 132, 199, 0.16)' : 'rgba(2, 132, 199, 0.1)',
+      border: isDark ? 'rgba(2, 132, 199, 0.34)' : 'rgba(2, 132, 199, 0.25)',
+      badge: 0,
+      visible: canAccessTelegram
+    },
+    {
       id: 'master_data' as ActiveView,
       title: 'Master Data & Konten',
       subtitle: 'Perusahaan, FAQ, Branding & Kebijakan',
@@ -3750,6 +3769,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         break;
       case 'refresh_automation':
         setAutomationRevision(n => n + 1);
+        break;
+      case 'refresh_telegram':
+        setTelegramRevision(n => n + 1);
+        showToast('Konfigurasi dan antrean Bot Telegram diperbarui', 'success');
         break;
       case 'refresh_audit':
         fetchAuditLogs(1);
@@ -4178,6 +4201,26 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       };
     }
 
+    // 10B. BOT TELEGRAM VIEW
+    if (activeView === 'telegram') {
+      return {
+        showMenu: true,
+        title: 'Bot Telegram & Anti-Spam',
+        subtitle: 'Multi-bot, grup/topik, dan log antrean database',
+        items: [
+          {
+            id: 'refresh_telegram',
+            label: 'Segarkan Antrean & Bot Telegram',
+            description: 'Muat ulang log outbox dan status pengiriman',
+            icon: <RefreshCw size={18} />,
+            iconBg: 'rgba(56, 189, 248, 0.15)',
+            iconColor: '#38bdf8'
+          }
+        ],
+        includeGlobalUtilities: true
+      };
+    }
+
     // 11. AUDIT TRAIL VIEW
     if (activeView === 'audit') {
       return {
@@ -4253,6 +4296,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       canAccessMonetization={canAccessMonetization}
       canAccessBroadcast={canAccessBroadcast}
       canAccessAutomation={canAccessAutomation}
+      canAccessTelegram={canAccessTelegram}
       canAccessAudit={canAccessAudit}
       canAccessMasterData={canAccessMasterData}
       canAccessPolicies={canManageSystemSettings}
@@ -4271,6 +4315,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               if (activeView === 'broadcast') {
                 setBroadcastRefreshRev((n) => n + 1);
                 showToast('Daftar siaran berhasil diperbarui', 'success');
+              } else if (activeView === 'telegram') {
+                setTelegramRevision((n) => n + 1);
+                showToast('Data Bot Telegram dan antrean diperbarui', 'success');
               } else if (activeView === 'branding') {
                 if (typeof window !== 'undefined') {
                   window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
@@ -5278,6 +5325,23 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 <DesktopAutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
             device="desktop" theme={theme} isDark={isDark} revision={automationRevision} />
 </React.Suspense>
+        </ErrorBoundary>
+      )}
+
+      {activeView === 'telegram' && canAccessTelegram && (
+        <ErrorBoundary sectionName="Bot Telegram">
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol Bot Telegram...</div>}>
+            <AdminTelegramConsole
+              device="desktop"
+              token={token}
+              canManage={canManageTelegram}
+              isDark={isDark}
+              revision={telegramRevision}
+              onToast={(msg, type) => showToast(msg, type || 'info')}
+              onUnauthorized={onLogout}
+              useBackHandler={useModalBackHandler}
+            />
+          </React.Suspense>
         </ErrorBoundary>
       )}
 

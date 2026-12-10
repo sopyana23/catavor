@@ -59,6 +59,7 @@ func InitTelegramNotifier() {
 
 // ShutdownTelegramNotifier drains pending Telegram notifications within ctx timeout.
 func ShutdownTelegramNotifier(ctx context.Context) {
+	ShutdownTelegramOutbox(ctx)
 	if telegramStopCh == nil || telegramDoneCh == nil {
 		return
 	}
@@ -368,15 +369,6 @@ func NotifyTelegramSubscriptionPaid(db *gorm.DB, order *models.SubscriptionOrder
 	if order == nil || order.ID == 0 {
 		return
 	}
-	target := loadTelegramTarget("TX")
-	if !target.isConfigured() {
-		return
-	}
-	dedupKey := fmt.Sprintf("sub:%d:%s", order.ID, order.OrderNumber)
-	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
-		return
-	}
-
 	storeLabel := fmt.Sprintf("Store #%d", order.StoreID)
 	if db != nil && order.StoreID > 0 {
 		var st models.Store
@@ -393,11 +385,31 @@ func NotifyTelegramSubscriptionPaid(db *gorm.DB, order *models.SubscriptionOrder
 		method = "-"
 	}
 
+	dedupKey := fmt.Sprintf("sub:%d:%s", order.ID, order.OrderNumber)
 	msg := fmt.Sprintf(
 		"[TRANSAKSI LANGGANAN SUKSES]\nInvoice: %s\nToko: %s\nPaket: %s (%d bln)\nNominal: %s\nMetode: %s\nJalur: %s\nWaktu: %s",
 		order.OrderNumber, storeLabel, order.PlanCode, order.DurationMonths,
 		formatRupiahSimple(order.FinalAmount), method, source, wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatTransaction,
+		EventKey:     "subscription.paid",
+		Severity:     "info",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Langganan Lunas · %s", order.OrderNumber),
+		ShortSummary: fmt.Sprintf("%s · %s (%s)", storeLabel, order.PlanCode, formatRupiahSimple(order.FinalAmount)),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("TX")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -406,15 +418,6 @@ func NotifyTelegramSubscriptionPendingVerification(db *gorm.DB, order *models.Su
 	if order == nil || order.ID == 0 || !strings.EqualFold(strings.TrimSpace(order.PaymentStatus), "pending_verification") {
 		return
 	}
-	target := loadTelegramTarget("TX")
-	if !target.isConfigured() {
-		return
-	}
-	dedupKey := fmt.Sprintf("sub_verif:%d:%s", order.ID, order.OrderNumber)
-	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
-		return
-	}
-
 	storeLabel := fmt.Sprintf("Store #%d", order.StoreID)
 	if db != nil && order.StoreID > 0 {
 		var st models.Store
@@ -431,25 +434,37 @@ func NotifyTelegramSubscriptionPendingVerification(db *gorm.DB, order *models.Su
 		method = "-"
 	}
 
+	dedupKey := fmt.Sprintf("sub_verif:%d:%s", order.ID, order.OrderNumber)
 	msg := fmt.Sprintf(
 		"[MENUNGGU VERIFIKASI LANGGANAN]\nInvoice: %s\nToko: %s\nPaket: %s (%d bln)\nNominal: %s\nMetode: %s\nStatus: pending_verification\nWaktu: %s",
 		order.OrderNumber, storeLabel, order.PlanCode, order.DurationMonths,
 		formatRupiahSimple(order.FinalAmount), method, wibTimestampNow(),
 	)
-	enqueueTelegramJob(target, msg)
-}
-
-// NotifyTelegramSubscriptionRejected emits a rejection alert to the Telegram Transaction room.
-func NotifyTelegramSubscriptionRejected(db *gorm.DB, order *models.SubscriptionOrder) {
-	if order == nil || order.ID == 0 {
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatTransaction,
+		EventKey:     "subscription.pending_verification",
+		Severity:     "warning",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Verifikasi Langganan · %s", order.OrderNumber),
+		ShortSummary: fmt.Sprintf("%s menunggu verifikasi %s", storeLabel, formatRupiahSimple(order.FinalAmount)),
+		MessageText:  msg,
+	}) {
 		return
 	}
 	target := loadTelegramTarget("TX")
 	if !target.isConfigured() {
 		return
 	}
-	dedupKey := fmt.Sprintf("sub_reject:%d:%s", order.ID, order.OrderNumber)
 	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
+	enqueueTelegramJob(target, msg)
+}
+
+// NotifyTelegramSubscriptionRejected emits a rejection alert to the Telegram Transaction room.
+func NotifyTelegramSubscriptionRejected(db *gorm.DB, order *models.SubscriptionOrder) {
+	if order == nil || order.ID == 0 {
 		return
 	}
 	storeLabel := fmt.Sprintf("Store #%d", order.StoreID)
@@ -459,10 +474,30 @@ func NotifyTelegramSubscriptionRejected(db *gorm.DB, order *models.SubscriptionO
 			storeLabel = fmt.Sprintf("%s (@%s)", st.StoreTitle, st.Slug)
 		}
 	}
+	dedupKey := fmt.Sprintf("sub_reject:%d:%s", order.ID, order.OrderNumber)
 	msg := fmt.Sprintf(
 		"[TAGIHAN LANGGANAN DITOLAK]\nInvoice: %s\nToko: %s\nNominal: %s\nAlasan: %s\nWaktu: %s",
 		order.OrderNumber, storeLabel, formatRupiahSimple(order.FinalAmount), truncateTextForAlert(order.RejectionReason, 120), wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatTransaction,
+		EventKey:     "subscription.rejected",
+		Severity:     "warning",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Tagihan Ditolak · %s", order.OrderNumber),
+		ShortSummary: fmt.Sprintf("%s ditolak: %s", storeLabel, truncateTextForAlert(order.RejectionReason, 90)),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("TX")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -471,18 +506,30 @@ func NotifyTelegramAdOrderPaid(orderID uint64, storeID uint, campaignName string
 	if orderID == 0 {
 		return
 	}
-	target := loadTelegramTarget("TX")
-	if !target.isConfigured() {
-		return
-	}
 	dedupKey := fmt.Sprintf("ad:%d", orderID)
-	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
-		return
-	}
 	msg := fmt.Sprintf(
 		"[TRANSAKSI IKLAN SUKSES]\nAd Order: #%d\nStore ID: %d\nKampanye: %s\nDurasi: %d hari\nNominal: %s\nWaktu: %s",
 		orderID, storeID, strings.TrimSpace(campaignName), durationDays, formatRupiahSimple(amount), wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatTransaction,
+		EventKey:     "ads.paid",
+		Severity:     "info",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Iklan Lunas · #%d", orderID),
+		ShortSummary: fmt.Sprintf("Kampanye %s (%s)", truncateTextForAlert(campaignName, 50), formatRupiahSimple(amount)),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("TX")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -491,18 +538,30 @@ func NotifyTelegramAdOrderPending(orderID uint64, storeID uint, storeTitle strin
 	if orderID == 0 {
 		return
 	}
-	target := loadTelegramTarget("TX")
-	if !target.isConfigured() {
-		return
-	}
 	dedupKey := fmt.Sprintf("ad_verif:%d", orderID)
-	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
-		return
-	}
 	msg := fmt.Sprintf(
 		"[MENUNGGU VERIFIKASI IKLAN]\nAd Order: #%d\nToko: %s (#%d)\nNominal: %s\nStatus: pending_verification\nWaktu: %s",
 		orderID, truncateTextForAlert(storeTitle, 60), storeID, formatRupiahSimple(amount), wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatTransaction,
+		EventKey:     "ads.pending_verification",
+		Severity:     "warning",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Verifikasi Iklan · #%d", orderID),
+		ShortSummary: fmt.Sprintf("%s menunggu verifikasi %s", truncateTextForAlert(storeTitle, 50), formatRupiahSimple(amount)),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("TX")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -511,18 +570,30 @@ func NotifyTelegramAdOrderRejected(orderID uint64, storeID uint, campaignName st
 	if orderID == 0 {
 		return
 	}
-	target := loadTelegramTarget("TX")
-	if !target.isConfigured() {
-		return
-	}
 	dedupKey := fmt.Sprintf("ad_reject:%d", orderID)
-	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
-		return
-	}
 	msg := fmt.Sprintf(
 		"[TAGIHAN IKLAN DITOLAK]\nAd Order: #%d\nStore ID: %d\nKampanye: %s\nNominal: %s\nAlasan: %s\nWaktu: %s",
 		orderID, storeID, truncateTextForAlert(campaignName, 60), formatRupiahSimple(amount), truncateTextForAlert(reason, 120), wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatTransaction,
+		EventKey:     "ads.rejected",
+		Severity:     "warning",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Tagihan Iklan Ditolak · #%d", orderID),
+		ShortSummary: fmt.Sprintf("Kampanye %s ditolak: %s", truncateTextForAlert(campaignName, 40), truncateTextForAlert(reason, 80)),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("TX")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -531,15 +602,6 @@ func NotifyTelegramStoreRegistered(user *models.User, store *models.Store, order
 	if store == nil || store.ID == 0 {
 		return
 	}
-	target := loadTelegramTarget("REG")
-	if !target.isConfigured() {
-		return
-	}
-	dedupKey := fmt.Sprintf("reg:%d", store.ID)
-	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
-		return
-	}
-
 	method := "Email"
 	maskedEmail := "-"
 	var userID uint
@@ -558,11 +620,31 @@ func NotifyTelegramStoreRegistered(user *models.User, store *models.Store, order
 		planInfo = fmt.Sprintf("%s (order %s: %s)", planInfo, order.PlanCode, order.PaymentStatus)
 	}
 
+	dedupKey := fmt.Sprintf("reg:%d", store.ID)
 	msg := fmt.Sprintf(
 		"[PENDAFTARAN BARU]\nToko: %s (@%s, #%d)\nUser ID: #%d (%s)\nMetode: %s\nPaket: %s\nWaktu: %s",
 		truncateTextForAlert(store.StoreTitle, 60), store.Slug, store.ID,
 		userID, maskedEmail, method, planInfo, wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatRegistration,
+		EventKey:     "store.registered",
+		Severity:     "info",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Pendaftaran Baru · @%s", store.Slug),
+		ShortSummary: fmt.Sprintf("%s (@%s) via %s · %s", truncateTextForAlert(store.StoreTitle, 45), store.Slug, method, planInfo),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("REG")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -571,26 +653,41 @@ func NotifyTelegramSupportTicketCreated(ticket *models.SupportTicket) {
 	if ticket == nil || ticket.ID == 0 {
 		return
 	}
-	target := loadTelegramTarget("TICKET")
-	if !target.isConfigured() {
-		return
-	}
-	dedupKey := fmt.Sprintf("ticket_new:%d", ticket.ID)
-	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
-		return
-	}
-
 	storeInfo := "-"
 	if ticket.Store != nil && ticket.Store.Slug != "" {
 		storeInfo = fmt.Sprintf("%s (@%s)", ticket.Store.StoreTitle, ticket.Store.Slug)
 	} else if ticket.StoreID != nil {
 		storeInfo = fmt.Sprintf("Store #%d", *ticket.StoreID)
 	}
+	dedupKey := fmt.Sprintf("ticket_new:%d", ticket.ID)
 	msg := fmt.Sprintf(
 		"[TIKET BARU]\nNomor: %s\nToko: %s\nKategori: %s | Prioritas: %s\nSubjek: %s\nWaktu: %s",
 		ticket.TicketNumber, storeInfo, ticket.Category, ticket.Priority,
 		truncateTextForAlert(ticket.Subject, 100), wibTimestampNow(),
 	)
+	sev := "info"
+	if strings.EqualFold(ticket.Priority, "urgent") || strings.EqualFold(ticket.Priority, "high") {
+		sev = "warning"
+	}
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatSupport,
+		EventKey:     "support.ticket_created",
+		Severity:     sev,
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Tiket Baru · %s", ticket.TicketNumber),
+		ShortSummary: fmt.Sprintf("%s (%s): %s", storeInfo, ticket.Priority, truncateTextForAlert(ticket.Subject, 80)),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("TICKET")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -599,23 +696,35 @@ func NotifyTelegramSupportTicketReply(ticket *models.SupportTicket, senderName, 
 	if ticket == nil || ticket.ID == 0 {
 		return
 	}
-	target := loadTelegramTarget("TICKET")
-	if !target.isConfigured() {
-		return
-	}
-	dedupKey := fmt.Sprintf("ticket_reply:%d:%s", ticket.ID, truncateTextForAlert(replySnippet, 40))
-	if !claimTelegramDedup(dedupKey, 1*time.Minute) {
-		return
-	}
 	storeInfo := "-"
 	if storeSlug != "" {
 		storeInfo = "@" + storeSlug
 	}
+	dedupKey := fmt.Sprintf("ticket_reply:%d:%s", ticket.ID, truncateTextForAlert(replySnippet, 40))
 	msg := fmt.Sprintf(
 		"[BALASAN TIKET MERCHANTS]\nNomor: %s (%s)\nPengirim: %s\nSubjek: %s\nCuplikan: %s\nWaktu: %s",
 		ticket.TicketNumber, storeInfo, truncateTextForAlert(senderName, 40),
 		truncateTextForAlert(ticket.Subject, 80), truncateTextForAlert(replySnippet, 120), wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatSupport,
+		EventKey:     "support.ticket_reply",
+		Severity:     "info",
+		DedupKey:     dedupKey,
+		DedupWindow:  1 * time.Minute,
+		Title:        fmt.Sprintf("Balasan Tiket · %s", ticket.TicketNumber),
+		ShortSummary: fmt.Sprintf("%s (%s): %s", truncateTextForAlert(senderName, 30), storeInfo, truncateTextForAlert(replySnippet, 80)),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("TICKET")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 1*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -624,17 +733,30 @@ func NotifyTelegramSupportSLABreach(breachCount int64) {
 	if breachCount <= 0 {
 		return
 	}
-	target := loadTelegramTarget("TICKET")
-	if !target.isConfigured() {
-		return
-	}
-	if !claimTelegramDedup(fmt.Sprintf("ticket_sla:%d", breachCount), 10*time.Minute) {
-		return
-	}
+	dedupKey := fmt.Sprintf("ticket_sla:%d", breachCount)
 	msg := fmt.Sprintf(
 		"[PERINGATAN SLA TIKET]\nJumlah tiket melewati target respon SLA: %d tiket\nWaktu: %s",
 		breachCount, wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatSupport,
+		EventKey:     "support.sla_breach",
+		Severity:     "critical",
+		DedupKey:     dedupKey,
+		DedupWindow:  10 * time.Minute,
+		Title:        fmt.Sprintf("SLA Tiket Terlewati · %d tiket", breachCount),
+		ShortSummary: fmt.Sprintf("%d tiket melewati batas respon SLA", breachCount),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("TICKET")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 10*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
@@ -643,15 +765,6 @@ func NotifyTelegramReportCreated(report *models.Report, totalForTarget int64) {
 	if report == nil || report.ID == 0 {
 		return
 	}
-	target := loadTelegramTarget("REPORT")
-	if !target.isConfigured() {
-		return
-	}
-	dedupKey := fmt.Sprintf("report:%d:%s", report.ID, report.ReportNumber)
-	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
-		return
-	}
-
 	targetSummary := fmt.Sprintf("%s (@%s)", report.StoreTitle, report.StoreSlug)
 	if report.TargetType == "item" && report.ItemName != "" {
 		itemID := uint(0)
@@ -660,21 +773,36 @@ func NotifyTelegramReportCreated(report *models.Report, totalForTarget int64) {
 		}
 		targetSummary = fmt.Sprintf("Item #%d %s (%s)", itemID, truncateTextForAlert(report.ItemName, 60), targetSummary)
 	}
-
+	dedupKey := fmt.Sprintf("report:%d:%s", report.ID, report.ReportNumber)
 	msg := fmt.Sprintf(
 		"[LAPORAN PELANGGARAN BARU]\nNomor: %s\nTarget: %s\nAlasan: %s (%s)\nTotal laporan target ini: %d\nWaktu: %s",
 		report.ReportNumber, targetSummary,
 		truncateTextForAlert(report.ReasonLabel, 80), report.ReasonCategory, totalForTarget, wibTimestampNow(),
 	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatModeration,
+		EventKey:     "report.created",
+		Severity:     "warning",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Laporan Pelanggaran · %s", report.ReportNumber),
+		ShortSummary: fmt.Sprintf("%s — %s (total %d)", truncateTextForAlert(targetSummary, 60), truncateTextForAlert(report.ReasonLabel, 50), totalForTarget),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("REPORT")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }
 
 // NotifyTelegramSystemError emits deduplicated runtime/system failure alerts to the private Telegram Error room.
 func NotifyTelegramSystemError(source string, detail string) {
-	target := loadTelegramTarget("ERR")
-	if !target.isConfigured() {
-		return
-	}
 	src := strings.TrimSpace(source)
 	if src == "" {
 		src = "backend"
@@ -683,9 +811,30 @@ func NotifyTelegramSystemError(source string, detail string) {
 	if msgDetail == "" {
 		return
 	}
-	if !claimTelegramDedup("err:"+src+":"+msgDetail, 5*time.Minute) {
+	dedupKey := "err:" + src + ":" + msgDetail
+	msg := fmt.Sprintf("[CATAVOR ERROR] %s\nDetail: %s\nWaktu: %s", src, msgDetail, wibTimestampNow())
+	cat := TelegramCatSystemError
+	if src == "security_lockout" {
+		cat = TelegramCatSecurityAudit
+	}
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     cat,
+		EventKey:     "system." + truncateTextForAlert(src, 60),
+		Severity:     "critical",
+		DedupKey:     dedupKey,
+		DedupWindow:  5 * time.Minute,
+		Title:        fmt.Sprintf("Error Sistem · %s", src),
+		ShortSummary: fmt.Sprintf("%s: %s", src, truncateTextForAlert(msgDetail, 120)),
+		MessageText:  msg,
+	}) {
 		return
 	}
-	msg := fmt.Sprintf("[CATAVOR ERROR] %s\nDetail: %s\nWaktu: %s", src, msgDetail, wibTimestampNow())
+	target := loadTelegramTarget("ERR")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
 	enqueueTelegramJob(target, msg)
 }

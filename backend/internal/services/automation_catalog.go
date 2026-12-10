@@ -25,6 +25,8 @@ func automationWorkers() map[string]*WorkerStatus {
 		{"moderation_media_cleanup", "Retensi media toko banned", "compliance", "Dalam siklus dormansi", "Membersihkan media toko dengan status banned minimal 90 hari.", false},
 		{"activity_log_cleaner", "Retensi log aktivitas", "system", "Setiap 24 jam", "Retensi 90 hari untuk toko Free dan 365 hari secara global.", false},
 		{"email_queue", "Antrean email", "system", "Saat antrean masuk atau setiap 5 detik", "Memproses email yang jatuh tempo serta menjadwalkan ulang pengiriman gagal.", false},
+		{"telegram_outbox", "Antrean bot Telegram", "system", "Saat event masuk atau setiap 1,5 detik", "Mengirim antrean notifikasi Telegram dengan pacing 3,5 detik/grup, Smart Burst Digest 20 detik, dan retry otomatis HTTP 429.", false},
+		{"telegram_outbox_cleaner", "Retensi log antrean Telegram", "system", "Setiap 24 jam", "Menghapus log antrean Telegram terkirim/dibatalkan lewat 30 hari dan log gagal lewat 60 hari.", false},
 		{"search_ingest", "Pencatatan pencarian", "analytics", "50 event atau 500 ms", "Menyimpan data pencarian dan jumlah hasil nihil.", false},
 		{"search_rollup", "Agregasi harian pencarian", "analytics", "50 event atau 500 ms", "Memperbarui volume pencarian, hasil nihil, dan CTR harian kata kunci secara langsung.", false},
 		{"search_click", "Atribusi klik pencarian", "analytics", "Saat klik diterima", "Memperbarui jumlah klik dan CTR kata kunci.", false},

@@ -15,7 +15,7 @@ import { resolveOrUploadDeferredImage, revokeAttachmentBlobUrls, revokePendingBl
 import type { StagedImageSelection } from '../../../shared/upload/deferredImageUpload';
 import type { AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
-import { Store as StoreIcon, AlertOctagon, LifeBuoy, CreditCard, Radio, Cpu, Layers, History, ShieldCheck, CheckCircle2, AlertTriangle, RefreshCw, Lock, TrendingUp, DollarSign } from 'lucide-react';
+import { Store as StoreIcon, AlertOctagon, LifeBuoy, CreditCard, Radio, Cpu, Send, Layers, History, ShieldCheck, CheckCircle2, AlertTriangle, RefreshCw, Lock, TrendingUp, DollarSign } from 'lucide-react';
 const TabletPolicyManager = React.lazy(() => import('./TabletPolicyManager').then(m => ({ default: m.TabletPolicyManager })));
 import { ErrorBoundary } from './ErrorBoundary';
 import { FormattedText } from './FormattedText';
@@ -28,6 +28,7 @@ const AdminRBACManagement = React.lazy(() => import('./AdminRBACManagement').the
 const MFASettingsView = React.lazy(() => import('./MFASettingsView').then(m => ({ default: m.MFASettingsView })));
 const TabletConnectedDevicesView = React.lazy(() => import('./TabletConnectedDevicesView').then(m => ({ default: m.TabletConnectedDevicesView })));
 const TabletAutomationConsole = React.lazy(() => import('./AutomationCatalog').then(m => ({ default: m.TabletAutomationConsole })));
+const AdminTelegramConsole = React.lazy(() => import('../../../shared/telegram/AdminTelegramConsole').then(m => ({ default: m.AdminTelegramConsole })));
 const AdminMonetizationConsole = React.lazy(() => import('../../../shared/monetization/AdminMonetizationConsole').then(m => ({ default: m.AdminMonetizationConsole })));
 const AdminBroadcastConsole = React.lazy(() => import('../../../shared/broadcast/AdminBroadcastConsole').then(m => ({ default: m.AdminBroadcastConsole })));
 const PlatformBrandingConsole = React.lazy(() => import('../../../shared/branding/PlatformBrandingConsole').then(m => ({ default: m.PlatformBrandingConsole })));
@@ -145,6 +146,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (['finance', 'keuangan', 'billing', 'orders'].includes(t)) return 'finance';
     if (['broadcast', 'siaran', 'notifikasi'].includes(t)) return 'broadcast';
     if (['automation', 'bot', 'bots', 'otomatisasi', 'cron', 'engine', 'workers'].includes(t)) return 'automation';
+    if (['telegram', 'telegram_bots', 'telegram-bot', 'tg'].includes(t)) return 'telegram';
     if (['market_intel', 'market-intel', 'intel', 'intelligence', 'riset', 'b2b'].includes(t)) return 'market_intel';
     if (['monetization', 'iklan', 'ads', 'google'].includes(t)) return 'monetization';
     if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(t)) return 'policies';
@@ -166,6 +168,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const canReadRevenue = Boolean(caps.canReadRevenue);
   const canAccessBroadcast = Boolean(caps.canAccessBroadcast);
   const canAccessAutomation = Boolean(caps.canAccessAutomation);
+  const canAccessTelegram = Boolean(caps.canAccessTelegram);
+  const canManageTelegram = Boolean(caps.canManageTelegram);
   const canAccessMonetization = Boolean(caps.canAccessMonetization);
   const canManageSystemSettings = Boolean(caps.canManageSystemSettings);
   const canAccessMasterData = Boolean(caps.canAccessMasterData);
@@ -286,6 +290,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return { title: 'Riset Pasar & Intelijen Permintaan B2B', subtitle: 'Analitik tren belanja nasional, demand gap, dan benchmark harga' };
       case 'automation':
         return { title: 'Mesin Otomatisasi', subtitle: 'Status, jadwal, dan riwayat pekerjaan platform' };
+      case 'telegram':
+        return { title: 'Bot Telegram & Antrean Anti-Spam', subtitle: 'Multi-bot, grup/topik dinamis, dan monitoring outbox database' };
       case 'monetization':
         return { title: 'Monetisasi & Integrasi Google', subtitle: 'Pengaturan Google AdSense, ads.txt dan GA4' };
       case 'policies':
@@ -2107,6 +2113,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   // SUB-VIEW: AUTOMATION & BOT SENTINEL (KATALOG)
   // =========================================================================
   const [automationRevision, setAutomationRevision] = useState(0);
+  const [telegramRevision, setTelegramRevision] = useState(0);
   // SUB-VIEW: MONETIZATION (AdSense & GA4)
   // =========================================================================
 
@@ -2741,6 +2748,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         setBroadcastRefreshRev(n => n + 1);
       } else if (activeView === 'automation') {
         setAutomationRevision(n => n + 1);
+      } else if (activeView === 'telegram') {
+        setTelegramRevision(n => n + 1);
       } else if (activeView === 'branding') {
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
@@ -3351,6 +3360,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                         { key: 'market_intel', label: 'Riset Pasar B2B', desc: 'Tren Hype & Demand Gap', icon: TrendingUp, color: isDark ? '#34d399' : '#047857', visible: canAccessMarketIntel },
                         { key: 'monetization', label: 'Monetisasi & Iklan', desc: 'Google AdSense & GA4', icon: DollarSign, color: isDark ? '#fbbf24' : '#b45309', visible: canAccessMonetization },
                         { key: 'automation', label: 'Mesin Otomatisasi', desc: 'Status bot & scheduler', icon: Cpu, color: isDark ? '#fb923c' : '#c2410c', visible: canAccessAutomation },
+                        { key: 'telegram', label: 'Bot Telegram', desc: 'Multi-bot, grup/topik & anti-spam', icon: Send, color: isDark ? '#38bdf8' : '#0284c7', visible: canAccessTelegram },
                       ]
                     },
                     {
@@ -3520,6 +3530,25 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 <TabletAutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
                   device="tablet" theme={theme} isDark={isDark} revision={automationRevision} />
 </React.Suspense>
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {activeView === 'telegram' && canAccessTelegram && (
+            <div style={{ flex: 1, minHeight: 0, padding: '1.25rem 1.25rem 3.5rem 1.25rem', height: '100%', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', boxSizing: 'border-box' }}>
+              <ErrorBoundary sectionName="Bot Telegram">
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol Bot Telegram...</div>}>
+                  <AdminTelegramConsole
+                    device="tablet"
+                    token={token}
+                    canManage={canManageTelegram}
+                    isDark={isDark}
+                    revision={telegramRevision}
+                    onToast={(msg, type) => showToast(msg, type === 'error' ? 'error' : 'success')}
+                    onUnauthorized={onLogout}
+                    useBackHandler={useModalBackHandler}
+                  />
+                </React.Suspense>
               </ErrorBoundary>
             </div>
           )}

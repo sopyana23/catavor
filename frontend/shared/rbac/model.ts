@@ -67,6 +67,8 @@ export interface PortalCapabilities {
   canAccessBroadcast: boolean;
   canAccessAutomation: boolean;
   canManageAutomation: boolean;
+  canAccessTelegram: boolean;
+  canManageTelegram: boolean;
   canAccessAudit: boolean;
   canAccessMarketIntel: boolean;
   canManageSystemSettings: boolean;
@@ -200,6 +202,8 @@ export function derivePortalCapabilities(user?: RBACUserLike | null): PortalCapa
     canAccessBroadcast: superAdmin || hasPermission(user, 'content:broadcast:send'),
     canAccessAutomation: superAdmin || hasPermission(user, ['system:automation:manage', 'system:automation:view']),
     canManageAutomation: superAdmin || hasPermission(user, 'system:automation:manage'),
+    canAccessTelegram: superAdmin || canManageSystemSettings || hasPermission(user, ['system:automation:manage', 'system:automation:view']),
+    canManageTelegram: superAdmin || canManageSystemSettings || hasPermission(user, 'system:automation:manage'),
     canAccessAudit: superAdmin || hasPermission(user, 'audit:logs:read'),
     canAccessMarketIntel: superAdmin || hasPermission(user, 'market_intel:manage'),
     canManageSystemSettings,
@@ -235,6 +239,9 @@ export function isViewPermitted(view: string, caps: PortalCapabilities): boolean
       return caps.canAccessBroadcast;
     case 'automation':
       return caps.canAccessAutomation;
+    case 'telegram':
+    case 'telegram_bots':
+      return caps.canAccessTelegram;
     case 'market_intel':
       return caps.canAccessMarketIntel;
     case 'audit':

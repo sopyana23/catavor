@@ -8,6 +8,7 @@ import {
   CreditCard,
   Megaphone,
   Cpu,
+  Send,
   TrendingUp,
   Database,
   Clock,
@@ -38,6 +39,7 @@ export interface PlatformAdminShellProps {
   canAccessMonetization: boolean;
   canAccessBroadcast: boolean;
   canAccessAutomation: boolean;
+  canAccessTelegram?: boolean;
   canAccessAudit: boolean;
   canAccessMasterData: boolean;
   canAccessPolicies?: boolean;
@@ -67,6 +69,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
   canAccessMonetization,
   canAccessBroadcast,
   canAccessAutomation,
+  canAccessTelegram = false,
   canAccessAudit,
   canAccessMasterData,
   canAccessPolicies,
@@ -247,6 +250,14 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           icon: <Cpu size={18} strokeWidth={1.75} />,
           badge: 0,
           visible: canAccessAutomation
+        },
+        {
+          id: 'telegram',
+          label: 'Bot Telegram',
+          sublabel: 'Grup, Topik & Antrean Anti-Spam',
+          icon: <Send size={18} strokeWidth={1.75} />,
+          badge: 0,
+          visible: Boolean(canAccessTelegram)
         }
       ]
     },
@@ -301,6 +312,8 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
         return { title: 'Riset Pasar & Intelijen Permintaan B2B', subtitle: 'Analitik tren belanja nasional, demand gap, benchmark harga, dan ekspor data komersial' };
       case 'automation':
         return { title: 'Mesin Otomatisasi', subtitle: 'Status, jadwal, dan riwayat pekerjaan platform' };
+      case 'telegram':
+        return { title: 'Manajemen Bot Telegram & Antrean Anti-Spam', subtitle: 'Konfigurasi multi-bot, routing grup/topik dinamis, dan monitoring outbox database' };
       case 'monetization':
         return { title: 'Monetisasi & Integrasi Google', subtitle: 'Pengaturan Google AdSense, file ads.txt, dan integrasi Google Analytics (GA4)' };
       case 'policies':

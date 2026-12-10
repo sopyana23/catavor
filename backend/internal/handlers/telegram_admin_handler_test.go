@@ -1,0 +1,262 @@
+package handlers
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"catavor-backend/internal/config"
+	"catavor-backend/internal/models"
+	"catavor-backend/internal/services"
+
+	"github.com/glebarez/sqlite"
+	"github.com/gofiber/fiber/v2"
+	"gorm.io/gorm"
+)
+
+func setupTelegramHandlerTestApp(t *testing.T) (*fiber.App, *gorm.DB, *config.Config, **models.User) {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite db: %v", err)
+	}
+	if err := db.AutoMigrate(
+		&models.PlatformRole{},
+		&models.PlatformPermission{},
+		&models.TelegramBot{},
+		&models.TelegramGroup{},
+		&models.TelegramTopic{},
+		&models.TelegramOutboxLog{},
+		&models.ActivityLog{},
+	); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+	services.InitRBACService(db)
+	services.GetRBACService().RefreshCache()
+
+	cfg := &config.Config{
+		AppEnv:           "test",
+		JWTSecret:        "test-jwt-secret-telegram-handler-v1",
+		MFAEncryptionKey: "test-mfa-key-telegram-handler-v1",
+	}
+	services.ConfigureTelegramOutboxForTest(db, cfg.MFAEncryptionKey)
+	t.Cleanup(func() {
+		services.ResetTelegramOutboxForTest()
+	})
+
+	var currentOperator *models.User
+	app := fiber.New()
+	app.Use(func(c *fiber.Ctx) error {
+		if currentOperator != nil {
+			c.Locals("user", currentOperator)
+		}
+		return c.Next()
+	})
+	h := NewTelegramAdminHandler(cfg, db)
+	h.RegisterRoutes(app, cfg)
+
+	return app, db, cfg, &currentOperator
+}
+
+func tgDoJSONReq(t *testing.T, app *fiber.App, method, url string, payload interface{}) (int, string, map[string]interface{}) {
+	t.Helper()
+	var bodyReader io.Reader
+	if payload != nil {
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatalf("marshal payload: %v", err)
+		}
+		bodyReader = bytes.NewReader(raw)
+	}
+	req := httptest.NewRequest(method, url, bodyReader)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := app.Test(req, 5000)
+	if err != nil {
+		t.Fatalf("app.Test %s %s: %v", method, url, err)
+	}
+	defer resp.Body.Close()
+	rawResp, _ := io.ReadAll(resp.Body)
+	var parsed map[string]interface{}
+	_ = json.Unmarshal(rawResp, &parsed)
+	return resp.StatusCode, string(rawResp), parsed
+}
+
+func TestTelegramAdminHandler_FullCRUD_ZeroTokenLeak_LogFiltering_AndRBAC(t *testing.T) {
+	app, db, _, opPtr := setupTelegramHandlerTestApp(t)
+
+	// 1. RBAC checks: unauthenticated -> 401, merchant -> 403, superadmin -> 200.
+	code, _, _ := tgDoJSONReq(t, app, http.MethodGet, "/telegram/overview", nil)
+	if code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated overview expected 401, got %d", code)
+	}
+	*opPtr = &models.User{ID: 55, Name: "Merchant Biasa", PlatformRole: "merchant"}
+	code, _, _ = tgDoJSONReq(t, app, http.MethodGet, "/telegram/overview", nil)
+	if code != http.StatusForbidden {
+		t.Fatalf("merchant overview expected 403, got %d", code)
+	}
+
+	// Switch to Superadmin
+	*opPtr = &models.User{ID: 1, Name: "Dzik Admin", Email: "dzik@catavor.test", PlatformRole: "superadmin"}
+
+	rawBotToken := "8123456789:AAHSuperSecretTokenMustNeverAppearInAPI99"
+	// 2. Create Bot
+	code, rawStr, res := tgDoJSONReq(t, app, http.MethodPost, "/telegram/bots", map[string]interface{}{
+		"name":         "Bot Operasional Utama",
+		"bot_token":    rawBotToken,
+		"bot_username": "@catavor_main_bot",
+		"description":  "Bot produksi utama",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create bot expected 201, got %d: %s", code, rawStr)
+	}
+	if strings.Contains(rawStr, rawBotToken) || strings.Contains(rawStr, "token_encrypted") {
+		t.Fatalf("SECURITY BREACH: raw token or encrypted blob leaked in create response: %s", rawStr)
+	}
+	botData := res["data"].(map[string]interface{})
+	botID := uint(botData["id"].(float64))
+
+	// Duplicate token MUST return 409 Conflict
+	code, _, _ = tgDoJSONReq(t, app, http.MethodPost, "/telegram/bots", map[string]interface{}{
+		"name":      "Duplikat Bot",
+		"bot_token": rawBotToken,
+	})
+	if code != http.StatusConflict {
+		t.Fatalf("duplicate bot token expected 409, got %d", code)
+	}
+
+	// 3. Create Group (with auto_create_general_topic=false)
+	code, rawStr, res = tgDoJSONReq(t, app, http.MethodPost, "/telegram/groups", map[string]interface{}{
+		"default_bot_id":  botID,
+		"name":            "Grup Command Center",
+		"chat_id":         "-1001888777666",
+		"chat_type":       "supergroup",
+		"is_forum":        true,
+		"min_interval_ms": 3500,
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create group expected 201, got %d: %s", code, rawStr)
+	}
+	groupID := uint(res["data"].(map[string]interface{})["id"].(float64))
+
+	// Deleting in-use bot MUST return 409 Conflict
+	code, _, _ = tgDoJSONReq(t, app, http.MethodDelete, fmt.Sprintf("/telegram/bots/%d", botID), nil)
+	if code != http.StatusConflict {
+		t.Fatalf("deleting bot referenced by group expected 409, got %d", code)
+	}
+
+	// 4. Create 2 Topics inside Group
+	code, rawStr, res = tgDoJSONReq(t, app, http.MethodPost, "/telegram/topics", map[string]interface{}{
+		"group_id":         groupID,
+		"name":             "Topik Transaksi",
+		"thread_id":        10,
+		"event_categories": []string{"transaction"},
+		"dispatch_mode":    "smart_digest",
+		"burst_window_sec": 20,
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create topic 1 expected 201, got %d: %s", code, rawStr)
+	}
+	topic1ID := uint(res["data"].(map[string]interface{})["id"].(float64))
+
+	// Duplicate (group_id, thread_id) -> 409 Conflict
+	code, _, _ = tgDoJSONReq(t, app, http.MethodPost, "/telegram/topics", map[string]interface{}{
+		"group_id":  groupID,
+		"name":      "Tabrakan Thread",
+		"thread_id": 10,
+	})
+	if code != http.StatusConflict {
+		t.Fatalf("duplicate topic thread_id expected 409, got %d", code)
+	}
+
+	code, rawStr, res = tgDoJSONReq(t, app, http.MethodPost, "/telegram/topics", map[string]interface{}{
+		"group_id":         groupID,
+		"name":             "Topik Error & Keamanan",
+		"thread_id":        20,
+		"event_categories": []string{"system_error", "security_audit"},
+		"dispatch_mode":    "instant_paced",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create topic 2 expected 201, got %d: %s", code, rawStr)
+	}
+	topic2ID := uint(res["data"].(map[string]interface{})["id"].(float64))
+
+	// 5. Verify Overview never leaks raw token and returns accurate counts
+	code, rawStr, overviewRes := tgDoJSONReq(t, app, http.MethodGet, "/telegram/overview", nil)
+	if code != http.StatusOK {
+		t.Fatalf("overview expected 200, got %d: %s", code, rawStr)
+	}
+	if strings.Contains(rawStr, rawBotToken) || strings.Contains(rawStr, "token_encrypted") {
+		t.Fatalf("SECURITY BREACH: raw token leaked in overview: %s", rawStr)
+	}
+	ovData := overviewRes["data"].(map[string]interface{})
+	metrics := ovData["metrics"].(map[string]interface{})
+	if metrics["total_bots"].(float64) != 1 || metrics["total_groups"].(float64) != 1 || metrics["total_topics"].(float64) != 2 {
+		t.Fatalf("unexpected overview metrics: %+v", metrics)
+	}
+
+	// 6. Test Send into topic1 + direct seeded failed log in topic2
+	code, rawStr, _ = tgDoJSONReq(t, app, http.MethodPost, "/telegram/test-send", map[string]interface{}{
+		"topic_id": topic1ID,
+		"message":  "Halo ini tes dari Dzik",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("test-send expected 201, got %d: %s", code, rawStr)
+	}
+	now := time.Now().UTC()
+	failedLog := models.TelegramOutboxLog{
+		BotID: &botID, BotNameSnapshot: "Bot Operasional Utama",
+		GroupID: &groupID, GroupNameSnapshot: "Grup Command Center", ChatIDSnapshot: "-1001888777666",
+		TopicID: &topic2ID, TopicNameSnapshot: "Topik Error & Keamanan", ThreadIDSnapshot: 20,
+		EventCategory: "system_error", EventKey: "panic.test", Severity: "critical",
+		Title: "Error Kritis Uji Coba", MessageText: "Simulasi gagal 500",
+		BatchCount: 1, Status: "failed", Attempts: 5, MaxAttempts: 5, HTTPStatus: 500,
+		LastError: "HTTP 500: Internal Error", ScheduledAt: now, CreatedAt: now, UpdatedAt: now,
+	}
+	if err := db.Create(&failedLog).Error; err != nil {
+		t.Fatalf("seed failed log: %v", err)
+	}
+
+	// 7. Filter /logs by topic_id, status, and search query q
+	code, _, logsT1 := tgDoJSONReq(t, app, http.MethodGet, fmt.Sprintf("/telegram/logs?topic_id=%d", topic1ID), nil)
+	if code != http.StatusOK {
+		t.Fatalf("logs topic1 expected 200, got %d", code)
+	}
+	if len(logsT1["data"].([]interface{})) != 1 {
+		t.Fatalf("expected 1 log in topic1, got %d", len(logsT1["data"].([]interface{})))
+	}
+
+	code, _, logsFailed := tgDoJSONReq(t, app, http.MethodGet, fmt.Sprintf("/telegram/logs?group_id=%d&status=failed&q=Simulasi", groupID), nil)
+	if code != http.StatusOK {
+		t.Fatalf("logs failed expected 200, got %d", code)
+	}
+	if len(logsFailed["data"].([]interface{})) != 1 {
+		t.Fatalf("expected 1 failed matching log, got %d", len(logsFailed["data"].([]interface{})))
+	}
+
+	// 8. Retry failed log -> status becomes queued
+	code, rawStr, _ = tgDoJSONReq(t, app, http.MethodPost, fmt.Sprintf("/telegram/logs/%d/retry", failedLog.ID), nil)
+	if code != http.StatusOK {
+		t.Fatalf("retry log expected 200, got %d: %s", code, rawStr)
+	}
+	var refreshed models.TelegramOutboxLog
+	_ = db.First(&refreshed, failedLog.ID).Error
+	if refreshed.Status != "queued" || refreshed.Attempts != 0 {
+		t.Fatalf("expected retried log queued attempts=0, got status=%s attempts=%d", refreshed.Status, refreshed.Attempts)
+	}
+
+	// 9. Cancel queued log -> status becomes cancelled
+	code, rawStr, _ = tgDoJSONReq(t, app, http.MethodPost, fmt.Sprintf("/telegram/logs/%d/cancel", failedLog.ID), nil)
+	if code != http.StatusOK {
+		t.Fatalf("cancel log expected 200, got %d: %s", code, rawStr)
+	}
+	_ = db.First(&refreshed, failedLog.ID).Error
+	if refreshed.Status != "cancelled" {
+		t.Fatalf("expected cancelled status, got %s", refreshed.Status)
+	}
+}

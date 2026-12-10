@@ -304,7 +304,7 @@ func RecordActivityErr(params RecordActivityParams) error {
 	activityChainMu.Lock()
 	defer activityChainMu.Unlock()
 
-	return params.DB.Transaction(func(tx *gorm.DB) error {
+	err := params.DB.Transaction(func(tx *gorm.DB) error {
 		if tx.Dialector.Name() == "postgres" {
 			_ = tx.Exec("SELECT pg_advisory_xact_lock(?)", auditChainLockKey).Error
 		}
@@ -336,6 +336,11 @@ func RecordActivityErr(params RecordActivityParams) error {
 
 		return tx.Create(&activity).Error
 	})
+	if err == nil && isCriticalPlatformAuditForTelegram(&activity) {
+		snapshot := activity
+		NotifyTelegramAdminAudit(&snapshot)
+	}
+	return err
 }
 
 // VerifyActivityLogChain verifies hash-chain continuity and per-row HMAC integrity.

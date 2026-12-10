@@ -12,7 +12,7 @@ import { revokeAttachmentBlobUrls, revokePendingBlobUrl, revokeRemovedAttachment
 import type { AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { compactToastMessage } from '../../../shared/feedback/toastHelpers';
-import { Shield, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, Plus, RefreshCw, RotateCcw, ExternalLink, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, Copy, Store, Zap, LayoutDashboard, Bot, ArrowUp, Database, Headphones } from 'lucide-react';
+import { Shield, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, Plus, RefreshCw, RotateCcw, ExternalLink, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, Copy, Store, Zap, LayoutDashboard, Bot, Send, ArrowUp, Database, Headphones } from 'lucide-react';
 
 import { type UserRBACInfo, hasPermission, isSuperAdmin, getRoleBadge, derivePortalCapabilities, isViewPermitted, getDefaultViewForCapabilities } from '../utils/rbac';
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
@@ -31,6 +31,7 @@ import { MobileCustomSelect, type MobileSelectOption } from './MobileCustomSelec
 import { interpolateCannedTemplate, resolveTicketStoreTitle } from '../../../shared/support/supportHelpers';
 
 const MobileAutomationTab = React.lazy(() => import('./MobileAutomationTab').then(m => ({ default: m.MobileAutomationTab })));
+const MobileTelegramAdminTab = React.lazy(() => import('./mobile-platform/MobileTelegramAdminTab').then(m => ({ default: m.MobileTelegramAdminTab })));
 const AdminMonetizationConsole = React.lazy(() => import('../../../shared/monetization/AdminMonetizationConsole').then(m => ({ default: m.AdminMonetizationConsole })));
 const AdminBroadcastConsole = React.lazy(() => import('../../../shared/broadcast/AdminBroadcastConsole').then(m => ({ default: m.AdminBroadcastConsole })));
 const PlatformBrandingConsole = React.lazy(() => import('../../../shared/branding/PlatformBrandingConsole').then(m => ({ default: m.PlatformBrandingConsole })));
@@ -86,6 +87,7 @@ type ActiveView =
   | 'monetization'
   | 'broadcast'
   | 'automation'
+  | 'telegram'
   | 'audit'
   | 'safe_domains'
   | 'master_data'
@@ -199,6 +201,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     canAccessMonetization,
     canAccessBroadcast,
     canAccessAutomation,
+    canAccessTelegram,
+    canManageTelegram,
     canAccessAudit,
     canManageSystemSettings,
     canAccessMasterData,
@@ -295,6 +299,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       if (['monetization', 'iklan', 'ads', 'google'].includes(tabParam)) return 'monetization';
       if (['broadcast', 'siaran', 'notifikasi'].includes(tabParam)) return 'broadcast';
       if (['automation', 'bot', 'bots', 'otomatisasi', 'cron', 'engine', 'workers'].includes(tabParam)) return 'automation';
+      if (['telegram', 'telegram_bots', 'telegram-bot', 'tg'].includes(tabParam)) return 'telegram';
       if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) return 'policies';
       if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) return 'branding';
       if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned', 'faq', 'faqs', 'company', 'perusahaan', 'contact', 'kontak'].includes(tabParam)) return 'master_data';
@@ -1336,6 +1341,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [broadcastRefreshRev, setBroadcastRefreshRev] = useState<number>(0);
 
   const [automationRevision, setAutomationRevision] = useState(0);
+  const [telegramRevision, setTelegramRevision] = useState(0);
   const [marketIntelRevision, setMarketIntelRevision] = useState(0);
 
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
@@ -2316,6 +2322,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setActiveView('broadcast');
           } else if (['automation', 'bot', 'bots', 'otomatisasi', 'cron', 'engine', 'workers'].includes(tabParam)) {
             setActiveView('automation');
+          } else if (['telegram', 'telegram_bots', 'telegram-bot', 'tg'].includes(tabParam)) {
+            setActiveView('telegram');
           } else if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) {
             setActiveView('policies');
           } else if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) {
@@ -3059,6 +3067,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     monetization: { title: 'Monetisasi & Iklan', subtitle: 'Google AdSense & GA4' },
     broadcast: { title: 'Siaran Broadcast', subtitle: `${broadcastActiveCount} Siaran Aktif` },
     automation: { title: 'Mesin Otomatisasi', subtitle: 'Status dan riwayat pekerjaan' },
+    telegram: { title: 'Bot Telegram', subtitle: 'Grup, topik & antrean anti-spam' },
     audit: { title: 'Audit Trail', subtitle: `${auditLogs.length} Log Aktivitas` },
     master_data: {
       title: 'Data Master',
@@ -3191,6 +3200,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           border: isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(56, 189, 248, 0.25)',
           badge: 0,
           visible: canAccessAutomation
+        },
+        {
+          id: 'telegram' as ActiveView,
+          title: 'Bot Telegram',
+          subtitle: 'Multi-bot, grup/topik & antrean anti-spam',
+          icon: <Send size={20} />,
+          color: '#0284c7',
+          bg: isDark ? 'rgba(2, 132, 199, 0.16)' : 'rgba(2, 132, 199, 0.1)',
+          border: isDark ? 'rgba(2, 132, 199, 0.32)' : 'rgba(2, 132, 199, 0.25)',
+          badge: 0,
+          visible: canAccessTelegram
         },
       ].filter(item => item.visible)
     },
@@ -3439,6 +3459,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         break;
       case 'refresh_automation':
         setAutomationRevision(n => n + 1);
+        break;
+      case 'refresh_telegram':
+        setTelegramRevision(n => n + 1);
+        showToast('Data Bot Telegram dan antrean diperbarui', 'success');
         break;
       case 'refresh_audit':
         loadData();
@@ -3990,6 +4014,26 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       };
     }
 
+    // 10B. BOT TELEGRAM VIEW
+    if (activeView === 'telegram') {
+      return {
+        showMenu: true,
+        title: 'Bot Telegram & Anti-Spam',
+        subtitle: 'Multi-bot, grup/topik & log database',
+        items: [
+          {
+            id: 'refresh_telegram',
+            label: 'Segarkan Antrean & Bot Telegram',
+            description: 'Muat ulang status outbox terbaru',
+            icon: <RefreshCw size={18} />,
+            iconBg: 'rgba(56, 189, 248, 0.15)',
+            iconColor: '#38bdf8'
+          }
+        ],
+        includeGlobalUtilities: true
+      };
+    }
+
     // 11. AUDIT TRAIL VIEW
     if (activeView === 'audit') {
       return {
@@ -4404,6 +4448,21 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               theme={theme}
               isDark={isDark}
               revision={automationRevision}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
+      )}
+
+      {activeView === 'telegram' && canAccessTelegram && (
+        <ErrorBoundary sectionName="Bot Telegram">
+          <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: theme.textMuted }}>Memuat modul Bot Telegram...</div>}>
+            <MobileTelegramAdminTab
+              token={token}
+              canManage={canManageTelegram}
+              isDark={isDark}
+              revision={telegramRevision}
+              onToast={(msg, type) => showToast(msg, type || 'info')}
+              onUnauthorized={onLogout}
             />
           </React.Suspense>
         </ErrorBoundary>
