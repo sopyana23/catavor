@@ -258,6 +258,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                             <label className="form-label">Nama / Judul Katalog *</label>
                             <input 
                               type="text" 
+                              aria-label="Nama atau Judul Katalog"
                               className="form-input" 
                               placeholder="Contoh: Catavor Digital"
                               value={settingsForm.store_title || ''}
@@ -314,6 +315,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                               </span>
                               <input 
                                 type="text" 
+                                aria-label="ID atau Tautan Slug Katalog"
                                 className="form-input" 
                                 placeholder="nama-katalog-anda"
                                 value={settingsSlug}
@@ -385,6 +387,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
 
                               <input 
                                 type="text" 
+                                aria-label="Tautan URL gambar logo resmi"
                                 className="form-input" 
                                 placeholder="Atau tempel URL gambar logo langsung..."
                                 value={visibleImageUrlValue(settingsForm.store_logo_url)}
@@ -425,6 +428,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                             <label className="form-label">Slogan / Tagline Utama *</label>
                             <input 
                               type="text" 
+                              aria-label="Slogan atau Tagline Utama"
                               className="form-input" 
                               placeholder="Slogan atau tagline bisnis Anda..."
                               value={settingsForm.store_slogan}

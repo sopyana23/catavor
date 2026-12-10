@@ -402,6 +402,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   <label className="form-label" style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--text-primary)' }}>{typeConfig.nameLabel}</label>
                   <input 
                     type="text" 
+                    aria-label={typeConfig.nameLabel || 'Nama Item Katalog'}
                     className="form-input" 
                     placeholder={typeConfig.namePlaceholder}
                     value={crudForm.name}
@@ -679,6 +680,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       <input 
                         type="text" 
                         inputMode="numeric"
+                        aria-label={typeConfig.priceLabel || 'Harga Item'}
                         className="form-input" 
                         readOnly={isFreePrice}
                         placeholder={isFreePrice ? 'Gratis (Rp 0)' : (typeConfig.pricePlaceholder || 'Contoh: 75.000')}
@@ -717,6 +719,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                         <div>
                           <input 
                             type="number" 
+                            aria-label={typeConfig.minOrderLabel || 'Minimal Pesanan'}
                             className="form-input" 
                             placeholder={typeConfig.minOrderPlaceholder || '1'}
                             min={1}
@@ -738,6 +741,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                         <div>
                           <input 
                             type="number" 
+                            aria-label={typeConfig.maxOrderLabel || 'Maksimal Pesanan'}
                             className="form-input" 
                             placeholder={typeConfig.maxOrderPlaceholder || 'Tanpa batas'}
                             min={crudForm.min_order || 1}
@@ -792,7 +796,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   );
                   return (
                     <div style={{ background: 'rgba(37, 99, 235, 0.05)', border: '1px solid rgba(37, 99, 235, 0.2)', padding: '1.25rem', borderRadius: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--primary-strong, #1d4ed8)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
                         Spesifikasi Barang Fisik
                       </span>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
@@ -848,6 +852,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                           <label className="form-label">Merek / Brand (Opsional)</label>
                           <input
                             type="text"
+                            aria-label="Merek atau Brand"
                             className="form-input"
                             placeholder="Contoh: Nike / Asus / Custom Handmade"
                             value={crudForm.attributes.brand || ''}
@@ -859,6 +864,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                           <label className="form-label">Bahan / Material (Opsional)</label>
                           <input
                             type="text"
+                            aria-label="Bahan atau Material"
                             className="form-input"
                             placeholder="Contoh: Katun Combed 24s / Kayu Jati / Kulit Sapi"
                             value={crudForm.attributes.material || ''}
@@ -871,6 +877,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                         <label className="form-label">Pilihan Varian (Warna / Ukuran / Tipe) (Opsional)</label>
                         <input
                           type="text"
+                          aria-label="Pilihan Varian Warna Ukuran atau Tipe"
                           className="form-input"
                           placeholder="Contoh: Hitam, Putih / Ukuran S, M, L, XL / 128GB"
                           value={crudForm.attributes.variant || ''}
@@ -1793,6 +1800,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                             <div style={{ flexGrow: 1, display: 'flex', gap: '0.5rem' }}>
                               <input
                                 type="text"
+                                aria-label={`Tautan Foto ${index === 0 ? 'Sampul Utama' : index + 1}`}
                                 className="form-input"
                                 placeholder={`Tautan Foto ${index === 0 ? 'Sampul Utama (Wajib) *' : `${index + 1} (Opsional)`}`}
                                 value={imgUrl}
@@ -1837,7 +1845,8 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                             {crudImages.length > 1 && (
                               <button
                                 type="button"
-                                style={{ padding: '0.5rem', color: '#ef4444', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', height: '38px', width: '38px', borderRadius: '0.45rem', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                                aria-label={`Hapus baris foto ${index + 1}`}
+                                style={{ padding: '0.5rem', color: 'var(--status-danger-text, #b91c1c)', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', height: '38px', width: '38px', borderRadius: '0.45rem', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
                                 onClick={() => {
                                   if (crudImages[index]?.startsWith('blob:')) {
                                     try { URL.revokeObjectURL(crudImages[index]); } catch {}

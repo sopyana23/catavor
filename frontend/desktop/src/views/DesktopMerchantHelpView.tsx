@@ -541,6 +541,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                         <div style={{ position: 'relative' }}>
                           <input
                             type="text"
+                            aria-label="Cari ID atau judul tiket bantuan"
                             className="form-input"
                             placeholder="Cari ID atau judul tiket..."
                             value={ticketSearch}
@@ -788,7 +789,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     textOverflow: 'ellipsis',
                                     lineHeight: 1.3
                                   }}>
-                                    <strong style={{ color: lastMsg.sender === 'user' ? 'var(--primary)' : '#0284c7' }}>
+                                    <strong style={{ color: lastMsg.sender === 'user' ? 'var(--primary-strong, var(--primary))' : 'var(--primary-strong, #1d4ed8)' }}>
                                       {lastMsg.sender === 'user'
                                         ? getChatFirstName(lastMsg.sender_name || adminUser?.name || 'Pengelola')
                                         : (lastMsg.sender_name || (lastMsg.sender === 'agent' ? 'CS Support' : 'User'))}:
@@ -832,7 +833,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                       </span>
                                     );
                                   })()}
-                                  <span style={{ fontWeight: isUnread ? 700 : 500, color: isUnread ? '#0284c7' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                                  <span style={{ fontWeight: isUnread ? 700 : 500, color: isUnread ? 'var(--primary-strong, #1d4ed8)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                                     {ticket.updated_at || ticket.created_at}
                                   </span>
                                 </div>
@@ -1067,6 +1068,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     if (slug) window.history.pushState({}, '', `/${slug}/admin/help`);
                                   }}
                                   title="Tutup detail tiket"
+                                  aria-label="Tutup detail tiket"
                                   style={{
                                     background: 'var(--bg-deep)',
                                     border: '1px solid var(--border-light)',
@@ -1263,7 +1265,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     boxShadow: '0 2px 10px rgba(0,0,0,0.04)'
                                   }}>
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.25rem', marginBottom: '0.45rem', paddingBottom: '0.35rem', borderBottom: '1px solid var(--border-light)' }}>
-                                      <strong style={{ fontSize: '0.8rem', color: isUser ? 'var(--text-primary)' : '#0284c7', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800 }}>
+                                      <strong style={{ fontSize: '0.8rem', color: isUser ? 'var(--text-primary)' : 'var(--primary-strong, #1d4ed8)', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 800 }}>
                                         {isUser ? (
                                           <User size={14} color="var(--primary)" />
                                         ) : (
@@ -1528,6 +1530,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                               <textarea
                                 ref={merchantTicketTextareaRef}
                                 rows={1}
+                                aria-label="Balasan pesan untuk Tim Support Catavor"
                                 className="form-input"
                                 placeholder="Ketik balasan pesan untuk Tim Support Catavor... (Enter untuk kirim, Shift+Enter baris baru)"
                                 value={ticketReplyText}

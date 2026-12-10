@@ -140,7 +140,7 @@ export const DesktopCustomDomainGuidePanel: React.FC<DesktopCustomDomainGuidePan
             style={{
               fontSize: '0.7rem',
               fontWeight: 800,
-              color: isActive ? '#10b981' : 'var(--primary)'
+              color: isActive ? 'var(--status-success-text, #047857)' : 'var(--primary-strong, var(--primary))'
             }}
           >
             {completedCount}/{steps.length}

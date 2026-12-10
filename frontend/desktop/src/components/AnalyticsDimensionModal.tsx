@@ -202,6 +202,7 @@ export const AnalyticsDimensionModal: React.FC<AnalyticsDimensionModalProps> = (
           <button
             type="button"
             onClick={onClose}
+            aria-label="Tutup modal dimensi analitik"
             style={{
               width: '34px',
               height: '34px',
@@ -248,6 +249,7 @@ export const AnalyticsDimensionModal: React.FC<AnalyticsDimensionModalProps> = (
             />
             <input
               type="text"
+              aria-label={`Cari nama ${title.toLowerCase()}`}
               placeholder={`Cari nama ${title.toLowerCase()}...`}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -426,6 +428,7 @@ export const AnalyticsDimensionModal: React.FC<AnalyticsDimensionModalProps> = (
           <button
             type="button"
             onClick={onClose}
+            aria-label="Tutup modal dimensi analitik"
             style={{
               padding: '0.45rem 1rem',
               borderRadius: '0.5rem',

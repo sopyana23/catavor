@@ -627,7 +627,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                 <span style={{
                                   fontSize: '0.62rem',
                                   fontWeight: 800,
-                                  color: isSuspendedAccountState ? '#e11d48' : (isPro ? 'var(--primary)' : 'var(--text-muted)'),
+                                  color: isSuspendedAccountState ? 'var(--status-danger-text, #b91c1c)' : (isPro ? 'var(--primary-strong, var(--primary))' : 'var(--text-muted)'),
                                   letterSpacing: '0.03em',
                                   textTransform: 'uppercase'
                                 }}>

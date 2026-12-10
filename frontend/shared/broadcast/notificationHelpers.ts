@@ -478,12 +478,8 @@ export function normalizeNotification(item: any): NormalizedNotification {
   }
 
   let btnLabel = '';
-  if (displayType === 'navigate') {
-    btnLabel = `${displayLabel} →`;
-  } else if (displayType === 'external') {
-    btnLabel = `${displayLabel} ↗`;
-  } else if (displayType === 'detail') {
-    btnLabel = `${displayLabel} →`;
+  if (displayType === 'navigate' || displayType === 'external' || displayType === 'detail') {
+    btnLabel = displayLabel;
   }
 
   const rawCategory = String(item.category || '').toUpperCase().trim();

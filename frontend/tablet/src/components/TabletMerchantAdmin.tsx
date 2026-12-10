@@ -3628,6 +3628,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       type="button"
                       onClick={() => setActiveTab(item.key as TabletMerchantTab)}
                       title={item.label}
+                      aria-label={item.label}
                       style={{
                         width: '100%',
                         height: '44px',
@@ -3752,6 +3753,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               type="button"
               onClick={onLogout}
               title="Keluar Akun"
+              aria-label="Keluar Akun"
               style={{
                 width: '100%',
                 minHeight: '44px',

@@ -503,9 +503,9 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                         fontWeight: 800,
                                                         cursor: 'pointer',
                                                         border: 'none',
-                                                        backgroundColor: '#10b981',
+                                                        backgroundColor: '#047857',
                                                         color: '#ffffff',
-                                                        boxShadow: '0 4px 16px rgba(16, 185, 129, 0.35)',
+                                                        boxShadow: '0 4px 16px rgba(4, 120, 87, 0.35)',
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
@@ -592,8 +592,8 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                           fontSize: '0.88rem',
                                                           fontWeight: 800,
                                                           cursor: 'pointer',
-                                                          border: '1px solid rgba(245, 158, 11, 0.6)',
-                                                          backgroundColor: '#f59e0b',
+                                                          border: '1px solid rgba(180, 83, 9, 0.6)',
+                                                          backgroundColor: '#b45309',
                                                           color: '#ffffff',
                                                           boxShadow: '0 4px 18px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
                                                           display: 'flex',
@@ -1279,6 +1279,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                           <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                                           <input
                                             type="text"
+                                            aria-label="Cari judul, pesan, atau topik notifikasi"
                                             placeholder="Cari judul, pesan, atau topik notifikasi..."
                                             value={notifSearchQuery}
                                             onChange={(e) => setNotifSearchQuery(e.target.value)}
@@ -1776,10 +1777,10 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                               ? 'var(--primary-glow)'
                                                               : 'rgba(245, 158, 11, 0.12)',
                                                           color: norm.displayType === 'external'
-                                                            ? '#3b82f6'
+                                                            ? 'var(--primary-strong, #1d4ed8)'
                                                             : norm.displayType === 'navigate'
-                                                              ? 'var(--primary)'
-                                                              : '#f59e0b',
+                                                              ? 'var(--primary-strong, var(--primary))'
+                                                              : 'var(--status-warning-text, #92400e)',
                                                           border: `1px solid ${norm.displayType === 'external' ? 'rgba(59, 130, 246, 0.3)' : norm.displayType === 'navigate' ? 'var(--primary-glow)' : 'rgba(245, 158, 11, 0.3)'}`,
                                                           width: 'fit-content',
                                                           cursor: 'pointer'
@@ -1810,7 +1811,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                     borderRadius: '0.55rem',
                                                     backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.1)' : 'rgba(255, 255, 255, 0.05)',
                                                     border: isBannedNotif ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid var(--border-light)',
-                                                    color: isBannedNotif ? '#ef4444' : norm.displayType === 'external' ? '#3b82f6' : norm.displayType === 'navigate' ? 'var(--primary)' : '#f59e0b',
+                                                    color: isBannedNotif ? 'var(--status-danger-text, #b91c1c)' : norm.displayType === 'external' ? 'var(--primary-strong, #1d4ed8)' : norm.displayType === 'navigate' ? 'var(--primary-strong, var(--primary))' : 'var(--status-warning-text, #92400e)',
                                                     marginLeft: '0.35rem'
                                                   }}>
                                                     {norm.displayType === 'external' && <ExternalLink size={16} />}

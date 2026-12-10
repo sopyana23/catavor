@@ -462,6 +462,7 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                   <div style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
                     <input
                       type="text"
+                      aria-label={`Nama kategori baru untuk ${activeTypeDef.label}`}
                       placeholder={`Ketik nama kategori baru untuk ${activeTypeDef.label}... (tekan Enter untuk menyimpan)`}
                       value={newCustomCategoryInput}
                       onChange={(e) => setNewCustomCategoryInput(e.target.value)}

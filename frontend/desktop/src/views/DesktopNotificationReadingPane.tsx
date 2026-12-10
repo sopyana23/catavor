@@ -277,7 +277,11 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                   letterSpacing: '0.04em',
                   padding: '0.2rem 0.58rem',
                   borderRadius: '0.38rem',
-                  color: modCase.statusColor,
+                  color: modCase.isRestored
+                    ? 'var(--status-success-text, #047857)'
+                    : isWarningOrFix
+                      ? 'var(--status-warning-text, #92400e)'
+                      : 'var(--status-danger-text, #b91c1c)',
                   backgroundColor: `${modCase.statusColor}18`,
                   border: `1px solid ${modCase.statusColor}40`
                 }}
@@ -339,7 +343,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
-                color: modCase.isRestored ? '#10b981' : isWarningOrFix ? '#f59e0b' : '#ef4444'
+                color: modCase.isRestored ? 'var(--status-success-text, #047857)' : isWarningOrFix ? 'var(--status-warning-text, #92400e)' : 'var(--status-danger-text, #b91c1c)'
               }}
             >
               {modCase.isRestored ? (
@@ -360,7 +364,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                   fontWeight: 800,
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
-                  color: modCase.isRestored ? '#10b981' : isWarningOrFix ? '#f59e0b' : '#ef4444',
+                  color: modCase.isRestored ? 'var(--status-success-text, #047857)' : isWarningOrFix ? 'var(--status-warning-text, #92400e)' : 'var(--status-danger-text, #b91c1c)',
                   marginBottom: '0.35rem'
                 }}
               >
@@ -461,7 +465,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
             </div>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
               Kategori:{' '}
-              <strong style={{ color: modCase.isRestored ? '#10b981' : modCase.actionTaken === 'item_banned' ? '#ef4444' : isWarningOrFix ? '#f59e0b' : 'var(--text-primary)' }}>
+              <strong style={{ color: modCase.isRestored ? 'var(--status-success-text, #047857)' : modCase.actionTaken === 'item_banned' ? 'var(--status-danger-text, #b91c1c)' : isWarningOrFix ? 'var(--status-warning-text, #92400e)' : 'var(--text-primary)' }}>
                 {modCase.isRestored
                   ? 'Pemulihan Layanan'
                   : modCase.actionTaken === 'warning_issued'
@@ -490,8 +494,8 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
               </div>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
                 Tipe: {modCase.targetType === 'store' ? 'Profil Katalog Publik' : 'Item Katalog'}
-                {modCase.actionTaken === 'warning_issued' && <strong style={{ color: '#f59e0b', marginLeft: '0.3rem' }}>• Tetap Aktif</strong>}
-                {modCase.actionTaken === 'item_banned' && <strong style={{ color: '#ef4444', marginLeft: '0.3rem' }}>• Dihapus</strong>}
+                {modCase.actionTaken === 'warning_issued' && <strong style={{ color: 'var(--status-warning-text, #92400e)', marginLeft: '0.3rem' }}>• Tetap Aktif</strong>}
+                {modCase.actionTaken === 'item_banned' && <strong style={{ color: 'var(--status-danger-text, #b91c1c)', marginLeft: '0.3rem' }}>• Dihapus</strong>}
               </span>
             </div>
 
@@ -506,7 +510,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                 ) : (
                   <AlertTriangle size={15} color={modCase.actionTaken === 'item_banned' ? '#ef4444' : '#f59e0b'} style={{ flexShrink: 0 }} />
                 )}
-                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: modCase.isRestored ? '#10b981' : modCase.actionTaken === 'item_banned' ? '#ef4444' : 'var(--text-primary)', wordBreak: 'break-word' }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: modCase.isRestored ? 'var(--status-success-text, #047857)' : modCase.actionTaken === 'item_banned' ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-primary)', wordBreak: 'break-word' }}>
                   {modCase.isRestored ? 'Lulus Kepatuhan & Dipulihkan' : (modCase.reason || '').replace(/\*\*/g, '').replace(/^\*+|\*+$/g, '').trim()}
                 </span>
               </div>
@@ -524,7 +528,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                 ) : (
                   <Lock size={15} color={modCase.actionTaken === 'item_banned' ? '#ef4444' : modCase.statusColor} style={{ flexShrink: 0 }} />
                 )}
-                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: modCase.isRestored || modCase.actionTaken === 'warning_issued' ? '#10b981' : modCase.statusColor }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: modCase.isRestored || modCase.actionTaken === 'warning_issued' ? 'var(--status-success-text, #047857)' : 'var(--status-danger-text, #b91c1c)' }}>
                   {modCase.isRestored ? 'Aktif & Terbuka Publik' : modCase.actionTaken === 'warning_issued' ? 'Tetap Aktif di Etalase' : modCase.actionTaken === 'item_banned' ? 'Dihapus Permanen' : modCase.statusBadge}
                 </span>
               </div>
@@ -561,13 +565,13 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                     fontSize: '0.88rem',
                     fontWeight: 800,
                     color: modCase.isRestored
-                      ? '#10b981'
+                      ? 'var(--status-success-text, #047857)'
                       : modCase.actionTaken === 'warning_issued'
-                        ? '#f59e0b'
+                        ? 'var(--status-warning-text, #92400e)'
                         : modCase.actionTaken === 'item_banned' || isPermanentBan
-                          ? '#ef4444'
+                          ? 'var(--status-danger-text, #b91c1c)'
                           : modCase.isAppealEligible
-                            ? '#10b981'
+                            ? 'var(--status-success-text, #047857)'
                             : 'var(--text-muted)'
                   }}
                 >
@@ -698,12 +702,12 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
               <strong
                 style={{
                   color: modCase.isRestored
-                    ? '#10b981'
+                    ? 'var(--status-success-text, #047857)'
                     : modCase.actionTaken === 'item_banned' || isPermanentBan
-                      ? '#ef4444'
+                      ? 'var(--status-danger-text, #b91c1c)'
                       : isWarningOrFix
-                        ? '#f59e0b'
-                        : '#3b82f6',
+                        ? 'var(--status-warning-text, #92400e)'
+                        : 'var(--primary-strong, #1d4ed8)',
                   display: 'block',
                   marginBottom: '0.2rem',
                   fontSize: '0.82rem'
@@ -762,7 +766,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                   alignItems: 'center',
                   gap: '0.45rem',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary, #ffffff)',
                   border: 'none'
                 }}
               >
@@ -826,7 +830,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                     fontSize: '0.84rem',
                     fontWeight: 800,
                     cursor: 'pointer',
-                    backgroundColor: '#10b981',
+                    backgroundColor: '#047857',
                     color: '#ffffff',
                     border: 'none',
                     display: 'inline-flex',
@@ -851,7 +855,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                   fontSize: '0.84rem',
                   fontWeight: 800,
                   cursor: 'pointer',
-                  backgroundColor: '#d97706',
+                  backgroundColor: '#b45309',
                   color: '#ffffff',
                   border: 'none',
                   display: 'inline-flex',
@@ -877,7 +881,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                   fontWeight: 800,
                   cursor: 'pointer',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary, #ffffff)',
                   border: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -948,7 +952,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
               fontSize: '0.84rem',
               fontWeight: 800,
               backgroundColor: 'var(--primary)',
-              color: '#ffffff',
+              color: 'var(--on-primary, #ffffff)',
               border: 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -986,7 +990,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
             fontSize: '0.84rem',
             fontWeight: 800,
             backgroundColor: 'var(--primary)',
-            color: '#ffffff',
+            color: 'var(--on-primary, #ffffff)',
             border: 'none',
             display: 'inline-flex',
             alignItems: 'center',
@@ -1016,7 +1020,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
             fontSize: '0.84rem',
             fontWeight: 800,
             backgroundColor: 'var(--primary)',
-            color: '#ffffff',
+            color: 'var(--on-primary, #ffffff)',
             border: 'none',
             display: 'inline-flex',
             alignItems: 'center',
@@ -1050,7 +1054,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
             fontSize: '0.84rem',
             fontWeight: 800,
             backgroundColor: 'var(--primary)',
-            color: '#ffffff',
+            color: 'var(--on-primary, #ffffff)',
             border: 'none',
             display: 'inline-flex',
             alignItems: 'center',
@@ -1079,7 +1083,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
             fontSize: '0.84rem',
             fontWeight: 800,
             backgroundColor: 'var(--primary)',
-            color: '#ffffff',
+            color: 'var(--on-primary, #ffffff)',
             border: 'none',
             display: 'inline-flex',
             alignItems: 'center',

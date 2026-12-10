@@ -904,7 +904,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               borderRadius: '999px',
               backgroundColor: 'rgba(16, 185, 129, 0.1)',
               border: '1px solid rgba(16, 185, 129, 0.25)',
-              color: '#10b981',
+              color: 'var(--status-success-text, #047857)',
               fontSize: '0.7rem',
               fontWeight: 700,
               letterSpacing: '0.02em',
@@ -925,6 +925,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 type="button"
                 onClick={() => onPeriodChange(p)}
                 style={{
+                  minHeight: '44px',
+                  minWidth: '44px',
                   padding: '0.35rem 0.65rem',
                   fontSize: '0.74rem',
                   fontWeight: period === p ? 700 : 500,
@@ -951,13 +953,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
+                minHeight: '44px',
                 padding: '0.4rem 0.75rem',
                 fontSize: '0.74rem',
                 fontWeight: 700,
                 borderRadius: '0.5rem',
                 border: '1px solid rgba(59, 130, 246, 0.4)',
                 backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                color: '#3b82f6',
+                color: 'var(--primary-strong, #1d4ed8)',
                 cursor: 'pointer'
               }}
               title="Unduh rekap performa metrik toko dalam format CSV Spreadsheet"
@@ -973,13 +976,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
+                minHeight: '44px',
                 padding: '0.4rem 0.75rem',
                 fontSize: '0.74rem',
                 fontWeight: 700,
                 borderRadius: '0.5rem',
                 border: '1px solid rgba(16, 185, 129, 0.4)',
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                color: '#10b981',
+                color: 'var(--status-success-text, #047857)',
                 cursor: 'pointer'
               }}
             >
@@ -995,6 +999,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
+                minHeight: '44px',
                 padding: '0.4rem 0.75rem',
                 fontSize: '0.74rem',
                 fontWeight: 600,
@@ -1058,7 +1063,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   padding: '0.06rem 0.35rem',
                   borderRadius: '10px',
                   backgroundColor: analyticsData.growth.store_views_growth_percent > 0 ? 'rgba(16, 185, 129, 0.12)' : analyticsData.growth.store_views_growth_percent < 0 ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-deep)',
-                  color: analyticsData.growth.store_views_growth_percent > 0 ? '#10b981' : analyticsData.growth.store_views_growth_percent < 0 ? '#ef4444' : 'var(--text-secondary)'
+                  color: analyticsData.growth.store_views_growth_percent > 0 ? 'var(--status-success-text, #047857)' : analyticsData.growth.store_views_growth_percent < 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-secondary)'
                 }}
               >
                 {analyticsData.growth.store_views_growth_percent > 0 ? `+${analyticsData.growth.store_views_growth_percent.toFixed(0)}%` : analyticsData.growth.store_views_growth_percent < 0 ? `${analyticsData.growth.store_views_growth_percent.toFixed(0)}%` : '0%'}
@@ -1126,7 +1131,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             style={{ 
               fontSize: '1.45rem', 
               fontWeight: 800, 
-              color: '#10b981', 
+              color: 'var(--status-success-text, #047857)', 
               letterSpacing: '-0.02em',
               fontVariantNumeric: 'tabular-nums',
               whiteSpace: 'nowrap',
@@ -1148,7 +1153,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   padding: '0.06rem 0.35rem',
                   borderRadius: '10px',
                   backgroundColor: analyticsData.growth.total_actions_growth_percent > 0 ? 'rgba(16, 185, 129, 0.12)' : analyticsData.growth.total_actions_growth_percent < 0 ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-deep)',
-                  color: analyticsData.growth.total_actions_growth_percent > 0 ? '#10b981' : analyticsData.growth.total_actions_growth_percent < 0 ? '#ef4444' : 'var(--text-secondary)'
+                  color: analyticsData.growth.total_actions_growth_percent > 0 ? 'var(--status-success-text, #047857)' : analyticsData.growth.total_actions_growth_percent < 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-secondary)'
                 }}
               >
                 {analyticsData.growth.total_actions_growth_percent > 0 ? `+${analyticsData.growth.total_actions_growth_percent.toFixed(0)}%` : analyticsData.growth.total_actions_growth_percent < 0 ? `${analyticsData.growth.total_actions_growth_percent.toFixed(0)}%` : '0%'}
@@ -1234,7 +1239,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <Activity size={14} />
             </div>
           </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: bounceRate > 50 ? '#f59e0b' : '#10b981', letterSpacing: '-0.02em' }}>
+          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: bounceRate > 50 ? 'var(--status-warning-text, #92400e)' : 'var(--status-success-text, #047857)', letterSpacing: '-0.02em' }}>
             {bounceRate.toFixed(1)}%
           </div>
           <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)' }}>
@@ -1323,14 +1328,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           <h3 style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
             Tren Harian
             {peakInfo.isDisparityHigh && (
-              <span style={{ fontSize: '0.62rem', padding: '0.1rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.62rem', padding: '0.1rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-danger-text, #b91c1c)', fontWeight: 700 }}>
                 Spike
               </span>
             )}
           </h3>
 
           {/* Controls: Scale mode & Chart Type */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
             {/* Scale mode toggle */}
             <button
               type="button"
@@ -1339,35 +1344,41 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.2rem',
-                padding: '0.2rem 0.45rem',
-                fontSize: '0.62rem',
+                justifyContent: 'center',
+                gap: '0.25rem',
+                minHeight: '44px',
+                minWidth: '44px',
+                padding: '0 0.65rem',
+                fontSize: '0.7rem',
                 fontWeight: 700,
-                borderRadius: '0.35rem',
+                borderRadius: '0.45rem',
                 border: scaleMode === 'adaptive' ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid var(--border-light)',
                 backgroundColor: scaleMode === 'adaptive' ? 'rgba(59, 130, 246, 0.15)' : 'var(--bg-deep)',
-                color: scaleMode === 'adaptive' ? 'var(--primary)' : 'var(--text-secondary)',
+                color: scaleMode === 'adaptive' ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                 cursor: 'pointer',
                 transition: 'var(--transition-fast)'
               }}
             >
-              <Activity size={10} />
+              <Activity size={12} />
               <span>{scaleMode === 'adaptive' ? 'Adaptif' : 'Linier'}</span>
             </button>
 
             {/* Chart View Toggle: Line/Area vs Bar */}
-            <div style={{ display: 'flex', alignItems: 'center', backgroundColor: 'var(--bg-deep)', padding: '0.12rem', borderRadius: '0.4rem', border: '1px solid var(--border-light)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', backgroundColor: 'var(--bg-deep)', padding: '0.15rem', borderRadius: '0.45rem', border: '1px solid var(--border-light)' }}>
               <button
                 type="button"
                 onClick={() => setChartType('area')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.2rem',
-                  padding: '0.2rem 0.45rem',
-                  fontSize: '0.62rem',
+                  justifyContent: 'center',
+                  gap: '0.25rem',
+                  minHeight: '44px',
+                  minWidth: '44px',
+                  padding: '0 0.65rem',
+                  fontSize: '0.7rem',
                   fontWeight: chartType === 'area' ? 700 : 500,
-                  borderRadius: '0.25rem',
+                  borderRadius: '0.35rem',
                   border: 'none',
                   backgroundColor: chartType === 'area' ? 'var(--primary)' : 'transparent',
                   color: chartType === 'area' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -1375,7 +1386,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   transition: 'var(--transition-fast)'
                 }}
               >
-                <TrendingUp size={10} />
+                <TrendingUp size={12} />
                 <span>Garis</span>
               </button>
               <button
@@ -1384,11 +1395,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.2rem',
-                  padding: '0.2rem 0.45rem',
-                  fontSize: '0.62rem',
+                  justifyContent: 'center',
+                  gap: '0.25rem',
+                  minHeight: '44px',
+                  minWidth: '44px',
+                  padding: '0 0.65rem',
+                  fontSize: '0.7rem',
                   fontWeight: chartType === 'bar' ? 700 : 500,
-                  borderRadius: '0.25rem',
+                  borderRadius: '0.35rem',
                   border: 'none',
                   backgroundColor: chartType === 'bar' ? 'var(--primary)' : 'transparent',
                   color: chartType === 'bar' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
@@ -1396,7 +1410,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   transition: 'var(--transition-fast)'
                 }}
               >
-                <BarChart3 size={10} />
+                <BarChart3 size={12} />
                 <span>Batang</span>
               </button>
             </div>
@@ -1406,15 +1420,17 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         {/* Metric Focus & Legend Row */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.68rem', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.35rem' }}>
           {/* Metric Filter Tabs */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => setMetricFocus('all')}
               style={{
-                padding: '0.15rem 0.4rem',
-                fontSize: '0.62rem',
+                minHeight: '44px',
+                minWidth: '44px',
+                padding: '0 0.65rem',
+                fontSize: '0.7rem',
                 fontWeight: metricFocus === 'all' ? 700 : 500,
-                borderRadius: '0.25rem',
+                borderRadius: '0.4rem',
                 border: 'none',
                 backgroundColor: metricFocus === 'all' ? 'var(--bg-deep)' : 'transparent',
                 color: metricFocus === 'all' ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -1429,14 +1445,17 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: '0.25rem',
-                padding: '0.15rem 0.4rem',
-                fontSize: '0.62rem',
+                minHeight: '44px',
+                minWidth: '44px',
+                padding: '0 0.65rem',
+                fontSize: '0.7rem',
                 fontWeight: metricFocus === 'views' ? 700 : 500,
-                borderRadius: '0.25rem',
+                borderRadius: '0.4rem',
                 border: 'none',
                 backgroundColor: metricFocus === 'views' ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
-                color: metricFocus === 'views' ? '#3b82f6' : 'var(--text-secondary)',
+                color: metricFocus === 'views' ? 'var(--primary-strong, #1d4ed8)' : 'var(--text-secondary)',
                 cursor: 'pointer'
               }}
             >
@@ -1449,14 +1468,17 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: '0.25rem',
-                padding: '0.15rem 0.4rem',
-                fontSize: '0.62rem',
+                minHeight: '44px',
+                minWidth: '44px',
+                padding: '0 0.65rem',
+                fontSize: '0.7rem',
                 fontWeight: metricFocus === 'actions' ? 700 : 500,
-                borderRadius: '0.25rem',
+                borderRadius: '0.4rem',
                 border: 'none',
                 backgroundColor: metricFocus === 'actions' ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
-                color: metricFocus === 'actions' ? '#10b981' : 'var(--text-secondary)',
+                color: metricFocus === 'actions' ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)',
                 cursor: 'pointer'
               }}
             >
@@ -1467,15 +1489,15 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
           {/* Inline Active Day Metric Pill */}
           {trends.length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.62rem', color: 'var(--text-primary)', backgroundColor: 'var(--bg-deep)', padding: '0.12rem 0.4rem', borderRadius: '0.35rem', border: '1px solid var(--border-light)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.68rem', color: 'var(--text-primary)', backgroundColor: 'var(--bg-deep)', padding: '0.2rem 0.5rem', borderRadius: '0.35rem', border: '1px solid var(--border-light)' }}>
               {(metricFocus === 'all' || metricFocus === 'views') && (
-                <span style={{ color: '#3b82f6' }}>
+                <span style={{ color: 'var(--primary-strong, #1d4ed8)' }}>
                   {(hoveredPointIndex !== null ? trends[hoveredPointIndex]?.store_views : trends[trends.length - 1]?.store_views) || 0} Kunjungan
                 </span>
               )}
               {metricFocus === 'all' && <span style={{ color: 'var(--border-light)' }}>•</span>}
               {(metricFocus === 'all' || metricFocus === 'actions') && (
-                <span style={{ color: '#10b981' }}>
+                <span style={{ color: 'var(--status-success-text, #047857)' }}>
                   {(hoveredPointIndex !== null ? (trends[hoveredPointIndex]?.total_actions ?? trends[hoveredPointIndex]?.wa_clicks) : (trends[trends.length - 1]?.total_actions ?? trends[trends.length - 1]?.wa_clicks)) || 0} Aksi
                 </span>
               )}
@@ -1496,11 +1518,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               backgroundColor: 'rgba(59, 130, 246, 0.08)',
               border: '1px solid rgba(59, 130, 246, 0.2)',
               marginBottom: '0.5rem',
-              fontSize: '0.65rem'
+              fontSize: '0.68rem',
+              flexWrap: 'wrap'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--text-primary)' }}>
-              <Sparkles size={11} style={{ color: '#3b82f6', flexShrink: 0 }} />
+              <Sparkles size={11} style={{ color: 'var(--primary-strong, #1d4ed8)', flexShrink: 0 }} />
               <span>
                 Puncak tertinggi <strong>{peakInfo.peakVal}</strong> ({peakInfo.peakRatio.toFixed(1)}x rata-rata).
               </span>
@@ -1509,13 +1532,15 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               type="button"
               onClick={() => setScaleMode(scaleMode === 'linear' ? 'adaptive' : 'linear')}
               style={{
+                minHeight: '44px',
+                minWidth: '44px',
                 border: 'none',
                 background: 'transparent',
-                color: 'var(--primary)',
+                color: 'var(--primary-strong, var(--primary))',
                 fontWeight: 700,
-                fontSize: '0.65rem',
+                fontSize: '0.72rem',
                 cursor: 'pointer',
-                padding: '0 0.2rem',
+                padding: '0 0.35rem',
                 textDecoration: 'underline',
                 whiteSpace: 'nowrap'
               }}
@@ -1978,7 +2003,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                       <span title={`Tayangan: ${ts.views.toLocaleString('id-ID')}`} style={{ color: 'var(--text-primary)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatMetricMobile(ts.views)}</span>
                       <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>({ts.percentage.toFixed(0)}%)</span>
-                      <span style={{ fontSize: '0.68rem', color: ts.conversion_rate_percent > 0 ? '#10b981' : 'var(--text-secondary)', fontWeight: 700, backgroundColor: 'var(--bg-deep)', padding: '0.05rem 0.3rem', borderRadius: '4px' }}>
+                      <span style={{ fontSize: '0.68rem', color: ts.conversion_rate_percent > 0 ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)', fontWeight: 700, backgroundColor: 'var(--bg-deep)', padding: '0.05rem 0.3rem', borderRadius: '4px' }}>
                         {ts.conversion_rate_percent.toFixed(0)}% CR
                       </span>
                     </div>
@@ -2025,7 +2050,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             {/* Step 1: Kunjungan Toko */}
             <div style={{ padding: '0.5rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>1</span>
+                <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: 'var(--primary-strong, #1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>1</span>
                 <div>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Kunjungan Katalog</span>
                   <span style={{ fontSize: '0.64rem', color: 'var(--text-secondary)' }}>Total Kunjungan Toko</span>
@@ -2045,18 +2070,18 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             {/* Step 2: Eksplorasi Produk */}
             <div style={{ padding: '0.5rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: 'rgba(139, 92, 246, 0.15)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>2</span>
+                <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: 'rgba(139, 92, 246, 0.15)', color: 'var(--primary-strong, #6d28d9)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>2</span>
                 <div>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Detail Item Dilihat</span>
                   <span style={{ fontSize: '0.64rem', color: 'var(--text-secondary)' }}>Eksplorasi Katalog</span>
                 </div>
               </div>
-              <strong title={`Total: ${productViews.toLocaleString('id-ID')}`} style={{ fontSize: '0.88rem', fontWeight: 800, color: '#8b5cf6', fontVariantNumeric: 'tabular-nums' }}>{formatMetricMobile(productViews)}</strong>
+              <strong title={`Total: ${productViews.toLocaleString('id-ID')}`} style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--primary-strong, #6d28d9)', fontVariantNumeric: 'tabular-nums' }}>{formatMetricMobile(productViews)}</strong>
             </div>
 
             {/* Dropdown rate 2 -> 3 */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', paddingLeft: '1.1rem', fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
-              <span style={{ color: '#10b981', fontWeight: 700 }}>
+              <span style={{ color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                 {analyticsData?.funnel?.product_to_action_rate ? `${analyticsData.funnel.product_to_action_rate.toFixed(0)}%` : productViews > 0 ? `${((totalActions / productViews) * 100).toFixed(0)}%` : '0%'}
               </span>
               <span>lanjut klik aksi (WA, platform, rekber, video)</span>
@@ -2068,14 +2093,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               style={{ padding: '0.5rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
-                <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#10b981', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800, flexShrink: 0 }}>3</span>
+                <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#047857', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800, flexShrink: 0 }}>3</span>
                 <div style={{ minWidth: 0 }}>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Total Klik Direct &amp; Kontak</span>
-                  <span style={{ fontSize: '0.62rem', color: '#10b981', fontWeight: 600, display: 'block' }}>Gabungan WA, Platform, Rekber &amp; Video</span>
+                  <span style={{ fontSize: '0.62rem', color: 'var(--status-success-text, #047857)', fontWeight: 600, display: 'block' }}>Gabungan WA, Platform, Rekber &amp; Video</span>
                 </div>
               </div>
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <strong title={`Total: ${totalActions.toLocaleString('id-ID')}`} style={{ fontSize: '0.88rem', fontWeight: 800, color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>{formatMetricMobile(totalActions)}</strong>
+                <strong title={`Total: ${totalActions.toLocaleString('id-ID')}`} style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--status-success-text, #047857)', fontVariantNumeric: 'tabular-nums' }}>{formatMetricMobile(totalActions)}</strong>
                 <span style={{ fontSize: '0.64rem', color: 'var(--text-secondary)', display: 'block' }}>CR: {conversionRate.toFixed(1)}%</span>
               </div>
             </div>
@@ -2163,7 +2188,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                             <span style={{ color: 'var(--text-secondary)' }}>{dev.views.toLocaleString('id-ID')} ({dev.percentage.toFixed(0)}%)</span>
                             {(dev.conversion_rate_percent || 0) > 0 && (
-                              <span style={{ fontSize: '0.64rem', color: '#10b981', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.64rem', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                                 {(dev.conversion_rate_percent || 0).toFixed(0)}% CR
                               </span>
                             )}
@@ -2200,13 +2225,15 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                             setDimensionSheetOpen(true);
                           }}
                           style={{
+                            minHeight: '44px',
+                            minWidth: '44px',
                             background: 'none',
                             border: 'none',
-                            color: '#3b82f6',
-                            fontSize: '0.65rem',
+                            color: 'var(--primary-strong, #1d4ed8)',
+                            fontSize: '0.72rem',
                             fontWeight: 700,
                             cursor: 'pointer',
-                            padding: 0,
+                            padding: '0 0.35rem',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.2rem'
@@ -2228,12 +2255,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                           type="button"
                           onClick={() => setIsOsExpanded(true)}
                           style={{
-                            fontSize: '0.65rem',
-                            padding: '0.15rem 0.45rem',
+                            minHeight: '44px',
+                            minWidth: '44px',
+                            fontSize: '0.72rem',
+                            padding: '0 0.7rem',
                             borderRadius: '6px',
                             backgroundColor: 'rgba(59, 130, 246, 0.1)',
                             border: '1px solid rgba(59, 130, 246, 0.25)',
-                            color: '#3b82f6',
+                            color: 'var(--primary-strong, #1d4ed8)',
                             fontWeight: 700,
                             cursor: 'pointer'
                           }}
@@ -2265,12 +2294,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         setDimensionSheetOpen(true);
                       }}
                       style={{
-                        padding: '0.1rem 0.45rem',
-                        borderRadius: '5px',
+                        minHeight: '44px',
+                        minWidth: '44px',
+                        padding: '0 0.65rem',
+                        borderRadius: '6px',
                         border: '1px solid var(--border-light)',
                         backgroundColor: 'var(--bg-card)',
-                        color: '#10b981',
-                        fontSize: '0.65rem',
+                        color: 'var(--status-success-text, #047857)',
+                        fontSize: '0.72rem',
                         fontWeight: 700,
                         cursor: 'pointer',
                         display: 'inline-flex',
@@ -2314,10 +2345,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                            <span style={{ color: isOthers ? '#10b981' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <span style={{ color: isOthers ? 'var(--status-success-text, #047857)' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                               <span>{br.name || br.dimension_value}</span>
                               {isInApp && (
-                                <span style={{ fontSize: '0.58rem', padding: '0.05rem 0.3rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: '#ec4899', fontWeight: 700 }}>
+                                <span style={{ fontSize: '0.58rem', padding: '0.05rem 0.3rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: 'var(--status-danger-text, #be185d)', fontWeight: 700 }}>
                                   In-App
                                 </span>
                               )}
@@ -2326,7 +2357,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                               <span style={{ color: 'var(--text-secondary)' }}>{br.views.toLocaleString('id-ID')} ({br.percentage.toFixed(0)}%)</span>
                               {(br.conversion_rate_percent || 0) > 0 && (
-                                <span style={{ fontSize: '0.64rem', color: '#10b981', fontWeight: 700 }}>
+                                <span style={{ fontSize: '0.64rem', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                                   {(br.conversion_rate_percent || 0).toFixed(0)}% CR
                                 </span>
                               )}
@@ -2365,12 +2396,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         setDimensionSheetOpen(true);
                       }}
                       style={{
-                        padding: '0.1rem 0.45rem',
-                        borderRadius: '5px',
+                        minHeight: '44px',
+                        minWidth: '44px',
+                        padding: '0 0.65rem',
+                        borderRadius: '6px',
                         border: '1px solid var(--border-light)',
                         backgroundColor: 'var(--bg-card)',
-                        color: '#f59e0b',
-                        fontSize: '0.65rem',
+                        color: 'var(--status-warning-text, #92400e)',
+                        fontSize: '0.72rem',
                         fontWeight: 700,
                         cursor: 'pointer',
                         display: 'inline-flex',
@@ -2413,7 +2446,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                            <span style={{ color: isOthers ? '#f59e0b' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <span style={{ color: isOthers ? 'var(--status-warning-text, #92400e)' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                               <span>{loc.name || loc.dimension_value}</span>
                               {isOthers && <ArrowUpRight size={11} />}
                             </span>
@@ -2445,13 +2478,15 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       type="button"
                       onClick={() => setHeatmapViewMode('24h')}
                       style={{
-                        padding: '0.1rem 0.35rem',
-                        fontSize: '0.62rem',
+                        minHeight: '44px',
+                        minWidth: '44px',
+                        padding: '0 0.55rem',
+                        fontSize: '0.68rem',
                         fontWeight: heatmapViewMode === '24h' ? 700 : 500,
                         border: 'none',
-                        borderRadius: '3px',
+                        borderRadius: '4px',
                         backgroundColor: heatmapViewMode === '24h' ? 'rgba(139, 92, 246, 0.14)' : 'transparent',
-                        color: heatmapViewMode === '24h' ? 'var(--status-accent-text, #6d28d9)' : 'var(--text-secondary)',
+                        color: heatmapViewMode === '24h' ? 'var(--primary-strong, #6d28d9)' : 'var(--text-secondary)',
                         cursor: 'pointer',
                         whiteSpace: 'nowrap'
                       }}
@@ -2462,13 +2497,15 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       type="button"
                       onClick={() => setHeatmapViewMode('time_bands')}
                       style={{
-                        padding: '0.1rem 0.35rem',
-                        fontSize: '0.62rem',
+                        minHeight: '44px',
+                        minWidth: '44px',
+                        padding: '0 0.55rem',
+                        fontSize: '0.68rem',
                         fontWeight: heatmapViewMode === 'time_bands' ? 700 : 500,
                         border: 'none',
-                        borderRadius: '3px',
+                        borderRadius: '4px',
                         backgroundColor: heatmapViewMode === 'time_bands' ? 'rgba(139, 92, 246, 0.14)' : 'transparent',
-                        color: heatmapViewMode === 'time_bands' ? 'var(--status-accent-text, #6d28d9)' : 'var(--text-secondary)',
+                        color: heatmapViewMode === 'time_bands' ? 'var(--primary-strong, #6d28d9)' : 'var(--text-secondary)',
                         cursor: 'pointer',
                         whiteSpace: 'nowrap'
                       }}
@@ -2558,7 +2595,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 <Radio size={14} style={{ color: '#10b981' }} />
                 <span>Aktivitas Pengunjung (Live)</span>
               </span>
-              <span style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                 Live Buffer
               </span>
             </div>
@@ -2577,12 +2614,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   type="button"
                   onClick={() => setLiveEventFilter(f.key as any)}
                   style={{
-                    padding: '0.18rem 0.45rem',
-                    borderRadius: '0.35rem',
+                    minHeight: '44px',
+                    minWidth: '44px',
+                    padding: '0 0.7rem',
+                    borderRadius: '0.45rem',
                     border: `1px solid ${liveEventFilter === f.key ? '#10b981' : 'var(--border-light)'}`,
                     backgroundColor: liveEventFilter === f.key ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-card)',
-                    color: liveEventFilter === f.key ? '#10b981' : 'var(--text-secondary)',
-                    fontSize: '0.68rem',
+                    color: liveEventFilter === f.key ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)',
+                    fontSize: '0.72rem',
                     fontWeight: liveEventFilter === f.key ? 700 : 500,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
@@ -2660,6 +2699,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <Search size={14} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
               <input
                 type="text"
+                aria-label="Cari nama atau kategori item"
                 placeholder="Cari nama, kelas..."
                 value={productSearch}
                 onChange={e => {
@@ -2668,13 +2708,15 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 }}
                 style={{
                   width: '100%',
-                  padding: '0.42rem 1.8rem 0.42rem 2rem',
-                  fontSize: '0.75rem',
+                  minHeight: '44px',
+                  padding: '0.45rem 2.2rem 0.45rem 2rem',
+                  fontSize: '0.8rem',
                   borderRadius: '0.5rem',
                   border: '1px solid var(--border-light)',
                   backgroundColor: 'var(--bg-deep)',
                   color: 'var(--text-primary)',
-                  outline: 'none'
+                  outline: 'none',
+                  boxSizing: 'border-box'
                 }}
               />
               {productSearch && (
@@ -2711,8 +2753,9 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.45rem',
-                padding: '0.42rem 0.75rem',
-                fontSize: '0.72rem',
+                minHeight: '44px',
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.74rem',
                 fontWeight: 600,
                 borderRadius: '0.5rem',
                 border: '1px solid var(--border-light)',
@@ -2760,8 +2803,9 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem',
-                      padding: '0.35rem 0.7rem',
-                      fontSize: '0.72rem',
+                      minHeight: '44px',
+                      padding: '0.35rem 0.8rem',
+                      fontSize: '0.74rem',
                       fontWeight: isSelected ? 700 : 500,
                       borderRadius: '20px',
                       border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
@@ -2779,8 +2823,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         fontSize: '0.65rem',
                         padding: '0.05rem 0.35rem',
                         borderRadius: '10px',
-                        backgroundColor: isSelected ? 'rgba(255,255,255,0.25)' : 'var(--bg-card)',
-                        color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                        backgroundColor: isSelected ? 'rgba(0,0,0,0.16)' : 'var(--bg-card)',
+                        color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                         fontWeight: 700
                       }}
                     >

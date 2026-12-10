@@ -245,6 +245,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 </label>
                 <input
                   type="text"
+                  aria-label="Nama baru kategori"
                   placeholder="Masukkan nama baru kategori..."
                   value={renameMasterModalData.newValue}
                   onChange={(e) => setRenameMasterModalData({ ...renameMasterModalData, newValue: e.target.value })}
@@ -515,7 +516,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   padding: '0 1.5rem',
                   borderRadius: '0.55rem',
                   border: 'none',
-                  backgroundColor: '#ef4444',
+                  backgroundColor: '#b91c1c',
                   color: '#ffffff',
                   fontWeight: 700,
                   fontSize: '0.85rem',
@@ -1296,7 +1297,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   padding: '0 1.25rem',
                   borderRadius: '0.6rem',
                   border: 'none',
-                  backgroundColor: '#ef4444',
+                  backgroundColor: '#b91c1c',
                   color: '#ffffff',
                   fontWeight: 700,
                   fontSize: '0.85rem',

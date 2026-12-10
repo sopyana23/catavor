@@ -751,6 +751,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
             />
             {/* Sheet Drag Handle + Clean Header (Standard Mobile: No X button) */}
             <div
+              data-sheet-drag-handle="true"
               style={{
                 flexShrink: 0,
                 padding: '0.7rem 1.25rem 0.85rem',
@@ -974,7 +975,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     padding: '0.7rem',
                     borderRadius: '0.55rem',
                     border: 'none',
-                    background: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : '#dc2626',
+                    background: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : '#b91c1c',
                     color: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'var(--text-muted)' : '#ffffff',
                     fontWeight: 800,
                     fontSize: '0.8rem'
@@ -1052,6 +1053,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
             />
             {/* Sheet Drag Handle + Clean Header (Standard Mobile: No X button) */}
             <div
+              data-sheet-drag-handle="true"
               style={{
                 flexShrink: 0,
                 padding: '0.7rem 1.25rem 0.85rem',
@@ -1275,7 +1277,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     padding: '0.7rem',
                     borderRadius: '0.55rem',
                     border: 'none',
-                    background: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : '#dc2626',
+                    background: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : '#b91c1c',
                     color: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'var(--text-muted)' : '#ffffff',
                     fontWeight: 800,
                     fontSize: '0.8rem'

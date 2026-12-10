@@ -1548,11 +1548,12 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                           <div style={{ position: 'relative', width: '100%' }}>
                                             <input
                                               type="text"
+                                              aria-label="Cari ID atau judul tiket bantuan"
                                               className="form-input"
                                               placeholder="Cari ID atau judul tiket..."
                                               value={ticketSearch}
                                               onChange={(e) => setTicketSearch(e.target.value)}
-                                              style={{ paddingLeft: '2.25rem', height: '38px', fontSize: '0.8rem', borderRadius: '0.6rem', width: '100%', boxSizing: 'border-box' }}
+                                              style={{ paddingLeft: '2.25rem', minHeight: '44px', fontSize: '0.84rem', borderRadius: '0.6rem', width: '100%', boxSizing: 'border-box' }}
                                             />
                                             <Search size={14} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                                           </div>

@@ -1635,6 +1635,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                 </label>
                 <input
                   type="text"
+                  aria-label="Nama atau Judul Katalog"
                   placeholder="Contoh: Catavor Digital"
                   value={settingsForm.store_title}
                   onChange={(e) => {
@@ -1704,6 +1705,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   </span>
                   <input
                     type="text"
+                    aria-label="ID atau Tautan Slug Katalog"
                     placeholder="nama-katalog-anda"
                     value={settingsSlug}
                     onChange={(e) => {
@@ -1764,13 +1766,14 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                           setSettingsForm({ ...settingsForm, store_logo_url: '' });
                         }}
                         style={{
-                          padding: '0.35rem 0.75rem',
-                          fontSize: '0.76rem',
+                          minHeight: '44px',
+                          padding: '0.5rem 0.9rem',
+                          fontSize: '0.78rem',
                           fontWeight: 700,
-                          borderRadius: '0.4rem',
+                          borderRadius: '0.45rem',
                           backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                          border: '1px solid rgba(239, 68, 68, 0.25)',
-                          color: '#ef4444',
+                          border: '1px solid rgba(239, 68, 68, 0.28)',
+                          color: 'var(--status-danger-text, #b91c1c)',
                           cursor: 'pointer'
                         }}
                       >
@@ -1806,6 +1809,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
                   <input
                     type="text"
+                    aria-label="Tautan URL gambar logo resmi"
                     placeholder="Atau tempel URL gambar logo langsung..."
                     value={visibleImageUrlValue(settingsForm.store_logo_url)}
                     onChange={(e) => {
@@ -1858,6 +1862,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                 </label>
                 <input
                   type="text"
+                  aria-label="Slogan atau Tagline Utama"
                   placeholder="Slogan atau tagline bisnis Anda..."
                   value={settingsForm.store_slogan}
                   onChange={(e) => {
@@ -1971,6 +1976,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
                   <input
                     type="text"
+                    aria-label="Tautan URL gambar banner promo"
                     placeholder="Atau tempel URL gambar sampul langsung..."
                     value={visibleImageUrlValue(settingsForm.promo_banner)}
                     onChange={(e) => {

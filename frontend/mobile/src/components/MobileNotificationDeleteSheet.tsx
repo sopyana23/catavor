@@ -27,7 +27,6 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
   const isDraggingRef = useRef(false);
   const pointerStartYRef = useRef(0);
   const currentDragYRef = useRef(0);
-  const animationFrameId = useRef<number | null>(null);
 
   const closeWithAnimation = useCallback(() => {
     if (isClosing) return;
@@ -93,46 +92,36 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, closeWithAnimation]);
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const startDrag = (clientY: number) => {
     if (isClosing) return;
-    if ((e.target as HTMLElement).closest('button, a, input')) return;
-
     isDraggingRef.current = true;
-    pointerStartYRef.current = e.clientY;
+    pointerStartYRef.current = clientY;
     currentDragYRef.current = 0;
 
     if (sheetRef.current) {
       sheetRef.current.style.transition = 'none';
     }
-    try {
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    } catch {}
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const moveDrag = (clientY: number) => {
     if (!isDraggingRef.current || isClosing) return;
-    const delta = e.clientY - pointerStartYRef.current;
+    const delta = clientY - pointerStartYRef.current;
     const targetY =
-      delta > 0 ? delta : Math.max(-24, (delta * 24) / (60 + Math.abs(delta)));
+      delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
     currentDragYRef.current = targetY;
 
-    if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
-    animationFrameId.current = requestAnimationFrame(() => {
-      if (sheetRef.current) {
-        sheetRef.current.style.transform = `translateY(${targetY}px)`;
-      }
-      if (backdropRef.current && targetY > 0) {
-        backdropRef.current.style.opacity = String(Math.max(0.2, 1 - targetY / 320));
-      }
-    });
+    if (sheetRef.current) {
+      sheetRef.current.style.transition = 'none';
+      sheetRef.current.style.transform = `translateY(${targetY}px)`;
+    }
+    if (backdropRef.current && targetY > 0) {
+      backdropRef.current.style.opacity = String(Math.max(0.2, 1 - targetY / 320));
+    }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const endDrag = () => {
     if (!isDraggingRef.current || isClosing) return;
     isDraggingRef.current = false;
-    try {
-      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {}
 
     if (currentDragYRef.current >= 70) {
       closeWithAnimation();
@@ -146,6 +135,41 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
         backdropRef.current.style.opacity = '1';
       }
     }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    if ((e.target as HTMLElement).closest('button, a, input')) return;
+    startDrag(e.clientY);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {}
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    moveDrag(e.clientY);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {}
+    endDrag();
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button, a, input')) return;
+    if (e.touches[0]) startDrag(e.touches[0].clientY);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches[0]) moveDrag(e.touches[0].clientY);
+  };
+
+  const handleTouchEnd = () => {
+    endDrag();
   };
 
   if (!action) return null;
@@ -178,30 +202,51 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
 
       <div
         ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-notif-delete-title"
+        data-bottom-sheet="true"
         style={{
           position: 'relative',
           width: '100%',
           maxWidth: '100vw',
-          maxHeight: '85dvh',
+          maxHeight: '90dvh',
           backgroundColor: 'var(--bg-card, #0f172a)',
           borderTop: '1px solid var(--border-light)',
-          borderTopLeftRadius: '1.35rem',
-          borderTopRightRadius: '1.35rem',
+          borderTopLeftRadius: '1.5rem',
+          borderTopRightRadius: '1.5rem',
           boxShadow: '0 -12px 40px rgba(0, 0, 0, 0.35)',
           display: 'flex',
           flexDirection: 'column',
-          overflowX: 'hidden',
+          overflow: 'visible',
           boxSizing: 'border-box',
           transform: 'translateY(100%)',
           willChange: 'transform',
-          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)',
+          paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
         }}
       >
         <div
+          data-sheet-apron="true"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: '-64px',
+            height: '65px',
+            backgroundColor: 'var(--bg-card, #0f172a)',
+            pointerEvents: 'none',
+          }}
+        />
+        <div
+          data-sheet-drag-handle="true"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
           style={{
             touchAction: 'none',
             padding: '0.65rem clamp(0.95rem, 4vw, 1.25rem) 0.75rem clamp(0.95rem, 4vw, 1.25rem)',
@@ -238,6 +283,7 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <h2
+                id="mobile-notif-delete-title"
                 style={{
                   margin: 0,
                   fontSize: '0.98rem',
@@ -312,8 +358,9 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
         </div>
 
         <div
+          data-sheet-footer="true"
           style={{
-            padding: '0.35rem clamp(0.95rem, 4vw, 1.25rem) 0.25rem clamp(0.95rem, 4vw, 1.25rem)',
+            padding: '0.35rem clamp(0.95rem, 4vw, 1.25rem) calc(1.25rem + env(safe-area-inset-bottom, 0px)) clamp(0.95rem, 4vw, 1.25rem)',
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
             gap: '0.65rem',
@@ -354,8 +401,8 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
               minHeight: '48px',
               padding: '0 0.75rem',
               borderRadius: '0.8rem',
-              border: '1px solid rgba(239, 68, 68, 0.45)',
-              backgroundColor: '#ef4444',
+              border: '1px solid rgba(185, 28, 28, 0.55)',
+              backgroundColor: '#b91c1c',
               color: '#ffffff',
               fontSize: '0.86rem',
               fontWeight: 800,

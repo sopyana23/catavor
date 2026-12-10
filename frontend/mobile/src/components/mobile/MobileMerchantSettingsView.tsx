@@ -1024,6 +1024,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                 <label className="form-label">Nama / Judul Katalog *</label>
                                                 <input
                                                   type="text"
+                                                  aria-label="Nama atau Judul Katalog"
                                                   className="form-input"
                                                   placeholder="Contoh: Catavor Digital"
                                                   value={settingsForm.store_title || ''}
@@ -1082,6 +1083,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   </span>
                                                   <input
                                                     type="text"
+                                                    aria-label="ID atau Tautan Katalog"
                                                     className="form-input"
                                                     placeholder="nama-katalog-anda"
                                                     value={settingsSlug}
@@ -1129,7 +1131,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                           setPendingStoreLogo(null);
                                                           setSettingsForm({ ...settingsForm, store_logo_url: '' });
                                                         }}
-                                                        style={{ padding: '0.25rem 0.6rem', fontSize: '0.72rem', borderRadius: '0.35rem', cursor: 'pointer', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171' }}
+                                                        style={{ minHeight: '44px', padding: '0.5rem 0.85rem', fontSize: '0.76rem', fontWeight: 700, borderRadius: '0.45rem', cursor: 'pointer', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--status-danger-text, #b91c1c)' }}
                                                       >
                                                         Hapus Logo
                                                       </button>
@@ -1171,6 +1173,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
                                                   <input
                                                     type="text"
+                                                    aria-label="URL gambar logo katalog"
                                                     className="form-input"
                                                     placeholder="Atau tempel URL gambar logo langsung..."
                                                     value={visibleImageUrlValue(settingsForm.store_logo_url)}
@@ -1212,6 +1215,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                 <label className="form-label">Slogan / Tagline Utama *</label>
                                                 <input
                                                   type="text"
+                                                  aria-label="Slogan atau Tagline Utama"
                                                   className="form-input"
                                                   placeholder="Slogan atau tagline bisnis Anda..."
                                                   value={settingsForm.store_slogan}
@@ -1712,12 +1716,16 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                             role="dialog"
                                             aria-modal="true"
                                             aria-labelledby="mobile-slug-confirm-title"
+                                            data-bottom-sheet="true"
                                             onClick={(e) => e.stopPropagation()}
                                             style={{
+                                              position: 'relative',
                                               width: '100%',
                                               maxWidth: '480px',
                                               maxHeight: '90dvh',
-                                              overflowY: 'auto',
+                                              display: 'flex',
+                                              flexDirection: 'column',
+                                              overflow: 'visible',
                                               overscrollBehavior: 'contain',
                                               borderTopLeftRadius: '1.5rem',
                                               borderTopRightRadius: '1.5rem',
@@ -1726,13 +1734,27 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               color: 'var(--text-primary)',
                                               boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.35)',
                                               paddingBottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
-                                              transform: `translateY(${adminSheetDragY < 0 ? Math.max(-24, adminSheetDragY * 0.18) : adminSheetDragY}px)`,
+                                              transform: `translateY(${adminSheetDragY}px)`,
                                               transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
                                             }}
                                           >
                                             <div
+                                              data-sheet-apron="true"
+                                              aria-hidden="true"
+                                              style={{
+                                                position: 'absolute',
+                                                left: 0,
+                                                right: 0,
+                                                bottom: '-64px',
+                                                height: '65px',
+                                                backgroundColor: 'var(--bg-card)',
+                                                pointerEvents: 'none'
+                                              }}
+                                            />
+                                            <div
+                                              data-sheet-drag-handle="true"
                                               {...createAdminSheetDragHandlers(() => !settingsLoading && setShowSlugConfirmModal(false))}
-                                              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.9rem 1.25rem', borderBottom: '1px solid var(--border-light)', userSelect: 'none' }}
+                                              style={{ touchAction: 'none', flexShrink: 0, padding: '0.65rem 1.25rem 0.9rem 1.25rem', borderBottom: '1px solid var(--border-light)', userSelect: 'none' }}
                                             >
                                               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
                                                 <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'var(--border-hover, var(--text-muted))', opacity: 0.55 }} />
@@ -1763,7 +1785,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               </div>
                                             </div>
 
-                                            <div style={{ padding: '1rem 1.25rem 0 1.25rem' }}>
+                                            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '1rem 1.25rem 0 1.25rem' }}>
                                               <div style={{
                                                 backgroundColor: 'rgba(239, 68, 68, 0.08)',
                                                 border: '1px solid rgba(239, 68, 68, 0.25)',
@@ -1800,7 +1822,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                 </div>
                                               </div>
 
-                                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                              <div data-sheet-footer="true" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                                 <button
                                                   type="button"
                                                   onClick={() => {

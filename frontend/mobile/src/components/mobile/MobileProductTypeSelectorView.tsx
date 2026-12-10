@@ -145,7 +145,7 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                     <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Barang Fisik
                     </h4>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
+                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: 'var(--primary-strong, #1d4ed8)', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
                       Fisik &amp; Stok
                     </span>
                   </div>
@@ -198,7 +198,7 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                     <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Menu Kuliner (F&amp;B)
                     </h4>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: 'var(--status-danger-text, #b91c1c)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
                       Kuliner &amp; F&amp;B
                     </span>
                   </div>
@@ -251,7 +251,7 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                     <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Item Digital
                     </h4>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(139, 92, 246, 0.15)', color: '#c084fc', border: '1px solid rgba(139, 92, 246, 0.3)' }}>
+                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(139, 92, 246, 0.15)', color: 'var(--primary-strong, #6d28d9)', border: '1px solid rgba(139, 92, 246, 0.3)' }}>
                       File &amp; Lisensi
                     </span>
                   </div>
@@ -304,7 +304,7 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                     <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Jasa &amp; Layanan
                     </h4>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(245, 158, 11, 0.15)', color: 'var(--status-warning-text, #92400e)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
                       Jasa &amp; Sesi
                     </span>
                   </div>
@@ -357,7 +357,7 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                     <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Tanaman
                     </h4>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: 'var(--status-success-text, #047857)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
                       Tanaman &amp; Bibit
                     </span>
                   </div>
@@ -410,7 +410,7 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                     <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Hewan
                     </h4>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(225, 29, 72, 0.15)', color: '#fb7185', border: '1px solid rgba(225, 29, 72, 0.3)' }}>
+                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(225, 29, 72, 0.15)', color: 'var(--status-danger-text, #b91c1c)', border: '1px solid rgba(225, 29, 72, 0.3)' }}>
                       Hewan
                     </span>
                   </div>
@@ -463,7 +463,7 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                     <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Properti &amp; Real Estate
                     </h4>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(2, 132, 199, 0.15)', color: '#38bdf8', border: '1px solid rgba(2, 132, 199, 0.3)' }}>
+                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(2, 132, 199, 0.15)', color: 'var(--primary-strong, #0369a1)', border: '1px solid rgba(2, 132, 199, 0.3)' }}>
                       Listing Properti
                     </span>
                   </div>

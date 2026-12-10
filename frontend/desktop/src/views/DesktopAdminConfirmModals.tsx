@@ -309,9 +309,10 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                 style={{ 
                   padding: '0.45rem 1.15rem', 
                   fontSize: '0.82rem',
-                  backgroundColor: '#ef4444',
-                  borderColor: '#ef4444',
-                  boxShadow: '0 2px 10px rgba(239, 68, 68, 0.35)',
+                  backgroundColor: '#b91c1c',
+                  borderColor: '#b91c1c',
+                  color: '#ffffff',
+                  boxShadow: '0 2px 10px rgba(185, 28, 28, 0.35)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem'
@@ -376,7 +377,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
               <button 
                 type="button" 
                 className="btn-primary"
-                style={{ backgroundColor: 'var(--danger)', borderColor: 'var(--danger)' }}
+                style={{ backgroundColor: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff' }}
                 onClick={async () => {
                   const { field, value, selectedReplacement } = deleteMasterModalData;
                   setDeleteMasterModalData(null); // Close modal
@@ -603,6 +604,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
               </label>
               <input 
                 type="text" 
+                aria-label="Nama baru opsi master"
                 className="form-input" 
                 placeholder="Masukkan nama baru..." 
                 value={renameMasterModalData.newValue} 

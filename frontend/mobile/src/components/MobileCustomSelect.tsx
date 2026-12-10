@@ -74,7 +74,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
   onSearchChange,
   onSelect,
   isDark = true,
-  padding = '0.5rem 1.25rem 1.25rem 1.25rem',
+  padding = '0.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px)) 1.25rem',
 }) => {
   const isSearchEnabled = searchable !== undefined ? searchable : options.length >= 7;
 
@@ -105,12 +105,14 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
             <Search size={14} style={{ position: 'absolute', left: '0.75rem', color: mutedText, pointerEvents: 'none' }} />
             <input
               type="text"
+              aria-label={searchPlaceholder}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
               style={{
                 width: '100%',
-                padding: '0.55rem 2rem 0.55rem 2.2rem',
+                minHeight: '44px',
+                padding: '0.55rem 2.5rem 0.55rem 2.2rem',
                 borderRadius: '0.65rem',
                 backgroundColor: inputBg,
                 border: `1px solid ${inputBorder}`,
@@ -127,7 +129,9 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                 onClick={() => onSearchChange('')}
                 style={{
                   position: 'absolute',
-                  right: '0.5rem',
+                  right: '0.15rem',
+                  minWidth: '44px',
+                  minHeight: '44px',
                   background: 'none',
                   border: 'none',
                   color: mutedText,
@@ -181,7 +185,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                   backgroundColor: isSelected
                     ? 'rgba(37, 99, 235, 0.12)'
                     : idleRowBg,
-                  color: isSelected ? 'var(--primary, #2563eb)' : primaryText,
+                  color: isSelected ? 'var(--primary-strong, #1d4ed8)' : primaryText,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -219,7 +223,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                         padding: '0.12rem 0.5rem',
                         borderRadius: '999px',
                         backgroundColor: isSelected ? 'rgba(37, 99, 235, 0.18)' : (isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9'),
-                        color: isSelected ? 'var(--primary, #2563eb)' : mutedText
+                        color: isSelected ? 'var(--primary-strong, #1d4ed8)' : mutedText
                       }}
                     >
                       {opt.count}
@@ -232,7 +236,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                         height: '22px',
                         borderRadius: '999px',
                         backgroundColor: 'var(--primary, #2563eb)',
-                        color: '#ffffff',
+                        color: 'var(--on-primary, #ffffff)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -472,6 +476,9 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const touchStartY = useRef(0);
+  const isDraggingRef = useRef(false);
+  const dragYRef = useRef(0);
+  const isClosingRef = useRef(false);
   const selectId = useId();
 
   // Find currently selected option
@@ -487,36 +494,42 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
     modalId: `mobile_select_${selectId}`
   });
 
-  // Drag physics. `dragY` may be negative (upward) but the surface only ever
-  // translates downward from its resting place, so the bottom edge can never lift
-  // away from the viewport and leave an empty band behind the sheet.
+  // Drag physics with ref-backed state, asymptotic upward rubber-banding (-24px max),
+  // solid bottom apron coverage, and smooth >= 70px drag-down exit animation.
   const handleDragStart = (clientY: number) => {
+    if (isClosingRef.current) return;
     touchStartY.current = clientY;
+    isDraggingRef.current = true;
+    dragYRef.current = 0;
     setIsDragging(true);
   };
 
   const handleDragMove = (clientY: number) => {
-    if (!isDragging) return;
+    if (!isDraggingRef.current || isClosingRef.current) return;
     const delta = clientY - touchStartY.current;
-    if (delta > 0) {
-      // Downward: follow the finger, but leave the last stretch damped so the
-      // surface does not fly off screen before the user decides to release.
-      setDragY(delta);
-    } else {
-      // Upward: the sheet is already at its natural height. Damp heavily so the
-      // header resists instead of tearing away from the top of the modal.
-      setDragY(0);
-    }
+    const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+    dragYRef.current = nextY;
+    setDragY(nextY);
   };
 
   const handleDragEnd = () => {
-    if (!isDragging) return;
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
     setIsDragging(false);
-    // 130px is roughly a deliberate thumb swipe on a 505px-tall sheet; the previous
-    // 70px made an accidental nudge dismiss the picker.
-    if (dragY > 130) {
-      setIsOpen(false);
+    if (dragYRef.current >= 70) {
+      isClosingRef.current = true;
+      const exitY = typeof window !== 'undefined' ? Math.max(window.innerHeight, 640) : 720;
+      dragYRef.current = exitY;
+      setDragY(exitY);
+      window.setTimeout(() => {
+        setIsOpen(false);
+        dragYRef.current = 0;
+        setDragY(0);
+        isClosingRef.current = false;
+      }, 220);
+      return;
     }
+    dragYRef.current = 0;
     setDragY(0);
   };
 
@@ -642,9 +655,6 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
       {/* PORTAL: Standalone Mobile Option Picker Bottom Sheet Modal (when not nested in MobileSheetStack) */}
       {!sheetStack && isOpen && typeof document !== 'undefined' && createPortal(
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`${selectId}-title`}
           style={{
             position: 'fixed',
             inset: 0,
@@ -654,21 +664,34 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'flex-end',
-            animation: 'fadeIn 0.2s ease-out'
+            animation: 'fadeIn 0.2s ease-out',
+            touchAction: 'none'
           }}
+          onTouchMove={(e) => {
+            if (e.touches[0]) handleDragMove(e.touches[0].clientY);
+          }}
+          onTouchEnd={handleDragEnd}
+          onTouchCancel={handleDragEnd}
+          onMouseMove={(e) => handleDragMove(e.clientY)}
+          onMouseUp={handleDragEnd}
           onClick={(e) => {
             e.stopPropagation();
             setIsOpen(false);
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`${selectId}-title`}
+            data-bottom-sheet="true"
             onClick={(e) => e.stopPropagation()}
             style={{
+              position: 'relative',
               width: '100%',
               maxWidth: '640px',
               margin: '0 auto',
-              maxHeight: 'min(82dvh, 82vh)',
-              overflow: 'hidden',
+              maxHeight: '90dvh',
+              overflow: 'visible',
               backgroundColor: 'var(--bg-card, #0f172a)',
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
@@ -677,16 +700,32 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
               boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.5)',
               display: 'flex',
               flexDirection: 'column',
-              transform: `translateY(${Math.max(0, dragY)}px)`,
+              paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+              transform: `translateY(${dragY}px)`,
               transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-              boxSizing: 'border-box'
+              boxSizing: 'border-box',
+              overscrollBehavior: 'contain'
             }}
           >
+            <div
+              data-sheet-apron="true"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '65px',
+                backgroundColor: 'var(--bg-card, #0f172a)',
+                pointerEvents: 'none'
+              }}
+            />
             {/* Apple-style Smooth Drag Handle Bar (Touch Action Isolation).
                 The bar itself is a small visual affordance; the drag surface is a
                 44px-tall strip so the gesture is a legal touch target (WCAG 2.5.5)
                 and can actually be grabbed with a thumb. */}
             <div
+              data-sheet-drag-handle="true"
               style={{
                 width: '100%',
                 minHeight: '44px',
@@ -701,6 +740,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
               onTouchStart={(e) => handleDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleDragMove(e.touches[0].clientY)}
               onTouchEnd={handleDragEnd}
+              onTouchCancel={handleDragEnd}
               onMouseDown={(e) => handleDragStart(e.clientY)}
               onMouseMove={(e) => handleDragMove(e.clientY)}
               onMouseUp={handleDragEnd}

@@ -599,6 +599,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                         transition: 'all 0.15s ease'
                       }}
                       title="Segarkan notifikasi"
+                      aria-label="Segarkan notifikasi"
                     >
                       <RefreshCw size={15} className={notifLoading ? 'animate-spin' : ''} />
                     </button>
@@ -662,6 +663,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                     <Search size={15} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                     <input
                       type="text"
+                      aria-label="Cari judul, pesan, atau nomor laporan notifikasi"
                       placeholder="Cari judul, pesan, nomor laporan..."
                       value={notifSearchQuery}
                       onChange={(e) => setNotifSearchQuery(e.target.value)}
@@ -894,6 +896,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                               <button
                                 type="button"
                                 title="Abaikan notifikasi"
+                                aria-label="Abaikan notifikasi"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setPendingNotifDelete({ kind: 'single', id: rawNotif.id, title: rawNotif.title || norm.title });
@@ -974,12 +977,13 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.4rem',
-                                    padding: '0.4rem 0.95rem',
+                                    minHeight: '44px',
+                                    padding: '0.5rem 0.95rem',
                                     borderRadius: '0.55rem',
                                     fontSize: '0.78rem',
                                     fontWeight: 700,
                                     backgroundColor: 'rgba(245, 158, 11, 0.16)',
-                                    color: '#f59e0b',
+                                    color: 'var(--status-warning-text, #92400e)',
                                     border: '1px solid rgba(245, 158, 11, 0.45)',
                                     cursor: 'pointer'
                                   }}
@@ -999,12 +1003,13 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.4rem',
-                                    padding: '0.4rem 0.95rem',
+                                    minHeight: '44px',
+                                    padding: '0.5rem 0.95rem',
                                     borderRadius: '0.55rem',
                                     fontSize: '0.78rem',
                                     fontWeight: 700,
                                     backgroundColor: 'rgba(2, 132, 199, 0.14)',
-                                    color: '#0284c7',
+                                    color: 'var(--primary-strong, #1d4ed8)',
                                     border: '1px solid rgba(2, 132, 199, 0.4)',
                                     cursor: 'pointer'
                                   }}
@@ -1025,12 +1030,13 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.4rem',
-                                    padding: '0.4rem 0.95rem',
+                                    minHeight: '44px',
+                                    padding: '0.5rem 0.95rem',
                                     borderRadius: '0.55rem',
                                     fontSize: '0.78rem',
                                     fontWeight: 700,
                                     backgroundColor: 'var(--primary-glow)',
-                                    color: 'var(--primary)',
+                                    color: 'var(--primary-strong, var(--primary))',
                                     border: '1px solid var(--border-light)',
                                     cursor: 'pointer'
                                   }}
@@ -1051,12 +1057,13 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.4rem',
-                                    padding: '0.4rem 0.95rem',
+                                    minHeight: '44px',
+                                    padding: '0.5rem 0.95rem',
                                     borderRadius: '0.55rem',
                                     fontSize: '0.78rem',
                                     fontWeight: 700,
                                     backgroundColor: 'rgba(59, 130, 246, 0.14)',
-                                    color: '#3b82f6',
+                                    color: 'var(--primary-strong, #1d4ed8)',
                                     border: '1px solid rgba(59, 130, 246, 0.4)',
                                     cursor: 'pointer'
                                   }}
@@ -1085,12 +1092,13 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '0.4rem',
-                                  padding: '0.4rem 0.95rem',
+                                  minHeight: '44px',
+                                  padding: '0.5rem 0.95rem',
                                   borderRadius: '0.55rem',
                                   fontSize: '0.78rem',
                                   fontWeight: 700,
                                   backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.14)' : 'var(--primary)',
-                                  color: '#ffffff',
+                                  color: isBannedNotif ? 'var(--status-danger-text, #b91c1c)' : 'var(--on-primary, #ffffff)',
                                   border: isBannedNotif ? '1px solid rgba(239, 68, 68, 0.4)' : 'none',
                                   boxShadow: isBannedNotif ? 'none' : '0 2px 8px var(--primary-glow)',
                                   cursor: 'pointer'

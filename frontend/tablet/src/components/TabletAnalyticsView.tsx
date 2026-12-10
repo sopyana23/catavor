@@ -1014,7 +1014,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
               border: '1px solid rgba(16, 185, 129, 0.25)',
               fontSize: '0.75rem',
               fontWeight: 700,
-              color: '#10b981'
+              color: 'var(--status-success-text, #047857)'
             }}
             title="Sistem secara otomatis mendeteksi dan memblokir bot web scraper, crawler mesin pencari, serta spam refresh agar data kunjungan Anda 100% murni manusia."
           >
@@ -1067,7 +1067,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 borderRadius: '0.55rem',
                 border: '1px solid rgba(59, 130, 246, 0.4)',
                 backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                color: '#3b82f6',
+                color: 'var(--primary-strong, #1d4ed8)',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
@@ -1092,7 +1092,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 borderRadius: '0.55rem',
                 border: '1px solid rgba(16, 185, 129, 0.4)',
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                color: '#10b981',
+                color: 'var(--status-success-text, #047857)',
                 cursor: 'pointer'
               }}
             >
@@ -1175,7 +1175,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                   alignItems: 'center',
                   gap: '0.2rem',
                   backgroundColor: analyticsData.growth.store_views_growth_percent > 0 ? 'rgba(16, 185, 129, 0.12)' : analyticsData.growth.store_views_growth_percent < 0 ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-deep)',
-                  color: analyticsData.growth.store_views_growth_percent > 0 ? '#10b981' : analyticsData.growth.store_views_growth_percent < 0 ? '#ef4444' : 'var(--text-secondary)'
+                  color: analyticsData.growth.store_views_growth_percent > 0 ? 'var(--status-success-text, #047857)' : analyticsData.growth.store_views_growth_percent < 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-secondary)'
                 }}
               >
                 {analyticsData.growth.store_views_growth_percent > 0 ? (
@@ -1254,7 +1254,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
             style={{
               fontSize: '1.8rem',
               fontWeight: 800,
-              color: '#10b981',
+              color: 'var(--status-success-text, #047857)',
               letterSpacing: '-0.02em',
               fontVariantNumeric: 'tabular-nums',
               whiteSpace: 'nowrap',
@@ -1279,7 +1279,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                   alignItems: 'center',
                   gap: '0.2rem',
                   backgroundColor: analyticsData.growth.total_actions_growth_percent > 0 ? 'rgba(16, 185, 129, 0.12)' : analyticsData.growth.total_actions_growth_percent < 0 ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-deep)',
-                  color: analyticsData.growth.total_actions_growth_percent > 0 ? '#10b981' : analyticsData.growth.total_actions_growth_percent < 0 ? '#ef4444' : 'var(--text-secondary)'
+                  color: analyticsData.growth.total_actions_growth_percent > 0 ? 'var(--status-success-text, #047857)' : analyticsData.growth.total_actions_growth_percent < 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-secondary)'
                 }}
               >
                 {analyticsData.growth.total_actions_growth_percent > 0 ? (
@@ -1377,7 +1377,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
               <Activity size={16} />
             </div>
           </div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: bounceRate > 50 ? '#f59e0b' : '#10b981', letterSpacing: '-0.02em' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: bounceRate > 50 ? 'var(--status-warning-text, #92400e)' : 'var(--status-success-text, #047857)', letterSpacing: '-0.02em' }}>
             {bounceRate.toFixed(1)}%
           </div>
           <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.35rem', display: 'block' }}>
@@ -1479,7 +1479,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 type="button"
                 onClick={() => setMetricFocus('all')}
                 style={{
-                  minHeight: '40px',
+                  minHeight: '44px',
                   padding: '0.25rem 0.7rem',
                   fontSize: '0.75rem',
                   fontWeight: metricFocus === 'all' ? 700 : 500,
@@ -1496,14 +1496,14 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 type="button"
                 onClick={() => setMetricFocus('views')}
                 style={{
-                  minHeight: '40px',
+                  minHeight: '44px',
                   padding: '0.25rem 0.7rem',
                   fontSize: '0.75rem',
                   fontWeight: metricFocus === 'views' ? 700 : 500,
                   borderRadius: '0.4rem',
                   border: 'none',
                   backgroundColor: metricFocus === 'views' ? 'var(--bg-card)' : 'transparent',
-                  color: metricFocus === 'views' ? '#3b82f6' : 'var(--text-secondary)',
+                  color: metricFocus === 'views' ? 'var(--primary-strong, #1d4ed8)' : 'var(--text-secondary)',
                   cursor: 'pointer'
                 }}
               >
@@ -1513,14 +1513,14 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 type="button"
                 onClick={() => setMetricFocus('actions')}
                 style={{
-                  minHeight: '40px',
+                  minHeight: '44px',
                   padding: '0.25rem 0.7rem',
                   fontSize: '0.75rem',
                   fontWeight: metricFocus === 'actions' ? 700 : 500,
                   borderRadius: '0.4rem',
                   border: 'none',
                   backgroundColor: metricFocus === 'actions' ? 'var(--bg-card)' : 'transparent',
-                  color: metricFocus === 'actions' ? '#10b981' : 'var(--text-secondary)',
+                  color: metricFocus === 'actions' ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)',
                   cursor: 'pointer'
                 }}
               >
@@ -1535,7 +1535,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                   type="button"
                   onClick={() => setScaleMode('linear')}
                   style={{
-                    minHeight: '40px',
+                    minHeight: '44px',
                     padding: '0.25rem 0.65rem',
                     fontSize: '0.72rem',
                     fontWeight: scaleMode === 'linear' ? 700 : 500,
@@ -1553,14 +1553,14 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                   type="button"
                   onClick={() => setScaleMode('adaptive')}
                   style={{
-                    minHeight: '40px',
+                    minHeight: '44px',
                     padding: '0.25rem 0.65rem',
                     fontSize: '0.72rem',
                     fontWeight: scaleMode === 'adaptive' ? 700 : 500,
                     borderRadius: '0.4rem',
                     border: 'none',
                     backgroundColor: scaleMode === 'adaptive' ? 'var(--bg-card)' : 'transparent',
-                    color: scaleMode === 'adaptive' ? 'var(--primary)' : 'var(--text-secondary)',
+                    color: scaleMode === 'adaptive' ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)',
                     cursor: 'pointer'
                   }}
                   title="Skala Adaptif: Mencegah lonjakan ekstrem menenggelamkan hari biasa"
@@ -1576,7 +1576,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 type="button"
                 onClick={() => setChartType('area')}
                 style={{
-                  minHeight: '40px',
+                  minHeight: '44px',
                   padding: '0.25rem 0.7rem',
                   fontSize: '0.75rem',
                   fontWeight: chartType === 'area' ? 700 : 500,
@@ -1593,7 +1593,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 type="button"
                 onClick={() => setChartType('bar')}
                 style={{
-                  minHeight: '40px',
+                  minHeight: '44px',
                   padding: '0.25rem 0.7rem',
                   fontSize: '0.75rem',
                   fontWeight: chartType === 'bar' ? 700 : 500,
@@ -2084,7 +2084,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                         <span style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{ts.views.toLocaleString('id-ID')} tayangan</span>
                         <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>({ts.percentage.toFixed(1)}%)</span>
-                        <span style={{ fontSize: '0.7rem', color: ts.conversion_rate_percent > 0 ? '#10b981' : 'var(--text-secondary)', fontWeight: 700, backgroundColor: 'var(--bg-deep)', padding: '0.1rem 0.35rem', borderRadius: '4px', border: '1px solid var(--border-light)' }}>
+                        <span style={{ fontSize: '0.7rem', color: ts.conversion_rate_percent > 0 ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)', fontWeight: 700, backgroundColor: 'var(--bg-deep)', padding: '0.1rem 0.35rem', borderRadius: '4px', border: '1px solid var(--border-light)' }}>
                           {ts.conversion_rate_percent.toFixed(1)}% CR
                         </span>
                       </div>
@@ -2130,7 +2130,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
             {/* Step 1 */}
             <div style={{ padding: '0.65rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>1</span>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: 'var(--primary-strong, #1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>1</span>
                 <div>
                   <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Kunjungan Katalog</span>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Total Kunjungan Toko</span>
@@ -2151,19 +2151,19 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
             {/* Step 2 */}
             <div style={{ padding: '0.65rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'rgba(139, 92, 246, 0.15)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>2</span>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'rgba(139, 92, 246, 0.15)', color: 'var(--primary-strong, #6d28d9)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>2</span>
                 <div>
                   <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Detail Produk Dilihat</span>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Minat Terhadap Item Tertentu</span>
                 </div>
               </div>
-              <strong title={`Total: ${productViews.toLocaleString('id-ID')}`} style={{ fontSize: '0.95rem', fontWeight: 800, color: '#8b5cf6', fontVariantNumeric: 'tabular-nums' }}>{formatMetricTablet(productViews)}</strong>
+              <strong title={`Total: ${productViews.toLocaleString('id-ID')}`} style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--primary-strong, #6d28d9)', fontVariantNumeric: 'tabular-nums' }}>{formatMetricTablet(productViews)}</strong>
             </div>
 
             {/* Dropdown rate 2 -> 3 */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', paddingLeft: '1.25rem', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
               <span style={{ width: '1.5px', height: '14px', backgroundColor: 'var(--border-light)' }} />
-              <span style={{ color: '#10b981', fontWeight: 700 }}>
+              <span style={{ color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                 {analyticsData?.funnel?.product_to_action_rate ? `${analyticsData.funnel.product_to_action_rate.toFixed(1)}%` : productViews > 0 ? `${((totalActions / productViews) * 100).toFixed(1)}%` : '0%'}
               </span>
               <span>lanjut klik aksi (WA, platform, rekber, video)</span>
@@ -2175,14 +2175,14 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
               style={{ padding: '0.65rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#10b981', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>3</span>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#047857', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>3</span>
                 <div>
                   <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Total Klik Direct &amp; Kontak</span>
-                  <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 600 }}>Gabungan WA, Tautan Platform, Rekber &amp; Video</span>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--status-success-text, #047857)', fontWeight: 600 }}>Gabungan WA, Tautan Platform, Rekber &amp; Video</span>
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <strong title={`Total: ${totalActions.toLocaleString('id-ID')}`} style={{ fontSize: '0.95rem', fontWeight: 800, color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>{formatMetricTablet(totalActions)}</strong>
+                <strong title={`Total: ${totalActions.toLocaleString('id-ID')}`} style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--status-success-text, #047857)', fontVariantNumeric: 'tabular-nums' }}>{formatMetricTablet(totalActions)}</strong>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', display: 'block' }}>CR: {conversionRate.toFixed(1)}%</span>
               </div>
             </div>
@@ -2250,7 +2250,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span style={{ color: 'var(--text-secondary)' }}>{dev.views.toLocaleString('id-ID')} ({dev.percentage.toFixed(0)}%)</span>
                           {(dev.conversion_rate_percent || 0) > 0 && (
-                            <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700 }}>
+                            <span style={{ fontSize: '0.68rem', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                               {(dev.conversion_rate_percent || 0).toFixed(0)}% CR
                             </span>
                           )}
@@ -2291,7 +2291,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                             borderRadius: '6px',
                             border: '1px solid var(--border-light)',
                             backgroundColor: 'var(--bg-card)',
-                            color: '#3b82f6',
+                            color: 'var(--primary-strong, #1d4ed8)',
                             fontSize: '0.7rem',
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -2322,7 +2322,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                             borderRadius: '6px',
                             backgroundColor: 'rgba(59, 130, 246, 0.1)',
                             border: '1px solid rgba(59, 130, 246, 0.25)',
-                            color: '#3b82f6',
+                            color: 'var(--primary-strong, #1d4ed8)',
                             fontWeight: 700,
                             cursor: 'pointer'
                           }}
@@ -2359,7 +2359,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                         borderRadius: '6px',
                         border: '1px solid var(--border-light)',
                         backgroundColor: 'var(--bg-card)',
-                        color: '#10b981',
+                        color: 'var(--status-success-text, #047857)',
                         fontSize: '0.7rem',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -2403,19 +2403,19 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem' }}>
-                          <span style={{ color: isOthers ? '#10b981' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <span style={{ color: isOthers ? 'var(--status-success-text, #047857)' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <span>{br.name || br.dimension_value}</span>
                             {isInApp && (
-                              <span style={{ fontSize: '0.6rem', padding: '0.05rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: '#ec4899', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.6rem', padding: '0.05rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: 'var(--status-danger-text, #be185d)', fontWeight: 700 }}>
                                 In-App
                               </span>
                             )}
-                            {isOthers && <ArrowUpRight size={12} style={{ color: '#10b981' }} />}
+                            {isOthers && <ArrowUpRight size={12} style={{ color: 'var(--status-success-text, #047857)' }} />}
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <span style={{ color: 'var(--text-secondary)' }}>{br.views.toLocaleString('id-ID')} ({br.percentage.toFixed(0)}%)</span>
                             {(br.conversion_rate_percent || 0) > 0 && (
-                              <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.68rem', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                                 {(br.conversion_rate_percent || 0).toFixed(0)}% CR
                               </span>
                             )}
@@ -2458,7 +2458,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                         borderRadius: '6px',
                         border: '1px solid var(--border-light)',
                         backgroundColor: 'var(--bg-card)',
-                        color: '#f59e0b',
+                        color: 'var(--status-warning-text, #92400e)',
                         fontSize: '0.7rem',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -2501,9 +2501,9 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem' }}>
-                          <span style={{ color: isOthers ? '#f59e0b' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <span style={{ color: isOthers ? 'var(--status-warning-text, #92400e)' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <span>{loc.name || loc.dimension_value}</span>
-                            {isOthers && <ArrowUpRight size={12} style={{ color: '#f59e0b' }} />}
+                            {isOthers && <ArrowUpRight size={12} style={{ color: 'var(--status-warning-text, #92400e)' }} />}
                           </span>
                           <span style={{ color: 'var(--text-secondary)' }}>{loc.views.toLocaleString('id-ID')} ({loc.percentage.toFixed(0)}%)</span>
                         </div>
@@ -2583,7 +2583,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                   <Radio size={15} style={{ color: '#10b981' }} />
                   <span>Aktivitas Pengunjung Terkini (Real-Time Live Feed)</span>
                 </span>
-                <span style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: 700 }}>
+                <span style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                   Ring Buffer Aktif
                 </span>
               </div>
@@ -2607,7 +2607,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                       borderRadius: '0.45rem',
                       border: `1px solid ${liveEventFilter === f.key ? '#10b981' : 'var(--border-light)'}`,
                       backgroundColor: liveEventFilter === f.key ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-card)',
-                      color: liveEventFilter === f.key ? '#10b981' : 'var(--text-secondary)',
+                      color: liveEventFilter === f.key ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)',
                       fontSize: '0.72rem',
                       fontWeight: liveEventFilter === f.key ? 700 : 500,
                       cursor: 'pointer'
@@ -2701,6 +2701,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
               <Search size={14} style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
               <input
                 type="text"
+                aria-label="Cari item katalog pada daftar analitik"
                 placeholder="Cari item katalog..."
                 value={productSearch}
                 onChange={e => setProductSearch(e.target.value)}

@@ -1003,14 +1003,32 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
             {faunaToDelete && (
               <div className="bottom-sheet-confirm-overlay" onClick={() => setFaunaToDelete(null)}>
                 <div
-                  className="bottom-sheet-confirm"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Konfirmasi Hapus Item"
+                  data-bottom-sheet="true"
+                  className={`bottom-sheet-confirm ${isAdminSheetDragging ? 'is-dragging' : ''}`}
                   onClick={(e) => e.stopPropagation()}
                   style={{
-                    transform: `translateY(${adminSheetDragY < 0 ? adminSheetDragY * 0.16 : adminSheetDragY}px)`,
+                    transform: `translateY(${adminSheetDragY}px)`,
                     transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
                   }}
                 >
                   <div
+                    data-sheet-apron="true"
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      bottom: '-64px',
+                      height: '65px',
+                      backgroundColor: 'var(--bg-deep, #0f172a)',
+                      pointerEvents: 'none'
+                    }}
+                  />
+                  <div
+                    data-sheet-drag-handle="true"
                     {...createAdminSheetDragHandlers(() => setFaunaToDelete(null))}
                     style={{ touchAction: 'none', paddingTop: '0.2rem', paddingBottom: '0.75rem', cursor: isAdminSheetDragging ? 'grabbing' : 'grab', userSelect: 'none' }}
                   >
@@ -1026,17 +1044,17 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       margin: '0 auto 0.85rem auto',
                       border: '1px solid rgba(239, 68, 68, 0.2)'
                     }}>
-                      <AlertTriangle size={24} style={{ color: '#f87171' }} />
+                      <AlertTriangle size={24} style={{ color: 'var(--status-danger-text, #b91c1c)' }} />
                     </div>
                     <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-primary)', textAlign: 'center' }}>
-                      Hapus Postingan?
+                      Hapus Item Katalog?
                     </h3>
                   </div>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '1.5rem', lineHeight: '1.45', textAlign: 'center' }}>
-                    Apakah Anda yakin ingin menghapus postingan fauna <strong>"{faunaToDelete.name}"</strong>? Tindakan ini tidak dapat dibatalkan.
+                    Apakah Anda yakin ingin menghapus item <strong>"{faunaToDelete.name}"</strong>? Tindakan ini tidak dapat dibatalkan.
                   </p>
 
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <div data-sheet-footer="true" style={{ display: 'flex', gap: '0.5rem' }}>
                     <button
                       type="button"
                       data-back="true"
@@ -1050,7 +1068,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     <button
                       type="button"
                       className="btn-primary"
-                      style={{ flex: 1, minHeight: '44px', backgroundColor: '#ef4444', borderColor: '#ef4444', color: '#fff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
+                      style={{ flex: 1, minHeight: '44px', backgroundColor: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
                       onClick={async () => {
                         const deleted = await handleFaunaDelete(faunaToDelete.id)
                         if (deleted) {

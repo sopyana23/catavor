@@ -489,6 +489,7 @@ export const CustomDomainSettingsPanel: React.FC<CustomDomainSettingsPanelProps>
                 type="text"
                 disabled
                 aria-disabled="true"
+                aria-label="Pratinjau Nama Domain Kustom (terkunci di paket saat ini)"
                 value=""
                 placeholder="Contoh: brandanda.com atau katalog.brand.com"
                 className="form-input"
@@ -535,6 +536,7 @@ export const CustomDomainSettingsPanel: React.FC<CustomDomainSettingsPanelProps>
                   type="text"
                   className="form-input"
                   data-testid="custom-domain-input"
+                  aria-label="Nama Domain Kustom"
                   placeholder="Contoh: brandanda.com atau katalog.brand.com"
                   value={domainInput}
                   onChange={(e) => setDomainInput(e.target.value)}

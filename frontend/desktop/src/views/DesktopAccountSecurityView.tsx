@@ -367,6 +367,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                           <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Nama Lengkap Pengelola / Admin *</label>
                           <input 
                             type="text" 
+                            aria-label="Nama Lengkap Pengelola atau Admin"
                             className="form-input" 
                             placeholder="Nama lengkap Anda..."
                             value={profileForm.name}

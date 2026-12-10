@@ -1108,7 +1108,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                     borderRadius: '0.65rem',
                     backgroundColor: 'rgba(59, 130, 246, 0.08)',
                     border: '1.5px solid rgba(59, 130, 246, 0.35)',
-                    color: '#3b82f6',
+                    color: 'var(--primary-strong, #1d4ed8)',
                     fontSize: '0.8rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -1241,7 +1241,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                     )}
                     {unreadCount > 0 && (
                       <span style={{
-                        backgroundColor: '#ef4444',
+                        backgroundColor: '#b91c1c',
                         color: '#ffffff',
                         fontSize: '0.62rem',
                         fontWeight: 900,

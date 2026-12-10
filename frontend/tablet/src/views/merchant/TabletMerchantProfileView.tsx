@@ -387,6 +387,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                     </label>
                     <input
                       type="text"
+                      aria-label="Nama Lengkap Pengelola atau Admin"
                       className="form-input"
                       placeholder="Nama lengkap Anda..."
                       value={profileName}

@@ -1716,6 +1716,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                             <textarea
                               ref={merchantTicketTextareaRef}
                               rows={1}
+                              aria-label="Penjelasan klarifikasi atau tanggapan banding"
                               className="form-input"
                               placeholder="Ketik penjelasan klarifikasi atau tanggapan untuk Tim Kepatuhan Catavor... (Enter untuk kirim, Shift+Enter baris baru)"
                               value={ticketReplyText}
@@ -1902,7 +1903,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                           padding: '0.35rem 0.95rem',
                           borderRadius: '20px',
                           backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                          color: '#e11d48',
+                          color: 'var(--status-danger-text, #b91c1c)',
                           fontSize: '0.76rem',
                           fontWeight: 800,
                           letterSpacing: '0.04em',
@@ -1910,7 +1911,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                           marginBottom: '0.75rem',
                           border: '1px solid rgba(225, 29, 72, 0.2)'
                         }}>
-                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#e11d48' }} />
+                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--status-danger-text, #b91c1c)' }} />
                           Status: Profil Katalog Ditangguhkan (Suspended)
                         </div>
                         <h2 style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', margin: '0 0 0.65rem 0', letterSpacing: '-0.02em' }}>
@@ -1950,7 +1951,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                             <CheckCircle2 size={14} />
                           </div>
                           <div style={{ flex: 1, minWidth: 0, fontSize: '0.82rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
-                            <strong style={{ color: 'var(--text-primary)' }}>Konteks Penangguhan:</strong> Kasus ini berkaitan khusus dengan <span style={{ color: '#3b82f6', fontWeight: 700 }}>Profil Katalog: {settings.store_title || storeSlug || 'Katalog Ini'}</span> ({suspendedAppealInfo.caseId}), <em>bukan akun Google/Gmail pengguna</em>. Akun email Anda tetap aktif dan aman.
+                            <strong style={{ color: 'var(--text-primary)' }}>Konteks Penangguhan:</strong> Kasus ini berkaitan khusus dengan <span style={{ color: 'var(--primary-strong, #1d4ed8)', fontWeight: 700 }}>Profil Katalog: {settings.store_title || storeSlug || 'Katalog Ini'}</span> ({suspendedAppealInfo.caseId}), <em>bukan akun Google/Gmail pengguna</em>. Akun email Anda tetap aktif dan aman.
                           </div>
                         </div>
                       </div>
@@ -2087,7 +2088,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                               borderRadius: '0.85rem',
                               fontSize: '0.92rem',
                               fontWeight: 800,
-                              backgroundColor: '#10b981',
+                              backgroundColor: '#047857',
                               color: '#ffffff',
                               border: 'none',
                               cursor: extendingActivity ? 'not-allowed' : 'pointer',
@@ -2195,7 +2196,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                 padding: '0.15rem 0.6rem',
                                 borderRadius: '999px',
                                 backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                color: '#3b82f6',
+                                color: 'var(--primary-strong, #1d4ed8)',
                                 border: '1px solid rgba(59, 130, 246, 0.25)'
                               }}>
                                 {userStores.length} Profil Tersedia
@@ -2217,22 +2218,22 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                           gap: '0.65rem',
                           padding: '0.75rem 1.4rem',
                           borderRadius: '0.75rem',
-                          backgroundColor: '#3b82f6',
+                          backgroundColor: '#1d4ed8',
                           color: '#ffffff',
                           border: 'none',
                           fontSize: '0.86rem',
                           fontWeight: 800,
                           cursor: 'pointer',
-                          boxShadow: '0 4px 14px rgba(59, 130, 246, 0.35)',
+                          boxShadow: '0 4px 14px rgba(29, 78, 216, 0.35)',
                           transition: 'all 0.2s ease',
                           flexShrink: 0
                         }}
                         onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = '#2563eb';
+                          e.currentTarget.style.backgroundColor = '#1e40af';
                           e.currentTarget.style.transform = 'translateY(-1px)';
                         }}
                         onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = '#3b82f6';
+                          e.currentTarget.style.backgroundColor = '#1d4ed8';
                           e.currentTarget.style.transform = 'translateY(0)';
                         }}
                       >

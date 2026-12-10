@@ -255,10 +255,13 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
                     type="button"
                     id="btn-close-detail-preview"
                     data-testid="btn-close-detail-preview"
+                    aria-label="Tutup Pratinjau Detail"
                     onClick={handleCloseProductDetail}
                     style={{
-                      width: '38px',
-                      height: '38px',
+                      width: '44px',
+                      height: '44px',
+                      minWidth: '44px',
+                      minHeight: '44px',
                       borderRadius: '0.5rem',
                       border: '1px solid var(--border-light)',
                       backgroundColor: 'var(--bg-card)',
@@ -1061,7 +1064,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
                       padding: '0.5rem 1.25rem',
                       borderRadius: '0.55rem',
                       border: 'none',
-                      backgroundColor: targetActive ? '#10b981' : '#f59e0b',
+                      backgroundColor: targetActive ? '#047857' : '#b45309',
                       color: '#ffffff',
                       fontWeight: 700,
                       fontSize: '0.82rem',

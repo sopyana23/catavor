@@ -216,14 +216,14 @@ export const SharedStoreCoverField: React.FC<SharedStoreCoverFieldProps> = ({
               onClick={onRemove}
               data-cover-remove-btn="true"
               style={{
-                minHeight: isTouch ? '40px' : '32px',
+                minHeight: isTouch ? '44px' : '36px',
                 padding: '0.35rem 0.72rem',
                 fontSize: '0.74rem',
                 fontWeight: 700,
                 borderRadius: '0.45rem',
                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
                 border: '1px solid rgba(239, 68, 68, 0.28)',
-                color: '#ef4444',
+                color: 'var(--status-danger-text, #b91c1c)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
@@ -345,6 +345,7 @@ export const SharedStoreCoverField: React.FC<SharedStoreCoverFieldProps> = ({
       {/* Direct URL Fallback */}
       <input
         type="text"
+        aria-label="Tautan URL gambar sampul toko"
         className={formFactor === 'tablet' ? undefined : 'form-input'}
         placeholder="Atau tempel URL gambar sampul langsung..."
         value={visibleImageUrlValue(coverUrl)}
@@ -363,7 +364,7 @@ export const SharedStoreCoverField: React.FC<SharedStoreCoverFieldProps> = ({
                 boxSizing: 'border-box',
               }
             : formFactor === 'mobile'
-              ? { fontSize: '0.82rem' }
+              ? { fontSize: '0.82rem', minHeight: '44px' }
               : undefined
         }
       />

@@ -8,6 +8,7 @@ import {
   Eye,
   MessageCircle,
   ArrowUpRight,
+  ArrowRight,
   Star,
   Search,
   RefreshCw,
@@ -952,7 +953,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               border: '1px solid rgba(16, 185, 129, 0.25)',
               fontSize: '0.75rem',
               fontWeight: 700,
-              color: '#10b981'
+              color: 'var(--status-success-text, #047857)'
             }}
             title="Sistem secara otomatis mendeteksi dan memblokir bot web scraper, crawler mesin pencari, serta spam refresh agar data kunjungan Anda 100% murni manusia."
           >
@@ -1001,7 +1002,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 borderRadius: '0.5rem',
                 border: '1px solid rgba(59, 130, 246, 0.4)',
                 backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                color: '#3b82f6',
+                color: 'var(--primary-strong, #1d4ed8)',
                 cursor: 'pointer',
                 transition: 'var(--transition-fast)'
               }}
@@ -1024,7 +1025,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 borderRadius: '0.5rem',
                 border: '1px solid rgba(16, 185, 129, 0.4)',
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                color: '#10b981',
+                color: 'var(--status-success-text, #047857)',
                 cursor: 'pointer'
               }}
             >
@@ -1106,7 +1107,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   alignItems: 'center',
                   gap: '0.2rem',
                   backgroundColor: analyticsData.growth.store_views_growth_percent > 0 ? 'rgba(16, 185, 129, 0.12)' : analyticsData.growth.store_views_growth_percent < 0 ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-deep)',
-                  color: analyticsData.growth.store_views_growth_percent > 0 ? '#10b981' : analyticsData.growth.store_views_growth_percent < 0 ? '#ef4444' : 'var(--text-secondary)'
+                  color: analyticsData.growth.store_views_growth_percent > 0 ? 'var(--status-success-text, #047857)' : analyticsData.growth.store_views_growth_percent < 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-secondary)'
                 }}
               >
                 {analyticsData.growth.store_views_growth_percent > 0 ? (
@@ -1187,7 +1188,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             style={{ 
               fontSize: '1.75rem', 
               fontWeight: 800, 
-              color: '#10b981', 
+              color: 'var(--status-success-text, #047857)', 
               letterSpacing: '-0.02em',
               fontVariantNumeric: 'tabular-nums',
               whiteSpace: 'nowrap',
@@ -1212,7 +1213,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   alignItems: 'center',
                   gap: '0.2rem',
                   backgroundColor: analyticsData.growth.total_actions_growth_percent > 0 ? 'rgba(16, 185, 129, 0.12)' : analyticsData.growth.total_actions_growth_percent < 0 ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-deep)',
-                  color: analyticsData.growth.total_actions_growth_percent > 0 ? '#10b981' : analyticsData.growth.total_actions_growth_percent < 0 ? '#ef4444' : 'var(--text-secondary)'
+                  color: analyticsData.growth.total_actions_growth_percent > 0 ? 'var(--status-success-text, #047857)' : analyticsData.growth.total_actions_growth_percent < 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-secondary)'
                 }}
               >
                 {analyticsData.growth.total_actions_growth_percent > 0 ? (
@@ -1310,7 +1311,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <Activity size={16} />
             </div>
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: bounceRate > 50 ? '#f59e0b' : '#10b981', letterSpacing: '-0.02em' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: bounceRate > 50 ? 'var(--status-warning-text, #92400e)' : 'var(--status-success-text, #047857)', letterSpacing: '-0.02em' }}>
             {bounceRate.toFixed(1)}%
           </div>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
@@ -1336,7 +1337,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
           {/* Direct WA */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#10b981', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--status-success-text, #047857)', marginBottom: '0.35rem' }}>
               <MessageCircle size={16} />
               <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>WhatsApp Langsung</span>
             </div>
@@ -1348,7 +1349,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
           {/* Marketplace */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#f97316', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--status-warning-text, #92400e)', marginBottom: '0.35rem' }}>
               <ShoppingBag size={16} />
               <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>Marketplace Pihak ke-3</span>
             </div>
@@ -1360,7 +1361,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
           {/* Rekber Syariah */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#3b82f6', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-strong, #1d4ed8)', marginBottom: '0.35rem' }}>
               <ShieldCheck size={16} />
               <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>Rekber Syariah</span>
             </div>
@@ -1372,7 +1373,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
           {/* Video Engagement */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#a855f7', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--status-info-text, #0369a1)', marginBottom: '0.35rem' }}>
               <Video size={16} />
               <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>Video / Tour Clicks</span>
             </div>
@@ -1602,16 +1603,20 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 style={{
                   backgroundColor: 'transparent',
                   border: 'none',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   fontWeight: 700,
                   fontSize: '0.72rem',
                   cursor: 'pointer',
                   textDecoration: 'underline',
                   padding: 0,
-                  whiteSpace: 'nowrap'
+                  whiteSpace: 'nowrap',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem'
                 }}
               >
-                Aktifkan Skala Adaptif →
+                <span>Aktifkan Skala Adaptif</span>
+                <ArrowRight size={13} />
               </button>
             )}
           </div>
@@ -2097,7 +2102,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                         <span style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{ts.views.toLocaleString('id-ID')} tayangan</span>
                         <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>({ts.percentage.toFixed(1)}%)</span>
-                        <span style={{ fontSize: '0.7rem', color: ts.conversion_rate_percent > 0 ? '#10b981' : 'var(--text-secondary)', fontWeight: 700, backgroundColor: 'var(--bg-deep)', padding: '0.1rem 0.35rem', borderRadius: '4px', border: '1px solid var(--border-light)' }}>
+                        <span style={{ fontSize: '0.7rem', color: ts.conversion_rate_percent > 0 ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)', fontWeight: 700, backgroundColor: 'var(--bg-deep)', padding: '0.1rem 0.35rem', borderRadius: '4px', border: '1px solid var(--border-light)' }}>
                           {ts.conversion_rate_percent.toFixed(1)}% CR
                         </span>
                       </div>
@@ -2144,7 +2149,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             {/* Step 1: Kunjungan Toko */}
             <div style={{ padding: '0.6rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>1</span>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: 'var(--primary-strong, #1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>1</span>
                 <div>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Kunjungan Katalog</span>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Total Kunjungan Toko</span>
@@ -2165,19 +2170,19 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             {/* Step 2: Eksplorasi Produk */}
             <div style={{ padding: '0.6rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'rgba(139, 92, 246, 0.15)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>2</span>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'rgba(139, 92, 246, 0.15)', color: 'var(--primary-strong, #6d28d9)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>2</span>
                 <div>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Detail Produk Dilihat</span>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Minat Terhadap Item Tertentu</span>
                 </div>
               </div>
-              <strong title={`Total: ${productViews.toLocaleString('id-ID')}`} style={{ fontSize: '0.95rem', fontWeight: 800, color: '#8b5cf6', fontVariantNumeric: 'tabular-nums' }}>{formatMetricDesktop(productViews)}</strong>
+              <strong title={`Total: ${productViews.toLocaleString('id-ID')}`} style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--primary-strong, #6d28d9)', fontVariantNumeric: 'tabular-nums' }}>{formatMetricDesktop(productViews)}</strong>
             </div>
 
             {/* Dropdown rate 2 -> 3 */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', paddingLeft: '1.25rem', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
               <span style={{ width: '1.5px', height: '14px', backgroundColor: 'var(--border-light)' }} />
-              <span style={{ color: '#10b981', fontWeight: 700 }}>
+              <span style={{ color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                 {analyticsData?.funnel?.product_to_action_rate ? `${analyticsData.funnel.product_to_action_rate.toFixed(1)}%` : productViews > 0 ? `${((totalActions / productViews) * 100).toFixed(1)}%` : '0%'}
               </span>
               <span>lanjut klik aksi (WA, platform, rekber, video)</span>
@@ -2189,14 +2194,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               style={{ padding: '0.6rem 0.85rem', borderRadius: '0.65rem', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#10b981', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>3</span>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#047857', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800 }}>3</span>
                 <div>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Total Klik Direct &amp; Kontak</span>
-                  <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 600 }}>Gabungan WA, Tautan Platform, Rekber &amp; Video</span>
+                  <span style={{ fontSize: '0.68rem', color: 'var(--status-success-text, #047857)', fontWeight: 600 }}>Gabungan WA, Tautan Platform, Rekber &amp; Video</span>
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <strong title={`Total: ${totalActions.toLocaleString('id-ID')}`} style={{ fontSize: '0.95rem', fontWeight: 800, color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>{formatMetricDesktop(totalActions)}</strong>
+                <strong title={`Total: ${totalActions.toLocaleString('id-ID')}`} style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--status-success-text, #047857)', fontVariantNumeric: 'tabular-nums' }}>{formatMetricDesktop(totalActions)}</strong>
                 <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block' }}>CR: {conversionRate.toFixed(1)}%</span>
               </div>
             </div>
@@ -2264,7 +2269,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span style={{ color: 'var(--text-secondary)' }}>{dev.views.toLocaleString('id-ID')} ({dev.percentage.toFixed(0)}%)</span>
                           {(dev.conversion_rate_percent || 0) > 0 && (
-                            <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700 }}>
+                            <span style={{ fontSize: '0.68rem', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                               {(dev.conversion_rate_percent || 0).toFixed(0)}% CR
                             </span>
                           )}
@@ -2369,7 +2374,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         borderRadius: '6px',
                         border: '1px solid var(--border-light)',
                         backgroundColor: 'var(--bg-card)',
-                        color: '#10b981',
+                        color: 'var(--status-success-text, #047857)',
                         fontSize: '0.68rem',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -2413,19 +2418,19 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem' }}>
-                          <span style={{ color: isOthers ? '#10b981' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <span style={{ color: isOthers ? 'var(--status-success-text, #047857)' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <span>{br.name || br.dimension_value}</span>
                             {isInApp && (
-                              <span style={{ fontSize: '0.6rem', padding: '0.05rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: '#ec4899', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.6rem', padding: '0.05rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(236, 72, 153, 0.15)', color: 'var(--status-danger-text, #be185d)', fontWeight: 700 }}>
                                 In-App
                               </span>
                             )}
-                            {isOthers && <ArrowUpRight size={12} style={{ color: '#10b981' }} />}
+                            {isOthers && <ArrowUpRight size={12} style={{ color: 'var(--status-success-text, #047857)' }} />}
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <span style={{ color: 'var(--text-secondary)' }}>{br.views.toLocaleString('id-ID')} ({br.percentage.toFixed(0)}%)</span>
                             {(br.conversion_rate_percent || 0) > 0 && (
-                              <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.68rem', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                                 {(br.conversion_rate_percent || 0).toFixed(0)}% CR
                               </span>
                             )}
@@ -2467,7 +2472,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         borderRadius: '6px',
                         border: '1px solid var(--border-light)',
                         backgroundColor: 'var(--bg-card)',
-                        color: '#f59e0b',
+                        color: 'var(--status-warning-text, #92400e)',
                         fontSize: '0.68rem',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -2510,9 +2515,9 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem' }}>
-                          <span style={{ color: isOthers ? '#f59e0b' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <span style={{ color: isOthers ? 'var(--status-warning-text, #92400e)' : 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <span>{loc.name || loc.dimension_value}</span>
-                            {isOthers && <ArrowUpRight size={12} style={{ color: '#f59e0b' }} />}
+                            {isOthers && <ArrowUpRight size={12} style={{ color: 'var(--status-warning-text, #92400e)' }} />}
                           </span>
                           <span style={{ color: 'var(--text-secondary)' }}>{loc.views.toLocaleString('id-ID')} ({loc.percentage.toFixed(0)}%)</span>
                         </div>
@@ -2593,7 +2598,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   <Radio size={15} style={{ color: '#10b981' }} />
                   <span>Aktivitas Pengunjung Terkini (Real-Time Live Feed)</span>
                 </span>
-                <span style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: 700 }}>
+                <span style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: 'var(--status-success-text, #047857)', fontWeight: 700 }}>
                   Ring Buffer Aktif
                 </span>
               </div>
@@ -2616,7 +2621,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       borderRadius: '0.4rem',
                       border: `1px solid ${liveEventFilter === f.key ? '#10b981' : 'var(--border-light)'}`,
                       backgroundColor: liveEventFilter === f.key ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-card)',
-                      color: liveEventFilter === f.key ? '#10b981' : 'var(--text-secondary)',
+                      color: liveEventFilter === f.key ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)',
                       fontSize: '0.7rem',
                       fontWeight: liveEventFilter === f.key ? 700 : 500,
                       cursor: 'pointer'
@@ -2722,6 +2727,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <Search size={14} style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
               <input
                 type="text"
+                aria-label="Cari item katalog pada daftar analitik"
                 placeholder="Cari item katalog..."
                 value={productSearch}
                 onChange={e => setProductSearch(e.target.value)}
@@ -3179,7 +3185,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         style={{
                           fontSize: '0.78rem',
                           fontWeight: 800,
-                          color: ctr >= 5 ? '#10b981' : ctr >= 2 ? 'var(--primary)' : '#f59e0b',
+                          color: ctr >= 5 ? 'var(--status-success-text, #047857)' : ctr >= 2 ? 'var(--primary-strong, var(--primary))' : 'var(--status-warning-text, #92400e)',
                           backgroundColor: ctr >= 5 ? 'rgba(16, 185, 129, 0.12)' : ctr >= 2 ? 'var(--primary-glow)' : 'rgba(245, 158, 11, 0.12)',
                           border: ctr >= 5 ? '1px solid rgba(16, 185, 129, 0.3)' : ctr >= 2 ? '1px solid var(--border-light)' : '1px solid rgba(245, 158, 11, 0.3)',
                           padding: '0.25rem 0.65rem',
@@ -3228,7 +3234,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-card)', padding: '0.2rem 0.55rem', borderRadius: '6px', border: '1px solid var(--border-light)' }}>
                         <Zap size={13} style={{ color: '#10b981' }} />
-                        <span title={`Aksi: ${itemActions.toLocaleString('id-ID')}`} style={{ fontWeight: 700, color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>{formatMetricDesktop(itemActions)}</span>
+                        <span title={`Aksi: ${itemActions.toLocaleString('id-ID')}`} style={{ fontWeight: 700, color: 'var(--status-success-text, #047857)', fontVariantNumeric: 'tabular-nums' }}>{formatMetricDesktop(itemActions)}</span>
                         <span>aksi peminat</span>
                       </div>
                     </div>

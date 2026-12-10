@@ -343,6 +343,7 @@ export const VideoPreviewInput: React.FC<{
       <div style={{ position: 'relative' }}>
         <input
           type="url"
+          aria-label={label || 'Tautan Video Showcase'}
           className="form-input"
           value={value}
           onChange={(e) => onChange(e.target.value)}

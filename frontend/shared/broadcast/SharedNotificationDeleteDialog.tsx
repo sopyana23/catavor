@@ -94,7 +94,7 @@ export const SharedNotificationDeleteDialog: React.FC<SharedNotificationDeleteDi
   }, [action, onCancel, onConfirm]);
 
   const copy = action ? buildNotificationDeleteCopy(action) : null;
-  const btnMinHeight = touchFriendly ? '44px' : '40px';
+  const btnMinHeight = touchFriendly ? '46px' : '40px';
 
   return (
     <>
@@ -248,8 +248,8 @@ export const SharedNotificationDeleteDialog: React.FC<SharedNotificationDeleteDi
                   minHeight: btnMinHeight,
                   padding: '0.55rem 1.25rem',
                   borderRadius: '0.65rem',
-                  border: '1px solid rgba(239, 68, 68, 0.45)',
-                  backgroundColor: '#ef4444',
+                  border: '1px solid rgba(185, 28, 28, 0.55)',
+                  backgroundColor: '#b91c1c',
                   color: '#ffffff',
                   fontSize: '0.84rem',
                   fontWeight: 800,

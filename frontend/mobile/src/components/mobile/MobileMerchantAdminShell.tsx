@@ -1,5 +1,5 @@
 import { isPlatformAdmin, isSuperAdmin, getRoleBadge } from '../../utils/rbac';
-import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronLeft, ChevronRight, Loader, Layers, Package, Database, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
+import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Database, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { PendingPaymentBanner } from '../../../../shared/finance/PendingPaymentBanner';
@@ -633,7 +633,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                     padding: '0.28rem 0.85rem',
                                     borderRadius: '999px',
                                     backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                                    color: '#e11d48',
+                                    color: 'var(--status-danger-text, #b91c1c)',
                                     fontSize: '0.7rem',
                                     fontWeight: 800,
                                     letterSpacing: '0.05em',
@@ -641,7 +641,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                     marginBottom: '0.55rem',
                                     border: '1px solid rgba(225, 29, 72, 0.22)'
                                   }}>
-                                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#e11d48' }} />
+                                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--status-danger-text, #b91c1c)' }} />
                                     Status: Profil Katalog Ditangguhkan
                                   </div>
                                   <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.45rem 0', letterSpacing: '-0.01em' }}>
@@ -813,7 +813,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         borderRadius: '0.75rem',
                                         fontSize: '0.86rem',
                                         fontWeight: 800,
-                                        backgroundColor: '#10b981',
+                                        backgroundColor: '#047857',
                                         color: '#ffffff',
                                         border: 'none',
                                         cursor: extendingActivity ? 'not-allowed' : 'pointer',
@@ -1112,7 +1112,8 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         }}
                                       >
                                         <Layers size={13} />
-                                        <span>Ganti ▾</span>
+                                        <span>Ganti</span>
+                                        <ChevronDown size={12} />
                                       </button>
                                     </div>
 
@@ -1973,6 +1974,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           <Search className="search-icon" />
                                           <input
                                             type="text"
+                                            aria-label="Cari nama item, kategori, atau deskripsi"
                                             className="search-input"
                                             placeholder="Cari nama item, kategori, atau deskripsi..."
                                             value={adminSearch}

@@ -1245,6 +1245,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
               <div style={{ position: 'relative' }}>
                 <input
                   type="text"
+                  aria-label="Cari ID atau judul tiket bantuan"
                   placeholder="Cari ID atau judul tiket..."
                   value={ticketSearch}
                   onChange={(e) => setTicketSearch(e.target.value)}

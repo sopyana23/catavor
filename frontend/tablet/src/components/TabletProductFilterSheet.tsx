@@ -502,23 +502,26 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
                 <Search size={14} color="var(--text-muted)" />
                 <input
                   type="text"
+                  aria-label="Cari kategori produk"
                   placeholder="Cari kategori..."
                   value={categorySearchQuery}
                   onChange={(e) => setCategorySearchQuery(e.target.value)}
                   style={{
                     flex: 1,
+                    minHeight: '44px',
                     background: 'transparent',
                     border: 'none',
                     color: 'var(--text-primary)',
-                    fontSize: '0.8rem',
+                    fontSize: '0.84rem',
                     outline: 'none'
                   }}
                 />
                 {categorySearchQuery && (
                   <button
                     type="button"
+                    aria-label="Hapus pencarian kategori"
                     onClick={() => setCategorySearchQuery('')}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                    style={{ minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
                   >
                     <X size={14} />
                   </button>
@@ -565,13 +568,15 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
                 {tempCategoryId === 'all' && <Check size={15} strokeWidth={3} color="var(--primary)" />}
               </button>
 
-              {filteredCategories.map((c) => {
-                const isSelected = String(tempCategoryId) === String(c.id);
+              {filteredCategories.map((c, idx) => {
+                const catId = typeof c === 'string' ? c : String(c.id ?? idx);
+                const catName = typeof c === 'string' ? c : (c.name || String(c.id || 'Kategori'));
+                const isSelected = String(tempCategoryId) === catId;
                 return (
                   <button
-                    key={c.id}
+                    key={catId}
                     type="button"
-                    onClick={() => setTempCategoryId(String(c.id))}
+                    onClick={() => setTempCategoryId(catId)}
                     style={{
                       padding: '0.55rem 0.75rem',
                       borderRadius: '0.65rem',
@@ -588,15 +593,15 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
                       backgroundColor: isSelected
                         ? 'var(--primary-glow)'
                         : 'var(--bg-deep)',
-                      color: isSelected ? 'var(--primary)' : 'var(--text-primary)',
+                      color: isSelected ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease'
                     }}
                   >
                     <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {c.name}
+                      {catName}
                     </span>
-                    {isSelected && <Check size={15} strokeWidth={3} color="var(--primary)" />}
+                    {isSelected && <Check size={15} strokeWidth={3} color="var(--primary-strong, var(--primary))" />}
                   </button>
                 );
               })}
@@ -647,7 +652,7 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
               borderRadius: '0.65rem',
               border: 'none',
               backgroundColor: 'var(--primary)',
-              color: '#ffffff',
+              color: 'var(--on-primary, #ffffff)',
               fontWeight: 800,
               fontSize: '0.88rem',
               display: 'inline-flex',

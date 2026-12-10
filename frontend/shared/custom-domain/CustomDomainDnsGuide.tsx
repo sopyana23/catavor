@@ -468,7 +468,7 @@ export const CustomDomainDnsGuide: React.FC<CustomDomainDnsGuideProps> = ({
               klik <em>Add a Site</em> plan Free dan ganti Nameserver di registrar domain Anda ke 2 Nameserver Cloudflare).
             </li>
             <li>
-              Buka menu <strong>DNS → Records</strong>. Jika masih ada record <code>A</code> atau <code>CNAME</code> lama untuk host{' '}
+              Buka menu <strong>DNS / Records</strong>. Jika masih ada record <code>A</code> atau <code>CNAME</code> lama untuk host{' '}
               <code>{routingHostLabel}</code> yang mengarah ke server lama/parkir, hapus terlebih dahulu.
             </li>
             <li>
@@ -477,7 +477,7 @@ export const CustomDomainDnsGuide: React.FC<CustomDomainDnsGuideProps> = ({
             </li>
             <li>
               (Opsional untuk <code>www</code>) Bila ingin alamat <code>www.{displayDomain}</code> ikut aktif, tambahkan{' '}
-              <code>A</code> record Name <code>www</code> → <code>{effectiveEdgeIP}</code> (DNS Only).
+              <code>A</code> record Name <code>www</code> ke <code>{effectiveEdgeIP}</code> (DNS Only).
             </li>
             <li>
               Kembali ke halaman ini, klik tombol <strong>Verifikasi DNS Sekarang</strong>. Setelah status hijau, akses{' '}

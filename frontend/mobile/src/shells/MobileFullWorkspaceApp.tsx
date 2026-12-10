@@ -2435,25 +2435,58 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [adminSheetDragY, setAdminSheetDragY] = useState(0);
   const [isAdminSheetDragging, setIsAdminSheetDragging] = useState(false);
   const adminSheetStartYRef = useRef(0);
-  const createAdminSheetDragHandlers = (onDismiss: () => void) => ({
-    onTouchStart: (e: React.TouchEvent) => {
-      adminSheetStartYRef.current = e.touches[0].clientY;
+  const adminSheetDraggingRef = useRef(false);
+  const adminSheetDragYRef = useRef(0);
+  const adminSheetClosingRef = useRef(false);
+  const createAdminSheetDragHandlers = (onDismiss: () => void) => {
+    const startDrag = (clientY: number) => {
+      if (adminSheetClosingRef.current) return;
+      adminSheetStartYRef.current = clientY;
+      adminSheetDraggingRef.current = true;
+      adminSheetDragYRef.current = 0;
       setIsAdminSheetDragging(true);
-    },
-    onTouchMove: (e: React.TouchEvent) => {
-      if (!isAdminSheetDragging) return;
-      const delta = e.touches[0].clientY - adminSheetStartYRef.current;
-      setAdminSheetDragY(delta);
-    },
-    onTouchEnd: () => {
-      if (!isAdminSheetDragging) return;
+    };
+    const moveDrag = (clientY: number) => {
+      if (!adminSheetDraggingRef.current || adminSheetClosingRef.current) return;
+      const delta = clientY - adminSheetStartYRef.current;
+      const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+      adminSheetDragYRef.current = nextY;
+      setAdminSheetDragY(nextY);
+    };
+    const endDrag = () => {
+      if (!adminSheetDraggingRef.current) return;
+      adminSheetDraggingRef.current = false;
       setIsAdminSheetDragging(false);
-      if (adminSheetDragY > 70) {
-        onDismiss();
+      if (adminSheetDragYRef.current >= 70) {
+        adminSheetClosingRef.current = true;
+        const exitY = typeof window !== 'undefined' ? Math.max(window.innerHeight, 640) : 720;
+        adminSheetDragYRef.current = exitY;
+        setAdminSheetDragY(exitY);
+        window.setTimeout(() => {
+          onDismiss();
+          adminSheetDragYRef.current = 0;
+          setAdminSheetDragY(0);
+          adminSheetClosingRef.current = false;
+        }, 220);
+        return;
       }
+      adminSheetDragYRef.current = 0;
       setAdminSheetDragY(0);
-    }
-  });
+    };
+    return {
+      onTouchStart: (e: React.TouchEvent) => {
+        if (e.touches[0]) startDrag(e.touches[0].clientY);
+      },
+      onTouchMove: (e: React.TouchEvent) => {
+        if (e.touches[0]) moveDrag(e.touches[0].clientY);
+      },
+      onTouchEnd: endDrag,
+      onTouchCancel: endDrag,
+      onMouseDown: (e: React.MouseEvent) => startDrag(e.clientY),
+      onMouseMove: (e: React.MouseEvent) => moveDrag(e.clientY),
+      onMouseUp: endDrag
+    };
+  };
 
   // Mobile Discard Confirmation Sheet State
   const [showDiscardConfirmSheet, setShowDiscardConfirmSheet] = useState<boolean>(false);
