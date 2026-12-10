@@ -1,4 +1,4 @@
-import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, BookOpen, Info } from 'lucide-react';
+import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, BookOpen, Info, Search, SlidersHorizontal, X } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
 import { resolveActiveStoreSlug, getMobileHeaderScale, appendViewParam } from '../../utils/mobileLightRouteUtils';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -23,15 +23,22 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     activityTotal,
     adminSubTab,
     adminUser,
+    availableProductTypes,
     catalogMetrics,
+    classFilter,
     closeAllTransientOverlays,
+    debouncedSearch,
     error,
     getStoreSlug,
     goToAbout,
     goToCatalog,
+    habitatFilter,
     isBottomNavVisible,
+    isCatalogLoading,
     isCreatingTicket,
+    isDetailActive,
     isFilterHidden,
+    isHybridStore,
     isPublicPreviewMode,
     isStoreOwner,
     isSuspendedAccountState,
@@ -43,22 +50,31 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     openCreateSheet,
     openStoreChooserModal,
     paginatedAdminItems,
+    productTypeCounts,
+    productTypeFilter,
     renderMobilePreviewBar,
+    search,
     selectedNotification,
     selectedTicket,
+    serverCatalogItems,
     setAboutSubView,
     setActionMenuData,
     setActiveTab,
     setAdminSubTab,
+    setClassFilter,
     setEditId,
     setIsCreatingTicket,
     setMobileAccountSubTab,
     setMobileSettingsTab,
     setMobileSubPageView,
+    setProductTypeFilter,
+    setSearch,
     setSelectedNotification,
     setSelectedTicket,
+    setShowFilterSheet,
     setTicketNewAttachments,
     settings,
+    sortBy,
     storeQuota,
     storeSlug,
     tickets,
@@ -69,6 +85,9 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
   } = ctx;
 
   const [hasScrolledPastDynamicHero, setHasScrolledPastDynamicHero] = React.useState(false);
+  const [hasScrolledPastCatalogFilter, setHasScrolledPastCatalogFilter] = React.useState(false);
+  const [isHeaderSearchExpanded, setIsHeaderSearchExpanded] = React.useState(false);
+  const headerSearchInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const resolvedThemeConfig = React.useMemo(
     () => normalizeStorefrontThemeConfig(settings?.theme_config, settings?.store_theme || 'navy'),
@@ -133,17 +152,87 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
       hasMobileCatalogCover,
     });
     setHasScrolledPastDynamicHero(false);
+    setHasScrolledPastCatalogFilter(false);
+    setIsHeaderSearchExpanded(false);
   }
+
+  const hasCatalogFilterBarInDom =
+    activeTab === 'catalog' &&
+    !error &&
+    !loading &&
+    !isStoreSuspendedOrBanned &&
+    !(
+      totalCatalogItemsCount === 0 &&
+      (serverCatalogItems?.length ?? 0) === 0 &&
+      !isCatalogLoading &&
+      catalogMetrics !== null &&
+      !(debouncedSearch || '').trim() &&
+      (productTypeFilter || 'all') === 'all' &&
+      (classFilter || 'all') === 'all' &&
+      (habitatFilter || 'all') === 'all'
+    );
+
+  const isMorphingCatalogHeaderActive =
+    hasCatalogFilterBarInDom && (hasScrolledPastCatalogFilter || isHeaderSearchExpanded);
+  const isHeaderSearchOpen = isHeaderSearchExpanded && hasCatalogFilterBarInDom && !isDetailActive;
+
+  const handleCatalogFilterPassedChange = React.useCallback((passed: boolean) => {
+    setHasScrolledPastCatalogFilter(passed);
+  }, []);
+
+  React.useEffect(() => {
+    if (isHeaderSearchOpen) {
+      const timer = window.setTimeout(() => {
+        headerSearchInputRef.current?.focus({ preventScroll: true });
+      }, 30);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isHeaderSearchOpen]);
+
+  const activeCatalogFilterCount =
+    ((productTypeFilter && productTypeFilter !== 'all') ? 1 : 0) +
+    ((classFilter && classFilter !== 'all') ? 1 : 0) +
+    ((habitatFilter && habitatFilter !== 'all') ? 1 : 0) +
+    ((sortBy && sortBy !== 'newest') ? 1 : 0);
+
+  const productTypeLabelMap: Record<string, string> = {
+    physical: 'Barang',
+    food: 'Kuliner',
+    service: 'Jasa',
+    digital: 'Digital',
+    plant: 'Tanaman',
+    fauna: 'Hewan',
+    property: 'Properti',
+  };
+
+  const sortLabelMap: Record<string, string> = {
+    price_asc: 'Termurah',
+    price_desc: 'Tertinggi',
+    name_asc: 'A - Z',
+    oldest: 'Terlama',
+  };
+
+  const activeScopeLabel =
+    classFilter && classFilter !== 'all'
+      ? classFilter
+      : productTypeFilter && productTypeFilter !== 'all'
+        ? (productTypeLabelMap[productTypeFilter] || productTypeFilter)
+        : sortBy && sortBy !== 'newest'
+          ? (sortLabelMap[sortBy] || 'Diurutkan')
+          : '';
 
   // Keep the compact top bar hidden while the single dynamic hero/profile header is visible on screen
   // (Catalog Boutique Centered, Catalog Overlap Cover, OR Tentang Kami bento/editorial/showcase), and reveal
-  // it smoothly only after scrolling past that hero + scrolling upward so the 3-dots menu stays reachable
-  // everywhere without ever showing duplicate headers.
+  // it smoothly only after scrolling past that hero/filter + scrolling upward so search, filter, and menu stay reachable.
   const isDeferredCompactHeaderVisible =
-    isDeferredMobileTopHeader && hasScrolledPastDynamicHero && !isFilterHidden;
-  const topStackVisibilityClass = isDeferredMobileTopHeader
-    ? (isDeferredCompactHeaderVisible ? 'scroll-visible' : 'scroll-hidden')
-    : (isFilterHidden ? 'scroll-hidden' : 'scroll-visible');
+    isDeferredMobileTopHeader &&
+    (hasScrolledPastDynamicHero || (activeTab === 'catalog' && hasScrolledPastCatalogFilter)) &&
+    (!isFilterHidden || isHeaderSearchOpen);
+  const topStackVisibilityClass = isHeaderSearchOpen
+    ? 'scroll-visible'
+    : isDeferredMobileTopHeader
+      ? (isDeferredCompactHeaderVisible ? 'scroll-visible' : 'scroll-hidden')
+      : (isFilterHidden ? 'scroll-hidden' : 'scroll-visible');
 
   const catalogViewCtx = React.useMemo(
     () => ({
@@ -157,6 +246,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
       isDeferredMobileTopHeader,
       isDeferredCompactHeaderVisible,
       onDynamicHeroPassedChange: setHasScrolledPastDynamicHero,
+      onCatalogFilterPassedChange: handleCatalogFilterPassedChange,
     }),
     [
       ctx,
@@ -168,6 +258,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
       isDeferredAboutHero,
       isDeferredMobileTopHeader,
       isDeferredCompactHeaderVisible,
+      handleCatalogFilterPassedChange,
     ],
   );
 
@@ -181,6 +272,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
           {!(activeTab === 'admin' && !token) && (
             <div
               ref={mobileTopStackRef}
+              data-header-search-expanded={isHeaderSearchOpen ? 'true' : undefined}
               aria-hidden={isDeferredMobileTopHeader && !isDeferredCompactHeaderVisible ? true : undefined}
               className={`mobile-sticky-top-stack ${isDeferredMobileTopHeader ? 'mobile-sticky-top-stack--deferred-hero' : ''} ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${topStackVisibilityClass}`}
             >
@@ -222,7 +314,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                   </div>
                 </header>
               ) : (
-                <header className={`mobile-header${activeTab !== 'admin' ? ' catavor-public-header' : ''}`}>
+                <header className={`mobile-header${activeTab !== 'admin' ? ' catavor-public-header' : ''}${isMorphingCatalogHeaderActive ? ' is-floating-dock' : ''}`}>
                   <div className="container">
                     {(() => {
                       // About Page Sub-View: QR Code Sub-Page Header
@@ -715,6 +807,242 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       const scale = getMobileHeaderScale(titleText);
                       const isCompactDeferredBar = isDeferredMobileTopHeader;
                       const isDeferredBarHidden = isCompactDeferredBar && !isDeferredCompactHeaderVisible;
+
+                      // Unified Morphing Header Capsule (Opsi 1): Active when user has scrolled past in-flow catalog filter
+                      if (isMorphingCatalogHeaderActive) {
+                        const trimmedQuery = (search || '').trim();
+                        const hasAnyActiveFilter = Boolean(trimmedQuery) || activeCatalogFilterCount > 0;
+                        const capsuleText = trimmedQuery
+                          ? trimmedQuery
+                          : activeScopeLabel
+                            ? `Cari · ${activeScopeLabel}`
+                            : 'Cari di katalog...';
+
+                        if (isHeaderSearchOpen) {
+                          return (
+                            <div className="morph-expanded-search-shell">
+                              <div className="morph-expanded-row">
+                                <div className="morph-expanded-input-wrap">
+                                  <Search
+                                    size={15}
+                                    style={{
+                                      position: 'absolute',
+                                      left: '0.8rem',
+                                      color: 'var(--primary-strong, var(--primary))',
+                                      pointerEvents: 'none',
+                                    }}
+                                  />
+                                  <input
+                                    ref={headerSearchInputRef}
+                                    type="text"
+                                    className="morph-expanded-input"
+                                    aria-label="Cari item katalog"
+                                    placeholder="Cari item katalog..."
+                                    value={search || ''}
+                                    onChange={(e) => setSearch?.(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Escape' || e.key === 'Enter') {
+                                        e.currentTarget.blur();
+                                        setIsHeaderSearchExpanded(false);
+                                      }
+                                    }}
+                                  />
+                                  {Boolean(search) && (
+                                    <button
+                                      type="button"
+                                      aria-label="Hapus pencarian"
+                                      onClick={() => {
+                                        setSearch?.('');
+                                        headerSearchInputRef.current?.focus({ preventScroll: true });
+                                      }}
+                                      className="search-clear-btn"
+                                    >
+                                      <span
+                                        style={{
+                                          width: '22px',
+                                          height: '22px',
+                                          borderRadius: '50%',
+                                          backgroundColor: 'rgba(148, 163, 184, 0.2)',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                        }}
+                                      >
+                                        <X size={13} />
+                                      </span>
+                                    </button>
+                                  )}
+                                </div>
+
+                                <button
+                                  type="button"
+                                  className={`morph-expanded-filter-btn ${activeCatalogFilterCount > 0 ? 'is-active' : ''}`}
+                                  aria-label="Filter dan urutkan katalog"
+                                  title="Filter Kategori & Urutan Katalog"
+                                  onClick={() => {
+                                    setIsHeaderSearchExpanded(false);
+                                    setShowFilterSheet?.(true);
+                                  }}
+                                >
+                                  <SlidersHorizontal size={15} />
+                                  {activeCatalogFilterCount > 0 && (
+                                    <span className="morph-capsule-badge">{activeCatalogFilterCount}</span>
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="morph-expanded-close-btn"
+                                  aria-label="Tutup kolom pencarian"
+                                  onClick={() => setIsHeaderSearchExpanded(false)}
+                                >
+                                  Tutup
+                                </button>
+                              </div>
+
+                              {isHybridStore && Array.isArray(availableProductTypes) && availableProductTypes.length > 1 && (
+                                <div className="morph-expanded-pills" role="group" aria-label="Filter cepat tipe produk">
+                                  <button
+                                    type="button"
+                                    aria-pressed={(productTypeFilter || 'all') === 'all'}
+                                    onClick={() => {
+                                      setProductTypeFilter?.('all');
+                                      setClassFilter?.('all');
+                                    }}
+                                    style={{
+                                      minHeight: '44px',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      padding: '0.32rem 0.78rem',
+                                      borderRadius: '999px',
+                                      fontSize: '0.72rem',
+                                      fontWeight: 700,
+                                      border: (productTypeFilter || 'all') === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                      backgroundColor: (productTypeFilter || 'all') === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
+                                      color: (productTypeFilter || 'all') === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                                      whiteSpace: 'nowrap',
+                                      cursor: 'pointer',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    Semua ({totalCatalogItemsCount})
+                                  </button>
+                                  {availableProductTypes.map((typeKey: string) => {
+                                    const isSelected = productTypeFilter === typeKey;
+                                    const label = productTypeLabelMap[typeKey] || typeKey;
+                                    const count = productTypeCounts?.[typeKey] ?? 0;
+                                    return (
+                                      <button
+                                        key={typeKey}
+                                        type="button"
+                                        aria-pressed={isSelected}
+                                        onClick={() => {
+                                          setProductTypeFilter?.(typeKey);
+                                          setClassFilter?.('all');
+                                        }}
+                                        style={{
+                                          minHeight: '44px',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          padding: '0.32rem 0.78rem',
+                                          borderRadius: '999px',
+                                          fontSize: '0.72rem',
+                                          fontWeight: 700,
+                                          border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                          backgroundColor: isSelected ? 'var(--primary)' : 'var(--bg-deep)',
+                                          color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                                          whiteSpace: 'nowrap',
+                                          cursor: 'pointer',
+                                          flexShrink: 0,
+                                        }}
+                                      >
+                                        {label} ({count})
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="mobile-header-bar mobile-header-bar--public mobile-header-bar--morph">
+                            <button
+                              type="button"
+                              className="morph-brand-anchor"
+                              tabIndex={isDeferredBarHidden ? -1 : 0}
+                              aria-label={`Kembali ke puncak katalog ${titleText}`}
+                              title={titleText}
+                              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                            >
+                              <span className="morph-brand-emblem" aria-hidden="true">
+                                {settings.store_logo_url ? (
+                                  <img
+                                    src={settings.store_logo_url}
+                                    alt=""
+                                    width={32}
+                                    height={32}
+                                    decoding="async"
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                  />
+                                ) : (
+                                  titleText.charAt(0).toUpperCase()
+                                )}
+                              </span>
+                              <span className="morph-brand-title">{titleText}</span>
+                            </button>
+
+                            <div
+                              className={`morph-header-capsule ${hasAnyActiveFilter ? 'is-filtered' : ''}`}
+                              role="group"
+                              aria-label="Pencarian dan filter katalog"
+                            >
+                              <button
+                                type="button"
+                                className="morph-capsule-search-trigger"
+                                tabIndex={isDeferredBarHidden ? -1 : 0}
+                                aria-label={trimmedQuery ? `Ubah pencarian ${trimmedQuery}` : 'Buka pencarian katalog'}
+                                onClick={() => setIsHeaderSearchExpanded(true)}
+                              >
+                                <Search
+                                  size={14}
+                                  style={{ color: 'var(--primary-strong, var(--primary))', flexShrink: 0 }}
+                                />
+                                <span className={`morph-capsule-search-label ${trimmedQuery ? 'is-query' : ''}`}>
+                                  {capsuleText}
+                                </span>
+                              </button>
+                              <span className="morph-capsule-divider" aria-hidden="true" />
+                              <button
+                                type="button"
+                                className={`morph-capsule-filter-trigger ${activeCatalogFilterCount > 0 ? 'is-active' : ''}`}
+                                tabIndex={isDeferredBarHidden ? -1 : 0}
+                                aria-label="Filter dan urutkan katalog"
+                                title="Filter Kategori & Urutan Katalog"
+                                onClick={() => setShowFilterSheet?.(true)}
+                              >
+                                <SlidersHorizontal size={15} />
+                                {activeCatalogFilterCount > 0 && (
+                                  <span className="morph-capsule-badge">{activeCatalogFilterCount}</span>
+                                )}
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              className="header-more-btn"
+                              tabIndex={isDeferredBarHidden ? -1 : 0}
+                              onClick={() => setActionMenuData({ type: 'store' })}
+                              aria-label="Menu & Opsi Katalog"
+                              title="Menu & Opsi Katalog"
+                            >
+                              <MoreVertical size={18} style={{ color: 'var(--primary-strong, var(--primary))' }} />
+                            </button>
+                          </div>
+                        );
+                      }
+
                       return (
                         <div className="mobile-header-bar mobile-header-bar--public" style={{ gap: scale.gap }}>
                           <div className="mobile-header-center-spacer" aria-hidden="true" style={{ display: 'none', width: '38px', flexShrink: 0 }} />

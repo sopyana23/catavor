@@ -137,40 +137,82 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   });
 
   useEffect(() => {
-    const onScroll = () => {
-      const curY = window.scrollY || document.documentElement.scrollTop || 0;
-      const delta = curY - lastScrollYRef.current;
-      if (curY < 48) {
-        setIsFilterHidden(false);
-        setIsBottomNavVisible(true);
-        setIsDetailHeaderHidden(false);
-      } else if (delta > 12) {
-        setIsFilterHidden(true);
-        setIsBottomNavVisible(false);
-        setIsDetailHeaderHidden(true);
-      } else if (delta < -8) {
-        setIsFilterHidden(false);
-        setIsBottomNavVisible(true);
-        setIsDetailHeaderHidden(false);
-      }
-      lastScrollYRef.current = curY;
+    let accumulatedUp = 0;
+    let accumulatedDown = 0;
+    let rafId: number | null = null;
+    lastScrollYRef.current = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
 
-      // Infinite scroll for public catalog tab
-      if (
-        !ctrl.isDetailActive &&
-        ctrl.activeTab === 'catalog' &&
-        !isLoadingMoreRef.current &&
-        paginationRef.current.hasNext
-      ) {
-        const remaining = document.documentElement.scrollHeight - (curY + window.innerHeight);
-        if (remaining < 420) {
-          isLoadingMoreRef.current = true;
-          void ctrl.fetchServerCatalog(paginationRef.current.currentPage + 1, true);
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        const curY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+        // Keep header pinned visible while inline header search is actively expanded
+        if (mobileTopStackRef.current?.getAttribute('data-header-search-expanded') === 'true') {
+          setIsFilterHidden(false);
+          accumulatedUp = 0;
+          accumulatedDown = 0;
+          lastScrollYRef.current = curY;
+          return;
         }
-      }
+
+        const delta = curY - lastScrollYRef.current;
+        const sentinelTop = catalogStickySentinelRef.current?.getBoundingClientRect().top;
+        const isStillAboveCatalogFilter =
+          !ctrl.isDetailActive &&
+          ctrl.activeTab === 'catalog' &&
+          typeof sentinelTop === 'number' &&
+          sentinelTop > 12;
+
+        if (curY <= 36 || isStillAboveCatalogFilter) {
+          setIsFilterHidden(false);
+          setIsBottomNavVisible(true);
+          setIsDetailHeaderHidden(false);
+          accumulatedUp = 0;
+          accumulatedDown = 0;
+        } else if (delta > 0) {
+          accumulatedUp = 0;
+          accumulatedDown += delta;
+          if (accumulatedDown >= 16) {
+            setIsFilterHidden(true);
+            setIsBottomNavVisible(false);
+            setIsDetailHeaderHidden(true);
+          }
+        } else if (delta < 0) {
+          accumulatedDown = 0;
+          accumulatedUp += Math.abs(delta);
+          const isNearBottomBounce = maxScroll > 48 && curY >= maxScroll - 24;
+          const revealThreshold = isNearBottomBounce ? 36 : 28;
+          if (accumulatedUp >= revealThreshold) {
+            setIsFilterHidden(false);
+            setIsBottomNavVisible(true);
+            setIsDetailHeaderHidden(false);
+          }
+        }
+        lastScrollYRef.current = curY;
+
+        // Infinite scroll for public catalog tab
+        if (
+          !ctrl.isDetailActive &&
+          ctrl.activeTab === 'catalog' &&
+          !isLoadingMoreRef.current &&
+          paginationRef.current.hasNext
+        ) {
+          const remaining = document.documentElement.scrollHeight - (curY + window.innerHeight);
+          if (remaining < 420) {
+            isLoadingMoreRef.current = true;
+            void ctrl.fetchServerCatalog(paginationRef.current.currentPage + 1, true);
+          }
+        }
+      });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, [ctrl]);
 
   const handleSheetDragStart = useCallback((clientY: number) => {

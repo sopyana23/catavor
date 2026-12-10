@@ -66,6 +66,290 @@
   box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.25);
   box-sizing: border-box;
   width: 100%;
+  transition: padding 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.mobile-header.is-floating-dock {
+  padding: 0.45rem 0.75rem !important;
+  background: var(--bg-card) !important;
+  background-color: var(--bg-card) !important;
+  border-bottom: 1px solid var(--border-light);
+  box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.22);
+}
+
+@supports (backdrop-filter: blur(18px)) or (-webkit-backdrop-filter: blur(18px)) {
+  .mobile-header.is-floating-dock {
+    background: color-mix(in srgb, var(--bg-card) 88%, transparent) !important;
+    background-color: color-mix(in srgb, var(--bg-card) 88%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(1.22);
+    -webkit-backdrop-filter: blur(20px) saturate(1.22);
+  }
+}
+
+/* Unified Morphing Header Capsule (Opsi 1 - Appears on intentional scroll-up past in-flow filter) */
+.mobile-header-bar--morph {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.42rem;
+  width: 100%;
+}
+
+.morph-brand-anchor {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 132px;
+  padding: 0 0.2rem 0 0;
+  background: transparent;
+  border: none;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.morph-brand-emblem {
+  width: 32px;
+  height: 32px;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border-light);
+  background: var(--primary-glow);
+  color: var(--primary-strong, var(--primary));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  font-weight: 800;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.morph-brand-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 86px;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 389px) {
+  .morph-brand-title {
+    display: none;
+  }
+  .morph-brand-anchor {
+    max-width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.morph-header-capsule {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 14%, var(--border-light));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 8px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
+}
+
+.morph-header-capsule.is-filtered {
+  border-color: color-mix(in srgb, var(--primary) 52%, var(--border-light));
+}
+
+.morph-capsule-search-trigger {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.55rem 0 0.8rem;
+  background: transparent;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.morph-capsule-search-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.morph-capsule-search-label.is-query {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.morph-capsule-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-light);
+  flex-shrink: 0;
+}
+
+.morph-capsule-filter-trigger {
+  min-width: 46px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.68rem;
+  background: transparent;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.morph-capsule-filter-trigger.is-active {
+  background: var(--primary-glow);
+  color: var(--primary-strong, var(--primary));
+}
+
+.morph-capsule-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary, #ffffff);
+  font-size: 0.66rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+@keyframes morphTrayIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.morph-expanded-search-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  animation: morphTrayIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.morph-expanded-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.morph-expanded-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.morph-expanded-input {
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  border: 1.5px solid var(--primary);
+  padding: 0 2.6rem 0 2.25rem;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  outline: none;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.morph-expanded-filter-btn {
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.morph-expanded-filter-btn.is-active {
+  border-color: var(--primary);
+  background: var(--primary-glow);
+  color: var(--primary-strong, var(--primary));
+}
+
+.morph-expanded-close-btn {
+  min-width: 48px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-deep);
+  color: var(--primary-strong, var(--primary));
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.morph-expanded-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding-bottom: 0.1rem;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mobile-header .container,
@@ -217,11 +501,10 @@
   height: 1.25rem;
 }
 
-/* Mobile Search & Filter Bar - Industry-Standard Sticky Glassmorphism with Smart Auto-Hide */
+/* Mobile Search & Filter Bar - Clean In-Flow Card (Scroll-up search/filter merges into Unified Morphing Header Capsule) */
 .mobile-search-section {
-  position: sticky;
-  top: 72px; /* Public mode default sticky offset (header ~58px + 14px generous breathing room) */
-  z-index: 50;
+  position: relative;
+  z-index: 1;
   background: var(--bg-card);
   padding: 0.75rem 0.85rem 0.65rem;
   border: 1px solid var(--border-light);
@@ -233,38 +516,6 @@
   margin-top: 0.75rem;
   margin-bottom: 0.85rem;
   box-sizing: border-box;
-  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, top 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-  will-change: transform, opacity;
-}
-
-/* In Preview Mode: Preview Bar (~34px) + Store Header (~58px) + 14px generous breathing room = 106px */
-.mobile-search-section.has-preview-bar {
-  top: 106px;
-}
-
-/* Deferred Boutique Hero mode: no sticky header takes top space until scrolled past hero */
-.mobile-search-section.is-deferred-hero {
-  top: 10px;
-}
-
-.mobile-search-section.is-deferred-hero.has-preview-bar {
-  top: 44px;
-}
-
-.mobile-search-section.is-deferred-hero.has-deferred-header-visible {
-  top: 70px;
-}
-
-.mobile-search-section.is-deferred-hero.has-preview-bar.has-deferred-header-visible {
-  top: 104px;
-}
-
-@supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
-  .mobile-search-section {
-    background: var(--bg-card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
 }
 
 /* Store Owner Public Preview Mode Top Banner */
@@ -289,22 +540,6 @@
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
   }
-}
-
-/* Smart Auto-Hide: When user scrolls down -> smoothly slide up under header */
-.mobile-search-section.scroll-hidden {
-  transform: translateY(-135%);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* When user scrolls up or stays at top -> smoothly pop into place */
-.mobile-search-section.scroll-visible {
-  transform: translateY(0);
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
 }
 
 .search-wrapper {

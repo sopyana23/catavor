@@ -170,8 +170,17 @@ useEffect(() => {
           return;
         }
 
-        // Prevent hiding sticky header/search while still sitting in-flow above the catalog items
-        // (avoids an empty gap between the CTA banner and the product grid on short scroll or 1-item catalogs).
+        // Keep the floating morphing header pinned open while inline search is actively expanded
+        // so virtual-keyboard viewport shifts on mobile never auto-hide the input mid-typing.
+        if (latest.mobileTopStackRef.current?.getAttribute('data-header-search-expanded') === 'true') {
+          latest.setIsFilterHidden(false);
+          accumulatedUp = 0;
+          accumulatedDown = 0;
+          latest.lastFilterScrollYRef.current = currentScrollY;
+          return;
+        }
+
+        // Prevent hiding sticky header while still above the in-flow catalog filter sentinel
         const previewOffset = isStoreOwner ? ((document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 0) : 0;
         let hasScrolledPastStickySlot = false;
         if (latest.catalogStickySentinelRef.current) {
@@ -182,7 +191,7 @@ useEffect(() => {
           hasScrolledPastStickySlot = currentScrollY > (topStackH + previewOffset + 16);
         }
 
-        if (currentScrollY <= 30 || !hasScrolledPastStickySlot) {
+        if (currentScrollY <= 36 || !hasScrolledPastStickySlot) {
           latest.setIsFilterHidden(false);
           accumulatedUp = 0;
           accumulatedDown = 0;
@@ -193,19 +202,19 @@ useEffect(() => {
         const delta = currentScrollY - latest.lastFilterScrollYRef.current;
 
         if (delta > 0) {
-          // User is scrolling DOWN past the sticky slot
+          // User is scrolling DOWN past the in-flow filter sentinel
           accumulatedUp = 0;
           accumulatedDown += delta;
-          if (accumulatedDown > 10) {
+          if (accumulatedDown >= 16) {
             latest.setIsFilterHidden(true);
           }
         } else if (delta < 0) {
-          // User is scrolling UP (instant reveal on slight scroll up, ignoring bottom overscroll bounce)
+          // User is scrolling UP: require deliberate upward scroll (>= 28px) so micro thumb jitter never drops the header
           accumulatedDown = 0;
           accumulatedUp += Math.abs(delta);
           const isNearBottomBounce = maxScroll > 48 && currentScrollY >= maxScroll - 24;
-          const revealThreshold = isNearBottomBounce ? 24 : 5;
-          if (accumulatedUp > revealThreshold) {
+          const revealThreshold = isNearBottomBounce ? 36 : 28;
+          if (accumulatedUp >= revealThreshold) {
             latest.setIsFilterHidden(false);
           }
         }

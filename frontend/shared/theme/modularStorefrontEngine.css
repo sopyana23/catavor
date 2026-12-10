@@ -1785,17 +1785,17 @@ body[data-font] {
   justify-content: center !important;
 }
 
-[data-hero="centered"] .mobile-header-bar--public {
+[data-hero="centered"] .mobile-header-bar--public:not(.mobile-header-bar--morph) {
   display: grid !important;
   grid-template-columns: 38px minmax(0, 1fr) 38px !important;
   align-items: center;
 }
 
-[data-hero="centered"] .mobile-header-bar--public .mobile-header-center-spacer {
+[data-hero="centered"] .mobile-header-bar--public:not(.mobile-header-bar--morph) .mobile-header-center-spacer {
   display: block !important;
 }
 
-[data-hero="centered"] .mobile-header-bar--public .mobile-header-brand {
+[data-hero="centered"] .mobile-header-bar--public:not(.mobile-header-bar--morph) .mobile-header-brand {
   justify-content: center;
   text-align: center;
 }
@@ -1813,14 +1813,6 @@ body[data-font] {
 
 [data-hero="compact"] .mobile-header .logo-title {
   font-size: 1.02rem !important;
-}
-
-[data-hero="compact"] .mobile-search-section:not(.is-deferred-hero) {
-  top: 60px;
-}
-
-[data-hero="compact"] .mobile-search-section.has-preview-bar:not(.is-deferred-hero) {
-  top: 94px;
 }
 
 [data-hero="compact"] .mobile-storefront-hero-banner:not(.has-store-cover) {
@@ -3510,6 +3502,35 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
 [data-surface="notebook-tab"] .catavor-detail-cta-secondary {
   border: 1.5px dashed color-mix(in srgb, var(--text-primary) 38%, var(--border-light)) !important;
   border-radius: 8px !important;
+}
+
+/* Mobile Morphing Header Capsule Surface Craft Alignment */
+[data-surface="sharp"] .morph-header-capsule,
+[data-surface="sharp"] .morph-expanded-input,
+[data-surface="sharp"] .morph-expanded-filter-btn,
+[data-surface="sharp"] .morph-expanded-close-btn {
+  border-radius: 4px !important;
+  border-color: color-mix(in srgb, var(--text-primary) 34%, var(--border-light)) !important;
+  box-shadow: none !important;
+}
+
+[data-surface="crayon"] .morph-header-capsule,
+[data-surface="crayon"] .morph-expanded-input {
+  border: 2px solid color-mix(in srgb, var(--text-primary) 78%, var(--primary)) !important;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--primary) 35%, transparent) !important;
+}
+
+[data-surface="sketch"] .morph-header-capsule,
+[data-surface="sketch"] .morph-expanded-input {
+  border: 1.75px solid var(--text-primary) !important;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--text-primary) 35%, transparent) !important;
+}
+
+[data-surface="risograph"] .morph-header-capsule,
+[data-surface="risograph"] .morph-expanded-input {
+  border: 1.5px solid var(--primary) !important;
+  border-radius: 8px !important;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent-blue, #e11d48) 38%, transparent) !important;
 }
 
 /* Mobile Bottom Nav Active Accent & Icon Harmonization */

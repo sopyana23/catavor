@@ -40,16 +40,15 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     isCatalogLoading,
     isCenteredBoutiqueCatalog,
     isDeferredAboutHero,
-    isDeferredCompactHeaderVisible,
     isDeferredMobileTopHeader,
     isFetchingMore,
-    isFilterHidden,
     isHybridStore,
     isPublicPreviewMode,
     isStoreOwner,
     isStoreSuspended,
     loading,
     loadingMore,
+    onCatalogFilterPassedChange,
     onDynamicHeroPassedChange,
     openCreateSheet,
     openDetailsSheet,
@@ -172,6 +171,75 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     aboutSubView,
     isPublicPreviewMode,
     onDynamicHeroPassedChange,
+  ]);
+
+  React.useEffect(() => {
+    if (typeof onCatalogFilterPassedChange !== 'function') return;
+    if (activeTab !== 'catalog' || error || loading) {
+      onCatalogFilterPassedChange(false);
+      return;
+    }
+
+    const sentinelEl = catalogStickySentinelRef?.current;
+    if (!sentinelEl) {
+      onCatalogFilterPassedChange(false);
+      return;
+    }
+
+    const getPreviewOffset = () => {
+      if (!isPublicPreviewMode) return 0;
+      return (document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 34;
+    };
+
+    const syncCatalogFilterPassed = () => {
+      const topThreshold = getPreviewOffset() + 12;
+      if ((window.scrollY || 0) <= 24) {
+        onCatalogFilterPassedChange(false);
+        return;
+      }
+      const rect = sentinelEl.getBoundingClientRect();
+      onCatalogFilterPassedChange(rect.top <= topThreshold);
+    };
+
+    syncCatalogFilterPassed();
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const topOffset = getPreviewOffset() + 12;
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          if ((window.scrollY || 0) <= 24) {
+            onCatalogFilterPassedChange(false);
+            return;
+          }
+          onCatalogFilterPassedChange(entry.boundingClientRect.top <= topOffset);
+        },
+        {
+          rootMargin: `-${topOffset}px 0px 0px 0px`,
+          threshold: 0,
+        },
+      );
+      observer.observe(sentinelEl);
+    }
+
+    window.addEventListener('scroll', syncCatalogFilterPassed, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', syncCatalogFilterPassed);
+      onCatalogFilterPassedChange(false);
+    };
+  }, [
+    activeTab,
+    error,
+    loading,
+    isPublicPreviewMode,
+    catalogStickySentinelRef,
+    onCatalogFilterPassedChange,
+    totalCatalogItemsCount,
+    serverCatalogItems?.length,
+    isCatalogLoading,
   ]);
 
   const storeDisplayTitle = settings?.store_title || 'Catavor';
@@ -592,8 +660,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                               />
                             ) : (
                               <>
-                                {/* Mobile Search & Filters (Clean Sticky Bar with Smart Auto-Hide - Zero Layout Shift) */}
-                                <section className={`mobile-search-section mobile-search-panel ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${isCenteredBoutiqueCatalog ? 'is-deferred-hero' : ''} ${isDeferredCompactHeaderVisible ? 'has-deferred-header-visible' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
+                                {/* Mobile Search & Filters (Clean In-Flow Card - merges into Unified Morphing Header Capsule on scroll-up) */}
+                                <section className="mobile-search-section mobile-search-panel">
                                   {/* Row 1: Search Input + Unified Advanced Filter Trigger Button */}
                                   <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%' }}>
                                     <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: 0 }}>
