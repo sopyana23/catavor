@@ -640,6 +640,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	app.Get("/internal/tls-ask", subscriptionHandler.CheckTLSAsk)
 	// Internal VPS database backup event reporter (strictly direct local loopback, zero proxy headers)
 	app.Post("/internal/ops/backup-event", telegramAdminHandler.InternalIngestBackupEvent)
+	// Internal VPS monitoring alert bridge (Prometheus Alertmanager & healthcheck dual-path, strict loopback)
+	app.Post("/internal/ops/monitoring-alert", telegramAdminHandler.InternalIngestMonitoringAlert)
 	api := app.Group("/api", middleware.CustomDomainTenantIsolation(db, cfg), middleware.GlobalAPIRateLimiter())
 
 	// Catalog Data Portability & Export (Must precede :id wildcard to prevent route shadowing)

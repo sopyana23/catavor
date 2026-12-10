@@ -1787,3 +1787,69 @@ func (h *TelegramAdminHandler) InternalIngestBackupEvent(c *fiber.Ctx) error {
 		"data":       run,
 	})
 }
+
+// InternalIngestMonitoringAlert accepts Prometheus Alertmanager and VPS healthcheck alerts
+// strictly from direct local loopback (127.0.0.1 / ::1 with zero reverse-proxy headers).
+// Returns HTTP 503 with accepted=false when the dynamic outbox cannot guarantee delivery,
+// signaling callers to immediately fall back to direct out-of-band Telegram delivery.
+func (h *TelegramAdminHandler) InternalIngestMonitoringAlert(c *fiber.Ctx) error {
+	if c == nil || c.Context() == nil || hasForwardedClientHeaders(c) {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"success": false, "accepted": false, "message": "forbidden"})
+	}
+	peerIP := c.Context().RemoteIP()
+	if peerIP == nil || !peerIP.IsLoopback() {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"success": false, "accepted": false, "message": "forbidden"})
+	}
+
+	var req struct {
+		Source         string `json:"source"`
+		Category       string `json:"category"`
+		EventKey       string `json:"event_key"`
+		Severity       string `json:"severity"`
+		DedupKey       string `json:"dedup_key"`
+		DedupWindowSec int    `json:"dedup_window_sec"`
+		Title          string `json:"title"`
+		ShortSummary   string `json:"short_summary"`
+		MessageText    string `json:"message_text"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "accepted": false, "message": "invalid monitoring alert payload"})
+	}
+	if strings.TrimSpace(req.MessageText) == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "accepted": false, "message": "message_text is required"})
+	}
+
+	res := services.IngestExternalMonitoringAlert(services.ExternalMonitoringAlertInput{
+		Source:         req.Source,
+		Category:       req.Category,
+		EventKey:       req.EventKey,
+		Severity:       req.Severity,
+		DedupKey:       req.DedupKey,
+		DedupWindowSec: req.DedupWindowSec,
+		Title:          req.Title,
+		ShortSummary:   req.ShortSummary,
+		MessageText:    req.MessageText,
+	})
+	if !res.Accepted {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success":  false,
+			"accepted": false,
+			"reason":   res.Reason,
+			"data":     res,
+		})
+	}
+	if res.Deduplicated {
+		return c.Status(fiber.StatusOK).JSON(fiber.Map{
+			"success":      true,
+			"accepted":     true,
+			"deduplicated": true,
+			"data":         res,
+		})
+	}
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+		"success":      true,
+		"accepted":     true,
+		"deduplicated": false,
+		"data":         res,
+	})
+}

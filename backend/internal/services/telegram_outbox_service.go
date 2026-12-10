@@ -78,7 +78,7 @@ func TelegramEventCatalog() []TelegramEventCategoryMeta {
 		{
 			Code:        TelegramCatSystemError,
 			Label:       "Error Sistem & Webhook",
-			Description: "Panic recovery, kegagalan transaksi DB/ekspor, dan anomali webhook pembayaran.",
+			Description: "Panic recovery, alert infrastruktur VPS (Prometheus Alertmanager & Healthcheck), kegagalan transaksi DB/ekspor, dan anomali webhook pembayaran.",
 		},
 		{
 			Code:        TelegramCatSecurityAudit,
@@ -675,6 +675,199 @@ func DispatchTelegramEvent(ev TelegramEventInput) bool {
 		TriggerTelegramOutboxWorker()
 	}
 	return true
+}
+
+// HasActiveTelegramCategoryRoute reports whether at least one active Telegram topic
+// (with an active group and active bot) is currently subscribed to the given category.
+func HasActiveTelegramCategoryRoute(category string) bool {
+	eng := getTelegramOutboxEngine()
+	if eng == nil || eng.db == nil {
+		return false
+	}
+	hasBots, routesByCat := eng.loadRoutes(time.Now().UTC())
+	if !hasBots {
+		return false
+	}
+	cat := strings.ToLower(strings.TrimSpace(category))
+	return len(routesByCat[cat]) > 0
+}
+
+// ExternalMonitoringAlertInput carries a structured monitoring/infrastructure alert from
+// local VPS daemons (Prometheus Alertmanager relay or catavor-healthcheck.py).
+type ExternalMonitoringAlertInput struct {
+	Source         string
+	Category       string
+	EventKey       string
+	Severity       string
+	DedupKey       string
+	DedupWindowSec int
+	Title          string
+	ShortSummary   string
+	MessageText    string
+}
+
+// ExternalMonitoringAlertResult reports whether the dynamic DB outbox durably accepted
+// the monitoring alert (or rejected it so the caller immediately runs direct Telegram fallback).
+type ExternalMonitoringAlertResult struct {
+	Accepted         bool   `json:"accepted"`
+	Deduplicated     bool   `json:"deduplicated"`
+	ResolvedCategory string `json:"resolved_category"`
+	EnqueuedCount    int    `json:"enqueued_count"`
+	Reason           string `json:"reason,omitempty"`
+}
+
+// IngestExternalMonitoringAlert persists an external VPS monitoring alert (Prometheus / healthcheck)
+// intact into telegram_outbox_logs (bypassing 20s Smart Digest truncation while keeping 3.5s/group pacing).
+// Returns Accepted=false whenever zero usable routes exist, the worker is shutting down, or DB persistence fails,
+// guaranteeing callers fall back to direct out-of-band Telegram delivery with zero silent blackholes.
+func IngestExternalMonitoringAlert(in ExternalMonitoringAlertInput) ExternalMonitoringAlertResult {
+	eng := getTelegramOutboxEngine()
+	if eng == nil || eng.db == nil {
+		return ExternalMonitoringAlertResult{Accepted: false, Reason: "outbox_unavailable"}
+	}
+	if eng.stopCh != nil {
+		select {
+		case <-eng.stopCh:
+			return ExternalMonitoringAlertResult{Accepted: false, Reason: "outbox_shutting_down"}
+		default:
+		}
+	}
+
+	msgText := strings.TrimSpace(in.MessageText)
+	if msgText == "" {
+		return ExternalMonitoringAlertResult{Accepted: false, Reason: "empty_message"}
+	}
+	if runes := []rune(msgText); len(runes) > 3900 {
+		msgText = string(runes[:3900]) + "\n..."
+	}
+
+	now := time.Now().UTC()
+	hasBots, routesByCat := eng.loadRoutes(now)
+	if !hasBots {
+		return ExternalMonitoringAlertResult{Accepted: false, Reason: "no_active_bots"}
+	}
+
+	reqCat := strings.ToLower(strings.TrimSpace(in.Category))
+	resolvedCat := TelegramCatSystemError
+	var candidates []resolvedTelegramRoute
+	if reqCat == TelegramCatDatabaseBackup && len(routesByCat[TelegramCatDatabaseBackup]) > 0 {
+		resolvedCat = TelegramCatDatabaseBackup
+		candidates = routesByCat[TelegramCatDatabaseBackup]
+	} else {
+		resolvedCat = TelegramCatSystemError
+		candidates = routesByCat[TelegramCatSystemError]
+	}
+	if len(candidates) == 0 {
+		return ExternalMonitoringAlertResult{Accepted: false, ResolvedCategory: resolvedCat, Reason: "no_active_routes"}
+	}
+
+	// Verify upfront that at least one matched route has a decryptable bot token.
+	usable := make([]resolvedTelegramRoute, 0, len(candidates))
+	for _, r := range candidates {
+		plainTok, decErr := security.OpenTelegramBotToken(eng.keyMaterial, r.TokenEncrypted)
+		if decErr == nil && strings.TrimSpace(plainTok) != "" {
+			usable = append(usable, r)
+		}
+	}
+	if len(usable) == 0 {
+		return ExternalMonitoringAlertResult{Accepted: false, ResolvedCategory: resolvedCat, Reason: "bot_token_unusable"}
+	}
+
+	sev := strings.ToLower(strings.TrimSpace(in.Severity))
+	if sev != "warning" && sev != "critical" {
+		sev = "info"
+	}
+	eventKey := truncateTextForAlert(strings.TrimSpace(in.EventKey), 95)
+	if eventKey == "" || eventKey == "-" {
+		eventKey = "monitoring.alert"
+	}
+	title := truncateTextForAlert(strings.TrimSpace(in.Title), 190)
+	if title == "" || title == "-" {
+		title = TelegramEventCategoryLabel(resolvedCat)
+	}
+	dedupKey := truncateTextForAlert(strings.TrimSpace(in.DedupKey), 185)
+	if dedupKey == "-" {
+		dedupKey = ""
+	}
+	dedupSec := in.DedupWindowSec
+	if dedupSec < 0 {
+		dedupSec = 0
+	}
+	if dedupSec > 3600 {
+		dedupSec = 3600
+	}
+
+	enqueued := 0
+	dedupHits := 0
+	for _, route := range usable {
+		if dedupKey != "" && dedupSec > 0 {
+			var dupCount int64
+			dupErr := eng.db.Model(&models.TelegramOutboxLog{}).
+				Where("topic_id = ? AND dedup_key = ? AND status NOT IN ('cancelled', 'failed') AND created_at >= ?",
+					route.TopicID, dedupKey, now.Add(-time.Duration(dedupSec)*time.Second)).
+				Count(&dupCount).Error
+			if dupErr == nil && dupCount > 0 {
+				dedupHits++
+				continue
+			}
+		}
+
+		botID := route.BotID
+		groupID := route.GroupID
+		topicID := route.TopicID
+		entry := models.TelegramOutboxLog{
+			BotID:               &botID,
+			BotNameSnapshot:     route.BotName,
+			BotUsernameSnapshot: route.BotUsername,
+			GroupID:             &groupID,
+			GroupNameSnapshot:   route.GroupName,
+			ChatIDSnapshot:      route.ChatID,
+			TopicID:             &topicID,
+			TopicNameSnapshot:   route.TopicName,
+			ThreadIDSnapshot:    route.ThreadID,
+			EventCategory:       resolvedCat,
+			EventKey:            eventKey,
+			Severity:            sev,
+			DedupKey:            dedupKey,
+			Title:               title,
+			MessageText:         msgText,
+			BatchCount:          1,
+			Status:              "queued",
+			Attempts:            0,
+			MaxAttempts:         5,
+			ScheduledAt:         now,
+			CreatedAt:           now,
+			UpdatedAt:           now,
+		}
+		if err := eng.db.Create(&entry).Error; err != nil {
+			log.Warn().Err(err).Uint("topic_id", route.TopicID).Str("category", resolvedCat).Str("source", in.Source).Msg("telegram-outbox: gagal menyimpan alert monitoring eksternal ke database")
+			continue
+		}
+		enqueued++
+	}
+
+	if enqueued > 0 {
+		TriggerTelegramOutboxWorker()
+		return ExternalMonitoringAlertResult{
+			Accepted:         true,
+			Deduplicated:     false,
+			ResolvedCategory: resolvedCat,
+			EnqueuedCount:    enqueued,
+		}
+	}
+	if dedupHits > 0 {
+		return ExternalMonitoringAlertResult{
+			Accepted:         true,
+			Deduplicated:     true,
+			ResolvedCategory: resolvedCat,
+			EnqueuedCount:    0,
+		}
+	}
+	return ExternalMonitoringAlertResult{
+		Accepted:         false,
+		ResolvedCategory: resolvedCat,
+		Reason:           "db_persist_failed",
+	}
 }
 
 // EnqueueTelegramTestMessage inserts a real test message into telegram_outbox_logs and wakes the worker.

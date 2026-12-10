@@ -64,6 +64,7 @@ func setupTelegramHandlerTestApp(t *testing.T) (*fiber.App, *gorm.DB, *config.Co
 	h := NewTelegramAdminHandler(cfg, db)
 	h.RegisterRoutes(app, cfg)
 	app.Post("/internal/ops/backup-event", h.InternalIngestBackupEvent)
+	app.Post("/internal/ops/monitoring-alert", h.InternalIngestMonitoringAlert)
 
 	return app, db, cfg, &currentOperator
 }
@@ -392,5 +393,109 @@ func TestTelegramAdminHandler_DatabaseBackupPolicyRunsAndLoopbackGuard(t *testin
 	_ = db.Model(&models.TelegramOutboxLog{}).Where("event_category = ?", "database_backup").Count(&outboxCount).Error
 	if outboxCount != 3 {
 		t.Fatalf("expected 3 database_backup Telegram outbox rows (success + failed + manual report), got %d", outboxCount)
+	}
+}
+
+func TestTelegramAdminHandler_InternalMonitoringAlertLoopbackAndFallbackSignal(t *testing.T) {
+	app, db, _, opPtr := setupTelegramHandlerTestApp(t)
+	*opPtr = &models.User{ID: 77, Name: "Super Admin Ops", Email: "ops@catavor.com", PlatformRole: "superadmin"}
+
+	// 1. Non-loopback app.Test MUST return 403
+	bodyBytes, _ := json.Marshal(map[string]interface{}{
+		"source":       "prometheus_alertmanager",
+		"category":     "system_error",
+		"event_key":    "prometheus.firing.CatavorRedisDegraded",
+		"severity":     "critical",
+		"title":        "[FIRING: CRITICAL] Prometheus · CatavorRedisDegraded",
+		"message_text": "Redis degraded test body",
+	})
+	nonLoopReq := httptest.NewRequest(http.MethodPost, "/internal/ops/monitoring-alert", bytes.NewReader(bodyBytes))
+	nonLoopReq.Header.Set("Content-Type", "application/json")
+	nonLoopResp, err := app.Test(nonLoopReq, 5000)
+	if err != nil {
+		t.Fatalf("non-loopback monitoring-alert err: %v", err)
+	}
+	_ = nonLoopResp.Body.Close()
+	if nonLoopResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("non-loopback /internal/ops/monitoring-alert expected 403, got %d", nonLoopResp.StatusCode)
+	}
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen loopback: %v", err)
+	}
+	defer ln.Close()
+	go func() { _ = app.Listener(ln) }()
+	defer func() { _ = app.Shutdown() }()
+
+	baseURL := "http://" + ln.Addr().String()
+	httpClient := &http.Client{Timeout: 5 * time.Second}
+
+	// 2. Spoofed X-Forwarded-For on loopback MUST return 403
+	spoofReq, _ := http.NewRequest(http.MethodPost, baseURL+"/internal/ops/monitoring-alert", bytes.NewReader(bodyBytes))
+	spoofReq.Header.Set("Content-Type", "application/json")
+	spoofReq.Header.Set("X-Forwarded-For", "198.51.100.7")
+	spoofResp, err := httpClient.Do(spoofReq)
+	if err != nil {
+		t.Fatalf("spoof monitoring-alert err: %v", err)
+	}
+	_ = spoofResp.Body.Close()
+	if spoofResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("spoofed XFF /internal/ops/monitoring-alert expected 403, got %d", spoofResp.StatusCode)
+	}
+
+	// 3. Direct loopback with 0 configured bots/routes MUST return 503 (accepted=false) -> signals direct fallback!
+	noRouteReq, _ := http.NewRequest(http.MethodPost, baseURL+"/internal/ops/monitoring-alert", bytes.NewReader(bodyBytes))
+	noRouteReq.Header.Set("Content-Type", "application/json")
+	noRouteResp, err := httpClient.Do(noRouteReq)
+	if err != nil {
+		t.Fatalf("direct no-route err: %v", err)
+	}
+	_ = noRouteResp.Body.Close()
+	if noRouteResp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("no-route /internal/ops/monitoring-alert expected 503, got %d", noRouteResp.StatusCode)
+	}
+
+	// 4. Create active bot, group, and system_error topic, then verify 201 Created + persisted outbox log
+	_, _, botRes := tgDoJSONReq(t, app, http.MethodPost, "/telegram/bots", map[string]interface{}{
+		"name":      "Ops Alert Bot",
+		"bot_token": "7555111888:AAH1234567890abcdefghijkLMNOPQRSTUV",
+	})
+	botID := uint(botRes["data"].(map[string]interface{})["id"].(float64))
+	_, _, grpRes := tgDoJSONReq(t, app, http.MethodPost, "/telegram/groups", map[string]interface{}{
+		"default_bot_id": botID,
+		"name":           "Grup Ops",
+		"chat_id":        "-100777666555",
+	})
+	grpID := uint(grpRes["data"].(map[string]interface{})["id"].(float64))
+	code, raw, _ := tgDoJSONReq(t, app, http.MethodPost, "/telegram/topics", map[string]interface{}{
+		"group_id":         grpID,
+		"name":             "Error Sistem & Keamanan",
+		"thread_id":        3,
+		"event_categories": []string{"system_error"},
+		"dispatch_mode":    "smart_digest",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create system_error topic expected 201, got %d: %s", code, raw)
+	}
+
+	okReq, _ := http.NewRequest(http.MethodPost, baseURL+"/internal/ops/monitoring-alert", bytes.NewReader(bodyBytes))
+	okReq.Header.Set("Content-Type", "application/json")
+	okResp, err := httpClient.Do(okReq)
+	if err != nil {
+		t.Fatalf("direct accepted err: %v", err)
+	}
+	okRaw, _ := io.ReadAll(okResp.Body)
+	_ = okResp.Body.Close()
+	if okResp.StatusCode != http.StatusCreated {
+		t.Fatalf("accepted /internal/ops/monitoring-alert expected 201, got %d: %s", okResp.StatusCode, string(okRaw))
+	}
+
+	var stored models.TelegramOutboxLog
+	if err := db.Where("event_key = ?", "prometheus.firing.CatavorRedisDegraded").First(&stored).Error; err != nil {
+		t.Fatalf("expected persisted monitoring outbox row: %v", err)
+	}
+	if stored.EventCategory != "system_error" || stored.MessageText != "Redis degraded test body" {
+		t.Fatalf("unexpected persisted row: cat=%s text=%s", stored.EventCategory, stored.MessageText)
 	}
 }

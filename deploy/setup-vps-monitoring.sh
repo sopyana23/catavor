@@ -103,6 +103,9 @@ install -o root -g prometheus -m 0644 "${MON_SRC_DIR}/catavor_alerts.yml" /etc/p
 install -o root -g prometheus -m 0644 "${MON_SRC_DIR}/alertmanager.yml" /etc/prometheus/alertmanager.yml
 install -o root -g root -m 0755 "${MON_SRC_DIR}/catavor-alert-relay.py" /usr/local/bin/catavor-alert-relay.py
 install -o root -g root -m 0644 "${MON_SRC_DIR}/catavor-alert-relay.service" /etc/systemd/system/catavor-alert-relay.service
+if [ -f "${MON_SRC_DIR}/catavor-healthcheck.py" ]; then
+  install -o root -g root -m 0700 "${MON_SRC_DIR}/catavor-healthcheck.py" /usr/local/sbin/catavor-healthcheck.py
+fi
 
 # Optional: if METRICS_BEARER_TOKEN is configured in production env, wire credentials_file cleanly
 python3 - "$ENV_FILE" <<'PY'

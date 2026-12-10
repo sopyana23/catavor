@@ -347,19 +347,32 @@ func RecordDatabaseBackupEvent(db *gorm.DB, input DatabaseBackupEventInput) (*mo
 		)
 	}
 
+	targetCat := TelegramCatDatabaseBackup
+	dedupKey := fmt.Sprintf("db_backup:%d:%s:%s", run.ID, kind, status)
+	dedupWindow := 60 * time.Second
+	if status != BackupStatusSuccess {
+		// Shared dedup key lets backup scripts call catavor-healthcheck.py --send-alert for SMTP + fallback
+		// without sending duplicate Telegram messages when the backend outbox already accepted the failure.
+		dedupKey = fmt.Sprintf("backup_alert:%s:%s", kind, status)
+		dedupWindow = 90 * time.Second
+		if !HasActiveTelegramCategoryRoute(TelegramCatDatabaseBackup) && HasActiveTelegramCategoryRoute(TelegramCatSystemError) {
+			targetCat = TelegramCatSystemError
+		}
+	}
+
 	dispatched := DispatchTelegramEvent(TelegramEventInput{
-		Category:     TelegramCatDatabaseBackup,
+		Category:     targetCat,
 		EventKey:     eventKey,
 		Severity:     severity,
-		DedupKey:     fmt.Sprintf("db_backup:%d:%s:%s", run.ID, kind, status),
-		DedupWindow:  60 * time.Second,
+		DedupKey:     dedupKey,
+		DedupWindow:  dedupWindow,
 		Title:        title,
 		ShortSummary: summary,
 		MessageText:  body,
 	})
 
-	// If no dynamic DB bot is configured yet, still protect critical backup failures via legacy .env fallback
-	if !dispatched && status != BackupStatusSuccess {
+	// If no active dynamic route exists for a critical failure/overdue event, protect delivery via legacy .env fallback.
+	if status != BackupStatusSuccess && (!dispatched || !HasActiveTelegramCategoryRoute(targetCat)) {
 		NotifyTelegramSystemError("database_backup_"+kind, defaultIfBlank(run.ErrorMessage, title))
 	}
 
