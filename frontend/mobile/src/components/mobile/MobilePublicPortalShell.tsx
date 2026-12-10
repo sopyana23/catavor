@@ -131,7 +131,25 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                 <div style={{ fontWeight: 800, fontSize: '0.8rem', marginBottom: '0.1rem' }}>Simulasi Pesanan WhatsApp</div>
                 {simulatedOrderToast}
               </div>
-              <button type="button" onClick={() => setSimulatedOrderToast(null)} style={{ background: 'none', border: 'none', color: '#ffffff', cursor: 'pointer', opacity: 0.85 }}>
+              <button
+                type="button"
+                aria-label="Tutup notifikasi simulasi"
+                onClick={() => setSimulatedOrderToast(null)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                  opacity: 0.9,
+                  minWidth: '44px',
+                  minHeight: '44px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  marginRight: '-0.5rem'
+                }}
+              >
                 <X size={16} />
               </button>
             </div>
@@ -147,7 +165,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
               <div className="container">
                 {(portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) ? (
                   <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <button type="button" onClick={handlePolicyBack} className="btn-back-circle btn-back-circle--policy" title="Kembali" style={{ border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a' }}>
+                    <button type="button" onClick={handlePolicyBack} className="btn-back-circle btn-back-circle--policy" aria-label="Kembali" title="Kembali" style={{ minWidth: '44px', minHeight: '44px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a' }}>
                       <ChevronLeft size={20} />
                     </button>
                     <span style={{ color: '#cbd5e1' }}>|</span>
@@ -278,7 +296,8 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                             className="btn-portal-primary"
                             onClick={handleClick}
                             style={{
-                              height: '36px',
+                              minHeight: '44px',
+                              height: '44px',
                               padding: '0 0.78rem',
                               fontSize: '0.76rem',
                               display: 'inline-flex',
@@ -547,7 +566,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                   </div>
 
                   {loginError && (
-                    <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '0.85rem 0.95rem', borderRadius: '0.75rem', fontSize: '0.82rem', marginBottom: '1.25rem', fontWeight: 600 }}>
+                    <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '0.85rem 0.95rem', borderRadius: '0.75rem', fontSize: '0.82rem', marginBottom: '1.25rem', fontWeight: 600 }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                         <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
                         <span style={{ lineHeight: 1.45 }}>{loginError}</span>
@@ -561,9 +580,10 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                             }}
                             style={{
                               width: '100%',
-                              padding: '0.55rem 0.85rem',
+                              minHeight: '44px',
+                              padding: '0.6rem 0.85rem',
                               borderRadius: '0.5rem',
-                              backgroundColor: '#dc2626',
+                              backgroundColor: '#b91c1c',
                               color: '#ffffff',
                               border: 'none',
                               fontWeight: 700,
@@ -623,9 +643,11 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
 
                   <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     <div data-field-key="login_email">
-                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Email Administrator</label>
+                      <label htmlFor="mobile-portal-login-email" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Email Administrator</label>
                       <input
+                        id="mobile-portal-login-email"
                         type="email"
+                        autoComplete="email"
                         placeholder="nama@email.com"
                         value={loginForm.email}
                         onChange={(e) => {
@@ -634,6 +656,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                         }}
                         style={{
                           width: '100%',
+                          minHeight: '46px',
                           padding: '0.75rem 0.9rem',
                           borderRadius: '0.75rem',
                           border: '1.5px solid #cbd5e1',
@@ -648,18 +671,31 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                       <CatalogFieldError message={loginFieldErrors.email} />
                     </div>
                     <div data-field-key="login_password">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', margin: 0, display: 'block' }}>Kata Sandi</label>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.15rem' }}>
+                        <label htmlFor="mobile-portal-login-password" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', margin: 0, display: 'block' }}>Kata Sandi</label>
                         <button
                           type="button"
                           onClick={() => openForgotPasswordModal(loginForm.email || '')}
-                          style={{ background: 'none', border: 'none', padding: 0, fontSize: '0.74rem', color: '#2563eb', fontWeight: 700, cursor: 'pointer' }}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            minHeight: '44px',
+                            padding: '0 0.35rem',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            fontSize: '0.74rem',
+                            color: '#1d4ed8',
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                          }}
                         >
                           Lupa Kata Sandi?
                         </button>
                       </div>
                       <input
+                        id="mobile-portal-login-password"
                         type="password"
+                        autoComplete="current-password"
                         placeholder="Ketik kata sandi..."
                         value={loginForm.password}
                         onChange={(e) => {
@@ -668,6 +704,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                         }}
                         style={{
                           width: '100%',
+                          minHeight: '46px',
                           padding: '0.75rem 0.9rem',
                           borderRadius: '0.75rem',
                           border: '1.5px solid #cbd5e1',
@@ -686,6 +723,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                       disabled={loginLoading}
                       style={{
                         width: '100%',
+                        minHeight: '48px',
                         padding: '0.8rem',
                         borderRadius: '0.75rem',
                         backgroundColor: '#2563eb',
@@ -704,6 +742,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                       type="button"
                       style={{
                         width: '100%',
+                        minHeight: '46px',
                         padding: '0.7rem',
                         fontWeight: 700,
                         fontSize: '0.8rem',
@@ -727,11 +766,26 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                       <span>Kembali ke Beranda</span>
                     </button>
                   </form>
-                  <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.78rem', color: '#64748b' }}>
+                  <div style={{ textAlign: 'center', marginTop: '0.9rem', fontSize: '0.78rem', color: '#475569' }}>
                     Belum punya akun?{' '}
-                    <span style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }} onClick={() => { setRegisterStep(1); setPortalTab('register'); }}>
+                    <button
+                      type="button"
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        minHeight: '44px',
+                        padding: '0 0.35rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        color: '#1d4ed8',
+                        cursor: 'pointer',
+                        fontWeight: 800,
+                        fontSize: 'inherit'
+                      }}
+                      onClick={() => { setRegisterStep(1); setPortalTab('register'); }}
+                    >
                       Daftar Gratis
-                    </span>
+                    </button>
                   </div>
                 </div>
               </div>

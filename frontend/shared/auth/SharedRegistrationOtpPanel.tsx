@@ -496,16 +496,20 @@ export const SharedRegistrationOtpPanel: React.FC<SharedRegistrationOtpPanelProp
                 onClick={handleResend}
                 disabled={isBusy}
                 style={{
-                  minHeight: isTouch ? '36px' : '28px',
-                  padding: '0.2rem 0.35rem',
+                  minHeight: isTouch ? '44px' : '32px',
+                  minWidth: isTouch ? '44px' : undefined,
+                  padding: '0.2rem 0.45rem',
                   background: 'none',
                   border: 'none',
-                  color: '#2563eb',
+                  color: '#1d4ed8',
                   fontSize: isMobile ? '0.76rem' : '0.78rem',
                   fontWeight: 700,
                   cursor: isBusy ? 'not-allowed' : 'pointer',
                   textDecoration: 'underline',
                   textUnderlineOffset: '3px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
                 {resending ? 'Mengirim ulang...' : 'Kirim Ulang Kode'}

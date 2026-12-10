@@ -83,7 +83,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 borderRadius: '1.15rem',
                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
                 border: '1px solid rgba(239, 68, 68, 0.28)',
-                color: '#ef4444',
+                color: 'var(--status-danger-text, #b91c1c)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -106,7 +106,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                     padding: '0.75rem 1.25rem',
                     borderRadius: '0.65rem',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary, #ffffff)',
                     border: 'none',
                     fontWeight: 700,
                     fontSize: '0.95rem',
@@ -175,6 +175,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
         <div style={{
           width: '100%',
           maxWidth: '460px',
+          backgroundColor: '#0f172a',
           background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.95) 100%)',
           border: '1px solid rgba(148, 163, 184, 0.18)',
           borderRadius: '1.5rem',
@@ -196,6 +197,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 width: '60px',
                 height: '60px',
                 borderRadius: '1.15rem',
+                backgroundColor: '#1d4ed8',
                 background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -258,7 +260,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                       minHeight: '44px',
                       padding: '0.55rem 0.85rem',
                       borderRadius: '0.5rem',
-                      backgroundColor: '#ef4444',
+                      backgroundColor: '#b91c1c',
                       color: '#ffffff',
                       border: 'none',
                       fontWeight: 700,
@@ -295,6 +297,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 }}
                 style={{
                   width: '100%',
+                  minHeight: '48px',
                   padding: '0.85rem 1rem',
                   borderRadius: '0.75rem',
                   background: 'rgba(15, 23, 42, 0.6)',
@@ -324,6 +327,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 }}
                 style={{
                   width: '100%',
+                  minHeight: '48px',
                   padding: '0.85rem 1rem',
                   borderRadius: '0.75rem',
                   background: 'rgba(15, 23, 42, 0.6)',
@@ -343,9 +347,11 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
               disabled={loginLoading}
               style={{
                 width: '100%',
+                minHeight: '48px',
                 marginTop: '0.65rem',
                 padding: '0.9rem',
                 borderRadius: '0.75rem',
+                backgroundColor: '#1d4ed8',
                 background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                 color: '#ffffff',
                 border: 'none',
@@ -464,7 +470,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   padding: '0.2rem 0.65rem',
                   borderRadius: '999px',
                   backgroundColor: 'var(--primary-glow)',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   border: '1px solid var(--border-light)',
                   fontSize: '0.72rem',
                   fontWeight: 700
@@ -612,7 +618,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: 'var(--primary)',
+                      color: 'var(--primary-strong, var(--primary))',
                       fontSize: '0.78rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -770,7 +776,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
               borderRadius: '0.5rem',
               backgroundColor: 'rgba(239, 68, 68, 0.12)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#ef4444',
+              color: 'var(--status-danger-text, #b91c1c)',
               fontSize: '0.85rem',
               marginBottom: '1.25rem'
             }}>
@@ -790,7 +796,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                       minHeight: '44px',
                       padding: '0.55rem 0.85rem',
                       borderRadius: '0.5rem',
-                      backgroundColor: '#ef4444',
+                      backgroundColor: '#b91c1c',
                       color: '#ffffff',
                       border: 'none',
                       fontWeight: 700,
@@ -854,11 +860,11 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.65rem',
-                padding: '0.75rem 1rem',
+                padding: '0 1rem',
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--bg-deep)',
                 border: '1px solid var(--border-light)',
-                minHeight: '44px',
+                minHeight: '48px',
                 ...catalogInvalidInputStyle(loginFieldErrors.email)
               }}>
                 <Mail size={18} color="var(--text-muted)" />
@@ -874,6 +880,8 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   }}
                   style={{
                     flex: 1,
+                    minHeight: '46px',
+                    height: '46px',
                     background: 'transparent',
                     border: 'none',
                     color: 'var(--text-primary)',
@@ -896,7 +904,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: 'var(--primary)',
+                    color: 'var(--primary-strong, var(--primary))',
                     fontSize: '0.78rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -911,11 +919,11 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.65rem',
-                padding: '0.75rem 1rem',
+                padding: '0 1rem',
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--bg-deep)',
                 border: '1px solid var(--border-light)',
-                minHeight: '44px',
+                minHeight: '48px',
                 ...catalogInvalidInputStyle(loginFieldErrors.password)
               }}>
                 <Lock size={18} color="var(--text-muted)" />
@@ -931,6 +939,8 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   }}
                   style={{
                     flex: 1,
+                    minHeight: '46px',
+                    height: '46px',
                     background: 'transparent',
                     border: 'none',
                     color: 'var(--text-primary)',
@@ -972,10 +982,15 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 color: 'var(--text-muted)',
                 border: 'none',
                 fontSize: '0.85rem',
-                cursor: 'pointer'
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem'
               }}
             >
-              &larr; Kembali ke Halaman Utama
+              <ArrowLeft size={16} />
+              <span>Kembali ke Halaman Utama</span>
             </button>
 
             <div style={{ textAlign: 'center', marginTop: '0.85rem', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
@@ -986,7 +1001,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   fontWeight: 800,
                   cursor: 'pointer',
                   padding: '0.25rem 0',

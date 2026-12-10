@@ -42,13 +42,18 @@ export function MFAChallengeView({
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const startYRef = useRef(0);
+  const isDraggingRef = useRef(false);
+  const dragOffsetRef = useRef(0);
   const closingRef = useRef(false);
 
   const triggerSmoothClose = () => {
     if (busy || closingRef.current) return;
     closingRef.current = true;
+    isDraggingRef.current = false;
     setIsDragging(false);
-    setDragOffset(560);
+    const exitY = typeof window !== 'undefined' ? Math.max(window.innerHeight, 640) : 720;
+    dragOffsetRef.current = exitY;
+    setDragOffset(exitY);
     setTimeout(() => {
       onCancel();
     }, 240);
@@ -64,21 +69,27 @@ export function MFAChallengeView({
   const handleTouchStart = (e: React.TouchEvent) => {
     if (busy || closingRef.current) return;
     startYRef.current = e.touches[0].clientY;
+    isDraggingRef.current = true;
+    dragOffsetRef.current = 0;
     setIsDragging(true);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isDragging || busy || closingRef.current) return;
+    if (!isDraggingRef.current || busy || closingRef.current || !e.touches[0]) return;
     const delta = e.touches[0].clientY - startYRef.current;
-    setDragOffset(delta > 0 ? delta : 0);
+    const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+    dragOffsetRef.current = nextY;
+    setDragOffset(nextY);
   };
 
   const handleTouchEnd = () => {
-    if (!isDragging) return;
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
     setIsDragging(false);
-    if (dragOffset >= 70) {
+    if (dragOffsetRef.current >= 70) {
       triggerSmoothClose();
     } else {
+      dragOffsetRef.current = 0;
       setDragOffset(0);
     }
   };
@@ -114,9 +125,8 @@ export function MFAChallengeView({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
       onClick={(e) => {
         if (e.target === e.currentTarget) triggerSmoothClose();
       }}
@@ -132,23 +142,43 @@ export function MFAChallengeView({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        data-bottom-sheet="true"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
           maxWidth: '520px',
           maxHeight: '90dvh',
+          position: 'relative',
+          overflow: 'visible',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: '1.25rem 1.25rem 0 0',
+          borderTopLeftRadius: '1.5rem',
+          borderTopRightRadius: '1.5rem',
           borderTop: '1px solid rgba(148, 163, 184, 0.24)',
-          background: '#0f172a',
+          backgroundColor: '#0f172a',
           color: '#f8fafc',
           boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.65)',
           transform: `translate3d(0, ${dragOffset}px, 0)`,
-          transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: isDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
           willChange: 'transform',
         }}
       >
+        <div
+          data-sheet-apron="true"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: '-64px',
+            height: '65px',
+            backgroundColor: '#0f172a',
+            pointerEvents: 'none',
+          }}
+        />
         {/* Drag Handle + Clean Header (TANPA tombol X) */}
         <div
           onTouchStart={handleTouchStart}
@@ -159,6 +189,7 @@ export function MFAChallengeView({
             padding: '0.65rem 1.15rem 0.85rem',
             borderBottom: '1px solid rgba(148, 163, 184, 0.14)',
             userSelect: 'none',
+            flexShrink: 0,
           }}
         >
           <div
@@ -198,18 +229,29 @@ export function MFAChallengeView({
           </div>
         </div>
 
-        {/* Scrollable Isolated Body */}
+        {/* Scrollable Isolated Body + Sticky Footer */}
         <form
           onSubmit={submit}
           style={{
-            overflowY: 'auto',
-            WebkitOverflowScrolling: 'touch',
-            overscrollBehavior: 'contain',
-            padding: '1rem 1.15rem calc(1.2rem + env(safe-area-inset-bottom, 0px))',
-            display: 'grid',
-            gap: '0.95rem',
+            display: 'flex',
+            flexDirection: 'column',
+            flex: '1 1 auto',
+            minHeight: 0,
+            overflow: 'hidden',
           }}
         >
+          <div
+            style={{
+              flex: '1 1 auto',
+              minHeight: 0,
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain',
+              padding: '1rem 1.15rem',
+              display: 'grid',
+              gap: '0.95rem',
+            }}
+          >
           <div
             role="group"
             aria-label="Jenis faktor verifikasi"
@@ -334,7 +376,19 @@ export function MFAChallengeView({
             </div>
           )}
 
-          <div style={{ display: 'grid', gap: '0.55rem', marginTop: '0.15rem' }}>
+          </div>
+
+          <div
+            data-sheet-footer="true"
+            style={{
+              flexShrink: 0,
+              backgroundColor: '#0f172a',
+              padding: '0.85rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+              borderTop: '1px solid rgba(148, 163, 184, 0.14)',
+              display: 'grid',
+              gap: '0.55rem',
+            }}
+          >
             <button
               type="submit"
               disabled={busy || (factorType === 'totp' ? code.trim().length !== 6 : code.trim().length < 6)}

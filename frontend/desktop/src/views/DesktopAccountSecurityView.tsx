@@ -394,6 +394,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                               type="email" 
                               className="form-input" 
                               disabled
+                              aria-label="Alamat email login terdaftar"
                               value={profileForm.email || adminUser?.email || ''}
                               style={{
                                 opacity: 0.85,
@@ -550,7 +551,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                 </div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-                                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#10b981', letterSpacing: '0.01em' }}>
+                                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--status-success-text, #047857)', letterSpacing: '0.01em' }}>
                                       Berhasil Disimpan
                                     </span>
                                     <span style={{
@@ -559,7 +560,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                       padding: '0.1rem 0.45rem',
                                       borderRadius: '999px',
                                       background: 'rgba(16, 185, 129, 0.2)',
-                                      color: '#10b981',
+                                      color: 'var(--status-success-text, #047857)',
                                       textTransform: 'uppercase',
                                       letterSpacing: '0.04em'
                                     }}>
@@ -626,7 +627,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                 </div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-                                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#ef4444', letterSpacing: '0.01em' }}>
+                                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--status-danger-text, #b91c1c)', letterSpacing: '0.01em' }}>
                                       Gagal Menyimpan
                                     </span>
                                     <span style={{
@@ -635,7 +636,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                       padding: '0.1rem 0.45rem',
                                       borderRadius: '999px',
                                       background: 'rgba(239, 68, 68, 0.2)',
-                                      color: '#ef4444',
+                                      color: 'var(--status-danger-text, #b91c1c)',
                                       textTransform: 'uppercase',
                                       letterSpacing: '0.04em'
                                     }}>
@@ -681,7 +682,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                                   <ShieldCheck size={16} style={{ color: 'var(--primary)' }} />
-                                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                                     Kriteria Keamanan Kata Sandi (Standar Industri)
                                   </span>
                                 </div>
@@ -790,7 +791,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                       fontWeight: 800,
                                       background: 'var(--primary-glow, rgba(16, 185, 129, 0.12))',
                                       border: '1.5px solid var(--primary)',
-                                      color: 'var(--primary)',
+                                      color: 'var(--primary-strong, var(--primary))',
                                       cursor: 'pointer',
                                       boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
                                       transition: 'all 0.2s ease-in-out',
@@ -825,7 +826,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                     borderRadius: '0.5rem',
                                     background: 'rgba(16, 185, 129, 0.12)',
                                     border: '1px solid rgba(16, 185, 129, 0.3)',
-                                    color: '#10b981',
+                                    color: 'var(--status-success-text, #047857)',
                                     fontWeight: 600,
                                     display: 'flex',
                                     alignItems: 'center',
@@ -843,7 +844,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                     borderRadius: '0.5rem',
                                     background: 'rgba(239, 68, 68, 0.12)',
                                     border: '1px solid rgba(239, 68, 68, 0.3)',
-                                    color: '#ef4444',
+                                    color: 'var(--status-danger-text, #b91c1c)',
                                     fontWeight: 600,
                                     display: 'flex',
                                     alignItems: 'center',
@@ -942,6 +943,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                               justifyContent: 'center'
                                             }}
                                             title={showBackupPasswordText ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                            aria-label={showBackupPasswordText ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                                           >
                                             {showBackupPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                                           </button>
@@ -978,6 +980,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                               justifyContent: 'center'
                                               }}
                                             title={showBackupConfirmPasswordText ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                                            aria-label={showBackupConfirmPasswordText ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
                                           >
                                             {showBackupConfirmPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                                           </button>
@@ -1051,7 +1054,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                           borderRadius: '0.5rem',
                                           background: 'var(--primary-glow, rgba(16, 185, 129, 0.12))',
                                           border: '1px solid var(--primary)',
-                                          color: 'var(--primary)',
+                                          color: 'var(--primary-strong, var(--primary))',
                                           fontSize: '0.74rem',
                                           fontWeight: 700,
                                           cursor: 'pointer',
@@ -1090,6 +1093,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                           justifyContent: 'center'
                                         }}
                                         title={showBackupCurrentPasswordText ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                        aria-label={showBackupCurrentPasswordText ? 'Sembunyikan kata sandi saat ini' : 'Tampilkan kata sandi saat ini'}
                                       >
                                         {showBackupCurrentPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                                       </button>
@@ -1127,6 +1131,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                           justifyContent: 'center'
                                         }}
                                         title={showBackupPasswordText ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                        aria-label={showBackupPasswordText ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
                                       >
                                         {showBackupPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                                       </button>
@@ -1161,6 +1166,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                           justifyContent: 'center'
                                         }}
                                         title={showBackupConfirmPasswordText ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                                        aria-label={showBackupConfirmPasswordText ? 'Sembunyikan konfirmasi kata sandi baru' : 'Tampilkan konfirmasi kata sandi baru'}
                                       >
                                         {showBackupConfirmPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                                       </button>
@@ -1266,7 +1272,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                           </div>
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--primary)', backgroundColor: 'var(--primary-glow)', padding: '0.35rem 0.85rem', borderRadius: '999px', border: '1px solid var(--border-light)', whiteSpace: 'nowrap' }}>
+                            <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', backgroundColor: 'var(--primary-glow)', padding: '0.35rem 0.85rem', borderRadius: '999px', border: '1px solid var(--border-light)', whiteSpace: 'nowrap' }}>
                               {activityLoading && activityLogs.length === 0 ? 'Memuat...' : `${activityTotal.toLocaleString('id-ID')} Rekaman`}
                             </span>
                             <button
@@ -1672,7 +1678,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                         showToast('Snapshot JSON disalin ke clipboard', 'success');
                                         window.setTimeout(() => setCopiedActivityDiff(false), 2000);
                                       }}
-                                      style={{ background: 'none', border: 'none', color: copiedActivityDiff ? '#10b981' : 'var(--primary)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                                      style={{ background: 'none', border: 'none', color: copiedActivityDiff ? 'var(--status-success-text, #047857)' : 'var(--primary-strong, var(--primary))', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
                                     >
                                       {copiedActivityDiff ? <Check size={13} /> : <Copy size={13} />}
                                       <span>{copiedActivityDiff ? 'Tersalin' : 'Salin JSON'}</span>

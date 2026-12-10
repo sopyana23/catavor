@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Trash2, 
   Lock, 
@@ -116,98 +116,136 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   const [storeDeleteDragY, setStoreDeleteDragY] = useState(0);
   const [isStoreDeleteDragging, setIsStoreDeleteDragging] = useState(false);
   const storeTouchStartY = useRef(0);
+  const storeDraggingRef = useRef(false);
+  const storeDragYRef = useRef(0);
+  const storeDidDragRef = useRef(false);
+  const storeClosingRef = useRef(false);
 
-  const handleStoreDragStart = (clientY: number) => {
-    if (isDeletingStore) return;
-    storeTouchStartY.current = clientY;
-    setIsStoreDeleteDragging(true);
-  };
-
-  const handleStoreDragMove = (clientY: number) => {
-    if (!isStoreDeleteDragging || isDeletingStore) return;
-    const delta = clientY - storeTouchStartY.current;
-    if (delta > 0) {
-      setStoreDeleteDragY(delta);
-    } else {
-      setStoreDeleteDragY(0);
-    }
-  };
-
-  const handleStoreDragEnd = () => {
-    if (!isStoreDeleteDragging || isDeletingStore) return;
+  const closeStoreDeleteSheetSmooth = useCallback(() => {
+    if (isDeletingStore || storeClosingRef.current) return;
+    storeClosingRef.current = true;
+    storeDraggingRef.current = false;
     setIsStoreDeleteDragging(false);
-    if (storeDeleteDragY > 70) {
+    const exitY = typeof window !== 'undefined' ? Math.max(window.innerHeight, 640) : 720;
+    storeDragYRef.current = exitY;
+    setStoreDeleteDragY(exitY);
+    window.setTimeout(() => {
       setShowStoreDeleteModal(false);
       setStoreSlugConfirmation('');
       setStorePassword('');
       setStoreMfaRequired(false);
       setStoreMfaCode('');
       setStoreDeleteError(null);
+      storeDragYRef.current = 0;
+      setStoreDeleteDragY(0);
+      storeClosingRef.current = false;
+    }, 240);
+  }, [isDeletingStore]);
+
+  const handleStoreDragStart = (clientY: number) => {
+    if (isDeletingStore || storeClosingRef.current) return;
+    storeTouchStartY.current = clientY;
+    storeDraggingRef.current = true;
+    storeDragYRef.current = 0;
+    storeDidDragRef.current = false;
+    setIsStoreDeleteDragging(true);
+  };
+
+  const handleStoreDragMove = (clientY: number) => {
+    if (!storeDraggingRef.current || isDeletingStore || storeClosingRef.current) return;
+    const delta = clientY - storeTouchStartY.current;
+    if (Math.abs(delta) > 4) storeDidDragRef.current = true;
+    const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+    storeDragYRef.current = nextY;
+    setStoreDeleteDragY(nextY);
+  };
+
+  const handleStoreDragEnd = () => {
+    if (!storeDraggingRef.current) return;
+    storeDraggingRef.current = false;
+    setIsStoreDeleteDragging(false);
+    if (storeDragYRef.current >= 70 && !isDeletingStore) {
+      closeStoreDeleteSheetSmooth();
+    } else {
+      storeDragYRef.current = 0;
+      setStoreDeleteDragY(0);
     }
-    setStoreDeleteDragY(0);
+    window.setTimeout(() => { storeDidDragRef.current = false; }, 0);
   };
 
   // Drag-to-dismiss gesture state for Account Delete Bottom Sheet
   const [accountDeleteDragY, setAccountDeleteDragY] = useState(0);
   const [isAccountDeleteDragging, setIsAccountDeleteDragging] = useState(false);
   const accountTouchStartY = useRef(0);
+  const accountDraggingRef = useRef(false);
+  const accountDragYRef = useRef(0);
+  const accountDidDragRef = useRef(false);
+  const accountClosingRef = useRef(false);
 
-  const handleAccountDragStart = (clientY: number) => {
-    if (isDeletingAccount) return;
-    accountTouchStartY.current = clientY;
-    setIsAccountDeleteDragging(true);
-  };
-
-  const handleAccountDragMove = (clientY: number) => {
-    if (!isAccountDeleteDragging || isDeletingAccount) return;
-    const delta = clientY - accountTouchStartY.current;
-    if (delta > 0) {
-      setAccountDeleteDragY(delta);
-    } else {
-      setAccountDeleteDragY(0);
-    }
-  };
-
-  const handleAccountDragEnd = () => {
-    if (!isAccountDeleteDragging || isDeletingAccount) return;
+  const closeAccountDeleteSheetSmooth = useCallback(() => {
+    if (isDeletingAccount || accountClosingRef.current) return;
+    accountClosingRef.current = true;
+    accountDraggingRef.current = false;
     setIsAccountDeleteDragging(false);
-    if (accountDeleteDragY > 70) {
+    const exitY = typeof window !== 'undefined' ? Math.max(window.innerHeight, 640) : 720;
+    accountDragYRef.current = exitY;
+    setAccountDeleteDragY(exitY);
+    window.setTimeout(() => {
       setShowAccountDeleteModal(false);
       setAccountPhraseConfirmation('');
       setAccountPassword('');
       setAccountMfaRequired(false);
       setAccountMfaCode('');
       setAccountDeleteError(null);
+      accountDragYRef.current = 0;
+      setAccountDeleteDragY(0);
+      accountClosingRef.current = false;
+    }, 240);
+  }, [isDeletingAccount]);
+
+  const handleAccountDragStart = (clientY: number) => {
+    if (isDeletingAccount || accountClosingRef.current) return;
+    accountTouchStartY.current = clientY;
+    accountDraggingRef.current = true;
+    accountDragYRef.current = 0;
+    accountDidDragRef.current = false;
+    setIsAccountDeleteDragging(true);
+  };
+
+  const handleAccountDragMove = (clientY: number) => {
+    if (!accountDraggingRef.current || isDeletingAccount || accountClosingRef.current) return;
+    const delta = clientY - accountTouchStartY.current;
+    if (Math.abs(delta) > 4) accountDidDragRef.current = true;
+    const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+    accountDragYRef.current = nextY;
+    setAccountDeleteDragY(nextY);
+  };
+
+  const handleAccountDragEnd = () => {
+    if (!accountDraggingRef.current) return;
+    accountDraggingRef.current = false;
+    setIsAccountDeleteDragging(false);
+    if (accountDragYRef.current >= 70 && !isDeletingAccount) {
+      closeAccountDeleteSheetSmooth();
+    } else {
+      accountDragYRef.current = 0;
+      setAccountDeleteDragY(0);
     }
-    setAccountDeleteDragY(0);
+    window.setTimeout(() => { accountDidDragRef.current = false; }, 0);
   };
 
   // Smart Back Interceptors for Mobile Sheets
   useEffect(() => {
     if (showStoreDeleteModal) {
-      return setupModalBackInterceptor(() => {
-        setShowStoreDeleteModal(false);
-        setStoreSlugConfirmation('');
-        setStorePassword('');
-        setStoreMfaRequired(false);
-        setStoreMfaCode('');
-        setStoreDeleteError(null);
-      });
+      return setupModalBackInterceptor(() => closeStoreDeleteSheetSmooth());
     }
-  }, [showStoreDeleteModal]);
+  }, [showStoreDeleteModal, closeStoreDeleteSheetSmooth]);
 
   useEffect(() => {
     if (showAccountDeleteModal) {
-      return setupModalBackInterceptor(() => {
-        setShowAccountDeleteModal(false);
-        setAccountPhraseConfirmation('');
-        setAccountPassword('');
-        setAccountMfaRequired(false);
-        setAccountMfaCode('');
-        setAccountDeleteError(null);
-      });
+      return setupModalBackInterceptor(() => closeAccountDeleteSheetSmooth());
     }
-  }, [showAccountDeleteModal]);
+  }, [showAccountDeleteModal, closeAccountDeleteSheetSmooth]);
 
   const expectedStoreSlug = currentStore?.slug || '';
   const isStoreSlugMatched = storeSlugConfirmation.trim().toLowerCase() === expectedStoreSlug.trim().toLowerCase();
@@ -651,7 +689,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
 
       {/* BOTTOM SHEET 1: HAPUS KATALOG */}
       {showStoreDeleteModal && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             inset: 0,
@@ -662,39 +700,69 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
             alignItems: 'flex-end',
             justifyContent: 'center'
           }}
+          onMouseMove={(e) => handleStoreDragMove(e.clientY)}
+          onMouseUp={handleStoreDragEnd}
+          onTouchMove={(e) => { if (e.touches[0]) handleStoreDragMove(e.touches[0].clientY); }}
+          onTouchEnd={handleStoreDragEnd}
           onClick={() => {
-            if (!isDeletingStore) setShowStoreDeleteModal(false);
+            if (storeDidDragRef.current) {
+              storeDidDragRef.current = false;
+              return;
+            }
+            if (!isDeletingStore) closeStoreDeleteSheetSmooth();
           }}
         >
-          <div 
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Hapus Katalog"
+            data-bottom-sheet="true"
             style={{
               width: '100%',
               maxWidth: '480px',
+              maxHeight: '90dvh',
+              position: 'relative',
+              overflow: 'visible',
+              display: 'flex',
+              flexDirection: 'column',
               backgroundColor: 'var(--bg-surface, #1e293b)',
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
-              padding: '0.75rem 1.25rem 2rem 1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               border: '1px solid var(--border-light)',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              transform: `translateY(${Math.max(0, storeDeleteDragY)}px)`,
-              transition: isStoreDeleteDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+              transform: `translate3d(0, ${storeDeleteDragY}px, 0)`,
+              transition: isStoreDeleteDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+              willChange: 'transform',
+              overscrollBehavior: 'contain'
             }}
             onClick={e => e.stopPropagation()}
           >
-            {/* Sheet Drag Handle Bar (Touch & Mouse Drag-Down to Dismiss) */}
+            <div
+              data-sheet-apron="true"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '65px',
+                backgroundColor: 'var(--bg-surface, #1e293b)',
+                pointerEvents: 'none'
+              }}
+            />
+            {/* Sheet Drag Handle + Clean Header (Standard Mobile: No X button) */}
             <div
               style={{
-                display: 'flex',
-                justifyContent: 'center',
-                padding: '0.25rem 0 0.65rem 0',
+                flexShrink: 0,
+                padding: '0.7rem 1.25rem 0.85rem',
                 cursor: 'grab',
-                touchAction: 'none'
+                touchAction: 'none',
+                userSelect: 'none',
+                WebkitUserSelect: 'none'
               }}
               onTouchStart={(e) => handleStoreDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleStoreDragMove(e.touches[0].clientY)}
               onTouchEnd={handleStoreDragEnd}
-              onMouseDown={(e) => handleStoreDragStart(e.clientY)}
+              onMouseDown={(e) => { e.preventDefault(); handleStoreDragStart(e.clientY); }}
               onMouseMove={(e) => handleStoreDragMove(e.clientY)}
               onMouseUp={handleStoreDragEnd}
             >
@@ -702,28 +770,11 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 style={{
                   width: '44px',
                   height: '5px',
-                  borderRadius: '3px',
-                  backgroundColor: 'rgba(255,255,255,0.25)'
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(148, 163, 184, 0.45)',
+                  margin: '0 auto 0.8rem'
                 }}
               />
-            </div>
-
-            {/* Clean Header (Standard Mobile: No X button, dismiss via drag handle, backdrop, or footer Batal) */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                marginBottom: '0.85rem',
-                cursor: 'grab',
-                touchAction: 'none'
-              }}
-              onTouchStart={(e) => handleStoreDragStart(e.touches[0].clientY)}
-              onTouchMove={(e) => handleStoreDragMove(e.touches[0].clientY)}
-              onTouchEnd={handleStoreDragEnd}
-              onMouseDown={(e) => handleStoreDragStart(e.clientY)}
-              onMouseMove={(e) => handleStoreDragMove(e.clientY)}
-              onMouseUp={handleStoreDragEnd}
-            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <div style={{
                   width: '32px',
@@ -750,122 +801,159 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
               </div>
             </div>
 
-            <div style={{
-              background: 'var(--btn-secondary-bg, rgba(255,255,255,0.04))',
-              border: '1px solid var(--border-light)',
-              borderRadius: '0.65rem',
-              padding: '0.75rem',
-              marginBottom: '1rem',
-              fontSize: '0.72rem',
-              color: 'var(--text-secondary)'
-            }}>
-              <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.25rem' }}>
-                Rincian data yang akan dibersihkan:
-              </strong>
-              Semua produk, berkas foto server, dan URL <code style={{ color: 'var(--primary)' }}>/{expectedStoreSlug}</code> akan dinonaktifkan.
-            </div>
-
-            <form onSubmit={handleConfirmDeleteStore}>
-              <div style={{ marginBottom: '0.85rem' }}>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                  Ketik persis slug katalog: <span style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{expectedStoreSlug}</span>
-                </label>
-                <input
-                  type="text"
-                  value={storeSlugConfirmation}
-                  onChange={(e) => setStoreSlugConfirmation(e.target.value)}
-                  placeholder={`Ketik ${expectedStoreSlug}`}
-                  disabled={isDeletingStore}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem',
-                    borderRadius: '0.5rem',
-                    border: isStoreSlugMatched ? '1.5px solid #10b981' : '1px solid var(--border-light)',
-                    backgroundColor: 'rgba(0,0,0,0.15)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.82rem',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-
-              {requiresPassword && (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                    Kata Sandi Akun Anda
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      type="password"
-                      value={storePassword}
-                      onChange={(e) => setStorePassword(e.target.value)}
-                      placeholder="Kata sandi akun"
-                      disabled={isDeletingStore}
-                      style={{
-                        width: '100%',
-                        padding: '0.65rem 0.65rem 0.65rem 2rem',
-                        borderRadius: '0.5rem',
-                        border: '1px solid var(--border-light)',
-                        backgroundColor: 'rgba(0,0,0,0.15)',
-                        color: 'var(--text-primary)',
-                        fontSize: '0.82rem',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                    <Lock size={14} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                  </div>
+            <form
+              onSubmit={handleConfirmDeleteStore}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                flex: '1 1 auto',
+                minHeight: 0,
+                overflow: 'hidden'
+              }}
+            >
+              <div
+                style={{
+                  flex: '1 1 auto',
+                  minHeight: 0,
+                  overflowY: 'auto',
+                  WebkitOverflowScrolling: 'touch',
+                  overscrollBehavior: 'contain',
+                  padding: '0 1.25rem 1rem'
+                }}
+              >
+                <div style={{
+                  background: 'var(--btn-secondary-bg, rgba(255,255,255,0.04))',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: '0.65rem',
+                  padding: '0.75rem',
+                  marginBottom: '1rem',
+                  fontSize: '0.72rem',
+                  color: 'var(--text-secondary)'
+                }}>
+                  <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.25rem' }}>
+                    Rincian data yang akan dibersihkan:
+                  </strong>
+                  Semua produk, berkas foto server, dan URL <code style={{ color: 'var(--primary-strong, var(--primary))' }}>/{expectedStoreSlug}</code> akan dinonaktifkan.
                 </div>
-              )}
 
-              {storeMfaRequired && (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                    Kode Autentikator MFA (6 digit / Kode Cadangan)
+                <div style={{ marginBottom: '0.85rem' }}>
+                  <label htmlFor="mobile-delete-store-slug" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+                    Ketik persis slug katalog: <span style={{ color: 'var(--status-danger-text, #b91c1c)', fontWeight: 800 }}>{expectedStoreSlug}</span>
                   </label>
                   <input
+                    id="mobile-delete-store-slug"
                     type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    value={storeMfaCode}
-                    onChange={(e) => setStoreMfaCode(e.target.value)}
-                    placeholder="Masukkan kode 6 digit authenticator"
+                    autoComplete="off"
+                    value={storeSlugConfirmation}
+                    onChange={(e) => setStoreSlugConfirmation(e.target.value)}
+                    placeholder={`Ketik ${expectedStoreSlug}`}
                     disabled={isDeletingStore}
                     style={{
                       width: '100%',
-                      minHeight: '44px',
+                      minHeight: '46px',
                       padding: '0.65rem 0.75rem',
                       borderRadius: '0.5rem',
-                      border: '1.5px solid #f59e0b',
-                      backgroundColor: 'rgba(0,0,0,0.15)',
+                      border: isStoreSlugMatched ? '1.5px solid #10b981' : '1px solid var(--border-light)',
+                      backgroundColor: 'var(--bg-deep)',
                       color: 'var(--text-primary)',
                       fontSize: '0.84rem',
                       boxSizing: 'border-box'
                     }}
                   />
                 </div>
-              )}
 
-              {storeDeleteError && (
-                <div style={{
-                  padding: '0.5rem 0.75rem',
-                  borderRadius: '0.5rem',
-                  background: 'rgba(239, 68, 68, 0.12)',
-                  color: '#ef4444',
-                  fontSize: '0.74rem',
-                  marginBottom: '1rem'
-                }}>
-                  {storeDeleteError}
-                </div>
-              )}
+                {requiresPassword && (
+                  <div style={{ marginBottom: '1rem' }}>
+                    <label htmlFor="mobile-delete-store-password" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+                      Kata Sandi Akun Anda
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <input
+                        id="mobile-delete-store-password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={storePassword}
+                        onChange={(e) => setStorePassword(e.target.value)}
+                        placeholder="Kata sandi akun"
+                        disabled={isDeletingStore}
+                        style={{
+                          width: '100%',
+                          minHeight: '46px',
+                          padding: '0.65rem 0.75rem 0.65rem 2.15rem',
+                          borderRadius: '0.5rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-deep)',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.84rem',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                      <Lock size={14} style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                    </div>
+                  </div>
+                )}
 
-              <div style={{ display: 'flex', gap: '0.65rem' }}>
+                {storeMfaRequired && (
+                  <div style={{ marginBottom: '1rem' }}>
+                    <label htmlFor="mobile-delete-store-mfa" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+                      Kode Autentikator MFA (6 digit / Kode Cadangan)
+                    </label>
+                    <input
+                      id="mobile-delete-store-mfa"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={storeMfaCode}
+                      onChange={(e) => setStoreMfaCode(e.target.value)}
+                      placeholder="Masukkan kode 6 digit authenticator"
+                      disabled={isDeletingStore}
+                      style={{
+                        width: '100%',
+                        minHeight: '46px',
+                        padding: '0.65rem 0.75rem',
+                        borderRadius: '0.5rem',
+                        border: '1.5px solid #f59e0b',
+                        backgroundColor: 'var(--bg-deep)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.84rem',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                )}
+
+                {storeDeleteError && (
+                  <div role="alert" style={{
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: '0.5rem',
+                    background: 'rgba(239, 68, 68, 0.12)',
+                    color: 'var(--status-danger-text, #b91c1c)',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    marginBottom: '0.5rem'
+                  }}>
+                    {storeDeleteError}
+                  </div>
+                )}
+              </div>
+
+              <div
+                data-sheet-footer="true"
+                style={{
+                  flexShrink: 0,
+                  display: 'flex',
+                  gap: '0.65rem',
+                  padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+                  borderTop: '1px solid var(--border-light)'
+                }}
+              >
                 <button
                   type="button"
-                  onClick={() => setShowStoreDeleteModal(false)}
+                  onClick={closeStoreDeleteSheetSmooth}
                   disabled={isDeletingStore}
                   style={{
                     flex: 1,
-                    minHeight: '44px',
+                    minHeight: '46px',
                     padding: '0.7rem',
                     borderRadius: '0.55rem',
                     border: '1px solid var(--border-light)',
@@ -882,11 +970,11 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                   disabled={!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore}
                   style={{
                     flex: 1.3,
-                    minHeight: '44px',
+                    minHeight: '46px',
                     padding: '0.7rem',
                     borderRadius: '0.55rem',
                     border: 'none',
-                    background: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : 'rgba(239, 68, 68, 0.85)',
+                    background: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : '#dc2626',
                     color: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'var(--text-muted)' : '#ffffff',
                     fontWeight: 800,
                     fontSize: '0.8rem'
@@ -902,7 +990,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
 
       {/* BOTTOM SHEET 2: PENUTUPAN AKUN KESELURUHAN */}
       {showAccountDeleteModal && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             inset: 0,
@@ -913,39 +1001,69 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
             alignItems: 'flex-end',
             justifyContent: 'center'
           }}
+          onMouseMove={(e) => handleAccountDragMove(e.clientY)}
+          onMouseUp={handleAccountDragEnd}
+          onTouchMove={(e) => { if (e.touches[0]) handleAccountDragMove(e.touches[0].clientY); }}
+          onTouchEnd={handleAccountDragEnd}
           onClick={() => {
-            if (!isDeletingAccount) setShowAccountDeleteModal(false);
+            if (accountDidDragRef.current) {
+              accountDidDragRef.current = false;
+              return;
+            }
+            if (!isDeletingAccount) closeAccountDeleteSheetSmooth();
           }}
         >
-          <div 
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Penutupan Akun"
+            data-bottom-sheet="true"
             style={{
               width: '100%',
               maxWidth: '480px',
+              maxHeight: '90dvh',
+              position: 'relative',
+              overflow: 'visible',
+              display: 'flex',
+              flexDirection: 'column',
               backgroundColor: 'var(--bg-surface, #1e293b)',
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
-              padding: '0.75rem 1.25rem 2rem 1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               border: '1px solid var(--border-light)',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              transform: `translateY(${Math.max(0, accountDeleteDragY)}px)`,
-              transition: isAccountDeleteDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+              transform: `translate3d(0, ${accountDeleteDragY}px, 0)`,
+              transition: isAccountDeleteDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+              willChange: 'transform',
+              overscrollBehavior: 'contain'
             }}
             onClick={e => e.stopPropagation()}
           >
-            {/* Sheet Drag Handle Bar (Touch & Mouse Drag-Down to Dismiss) */}
+            <div
+              data-sheet-apron="true"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '65px',
+                backgroundColor: 'var(--bg-surface, #1e293b)',
+                pointerEvents: 'none'
+              }}
+            />
+            {/* Sheet Drag Handle + Clean Header (Standard Mobile: No X button) */}
             <div
               style={{
-                display: 'flex',
-                justifyContent: 'center',
-                padding: '0.25rem 0 0.65rem 0',
+                flexShrink: 0,
+                padding: '0.7rem 1.25rem 0.85rem',
                 cursor: 'grab',
-                touchAction: 'none'
+                touchAction: 'none',
+                userSelect: 'none',
+                WebkitUserSelect: 'none'
               }}
               onTouchStart={(e) => handleAccountDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleAccountDragMove(e.touches[0].clientY)}
               onTouchEnd={handleAccountDragEnd}
-              onMouseDown={(e) => handleAccountDragStart(e.clientY)}
+              onMouseDown={(e) => { e.preventDefault(); handleAccountDragStart(e.clientY); }}
               onMouseMove={(e) => handleAccountDragMove(e.clientY)}
               onMouseUp={handleAccountDragEnd}
             >
@@ -953,28 +1071,11 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 style={{
                   width: '44px',
                   height: '5px',
-                  borderRadius: '3px',
-                  backgroundColor: 'rgba(255,255,255,0.25)'
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(148, 163, 184, 0.45)',
+                  margin: '0 auto 0.8rem'
                 }}
               />
-            </div>
-
-            {/* Clean Header (Standard Mobile: No X button, dismiss via drag handle, backdrop, or footer Batal) */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                marginBottom: '0.85rem',
-                cursor: 'grab',
-                touchAction: 'none'
-              }}
-              onTouchStart={(e) => handleAccountDragStart(e.touches[0].clientY)}
-              onTouchMove={(e) => handleAccountDragMove(e.touches[0].clientY)}
-              onTouchEnd={handleAccountDragEnd}
-              onMouseDown={(e) => handleAccountDragStart(e.clientY)}
-              onMouseMove={(e) => handleAccountDragMove(e.clientY)}
-              onMouseUp={handleAccountDragEnd}
-            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <div style={{
                   width: '32px',
@@ -1001,124 +1102,159 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
               </div>
             </div>
 
-            <div style={{
-              background: 'var(--btn-secondary-bg, rgba(255,255,255,0.04))',
-              border: '1px solid var(--border-light)',
-              borderRadius: '0.65rem',
-              padding: '0.75rem',
-              marginBottom: '1rem',
-              fontSize: '0.72rem',
-              color: 'var(--text-secondary)'
-            }}>
-              <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.25rem' }}>
-                Rincian data yang akan ditutup:
-              </strong>
-              Akun ({currentUser?.email}), semua {userStores.length} profil katalog, etalase, berkas di server, serta seluruh sesi perangkat akan diakhiri permanen.
-            </div>
-
-            <form onSubmit={handleConfirmDeleteAccount}>
-              <div style={{ marginBottom: '0.85rem' }}>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                  Ketik persis kalimat: <span style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{REQUIRED_ACCOUNT_PHRASE}</span>
-                </label>
-                <input
-                  type="text"
-                  value={accountPhraseConfirmation}
-                  onChange={(e) => setAccountPhraseConfirmation(e.target.value)}
-                  placeholder={`Ketik ${REQUIRED_ACCOUNT_PHRASE}`}
-                  disabled={isDeletingAccount}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem',
-                    borderRadius: '0.5rem',
-                    border: isAccountPhraseMatched ? '1.5px solid #10b981' : '1px solid var(--border-light)',
-                    backgroundColor: 'rgba(0,0,0,0.15)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.82rem',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-
-              {requiresPassword && (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                    Kata Sandi Akun
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      type="password"
-                      value={accountPassword}
-                      onChange={(e) => setAccountPassword(e.target.value)}
-                      placeholder="Kata sandi akun"
-                      disabled={isDeletingAccount}
-                      style={{
-                        width: '100%',
-                        padding: '0.65rem 0.65rem 0.65rem 2rem',
-                        borderRadius: '0.5rem',
-                        border: '1px solid var(--border-light)',
-                        backgroundColor: 'rgba(0,0,0,0.15)',
-                        color: 'var(--text-primary)',
-                        fontSize: '0.82rem',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                    <Lock size={14} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                  </div>
+            <form
+              onSubmit={handleConfirmDeleteAccount}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                flex: '1 1 auto',
+                minHeight: 0,
+                overflow: 'hidden'
+              }}
+            >
+              <div
+                style={{
+                  flex: '1 1 auto',
+                  minHeight: 0,
+                  overflowY: 'auto',
+                  WebkitOverflowScrolling: 'touch',
+                  overscrollBehavior: 'contain',
+                  padding: '0 1.25rem 1rem'
+                }}
+              >
+                <div style={{
+                  background: 'var(--btn-secondary-bg, rgba(255,255,255,0.04))',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: '0.65rem',
+                  padding: '0.75rem',
+                  marginBottom: '1rem',
+                  fontSize: '0.72rem',
+                  color: 'var(--text-secondary)'
+                }}>
+                  <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.25rem' }}>
+                    Rincian data yang akan ditutup:
+                  </strong>
+                  Akun ({currentUser?.email}), semua {userStores.length} profil katalog, etalase, berkas di server, serta seluruh sesi perangkat akan diakhiri permanen.
                 </div>
-              )}
 
-              {accountMfaRequired && (
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                    Kode Autentikator MFA (6 digit / Kode Cadangan)
+                <div style={{ marginBottom: '0.85rem' }}>
+                  <label htmlFor="mobile-delete-account-phrase" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+                    Ketik persis kalimat: <span style={{ color: 'var(--status-danger-text, #b91c1c)', fontWeight: 800 }}>{REQUIRED_ACCOUNT_PHRASE}</span>
                   </label>
                   <input
+                    id="mobile-delete-account-phrase"
                     type="text"
-                    inputMode="numeric"
-                    value={accountMfaCode}
-                    onChange={(e) => setAccountMfaCode(e.target.value)}
-                    placeholder="Masukkan kode 6 digit authenticator"
+                    autoComplete="off"
+                    value={accountPhraseConfirmation}
+                    onChange={(e) => setAccountPhraseConfirmation(e.target.value)}
+                    placeholder={`Ketik ${REQUIRED_ACCOUNT_PHRASE}`}
                     disabled={isDeletingAccount}
                     style={{
                       width: '100%',
+                      minHeight: '46px',
                       padding: '0.65rem 0.75rem',
                       borderRadius: '0.5rem',
-                      border: '1.5px solid #f59e0b',
-                      backgroundColor: 'rgba(0,0,0,0.15)',
+                      border: isAccountPhraseMatched ? '1.5px solid #10b981' : '1px solid var(--border-light)',
+                      backgroundColor: 'var(--bg-deep)',
                       color: 'var(--text-primary)',
                       fontSize: '0.84rem',
                       boxSizing: 'border-box'
                     }}
                   />
                 </div>
-              )}
 
-              {accountDeleteError && (
-                <div style={{
-                  padding: '0.5rem 0.75rem',
-                  borderRadius: '0.5rem',
-                  background: 'rgba(239, 68, 68, 0.12)',
-                  color: '#ef4444',
-                  fontSize: '0.74rem',
-                  marginBottom: '1rem'
-                }}>
-                  {accountDeleteError}
-                </div>
-              )}
+                {requiresPassword && (
+                  <div style={{ marginBottom: '1rem' }}>
+                    <label htmlFor="mobile-delete-account-password" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+                      Kata Sandi Akun
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <input
+                        id="mobile-delete-account-password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={accountPassword}
+                        onChange={(e) => setAccountPassword(e.target.value)}
+                        placeholder="Kata sandi akun"
+                        disabled={isDeletingAccount}
+                        style={{
+                          width: '100%',
+                          minHeight: '46px',
+                          padding: '0.65rem 0.75rem 0.65rem 2.15rem',
+                          borderRadius: '0.5rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-deep)',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.84rem',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                      <Lock size={14} style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                    </div>
+                  </div>
+                )}
 
-              <div style={{ display: 'flex', gap: '0.65rem' }}>
+                {accountMfaRequired && (
+                  <div style={{ marginBottom: '1rem' }}>
+                    <label htmlFor="mobile-delete-account-mfa" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+                      Kode Autentikator MFA (6 digit / Kode Cadangan)
+                    </label>
+                    <input
+                      id="mobile-delete-account-mfa"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={accountMfaCode}
+                      onChange={(e) => setAccountMfaCode(e.target.value)}
+                      placeholder="Masukkan kode 6 digit authenticator"
+                      disabled={isDeletingAccount}
+                      style={{
+                        width: '100%',
+                        minHeight: '46px',
+                        padding: '0.65rem 0.75rem',
+                        borderRadius: '0.5rem',
+                        border: '1.5px solid #f59e0b',
+                        backgroundColor: 'var(--bg-deep)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.84rem',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                )}
+
+                {accountDeleteError && (
+                  <div role="alert" style={{
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: '0.5rem',
+                    background: 'rgba(239, 68, 68, 0.12)',
+                    color: 'var(--status-danger-text, #b91c1c)',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    marginBottom: '0.5rem'
+                  }}>
+                    {accountDeleteError}
+                  </div>
+                )}
+              </div>
+
+              <div
+                data-sheet-footer="true"
+                style={{
+                  flexShrink: 0,
+                  display: 'flex',
+                  gap: '0.65rem',
+                  padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+                  borderTop: '1px solid var(--border-light)'
+                }}
+              >
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowAccountDeleteModal(false);
-                    setAccountMfaRequired(false);
-                    setAccountMfaCode('');
-                  }}
+                  onClick={closeAccountDeleteSheetSmooth}
                   disabled={isDeletingAccount}
                   style={{
                     flex: 1,
-                    minHeight: '44px',
+                    minHeight: '46px',
                     padding: '0.7rem',
                     borderRadius: '0.55rem',
                     border: '1px solid var(--border-light)',
@@ -1135,11 +1271,11 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                   disabled={!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount}
                   style={{
                     flex: 1.3,
-                    minHeight: '44px',
+                    minHeight: '46px',
                     padding: '0.7rem',
                     borderRadius: '0.55rem',
                     border: 'none',
-                    background: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : 'rgba(239, 68, 68, 0.85)',
+                    background: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : '#dc2626',
                     color: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'var(--text-muted)' : '#ffffff',
                     fontWeight: 800,
                     fontSize: '0.8rem'

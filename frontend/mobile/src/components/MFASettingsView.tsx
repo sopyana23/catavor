@@ -403,7 +403,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     fontSize: '0.88rem',
     cursor: busy || staffPolicyBusy ? 'wait' : 'pointer',
     background: 'var(--primary, #2563eb)',
-    color: '#fff',
+    color: 'var(--on-primary, #ffffff)',
   };
   const subPanel: React.CSSProperties = {
     marginTop: '0.75rem',
@@ -426,7 +426,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
         <div style={card}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.45rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
-              <ShieldAlert size={19} strokeWidth={1.75} style={{ color: staffPolicyRequired ? '#10b981' : '#f59e0b', flexShrink: 0 }} />
+              <ShieldAlert size={19} strokeWidth={1.75} style={{ color: staffPolicyRequired ? 'var(--status-success-text, #047857)' : 'var(--status-warning-text, #92400e)', flexShrink: 0 }} />
               <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, lineHeight: 1.3 }}>Kebijakan Login Admin Pengelola</h3>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
@@ -437,7 +437,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                   fontSize: '0.7rem',
                   fontWeight: 700,
                   background: staffPolicyRequired ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)',
-                  color: staffPolicyRequired ? '#10b981' : '#d97706',
+                  color: staffPolicyRequired ? 'var(--status-success-text, #047857)' : 'var(--status-warning-text, #92400e)',
                 }}
               >
                 {staffPolicyRequired ? 'Wajib' : 'Opsional'}
@@ -529,7 +529,11 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                   (!pendingStaffPolicy && status.enabled && !staffPolicyCode.trim()) ||
                   (Boolean(needsStaffPolicyReauth || status.needs_reauth) && !staffPolicyPassword.trim())
                 }
-                style={{ ...button, background: pendingStaffPolicy ? 'var(--primary, #2563eb)' : '#d97706' }}
+                style={{
+                  ...button,
+                  background: pendingStaffPolicy ? 'var(--primary, #2563eb)' : '#b45309',
+                  color: pendingStaffPolicy ? 'var(--on-primary, #ffffff)' : '#ffffff',
+                }}
               >
                 {staffPolicyBusy
                   ? 'Menyimpan...'
@@ -555,7 +559,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
           )}
 
           {staffPolicyError && (
-            <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#dc2626', margin: '0.7rem 0 0', fontSize: '0.82rem' }}>
+            <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--status-danger-text, #b91c1c)', margin: '0.7rem 0 0', fontSize: '0.82rem' }}>
               <AlertCircle size={15} strokeWidth={1.75} />
               <span>{staffPolicyError}</span>
             </p>
@@ -566,7 +570,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       <div style={card}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.45rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
-            <ShieldCheck size={19} strokeWidth={1.75} style={{ color: status?.enabled ? '#10b981' : 'var(--text-secondary)', flexShrink: 0 }} />
+            <ShieldCheck size={19} strokeWidth={1.75} style={{ color: status?.enabled ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)', flexShrink: 0 }} />
             <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, lineHeight: 1.3 }}>Verifikasi Dua Langkah (MFA)</h3>
           </div>
           {status !== null && (
@@ -578,7 +582,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                   fontSize: '0.7rem',
                   fontWeight: 700,
                   background: status.enabled ? 'rgba(16, 185, 129, 0.14)' : 'rgba(148, 163, 184, 0.15)',
-                  color: status.enabled ? '#10b981' : 'var(--text-secondary)',
+                  color: status.enabled ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)',
                 }}
               >
                 {status.enabled
@@ -686,6 +690,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
               <div style={{ display: 'flex', gap: '0.45rem' }}>
                 <input
                   readOnly
+                  aria-label="Kunci secret manual MFA"
                   value={enrollment.secret}
                   style={{ ...input, flex: 1, minWidth: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.82rem' }}
                   onFocus={(e) => e.currentTarget.select()}
@@ -782,7 +787,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
               setCode('');
               setError('');
             }}
-            style={{ ...button, background: 'transparent', color: '#dc2626', border: '1px solid rgba(220, 38, 38, 0.35)' }}
+            style={{ ...button, background: 'transparent', color: 'var(--status-danger-text, #b91c1c)', border: '1px solid rgba(220, 38, 38, 0.35)' }}
           >
             <ShieldOff size={16} strokeWidth={1.75} />
             Nonaktifkan MFA
@@ -792,7 +797,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
         {status?.enabled && !status.enforced && showDisableForm && (
           <form onSubmit={disable} style={subPanel}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem' }}>
-              <Lock size={16} strokeWidth={1.85} style={{ color: '#dc2626', marginTop: '2px', flexShrink: 0 }} />
+              <Lock size={16} strokeWidth={1.85} style={{ color: 'var(--status-danger-text, #b91c1c)', marginTop: '2px', flexShrink: 0 }} />
               <div>
                 <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   Konfirmasi Penonaktifan MFA
@@ -841,7 +846,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
               <button
                 type="submit"
                 disabled={busy || !code.trim() || (showPasswordRequirementForAccount && !currentPassword.trim())}
-                style={{ ...button, background: '#dc2626' }}
+                style={{ ...button, background: '#dc2626', color: '#ffffff' }}
               >
                 <ShieldOff size={16} strokeWidth={1.75} />
                 {busy ? 'Memproses...' : 'Konfirmasi Nonaktifkan'}
@@ -864,7 +869,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
         )}
 
         {error && (
-          <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#dc2626', margin: '0.7rem 0 0', fontSize: '0.82rem' }}>
+          <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--status-danger-text, #b91c1c)', margin: '0.7rem 0 0', fontSize: '0.82rem' }}>
             <AlertCircle size={15} strokeWidth={1.75} />
             <span>{error}</span>
           </p>

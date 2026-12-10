@@ -658,20 +658,20 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
           ) : token && !isStoreOwner ? (
             /* 403 FORBIDDEN ACCESS CARD FOR OTHER STORE OWNER */
             <div className="glass-panel animate-fade-in" style={{ maxWidth: '520px', margin: '4rem auto', padding: '2.5rem', textAlign: 'center' }}>
-              <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem', color: '#ef4444' }}>
+              <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem', color: 'var(--status-danger-text, #b91c1c)' }}>
                 <ShieldAlert size={32} />
               </div>
               
-              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.1em', display: 'block', marginBottom: '0.25rem' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--status-danger-text, #b91c1c)', textTransform: 'uppercase', letterSpacing: '0.1em', display: 'block', marginBottom: '0.25rem' }}>
                 403 • Akses Admin Ditolak
               </span>
               
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.75rem' }}>
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
                 Izin Pengelola Tidak Ditemukan
               </h2>
               
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '1.75rem' }}>
-                Anda terautentikasi sebagai pengelola katalog <strong style={{ color: 'var(--primary)' }}>"{adminUser?.store_slug || 'lain'}"</strong>, tetapi mencoba mengakses panel admin katalog <strong style={{ color: '#ef4444' }}>"{storeSlug}"</strong>. Anda tidak memiliki wewenang untuk mengelola atau melihat data sensitif katalog ini.
+                Anda terautentikasi sebagai pengelola katalog <strong style={{ color: 'var(--primary-strong, var(--primary))' }}>"{adminUser?.store_slug || 'lain'}"</strong>, tetapi mencoba mengakses panel admin katalog <strong style={{ color: 'var(--status-danger-text, #b91c1c)' }}>"{storeSlug}"</strong>. Anda tidak memiliki wewenang untuk mengelola atau melihat data sensitif katalog ini.
               </p>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -680,9 +680,10 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     type="button" 
                     className="btn-primary" 
                     onClick={() => window.location.href = `/${adminUser.store_slug}/admin`}
-                    style={{ padding: '0.75rem', fontSize: '0.88rem', fontWeight: 700, width: '100%' }}
+                    style={{ padding: '0.75rem', fontSize: '0.88rem', fontWeight: 700, width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}
                   >
-                    Ke Dashboard Katalog Saya ({adminUser.store_slug}) &rarr;
+                    <span>Ke Dashboard Katalog Saya ({adminUser.store_slug})</span>
+                    <ArrowRight size={16} />
                   </button>
                 )}
                 
@@ -776,7 +777,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       padding: '0.2rem 0.65rem',
                       borderRadius: '999px',
                       backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary)',
+                      color: 'var(--primary-strong, var(--primary))',
                       border: '1px solid var(--border-light)',
                       fontSize: '0.72rem',
                       fontWeight: 700
@@ -793,7 +794,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     borderRadius: '0.75rem',
                     backgroundColor: 'rgba(239, 68, 68, 0.12)',
                     border: '1px solid rgba(239, 68, 68, 0.35)',
-                    color: 'var(--danger, #ef4444)',
+                    color: 'var(--status-danger-text, #b91c1c)',
                     fontSize: '0.82rem',
                     fontWeight: 600,
                     marginBottom: '1.25rem',
@@ -899,7 +900,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                         style={{
                           background: 'none',
                           border: 'none',
-                          color: 'var(--primary)',
+                          color: 'var(--primary-strong, var(--primary))',
                           fontSize: '0.75rem',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1018,9 +1019,11 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
 
               <form noValidate onSubmit={handleFirstPasswordSubmit}>
                 <div className="form-group" data-field-key="first_pwd_name">
-                  <label className="form-label">Nama Lengkap Admin</label>
+                  <label htmlFor="desktop-first-pwd-name" className="form-label">Nama Lengkap Admin</label>
                   <input 
+                    id="desktop-first-pwd-name"
                     type="text" 
+                    autoComplete="name"
                     className="form-input"
                     value={firstPasswordForm.name}
                     onChange={(e) => {
@@ -1032,9 +1035,11 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                   <CatalogFieldError message={firstPasswordFieldErrors.name} />
                 </div>
                 <div className="form-group" data-field-key="first_pwd_email">
-                  <label className="form-label">Email Admin</label>
+                  <label htmlFor="desktop-first-pwd-email" className="form-label">Email Admin</label>
                   <input 
+                    id="desktop-first-pwd-email"
                     type="email" 
+                    autoComplete="email"
                     className="form-input"
                     value={firstPasswordForm.email}
                     onChange={(e) => {
@@ -1046,9 +1051,11 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                   <CatalogFieldError message={firstPasswordFieldErrors.email} />
                 </div>
                 <div className="form-group" data-field-key="first_pwd_password">
-                  <label className="form-label">Password Baru *</label>
+                  <label htmlFor="desktop-first-pwd-new" className="form-label">Password Baru *</label>
                   <input 
+                    id="desktop-first-pwd-new"
                     type="password" 
+                    autoComplete="new-password"
                     className="form-input"
                     placeholder="Minimal 10 karakter..."
                     value={firstPasswordForm.password}
@@ -1061,9 +1068,11 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                   <CatalogFieldError message={firstPasswordFieldErrors.password} />
                 </div>
                 <div className="form-group" style={{ marginBottom: '1.5rem' }} data-field-key="first_pwd_confirm_password">
-                  <label className="form-label">Konfirmasi Password Baru *</label>
+                  <label htmlFor="desktop-first-pwd-confirm" className="form-label">Konfirmasi Password Baru *</label>
                   <input 
+                    id="desktop-first-pwd-confirm"
                     type="password" 
+                    autoComplete="new-password"
                     className="form-input"
                     placeholder="Ketik ulang password baru..."
                     value={firstPasswordForm.confirm_password}

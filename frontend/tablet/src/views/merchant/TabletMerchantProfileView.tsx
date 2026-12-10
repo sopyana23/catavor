@@ -416,6 +416,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                         type="email" 
                         className="form-input"
                         disabled
+                        aria-label="Alamat email login terdaftar"
                         value={adminUser?.email || currentUser?.email || ''}
                         style={{
                           opacity: 0.85,
@@ -493,7 +494,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                       type="button"
                       onClick={() => setShowBackupPasswordSection(!showBackupPasswordSection)}
                       className="btn-secondary"
-                      style={{ padding: '0.45rem 0.95rem', fontSize: '0.76rem', borderRadius: '0.5rem', fontWeight: 700 }}
+                      style={{ minHeight: '44px', padding: '0.45rem 0.95rem', fontSize: '0.76rem', borderRadius: '0.5rem', fontWeight: 700 }}
                     >
                       {showBackupPasswordSection ? 'Tutup Formulir' : (hasCustomPassword ? 'Ubah Kata Sandi' : 'Setel Kata Sandi')}
                     </button>
@@ -533,7 +534,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-                              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#10b981', letterSpacing: '0.01em' }}>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--status-success-text, #047857)', letterSpacing: '0.01em' }}>
                                 Berhasil Disimpan
                               </span>
                               <span style={{
@@ -542,7 +543,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                 padding: '0.1rem 0.45rem',
                                 borderRadius: '999px',
                                 background: 'rgba(16, 185, 129, 0.2)',
-                                color: '#10b981',
+                                color: 'var(--status-success-text, #047857)',
                                 textTransform: 'uppercase',
                                 letterSpacing: '0.04em'
                               }}>
@@ -561,7 +562,9 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                               border: 'none',
                               color: 'var(--text-secondary)',
                               cursor: 'pointer',
-                              padding: '0.2rem',
+                              minWidth: '44px',
+                              minHeight: '44px',
+                              padding: 0,
                               borderRadius: '0.35rem',
                               display: 'flex',
                               alignItems: 'center',
@@ -609,7 +612,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-                              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#ef4444', letterSpacing: '0.01em' }}>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--status-danger-text, #b91c1c)', letterSpacing: '0.01em' }}>
                                 Gagal Menyimpan
                               </span>
                               <span style={{
@@ -618,7 +621,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                 padding: '0.1rem 0.45rem',
                                 borderRadius: '999px',
                                 background: 'rgba(239, 68, 68, 0.2)',
-                                color: '#ef4444',
+                                color: 'var(--status-danger-text, #b91c1c)',
                                 textTransform: 'uppercase',
                                 letterSpacing: '0.04em'
                               }}>
@@ -637,7 +640,9 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                               border: 'none',
                               color: 'var(--text-secondary)',
                               cursor: 'pointer',
-                              padding: '0.2rem',
+                              minWidth: '44px',
+                              minHeight: '44px',
+                              padding: 0,
                               borderRadius: '0.35rem',
                               display: 'flex',
                               alignItems: 'center',
@@ -674,7 +679,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                             padding: '0.15rem 0.45rem',
                             borderRadius: '999px',
                             background: 'rgba(59, 130, 246, 0.12)',
-                            color: '#60a5fa',
+                            color: 'var(--status-info-text, #0369a1)',
                             border: '1px solid rgba(59, 130, 246, 0.25)'
                           }}>
                             Best Practice
@@ -697,7 +702,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                 gap: '0.4rem',
                                 fontSize: '0.71rem',
                                 fontWeight: req.valid ? 700 : 500,
-                                color: req.valid ? '#10b981' : 'var(--text-secondary)',
+                                color: req.valid ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)',
                                 transition: 'all 0.2s ease'
                               }}
                             >
@@ -709,7 +714,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 background: req.valid ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                                color: req.valid ? '#10b981' : 'var(--text-secondary)',
+                                color: req.valid ? 'var(--status-success-text, #047857)' : 'var(--text-secondary)',
                                 flexShrink: 0
                               }}>
                                 {req.valid ? <Check size={10} strokeWidth={3} /> : <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: 'currentColor' }} />}
@@ -761,6 +766,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                 setProfileOtpSuccess(null);
                               }}
                               className="btn-dynamic-outline"
+                              style={{ minHeight: '44px' }}
                               title="Kembali menggunakan kata sandi lama / saat ini"
                             >
                               <ArrowLeft size={13} strokeWidth={2.5} style={{ flexShrink: 0 }} />
@@ -776,7 +782,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                               borderRadius: '0.5rem',
                               background: 'rgba(16, 185, 129, 0.12)',
                               border: '1px solid rgba(16, 185, 129, 0.3)',
-                              color: '#10b981',
+                              color: 'var(--status-success-text, #047857)',
                               fontWeight: 600,
                               display: 'flex',
                               alignItems: 'center',
@@ -794,7 +800,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                               borderRadius: '0.5rem',
                               background: 'rgba(239, 68, 68, 0.12)',
                               border: '1px solid rgba(239, 68, 68, 0.3)',
-                              color: '#ef4444',
+                              color: 'var(--status-danger-text, #b91c1c)',
                               fontWeight: 600,
                               display: 'flex',
                               alignItems: 'center',
@@ -817,6 +823,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                   disabled={profileOtpLoading}
                                   className="btn-primary"
                                   style={{
+                                    minHeight: '44px',
                                     padding: '0.6rem 1.35rem',
                                     fontSize: '0.8rem',
                                     fontWeight: 800,
@@ -868,22 +875,25 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                       placeholder="Minimal 10 karakter"
                                       value={passwordForm.new_password}
                                       onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
-                                      style={{ paddingRight: '2.5rem' }}
+                                      style={{ minHeight: '46px', paddingRight: '3rem' }}
                                     />
                                     <button
                                       type="button"
                                       onClick={() => setShowNewPassword(!showNewPassword)}
+                                      aria-label={showNewPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                                       style={{
                                         position: 'absolute',
-                                        right: '0.65rem',
+                                        right: '0.15rem',
                                         top: '50%',
                                         transform: 'translateY(-50%)',
+                                        width: '44px',
+                                        height: '44px',
                                         background: 'none',
                                         border: 'none',
-                                        padding: '0.25rem',
+                                        padding: 0,
                                         cursor: 'pointer',
                                         color: 'var(--text-secondary)',
-                                        display: 'flex',
+                                        display: 'inline-flex',
                                         alignItems: 'center',
                                         justifyContent: 'center'
                                       }}
@@ -904,22 +914,25 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                       placeholder="Ulangi kata sandi baru"
                                       value={passwordForm.confirm_password}
                                       onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
-                                      style={{ paddingRight: '2.5rem' }}
+                                      style={{ minHeight: '46px', paddingRight: '3rem' }}
                                     />
                                     <button
                                       type="button"
                                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                      aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
                                       style={{
                                         position: 'absolute',
-                                        right: '0.65rem',
+                                        right: '0.15rem',
                                         top: '50%',
                                         transform: 'translateY(-50%)',
+                                        width: '44px',
+                                        height: '44px',
                                         background: 'none',
                                         border: 'none',
-                                        padding: '0.25rem',
+                                        padding: 0,
                                         cursor: 'pointer',
                                         color: 'var(--text-secondary)',
-                                        display: 'flex',
+                                        display: 'inline-flex',
                                         alignItems: 'center',
                                         justifyContent: 'center'
                                       }}
@@ -938,6 +951,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                   disabled={saving || profileOtpCode.length !== 6}
                                   className="btn-primary"
                                   style={{
+                                    minHeight: '44px',
                                     padding: '0.6rem 1.4rem',
                                     fontSize: '0.8rem',
                                     fontWeight: 800,
@@ -954,6 +968,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                   disabled={profileOtpCooldown > 0 || profileOtpLoading}
                                   className="btn-secondary"
                                   style={{
+                                    minHeight: '44px',
                                     padding: '0.55rem 0.95rem',
                                     fontSize: '0.78rem',
                                     cursor: profileOtpCooldown > 0 ? 'default' : 'pointer',
@@ -981,6 +996,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                     setProfileOtpSuccess(null);
                                   }}
                                   className="btn-dynamic-outline"
+                                  style={{ minHeight: '44px' }}
                                   title="Gunakan verifikasi OTP jika lupa kata sandi lama"
                                 >
                                   Lupa Kata Sandi?
@@ -996,22 +1012,25 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                     setPasswordForm({ ...passwordForm, old_password: e.target.value });
                                     if (passwordFieldErrors.old_password) setPasswordFieldErrors((prev: any) => ({ ...prev, old_password: undefined }));
                                   }}
-                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.old_password) }}
+                                  style={{ minHeight: '46px', paddingRight: '3rem', ...catalogInvalidInputStyle(passwordFieldErrors.old_password) }}
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setShowOldPassword(!showOldPassword)}
+                                  aria-label={showOldPassword ? 'Sembunyikan kata sandi saat ini' : 'Tampilkan kata sandi saat ini'}
                                   style={{
                                     position: 'absolute',
-                                    right: '0.65rem',
+                                    right: '0.15rem',
                                     top: '50%',
                                     transform: 'translateY(-50%)',
+                                    width: '44px',
+                                    height: '44px',
                                     background: 'none',
                                     border: 'none',
-                                    padding: '0.25rem',
+                                    padding: 0,
                                     cursor: 'pointer',
                                     color: 'var(--text-secondary)',
-                                    display: 'flex',
+                                    display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center'
                                   }}
@@ -1039,22 +1058,25 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                     setPasswordForm({ ...passwordForm, new_password: e.target.value });
                                     if (passwordFieldErrors.new_password) setPasswordFieldErrors((prev: any) => ({ ...prev, new_password: undefined }));
                                   }}
-                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.new_password) }}
+                                  style={{ minHeight: '46px', paddingRight: '3rem', ...catalogInvalidInputStyle(passwordFieldErrors.new_password) }}
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setShowNewPassword(!showNewPassword)}
+                                  aria-label={showNewPassword ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
                                   style={{
                                     position: 'absolute',
-                                    right: '0.65rem',
+                                    right: '0.15rem',
                                     top: '50%',
                                     transform: 'translateY(-50%)',
+                                    width: '44px',
+                                    height: '44px',
                                     background: 'none',
                                     border: 'none',
-                                    padding: '0.25rem',
+                                    padding: 0,
                                     cursor: 'pointer',
                                     color: 'var(--text-secondary)',
-                                    display: 'flex',
+                                    display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center'
                                   }}
@@ -1080,22 +1102,25 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                                     setPasswordForm({ ...passwordForm, confirm_password: e.target.value });
                                     if (passwordFieldErrors.confirm_password) setPasswordFieldErrors((prev: any) => ({ ...prev, confirm_password: undefined }));
                                   }}
-                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.confirm_password) }}
+                                  style={{ minHeight: '46px', paddingRight: '3rem', ...catalogInvalidInputStyle(passwordFieldErrors.confirm_password) }}
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                  aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi kata sandi baru' : 'Tampilkan konfirmasi kata sandi baru'}
                                   style={{
                                     position: 'absolute',
-                                    right: '0.65rem',
+                                    right: '0.15rem',
                                     top: '50%',
                                     transform: 'translateY(-50%)',
+                                    width: '44px',
+                                    height: '44px',
                                     background: 'none',
                                     border: 'none',
-                                    padding: '0.25rem',
+                                    padding: 0,
                                     cursor: 'pointer',
                                     color: 'var(--text-secondary)',
-                                    display: 'flex',
+                                    display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center'
                                   }}
@@ -1114,6 +1139,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                               disabled={saving}
                               className="btn-primary"
                               style={{
+                                minHeight: '44px',
                                 padding: '0.6rem 1.4rem',
                                 fontSize: '0.82rem',
                                 cursor: saving ? 'not-allowed' : 'pointer'

@@ -17,7 +17,7 @@ export interface PlanPriceDisplayProps {
 
 export const PlanPriceDisplay: React.FC<PlanPriceDisplayProps> = ({
   plan,
-  accentColor = '#0284c7',
+  accentColor = '#0369a1',
   priceColor = '#0f172a',
   mutedColor = '#64748b',
   size = 'md',

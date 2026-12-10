@@ -153,7 +153,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
         </div>
       )}
       {profileError && (
-        <div className="alert-box alert-success" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', marginBottom: '1rem' }}>
+        <div role="alert" className="alert-box alert-success" style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-danger-text, #b91c1c)', border: '1px solid rgba(239, 68, 68, 0.3)', marginBottom: '1rem' }}>
           {profileError}
         </div>
       )}
@@ -171,7 +171,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Role Akun</span>
-          <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
             <Shield size={12} />
             {(adminUser as any)?.role === 'superadmin' || (adminUser as any)?.is_superadmin ? 'Superadmin' : 'Pengelola Katalog'}
           </span>
@@ -184,7 +184,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Status</span>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--status-success-text, #047857)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
             <Check size={12} /> Terverifikasi
           </span>
         </div>
@@ -192,9 +192,11 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
       <form noValidate onSubmit={handleProfileUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <div className="form-group" data-field-key="profile_name">
-          <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Nama Lengkap Pengelola *</label>
+          <label htmlFor="mobile-profile-name" className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Nama Lengkap Pengelola *</label>
           <input
+            id="mobile-profile-name"
             type="text"
+            autoComplete="name"
             className="form-input"
             placeholder="Nama lengkap Anda..."
             value={profileForm.name}
@@ -202,7 +204,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
               setProfileForm({ ...profileForm, name: e.target.value });
               if (profileFieldErrors.name) setProfileFieldErrors((prev: any) => ({ ...prev, name: undefined }));
             }}
-            style={catalogInvalidInputStyle(profileFieldErrors.name)}
+            style={{ minHeight: '46px', ...catalogInvalidInputStyle(profileFieldErrors.name) }}
           />
           <CatalogFieldError message={profileFieldErrors.name} />
           <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '0.3rem 0 0 0' }}>
@@ -212,24 +214,27 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
         <div className="form-group">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-            <label className="form-label" style={{ margin: 0, color: 'var(--text-primary)', fontWeight: 700 }}>Email Login Terdaftar</label>
+            <label htmlFor="mobile-profile-email" className="form-label" style={{ margin: 0, color: 'var(--text-primary)', fontWeight: 700 }}>Email Login Terdaftar</label>
             <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
               <Lock size={10} /> Terkunci
             </span>
           </div>
           <div style={{ position: 'relative' }}>
             <input
+              id="mobile-profile-email"
               type="email"
+              aria-label="Alamat email login terdaftar"
               className="form-input"
               disabled
               value={profileForm.email || adminUser?.email || ''}
               style={{
+                minHeight: '46px',
                 opacity: 0.85,
                 cursor: 'not-allowed',
                 backgroundColor: 'var(--bg-deep)',
                 color: 'var(--text-secondary)',
                 border: '1px solid var(--border-light)',
-                paddingRight: '2rem',
+                paddingRight: '2.25rem',
                 fontSize: '0.82rem'
               }}
             />
@@ -246,7 +251,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
           type="submit"
           className="btn-full btn-primary"
           disabled={profileLoading}
-          style={{ fontSize: '0.82rem', padding: '0.65rem', fontWeight: 800 }}
+          style={{ minHeight: '46px', fontSize: '0.82rem', padding: '0.7rem', fontWeight: 800 }}
         >
           {profileLoading ? 'Memproses...' : 'Simpan Nama Profil'}
         </button>
@@ -276,7 +281,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
             type="button"
             onClick={() => setShowBackupPasswordSection(!showBackupPasswordSection)}
             className="btn-secondary"
-            style={{ padding: '0.35rem 0.65rem', fontSize: '0.7rem', borderRadius: '0.45rem', fontWeight: 700 }}
+            style={{ minHeight: '44px', minWidth: '44px', padding: '0.5rem 0.85rem', fontSize: '0.74rem', borderRadius: '0.5rem', fontWeight: 700, flexShrink: 0 }}
           >
             {showBackupPasswordSection ? 'Tutup' : ((adminUser as any)?.has_custom_password ? 'Ubah' : 'Setel')}
           </button>
@@ -308,14 +313,14 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#10b981',
+                  color: 'var(--status-success-text, #047857)',
                   flexShrink: 0,
                   marginTop: '1px'
                 }}>
                   <Check size={14} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#10b981', margin: '0 0 0.2rem 0' }}>
+                  <p style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--status-success-text, #047857)', margin: '0 0 0.2rem 0' }}>
                     Kata Sandi Berhasil Disimpan
                   </p>
                   <p style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
@@ -349,14 +354,14 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#ef4444',
+                  color: 'var(--status-danger-text, #b91c1c)',
                   flexShrink: 0,
                   marginTop: '1px'
                 }}>
                   <AlertTriangle size={14} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ef4444', margin: '0 0 0.2rem 0' }}>
+                  <p style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--status-danger-text, #b91c1c)', margin: '0 0 0.2rem 0' }}>
                     Gagal Menyimpan
                   </p>
                   <p style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
@@ -369,24 +374,29 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
             {/* Password Saat Ini (Jika sudah pernah dibuat) */}
             {Boolean((adminUser as any)?.has_custom_password) && (
               <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                <label className="form-label" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Kata Sandi Saat Ini *</label>
+                <label htmlFor="mobile-backup-pwd-current" className="form-label" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Kata Sandi Saat Ini *</label>
                 <div style={{ position: 'relative' }}>
                   <input
+                    id="mobile-backup-pwd-current"
                     type={showBackupCurrentPasswordText ? 'text' : 'password'}
+                    autoComplete="current-password"
                     className="form-input"
                     placeholder="Masukkan kata sandi lama Anda..."
                     value={backupPasswordForm.current_password}
                     onChange={(e) => setBackupPasswordForm({ ...backupPasswordForm, current_password: e.target.value })}
-                    style={{ paddingRight: '2.4rem', fontSize: '0.78rem' }}
+                    style={{ minHeight: '46px', paddingRight: '3rem', fontSize: '0.82rem' }}
                   />
                   <button
                     type="button"
+                    aria-label={showBackupCurrentPasswordText ? 'Sembunyikan kata sandi saat ini' : 'Tampilkan kata sandi saat ini'}
                     onClick={() => setShowBackupCurrentPasswordText(!showBackupCurrentPasswordText)}
                     style={{
                       position: 'absolute',
-                      right: '0.65rem',
+                      right: 0,
                       top: '50%',
                       transform: 'translateY(-50%)',
+                      width: '44px',
+                      height: '44px',
                       background: 'none',
                       border: 'none',
                       color: 'var(--text-muted)',
@@ -398,31 +408,36 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                     }}
                     title={showBackupCurrentPasswordText ? 'Sembunyikan kata sandi saat ini' : 'Tampilkan kata sandi saat ini'}
                   >
-                    {showBackupCurrentPasswordText ? <EyeOff size={15} /> : <Eye size={15} />}
+                    {showBackupCurrentPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
             )}
 
             <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-              <label className="form-label" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Kata Sandi Baru *</label>
+              <label htmlFor="mobile-backup-pwd-new" className="form-label" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Kata Sandi Baru *</label>
               <div style={{ position: 'relative' }}>
                 <input
+                  id="mobile-backup-pwd-new"
                   type={showBackupPasswordText ? 'text' : 'password'}
+                  autoComplete="new-password"
                   className="form-input"
                   placeholder="Minimal 10 karakter..."
                   value={backupPasswordForm.password}
                   onChange={(e) => setBackupPasswordForm({ ...backupPasswordForm, password: e.target.value })}
-                  style={{ paddingRight: '2.4rem', fontSize: '0.78rem' }}
+                  style={{ minHeight: '46px', paddingRight: '3rem', fontSize: '0.82rem' }}
                 />
                 <button
                   type="button"
+                  aria-label={showBackupPasswordText ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
                   onClick={() => setShowBackupPasswordText(!showBackupPasswordText)}
                   style={{
                     position: 'absolute',
-                    right: '0.65rem',
+                    right: 0,
                     top: '50%',
                     transform: 'translateY(-50%)',
+                    width: '44px',
+                    height: '44px',
                     background: 'none',
                     border: 'none',
                     color: 'var(--text-muted)',
@@ -434,30 +449,35 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                   }}
                   title={showBackupPasswordText ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 >
-                  {showBackupPasswordText ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {showBackupPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label className="form-label" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Ulangi Kata Sandi *</label>
+              <label htmlFor="mobile-backup-pwd-confirm" className="form-label" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Ulangi Kata Sandi *</label>
               <div style={{ position: 'relative' }}>
                 <input
+                  id="mobile-backup-pwd-confirm"
                   type={showBackupConfirmPasswordText ? 'text' : 'password'}
+                  autoComplete="new-password"
                   className="form-input"
                   placeholder="Ketik ulang kata sandi baru..."
                   value={backupPasswordForm.confirm_password}
                   onChange={(e) => setBackupPasswordForm({ ...backupPasswordForm, confirm_password: e.target.value })}
-                  style={{ paddingRight: '2.4rem', fontSize: '0.78rem' }}
+                  style={{ minHeight: '46px', paddingRight: '3rem', fontSize: '0.82rem' }}
                 />
                 <button
                   type="button"
+                  aria-label={showBackupConfirmPasswordText ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
                   onClick={() => setShowBackupConfirmPasswordText(!showBackupConfirmPasswordText)}
                   style={{
                     position: 'absolute',
-                    right: '0.65rem',
+                    right: 0,
                     top: '50%',
                     transform: 'translateY(-50%)',
+                    width: '44px',
+                    height: '44px',
                     background: 'none',
                     border: 'none',
                     color: 'var(--text-muted)',
@@ -469,7 +489,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                   }}
                   title={showBackupConfirmPasswordText ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
                 >
-                  {showBackupConfirmPasswordText ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {showBackupConfirmPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
@@ -478,7 +498,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
               onClick={handleSaveBackupPassword}
               disabled={backupPasswordLoading}
               className="btn-full btn-primary"
-              style={{ padding: '0.55rem', fontSize: '0.75rem', fontWeight: 800 }}
+              style={{ minHeight: '46px', padding: '0.65rem', fontSize: '0.8rem', fontWeight: 800 }}
             >
               {backupPasswordLoading ? 'Menyimpan...' : ((adminUser as any)?.has_custom_password ? 'Perbarui Kata Sandi' : 'Simpan Sandi')}
             </button>
@@ -582,7 +602,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
               setActivitySearch('');
               fetchActivityLogs(1, false, activityCategory, '');
             }}
-            style={{ position: 'absolute', right: '0.45rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-muted)', padding: '0.35rem', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+            style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', width: '44px', height: '44px', background: 'none', border: 'none', color: 'var(--text-muted)', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             aria-label="Hapus pencarian"
           >
             <X size={14} />
@@ -604,8 +624,8 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                 fetchActivityLogs(1, false, cat.key, activitySearch);
               }}
               style={{
-                minHeight: '38px',
-                padding: '0.35rem 0.8rem',
+                minHeight: '44px',
+                padding: '0.45rem 0.85rem',
                 borderRadius: '0.55rem',
                 fontSize: '0.72rem',
                 fontWeight: 700,
@@ -2121,6 +2141,16 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               {/* 1. Profil Pengguna */}
                                               <div
                                                 className="glass-panel"
+                                                role="button"
+                                                tabIndex={0}
+                                                onKeyDown={(e) => {
+                                                  if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    const slug = getStoreSlug();
+                                                    setMobileAccountSubTab('profile');
+                                                    if (slug) window.history.pushState({}, '', `/${slug}/admin/settings/account/profile`);
+                                                  }
+                                                }}
                                                 onClick={() => {
                                                   const slug = getStoreSlug();
                                                   setMobileAccountSubTab('profile');
@@ -2164,6 +2194,16 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               {/* 2. Sesi dan Perangkat */}
                                               <div
                                                 className="glass-panel"
+                                                role="button"
+                                                tabIndex={0}
+                                                onKeyDown={(e) => {
+                                                  if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    const slug = getStoreSlug();
+                                                    setMobileAccountSubTab('devices');
+                                                    if (slug) window.history.pushState({}, '', `/${slug}/admin/settings/account/devices`);
+                                                  }
+                                                }}
                                                 onClick={() => {
                                                   const slug = getStoreSlug();
                                                   setMobileAccountSubTab('devices');
@@ -2207,6 +2247,20 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               {/* 3. Riwayat Log dan Audit */}
                                               <div
                                                 className="glass-panel"
+                                                role="button"
+                                                tabIndex={0}
+                                                onKeyDown={(e) => {
+                                                  if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    const slug = getStoreSlug();
+                                                    setActivityCategory('all');
+                                                    setActivitySearch('');
+                                                    setActivitySearchInput('');
+                                                    setActivityPage(1);
+                                                    setMobileAccountSubTab('audit_logs');
+                                                    if (slug) window.history.pushState({}, '', `/${slug}/admin/settings/account/audit-logs`);
+                                                  }
+                                                }}
                                                 onClick={() => {
                                                   const slug = getStoreSlug();
                                                   setActivityCategory('all');
@@ -2254,6 +2308,16 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               {/* 4. Penutupan Akun & Katalog */}
                                               <div
                                                 className="glass-panel"
+                                                role="button"
+                                                tabIndex={0}
+                                                onKeyDown={(e) => {
+                                                  if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    const slug = getStoreSlug();
+                                                    setMobileAccountSubTab('danger');
+                                                    if (slug) window.history.pushState({}, '', `/${slug}/admin/settings/account/danger`);
+                                                  }
+                                                }}
                                                 onClick={() => {
                                                   const slug = getStoreSlug();
                                                   setMobileAccountSubTab('danger');

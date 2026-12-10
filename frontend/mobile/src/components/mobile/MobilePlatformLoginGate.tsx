@@ -74,6 +74,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
             <div style={{
               width: '100%',
               maxWidth: '460px',
+              backgroundColor: '#0f172a',
               background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.95) 100%)',
               border: '1px solid rgba(148, 163, 184, 0.18)',
               borderRadius: '1.25rem',
@@ -124,7 +125,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                     minHeight: '46px',
                     padding: '0.75rem 1.25rem',
                     borderRadius: '0.65rem',
-                    backgroundColor: 'var(--primary, #0284c7)',
+                    backgroundColor: '#1d4ed8',
                     color: '#ffffff',
                     border: 'none',
                     fontWeight: 700,
@@ -209,6 +210,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
         <div style={{
           width: '100%',
           maxWidth: '400px',
+          backgroundColor: '#0f172a',
           background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.95) 100%)',
           border: '1px solid rgba(148, 163, 184, 0.15)',
           borderRadius: '1.25rem',
@@ -229,6 +231,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                 width: '48px',
                 height: '48px',
                 borderRadius: '0.85rem',
+                backgroundColor: '#1d4ed8',
                 background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -291,7 +294,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                       minHeight: '44px',
                       padding: '0.5rem 0.75rem',
                       borderRadius: '0.5rem',
-                      backgroundColor: '#dc2626',
+                      backgroundColor: '#b91c1c',
                       color: '#ffffff',
                       border: 'none',
                       fontWeight: 700,
@@ -313,11 +316,13 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
 
           <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
             <div data-field-key="login_email">
-              <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.35rem' }}>
+              <label htmlFor="mobile-staff-login-email" style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.35rem' }}>
                 Email Akun Pengelola
               </label>
               <input
+                id="mobile-staff-login-email"
                 type="email"
+                autoComplete="email"
                 placeholder="staf@catavor.com"
                 value={loginForm.email}
                 onChange={(e) => {
@@ -326,7 +331,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                 }}
                 style={{
                   width: '100%',
-                  minHeight: '44px',
+                  minHeight: '46px',
                   padding: '0.7rem 0.85rem',
                   borderRadius: '0.65rem',
                   background: 'rgba(15, 23, 42, 0.6)',
@@ -341,11 +346,13 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
               <CatalogFieldError message={loginFieldErrors.email} />
             </div>
             <div data-field-key="login_password">
-              <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.35rem' }}>
+              <label htmlFor="mobile-staff-login-password" style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.35rem' }}>
                 Kata Sandi
               </label>
               <input
+                id="mobile-staff-login-password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={loginForm.password}
                 onChange={(e) => {
@@ -354,7 +361,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                 }}
                 style={{
                   width: '100%',
-                  minHeight: '44px',
+                  minHeight: '46px',
                   padding: '0.7rem 0.85rem',
                   borderRadius: '0.65rem',
                   background: 'rgba(15, 23, 42, 0.6)',
@@ -378,6 +385,7 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
                 marginTop: '0.45rem',
                 padding: '0.78rem',
                 borderRadius: '0.65rem',
+                backgroundColor: '#1d4ed8',
                 background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                 color: '#ffffff',
                 border: 'none',

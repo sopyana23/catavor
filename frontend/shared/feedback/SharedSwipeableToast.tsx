@@ -337,7 +337,7 @@ export const SharedSwipeableToast: React.FC<SharedSwipeableToastProps> = ({
           iconSize: 16,
           messageFontSize: isTabletMini ? '0.8125rem' : '0.84rem',
           messageFontWeight: 600,
-          closeSize: 38,
+          closeSize: 44,
         }
       : {
           topOffset: 'max(12px, env(safe-area-inset-top))',
@@ -357,7 +357,7 @@ export const SharedSwipeableToast: React.FC<SharedSwipeableToastProps> = ({
           iconSize: 15,
           messageFontSize: isMobileCompact ? '0.78rem' : '0.8125rem',
           messageFontWeight: 600,
-          closeSize: 36,
+          closeSize: 44,
         };
 
   return (
@@ -512,7 +512,7 @@ export const SharedSwipeableToast: React.FC<SharedSwipeableToastProps> = ({
             alignItems: 'center',
             gap: '0.25rem',
             flexShrink: 0,
-            minHeight: formFactor === 'mobile' ? '34px' : '32px',
+            minHeight: formFactor === 'desktop' ? '32px' : '44px',
             touchAction: 'manipulation',
             transition: 'background-color 0.16s ease',
           }}

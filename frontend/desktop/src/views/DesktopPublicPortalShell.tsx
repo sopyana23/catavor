@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
@@ -14,7 +14,7 @@ import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, hasValidS
 import { isPlatformAdmin } from '../utils/rbac';
 import { checkUrlSecurity } from '../utils/urlSecurity';
 import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
-import { AlertCircle, ArrowRight, ChevronLeft, Home, Layers, Lock, MessageCircle, ShieldCheck, Store, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, ChevronLeft, Eye, EyeOff, Home, Layers, Lock, MessageCircle, ShieldCheck, Store, X } from 'lucide-react';
 
 const DesktopLandingHomeView = React.lazy(() => import('../views/DesktopLandingHomeView').then(m => ({ default: m.DesktopLandingHomeView })))
 const DesktopRegisterWizardView = React.lazy(() => import('../views/DesktopRegisterWizardView').then(m => ({ default: m.DesktopRegisterWizardView })))
@@ -263,6 +263,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
   validateStep2,
   verificationToken
 }) => {
+    const [showPortalLoginPassword, setShowPortalLoginPassword] = useState(false);
 
     const safeRekberWebsiteSec = checkUrlSecurity(platformSettings.rekber_website_url || 'https://rekbersyariah.com');
     const safeRekberHref = (safeRekberWebsiteSec.isSafe && safeRekberWebsiteSec.sanitizedUrl !== '#') ? safeRekberWebsiteSec.sanitizedUrl : 'https://rekbersyariah.com';
@@ -587,7 +588,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               </div>
               
               {loginError && (
-                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '0.75rem 0.9rem', borderRadius: '0.75rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', fontWeight: 600 }}>
+                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '0.75rem 0.9rem', borderRadius: '0.75rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', fontWeight: 600 }}>
                   <AlertCircle size={16} style={{ flexShrink: 0 }} />
                   <span>{loginError}</span>
                 </div>
@@ -633,9 +634,11 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
 
               <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div data-field-key="login_email">
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Email Administrator</label>
+                  <label htmlFor="desktop-portal-login-email" style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Email Administrator</label>
                   <input 
+                    id="desktop-portal-login-email"
                     type="email" 
+                    autoComplete="email"
                     placeholder="nama@email.com" 
                     value={loginForm.email} 
                     onChange={(e) => {
@@ -659,14 +662,14 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
                 </div>
                 <div data-field-key="login_password">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                    <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', margin: 0 }}>Kata Sandi</label>
+                    <label htmlFor="desktop-portal-login-password" style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', margin: 0 }}>Kata Sandi</label>
                     <button
                       type="button"
                       onClick={() => openForgotPasswordModal(loginForm.email || '')}
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#2563eb',
+                        color: '#1d4ed8',
                         fontSize: '0.75rem',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -676,27 +679,55 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
                       Lupa Kata Sandi?
                     </button>
                   </div>
-                  <input 
-                    type="password" 
-                    placeholder="Masukkan kata sandi..." 
-                    value={loginForm.password} 
-                    onChange={(e) => {
-                      setLoginForm({ ...loginForm, password: e.target.value });
-                      if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 0.9rem',
-                      borderRadius: '0.75rem',
-                      border: '1.5px solid #cbd5e1',
-                      backgroundColor: '#ffffff',
-                      color: '#0f172a',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                      ...catalogInvalidInputStyle(loginFieldErrors.password)
-                    }}
-                  />
+                  <div style={{ position: 'relative' }}>
+                    <input 
+                      id="desktop-portal-login-password"
+                      type={showPortalLoginPassword ? 'text' : 'password'} 
+                      autoComplete="current-password"
+                      placeholder="Masukkan kata sandi..." 
+                      value={loginForm.password} 
+                      onChange={(e) => {
+                        setLoginForm({ ...loginForm, password: e.target.value });
+                        if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 2.75rem 0.75rem 0.9rem',
+                        borderRadius: '0.75rem',
+                        border: '1.5px solid #cbd5e1',
+                        backgroundColor: '#ffffff',
+                        color: '#0f172a',
+                        fontSize: '0.88rem',
+                        outline: 'none',
+                        boxSizing: 'border-box',
+                        ...catalogInvalidInputStyle(loginFieldErrors.password)
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPortalLoginPassword((prev) => !prev)}
+                      aria-label={showPortalLoginPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      title={showPortalLoginPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      style={{
+                        position: 'absolute',
+                        right: '0.35rem',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '36px',
+                        height: '36px',
+                        background: 'none',
+                        border: 'none',
+                        color: '#475569',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: 0
+                      }}
+                    >
+                      {showPortalLoginPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
                   <CatalogFieldError message={loginFieldErrors.password} />
                 </div>
                 <button 
@@ -745,11 +776,15 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
                   <span>Kembali ke Halaman Utama</span>
                 </button>
               </form>
-              <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#475569' }}>
                 Belum punya akun katalog?{' '}
-                <span style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }} onClick={() => { setRegisterStep(1); setPortalTab('register'); }}>
+                <button
+                  type="button"
+                  style={{ background: 'none', border: 'none', padding: 0, color: '#1d4ed8', cursor: 'pointer', fontWeight: 800, fontSize: 'inherit' }}
+                  onClick={() => { setRegisterStep(1); setPortalTab('register'); }}
+                >
                   Daftar Baru
-                </span>
+                </button>
               </div>
             </div>
           </div>

@@ -226,6 +226,7 @@ export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCom
                     <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
                       <input
                         readOnly
+                        aria-label="Kunci secret manual MFA"
                         value={enrollment.secret}
                         onFocus={(e) => e.currentTarget.select()}
                         style={{

@@ -143,16 +143,16 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
               {/* 3-Step Progress Indicator */}
               <div style={{ marginBottom: '1.75rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', padding: '0 0.15rem' }}>
-                  <span style={{ fontSize: '0.74rem', fontWeight: registerStep >= 1 ? 800 : 600, color: registerStep >= 1 ? '#2563eb' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: registerStep >= 1 ? '#2563eb' : '#f1f5f9', color: registerStep >= 1 ? '#ffffff' : '#64748b', border: registerStep >= 1 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>1</span>
+                  <span style={{ fontSize: '0.74rem', fontWeight: registerStep >= 1 ? 800 : 600, color: registerStep >= 1 ? '#1d4ed8' : '#64748b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: registerStep >= 1 ? '#1d4ed8' : '#f1f5f9', color: registerStep >= 1 ? '#ffffff' : '#475569', border: registerStep >= 1 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>1</span>
                     Akun Pengelola
                   </span>
-                  <span style={{ fontSize: '0.74rem', fontWeight: registerStep >= 2 ? 800 : 600, color: registerStep >= 2 ? '#2563eb' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: registerStep >= 2 ? '#2563eb' : '#f1f5f9', color: registerStep >= 2 ? '#ffffff' : '#64748b', border: registerStep >= 2 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>2</span>
+                  <span style={{ fontSize: '0.74rem', fontWeight: registerStep >= 2 ? 800 : 600, color: registerStep >= 2 ? '#1d4ed8' : '#64748b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: registerStep >= 2 ? '#1d4ed8' : '#f1f5f9', color: registerStep >= 2 ? '#ffffff' : '#475569', border: registerStep >= 2 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>2</span>
                     Profil Toko
                   </span>
-                  <span style={{ fontSize: '0.74rem', fontWeight: registerStep === 3 ? 800 : 600, color: registerStep === 3 ? '#2563eb' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: registerStep === 3 ? '#2563eb' : '#f1f5f9', color: registerStep === 3 ? '#ffffff' : '#64748b', border: registerStep === 3 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>3</span>
+                  <span style={{ fontSize: '0.74rem', fontWeight: registerStep === 3 ? 800 : 600, color: registerStep === 3 ? '#1d4ed8' : '#64748b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: registerStep === 3 ? '#1d4ed8' : '#f1f5f9', color: registerStep === 3 ? '#ffffff' : '#475569', border: registerStep === 3 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>3</span>
                     Pilih Paket
                   </span>
                 </div>
@@ -171,7 +171,7 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     padding: '0.85rem 1rem',
                     backgroundColor: '#fef2f2',
                     border: '1px solid #fecaca',
-                    color: '#dc2626',
+                    color: '#b91c1c',
                     display: 'flex',
                     alignItems: 'flex-start',
                     gap: '0.65rem',
@@ -318,9 +318,11 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
                   >
                     <div>
-                      <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Nama Lengkap Pemilik *</label>
+                      <label htmlFor="desktop-register-name" style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Nama Lengkap Pemilik *</label>
                       <input 
+                        id="desktop-register-name"
                         type="text" 
+                        autoComplete="name"
                         placeholder="Contoh: Dzikri Muhammad" 
                         value={registerForm.name} 
                         onChange={(e) => {
@@ -337,10 +339,11 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     </div>
 
                     <div>
-                      <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Alamat Email *</label>
+                      <label htmlFor="register-email-input" style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Alamat Email *</label>
                       <input 
                         type="email" 
                         id="register-email-input"
+                        autoComplete="email"
                         placeholder="nama@domain.com" 
                         value={registerForm.email} 
                         onChange={(e) => {
@@ -441,9 +444,11 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     </div>
 
                     <div>
-                      <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Kata Sandi Akun *</label>
+                      <label htmlFor="desktop-register-password" style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Kata Sandi Akun *</label>
                       <input 
+                        id="desktop-register-password"
                         type="password" 
+                        autoComplete="new-password"
                         placeholder="Minimal 10 karakter" 
                         value={registerForm.password} 
                         onChange={(e) => {
@@ -658,8 +663,8 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                       </div>
                     )}
                     {!slugChecking && slugStatus && (
-                      <div style={{ fontSize: '0.74rem', color: slugStatus.available ? '#16a34a' : '#dc2626', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                        {slugStatus.available && <Check size={14} style={{ color: '#16a34a' }} />}
+                      <div style={{ fontSize: '0.74rem', color: slugStatus.available ? '#15803d' : '#b91c1c', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                        {slugStatus.available && <Check size={14} style={{ color: '#15803d' }} />}
                         <span>{slugStatus.message}</span>
                       </div>
                     )}
@@ -801,12 +806,12 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: registerPlan === 'free' ? '5px solid #16a34a' : '2px solid #94a3b8', backgroundColor: '#ffffff', transition: 'all 0.15s ease' }} />
-                          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'free' ? '#16a34a' : (freeHL.isHighlighted ? freeHL.accentColor : '#0f172a') }}>{freeMeta.name || 'Gratis (Free)'}</span>
+                          <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: registerPlan === 'free' ? '5px solid #15803d' : '2px solid #94a3b8', backgroundColor: '#ffffff', transition: 'all 0.15s ease' }} />
+                          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'free' ? '#15803d' : (freeHL.isHighlighted ? freeHL.accentColor : '#0f172a') }}>{freeMeta.name || 'Gratis (Free)'}</span>
                         </div>
                         <PlanPriceDisplay
                           plan={freeMeta}
-                          accentColor="#16a34a"
+                          accentColor="#15803d"
                           priceColor="#0f172a"
                           mutedColor="#64748b"
                           size="sm"
@@ -848,13 +853,13 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: registerPlan === 'pro_starter' ? '5px solid #0284c7' : '2px solid #94a3b8', backgroundColor: '#ffffff', transition: 'all 0.15s ease' }} />
-                          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0284c7' : '#0f172a' }}>{starterMeta.name || 'Pro Starter'}</span>
+                          <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: registerPlan === 'pro_starter' ? '5px solid #0369a1' : '2px solid #94a3b8', backgroundColor: '#ffffff', transition: 'all 0.15s ease' }} />
+                          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0369a1' : '#0f172a' }}>{starterMeta.name || 'Pro Starter'}</span>
                         </div>
                         <PlanPriceDisplay
                           plan={starterMeta}
-                          accentColor="#0284c7"
-                          priceColor="#0284c7"
+                          accentColor="#0369a1"
+                          priceColor="#0369a1"
                           mutedColor="#64748b"
                           size="sm"
                           periodLabel={starterPricing.effectivePrice > 0 ? '/bulan' : ''}
@@ -894,13 +899,13 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: registerPlan === 'pro_business' ? '5px solid #d97706' : '2px solid #94a3b8', backgroundColor: '#ffffff', transition: 'all 0.15s ease' }} />
-                          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#d97706' : '#0f172a' }}>{bizMeta.name || 'Pro Bisnis'}</span>
+                          <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: registerPlan === 'pro_business' ? '5px solid #b45309' : '2px solid #94a3b8', backgroundColor: '#ffffff', transition: 'all 0.15s ease' }} />
+                          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#b45309' : '#0f172a' }}>{bizMeta.name || 'Pro Bisnis'}</span>
                         </div>
                         <PlanPriceDisplay
                           plan={bizMeta}
-                          accentColor="#d97706"
-                          priceColor="#d97706"
+                          accentColor="#b45309"
+                          priceColor="#b45309"
                           mutedColor="#64748b"
                           size="sm"
                           periodLabel={bizPricing.effectivePrice > 0 ? '/bulan' : ''}
@@ -1018,17 +1023,18 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                 </form>
               )}
 
-              <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#475569' }}>
                 Sudah punya akun?{' '}
-                <span
-                  style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }}
+                <button
+                  type="button"
+                  style={{ background: 'none', border: 'none', padding: 0, color: '#1d4ed8', cursor: 'pointer', fontWeight: 800, fontSize: 'inherit' }}
                   onClick={() => {
                     resetRegisterFormState();
                     setPortalTab('login');
                   }}
                 >
                   Login Admin
-                </span>
+                </button>
               </div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, ShieldAlert, ShieldCheck, Copy, Check, AlertCircle, RefreshCw } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, Copy, Check, AlertCircle, RefreshCw } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
 
 type EnrollmentPayload = {
@@ -64,9 +64,9 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
 }
 
 /**
- * Halaman Penuh Onboarding Wajib MFA Staf Platform (Mobile Native).
- * Selaras dengan tata letak halaman penuh /admin (#0b0f19 / #0f172a), dilengkapi
- * top app bar dengan tombol kembali, area konten scrollable terisolasi, sticky footer CTA,
+ * Slide-Up Bottom Sheet Onboarding Wajib MFA Staf Platform (Mobile Native).
+ * Mematuhi standar fisika pegas Apple-style, rubber-banding asimtotik, apron solid -64px,
+ * header bersih tanpa tombol X, area konten scrollable terisolasi, sticky footer CTA,
  * dan intersepsi hardware/browser Back via useModalBackHandler.
  */
 export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCompleted }: Props) {
@@ -87,15 +87,58 @@ export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCom
   const [completedPayload, setCompletedPayload] = useState<any | null>(null);
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
 
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+  const startYRef = useRef(0);
+  const isDraggingRef = useRef(false);
+  const dragOffsetRef = useRef(0);
+  const closingRef = useRef(false);
+
   const secretCopyTimerRef = useRef<number | null>(null);
   const backupCopyTimerRef = useRef<number | null>(null);
 
   const canDismiss = !busy && !completedPayload;
 
   const handleCancel = useCallback(() => {
-    if (!canDismiss) return;
-    onCancel();
+    if (!canDismiss || closingRef.current) return;
+    closingRef.current = true;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    const exitY = typeof window !== 'undefined' ? Math.max(window.innerHeight, 640) : 720;
+    dragOffsetRef.current = exitY;
+    setDragOffset(exitY);
+    window.setTimeout(() => {
+      onCancel();
+    }, 240);
   }, [canDismiss, onCancel]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!canDismiss || closingRef.current || !e.touches[0]) return;
+    startYRef.current = e.touches[0].clientY;
+    isDraggingRef.current = true;
+    dragOffsetRef.current = 0;
+    setIsDragging(true);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDraggingRef.current || !canDismiss || closingRef.current || !e.touches[0]) return;
+    const delta = e.touches[0].clientY - startYRef.current;
+    const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
+    dragOffsetRef.current = nextY;
+    setDragOffset(nextY);
+  };
+
+  const handleTouchEnd = () => {
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    if (dragOffsetRef.current >= 70 && canDismiss) {
+      handleCancel();
+    } else {
+      dragOffsetRef.current = 0;
+      setDragOffset(0);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -213,113 +256,147 @@ export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCom
 
   return (
     <div
-      data-mfa-view="page"
-      role="region"
-      aria-labelledby={titleId}
-      aria-describedby={descId}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && canDismiss) handleCancel();
+      }}
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 20000,
-        width: '100%',
-        height: '100dvh',
         display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        background: '#0b0f19',
-        color: '#f8fafc',
-        colorScheme: 'dark',
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        overscrollBehavior: 'contain',
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(2, 6, 23, 0.78)',
+        backdropFilter: 'blur(6px)',
       }}
     >
-      {/* Zona 1: Top App Bar Halaman Penuh */}
-      <header
+      <div
+        data-mfa-view="sheet"
+        data-bottom-sheet="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        onClick={(e) => e.stopPropagation()}
         style={{
-          flexShrink: 0,
-          background: '#0f172a',
-          borderBottom: '1px solid rgba(148, 163, 184, 0.14)',
-          padding: 'calc(env(safe-area-inset-top, 0px) + 0.45rem) 0.75rem 0.45rem',
+          width: '100%',
+          maxWidth: '520px',
+          maxHeight: '90dvh',
+          position: 'relative',
+          overflow: 'visible',
+          display: 'flex',
+          flexDirection: 'column',
+          borderTopLeftRadius: '1.5rem',
+          borderTopRightRadius: '1.5rem',
+          borderTop: '1px solid rgba(148, 163, 184, 0.24)',
+          backgroundColor: '#0f172a',
+          color: '#f8fafc',
+          colorScheme: 'dark',
+          fontFamily: "'Plus Jakarta Sans', sans-serif",
+          boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.65)',
+          transform: `translate3d(0, ${dragOffset}px, 0)`,
+          transition: isDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+          willChange: 'transform',
         }}
       >
         <div
+          data-sheet-apron="true"
+          aria-hidden="true"
           style={{
-            maxWidth: '480px',
-            width: '100%',
-            margin: '0 auto',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.6rem',
-            minHeight: '44px',
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: '-64px',
+            height: '65px',
+            backgroundColor: '#0f172a',
+            pointerEvents: 'none',
+          }}
+        />
+        {/* Zona 1: Drag Handle + Clean Header (TANPA tombol X) */}
+        <header
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          style={{
+            flexShrink: 0,
+            touchAction: 'none',
+            userSelect: 'none',
+            backgroundColor: '#0f172a',
+            borderTopLeftRadius: '1.5rem',
+            borderTopRightRadius: '1.5rem',
+            borderBottom: '1px solid rgba(148, 163, 184, 0.14)',
+            padding: '0.65rem 1rem 0.75rem',
           }}
         >
-          {!completedPayload ? (
-            <button
-              type="button"
-              aria-label="Kembali ke halaman login"
-              disabled={busy}
-              onClick={handleCancel}
-              style={{
-                minWidth: '44px',
-                minHeight: '44px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                borderRadius: '0.6rem',
-                border: '1px solid rgba(148, 163, 184, 0.22)',
-                background: 'rgba(30, 41, 59, 0.55)',
-                color: '#f8fafc',
-                cursor: busy ? 'not-allowed' : 'pointer',
-              }}
-            >
-              <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          ) : (
+          <div
+            style={{
+              width: '38px',
+              height: '4px',
+              borderRadius: '999px',
+              backgroundColor: 'rgba(148, 163, 184, 0.45)',
+              margin: '0 auto 0.75rem',
+            }}
+          />
+          <div
+            style={{
+              maxWidth: '480px',
+              width: '100%',
+              margin: '0 auto',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.65rem',
+            }}
+          >
             <div
               style={{
                 width: '36px',
                 height: '36px',
                 borderRadius: '0.55rem',
-                background: 'rgba(16, 185, 129, 0.16)',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
+                background: completedPayload ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.16)',
+                border: completedPayload ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
-                color: '#34d399',
+                color: completedPayload ? '#34d399' : '#fbbf24',
               }}
             >
-              <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+              {completedPayload ? (
+                <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <ShieldAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+              )}
             </div>
-          )}
-          <h1
-            id={titleId}
-            style={{
-              margin: 0,
-              fontSize: '1rem',
-              lineHeight: 1.3,
-              fontWeight: 700,
-              color: '#f8fafc',
-              minWidth: 0,
-            }}
-          >
-            {completedPayload ? 'Simpan Kode Cadangan MFA' : 'Aktivasi Wajib MFA Staf'}
-          </h1>
-        </div>
-      </header>
+            <h1
+              id={titleId}
+              style={{
+                margin: 0,
+                fontSize: '1rem',
+                lineHeight: 1.3,
+                fontWeight: 700,
+                color: '#f8fafc',
+                minWidth: 0,
+              }}
+            >
+              {completedPayload ? 'Simpan Kode Cadangan MFA' : 'Aktivasi Wajib MFA Staf'}
+            </h1>
+          </div>
+        </header>
 
-      {/* Zona 2: Area Konten Scrollable Terisolasi */}
-      <main
-        style={{
-          flex: '1 1 auto',
-          minHeight: 0,
-          overflowY: 'auto',
-          WebkitOverflowScrolling: 'touch',
-          overscrollBehavior: 'contain',
-          padding: '0.75rem 1rem 0.85rem',
-        }}
-      >
+        {/* Zona 2: Area Konten Scrollable Terisolasi */}
+        <main
+          style={{
+            flex: '1 1 auto',
+            minHeight: 0,
+            overflowY: 'auto',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            backgroundColor: '#0b0f19',
+            padding: '0.75rem 1rem 0.85rem',
+          }}
+        >
         <div
           style={{
             maxWidth: '480px',
@@ -718,34 +795,56 @@ export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCom
 
       {/* Zona 3: Sticky Bottom Action Bar */}
       <footer
+        data-sheet-footer="true"
         style={{
           flexShrink: 0,
-          background: '#0f172a',
+          backgroundColor: '#0f172a',
           borderTop: '1px solid rgba(148, 163, 184, 0.14)',
-          padding: '0.65rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px))',
+          padding: '0.75rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
         }}
       >
-        <div style={{ maxWidth: '480px', width: '100%', margin: '0 auto' }}>
+        <div style={{ maxWidth: '480px', width: '100%', margin: '0 auto', display: 'grid', gap: '0.5rem' }}>
           {!completedPayload ? (
-            <button
-              type="submit"
-              form={formId}
-              disabled={!canSubmitOtp}
-              style={{
-                width: '100%',
-                minHeight: '48px',
-                padding: '0 1rem',
-                border: 0,
-                borderRadius: '0.65rem',
-                background: canSubmitOtp ? '#2563eb' : '#1e3a8a',
-                color: canSubmitOtp ? '#ffffff' : '#bfdbfe',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: busy ? 'wait' : canSubmitOtp ? 'pointer' : 'not-allowed',
-              }}
-            >
-              {busy ? 'Mengaktifkan...' : 'Aktifkan & Verifikasi'}
-            </button>
+            <>
+              <button
+                type="submit"
+                form={formId}
+                disabled={!canSubmitOtp}
+                style={{
+                  width: '100%',
+                  minHeight: '48px',
+                  padding: '0 1rem',
+                  border: 0,
+                  borderRadius: '0.65rem',
+                  background: canSubmitOtp ? '#2563eb' : '#1e3a8a',
+                  color: canSubmitOtp ? '#ffffff' : '#bfdbfe',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  cursor: busy ? 'wait' : canSubmitOtp ? 'pointer' : 'not-allowed',
+                }}
+              >
+                {busy ? 'Mengaktifkan...' : 'Aktifkan & Verifikasi'}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleCancel}
+                style={{
+                  width: '100%',
+                  minHeight: '46px',
+                  padding: '0 1rem',
+                  border: '1px solid rgba(148, 163, 184, 0.28)',
+                  borderRadius: '0.65rem',
+                  background: 'transparent',
+                  color: '#cbd5e1',
+                  fontWeight: 600,
+                  fontSize: '0.86rem',
+                  cursor: busy ? 'not-allowed' : 'pointer',
+                }}
+              >
+                Kembali ke Login
+              </button>
+            </>
           ) : (
             <button
               type="button"
@@ -769,6 +868,7 @@ export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCom
           )}
         </div>
       </footer>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { isPlatformAdmin, isSuperAdmin, getRoleBadge } from '../../utils/rbac';
-import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronRight, Loader, Layers, Package, Database, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
+import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronLeft, ChevronRight, Loader, Layers, Package, Database, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { PendingPaymentBanner } from '../../../../shared/finance/PendingPaymentBanner';
@@ -129,20 +129,20 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                       ) : token && !isStoreOwner ? (
                         /* 403 FORBIDDEN ACCESS CARD FOR OTHER STORE OWNER */
                         <div className="glass-panel animate-fade-in" style={{ padding: '1.75rem 1.25rem', marginTop: '2rem', textAlign: 'center' }}>
-                          <div style={{ width: '56px', height: '56px', borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: '#ef4444' }}>
+                          <div style={{ width: '56px', height: '56px', borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: 'var(--status-danger-text, #b91c1c)' }}>
                             <ShieldAlert size={28} />
                           </div>
 
-                          <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.1em', display: 'block', marginBottom: '0.2rem' }}>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--status-danger-text, #b91c1c)', textTransform: 'uppercase', letterSpacing: '0.1em', display: 'block', marginBottom: '0.2rem' }}>
                             403 • Akses Admin Ditolak
                           </span>
 
-                          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
+                          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
                             Izin Pengelola Tidak Ditemukan
                           </h2>
 
                           <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
-                            Anda terautentikasi sebagai pengelola katalog <strong style={{ color: 'var(--primary)' }}>"{adminUser?.store_slug || 'lain'}"</strong>, tetapi mencoba mengakses panel admin katalog <strong style={{ color: '#ef4444' }}>"{storeSlug}"</strong>. Anda tidak memiliki wewenang untuk mengelola atau melihat data sensitif katalog ini.
+                            Anda terautentikasi sebagai pengelola katalog <strong style={{ color: 'var(--primary-strong, var(--primary))' }}>"{adminUser?.store_slug || 'lain'}"</strong>, tetapi mencoba mengakses panel admin katalog <strong style={{ color: 'var(--status-danger-text, #b91c1c)' }}>"{storeSlug}"</strong>. Anda tidak memiliki wewenang untuk mengelola atau melihat data sensitif katalog ini.
                           </p>
 
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -151,9 +151,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                 type="button"
                                 className="btn-full btn-primary"
                                 onClick={() => window.location.href = `/${adminUser.store_slug}/admin`}
-                                style={{ padding: '0.7rem', fontSize: '0.82rem', fontWeight: 700 }}
+                                style={{ minHeight: '46px', padding: '0.7rem', fontSize: '0.82rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
                               >
-                                Ke Dashboard Katalog Saya ({adminUser.store_slug}) &rarr;
+                                <span>Ke Dashboard Katalog Saya ({adminUser.store_slug})</span>
+                                <ArrowRight size={15} />
                               </button>
                             )}
 
@@ -161,7 +162,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                               type="button"
                               className="btn-full btn-secondary"
                               onClick={handleLogout}
-                              style={{ padding: '0.7rem', fontSize: '0.8rem', fontWeight: 600 }}
+                              style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', fontWeight: 600 }}
                             >
                               Keluar Sesi / Ganti Akun
                             </button>
@@ -172,7 +173,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                 const target = storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}` : '/';
                                 window.location.href = target;
                               }}
-                              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.75rem', cursor: 'pointer', marginTop: '0.25rem', textDecoration: 'underline' }}
+                              style={{ minHeight: '44px', padding: '0.5rem 0.75rem', background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.75rem', cursor: 'pointer', marginTop: '0.25rem', textDecoration: 'underline' }}
                             >
                               Kembali ke Katalog Publik {storeSlug && !isReservedStoreSlug(storeSlug) ? storeSlug : ''}
                             </button>
@@ -247,7 +248,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   padding: '0.2rem 0.65rem',
                                   borderRadius: '999px',
                                   backgroundColor: 'var(--primary-glow)',
-                                  color: 'var(--primary)',
+                                  color: 'var(--primary-strong, var(--primary))',
                                   border: '1px solid var(--border-light)',
                                   fontSize: '0.7rem',
                                   fontWeight: 700
@@ -259,12 +260,12 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                             </div>
 
                             {loginError && (
-                              <div style={{
+                              <div role="alert" style={{
                                 padding: '0.75rem 0.95rem',
                                 borderRadius: '0.75rem',
                                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
                                 border: '1px solid rgba(239, 68, 68, 0.35)',
-                                color: 'var(--danger, #ef4444)',
+                                color: 'var(--status-danger-text, #b91c1c)',
                                 fontSize: '0.8rem',
                                 fontWeight: 600,
                                 marginBottom: '1.15rem',
@@ -283,9 +284,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       }}
                                       style={{
                                         width: '100%',
-                                        padding: '0.55rem 0.85rem',
+                                        minHeight: '44px',
+                                        padding: '0.6rem 0.85rem',
                                         borderRadius: '0.5rem',
-                                        backgroundColor: '#ef4444',
+                                        backgroundColor: '#b91c1c',
                                         color: '#ffffff',
                                         border: 'none',
                                         fontWeight: 700,
@@ -347,7 +349,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
 
                             <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '0.85rem' }}>
                               <div data-field-key="login_email">
-                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                                <label htmlFor="mobile-store-login-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                                   Email Administrator
                                 </label>
                                 <div style={{
@@ -363,7 +365,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                 }}>
                                   <Mail size={17} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                                   <input
+                                    id="mobile-store-login-email"
                                     type="email"
+                                    autoComplete="email"
                                     placeholder="admin@catavor.com"
                                     value={loginForm.email}
                                     onChange={(e) => {
@@ -387,13 +391,13 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
 
                               <div data-field-key="login_password">
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                                  <label htmlFor="mobile-store-login-password" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                                     Kata Sandi
                                   </label>
                                   <button
                                     type="button"
                                     onClick={() => openForgotPasswordModal(loginForm.email || '')}
-                                    style={{ background: 'none', border: 'none', padding: '0 0.25rem', minHeight: '44px', display: 'inline-flex', alignItems: 'center', fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 700, cursor: 'pointer' }}
+                                    style={{ background: 'none', border: 'none', padding: '0 0.25rem', minHeight: '44px', display: 'inline-flex', alignItems: 'center', fontSize: '0.74rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, cursor: 'pointer' }}
                                   >
                                     Lupa Kata Sandi?
                                   </button>
@@ -411,7 +415,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                 }}>
                                   <Lock size={17} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                                   <input
+                                    id="mobile-store-login-password"
                                     type="password"
+                                    autoComplete="current-password"
                                     placeholder="••••••••"
                                     value={loginForm.password}
                                     onChange={(e) => {
@@ -499,44 +505,50 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                           </div>
 
                           {firstPasswordError && (
-                            <div className="alert-box alert-success" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                            <div role="alert" className="alert-box alert-success" style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-danger-text, #b91c1c)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
                               {firstPasswordError}
                             </div>
                           )}
 
                           <form noValidate onSubmit={handleFirstPasswordSubmit}>
                             <div className="form-group" data-field-key="first_pwd_name">
-                              <label className="form-label">Nama Admin</label>
+                              <label htmlFor="mobile-first-pwd-name" className="form-label">Nama Admin</label>
                               <input
+                                id="mobile-first-pwd-name"
                                 type="text"
+                                autoComplete="name"
                                 className="form-input"
                                 value={firstPasswordForm.name}
                                 onChange={(e) => {
                                   setFirstPasswordForm({ ...firstPasswordForm, name: e.target.value });
                                   if (firstPasswordFieldErrors.name) setFirstPasswordFieldErrors((prev: any) => ({ ...prev, name: undefined }));
                                 }}
-                                style={catalogInvalidInputStyle(firstPasswordFieldErrors.name)}
+                                style={{ minHeight: '46px', ...catalogInvalidInputStyle(firstPasswordFieldErrors.name) }}
                               />
                               <CatalogFieldError message={firstPasswordFieldErrors.name} />
                             </div>
                             <div className="form-group" data-field-key="first_pwd_email">
-                              <label className="form-label">Email Admin</label>
+                              <label htmlFor="mobile-first-pwd-email" className="form-label">Email Admin</label>
                               <input
+                                id="mobile-first-pwd-email"
                                 type="email"
+                                autoComplete="email"
                                 className="form-input"
                                 value={firstPasswordForm.email}
                                 onChange={(e) => {
                                   setFirstPasswordForm({ ...firstPasswordForm, email: e.target.value });
                                   if (firstPasswordFieldErrors.email) setFirstPasswordFieldErrors((prev: any) => ({ ...prev, email: undefined }));
                                 }}
-                                style={catalogInvalidInputStyle(firstPasswordFieldErrors.email)}
+                                style={{ minHeight: '46px', ...catalogInvalidInputStyle(firstPasswordFieldErrors.email) }}
                               />
                               <CatalogFieldError message={firstPasswordFieldErrors.email} />
                             </div>
                             <div className="form-group" data-field-key="first_pwd_password">
-                              <label className="form-label">Password Baru *</label>
+                              <label htmlFor="mobile-first-pwd-new" className="form-label">Password Baru *</label>
                               <input
+                                id="mobile-first-pwd-new"
                                 type="password"
+                                autoComplete="new-password"
                                 className="form-input"
                                 placeholder="Minimal 10 karakter..."
                                 value={firstPasswordForm.password}
@@ -544,14 +556,16 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   setFirstPasswordForm({ ...firstPasswordForm, password: e.target.value });
                                   if (firstPasswordFieldErrors.password) setFirstPasswordFieldErrors((prev: any) => ({ ...prev, password: undefined }));
                                 }}
-                                style={catalogInvalidInputStyle(firstPasswordFieldErrors.password)}
+                                style={{ minHeight: '46px', ...catalogInvalidInputStyle(firstPasswordFieldErrors.password) }}
                               />
                               <CatalogFieldError message={firstPasswordFieldErrors.password} />
                             </div>
                             <div className="form-group" style={{ marginBottom: '1.5rem' }} data-field-key="first_pwd_confirm_password">
-                              <label className="form-label">Ulangi Password Baru *</label>
+                              <label htmlFor="mobile-first-pwd-confirm" className="form-label">Ulangi Password Baru *</label>
                               <input
+                                id="mobile-first-pwd-confirm"
                                 type="password"
+                                autoComplete="new-password"
                                 className="form-input"
                                 placeholder="Ketik ulang password..."
                                 value={firstPasswordForm.confirm_password}
@@ -559,7 +573,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   setFirstPasswordForm({ ...firstPasswordForm, confirm_password: e.target.value });
                                   if (firstPasswordFieldErrors.confirm_password) setFirstPasswordFieldErrors((prev: any) => ({ ...prev, confirm_password: undefined }));
                                 }}
-                                style={catalogInvalidInputStyle(firstPasswordFieldErrors.confirm_password)}
+                                style={{ minHeight: '46px', ...catalogInvalidInputStyle(firstPasswordFieldErrors.confirm_password) }}
                               />
                               <CatalogFieldError message={firstPasswordFieldErrors.confirm_password} />
                             </div>
@@ -567,6 +581,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                               type="submit"
                               className="btn-full btn-primary"
                               disabled={firstPasswordLoading}
+                              style={{ minHeight: '46px' }}
                             >
                               {firstPasswordLoading ? 'Memproses...' : 'Ubah Password & Masuk'}
                             </button>
@@ -1281,7 +1296,8 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             gap: '0.2rem'
                                           }}
                                         >
-                                          Detail ↗
+                                          <span>Detail</span>
+                                          <ArrowUpRight size={13} />
                                         </button>
                                       </div>
                                     </div>
@@ -2435,6 +2451,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             border: '1px solid var(--border-light)',
                                             color: itemsPage === 1 ? 'var(--text-muted)' : 'var(--text-primary)',
                                             borderRadius: '0.4rem',
+                                            minHeight: '44px',
                                             padding: '0.35rem 0.75rem',
                                             fontSize: '0.75rem',
                                             fontWeight: 700,
@@ -2444,7 +2461,8 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             cursor: itemsPage === 1 ? 'not-allowed' : 'pointer'
                                           }}
                                         >
-                                          &larr; Prev
+                                          <ChevronLeft size={14} />
+                                          <span>Prev</span>
                                         </button>
 
                                         {/* Page Numbers */}
@@ -2475,8 +2493,8 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                 backgroundColor: pageNum === itemsPage ? 'var(--primary)' : 'var(--card-bg-gradient)',
                                                 color: pageNum === itemsPage ? 'var(--on-primary, #ffffff)' : 'var(--text-primary)',
                                                 borderRadius: '0.4rem',
-                                                width: '32px',
-                                                height: '32px',
+                                                minWidth: '44px',
+                                                minHeight: '44px',
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
@@ -2499,6 +2517,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             border: '1px solid var(--border-light)',
                                             color: itemsPage === totalAdminPages ? 'var(--text-muted)' : 'var(--text-primary)',
                                             borderRadius: '0.4rem',
+                                            minHeight: '44px',
                                             padding: '0.35rem 0.75rem',
                                             fontSize: '0.75rem',
                                             fontWeight: 700,
@@ -2508,7 +2527,8 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             cursor: itemsPage === totalAdminPages ? 'not-allowed' : 'pointer'
                                           }}
                                         >
-                                          Next &rarr;
+                                          <span>Next</span>
+                                          <ChevronRight size={14} />
                                         </button>
                                       </div>
 

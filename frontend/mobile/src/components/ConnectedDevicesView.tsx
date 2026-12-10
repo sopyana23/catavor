@@ -60,8 +60,26 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const isTargetDraggingRef = useRef(false);
   const targetDragYRef = useRef(0);
   const targetDidDragRef = useRef(false);
+  const targetClosingRef = useRef(false);
+
+  const closeTargetSheetSmooth = useCallback(() => {
+    if (targetClosingRef.current) return;
+    targetClosingRef.current = true;
+    isTargetDraggingRef.current = false;
+    setIsTargetSheetDragging(false);
+    const exitY = typeof window !== 'undefined' ? Math.max(window.innerHeight, 640) : 720;
+    targetDragYRef.current = exitY;
+    setTargetSheetDragY(exitY);
+    window.setTimeout(() => {
+      setConfirmRevokeTarget(null);
+      targetDragYRef.current = 0;
+      setTargetSheetDragY(0);
+      targetClosingRef.current = false;
+    }, 240);
+  }, []);
 
   const handleTargetDragStart = (clientY: number) => {
+    if (targetClosingRef.current) return;
     targetTouchStartY.current = clientY;
     isTargetDraggingRef.current = true;
     targetDragYRef.current = 0;
@@ -70,12 +88,12 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   };
 
   const handleTargetDragMove = useCallback((clientY: number) => {
-    if (!isTargetDraggingRef.current) return;
+    if (!isTargetDraggingRef.current || targetClosingRef.current) return;
     const delta = clientY - targetTouchStartY.current;
     if (Math.abs(delta) > 4) {
       targetDidDragRef.current = true;
     }
-    const nextY = delta > 0 ? delta : 0;
+    const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
     targetDragYRef.current = nextY;
     setTargetSheetDragY(nextY);
   }, []);
@@ -84,13 +102,14 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     if (!isTargetDraggingRef.current) return;
     isTargetDraggingRef.current = false;
     setIsTargetSheetDragging(false);
-    if (targetDragYRef.current > 70) {
-      setConfirmRevokeTarget(null);
+    if (targetDragYRef.current >= 70) {
+      closeTargetSheetSmooth();
+    } else {
+      targetDragYRef.current = 0;
+      setTargetSheetDragY(0);
     }
-    targetDragYRef.current = 0;
-    setTargetSheetDragY(0);
     setTimeout(() => { targetDidDragRef.current = false; }, 0);
-  }, []);
+  }, [closeTargetSheetSmooth]);
 
   // Drag-to-dismiss gesture state for Others Devices Revoke Sheet
   const [othersSheetDragY, setOthersSheetDragY] = useState(0);
@@ -99,6 +118,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const isOthersDraggingRef = useRef(false);
   const othersDragYRef = useRef(0);
   const othersDidDragRef = useRef(false);
+  const othersClosingRef = useRef(false);
   const onLogoutCurrentRef = useRef(onLogoutCurrent);
   const onTokenUpdateRef = useRef(onTokenUpdate);
   const showToastRef = useRef(showToast);
@@ -111,7 +131,24 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   });
   const loadedSessionKeyRef = useRef('');
 
+  const closeOthersSheetSmooth = useCallback(() => {
+    if (othersClosingRef.current) return;
+    othersClosingRef.current = true;
+    isOthersDraggingRef.current = false;
+    setIsOthersSheetDragging(false);
+    const exitY = typeof window !== 'undefined' ? Math.max(window.innerHeight, 640) : 720;
+    othersDragYRef.current = exitY;
+    setOthersSheetDragY(exitY);
+    window.setTimeout(() => {
+      setConfirmRevokeOthers(false);
+      othersDragYRef.current = 0;
+      setOthersSheetDragY(0);
+      othersClosingRef.current = false;
+    }, 240);
+  }, []);
+
   const handleOthersDragStart = (clientY: number) => {
+    if (othersClosingRef.current) return;
     othersTouchStartY.current = clientY;
     isOthersDraggingRef.current = true;
     othersDragYRef.current = 0;
@@ -120,12 +157,12 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   };
 
   const handleOthersDragMove = useCallback((clientY: number) => {
-    if (!isOthersDraggingRef.current) return;
+    if (!isOthersDraggingRef.current || othersClosingRef.current) return;
     const delta = clientY - othersTouchStartY.current;
     if (Math.abs(delta) > 4) {
       othersDidDragRef.current = true;
     }
-    const nextY = delta > 0 ? delta : 0;
+    const nextY = delta >= 0 ? delta : -24 * (1 - Math.exp(delta / 80));
     othersDragYRef.current = nextY;
     setOthersSheetDragY(nextY);
   }, []);
@@ -134,26 +171,27 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     if (!isOthersDraggingRef.current) return;
     isOthersDraggingRef.current = false;
     setIsOthersSheetDragging(false);
-    if (othersDragYRef.current > 70) {
-      setConfirmRevokeOthers(false);
+    if (othersDragYRef.current >= 70) {
+      closeOthersSheetSmooth();
+    } else {
+      othersDragYRef.current = 0;
+      setOthersSheetDragY(0);
     }
-    othersDragYRef.current = 0;
-    setOthersSheetDragY(0);
     setTimeout(() => { othersDidDragRef.current = false; }, 0);
-  }, []);
+  }, [closeOthersSheetSmooth]);
 
   // Setup Back interceptor for confirmation bottom sheets / modals
   useEffect(() => {
     if (confirmRevokeTarget) {
-      return setupModalBackInterceptor(() => setConfirmRevokeTarget(null));
+      return setupModalBackInterceptor(() => closeTargetSheetSmooth());
     }
-  }, [confirmRevokeTarget]);
+  }, [confirmRevokeTarget, closeTargetSheetSmooth]);
 
   useEffect(() => {
     if (confirmRevokeOthers) {
-      return setupModalBackInterceptor(() => setConfirmRevokeOthers(false));
+      return setupModalBackInterceptor(() => closeOthersSheetSmooth());
     }
-  }, [confirmRevokeOthers]);
+  }, [confirmRevokeOthers, closeOthersSheetSmooth]);
 
   const authedSessionFetch = useCallback(async (path: string, init: RequestInit = {}): Promise<{ res: Response; data: any }> => {
     const res = await fetch(`${apiBase}${path}`, {
@@ -311,7 +349,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.65rem', fontWeight: 900, padding: '0.15rem 0.5rem', borderRadius: '4px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)' }}>
+            <span style={{ fontSize: '0.65rem', fontWeight: 900, padding: '0.15rem 0.5rem', borderRadius: '4px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))' }}>
               KEAMANAN AKUN
             </span>
           </div>
@@ -322,7 +360,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--primary)',
+              color: 'var(--primary-strong, var(--primary))',
               display: 'flex',
               alignItems: 'center',
               gap: '0.35rem',
@@ -368,15 +406,15 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                   padding: '2px 8px',
                   borderRadius: '12px',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary, #ffffff)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.3rem'
                 }}>
                   <CheckCircle2 size={11} /> Perangkat Saat Ini
                 </span>
-                <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary)', display: 'inline-block' }} />
+                <span style={{ fontSize: '0.7rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary-strong, var(--primary))', display: 'inline-block' }} />
                   Sedang Aktif
                 </span>
               </div>
@@ -433,7 +471,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#ef4444',
+                    color: 'var(--status-danger-text, #b91c1c)',
                     fontSize: '0.75rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -514,7 +552,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                       borderRadius: '0.55rem',
                       border: '1px solid rgba(239, 68, 68, 0.3)',
                       backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                      color: '#ef4444',
+                      color: 'var(--status-danger-text, #b91c1c)',
                       fontSize: '0.74rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -532,7 +570,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
 
       {/* Confirmation Bottom Sheet: Single Revoke */}
       {confirmRevokeTarget && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             inset: 0,
@@ -552,30 +590,51 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               targetDidDragRef.current = false;
               return;
             }
-            setConfirmRevokeTarget(null);
+            closeTargetSheetSmooth();
           }}
         >
-          <div 
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Cabut Akses Perangkat"
+            data-bottom-sheet="true"
             style={{
               width: '100%',
               maxWidth: '480px',
+              maxHeight: '90dvh',
+              position: 'relative',
+              overflow: 'visible',
+              display: 'flex',
+              flexDirection: 'column',
               backgroundColor: 'var(--bg-surface, #1e293b)',
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
-              padding: '0.75rem 1.25rem 2rem 1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               border: '1px solid var(--border-light)',
-              transform: `translateY(${Math.max(0, targetSheetDragY)}px)`,
-              transition: isTargetSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              transform: `translate3d(0, ${targetSheetDragY}px, 0)`,
+              transition: isTargetSheetDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+              willChange: 'transform',
               overscrollBehavior: 'contain'
             }}
             onClick={e => e.stopPropagation()}
           >
-            {/* Sheet Drag Handle Bar (Touch & Mouse Drag-Down to Dismiss) */}
+            <div
+              data-sheet-apron="true"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '65px',
+                backgroundColor: 'var(--bg-surface, #1e293b)',
+                pointerEvents: 'none'
+              }}
+            />
+            {/* Sheet Drag Handle + Clean Header (Standard Mobile: No X button) */}
             <div
               style={{
-                display: 'flex',
-                justifyContent: 'center',
-                padding: '0.25rem 0 0.65rem 0',
+                flexShrink: 0,
+                padding: '0.7rem 1.25rem 0.9rem',
                 cursor: 'grab',
                 touchAction: 'none',
                 userSelect: 'none',
@@ -592,49 +651,41 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 style={{
                   width: '44px',
                   height: '5px',
-                  borderRadius: '3px',
-                  backgroundColor: 'rgba(255,255,255,0.25)'
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(148, 163, 184, 0.45)',
+                  margin: '0 auto 0.85rem'
                 }}
               />
-            </div>
-
-            {/* Clean Header (Standard Mobile: No X button, dismiss via drag handle, backdrop, or footer Batal) */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                marginBottom: '1rem',
-                cursor: 'grab',
-                touchAction: 'none',
-                userSelect: 'none',
-                WebkitUserSelect: 'none'
-              }}
-              onTouchStart={(e) => handleTargetDragStart(e.touches[0].clientY)}
-              onTouchMove={(e) => handleTargetDragMove(e.touches[0].clientY)}
-              onTouchEnd={handleTargetDragEnd}
-              onMouseDown={(e) => { e.preventDefault(); handleTargetDragStart(e.clientY); }}
-              onMouseMove={(e) => handleTargetDragMove(e.clientY)}
-              onMouseUp={handleTargetDragEnd}
-            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <AlertTriangle size={18} style={{ color: '#ef4444' }} />
+                <AlertTriangle size={18} style={{ color: 'var(--status-danger-text, #b91c1c)' }} />
                 <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Cabut Akses Perangkat?
                 </h4>
               </div>
             </div>
 
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 1.25rem 0', lineHeight: 1.5 }}>
-              Sesi login pada <strong>{confirmRevokeTarget.device_name}</strong> akan langsung dibatalkan. Pengguna pada perangkat tersebut harus login ulang.
-            </p>
+            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 1.15rem' }}>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                Sesi login pada <strong>{confirmRevokeTarget.device_name}</strong> akan langsung dibatalkan. Pengguna pada perangkat tersebut harus login ulang.
+              </p>
+            </div>
 
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <div
+              data-sheet-footer="true"
+              style={{
+                flexShrink: 0,
+                display: 'flex',
+                gap: '0.75rem',
+                padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+                borderTop: '1px solid var(--border-light)'
+              }}
+            >
               <button
                 type="button"
-                onClick={() => setConfirmRevokeTarget(null)}
+                onClick={closeTargetSheetSmooth}
                 style={{
                   flex: 1,
-                  minHeight: '44px',
+                  minHeight: '46px',
                   padding: '0.75rem',
                   borderRadius: '0.65rem',
                   border: '1px solid var(--border-light)',
@@ -652,11 +703,11 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 disabled={revokingId === confirmRevokeTarget.id}
                 style={{
                   flex: 1,
-                  minHeight: '44px',
+                  minHeight: '46px',
                   padding: '0.75rem',
                   borderRadius: '0.65rem',
                   border: 'none',
-                  background: '#ef4444',
+                  background: '#dc2626',
                   color: '#ffffff',
                   fontWeight: 800,
                   fontSize: '0.82rem'
@@ -671,7 +722,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
 
       {/* Confirmation Bottom Sheet: Revoke All Others */}
       {confirmRevokeOthers && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             inset: 0,
@@ -691,30 +742,51 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               othersDidDragRef.current = false;
               return;
             }
-            setConfirmRevokeOthers(false);
+            closeOthersSheetSmooth();
           }}
         >
-          <div 
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Keluarkan Seluruh Perangkat Lain"
+            data-bottom-sheet="true"
             style={{
               width: '100%',
               maxWidth: '480px',
+              maxHeight: '90dvh',
+              position: 'relative',
+              overflow: 'visible',
+              display: 'flex',
+              flexDirection: 'column',
               backgroundColor: 'var(--bg-surface, #1e293b)',
-              borderTopLeftRadius: '1.25rem',
-              borderTopRightRadius: '1.25rem',
-              padding: '0.75rem 1.25rem 2rem 1.25rem',
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
               border: '1px solid var(--border-light)',
-              transform: `translateY(${Math.max(0, othersSheetDragY)}px)`,
-              transition: isOthersSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              transform: `translate3d(0, ${othersSheetDragY}px, 0)`,
+              transition: isOthersSheetDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+              willChange: 'transform',
               overscrollBehavior: 'contain'
             }}
             onClick={e => e.stopPropagation()}
           >
-            {/* Sheet Drag Handle Bar (Touch & Mouse Drag-Down to Dismiss) */}
+            <div
+              data-sheet-apron="true"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: '-64px',
+                height: '65px',
+                backgroundColor: 'var(--bg-surface, #1e293b)',
+                pointerEvents: 'none'
+              }}
+            />
+            {/* Sheet Drag Handle + Clean Header (Standard Mobile: No X button) */}
             <div
               style={{
-                display: 'flex',
-                justifyContent: 'center',
-                padding: '0.25rem 0 0.65rem 0',
+                flexShrink: 0,
+                padding: '0.7rem 1.25rem 0.9rem',
                 cursor: 'grab',
                 touchAction: 'none',
                 userSelect: 'none',
@@ -731,49 +803,41 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 style={{
                   width: '44px',
                   height: '5px',
-                  borderRadius: '3px',
-                  backgroundColor: 'rgba(255,255,255,0.25)'
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(148, 163, 184, 0.45)',
+                  margin: '0 auto 0.85rem'
                 }}
               />
-            </div>
-
-            {/* Clean Header (Standard Mobile: No X button, dismiss via drag handle, backdrop, or footer Batal) */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                marginBottom: '1rem',
-                cursor: 'grab',
-                touchAction: 'none',
-                userSelect: 'none',
-                WebkitUserSelect: 'none'
-              }}
-              onTouchStart={(e) => handleOthersDragStart(e.touches[0].clientY)}
-              onTouchMove={(e) => handleOthersDragMove(e.touches[0].clientY)}
-              onTouchEnd={handleOthersDragEnd}
-              onMouseDown={(e) => { e.preventDefault(); handleOthersDragStart(e.clientY); }}
-              onMouseMove={(e) => handleOthersDragMove(e.clientY)}
-              onMouseUp={handleOthersDragEnd}
-            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <AlertTriangle size={18} style={{ color: '#ef4444' }} />
+                <AlertTriangle size={18} style={{ color: 'var(--status-danger-text, #b91c1c)' }} />
                 <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Keluarkan Seluruh Perangkat Lain?
                 </h4>
               </div>
             </div>
 
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 1.25rem 0', lineHeight: 1.5 }}>
-              Semua {otherSessions.length} sesi perangkat lain akan langsung dicabut dan dikeluarkan dari akun Anda. Hanya perangkat saat ini yang tetap terhubung.
-            </p>
+            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 1.15rem' }}>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                Semua {otherSessions.length} sesi perangkat lain akan langsung dicabut dan dikeluarkan dari akun Anda. Hanya perangkat saat ini yang tetap terhubung.
+              </p>
+            </div>
 
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <div
+              data-sheet-footer="true"
+              style={{
+                flexShrink: 0,
+                display: 'flex',
+                gap: '0.75rem',
+                padding: '0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+                borderTop: '1px solid var(--border-light)'
+              }}
+            >
               <button
                 type="button"
-                onClick={() => setConfirmRevokeOthers(false)}
+                onClick={closeOthersSheetSmooth}
                 style={{
                   flex: 1,
-                  minHeight: '44px',
+                  minHeight: '46px',
                   padding: '0.75rem',
                   borderRadius: '0.65rem',
                   border: '1px solid var(--border-light)',
@@ -791,11 +855,11 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 disabled={revokingAll}
                 style={{
                   flex: 1,
-                  minHeight: '44px',
+                  minHeight: '46px',
                   padding: '0.75rem',
                   borderRadius: '0.65rem',
                   border: 'none',
-                  background: '#ef4444',
+                  background: '#dc2626',
                   color: '#ffffff',
                   fontWeight: 800,
                   fontSize: '0.82rem',

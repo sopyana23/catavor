@@ -234,7 +234,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
           <div>
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               Perangkat Terhubung &amp; Sesi Login
-              <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: '999px', background: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--primary-glow)' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: '999px', background: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', border: '1px solid var(--primary-glow)' }}>
                 KEAMANAN AKUN
               </span>
             </h3>
@@ -310,7 +310,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                       <span style={{ 
                         fontSize: '0.68rem', 
                         fontWeight: 800, 
-                        color: 'var(--primary)', 
+                        color: 'var(--primary-strong, var(--primary))', 
                         background: 'var(--primary-glow)', 
                         padding: '0.18rem 0.6rem', 
                         borderRadius: '999px', 
@@ -358,7 +358,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 <div style={{
                   fontSize: '0.76rem',
                   fontWeight: 700,
-                  color: 'var(--primary)',
+                  color: 'var(--primary-strong, var(--primary))',
                   background: 'var(--primary-glow)',
                   padding: '0.45rem 0.85rem',
                   borderRadius: '0.65rem',
@@ -395,7 +395,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                   style={{
                     background: 'rgba(239, 68, 68, 0.12)',
                     border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#f87171',
+                    color: 'var(--status-danger-text, #b91c1c)',
                     padding: '0.4rem 0.85rem',
                     borderRadius: '0.5rem',
                     fontSize: '0.76rem',
@@ -492,7 +492,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                         style={{
                           background: 'rgba(239, 68, 68, 0.08)',
                           border: '1px solid rgba(239, 68, 68, 0.25)',
-                          color: '#f87171',
+                          color: 'var(--status-danger-text, #b91c1c)',
                           padding: '0.45rem 0.85rem',
                           borderRadius: '0.55rem',
                           fontSize: '0.76rem',
@@ -524,7 +524,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
           }}
           style={{ position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby="desktop-revoke-single-title" onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '440px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.3)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.8)' }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="desktop-revoke-single-title" onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '440px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.3)', backgroundColor: '#0f172a', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.8)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f87171' }}>
@@ -549,9 +549,8 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
               <button
                 type="button"
-                className="btn-secondary"
                 onClick={() => setConfirmRevokeTarget(null)}
-                style={{ padding: '0.55rem 1.15rem', fontSize: '0.82rem', borderRadius: '0.6rem' }}
+                style={{ padding: '0.55rem 1.15rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.6rem', backgroundColor: 'rgba(30, 41, 59, 0.85)', color: '#f1f5f9', border: '1px solid rgba(148, 163, 184, 0.35)', cursor: 'pointer' }}
               >
                 Batal
               </button>
@@ -590,7 +589,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
           }}
           style={{ position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby="desktop-revoke-others-title" onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '460px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.35)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.85)' }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="desktop-revoke-others-title" onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '460px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.35)', backgroundColor: '#0f172a', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.85)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f87171' }}>
@@ -615,9 +614,8 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
               <button
                 type="button"
-                className="btn-secondary"
                 onClick={() => setConfirmRevokeOthers(false)}
-                style={{ padding: '0.55rem 1.15rem', fontSize: '0.82rem', borderRadius: '0.6rem' }}
+                style={{ padding: '0.55rem 1.15rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.6rem', backgroundColor: 'rgba(30, 41, 59, 0.85)', color: '#f1f5f9', border: '1px solid rgba(148, 163, 184, 0.35)', cursor: 'pointer' }}
               >
                 Batal
               </button>

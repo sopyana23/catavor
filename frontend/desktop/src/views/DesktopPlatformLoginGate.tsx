@@ -75,6 +75,7 @@ export const DesktopPlatformLoginGate: React.FC<DesktopPlatformLoginGateProps> =
         <div style={{
           width: '100%',
           maxWidth: '460px',
+          backgroundColor: '#0f172a',
           background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.95) 100%)',
           border: '1px solid rgba(148, 163, 184, 0.18)',
           borderRadius: '1.5rem',
@@ -96,6 +97,7 @@ export const DesktopPlatformLoginGate: React.FC<DesktopPlatformLoginGateProps> =
                 width: '60px',
                 height: '60px',
                 borderRadius: '1.15rem',
+                backgroundColor: '#1d4ed8',
                 background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -218,6 +220,7 @@ export const DesktopPlatformLoginGate: React.FC<DesktopPlatformLoginGateProps> =
                 marginTop: '0.65rem',
                 padding: '0.9rem',
                 borderRadius: '0.75rem',
+                backgroundColor: '#1d4ed8',
                 background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                 color: '#ffffff',
                 border: 'none',

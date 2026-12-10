@@ -98,16 +98,16 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                 {/* 3-Step Progress Indicator Clean Mobile */}
                 <div style={{ marginBottom: '1.5rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', marginBottom: '0.5rem', padding: '0 0.1rem' }}>
-                    <span style={{ fontSize: 'clamp(0.66rem, 2.8vw, 0.72rem)', fontWeight: registerStep >= 1 ? 800 : 600, color: registerStep >= 1 ? '#2563eb' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap' }}>
-                      <span style={{ width: '20px', height: '20px', flexShrink: 0, borderRadius: '50%', backgroundColor: registerStep >= 1 ? '#2563eb' : '#f1f5f9', color: registerStep >= 1 ? '#ffffff' : '#64748b', border: registerStep >= 1 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800 }}>1</span>
+                    <span style={{ fontSize: 'clamp(0.66rem, 2.8vw, 0.72rem)', fontWeight: registerStep >= 1 ? 800 : 600, color: registerStep >= 1 ? '#1d4ed8' : '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap' }}>
+                      <span style={{ width: '20px', height: '20px', flexShrink: 0, borderRadius: '50%', backgroundColor: registerStep >= 1 ? '#2563eb' : '#f1f5f9', color: registerStep >= 1 ? '#ffffff' : '#475569', border: registerStep >= 1 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800 }}>1</span>
                       Akun
                     </span>
-                    <span style={{ fontSize: 'clamp(0.66rem, 2.8vw, 0.72rem)', fontWeight: registerStep >= 2 ? 800 : 600, color: registerStep >= 2 ? '#2563eb' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap' }}>
-                      <span style={{ width: '20px', height: '20px', flexShrink: 0, borderRadius: '50%', backgroundColor: registerStep >= 2 ? '#2563eb' : '#f1f5f9', color: registerStep >= 2 ? '#ffffff' : '#64748b', border: registerStep >= 2 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800 }}>2</span>
+                    <span style={{ fontSize: 'clamp(0.66rem, 2.8vw, 0.72rem)', fontWeight: registerStep >= 2 ? 800 : 600, color: registerStep >= 2 ? '#1d4ed8' : '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap' }}>
+                      <span style={{ width: '20px', height: '20px', flexShrink: 0, borderRadius: '50%', backgroundColor: registerStep >= 2 ? '#2563eb' : '#f1f5f9', color: registerStep >= 2 ? '#ffffff' : '#475569', border: registerStep >= 2 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800 }}>2</span>
                       Profil Toko
                     </span>
-                    <span style={{ fontSize: 'clamp(0.66rem, 2.8vw, 0.72rem)', fontWeight: registerStep === 3 ? 800 : 600, color: registerStep === 3 ? '#2563eb' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap' }}>
-                      <span style={{ width: '20px', height: '20px', flexShrink: 0, borderRadius: '50%', backgroundColor: registerStep === 3 ? '#2563eb' : '#f1f5f9', color: registerStep === 3 ? '#ffffff' : '#64748b', border: registerStep === 3 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800 }}>3</span>
+                    <span style={{ fontSize: 'clamp(0.66rem, 2.8vw, 0.72rem)', fontWeight: registerStep === 3 ? 800 : 600, color: registerStep === 3 ? '#1d4ed8' : '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap' }}>
+                      <span style={{ width: '20px', height: '20px', flexShrink: 0, borderRadius: '50%', backgroundColor: registerStep === 3 ? '#2563eb' : '#f1f5f9', color: registerStep === 3 ? '#ffffff' : '#475569', border: registerStep === 3 ? 'none' : '1px solid #cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800 }}>3</span>
                       Pilih Paket
                     </span>
                   </div>
@@ -119,6 +119,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                 {registerError && !fieldErrors.email && (
                   <div
                     id="register-error-banner-mobile"
+                    role="alert"
                     style={{
                       marginBottom: '1rem',
                       fontSize: '0.76rem',
@@ -126,7 +127,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                       padding: '0.75rem 0.85rem',
                       backgroundColor: '#fef2f2',
                       border: '1px solid #fecaca',
-                      color: '#dc2626',
+                      color: '#b91c1c',
                       display: 'flex',
                       alignItems: 'flex-start',
                       gap: '0.5rem',
@@ -134,7 +135,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                       fontWeight: 600
                     }}
                   >
-                    <AlertTriangle size={16} style={{ color: '#dc2626', flexShrink: 0, marginTop: '0.1rem' }} />
+                    <AlertTriangle size={16} style={{ color: '#b91c1c', flexShrink: 0, marginTop: '0.1rem' }} />
                     <div style={{ flex: 1 }}>{registerError}</div>
                   </div>
                 )}
@@ -275,9 +276,11 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                       style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
                     >
                       <div>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Nama Lengkap Pemilik *</label>
+                        <label htmlFor="mobile-register-name-input" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Nama Lengkap Pemilik *</label>
                         <input
+                          id="mobile-register-name-input"
                           type="text"
+                          autoComplete="name"
                           placeholder="Contoh: Budi Santoso"
                           value={registerForm.name}
                           onChange={(e) => {
@@ -286,6 +289,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           }}
                           style={{
                             width: '100%',
+                            minHeight: '46px',
                             padding: '0.75rem 0.9rem',
                             borderRadius: '0.75rem',
                             border: fieldErrors.name ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1',
@@ -297,15 +301,16 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           }}
                         />
                         {fieldErrors.name && (
-                          <div style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.3rem', fontWeight: 600 }}>{fieldErrors.name}</div>
+                          <div style={{ fontSize: '0.72rem', color: '#b91c1c', marginTop: '0.3rem', fontWeight: 600 }}>{fieldErrors.name}</div>
                         )}
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Email *</label>
+                        <label htmlFor="mobile-register-email-input" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Email *</label>
                         <input
                           type="email"
                           id="mobile-register-email-input"
+                          autoComplete="email"
                           placeholder="nama@domain.com"
                           value={registerForm.email}
                           onChange={(e) => {
@@ -328,6 +333,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           }}
                           style={{
                             width: '100%',
+                            minHeight: '46px',
                             padding: '0.75rem 0.9rem',
                             borderRadius: '0.75rem',
                             border: fieldErrors.email ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1',
@@ -375,10 +381,11 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: '0.4rem',
+                                      minHeight: '44px',
                                       backgroundColor: '#ffffff',
-                                      color: '#2563eb',
+                                      color: '#1d4ed8',
                                       border: '1px solid #bfdbfe',
-                                      padding: '0.45rem 0.85rem',
+                                      padding: '0.55rem 0.9rem',
                                       borderRadius: '0.55rem',
                                       fontSize: '0.74rem',
                                       fontWeight: 700,
@@ -398,9 +405,11 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Kata Sandi *</label>
+                        <label htmlFor="mobile-register-password-input" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Kata Sandi *</label>
                         <input
+                          id="mobile-register-password-input"
                           type="password"
+                          autoComplete="new-password"
                           placeholder="Minimal 10 karakter..."
                           value={registerForm.password}
                           onChange={(e) => {
@@ -420,6 +429,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           }}
                           style={{
                             width: '100%',
+                            minHeight: '46px',
                             padding: '0.75rem 0.9rem',
                             borderRadius: '0.75rem',
                             border: fieldErrors.password ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1',
@@ -431,7 +441,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           }}
                         />
                         {fieldErrors.password && (
-                          <div style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.3rem', fontWeight: 600 }}>{fieldErrors.password}</div>
+                          <div style={{ fontSize: '0.72rem', color: '#b91c1c', marginTop: '0.3rem', fontWeight: 600 }}>{fieldErrors.password}</div>
                         )}
                       </div>
 
@@ -539,9 +549,11 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                     style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
                   >
                     <div data-field-key="mobile_register_store_name">
-                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Nama Katalog / Usaha *</label>
+                      <label htmlFor="mobile-register-store-name-input" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Nama Katalog / Usaha *</label>
                       <input
+                        id="mobile-register-store-name-input"
                         type="text"
+                        autoComplete="organization"
                         placeholder="Contoh: Kopi Senja Roastery"
                         value={registerForm.store_name}
                         onChange={(e) => {
@@ -550,6 +562,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         }}
                         style={{
                           width: '100%',
+                          minHeight: '46px',
                           padding: '0.75rem 0.9rem',
                           borderRadius: '0.75rem',
                           border: fieldErrors.store_name ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1',
@@ -561,12 +574,12 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         }}
                       />
                       {fieldErrors.store_name && (
-                        <div style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.3rem', fontWeight: 600 }}>{fieldErrors.store_name}</div>
+                        <div style={{ fontSize: '0.72rem', color: '#b91c1c', marginTop: '0.3rem', fontWeight: 600 }}>{fieldErrors.store_name}</div>
                       )}
                     </div>
 
                     <div data-field-key="mobile_register_store_slug">
-                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Link Tautan Katalog (ID Unik) *</label>
+                      <label htmlFor="mobile-register-store-slug-input" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Link Tautan Katalog (ID Unik) *</label>
                       <div style={{
                         display: 'flex',
                         alignItems: 'stretch',
@@ -576,7 +589,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         borderRadius: '0.75rem',
                         overflow: 'hidden',
                         backgroundColor: '#ffffff',
-                        border: fieldErrors.store_slug ? '1.5px solid #dc2626' : (slugStatus ? (slugStatus.available ? '1.5px solid #16a34a' : '1.5px solid #dc2626') : '1.5px solid #cbd5e1')
+                        border: fieldErrors.store_slug ? '1.5px solid #dc2626' : (slugStatus ? (slugStatus.available ? '1.5px solid #15803d' : '1.5px solid #dc2626') : '1.5px solid #cbd5e1')
                       }}>
                         <span style={{
                           flexShrink: 0,
@@ -595,7 +608,9 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           catavor.com/
                         </span>
                         <input
+                          id="mobile-register-store-slug-input"
                           type="text"
+                          autoComplete="off"
                           placeholder="toko-saya"
                           value={registerForm.store_slug}
                           onChange={(e) => {
@@ -606,6 +621,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                             flex: 1,
                             minWidth: 0,
                             width: '100%',
+                            minHeight: '46px',
                             padding: '0.7rem 0.75rem',
                             border: 'none',
                             backgroundColor: 'transparent',
@@ -618,15 +634,15 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         />
                       </div>
                       {slugChecking && (
-                        <div style={{ fontSize: '0.72rem', color: '#2563eb', marginTop: '0.3rem', fontWeight: 600, overflowWrap: 'anywhere' }}>Memeriksa ketersediaan username...</div>
+                        <div style={{ fontSize: '0.72rem', color: '#1d4ed8', marginTop: '0.3rem', fontWeight: 600, overflowWrap: 'anywhere' }}>Memeriksa ketersediaan username...</div>
                       )}
                       {!slugChecking && slugStatus && (
-                        <div style={{ fontSize: '0.72rem', color: slugStatus.available ? '#16a34a' : '#dc2626', marginTop: '0.3rem', fontWeight: 600, overflowWrap: 'anywhere' }}>
+                        <div style={{ fontSize: '0.72rem', color: slugStatus.available ? '#15803d' : '#b91c1c', marginTop: '0.3rem', fontWeight: 600, overflowWrap: 'anywhere' }}>
                           {slugStatus.message}
                         </div>
                       )}
                       {!slugChecking && !slugStatus && fieldErrors.store_slug && (
-                        <div style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.3rem', fontWeight: 600 }}>
+                        <div style={{ fontSize: '0.72rem', color: '#b91c1c', marginTop: '0.3rem', fontWeight: 600 }}>
                           {fieldErrors.store_slug}
                         </div>
                       )}
@@ -756,12 +772,12 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         style={{
                           padding: '0.95rem 1.05rem',
                           borderRadius: '0.85rem',
-                          border: registerPlan === 'free' ? '2px solid #16a34a' : freeHL.borderStyle,
+                          border: registerPlan === 'free' ? '2px solid #15803d' : freeHL.borderStyle,
                           backgroundColor: registerPlan === 'free' ? '#f0fdf4' : freeHL.surfaceBg,
                           cursor: 'pointer',
                           position: 'relative',
                           transition: 'all 0.15s ease',
-                          boxShadow: registerPlan === 'free' ? '0 4px 15px rgba(22, 163, 74, 0.08)' : freeHL.glowShadow,
+                          boxShadow: registerPlan === 'free' ? '0 4px 15px rgba(21, 128, 61, 0.08)' : freeHL.glowShadow,
                           boxSizing: 'border-box'
                         }}
                       >
@@ -774,12 +790,12 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                            <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'free' ? '5px solid #16a34a' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
-                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'free' ? '#16a34a' : (freeHL.isHighlighted ? freeHL.accentColor : '#0f172a') }}>{freeMeta.name || 'Gratis (Free)'}</span>
+                            <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'free' ? '5px solid #15803d' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
+                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'free' ? '#15803d' : (freeHL.isHighlighted ? freeHL.accentColor : '#0f172a') }}>{freeMeta.name || 'Gratis (Free)'}</span>
                           </div>
                           <PlanPriceDisplay
                             plan={freeMeta}
-                            accentColor="#16a34a"
+                            accentColor="#15803d"
                             priceColor="#0f172a"
                             mutedColor="#64748b"
                             size="sm"
@@ -790,7 +806,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.25rem 0.5rem', paddingLeft: '1.25rem' }}>
                           {freeSummary.map((feat, idx) => (
                             <div key={idx} style={{ fontSize: '0.72rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <Check size={13} style={{ color: '#16a34a', flexShrink: 0 }} /> {feat.label}
+                              <Check size={13} style={{ color: '#15803d', flexShrink: 0 }} /> {feat.label}
                             </div>
                           ))}
                         </div>
@@ -804,12 +820,12 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         style={{
                           padding: '0.95rem 1.05rem',
                           borderRadius: '0.85rem',
-                          border: registerPlan === 'pro_starter' ? '2px solid #0284c7' : starterHL.borderStyle,
+                          border: registerPlan === 'pro_starter' ? '2px solid #0369a1' : starterHL.borderStyle,
                           backgroundColor: registerPlan === 'pro_starter' ? '#f0f9ff' : starterHL.surfaceBg,
                           cursor: 'pointer',
                           position: 'relative',
                           transition: 'all 0.15s ease',
-                          boxShadow: registerPlan === 'pro_starter' ? '0 4px 15px rgba(2, 132, 199, 0.08)' : starterHL.glowShadow,
+                          boxShadow: registerPlan === 'pro_starter' ? '0 4px 15px rgba(3, 105, 161, 0.08)' : starterHL.glowShadow,
                           boxSizing: 'border-box'
                         }}
                       >
@@ -822,12 +838,12 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                            <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'pro_starter' ? '5px solid #0284c7' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
-                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0284c7' : '#0f172a' }}>{starterMeta.name || 'Pro Starter'}</span>
+                            <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'pro_starter' ? '5px solid #0369a1' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
+                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0369a1' : '#0f172a' }}>{starterMeta.name || 'Pro Starter'}</span>
                           </div>
                           <PlanPriceDisplay
                             plan={starterMeta}
-                            accentColor="#0284c7"
+                            accentColor="#0369a1"
                             priceColor="#0f172a"
                             mutedColor="#64748b"
                             size="sm"
@@ -837,7 +853,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.25rem 0.5rem', paddingLeft: '1.25rem' }}>
                           {starterSummary.map((feat, idx) => (
                             <div key={idx} style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <Check size={13} style={{ color: '#0284c7', flexShrink: 0 }} /> {feat.label}
+                              <Check size={13} style={{ color: '#0369a1', flexShrink: 0 }} /> {feat.label}
                             </div>
                           ))}
                         </div>
@@ -851,12 +867,12 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         style={{
                           padding: '0.95rem 1.05rem',
                           borderRadius: '0.85rem',
-                          border: registerPlan === 'pro_business' ? '2px solid #d97706' : bizHL.borderStyle,
+                          border: registerPlan === 'pro_business' ? '2px solid #b45309' : bizHL.borderStyle,
                           backgroundColor: registerPlan === 'pro_business' ? '#fffbeb' : bizHL.surfaceBg,
                           cursor: 'pointer',
                           position: 'relative',
                           transition: 'all 0.15s ease',
-                          boxShadow: registerPlan === 'pro_business' ? '0 4px 15px rgba(217, 119, 6, 0.08)' : bizHL.glowShadow,
+                          boxShadow: registerPlan === 'pro_business' ? '0 4px 15px rgba(180, 83, 9, 0.08)' : bizHL.glowShadow,
                           boxSizing: 'border-box'
                         }}
                       >
@@ -869,12 +885,12 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                            <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'pro_business' ? '5px solid #d97706' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
-                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#d97706' : '#0f172a' }}>{bizMeta.name || 'Pro Bisnis'}</span>
+                            <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'pro_business' ? '5px solid #b45309' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
+                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#b45309' : '#0f172a' }}>{bizMeta.name || 'Pro Bisnis'}</span>
                           </div>
                           <PlanPriceDisplay
                             plan={bizMeta}
-                            accentColor="#d97706"
+                            accentColor="#b45309"
                             priceColor="#0f172a"
                             mutedColor="#64748b"
                             size="sm"
@@ -884,7 +900,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.25rem 0.5rem', paddingLeft: '1.25rem' }}>
                           {bizSummary.map((feat, idx) => (
                             <div key={idx} style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <Check size={13} style={{ color: '#d97706', flexShrink: 0 }} /> {feat.label}
+                              <Check size={13} style={{ color: '#b45309', flexShrink: 0 }} /> {feat.label}
                             </div>
                           ))}
                         </div>
@@ -921,9 +937,9 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         </label>
                       </div>
                       {agreeTermsError && !agreeTerms && (
-                        <div style={{
+                        <div role="alert" style={{
                           fontSize: '0.74rem',
-                          color: '#dc2626',
+                          color: '#b91c1c',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.4rem',
@@ -933,7 +949,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           backgroundColor: '#fef2f2',
                           border: '1px solid #fee2e2'
                         }}>
-                          <AlertCircle size={14} style={{ color: '#dc2626', flexShrink: 0 }} />
+                          <AlertCircle size={14} style={{ color: '#b91c1c', flexShrink: 0 }} />
                           <span>Harap centang persetujuan di atas untuk melanjutkan ke pembayaran.</span>
                         </div>
                       )}
@@ -1000,17 +1016,29 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                   </form>
                 )}
 
-                <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.78rem', color: '#64748b' }}>
+                <div style={{ textAlign: 'center', marginTop: '0.9rem', fontSize: '0.78rem', color: '#475569' }}>
                   Sudah punya akun?{' '}
-                  <span
-                    style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }}
+                  <button
+                    type="button"
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      minHeight: '44px',
+                      padding: '0 0.35rem',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      color: '#1d4ed8',
+                      cursor: 'pointer',
+                      fontWeight: 800,
+                      fontSize: 'inherit'
+                    }}
                     onClick={() => {
                       resetRegisterFormState();
                       setPortalTab('login');
                     }}
                   >
                     Masuk Admin
-                  </span>
+                  </button>
                 </div>
               </div>
             </div>

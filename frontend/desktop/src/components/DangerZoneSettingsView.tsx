@@ -694,6 +694,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
               </div>
               <button 
                 type="button" 
+                aria-label="Tutup modal hapus katalog"
+                title="Tutup"
                 onClick={() => setShowStoreDeleteModal(false)}
                 disabled={isDeletingStore}
                 style={{
@@ -732,7 +734,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
               {/* Form Input 1: Slug Confirmation */}
               <div style={{ marginBottom: '1rem' }}>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                  Ketik persis slug katalog: <span style={{ color: '#ef4444', userSelect: 'all' }}>{expectedStoreSlug}</span>
+                  Ketik persis slug katalog: <span style={{ color: 'var(--status-danger-text, #b91c1c)', userSelect: 'all' }}>{expectedStoreSlug}</span>
                 </label>
                 <input
                   type="text"
@@ -747,7 +749,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     border: isStoreSlugMatched 
                       ? '1.5px solid #10b981' 
                       : '1.5px solid var(--border-light, rgba(255,255,255,0.12))',
-                    backgroundColor: 'var(--bg-input, rgba(0,0,0,0.15))',
+                    backgroundColor: 'var(--bg-deep)',
                     color: 'var(--text-primary)',
                     fontSize: '0.85rem',
                     outline: 'none',
@@ -774,7 +776,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                         padding: '0.65rem 0.85rem 0.65rem 2.2rem',
                         borderRadius: '0.55rem',
                         border: '1.5px solid var(--border-light, rgba(255,255,255,0.12))',
-                        backgroundColor: 'var(--bg-input, rgba(0,0,0,0.15))',
+                        backgroundColor: 'var(--bg-deep)',
                         color: 'var(--text-primary)',
                         fontSize: '0.85rem',
                         outline: 'none',
@@ -804,7 +806,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                       padding: '0.65rem 0.85rem',
                       borderRadius: '0.55rem',
                       border: '1.5px solid #f59e0b',
-                      backgroundColor: 'var(--bg-input, rgba(0,0,0,0.15))',
+                      backgroundColor: 'var(--bg-deep)',
                       color: 'var(--text-primary)',
                       fontSize: '0.88rem',
                       outline: 'none',
@@ -821,7 +823,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                   borderRadius: '0.55rem',
                   background: 'rgba(239, 68, 68, 0.12)',
                   border: '1px solid rgba(239, 68, 68, 0.3)',
-                  color: '#ef4444',
+                  color: 'var(--status-danger-text, #b91c1c)',
                   fontSize: '0.78rem',
                   marginBottom: '1.25rem'
                 }}>
@@ -856,8 +858,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     borderRadius: '0.55rem',
                     border: 'none',
                     background: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore)
-                      ? 'rgba(239, 68, 68, 0.3)'
-                      : '#ef4444',
+                      ? 'rgba(220, 38, 38, 0.35)'
+                      : '#dc2626',
                     color: '#ffffff',
                     fontWeight: 700,
                     fontSize: '0.85rem',
@@ -953,6 +955,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
               </div>
               <button 
                 type="button" 
+                aria-label="Tutup modal penutupan akun"
+                title="Tutup"
                 onClick={() => setShowAccountDeleteModal(false)}
                 disabled={isDeletingAccount}
                 style={{
@@ -1006,7 +1010,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     border: isAccountPhraseMatched 
                       ? '1.5px solid #10b981' 
                       : '1.5px solid var(--border-light, rgba(255,255,255,0.12))',
-                    backgroundColor: 'var(--bg-input, rgba(0,0,0,0.15))',
+                    backgroundColor: 'var(--bg-deep)',
                     color: 'var(--text-primary)',
                     fontSize: '0.85rem',
                     outline: 'none',
@@ -1033,7 +1037,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                         padding: '0.65rem 0.85rem 0.65rem 2.2rem',
                         borderRadius: '0.55rem',
                         border: '1.5px solid var(--border-light, rgba(255,255,255,0.12))',
-                        backgroundColor: 'var(--bg-input, rgba(0,0,0,0.15))',
+                        backgroundColor: 'var(--bg-deep)',
                         color: 'var(--text-primary)',
                         fontSize: '0.85rem',
                         outline: 'none',
@@ -1062,7 +1066,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                       padding: '0.65rem 0.85rem',
                       borderRadius: '0.55rem',
                       border: '1.5px solid #f59e0b',
-                      backgroundColor: 'var(--bg-input, rgba(0,0,0,0.15))',
+                      backgroundColor: 'var(--bg-deep)',
                       color: 'var(--text-primary)',
                       fontSize: '0.88rem',
                       outline: 'none',
@@ -1079,7 +1083,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                   borderRadius: '0.55rem',
                   background: 'rgba(239, 68, 68, 0.12)',
                   border: '1px solid rgba(239, 68, 68, 0.3)',
-                  color: '#ef4444',
+                  color: 'var(--status-danger-text, #b91c1c)',
                   fontSize: '0.78rem',
                   marginBottom: '1.25rem'
                 }}>
@@ -1115,7 +1119,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     border: 'none',
                     background: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount)
                       ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))'
-                      : 'rgba(239, 68, 68, 0.85)',
+                      : '#dc2626',
                     color: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount)
                       ? 'var(--text-muted)'
                       : '#ffffff',

@@ -642,6 +642,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Tutup modal hapus katalog"
+                title="Tutup"
                 onClick={() => setShowStoreDeleteModal(false)}
                 disabled={isDeletingStore}
                 style={{
@@ -687,7 +689,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                   borderRadius: '0.5rem',
                   backgroundColor: 'rgba(239, 68, 68, 0.12)',
                   border: '1px solid rgba(239, 68, 68, 0.3)',
-                  color: '#ef4444',
+                  color: 'var(--status-danger-text, #b91c1c)',
                   fontSize: '0.82rem',
                   fontWeight: 600
                 }}>
@@ -697,7 +699,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Ketik persis slug toko: <code style={{ backgroundColor: 'var(--btn-secondary-bg, rgba(255,255,255,0.06))', padding: '0.15rem 0.4rem', borderRadius: '4px', border: '1px solid var(--border-light)', color: '#ef4444' }}>{expectedStoreSlug}</code>
+                  Ketik persis slug toko: <code style={{ backgroundColor: 'var(--btn-secondary-bg, rgba(255,255,255,0.06))', padding: '0.15rem 0.4rem', borderRadius: '4px', border: '1px solid var(--border-light)', color: 'var(--status-danger-text, #b91c1c)' }}>{expectedStoreSlug}</code>
                 </label>
                 <input
                   type="text"
@@ -708,6 +710,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                   disabled={isDeletingStore}
                   style={{
                     width: '100%',
+                    minHeight: '46px',
                     padding: '0.7rem 0.85rem',
                     borderRadius: '0.55rem',
                     backgroundColor: 'var(--bg-deep)',
@@ -735,6 +738,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                       disabled={isDeletingStore}
                       style={{
                         width: '100%',
+                        minHeight: '46px',
                         padding: '0.7rem 2.2rem 0.7rem 0.85rem',
                         borderRadius: '0.55rem',
                         backgroundColor: 'var(--bg-deep)',
@@ -804,7 +808,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     minHeight: '44px',
                     padding: '0.65rem 1.25rem',
                     borderRadius: '0.6rem',
-                    backgroundColor: '#ef4444',
+                    backgroundColor: '#dc2626',
                     border: 'none',
                     color: '#ffffff',
                     fontSize: '0.85rem',
@@ -904,6 +908,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Tutup modal penutupan akun"
+                title="Tutup"
                 onClick={() => setShowAccountDeleteModal(false)}
                 disabled={isDeletingAccount}
                 style={{
@@ -949,7 +955,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                   borderRadius: '0.5rem',
                   backgroundColor: 'rgba(239, 68, 68, 0.12)',
                   border: '1px solid rgba(239, 68, 68, 0.3)',
-                  color: '#ef4444',
+                  color: 'var(--status-danger-text, #b91c1c)',
                   fontSize: '0.82rem',
                   fontWeight: 600
                 }}>
@@ -959,7 +965,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Ketik persis kalimat konfirmasi: <code style={{ backgroundColor: 'var(--btn-secondary-bg, rgba(255,255,255,0.06))', padding: '0.15rem 0.4rem', borderRadius: '4px', border: '1px solid var(--border-light)', color: '#ef4444' }}>{REQUIRED_ACCOUNT_PHRASE}</code>
+                  Ketik persis kalimat konfirmasi: <code style={{ backgroundColor: 'var(--btn-secondary-bg, rgba(255,255,255,0.06))', padding: '0.15rem 0.4rem', borderRadius: '4px', border: '1px solid var(--border-light)', color: 'var(--status-danger-text, #b91c1c)' }}>{REQUIRED_ACCOUNT_PHRASE}</code>
                 </label>
                 <input
                   type="text"
@@ -970,6 +976,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                   disabled={isDeletingAccount}
                   style={{
                     width: '100%',
+                    minHeight: '46px',
                     padding: '0.7rem 0.85rem',
                     borderRadius: '0.55rem',
                     backgroundColor: 'var(--bg-deep)',
@@ -997,6 +1004,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                       disabled={isDeletingAccount}
                       style={{
                         width: '100%',
+                        minHeight: '46px',
                         padding: '0.7rem 2.2rem 0.7rem 0.85rem',
                         borderRadius: '0.55rem',
                         backgroundColor: 'var(--bg-deep)',
@@ -1065,7 +1073,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     minHeight: '44px',
                     padding: '0.65rem 1.25rem',
                     borderRadius: '0.6rem',
-                    backgroundColor: '#ef4444',
+                    backgroundColor: '#dc2626',
                     border: 'none',
                     color: '#ffffff',
                     fontSize: '0.85rem',

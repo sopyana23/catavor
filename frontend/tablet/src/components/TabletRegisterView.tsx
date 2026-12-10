@@ -568,7 +568,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             <span style={{
               fontSize: '0.78rem',
               fontWeight: registerStep >= 1 ? 800 : 600,
-              color: registerStep >= 1 ? '#2563eb' : '#94a3b8',
+              color: registerStep >= 1 ? '#1d4ed8' : '#64748b',
               display: 'flex',
               alignItems: 'center',
               gap: '0.35rem'
@@ -577,8 +577,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 width: '22px',
                 height: '22px',
                 borderRadius: '50%',
-                backgroundColor: registerStep >= 1 ? '#2563eb' : '#f1f5f9',
-                color: registerStep >= 1 ? '#ffffff' : '#64748b',
+                backgroundColor: registerStep >= 1 ? '#1d4ed8' : '#f1f5f9',
+                color: registerStep >= 1 ? '#ffffff' : '#475569',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -591,7 +591,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             <span style={{
               fontSize: '0.78rem',
               fontWeight: registerStep >= 2 ? 800 : 600,
-              color: registerStep >= 2 ? '#2563eb' : '#94a3b8',
+              color: registerStep >= 2 ? '#1d4ed8' : '#64748b',
               display: 'flex',
               alignItems: 'center',
               gap: '0.35rem'
@@ -600,8 +600,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 width: '22px',
                 height: '22px',
                 borderRadius: '50%',
-                backgroundColor: registerStep >= 2 ? '#2563eb' : '#f1f5f9',
-                color: registerStep >= 2 ? '#ffffff' : '#64748b',
+                backgroundColor: registerStep >= 2 ? '#1d4ed8' : '#f1f5f9',
+                color: registerStep >= 2 ? '#ffffff' : '#475569',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -614,7 +614,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             <span style={{
               fontSize: '0.78rem',
               fontWeight: registerStep === 3 ? 800 : 600,
-              color: registerStep === 3 ? '#2563eb' : '#94a3b8',
+              color: registerStep === 3 ? '#1d4ed8' : '#64748b',
               display: 'flex',
               alignItems: 'center',
               gap: '0.35rem'
@@ -623,8 +623,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 width: '22px',
                 height: '22px',
                 borderRadius: '50%',
-                backgroundColor: registerStep === 3 ? '#2563eb' : '#f1f5f9',
-                color: registerStep === 3 ? '#ffffff' : '#64748b',
+                backgroundColor: registerStep === 3 ? '#1d4ed8' : '#f1f5f9',
+                color: registerStep === 3 ? '#ffffff' : '#475569',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -654,7 +654,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             borderRadius: '0.75rem',
             backgroundColor: '#fef2f2',
             border: '1px solid #fecaca',
-            color: '#dc2626',
+            color: '#b91c1c',
             fontSize: '0.82rem',
             fontWeight: 600,
             display: 'flex',
@@ -745,28 +745,31 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}
             >
               <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="tablet-register-name" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
                   Nama Lengkap Pemilik *
                 </label>
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.65rem',
-                  padding: '0.75rem 1rem',
+                  padding: '0 1rem',
+                  minHeight: '48px',
                   borderRadius: '0.75rem',
                   backgroundColor: '#ffffff',
                   border: fieldErrors.name ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1'
                 }}>
                   <User size={18} color="#64748b" />
                   <input
+                    id="tablet-register-name"
                     type="text"
+                    autoComplete="name"
                     placeholder="Contoh: Dzikri Muhammad"
                     value={registerForm.name}
                     onChange={(e) => {
                       setRegisterForm({ ...registerForm, name: e.target.value });
                       if (fieldErrors.name) setFieldErrors(prev => ({ ...prev, name: '' }));
                     }}
-                    style={{ flex: 1, background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
+                    style={{ flex: 1, minHeight: '46px', height: '46px', background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                   />
                 </div>
                 {fieldErrors.name && (
@@ -777,14 +780,15 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="tablet-register-email-input" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
                   Alamat Email *
                 </label>
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.65rem',
-                  padding: '0.75rem 1rem',
+                  padding: '0 1rem',
+                  minHeight: '48px',
                   borderRadius: '0.75rem',
                   backgroundColor: '#ffffff',
                   border: fieldErrors.email ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1',
@@ -795,6 +799,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                   <input
                     id="tablet-register-email-input"
                     type="email"
+                    autoComplete="email"
                     placeholder="nama@domain.com"
                     value={registerForm.email}
                     onChange={(e) => {
@@ -815,7 +820,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                       }
                       if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: '' }));
                     }}
-                    style={{ flex: 1, background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
+                    style={{ flex: 1, minHeight: '46px', height: '46px', background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                   />
                 </div>
                 {fieldErrors.email && (
@@ -850,8 +855,9 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '0.4rem',
+                              minHeight: '44px',
                               backgroundColor: '#ffffff',
-                              color: '#2563eb',
+                              color: '#1d4ed8',
                               border: '1px solid #bfdbfe',
                               padding: '0.45rem 0.85rem',
                               borderRadius: '0.55rem',
@@ -881,21 +887,24 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
+                <label htmlFor="tablet-register-password" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
                   Kata Sandi Akun *
                 </label>
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.65rem',
-                  padding: '0.75rem 1rem',
+                  padding: '0 1rem',
+                  minHeight: '48px',
                   borderRadius: '0.75rem',
                   backgroundColor: '#ffffff',
                   border: fieldErrors.password ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1'
                 }}>
                   <Lock size={18} color="#64748b" />
                   <input
+                    id="tablet-register-password"
                     type="password"
+                    autoComplete="new-password"
                     placeholder="Minimal 10 karakter"
                     value={registerForm.password}
                     onChange={(e) => {
@@ -913,7 +922,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                       }
                       if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: '' }));
                     }}
-                    style={{ flex: 1, background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
+                    style={{ flex: 1, minHeight: '46px', height: '46px', background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                   />
                 </div>
                 {fieldErrors.password && (
@@ -1007,25 +1016,27 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
           >
             <div data-field-key="tablet_register_store_name">
-              <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
+              <label htmlFor="tablet-register-store-name" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
                 Nama Toko / Usaha / Brand *
               </label>
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.65rem',
-                padding: '0.75rem 1rem',
+                padding: '0 1rem',
+                minHeight: '48px',
                 borderRadius: '0.75rem',
                 backgroundColor: '#ffffff',
                 border: fieldErrors.store_name ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1'
               }}>
                 <Store size={18} color="#64748b" />
                 <input
+                  id="tablet-register-store-name"
                   type="text"
                   placeholder="Contoh: Kopi Nusantara Jaya"
                   value={registerForm.store_name}
                   onChange={(e) => handleStoreNameChange(e.target.value)}
-                  style={{ flex: 1, background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
+                  style={{ flex: 1, minHeight: '46px', height: '46px', background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
                 />
               </div>
               {fieldErrors.store_name && (
@@ -1036,20 +1047,22 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             </div>
 
             <div data-field-key="tablet_register_store_slug">
-              <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
+              <label htmlFor="tablet-register-store-slug" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
                 Username Link Domain Toko (Slug) *
               </label>
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                padding: '0.75rem 1rem',
+                padding: '0 1rem',
+                minHeight: '48px',
                 borderRadius: '0.75rem',
                 backgroundColor: '#ffffff',
                 border: fieldErrors.store_slug ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1'
               }}>
-                <span style={{ color: '#64748b', fontSize: '0.86rem', fontWeight: 700 }}>catavor.com/</span>
+                <span style={{ color: '#475569', fontSize: '0.86rem', fontWeight: 700 }}>catavor.com/</span>
                 <input
+                  id="tablet-register-store-slug"
                   type="text"
                   placeholder="kopi-nusantara"
                   value={registerForm.store_slug}
@@ -1058,7 +1071,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                     setRegisterForm({ ...registerForm, store_slug: clean });
                     if (fieldErrors.store_slug) setFieldErrors(prev => ({ ...prev, store_slug: '' }));
                   }}
-                  style={{ flex: 1, background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', fontWeight: 700, outline: 'none' }}
+                  style={{ flex: 1, minHeight: '46px', height: '46px', background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', fontWeight: 700, outline: 'none' }}
                 />
               </div>
               {fieldErrors.store_slug && (
@@ -1272,8 +1285,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                   </div>
                   <PlanPriceDisplay
                     plan={freeMeta}
-                    accentColor="#16a34a"
-                    priceColor="#16a34a"
+                    accentColor="#15803d"
+                    priceColor="#15803d"
                     mutedColor="#64748b"
                     size="sm"
                     periodLabel={freePricing.effectivePrice > 0 ? '/bulan' : ''}
@@ -1328,14 +1341,14 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                       border: registerPlan === 'pro_starter' ? '5px solid #0284c7' : '2px solid #94a3b8',
                       backgroundColor: '#ffffff'
                     }} />
-                    <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0284c7' : '#0f172a' }}>
+                    <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0369a1' : '#0f172a' }}>
                       {starterMeta.name || 'Pro Starter'}
                     </span>
                   </div>
                   <PlanPriceDisplay
                     plan={starterMeta}
-                    accentColor="#0284c7"
-                    priceColor="#0284c7"
+                    accentColor="#0369a1"
+                    priceColor="#0369a1"
                     mutedColor="#64748b"
                     size="sm"
                     periodLabel={starterPricing.effectivePrice > 0 ? '/bulan' : ''}
@@ -1389,14 +1402,14 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                       border: registerPlan === 'pro_business' ? '5px solid #d97706' : '2px solid #94a3b8',
                       backgroundColor: '#ffffff'
                     }} />
-                    <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#d97706' : '#0f172a' }}>
+                    <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#b45309' : '#0f172a' }}>
                       {bizMeta.name || 'Pro Bisnis'}
                     </span>
                   </div>
                   <PlanPriceDisplay
                     plan={bizMeta}
-                    accentColor="#d97706"
-                    priceColor="#d97706"
+                    accentColor="#b45309"
+                    priceColor="#b45309"
                     mutedColor="#64748b"
                     size="sm"
                     periodLabel={bizPricing.effectivePrice > 0 ? '/bulan' : ''}
@@ -1554,17 +1567,18 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
         />
 
         {/* Footer Login Link */}
-        <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#64748b' }}>
+        <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#475569' }}>
           Sudah punya akun?{' '}
-          <span
-            style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }}
+          <button
+            type="button"
+            style={{ background: 'none', border: 'none', minHeight: '44px', padding: '0 0.35rem', color: '#1d4ed8', cursor: 'pointer', fontWeight: 800, fontSize: 'inherit' }}
             onClick={() => {
               resetRegistrationState();
               onLoginClick();
             }}
           >
             Login Admin
-          </span>
+          </button>
         </div>
       </div>
     </div>

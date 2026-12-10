@@ -200,8 +200,8 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
   const moveDrag = (clientY: number) => {
     if (!isMobile || !isDragging || dragStartYRef.current === null) return;
     const delta = clientY - dragStartYRef.current;
-    // Rubber-banding saat ditarik ke atas melewati batas 0.
-    setDragY(delta < 0 ? delta * 0.18 : delta);
+    // Asymptotic upward rubber-banding (-24px max), 1:1 downward tracking.
+    setDragY(delta < 0 ? -24 * (1 - Math.exp(delta / 80)) : delta);
   };
 
   const endDrag = () => {
@@ -209,8 +209,12 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
     setIsDragging(false);
     dragStartYRef.current = null;
     if (dragY >= 70) {
-      setDragY(0);
-      onClose();
+      setDragY(typeof window !== 'undefined' ? window.innerHeight : 720);
+      if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = setTimeout(() => {
+        setDragY(0);
+        onClose();
+      }, 240);
       return;
     }
     setDragY(0);
@@ -232,7 +236,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
             height: isMobile ? '48px' : '52px',
             borderRadius: isMobile ? '999px' : '14px',
             backgroundColor: isMobile ? '#fef3c7' : 'var(--primary-glow)',
-            color: isMobile ? '#d97706' : 'var(--primary)',
+            color: isMobile ? '#b45309' : 'var(--primary-strong, var(--primary))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -294,7 +298,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
             padding: '0.75rem 0.9rem',
             borderRadius: '0.7rem',
             backgroundColor: '#fef2f2',
-            color: '#dc2626',
+            color: '#b91c1c',
             border: '1px solid #fecaca',
             fontSize: '0.8rem',
             fontWeight: 600,
@@ -310,6 +314,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
         <form noValidate onSubmit={handleSendOtp}>
           <div style={{ marginBottom: '1.15rem' }} data-field-key="forgot_email">
             <label
+              htmlFor="shared-forgot-email"
               style={{
                 display: 'block',
                 color: titleColor,
@@ -321,7 +326,9 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
               Alamat Email Terdaftar
             </label>
             <input
+              id="shared-forgot-email"
               type="email"
+              autoComplete="email"
               placeholder="nama@email.com"
               value={email}
               onChange={(e) => {
@@ -378,7 +385,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
               fontSize: '0.84rem',
               borderRadius: '0.75rem',
               backgroundColor: isMobile ? '#f8fafc' : 'var(--bg-deep)',
-              color: mutedColor,
+              color: isMobile ? '#475569' : mutedColor,
               border: `1px solid ${borderCol}`,
               cursor: 'pointer',
             }}
@@ -390,6 +397,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
         <form noValidate onSubmit={handleResetPassword}>
           <div style={{ marginBottom: '0.9rem' }} data-field-key="forgot_otp">
             <label
+              htmlFor="shared-forgot-otp"
               style={{
                 display: 'block',
                 color: titleColor,
@@ -401,8 +409,10 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
               Kode OTP 6-Digit
             </label>
             <input
+              id="shared-forgot-otp"
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
               maxLength={6}
               placeholder="------"
               value={otp}
@@ -421,8 +431,8 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
                 textAlign: 'center',
                 fontFamily: 'monospace',
                 backgroundColor: inputSurfaceBg,
-                border: '1.5px solid #2563eb',
-                color: '#2563eb',
+                border: '1.5px solid #1d4ed8',
+                color: isMobile ? '#1d4ed8' : 'var(--primary-strong, #1d4ed8)',
                 outline: 'none',
                 boxSizing: 'border-box',
                 ...catalogInvalidInputStyle(fieldErrors.otp),
@@ -433,6 +443,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
 
           <div style={{ marginBottom: '0.85rem' }} data-field-key="forgot_new_password">
             <label
+              htmlFor="shared-forgot-new-password"
               style={{
                 display: 'block',
                 color: titleColor,
@@ -445,7 +456,9 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
             </label>
             <div style={{ position: 'relative' }}>
               <input
+                id="shared-forgot-new-password"
                 type={showNewPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 placeholder="Minimal 10 karakter"
                 value={newPassword}
                 onChange={(e) => {
@@ -455,7 +468,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
                 style={{
                   width: '100%',
                   minHeight: isTouch ? '46px' : '42px',
-                  padding: '0.72rem 2.75rem 0.72rem 0.9rem',
+                  padding: '0.72rem 3rem 0.72rem 0.9rem',
                   borderRadius: '0.75rem',
                   backgroundColor: inputSurfaceBg,
                   color: inputTextColor,
@@ -469,17 +482,20 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
               <button
                 type="button"
                 onClick={() => setShowNewPassword((v) => !v)}
+                aria-label={showNewPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 style={{
                   position: 'absolute',
-                  right: '0.45rem',
+                  right: '0.2rem',
                   top: '50%',
                   transform: 'translateY(-50%)',
                   background: 'none',
                   border: 'none',
-                  padding: '0.4rem',
+                  width: isTouch ? '44px' : '36px',
+                  height: isTouch ? '44px' : '36px',
+                  padding: 0,
                   cursor: 'pointer',
                   color: mutedColor,
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -493,6 +509,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
 
           <div style={{ marginBottom: '1.15rem' }} data-field-key="forgot_confirm_password">
             <label
+              htmlFor="shared-forgot-confirm-password"
               style={{
                 display: 'block',
                 color: titleColor,
@@ -505,7 +522,9 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
             </label>
             <div style={{ position: 'relative' }}>
               <input
+                id="shared-forgot-confirm-password"
                 type={showConfirmPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 placeholder="Ulangi kata sandi baru"
                 value={confirmPassword}
                 onChange={(e) => {
@@ -515,7 +534,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
                 style={{
                   width: '100%',
                   minHeight: isTouch ? '46px' : '42px',
-                  padding: '0.72rem 2.75rem 0.72rem 0.9rem',
+                  padding: '0.72rem 3rem 0.72rem 0.9rem',
                   borderRadius: '0.75rem',
                   backgroundColor: inputSurfaceBg,
                   color: inputTextColor,
@@ -529,17 +548,20 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword((v) => !v)}
+                aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
                 style={{
                   position: 'absolute',
-                  right: '0.45rem',
+                  right: '0.2rem',
                   top: '50%',
                   transform: 'translateY(-50%)',
                   background: 'none',
                   border: 'none',
-                  padding: '0.4rem',
+                  width: isTouch ? '44px' : '36px',
+                  height: isTouch ? '44px' : '36px',
+                  padding: 0,
                   cursor: 'pointer',
                   color: mutedColor,
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -561,12 +583,12 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
               fontWeight: 800,
               fontSize: '0.88rem',
               borderRadius: '0.75rem',
-              backgroundColor: '#16a34a',
+              backgroundColor: '#15803d',
               color: '#ffffff',
               border: 'none',
               cursor: loading ? 'not-allowed' : 'pointer',
               opacity: loading ? 0.65 : 1,
-              boxShadow: '0 4px 14px rgba(22, 163, 74, 0.25)',
+              boxShadow: '0 4px 14px rgba(21, 128, 61, 0.25)',
             }}
           >
             {loading ? 'Menyimpan...' : 'Simpan Kata Sandi Baru'}
@@ -598,8 +620,12 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
                 fontSize: '0.78rem',
                 fontWeight: 600,
                 cursor: 'pointer',
-                minHeight: '36px',
-                padding: '0 0.25rem',
+                minHeight: isTouch ? '44px' : '36px',
+                minWidth: isTouch ? '44px' : undefined,
+                padding: '0 0.35rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
               Ubah Email
@@ -611,12 +637,16 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
               style={{
                 background: 'none',
                 border: 'none',
-                color: cooldown > 0 ? '#94a3b8' : '#2563eb',
+                color: cooldown > 0 ? '#64748b' : '#1d4ed8',
                 fontSize: '0.78rem',
                 fontWeight: 700,
                 cursor: cooldown > 0 ? 'default' : 'pointer',
-                minHeight: '36px',
-                padding: '0 0.25rem',
+                minHeight: isTouch ? '44px' : '36px',
+                minWidth: isTouch ? '44px' : undefined,
+                padding: '0 0.35rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
               {cooldown > 0 ? `Kirim ulang (${cooldown}d)` : 'Kirim Ulang OTP'}
@@ -632,8 +662,12 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
                   fontSize: '0.78rem',
                   fontWeight: 600,
                   cursor: 'pointer',
-                  minHeight: '36px',
-                  padding: '0 0.25rem',
+                  minHeight: '44px',
+                  minWidth: '44px',
+                  padding: '0 0.45rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
                 Tutup
@@ -648,9 +682,6 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
   if (isMobile) {
     return (
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Pemulihan Kata Sandi"
         onClick={() => {
           if (!loading) onClose();
         }}
@@ -667,20 +698,25 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
         }}
       >
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pemulihan Kata Sandi"
+          data-bottom-sheet="true"
           onClick={(e) => e.stopPropagation()}
           style={{
             width: '100%',
             maxWidth: '520px',
-            maxHeight: '90vh',
+            maxHeight: '90dvh',
             backgroundColor: cardSurfaceBg,
-            borderTopLeftRadius: '1.35rem',
-            borderTopRightRadius: '1.35rem',
+            borderTopLeftRadius: '1.5rem',
+            borderTopRightRadius: '1.5rem',
             boxShadow: '0 -12px 36px rgba(15, 23, 42, 0.2)',
             display: 'flex',
             flexDirection: 'column',
-            overflow: 'hidden',
+            overflow: 'visible',
+            position: 'relative',
             transform: `translateY(${dragY}px)`,
-            transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: isDragging ? 'none' : 'transform 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
           <div
@@ -702,15 +738,33 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
             <div style={{ width: '40px', height: '4px', borderRadius: '999px', backgroundColor: '#cbd5e1' }} />
           </div>
           <div
+            data-sheet-footer="true"
             style={{
-              padding: '0.35rem 1.25rem calc(1.35rem + env(safe-area-inset-bottom, 12px))',
+              display: 'block',
+              width: '100%',
+              boxSizing: 'border-box',
+              padding: '0.35rem 1.25rem calc(1.35rem + env(safe-area-inset-bottom, 0px))',
               overflowY: 'auto',
               WebkitOverflowScrolling: 'touch',
               overscrollBehavior: 'contain',
+              flex: '1 1 auto',
             }}
           >
             {formContent}
           </div>
+          <div
+            data-sheet-apron="true"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: '-64px',
+              height: '65px',
+              backgroundColor: cardSurfaceBg,
+              pointerEvents: 'none',
+            }}
+          />
         </div>
       </div>
     );
@@ -718,9 +772,6 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Pemulihan Kata Sandi"
       onClick={() => {
         if (!loading) onClose();
       }}
@@ -738,6 +789,9 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pemulihan Kata Sandi"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
