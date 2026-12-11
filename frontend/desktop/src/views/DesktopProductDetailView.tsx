@@ -5,6 +5,7 @@ import { canManageDetailItem } from '../../../shared/auth/storeOwnership';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
+import { isProductFeatured, resolveGalleryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
@@ -14,7 +15,7 @@ import { VideoPlayerEmbed } from '../components/VideoEmbed';
 import { buildWALink, isNonEmptyValue, type ItemCategoryType, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
 import { getItemActionConfig } from '../utils/storefrontOrderHelpers';
-import { Archive, ArrowLeft, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, LayoutDashboard, Moon, MoreVertical, Share2, Sparkles, Sun, Trash2, ZoomIn } from 'lucide-react';
+import { Archive, ArrowLeft, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, LayoutDashboard, Moon, MoreVertical, Share2, Sparkles, Star, Sun, Trash2, ZoomIn } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -683,7 +684,8 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                             width: '100%', 
                             height: 'min(460px, calc(100vh - 250px))', 
                             minHeight: '320px',
-                            objectFit: 'cover', 
+                            objectFit: 'cover',
+                            objectPosition: resolveGalleryImageFocus(selectedFauna, currentImgIdx),
                             display: 'block',
                             cursor: 'zoom-in',
                             transition: 'transform 0.35s ease'
@@ -908,6 +910,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                                       width: '62px',
                                       height: '62px',
                                       objectFit: 'cover',
+                                      objectPosition: resolveGalleryImageFocus(selectedFauna, idx),
                                       borderRadius: '0.65rem',
                                       display: 'block',
                                       border: isActive ? '2px solid var(--primary)' : '1px solid var(--border-light)',
@@ -938,10 +941,51 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
               {/* Right Column: Info details */}
               <div>
                 <div className="catavor-detail-hero-info">
-                  <div style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginBottom: '0.5rem' }}>
-                    {formatRupiah(selectedFauna.price)}
-                  </div>
+                  {(() => {
+                    const promo = resolveProductPromoDisplay(selectedFauna.price, selectedFauna.compare_at_price);
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+                        <span style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', lineHeight: 1.15 }}>
+                          {formatRupiah(selectedFauna.price)}
+                        </span>
+                        {promo.hasDiscount && promo.compareAtPrice !== null && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                            <del style={{ fontSize: '1.02rem', fontWeight: 600, color: 'var(--text-muted, #94a3b8)' }}>
+                              {formatRupiah(promo.compareAtPrice)}
+                            </del>
+                            <span style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              padding: '0.16rem 0.5rem',
+                              borderRadius: '999px',
+                              fontSize: '0.76rem',
+                              fontWeight: 800,
+                              backgroundColor: 'rgba(220, 38, 38, 0.12)',
+                              color: 'var(--status-danger-text, #dc2626)',
+                              border: '1px solid rgba(220, 38, 38, 0.28)'
+                            }}>
+                              -{promo.discountPercent}%
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
+                    {isProductFeatured(selectedFauna) && (
+                      <span
+                        className="catavor-detail-tag"
+                        style={{
+                          backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                          color: 'var(--status-warning-text, #d97706)',
+                          borderColor: 'rgba(245, 158, 11, 0.36)',
+                          fontWeight: 800
+                        }}
+                      >
+                        <Star size={12} fill="currentColor" strokeWidth={2.2} />
+                        UNGGULAN
+                      </span>
+                    )}
                     {/* Status Ketersediaan Badge */}
                     {selectedFauna.conservation_status && (
                       <span
@@ -1163,7 +1207,24 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
           }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.03em', textTransform: 'uppercase' }}>Harga Produk</span>
-              <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', letterSpacing: '-0.02em' }}>{formatRupiah(selectedFauna.price)}</span>
+              {(() => {
+                const stickyPromo = resolveProductPromoDisplay(selectedFauna.price, selectedFauna.compare_at_price);
+                return (
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', letterSpacing: '-0.02em' }}>{formatRupiah(selectedFauna.price)}</span>
+                    {stickyPromo.hasDiscount && stickyPromo.compareAtPrice !== null && (
+                      <>
+                        <del style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-muted, #94a3b8)' }}>
+                          {formatRupiah(stickyPromo.compareAtPrice)}
+                        </del>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--status-danger-text, #dc2626)' }}>
+                          -{stickyPromo.discountPercent}%
+                        </span>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>

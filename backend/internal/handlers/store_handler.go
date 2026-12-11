@@ -905,8 +905,10 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 			query = query.Order("price asc")
 		case "price_desc":
 			query = query.Order("price desc")
+		case "featured", "unggulan":
+			query = query.Order("is_featured desc, popularity_score desc, id desc")
 		default:
-			query = query.Order("id desc")
+			query = query.Order("is_featured desc, id desc")
 		}
 
 		page := 1

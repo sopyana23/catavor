@@ -4,7 +4,8 @@ import { buildPublicStorePath, buildStorefrontNavigationPath, isPreviewPathname 
 import { canManageDetailItem } from '../../../../shared/auth/storeOwnership';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
-import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ArrowUpRight, ZoomIn, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard, CheckCircle2, Shield, Scale } from 'lucide-react';
+import { isProductFeatured, resolveGalleryImageFocus, resolveProductPromoDisplay } from '../../../../shared/catalog/productFocusAndPromo';
+import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ArrowUpRight, ZoomIn, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard, CheckCircle2, Shield, Scale, Star } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../../shared/media/productThumbnailUrl';
 import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';
@@ -493,7 +494,8 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       style={{ 
                         width: '100%', 
                         height: '100%', 
-                        objectFit: 'cover', 
+                        objectFit: 'cover',
+                        objectPosition: resolveGalleryImageFocus(selectedFauna, currentImgIdx),
                         display: 'block',
                         cursor: 'zoom-in',
                         transform: heroDragOffset !== 0 ? `translateX(${heroDragOffset}px)` : 'none',
@@ -685,6 +687,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                 width: '48px',
                                 height: '48px',
                                 objectFit: 'cover',
+                                objectPosition: resolveGalleryImageFocus(selectedFauna, idx),
                                 borderRadius: '0.5rem',
                                 display: 'block',
                                 border: isActive ? '2px solid var(--primary)' : '1px solid var(--border-light)',
@@ -708,11 +711,52 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
             {/* Text Info (Price, Title, Category) */}
             <div className="catavor-detail-hero-info" style={{ padding: '1rem', borderBottom: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginBottom: '0.35rem' }}>
-                {formatRupiah(selectedFauna.price)}
-              </div>
-              {(Boolean(selectedFauna.conservation_status) || (((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) || ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0))) || (selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status) || (selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type)) && (
+              {(() => {
+                const promo = resolveProductPromoDisplay(selectedFauna.price, selectedFauna.compare_at_price);
+                return (
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                    <span style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', lineHeight: 1.15 }}>
+                      {formatRupiah(selectedFauna.price)}
+                    </span>
+                    {promo.hasDiscount && promo.compareAtPrice !== null && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <del style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-muted, #94a3b8)' }}>
+                          {formatRupiah(promo.compareAtPrice)}
+                        </del>
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '0.12rem 0.42rem',
+                          borderRadius: '999px',
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
+                          backgroundColor: 'rgba(220, 38, 38, 0.12)',
+                          color: 'var(--status-danger-text, #dc2626)',
+                          border: '1px solid rgba(220, 38, 38, 0.28)'
+                        }}>
+                          -{promo.discountPercent}%
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+              {(isProductFeatured(selectedFauna) || Boolean(selectedFauna.conservation_status) || (((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) || ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0))) || (selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status) || (selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type)) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
+                  {isProductFeatured(selectedFauna) && (
+                    <span
+                      className="catavor-detail-tag"
+                      style={{
+                        backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                        color: 'var(--status-warning-text, #d97706)',
+                        borderColor: 'rgba(245, 158, 11, 0.36)',
+                        fontWeight: 800
+                      }}
+                    >
+                      <Star size={11} fill="currentColor" strokeWidth={2.2} />
+                      UNGGULAN
+                    </span>
+                  )}
                   {selectedFauna.conservation_status && (
                     <span
                       className="catavor-detail-tag catavor-detail-status-badge"

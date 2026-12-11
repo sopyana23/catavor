@@ -9,6 +9,11 @@ import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive 
 import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
 import { focusCatalogFieldError, validateCatalogItemForm } from '../../../shared/catalog/itemFormValidation';
 import {
+  DEFAULT_IMAGE_FOCUS,
+  extractProductImageFocusList,
+  normalizeImageFocus,
+} from '../../../shared/catalog/productFocusAndPromo';
+import {
   buildFaunaLegacyWeightSummary,
   composePlantSizeSummary,
   finalizeMeasuredValue,
@@ -36,7 +41,7 @@ import { createInitialTypeDrafts } from '../utils/catalogDraftBuffer';
 import { parseModerationCase } from '../utils/notificationHelpers';
 
 export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
-  const { categories, clearAllPendingProductPhotos, customClass, fetch, fetchCatalogMetrics, fetchProducts, fetchQuota, getCategoryOptionsForType, getDefaultCategoryForType, inlineStoreWaInputRef, inlineStoreWaNumber, isFreePrice, pendingProductPhotoFilesRef, productCategoryFilter, productForm, productPage, productPhotos, productSearch, productSortFilter, productStatusFilter, productStockFilter, productTypeFilter, selectedProductId, setInlineStoreWaError, setInlineStoreWaNumber, setIsSelectingProductType, setMasterCategories, setProductFieldErrors, setSaving, setSelectedProductId, setStoreSettings, showCustomClassInput, showToast, storeSlug, storefrontWA, token } = ctx;
+  const { categories, clearAllPendingProductPhotos, customClass, fetch, fetchCatalogMetrics, fetchProducts, fetchQuota, getCategoryOptionsForType, getDefaultCategoryForType, inlineStoreWaInputRef, inlineStoreWaNumber, isFreePrice, pendingProductPhotoFilesRef, productCategoryFilter, productForm, productImageFocus, productPage, productPhotos, productSearch, productSortFilter, productStatusFilter, productStockFilter, productTypeFilter, selectedProductId, setInlineStoreWaError, setInlineStoreWaNumber, setIsSelectingProductType, setMasterCategories, setProductFieldErrors, setSaving, setSelectedProductId, setStoreSettings, showCustomClassInput, showToast, storeSlug, storefrontWA, token } = ctx;
 
     e.preventDefault();
     if (!productForm.product_type) {
@@ -54,6 +59,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
       name: productForm.name,
       category: effectiveCategoryInput,
       price: isFreePrice ? 0 : productForm.price,
+      compareAtPrice: isFreePrice ? 0 : productForm.compare_at_price,
       isFreePrice,
       minOrder: productForm.min_order,
       conservationStatus: effectiveConservationStatus,
@@ -179,7 +185,11 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
       const effectiveAvailabilityStatus = productForm.conservation_status || productForm.attributes?.conservation_status || getAvailabilityStatusOptions((productForm.product_type || 'physical') as ItemCategoryType)[0].value;
 
       const resolvedPhotos: string[] = [];
-      for (const rawPhoto of validPhotos) {
+      const resolvedImageFocus: string[] = [];
+      for (let i = 0; i < productPhotos.length; i++) {
+        const rawPhoto = String(productPhotos[i] || '').trim();
+        if (!rawPhoto) continue;
+        const resolvedFocus = normalizeImageFocus(productImageFocus?.[i]);
         if (isPendingBlobUrl(rawPhoto)) {
           const pendingFile = pendingProductPhotoFilesRef.current[rawPhoto];
           if (!pendingFile) {
@@ -193,8 +203,10 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
           });
           if (uploaded.key) uploadedKeysToRollback.push(uploaded.key);
           resolvedPhotos.push(uploaded.url);
+          resolvedImageFocus.push(resolvedFocus);
         } else {
           resolvedPhotos.push(rawPhoto);
+          resolvedImageFocus.push(resolvedFocus);
         }
       }
 
@@ -214,9 +226,17 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
         ? (composePlantSizeSummary(cleanPlantHeight, cleanPotSize) || productForm.attributes?.plant_size || '')
         : '';
 
+      const finalPriceNum = isFreePrice ? 0 : Number(productForm.price);
+      const parsedCompareAtRaw = !isFreePrice && productForm.compare_at_price !== '' && productForm.compare_at_price !== null && productForm.compare_at_price !== undefined
+        ? Number(productForm.compare_at_price)
+        : null;
+      const effectiveCompareAt = parsedCompareAtRaw && parsedCompareAtRaw > finalPriceNum ? parsedCompareAtRaw : null;
+
       const payload = {
         name: productForm.name.trim(),
-        price: isFreePrice ? 0 : Number(productForm.price),
+        price: finalPriceNum,
+        compare_at_price: effectiveCompareAt,
+        is_featured: Boolean(productForm.is_featured),
         stock: normalizedStock,
         class: effectiveClass,
         category_id: productForm.category_id ? Number(productForm.category_id) : (matchedCat ? matchedCat.id : undefined),
@@ -233,6 +253,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
         min_order: minOrderNum,
         max_order: maxOrderNum,
         gallery_images: resolvedPhotos,
+        image_focus: resolvedImageFocus,
         attributes: {
           ...productForm.attributes,
           stock: normalizedStock,
@@ -284,6 +305,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
           warranty_info: productForm.product_type === 'service' ? '' : (productForm.warranty_info || ''),
           shipping_coverage: productForm.shipping_coverage || productForm.shipping_terms || 'Bisa Kirim se-Indonesia',
           images: resolvedPhotos,
+          image_focus: resolvedImageFocus,
           purchase_links: cleanLinks,
           enable_wa_rekber: productForm.product_type === 'property' ? false : (productForm.enable_wa_rekber !== false),
           enable_wa_direct: productForm.enable_wa_direct !== false,
@@ -343,7 +365,7 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
 }
 
 export async function runHandleSelectProduct(prod: any, ctx: any) {
-  const { activeHydratingProductIdRef, categories, clearAllPendingProductPhotos, fetch, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput, showToast, storeSlug, typeDraftsRef } = ctx;
+  const { activeHydratingProductIdRef, categories, clearAllPendingProductPhotos, fetch, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductImageFocus, setProductPhotos, setSelectedProductId, setShowCustomClassInput, showToast, storeSlug, typeDraftsRef } = ctx;
 
     const modMeta = getItemModerationMeta(prod?.moderation_status);
     if (modMeta && modMeta.isLocked) {
@@ -396,7 +418,9 @@ export async function runHandleSelectProduct(prod: any, ctx: any) {
     }
     clearAllPendingProductPhotos();
     if (loadedPhotos.length === 0) loadedPhotos = [''];
+    const loadedFocus = extractProductImageFocusList(prod, loadedPhotos.length);
     setProductPhotos(loadedPhotos);
+    setProductImageFocus?.(loadedFocus);
 
     let loadedPurchaseLinks: Array<{ platform: string; url: string }> = [];
     if (prod.detailed_info?.purchase_links && Array.isArray(prod.detailed_info.purchase_links)) {
@@ -442,6 +466,8 @@ export async function runHandleSelectProduct(prod: any, ctx: any) {
       id: prod.id,
       name: prod.name || '',
       price: prod.price || 0,
+      compare_at_price: prod.compare_at_price && Number(prod.compare_at_price) > 0 ? Number(prod.compare_at_price) : '',
+      is_featured: Boolean(prod.is_featured),
       stock: prod.stock !== undefined ? prod.stock : 1,
       category_id: prod.category_id || '',
       class: resolvedClass,
@@ -1204,31 +1230,36 @@ export async function runHandleExportCatalog(format: 'csv' | 'json' | undefined,
 }
 
 export async function runHandleBatchPhotoUpload(files: FileList | File[], ctx: any) {
-  const { clearProductFieldError, productPhotos, setIsBatchUploading, setPendingProductPhotoFiles, setProductPhotos, showToast } = ctx;
+  const { clearProductFieldError, productImageFocus, productPhotos, setIsBatchUploading, setPendingProductPhotoFiles, setProductImageFocus, setProductPhotos, showToast } = ctx;
 
     const selectedList = Array.isArray(files) ? files : Array.from(files || []);
     if (selectedList.length === 0) return;
     setIsBatchUploading(true);
     try {
-      const currentValid = productPhotos.filter((p: any) => p && String(p).trim() !== '');
+      const existingPairs: { url: string; focus: string }[] = [];
+      productPhotos.forEach((p: any, idx: number) => {
+        const trimmed = String(p || '').trim();
+        if (trimmed) {
+          existingPairs.push({ url: trimmed, focus: normalizeImageFocus(productImageFocus?.[idx]) });
+        }
+      });
       const result = await processBatchProductPhotoSelections({
         files: selectedList,
-        existingValidCount: currentValid.length,
+        existingValidCount: existingPairs.length,
         maxPhotos: 10,
       });
 
       if (result.accepted.length > 0) {
-        const previewUrls: string[] = [];
+        const additions: { url: string; focus: string }[] = [];
         const stagedAdditions: Record<string, File> = {};
         for (const sel of result.accepted) {
-          previewUrls.push(sel.previewUrl);
+          additions.push({ url: sel.previewUrl, focus: DEFAULT_IMAGE_FOCUS });
           stagedAdditions[sel.previewUrl] = sel.file;
         }
+        const combined = [...existingPairs, ...additions].slice(0, 10);
         setPendingProductPhotoFiles((prev: any) => ({ ...prev, ...stagedAdditions }));
-        setProductPhotos(() => {
-          const combined = [...currentValid, ...previewUrls].slice(0, 10);
-          return combined.length > 0 ? combined : [''];
-        });
+        setProductPhotos(combined.length > 0 ? combined.map((c) => c.url) : ['']);
+        setProductImageFocus?.(combined.length > 0 ? combined.map((c) => c.focus) : [DEFAULT_IMAGE_FOCUS]);
         clearProductFieldError('photos');
       }
 
@@ -1240,7 +1271,7 @@ export async function runHandleBatchPhotoUpload(files: FileList | File[], ctx: a
 }
 
 export async function runHandleStartNewProduct(presetType: string | undefined, ctx: any) {
-  const { categoriesRef, clearAllPendingProductPhotos, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput, typeDraftsRef } = ctx;
+  const { categoriesRef, clearAllPendingProductPhotos, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductImageFocus, setProductPhotos, setSelectedProductId, setShowCustomClassInput, typeDraftsRef } = ctx;
 
     setSelectedProductId('new');
     setShowCustomClassInput(false);
@@ -1345,10 +1376,13 @@ export async function runHandleStartNewProduct(presetType: string | undefined, c
     clearAllPendingProductPhotos();
     const typeConfig = getItemTypeFormConfig((chosenType || 'physical') as ItemCategoryType);
     setProductPhotos(['']);
+    setProductImageFocus?.([DEFAULT_IMAGE_FOCUS]);
     setProductForm({
       id: 0,
       name: '',
       price: 0,
+      compare_at_price: '' as string | number,
+      is_featured: false,
       stock: 1,
       category_id: categoriesRef.current.length > 0 ? String(categoriesRef.current[0].id) : '',
       class: initialClass,
@@ -1387,7 +1421,7 @@ export async function runHandleStartNewProduct(presetType: string | undefined, c
 }
 
 export async function runHandleCancelToProductTypeSelection(ctx: any) {
-  const { categoriesRef, clearAllPendingProductPhotos, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput } = ctx;
+  const { categoriesRef, clearAllPendingProductPhotos, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductImageFocus, setProductPhotos, setSelectedProductId, setShowCustomClassInput } = ctx;
 
     setSelectedProductId('new');
     setIsSelectingProductType(true);
@@ -1399,10 +1433,13 @@ export async function runHandleCancelToProductTypeSelection(ctx: any) {
     setProductFieldErrors({});
     clearAllPendingProductPhotos();
     setProductPhotos(['']);
+    setProductImageFocus?.([DEFAULT_IMAGE_FOCUS]);
     setProductForm({
       id: 0,
       name: '',
       price: 0,
+      compare_at_price: '' as string | number,
+      is_featured: false,
       stock: 1,
       category_id: categoriesRef.current.length > 0 ? String(categoriesRef.current[0].id) : '',
       class: '',

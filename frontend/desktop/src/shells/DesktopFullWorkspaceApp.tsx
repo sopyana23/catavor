@@ -1500,6 +1500,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     crudFieldErrors,
     crudForm,
     crudImageFiles,
+    crudImageFocus,
     crudImages,
     crudLoading,
     crudMode,
@@ -1557,6 +1558,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setCrudFieldErrors,
     setCrudForm,
     setCrudImageFiles,
+    setCrudImageFocus,
     setCrudImages,
     setCrudLoading,
     setCrudMode,
@@ -1989,6 +1991,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     checkAuthResponse,
     crudForm,
     crudImageFiles,
+    crudImageFocus,
     crudImages,
     crudMode,
     customClass,
@@ -2033,6 +2036,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setCrudFieldErrors,
     setCrudForm,
     setCrudImageFiles,
+    setCrudImageFocus,
     setCrudImages,
     setCrudLoading,
     setCrudMode,
@@ -3234,6 +3238,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             crudError={crudError}
             crudFieldErrors={crudFieldErrors}
             crudForm={crudForm}
+            crudImageFocus={crudImageFocus}
             crudImages={crudImages}
             crudLoading={crudLoading}
             crudMode={crudMode}
@@ -3263,6 +3268,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             setCrudFieldErrors={setCrudFieldErrors}
             setCrudForm={setCrudForm}
             setCrudImageFiles={setCrudImageFiles}
+            setCrudImageFocus={setCrudImageFocus}
             setCrudImages={setCrudImages}
             setCustomClass={setCustomClass}
             setInlineStoreWaError={setInlineStoreWaError}

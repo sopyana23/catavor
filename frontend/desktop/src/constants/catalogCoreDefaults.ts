@@ -71,6 +71,8 @@ export const getInitialCrudForm = (type: ItemCategoryType = 'physical') => {
     diet: '',
     conservation_status: DEFAULT_CRUD_AVAILABILITY[type] || 'Tersedia',
     price: 0,
+    compare_at_price: '' as string | number,
+    is_featured: false,
     min_order: 1,
     max_order: '' as string | number,
     video_url: '',
@@ -148,6 +150,10 @@ export interface Fauna {
   diet: string
   conservation_status: string
   price: number
+  compare_at_price?: number | null
+  is_featured?: boolean
+  primary_image_focus?: string
+  images?: { image_url: string; focal_point?: string; sort_order?: number }[]
   min_order?: number
   max_order?: number | null
   video_url: string | null

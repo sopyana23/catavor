@@ -37,14 +37,17 @@ type Product struct {
 	Class                  string         `gorm:"size:100;index" json:"class"`
 	Habitat                string         `gorm:"size:100;index" json:"habitat"`
 	Diet                   string         `gorm:"size:100" json:"diet,omitempty"`
-	ConservationStatus     string         `gorm:"size:100" json:"conservation_status"` // available | sold_out | limited | pre_order
-	Price                  security.Money `gorm:"type:decimal(15,2);default:0" json:"price"`
-	MinOrder               int            `gorm:"default:1" json:"min_order"`
-	MaxOrder               *int           `gorm:"default:null" json:"max_order"`
-	VideoURL               string         `gorm:"type:text" json:"video_url"`
-	IsShippingAvailable    bool           `gorm:"default:true" json:"is_shipping_available"`
-	Description            string         `gorm:"type:text" json:"description"`
-	ImageURL               string         `gorm:"type:text" json:"image_url"`
+	ConservationStatus     string          `gorm:"size:100" json:"conservation_status"` // available | sold_out | limited | pre_order
+	Price                  security.Money  `gorm:"type:decimal(15,2);default:0" json:"price"`
+	CompareAtPrice         *security.Money `gorm:"type:decimal(15,2);default:null" json:"compare_at_price,omitempty"`
+	IsFeatured             bool            `gorm:"default:false;index" json:"is_featured"`
+	MinOrder               int             `gorm:"default:1" json:"min_order"`
+	MaxOrder               *int            `gorm:"default:null" json:"max_order"`
+	VideoURL               string          `gorm:"type:text" json:"video_url"`
+	IsShippingAvailable    bool            `gorm:"default:true" json:"is_shipping_available"`
+	Description            string          `gorm:"type:text" json:"description"`
+	ImageURL               string          `gorm:"type:text" json:"image_url"`
+	PrimaryImageFocus      string          `gorm:"size:32;default:'50% 50%'" json:"primary_image_focus,omitempty"`
 	DetailedInfo           datatypes.JSON `gorm:"type:jsonb" json:"detailed_info"`
 	ProductType            string         `gorm:"size:50;default:'physical';index" json:"product_type"` // physical | food | service | digital | property | fauna | plant
 	Attributes             datatypes.JSON `gorm:"type:jsonb" json:"attributes"`
@@ -132,6 +135,7 @@ type ProductImage struct {
 	ID         uint      `gorm:"primaryKey;autoIncrement" json:"id"`
 	ProductID  uint      `gorm:"index;not null" json:"product_id"`
 	ImageURL   string    `gorm:"type:text;not null" json:"image_url"`
+	FocalPoint string    `gorm:"size:32;default:'50% 50%'" json:"focal_point,omitempty"`
 	StorageKey string    `gorm:"size:500" json:"storage_key,omitempty"`
 	SortOrder  int       `gorm:"default:0" json:"sort_order"`
 	IsPrimary  bool      `gorm:"default:false" json:"is_primary"`

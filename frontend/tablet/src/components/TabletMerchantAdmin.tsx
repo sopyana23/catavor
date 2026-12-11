@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
-import { Store as StoreIcon, Package, FolderTree, BarChart3, SlidersHorizontal, Bell, HelpCircle, LogOut, Plus, Search, RefreshCw, Clock, ChevronLeft, ChevronRight, ShieldCheck, Lock, Layers, ShieldAlert, Check, Archive, Eye, Receipt, Crown, RotateCcw, Edit3, X, Scale, CheckCircle2, HardDriveDownload, Loader, Megaphone } from 'lucide-react';
+import { Store as StoreIcon, Package, FolderTree, BarChart3, SlidersHorizontal, Bell, HelpCircle, LogOut, Plus, Search, RefreshCw, Clock, ChevronLeft, ChevronRight, ShieldCheck, Lock, Layers, ShieldAlert, Check, Archive, Eye, Receipt, Crown, RotateCcw, Edit3, X, Scale, CheckCircle2, HardDriveDownload, Loader, Megaphone, Star } from 'lucide-react';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { MerchantSidebarUtilityDock } from '../../../shared/theme/MerchantSidebarUtilityDock';
 import { setupModalBackInterceptor } from '../utils/navigation';
@@ -18,6 +18,7 @@ import {
 } from '../../../shared/store/catalogLifecycleSync';
 import { isCatalogChooserRoute, RESERVED_SLUGS } from '../utils/tabletRouteHelpers';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
+import { DEFAULT_IMAGE_FOCUS, isProductFeatured, normalizeImageFocus, resolvePrimaryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
 const TabletAnalyticsView = React.lazy(() => import('./TabletAnalyticsView').then(m => ({ default: m.TabletAnalyticsView })));
 import type { StoreQuotaData } from './TabletSubscriptionModal';
 import { TabletQuotaWidget } from './TabletQuotaWidget';
@@ -1235,6 +1236,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   const [productPhotos, setProductPhotos] = useState<string[]>(['']);
+  const [productImageFocus, setProductImageFocus] = useState<string[]>([DEFAULT_IMAGE_FOCUS]);
   const [pendingProductPhotoFiles, setPendingProductPhotoFiles] = useState<Record<string, File>>({});
   const pendingProductPhotoFilesRef = useRef<Record<string, File>>({});
   useLayoutEffect(() => {
@@ -1301,6 +1303,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       id: 0,
       name: '',
       price: 0,
+      compare_at_price: '' as string | number,
+      is_featured: false,
       stock: 1,
       category_id: '',
       class: '',
@@ -1372,11 +1376,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       }
       return next;
     });
+    setProductImageFocus(prev => {
+      const next = [...prev];
+      next[index] = DEFAULT_IMAGE_FOCUS;
+      return next;
+    });
   };
 
   const handleAddPhotoRow = () => {
     if (productPhotos.length < 10) {
       setProductPhotos(prev => [...prev, '']);
+      setProductImageFocus(prev => [...prev, DEFAULT_IMAGE_FOCUS]);
     }
   };
 
@@ -1385,6 +1395,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setProductPhotos(prev => {
       const next = prev.filter((_, i) => i !== index);
       return next.length > 0 ? next : [''];
+    });
+    setProductImageFocus(prev => {
+      const next = prev.filter((_, i) => i !== index);
+      return next.length > 0 ? next : [DEFAULT_IMAGE_FOCUS];
     });
   };
 
@@ -1409,6 +1423,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         next[index] = staged.selection.previewUrl;
         return next;
       });
+      setProductImageFocus(prev => {
+        const next = [...prev];
+        next[index] = DEFAULT_IMAGE_FOCUS;
+        return next;
+      });
       clearProductFieldError('photos');
       showToast('Foto siap. Klik Simpan Item', 'info');
     } finally {
@@ -1418,7 +1437,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const handleBatchPhotoUpload = async (files: FileList) => {
     const { runHandleBatchPhotoUpload } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleBatchPhotoUpload(files, { clearProductFieldError, productPhotos, setIsBatchUploading, setPendingProductPhotoFiles, setProductPhotos, showToast });
+    return runHandleBatchPhotoUpload(files, { clearProductFieldError, productImageFocus, productPhotos, setIsBatchUploading, setPendingProductPhotoFiles, setProductImageFocus, setProductPhotos, showToast });
   };
 
   const handleAddPurchaseLink = () => {
@@ -1452,14 +1471,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const handleCancelToProductTypeSelection = useCallback(async () => {
     const { runHandleCancelToProductTypeSelection } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleCancelToProductTypeSelection({ categoriesRef, clearAllPendingProductPhotos, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput });
+    return runHandleCancelToProductTypeSelection({ categoriesRef, clearAllPendingProductPhotos, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductImageFocus, setProductPhotos, setSelectedProductId, setShowCustomClassInput });
   }, [clearAllPendingProductPhotos]);
 
   const activeHydratingProductIdRef = useRef<number | null>(null);
   const selectedProductIdRef = useRef(selectedProductId);
   const handleSelectProduct = async (prod: any) => {
     const { runHandleSelectProduct } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleSelectProduct(prod, { activeHydratingProductIdRef, categories, clearAllPendingProductPhotos, fetch, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductPhotos, setSelectedProductId, setShowCustomClassInput, showToast, storeSlug, typeDraftsRef });
+    return runHandleSelectProduct(prod, { activeHydratingProductIdRef, categories, clearAllPendingProductPhotos, fetch, getDefaultCategoryForType, lastPaidPriceRef, setCustomClass, setEditingModerationMeta, setIsFreePrice, setIsSelectingProductType, setProductFieldErrors, setProductForm, setProductImageFocus, setProductPhotos, setSelectedProductId, setShowCustomClassInput, showToast, storeSlug, typeDraftsRef });
   };
   const handleSelectProductRef = useRef(handleSelectProduct);
   useLayoutEffect(() => {
@@ -1869,7 +1888,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     const { runHandleSaveProduct } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleSaveProduct(e, { categories, clearAllPendingProductPhotos, customClass, fetch, fetchCatalogMetrics, fetchProducts, fetchQuota: (forceRefresh?: boolean) => tabletFetchQuotaRef.current?.(forceRefresh), getCategoryOptionsForType, getDefaultCategoryForType, inlineStoreWaInputRef, inlineStoreWaNumber, isFreePrice, pendingProductPhotoFilesRef, productCategoryFilter, productForm, productPage, productPhotos, productSearch, productSortFilter, productStatusFilter, productStockFilter, productTypeFilter, selectedProductId, setInlineStoreWaError, setInlineStoreWaNumber, setIsSelectingProductType, setMasterCategories, setProductFieldErrors, setSaving, setSelectedProductId, setStoreSettings, showCustomClassInput, showToast, storeSlug, storefrontWA, token });
+    return runHandleSaveProduct(e, { categories, clearAllPendingProductPhotos, customClass, fetch, fetchCatalogMetrics, fetchProducts, fetchQuota: (forceRefresh?: boolean) => tabletFetchQuotaRef.current?.(forceRefresh), getCategoryOptionsForType, getDefaultCategoryForType, inlineStoreWaInputRef, inlineStoreWaNumber, isFreePrice, pendingProductPhotoFilesRef, productCategoryFilter, productForm, productImageFocus, productPage, productPhotos, productSearch, productSortFilter, productStatusFilter, productStockFilter, productTypeFilter, selectedProductId, setInlineStoreWaError, setInlineStoreWaNumber, setIsSelectingProductType, setMasterCategories, setProductFieldErrors, setSaving, setSelectedProductId, setStoreSettings, showCustomClassInput, showToast, storeSlug, storefrontWA, token });
   };
 
   const executeDeleteProduct = async (id: number) => {
@@ -4505,7 +4524,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 alt={item.name}
                                 loading="lazy"
                                 decoding="async"
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: resolvePrimaryImageFocus(item) }}
                                 onError={(e) => applyThumbnailErrorFallback(e.currentTarget, item.image_url, DEFAULT_PRODUCT_PLACEHOLDER)}
                               />
                             ) : (
@@ -4513,16 +4532,39 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             )}
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {item.name}
+                            <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</span>
+                              {isProductFeatured(item) && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.62rem', fontWeight: 800, padding: '0.1rem 0.38rem', borderRadius: '5px', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: 'var(--status-warning-text, #d97706)', border: '1px solid rgba(245, 158, 11, 0.35)', flexShrink: 0 }}>
+                                  <Star size={9} fill="currentColor" />
+                                  <span>Unggulan</span>
+                                </span>
+                              )}
                             </div>
                             <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.12rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {formatCatalogCardSpecLine({ ...item, attributes: rawAttrs }) || item.class || '-'}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
-                              <span style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.86rem' }}>
-                                {formatCatalogPrice(item.price)}
-                              </span>
+                              {(() => {
+                                const promo = resolveProductPromoDisplay(item.price, item.compare_at_price);
+                                return (
+                                  <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '0.3rem', flexWrap: 'wrap' }}>
+                                    <span style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.86rem' }}>
+                                      {formatCatalogPrice(item.price)}
+                                    </span>
+                                    {promo.hasDiscount && promo.compareAtPrice !== null && (
+                                      <>
+                                        <del style={{ fontSize: '0.7rem', color: 'var(--text-muted, #94a3b8)' }}>
+                                          {formatCatalogPrice(promo.compareAtPrice)}
+                                        </del>
+                                        <span style={{ fontSize: '0.64rem', fontWeight: 800, color: 'var(--status-danger-text, #dc2626)' }}>
+                                          -{promo.discountPercent}%
+                                        </span>
+                                      </>
+                                    )}
+                                  </span>
+                                );
+                              })()}
                               <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.14rem 0.48rem', borderRadius: '6px', backgroundColor: typeOpt.bgColor, color: typeOpt.color, border: `1px solid ${typeOpt.borderColor}` }}>
                                 {item.class || item.category_name || typeOpt.name}
                               </span>
@@ -4874,7 +4916,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   alt={item.name}
                                   loading="lazy"
                                   decoding="async"
-                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: resolvePrimaryImageFocus(item) }}
                                   onError={(e) => {
                                     applyThumbnailErrorFallback(e.currentTarget, item.image_url, DEFAULT_PRODUCT_PLACEHOLDER);
                                   }}
@@ -4887,8 +4929,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
                           {/* Nama Item & Spesifikasi */}
                           <td style={{ padding: '0.75rem 0.85rem', verticalAlign: 'middle', borderBottom: '1px solid var(--border-light)' }}>
-                            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.88rem' }}>
-                              {item.name}
+                            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <span>{item.name}</span>
+                              {isProductFeatured(item) && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.64rem', fontWeight: 800, padding: '0.1rem 0.4rem', borderRadius: '5px', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: 'var(--status-warning-text, #d97706)', border: '1px solid rgba(245, 158, 11, 0.35)' }}>
+                                  <Star size={10} fill="currentColor" />
+                                  <span>Unggulan</span>
+                                </span>
+                              )}
                             </div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                               <span>{formatCatalogCardSpecLine({ ...item, attributes: rawAttrs }) || item.class || '-'}</span>
@@ -4923,9 +4971,26 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
                           {/* Harga */}
                           <td style={{ padding: '0.75rem 0.75rem', verticalAlign: 'middle', borderBottom: '1px solid var(--border-light)' }}>
-                            <div style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
-                              {formatCatalogPrice(item.price)}
-                            </div>
+                            {(() => {
+                              const promo = resolveProductPromoDisplay(item.price, item.compare_at_price);
+                              return (
+                                <div>
+                                  <div style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
+                                    {formatCatalogPrice(item.price)}
+                                  </div>
+                                  {promo.hasDiscount && promo.compareAtPrice !== null && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', marginTop: '0.12rem', whiteSpace: 'nowrap' }}>
+                                      <del style={{ fontSize: '0.72rem', color: 'var(--text-muted, #94a3b8)' }}>
+                                        {formatCatalogPrice(promo.compareAtPrice)}
+                                      </del>
+                                      <span style={{ fontSize: '0.66rem', fontWeight: 800, color: 'var(--status-danger-text, #dc2626)' }}>
+                                        -{promo.discountPercent}%
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
 
                           {/* Status */}
@@ -5289,7 +5354,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             {/* PRODUCT FORM MODAL (Step 1: Choose Type or Step 2: Edit/Create Form) */}
             {selectedProductId !== null && (
         <React.Suspense fallback={null}>
-          <TabletProductCrudModal clearProductFieldError={clearProductFieldError} customClass={customClass} editingModerationMeta={editingModerationMeta} getCategoryOptionsForType={getCategoryOptionsForType} getDefaultCategoryForType={getDefaultCategoryForType} handleAddMasterOption={handleAddMasterOption} handleAddPhotoRow={handleAddPhotoRow} handleAddPurchaseLink={handleAddPurchaseLink} handleBackToTypeSelection={handleBackToTypeSelection} handleBatchPhotoUpload={handleBatchPhotoUpload} handleDeleteProduct={handleDeleteProduct} handleRemovePhotoRow={handleRemovePhotoRow} handleRemovePurchaseLink={handleRemovePurchaseLink} handleSaveProduct={handleSaveProduct} handleSelectProductType={handleSelectProductType} handleUpdateProductPhoto={handleUpdateProductPhoto} handleUpdatePurchaseLink={handleUpdatePurchaseLink} handleUploadPhotoAtIndex={handleUploadPhotoAtIndex} inlineStoreWaError={inlineStoreWaError} inlineStoreWaInputRef={inlineStoreWaInputRef} inlineStoreWaNumber={inlineStoreWaNumber} isBatchUploading={isBatchUploading} isFreePrice={isFreePrice} isSelectingProductType={isSelectingProductType} lastPaidPriceRef={lastPaidPriceRef} productFieldErrors={productFieldErrors} productForm={productForm} productPhotos={productPhotos} saving={saving} selectedProductId={selectedProductId} setCustomClass={setCustomClass} setInlineStoreWaError={setInlineStoreWaError} setInlineStoreWaNumber={setInlineStoreWaNumber} setIsFreePrice={setIsFreePrice} setIsSelectingProductType={setIsSelectingProductType} setProductForm={setProductForm} setSelectedProductId={setSelectedProductId} setShowCustomClassInput={setShowCustomClassInput} showCustomClassInput={showCustomClassInput} storeSettings={storeSettings} storeWAContacts={storeWAContacts} storefrontWA={storefrontWA} updateProductAttribute={updateProductAttribute} uploadingPhotoIndex={uploadingPhotoIndex} />
+          <TabletProductCrudModal clearProductFieldError={clearProductFieldError} customClass={customClass} editingModerationMeta={editingModerationMeta} getCategoryOptionsForType={getCategoryOptionsForType} getDefaultCategoryForType={getDefaultCategoryForType} handleAddMasterOption={handleAddMasterOption} handleAddPhotoRow={handleAddPhotoRow} handleAddPurchaseLink={handleAddPurchaseLink} handleBackToTypeSelection={handleBackToTypeSelection} handleBatchPhotoUpload={handleBatchPhotoUpload} handleDeleteProduct={handleDeleteProduct} handleRemovePhotoRow={handleRemovePhotoRow} handleRemovePurchaseLink={handleRemovePurchaseLink} handleSaveProduct={handleSaveProduct} handleSelectProductType={handleSelectProductType} handleUpdateProductPhoto={handleUpdateProductPhoto} handleUpdatePurchaseLink={handleUpdatePurchaseLink} handleUploadPhotoAtIndex={handleUploadPhotoAtIndex} inlineStoreWaError={inlineStoreWaError} inlineStoreWaInputRef={inlineStoreWaInputRef} inlineStoreWaNumber={inlineStoreWaNumber} isBatchUploading={isBatchUploading} isFreePrice={isFreePrice} isSelectingProductType={isSelectingProductType} lastPaidPriceRef={lastPaidPriceRef} productFieldErrors={productFieldErrors} productForm={productForm} productImageFocus={productImageFocus} productPhotos={productPhotos} saving={saving} selectedProductId={selectedProductId} setCustomClass={setCustomClass} setInlineStoreWaError={setInlineStoreWaError} setInlineStoreWaNumber={setInlineStoreWaNumber} setIsFreePrice={setIsFreePrice} setIsSelectingProductType={setIsSelectingProductType} setProductForm={setProductForm} setProductImageFocus={setProductImageFocus} setSelectedProductId={setSelectedProductId} setShowCustomClassInput={setShowCustomClassInput} showCustomClassInput={showCustomClassInput} storeSettings={storeSettings} storeWAContacts={storeWAContacts} storefrontWA={storefrontWA} updateProductAttribute={updateProductAttribute} uploadingPhotoIndex={uploadingPhotoIndex} />
         </React.Suspense>
       )}
 

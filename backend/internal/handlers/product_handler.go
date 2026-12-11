@@ -55,6 +55,8 @@ type ProductRequest struct {
 	Diet                string                 `json:"diet"`
 	ConservationStatus  string                 `json:"conservation_status"`
 	Price               security.Money         `json:"price"`
+	CompareAtPrice      *security.Money        `json:"compare_at_price"`
+	IsFeatured          *bool                  `json:"is_featured"`
 	Stock               *int                   `json:"stock"`
 	Unit                string                 `json:"unit"`
 	MinOrder            int                    `json:"min_order"`
@@ -63,6 +65,7 @@ type ProductRequest struct {
 	IsShippingAvailable *bool                  `json:"is_shipping_available"`
 	Description         string                 `json:"description"`
 	ImageURL            string                 `json:"image_url"`
+	ImageFocus          []string               `json:"image_focus"`
 	DetailedInfo        map[string]interface{} `json:"detailed_info"`
 	ProductType         string                 `json:"product_type"`
 	Attributes          map[string]interface{} `json:"attributes"`
@@ -70,6 +73,114 @@ type ProductRequest struct {
 	IsActive            *bool                  `json:"is_active"`
 	IsResubmit          *bool                  `json:"is_resubmit"`
 	Variants            []ProductVariantInput  `json:"variants"`
+}
+
+func normalizeImageFocalPoint(raw string) string {
+	clean := strings.ToLower(strings.TrimSpace(raw))
+	switch clean {
+	case "", "center", "center center":
+		return "50% 50%"
+	case "top", "center top":
+		return "50% 15%"
+	case "bottom", "center bottom":
+		return "50% 85%"
+	case "left", "left center":
+		return "15% 50%"
+	case "right", "right center":
+		return "85% 50%"
+	}
+	parts := strings.Fields(clean)
+	if len(parts) != 2 {
+		return "50% 50%"
+	}
+	parsePct := func(tok string) (int, bool) {
+		if !strings.HasSuffix(tok, "%") {
+			return 50, false
+		}
+		numStr := strings.TrimSuffix(tok, "%")
+		val, err := strconv.ParseFloat(numStr, 64)
+		if err != nil || math.IsNaN(val) || math.IsInf(val, 0) {
+			return 50, false
+		}
+		rounded := int(math.Round(val))
+		if rounded < 0 {
+			rounded = 0
+		} else if rounded > 100 {
+			rounded = 100
+		}
+		return rounded, true
+	}
+	x, okX := parsePct(parts[0])
+	y, okY := parsePct(parts[1])
+	if !okX || !okY {
+		return "50% 50%"
+	}
+	return fmt.Sprintf("%d%% %d%%", x, y)
+}
+
+func sanitizeImageFocusSlice(raw interface{}, maxLen int) []string {
+	var out []string
+	switch sl := raw.(type) {
+	case []string:
+		for _, item := range sl {
+			out = append(out, normalizeImageFocalPoint(item))
+			if maxLen > 0 && len(out) >= maxLen {
+				break
+			}
+		}
+	case []interface{}:
+		for _, item := range sl {
+			str, _ := item.(string)
+			out = append(out, normalizeImageFocalPoint(str))
+			if maxLen > 0 && len(out) >= maxLen {
+				break
+			}
+		}
+	}
+	return out
+}
+
+func resolveGalleryFocalPoints(explicit []string, detailed map[string]interface{}, count int) []string {
+	var source []string
+	if len(explicit) > 0 {
+		source = sanitizeImageFocusSlice(explicit, count)
+	} else if detailed != nil {
+		if rawFocus, ok := detailed["image_focus"]; ok {
+			source = sanitizeImageFocusSlice(rawFocus, count)
+		}
+	}
+	if count <= 0 {
+		return source
+	}
+	out := make([]string, count)
+	for i := 0; i < count; i++ {
+		if i < len(source) {
+			out[i] = normalizeImageFocalPoint(source[i])
+		} else {
+			out[i] = "50% 50%"
+		}
+	}
+	return out
+}
+
+func validateCompareAtPrice(price security.Money, compareAt *security.Money) (*security.Money, error) {
+	if compareAt == nil {
+		return nil, nil
+	}
+	if compareAt.IsNegative() {
+		return nil, fmt.Errorf("Harga coret tidak boleh bernilai negatif.")
+	}
+	if compareAt.IsZero() {
+		return nil, nil
+	}
+	if price.IsZero() || price.IsNegative() {
+		return nil, fmt.Errorf("Harga coret tidak dapat dipasang pada item Gratis (Rp 0).")
+	}
+	if compareAt.Lte(price) {
+		return nil, fmt.Errorf("Harga coret harus lebih besar dari harga jual aktif.")
+	}
+	val := *compareAt
+	return &val, nil
 }
 
 func parsePositiveUintParam(raw string) (uint, bool) {
@@ -181,6 +292,8 @@ func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} 
 				}
 				out["images"] = cleaned
 			}
+		case k == "image_focus":
+			out["image_focus"] = sanitizeImageFocusSlice(v, 10)
 		case k == "purchase_links":
 			if slice, ok := v.([]interface{}); ok {
 				cleanedLinks := make([]map[string]string, 0, len(slice))
@@ -610,8 +723,10 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		}
 	}
 
-	orderClause := "products.id DESC"
+	orderClause := "products.is_featured DESC, products.id DESC"
 	switch strings.ToLower(strings.TrimSpace(c.Query("sort"))) {
+	case "featured", "unggulan":
+		orderClause = "products.is_featured DESC, products.popularity_score DESC, products.id DESC"
 	case "popular", "popularity", "trending":
 		orderClause = "products.popularity_score DESC, products.view_count DESC, products.id DESC"
 	case "most_viewed", "views":
@@ -631,7 +746,7 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 	case "newest":
 		fallthrough
 	default:
-		orderClause = "products.id DESC"
+		orderClause = "products.is_featured DESC, products.id DESC"
 	}
 
 	offset := (page - 1) * limit
@@ -936,6 +1051,13 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 			"message": "Harga produk tidak valid atau bernilai negatif.",
 		})
 	}
+	compareAtPrice, compareErr := validateCompareAtPrice(req.Price.ClampZero(), req.CompareAtPrice)
+	if compareErr != nil {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"message": compareErr.Error(),
+		})
+	}
 	if req.Stock != nil && *req.Stock < 0 {
 		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
 			"success": false,
@@ -1009,12 +1131,35 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 
 	className := security.SanitizePlainText(req.Class, 100)
 	req.DetailedInfo = sanitizeDetailedInfoMap(req.DetailedInfo)
+	createGalleryCount := len(req.GalleryImages)
+	if diImgs := extractDetailedInfoMediaURLs(req.DetailedInfo); len(diImgs) > createGalleryCount {
+		createGalleryCount = len(diImgs)
+	}
+	if createGalleryCount == 0 && strings.TrimSpace(req.ImageURL) != "" {
+		createGalleryCount = 1
+	}
+	resolvedCreateFocus := resolveGalleryFocalPoints(req.ImageFocus, req.DetailedInfo, createGalleryCount)
+	if len(resolvedCreateFocus) > 0 {
+		if req.DetailedInfo == nil {
+			req.DetailedInfo = map[string]interface{}{}
+		}
+		req.DetailedInfo["image_focus"] = resolvedCreateFocus
+	}
+	primaryFocus := "50% 50%"
+	if len(resolvedCreateFocus) > 0 {
+		primaryFocus = resolvedCreateFocus[0]
+	}
 	detailedInfoBytes, _ := json.Marshal(req.DetailedInfo)
 	// Kontrak atribut per tipe (models.ProductAttributeSchema): key di luar
 	// allow-list dibuang, sehingga mobile & desktop tidak bisa lagi menyimpan
 	// medan yang hanya dikenal salah satu sisi.
 	req.Attributes = models.FilterProductAttributes(pType, req.Attributes)
 	attributesBytes, _ := json.Marshal(req.Attributes)
+
+	isFeaturedVal := false
+	if req.IsFeatured != nil {
+		isFeaturedVal = *req.IsFeatured
+	}
 
 	product := models.Product{
 		StoreID:             store.ID,
@@ -1025,12 +1170,15 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 		Diet:                diet,
 		ConservationStatus:  security.SanitizePlainText(req.ConservationStatus, 100),
 		Price:               req.Price.ClampZero(),
+		CompareAtPrice:      compareAtPrice,
+		IsFeatured:          isFeaturedVal,
 		MinOrder:            minOrder,
 		MaxOrder:            maxOrder,
 		VideoURL:            security.SanitizeVideoURL(req.VideoURL),
 		IsShippingAvailable: isShipping,
 		Description:         security.SanitizeRichText(req.Description, 5000),
 		ImageURL:            security.SanitizeURL(req.ImageURL),
+		PrimaryImageFocus:   primaryFocus,
 		DetailedInfo:        datatypes.JSON(detailedInfoBytes),
 		ProductType:         pType,
 		Attributes:          datatypes.JSON(attributesBytes),
@@ -1087,11 +1235,16 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 			for idx, imgURL := range galleryImages {
 				cleanURL := security.SanitizeURL(imgURL)
 				if cleanURL != "" {
+					fp := "50% 50%"
+					if idx < len(resolvedCreateFocus) {
+						fp = resolvedCreateFocus[idx]
+					}
 					prodImg := models.ProductImage{
-						ProductID: product.ID,
-						ImageURL:  cleanURL,
-						SortOrder: idx,
-						IsPrimary: idx == 0,
+						ProductID:  product.ID,
+						ImageURL:   cleanURL,
+						FocalPoint: fp,
+						SortOrder:  idx,
+						IsPrimary:  idx == 0,
 					}
 					if err := tx.Create(&prodImg).Error; err != nil {
 						return err
@@ -1333,7 +1486,8 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	if req.ConservationStatus != "" {
 		product.ConservationStatus = security.SanitizePlainText(req.ConservationStatus, 100)
 	}
-	if _, hasPrice := rawFields["price"]; hasPrice {
+	_, hasPrice := rawFields["price"]
+	if hasPrice {
 		if req.Price.IsNegative() {
 			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
 				"success": false,
@@ -1341,6 +1495,23 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 			})
 		}
 		product.Price = req.Price.ClampZero()
+	}
+	if _, hasCompareAt := rawFields["compare_at_price"]; hasCompareAt {
+		validatedCompareAt, compareErr := validateCompareAtPrice(product.Price, req.CompareAtPrice)
+		if compareErr != nil {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": compareErr.Error(),
+			})
+		}
+		product.CompareAtPrice = validatedCompareAt
+	} else if hasPrice && product.CompareAtPrice != nil {
+		if product.Price.IsZero() || product.CompareAtPrice.Lte(product.Price) {
+			product.CompareAtPrice = nil
+		}
+	}
+	if _, hasFeatured := rawFields["is_featured"]; hasFeatured && req.IsFeatured != nil {
+		product.IsFeatured = *req.IsFeatured
 	}
 	_, hasMinOrder := rawFields["min_order"]
 	_, hasMaxOrder := rawFields["max_order"]
@@ -1386,6 +1557,29 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 
 	if req.DetailedInfo != nil {
 		req.DetailedInfo = sanitizeDetailedInfoMap(req.DetailedInfo)
+	}
+	_, hasExplicitImageFocus := rawFields["image_focus"]
+	hasDetailedFocus := req.DetailedInfo != nil && req.DetailedInfo["image_focus"] != nil
+	var resolvedUpdateFocus []string
+	if hasExplicitImageFocus || hasDetailedFocus {
+		focusCount := len(req.GalleryImages)
+		if diImgs := extractDetailedInfoMediaURLs(req.DetailedInfo); len(diImgs) > focusCount {
+			focusCount = len(diImgs)
+		}
+		if focusCount == 0 {
+			focusCount = len(existingGalleryImgs)
+		}
+		resolvedUpdateFocus = resolveGalleryFocalPoints(req.ImageFocus, req.DetailedInfo, focusCount)
+		if len(resolvedUpdateFocus) > 0 {
+			product.PrimaryImageFocus = resolvedUpdateFocus[0]
+			if req.DetailedInfo != nil {
+				req.DetailedInfo["image_focus"] = resolvedUpdateFocus
+			}
+		} else {
+			product.PrimaryImageFocus = "50% 50%"
+		}
+	}
+	if req.DetailedInfo != nil {
 		b, _ := json.Marshal(req.DetailedInfo)
 		product.DetailedInfo = datatypes.JSON(b)
 	}
@@ -1499,11 +1693,16 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 			for idx, imgURL := range updateGallery {
 				cleanURL := security.SanitizeURL(imgURL)
 				if cleanURL != "" {
+					fp := "50% 50%"
+					if idx < len(resolvedUpdateFocus) {
+						fp = resolvedUpdateFocus[idx]
+					}
 					prodImg := models.ProductImage{
-						ProductID: product.ID,
-						ImageURL:  cleanURL,
-						SortOrder: idx,
-						IsPrimary: idx == 0,
+						ProductID:  product.ID,
+						ImageURL:   cleanURL,
+						FocalPoint: fp,
+						SortOrder:  idx,
+						IsPrimary:  idx == 0,
 					}
 					if err := tx.Create(&prodImg).Error; err != nil {
 						return err

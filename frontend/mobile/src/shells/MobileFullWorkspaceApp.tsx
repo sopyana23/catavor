@@ -2285,6 +2285,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setCrudForm(initialForm);
     setCrudImages(['']);
     setCrudImageFiles([null]);
+    setCrudImageFocus(['50% 50%']);
     setUploadProgressText(null);
     setCustomClass('');
     setShowCustomClassInput(false);
@@ -2335,6 +2336,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const MAX_PRODUCT_PHOTOS = 10
   const [crudImages, setCrudImages] = useState<string[]>([''])
   const [crudImageFiles, setCrudImageFiles] = useState<(File | null)[]>([null])
+  const [crudImageFocus, setCrudImageFocus] = useState<string[]>(['50% 50%'])
   const [uploadProgressText, setUploadProgressText] = useState<string | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0)
   const [uploadingIndex] = useState<number | null>(null)
@@ -2939,7 +2941,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     openEditSheet, parseRupiahInput, processCheckoutSubmission,
   } = useMobileSsoAndDetailSync({
     MAX_PRODUCT_PHOTOS, actionCtxRef, activeDetailItemIdRef, activeMobileDetailRequestIdRef, activeTab, adminUser,
-    catalogScrollYRef, catalogStickySentinelRef, crudImageFiles, crudImages, detailHeaderRef, detailRecommendations,
+    catalogScrollYRef, catalogStickySentinelRef, crudImageFiles, crudImageFocus, crudImages, detailHeaderRef, detailRecommendations,
     exitProductTypeSelectorRef, faunas, faunasRef, getAuthHeaders, getStoreSlug, handleUnauthorized,
     isChangingTypeInEditor, isDetailActive, isDetailActiveRef, isReservedStoreSlug, isStoreOwner, isUserNavRef,
     lastDetailScrollYRef, lastFilterScrollYRef, loadData, markUserNavigation, masterCategories, masterCategoryContextTab,
@@ -2947,7 +2949,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     mobileVerifiedTokenRef, platformSettings, registerBillingCycle, registerForm, registerPlan, registerStep, resetCrudState,
     resetRegisterFormState, selectedFauna, serverAdminItems, serverCatalogItems, setActionMenuData, setActiveImageIndex,
     setActiveTab, setAdminSubTab, setAdminUser, setAppliedCoupon, setArchiveConfirmModal, setCrudError,
-    setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCustomClass, setDeleteMasterModalData,
+    setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImageFocus, setCrudImages, setCustomClass, setDeleteMasterModalData,
     setDetailRecommendations, setFirstPasswordForm, setIsChangingTypeInEditor, setIsCreatingTicket, setIsDetailActive, setIsDetailHeaderHidden,
     setIsFilterHidden, setIsPasswordChanged, setLoginError, setLoginForm, setMfaChallenge, setNewTicketForm,
     setPaymentProofPreview, setPortalTab, setPreviousPortalTab, setProfileForm, setRegisterBillingCycle, setRegisterPlan,
@@ -2969,14 +2971,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   };
 
   const nextActionCtx = {
-    MAX_PRODUCT_PHOTOS, activeDetailItemIdRef, activeMobileEditHydrateIdRef, adminUser, agreeTerms, analyticsPeriod,
+    MAX_PRODUCT_PHOTOS, activeDetailItemIdRef, activeMobileEditHydrateIdRef, activeTab, adminUser, agreeTerms, analyticsPeriod,
     appliedCoupon, backupPasswordForm, catalogMetrics, checkAuthResponse, createStoreForm, createStoreSlugStatus,
-    crudForm, crudImageFiles, crudImages, crudMode, csatComment, csatRating,
+    crudForm, crudImageFiles, crudImageFocus, crudImages, crudMode, csatComment, csatRating,
     currentSuspensionCaseId, customClass, customConservationStatus, customDomainInput, customHabitat, debouncedTicketSearch,
     dynamicPlatformFavicon, editId, faunas, faunasRef, fetchMyQuota, fetchNotificationsFromBackend,
     fetchSupportTickets, fetchTicketDetails, finalizeLogin, firstPasswordForm, getAuthHeaders, getStoreSlug,
     handleStartOrOpenAppeal, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isFirstTicketLoadRef, isFirstTimeLogin,
-    isFreePrice, isReservedStoreSlug, isSuspendedAccountState, lastPaidPriceRef, loadData, loginForm,
+    isFreePrice, isReservedStoreSlug, isStoreOwner, isSuspendedAccountState, lastPaidPriceRef, loadData, loginForm,
     markTicketIdRead, masterCategoryContextTab, mobileAnalyticsCacheRef, mobileAulaaChannel, mobileCatalogMetricsLastFetchRef, mobileFetchTicketsPingRef, mobileIsFetchingTicketDetailsRef,
     mobileIsFetchingTicketsRef, mobileLastLoadedSlugRef, mobileLastTicketsFetchTimeRef, mobileLastTokenCheckTimeRef, mobileSettingsTab, mobileVerifiedTokenRef, normalizeUploadedUrl,
     openEditSheet, paymentMethod, paymentProofNote, paymentProofPreview, pendingStoreCover, pendingStoreCoverRef, pendingStoreLogo, pendingStoreLogoRef,
@@ -2985,7 +2987,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     selectedTicket, setActiveImageIndex, setActiveTab, setAdminItemsRefreshKey, setAdminSubTab, setAdminUser,
     setAgreeTermsError, setAnalyticsData, setAnalyticsLoading, setBackupPasswordError, setBackupPasswordForm, setBackupPasswordLoading,
     setBackupPasswordSuccess, setCreateStoreError, setCreateStoreFieldErrors, setCreateStoreForm, setCreateStoreLoading, setCreateStoreSlugStatus,
-    setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudLoading,
+    setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImageFocus, setCrudImages, setCrudLoading,
     setCrudMode, setCustomClass, setCustomConservationStatus, setCustomDomainLoading, setCustomHabitat, setCustomShippingCoverage,
     setEditId, setEditingModerationMeta, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading,
     setInlineStoreWaError, setInlineStoreWaNumber, setIsBatchUploading, setIsCreatingTicket, setIsDetailActive, setIsFirstTimeLogin, setIsFreePrice,
@@ -3148,7 +3150,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     clearCrudFieldError, closeAttachmentLightbox, closeCancelModalWithAnimation, closeQuickPolicySheet, closeSheetWithAnimation, closingSheet,
     couponInput, couponMsg, couponValidating, createAdminSheetDragHandlers, createStoreError, createStoreFieldErrors,
     createStoreForm, createStoreLoading, createStoreSlugChecking, createStoreSlugStatus, crudDropdownPicker, crudError,
-    crudFieldErrors, crudForm, crudImages, crudLoading, crudMode, csatComment,
+    crudFieldErrors, crudForm, crudImageFocus, crudImages, crudLoading, crudMode, csatComment,
     csatHoverRating, csatRating, customClass, customConservationStatus, customShippingCoverage, debouncedSearch,
     deleteMasterModalData, detailHeaderRef, docPreview, dynamicFaqs, dynamicPlatformLandingMobileLogo, dynamicPlatformLightLogo,
     editingModerationMeta, error, expandedFaq, exportFormat, extendingActivity, externalUrlWarning,
@@ -3198,7 +3200,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setAdminSubTab, setAgreeTerms, setAgreeTermsError, setAnalyticsPeriod, setAppliedCoupon, setArchiveConfirmModal,
     setAttachmentLightbox, setBackupPasswordForm, setCategorySearch, setClassFilter, setCouponInput, setCouponMsg,
     setCouponValidating, setCreateStoreFieldErrors, setCreateStoreForm, setCrudDropdownPicker, setCrudError, setCrudForm,
-    setCrudImageFiles, setCrudImages, setCrudLoading, setCsatComment, setCsatRating, setCustomClass,
+    setCrudImageFiles, setCrudImageFocus, setCrudImages, setCrudLoading, setCsatComment, setCsatRating, setCustomClass,
     setDeleteMasterModalData, setDocPreview, setExpandedFaq, setExportFormat, setExternalUrlWarning, setFaunaToDelete,
     setFieldErrors, setFirstPasswordFieldErrors, setFirstPasswordForm, setGatewayActivationSuccess, setGatewayOrderTerminal, setHabitatFilter,
     setHeroDragOffset, setInlineStoreWaError, setInlineStoreWaNumber, setIsChangingTypeInEditor, setIsCreatingTicket, setIsDetailActive,

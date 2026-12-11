@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
-import { Archive, ArrowRight, Compass, Tag } from 'lucide-react';
+import { Archive, ArrowRight, Compass, Star, Tag } from 'lucide-react';
 import {
   formatCatalogCardSpecLine,
   getCatalogStatusBadgeBg,
   type CatalogCardItemLike,
 } from './catalogCardHelpers';
+import {
+  isProductFeatured,
+  resolvePrimaryImageFocus,
+  resolveProductPromoDisplay,
+} from './productFocusAndPromo';
 import { toProductCardThumbnailUrl } from '../media/productThumbnailUrl';
 import './publicProductCard.css';
 
@@ -59,6 +64,9 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
 
   const statusBg = getCatalogStatusBadgeBg(item.conservation_status);
   const isArchived = item.is_active === false;
+  const isFeatured = isProductFeatured(item);
+  const imageFocus = resolvePrimaryImageFocus(item);
+  const promo = resolveProductPromoDisplay(item.price, item.compare_at_price);
   const hasAction = variant === 'catalog' && Boolean(actionSlot);
   const specLine = variant === 'catalog' ? formatCatalogCardSpecLine(item) : '';
   const HeadingTag = headingLevel;
@@ -102,6 +110,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
             decoding="async"
             fetchPriority={imagePriority === 'high' ? 'high' : undefined}
             className="catavor-product-card__img"
+            style={{ objectPosition: imageFocus }}
             onLoad={() => setImgLoaded(true)}
             onError={() => {
               if (fallbackStage === 'thumb' && originalSrc && imgSrc !== originalSrc) {
@@ -119,7 +128,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
           />
         )}
 
-        {(statusBg || isArchived) && (
+        {(statusBg || isArchived || isFeatured) && (
           <div
             className={
               hasAction
@@ -127,6 +136,13 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
                 : 'catavor-product-card__badges'
             }
           >
+            {isFeatured && (
+              <div className="catavor-product-card__featured-pill" title="Item Unggulan">
+                <Star size={10} fill="currentColor" strokeWidth={2.2} style={{ flexShrink: 0 }} />
+                <span>UNGGULAN</span>
+              </div>
+            )}
+
             {statusBg && item.conservation_status && (
               <div
                 title={item.conservation_status}
@@ -183,7 +199,18 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
 
         <footer className="catavor-product-card__footer">
           <div className="catavor-product-card__price-wrap">
-            <span className="catavor-product-card__price-label">Harga</span>
+            {promo.hasDiscount && promo.compareAtPrice ? (
+              <div className="catavor-product-card__promo-row">
+                <del className="catavor-product-card__compare-price">
+                  {formatPrice(promo.compareAtPrice)}
+                </del>
+                <span className="catavor-product-card__discount-pill">
+                  -{promo.discountPercent}%
+                </span>
+              </div>
+            ) : (
+              <span className="catavor-product-card__price-label">Harga</span>
+            )}
             <span className="catavor-product-card__price">
               {formatPrice(Number(item.price || 0))}
             </span>

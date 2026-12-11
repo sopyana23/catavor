@@ -16,6 +16,7 @@ import { resolveRecommendationsList } from '../../../shared/catalog/catalogMetri
 import { processBatchProductPhotoSelections } from '../../../shared/upload/batchProductPhotos';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { createSmartHeaderScrollState, stepSmartHeaderScroll } from '../utils/mobileSmartHeaderScroll';
+import { DEFAULT_IMAGE_FOCUS, normalizeImageFocus } from '../../../shared/catalog/productFocusAndPromo';
 
 export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
   const {
@@ -27,6 +28,7 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     adminUser,
     catalogScrollYRef,
     crudImageFiles,
+    crudImageFocus,
     crudImages,
     detailRecommendations,
     exitProductTypeSelectorRef,
@@ -70,6 +72,7 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     setCrudFieldErrors,
     setCrudForm,
     setCrudImageFiles,
+    setCrudImageFocus,
     setCrudImages,
     setCustomClass,
     setDeleteMasterModalData,
@@ -1087,6 +1090,11 @@ useEffect(() => {
     const newFiles = [...crudImageFiles]
     newFiles[index] = file
     setCrudImageFiles(newFiles)
+    setCrudImageFocus?.((prev: string[]) => {
+      const next = Array.isArray(prev) ? [...prev] : [];
+      next[index] = DEFAULT_IMAGE_FOCUS;
+      return next;
+    })
   }
 
   // Handle Multiple Files Selection at once with Instant Local Previews (Deferred Upload: 0 Network, 0 Storage Leak)
@@ -1095,10 +1103,10 @@ useEffect(() => {
     if (selectedList.length === 0) return
     setCrudError(null)
 
-    const existingPairs: { url: string; file: File | null }[] = []
+    const existingPairs: { url: string; file: File | null; focus: string }[] = []
     crudImages.forEach((u: any, i: any) => {
       if (String(u || '').trim()) {
-        existingPairs.push({ url: u, file: crudImageFiles[i] || null })
+        existingPairs.push({ url: u, file: crudImageFiles[i] || null, focus: normalizeImageFocus(crudImageFocus?.[i]) })
       }
     })
 
@@ -1113,10 +1121,11 @@ useEffect(() => {
       if (result.accepted.length > 0) {
         const combinedPairs = [
           ...existingPairs,
-          ...result.accepted.map((sel) => ({ url: sel.previewUrl, file: sel.file })),
+          ...result.accepted.map((sel) => ({ url: sel.previewUrl, file: sel.file, focus: DEFAULT_IMAGE_FOCUS })),
         ].slice(0, MAX_PRODUCT_PHOTOS)
         setCrudImages(combinedPairs.map((p) => p.url))
         setCrudImageFiles(combinedPairs.map((p) => p.file))
+        setCrudImageFocus?.(combinedPairs.map((p) => p.focus))
       }
 
       if (result.feedbackTone === 'error') {

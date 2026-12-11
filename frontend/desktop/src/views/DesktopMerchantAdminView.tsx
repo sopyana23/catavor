@@ -2,6 +2,7 @@ import React from 'react';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
+import { isProductFeatured, resolvePrimaryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';
 import { PendingPaymentBanner } from '../../../shared/finance/PendingPaymentBanner';
@@ -15,7 +16,7 @@ import { appendViewParam, resolveAuthenticatedRedirect } from '../utils/authSync
 import { smartBack } from '../utils/navigation';
 import { normalizeNotification, parseModerationCase } from '../utils/notificationHelpers';
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
-import { AlertCircle, Archive, ArrowLeft, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Clock, Edit3, Eye, FileText, Layers, Loader, Loader2, Lock, Mail, MessageSquare, Paperclip, RefreshCw, RotateCcw, Scale, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Store, User, X } from 'lucide-react';
+import { AlertCircle, Archive, ArrowLeft, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Clock, Edit3, Eye, FileText, Layers, Loader, Loader2, Lock, Mail, MessageSquare, Paperclip, RefreshCw, RotateCcw, Scale, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Star, Store, User, X } from 'lucide-react';
 
 const PlatformRolePortal = React.lazy(() => import('../components/PlatformRolePortal').then(m => ({ default: m.PlatformRolePortal })))
 const MerchantAdminShell = React.lazy(() => import('../components/MerchantAdminShell').then(m => ({ default: m.MerchantAdminShell })))
@@ -2749,7 +2750,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                         alt={item.name}
                                         loading="lazy"
                                         decoding="async"
-                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: resolvePrimaryImageFocus(item) }}
                                         onError={(e) => {
                                           applyThumbnailErrorFallback(
                                             e.currentTarget,
@@ -2763,6 +2764,23 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                   <td>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                                       <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.88rem' }}>{item.name}</span>
+                                      {isProductFeatured(item) && (
+                                        <span style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '0.2rem',
+                                          padding: '0.12rem 0.42rem',
+                                          borderRadius: '5px',
+                                          fontSize: '0.66rem',
+                                          fontWeight: 800,
+                                          backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                                          color: 'var(--status-warning-text, #d97706)',
+                                          border: '1px solid rgba(245, 158, 11, 0.35)'
+                                        }}>
+                                          <Star size={10} fill="currentColor" strokeWidth={2.2} />
+                                          <span>Unggulan</span>
+                                        </span>
+                                      )}
                                     </div>
                                     <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                                       <span>{formatCatalogCardSpecLine(item) || item.class || '-'}</span>
@@ -2791,9 +2809,26 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                     </span>
                                   </td>
                                   <td>
-                                    <div style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.88rem' }}>
-                                      {formatRupiah(item.price)}
-                                    </div>
+                                    {(() => {
+                                      const promo = resolveProductPromoDisplay(item.price, item.compare_at_price);
+                                      return (
+                                        <div>
+                                          <div style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.88rem' }}>
+                                            {formatRupiah(item.price)}
+                                          </div>
+                                          {promo.hasDiscount && promo.compareAtPrice !== null && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.15rem', flexWrap: 'wrap' }}>
+                                              <del style={{ fontSize: '0.72rem', color: 'var(--text-muted, #94a3b8)' }}>
+                                                {formatRupiah(promo.compareAtPrice)}
+                                              </del>
+                                              <span style={{ fontSize: '0.66rem', fontWeight: 800, color: 'var(--status-danger-text, #dc2626)' }}>
+                                                -{promo.discountPercent}%
+                                              </span>
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    })()}
                                   </td>
                                   <td>
                                     {(() => {

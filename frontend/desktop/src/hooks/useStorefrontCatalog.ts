@@ -4,6 +4,7 @@ import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { readSafeLocalJson } from '../../../shared/feedback/lazyWithRetry';
 import { deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
+import { isProductFeatured } from '../../../shared/catalog/productFocusAndPromo';
 import type { GatewayActivationSuccessData, GatewayOrderTerminalData } from '../../../shared/finance/GatewayCheckoutExperience';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { type PlatformFaqItem, resolvePlatformIdentity } from '../../../shared/platform/companyProfile';
@@ -488,8 +489,13 @@ export function useStorefrontCatalog(ctx: {
       } else if (sortBy === 'oldest') {
         result.sort((a, b) => a.id - b.id);
       } else {
-        // 'newest' default
-        result.sort((a, b) => b.id - a.id);
+        // 'newest' default pins Featured items first, then latest created ID
+        result.sort((a, b) => {
+          const fa = isProductFeatured(a) ? 1 : 0;
+          const fb = isProductFeatured(b) ? 1 : 0;
+          if (fa !== fb) return fb - fa;
+          return b.id - a.id;
+        });
       }
   
       return result;

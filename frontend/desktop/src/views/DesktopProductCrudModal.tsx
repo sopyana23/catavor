@@ -16,6 +16,9 @@ import {
   parseMeasuredValue,
 } from '../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../shared/catalog/itemFormValidation';
+import { ImageFocalPointEditor } from '../../../shared/catalog/ImageFocalPointEditor';
+import { DEFAULT_IMAGE_FOCUS, normalizeImageFocus } from '../../../shared/catalog/productFocusAndPromo';
+import { SharedPromoAndFeaturedFields } from '../../../shared/catalog/SharedPromoAndFeaturedFields';
 import { snapshotSelectedFiles } from '../../../shared/upload/batchProductPhotos';
 import { applyPhoneInputWithCaret, formatPhoneInputText, getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
@@ -23,7 +26,7 @@ import { LazyRichTextarea as RichTextarea } from '../components/LazyRichTextarea
 import { VideoPreviewInput } from '../components/VideoEmbed';
 import { formatPhoneNumber, getAvailabilityStatusOptions, getItemTypeFormConfig, type ItemCategoryType } from '../constants/catalogDomainConstants';
 import { restoreTypeDraft, snapshotTypeDraft } from '../utils/catalogDraftBuffer';
-import { AlertTriangle, Archive, ArrowLeft, Building2, Check, FileCode, HelpCircle, Image, Loader, MessageCircle, Package, PawPrint, Plus, ShieldAlert, Smartphone, Sparkles, Sprout, Star, Tag, Trash2, Upload, Utensils, Wrench, X } from 'lucide-react';
+import { AlertTriangle, Archive, ArrowLeft, Building2, Check, Crosshair, FileCode, HelpCircle, Image, Loader, MessageCircle, Package, PawPrint, Plus, ShieldAlert, Smartphone, Sparkles, Sprout, Star, Tag, Trash2, Upload, Utensils, Wrench, X } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -36,6 +39,7 @@ export interface DesktopProductCrudModalProps {
   crudError: any;
   crudFieldErrors: any;
   crudForm: { purchase_links: any[]; [key: string]: any };
+  crudImageFocus?: string[];
   crudImages: any[];
   crudLoading: any;
   crudMode: any;
@@ -65,6 +69,7 @@ export interface DesktopProductCrudModalProps {
   setCrudFieldErrors: FlexibleSetter;
   setCrudForm: FlexibleSetter;
   setCrudImageFiles: FlexibleSetter;
+  setCrudImageFocus?: FlexibleSetter;
   setCrudImages: FlexibleSetter;
   setCustomClass: FlexibleSetter;
   setInlineStoreWaError: FlexibleSetter;
@@ -90,6 +95,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
   crudError,
   crudFieldErrors,
   crudForm,
+  crudImageFocus,
   crudImages,
   crudLoading,
   crudMode,
@@ -119,6 +125,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
   setCrudFieldErrors,
   setCrudForm,
   setCrudImageFiles,
+  setCrudImageFocus,
   setCrudImages,
   setCustomClass,
   setInlineStoreWaError,
@@ -137,6 +144,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
   uploadProgressText,
   uploadingIndex
 }) => {
+  const [expandedFocusIndex, setExpandedFocusIndex] = React.useState<number | null>(null);
   return (
     ((() => {
         const typeConfig = getItemTypeFormConfig(crudForm.product_type);
@@ -664,8 +672,9 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                           if (nextIsFree) {
                             if (Number(crudForm.price) > 0) lastPaidPriceRef.current = Number(crudForm.price);
                             setIsFreePrice(true);
-                            setCrudForm(prev => ({ ...prev, price: 0 }));
+                            setCrudForm(prev => ({ ...prev, price: 0, compare_at_price: '' }));
                             clearCrudFieldError('price');
+                            clearCrudFieldError('compare_at_price');
                           } else {
                             setIsFreePrice(false);
                             setCrudForm(prev => ({ ...prev, price: lastPaidPriceRef.current > 0 ? lastPaidPriceRef.current : 0 }));
@@ -755,6 +764,22 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     </>
                   )}
                 </div>
+
+                <SharedPromoAndFeaturedFields
+                  price={crudForm.price}
+                  compareAtPrice={crudForm.compare_at_price}
+                  isFreePrice={isFreePrice}
+                  isFeatured={Boolean(crudForm.is_featured)}
+                  compareAtError={crudFieldErrors.compare_at_price}
+                  parseRupiahInput={parseRupiahInput}
+                  onChangeCompareAtPrice={(nextVal) => {
+                    setCrudForm((prev: any) => ({ ...prev, compare_at_price: nextVal }));
+                    clearCrudFieldError('compare_at_price');
+                  }}
+                  onToggleFeatured={(nextFeatured) => {
+                    setCrudForm((prev: any) => ({ ...prev, is_featured: nextFeatured }));
+                  }}
+                />
 
                 {/* Status Ketersediaan Kontekstual (Universal untuk Seluruh 7 Tipe Katalog) */}
                 <div className="form-group" data-field-key="conservation_status" style={{ marginBottom: 0 }}>
@@ -1726,6 +1751,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                               onClick={() => {
                                 setCrudImages([...crudImages, ''])
                                 setCrudImageFiles(prev => [...prev, null])
+                                setCrudImageFocus?.((prev: string[]) => [...(Array.isArray(prev) ? prev : []), DEFAULT_IMAGE_FOCUS])
                               }}
                             >
                               <span>+ Tambah Baris</span>
@@ -1735,8 +1761,13 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                        {crudImages.map((imgUrl, index) => (
-                          <div key={index} style={{ display: 'flex', gap: '0.85rem', alignItems: 'center', background: 'var(--bg-deep)', padding: '0.7rem 0.85rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)' }}>
+                        {crudImages.map((imgUrl, index) => {
+                          const normalizedFocus = normalizeImageFocus(crudImageFocus?.[index]);
+                          const hasPreviewUrl = Boolean(String(imgUrl || '').trim());
+                          const isFocusExpanded = expandedFocusIndex === index && hasPreviewUrl;
+                          return (
+                          <div key={index} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', background: 'var(--bg-deep)', padding: '0.7rem 0.85rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)' }}>
+                          <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'center' }}>
                             {/* Role Badge: Sampul Utama vs Foto Tambahan */}
                             <div style={{ minWidth: '78px', textAlign: 'center', flexShrink: 0 }}>
                               {index === 0 ? (
@@ -1779,7 +1810,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                 <img 
                                   src={normalizeUploadedUrl(imgUrl)} 
                                   alt={`Preview ${index + 1}`} 
-                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: normalizedFocus }} 
                                   onError={(e) => { 
                                     e.currentTarget.onerror = null; 
                                     e.currentTarget.src = BROKEN_IMG_FALLBACK; 
@@ -1821,6 +1852,11 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                     next[index] = null
                                     return next
                                   })
+                                  setCrudImageFocus?.((prev: string[]) => {
+                                    const next = Array.isArray(prev) ? [...prev] : [];
+                                    next[index] = DEFAULT_IMAGE_FOCUS;
+                                    return next;
+                                  });
                                 }}
                                 style={{ height: '38px', fontSize: '0.84rem', ...(index === 0 ? catalogInvalidInputStyle(crudFieldErrors.photos) : undefined) }}
                               />
@@ -1841,6 +1877,34 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                   }}
                                 />
                               </label>
+
+                              {hasPreviewUrl && (
+                                <button
+                                  type="button"
+                                  className="btn-secondary"
+                                  aria-label={`Atur titik fokus foto ${index + 1}`}
+                                  onClick={() => setExpandedFocusIndex(isFocusExpanded ? null : index)}
+                                  style={{
+                                    padding: '0 0.75rem',
+                                    height: '38px',
+                                    borderRadius: '0.45rem',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.35rem',
+                                    cursor: 'pointer',
+                                    whiteSpace: 'nowrap',
+                                    borderColor: isFocusExpanded ? 'var(--primary)' : undefined,
+                                    color: isFocusExpanded ? 'var(--primary)' : undefined,
+                                    backgroundColor: isFocusExpanded ? 'var(--primary-glow)' : undefined
+                                  }}
+                                  title="Atur titik fokus area terpenting foto"
+                                >
+                                  <Crosshair size={14} />
+                                  <span>Fokus ({normalizedFocus})</span>
+                                </button>
+                              )}
                             </div>
 
                             {/* Delete Row Button */}
@@ -1856,6 +1920,8 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                   const newImages = crudImages.filter((_, i) => i !== index)
                                   setCrudImages(newImages)
                                   setCrudImageFiles(prev => prev.filter((_: any, i: number) => i !== index))
+                                  setCrudImageFocus?.((prev: string[]) => Array.isArray(prev) ? prev.filter((_, i) => i !== index) : [DEFAULT_IMAGE_FOCUS])
+                                  setExpandedFocusIndex(prev => prev === index ? null : (prev !== null && prev > index ? prev - 1 : prev))
                                 }}
                                 title="Hapus baris foto ini"
                               >
@@ -1863,7 +1929,24 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                               </button>
                             )}
                           </div>
-                        ))}
+                          {isFocusExpanded && (
+                            <ImageFocalPointEditor
+                              imageUrl={normalizeUploadedUrl(imgUrl)}
+                              focus={normalizedFocus}
+                              onChange={(nextFocus) => {
+                                setCrudImageFocus?.((prev: string[]) => {
+                                  const base = Array.isArray(prev) ? [...prev] : crudImages.map(() => DEFAULT_IMAGE_FOCUS);
+                                  while (base.length < crudImages.length) base.push(DEFAULT_IMAGE_FOCUS);
+                                  base[index] = nextFocus;
+                                  return base;
+                                });
+                              }}
+                              onClose={() => setExpandedFocusIndex(null)}
+                            />
+                          )}
+                          </div>
+                          );
+                        })}
                       </div>
                       <CatalogFieldError message={crudFieldErrors.photos} />
                     </div>

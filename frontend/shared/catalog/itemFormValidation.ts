@@ -1,3 +1,5 @@
+import { validateCompareAtPrice } from './productFocusAndPromo.ts';
+
 /**
  * Shared Catalog Item Form Validation & Free-Price Formatting Helpers
  *
@@ -16,6 +18,7 @@ export interface CatalogItemValidationInput {
   name?: string | null;
   category?: string | null;
   price?: number | string | null;
+  compareAtPrice?: number | string | null;
   isFreePrice?: boolean;
   minOrder?: number | string | null;
   conservationStatus?: string | null;
@@ -149,6 +152,11 @@ export function validateCatalogItemForm(input: CatalogItemValidationInput): Cata
     if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
       setErr('price', 'Harga wajib diisi minimal Rp 1, atau aktifkan opsi Gratis.');
     }
+  }
+
+  const compareAtErr = validateCompareAtPrice(input.price, input.compareAtPrice, Boolean(input.isFreePrice));
+  if (compareAtErr) {
+    setErr('compare_at_price', compareAtErr);
   }
 
   if (pType !== 'service' && pType !== 'property') {

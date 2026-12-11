@@ -21,11 +21,14 @@ func productListSelectColumns(includeModerationMeta bool) []string {
 		"products.diet",
 		"products.conservation_status",
 		"products.price",
+		"products.compare_at_price",
+		"products.is_featured",
 		"products.min_order",
 		"products.max_order",
 		"products.video_url",
 		"products.is_shipping_available",
 		"products.image_url",
+		"products.primary_image_focus",
 		"products.product_type",
 		"products.attributes",
 		"products.is_active",
@@ -60,7 +63,7 @@ func applyProductListPreloads(q *gorm.DB) *gorm.DB {
 			return db.Select("id, store_id, name, slug, product_type, sort_order, is_active")
 		}).
 		Preload("Images", func(db *gorm.DB) *gorm.DB {
-			return db.Select("id, product_id, image_url, sort_order, is_primary").Order("sort_order ASC, id ASC")
+			return db.Select("id, product_id, image_url, focal_point, sort_order, is_primary").Order("sort_order ASC, id ASC")
 		}).
 		Preload("Variants", func(db *gorm.DB) *gorm.DB {
 			return db.Select("id, product_id, variant_name, sku, price_override, stock_qty, is_active").Where("is_active = true").Order("id ASC")

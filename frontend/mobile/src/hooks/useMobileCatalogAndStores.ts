@@ -5,6 +5,7 @@ import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { describeAulaaChannelLabel, resolveEnabledPaymentFamilies, describeActiveManualChannels } from '../../../shared/finance/checkoutPaymentUtils';
 import { normalizeNotification } from '../utils/notificationHelpers';
 import { type CatalogMetricsFacetsPayload, deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
+import { isProductFeatured } from '../../../shared/catalog/productFocusAndPromo';
 import { type Fauna, type ItemCategoryType, isCatalogChooserRoute, isTokenExpired, resolveActiveStoreSlug, type UserStoreSummary, type SupportTicket, type TicketAttachment } from '../utils/mobileAppConstants';
 import { API_BASE } from '../utils/apiClient';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
@@ -797,8 +798,13 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     } else if (sortBy === 'oldest') {
       result.sort((a: any, b: any) => a.id - b.id);
     } else {
-      // 'newest' default
-      result.sort((a: any, b: any) => b.id - a.id);
+      // 'newest' default pins Featured items first, then latest created ID
+      result.sort((a: any, b: any) => {
+        const fa = isProductFeatured(a) ? 1 : 0;
+        const fb = isProductFeatured(b) ? 1 : 0;
+        if (fa !== fb) return fb - fa;
+        return b.id - a.id;
+      });
     }
 
     return result;

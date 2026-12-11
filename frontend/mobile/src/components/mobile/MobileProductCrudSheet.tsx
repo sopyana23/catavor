@@ -1,6 +1,6 @@
 import { getItemTypeFormConfig, getAvailabilityStatusOptions, formatPhoneNumber } from '../../utils/mobileAppConstants';
 import { smartBack } from '../../utils/navigation';
-import { ChevronLeft, RefreshCw, ShieldAlert, Layers, ChevronDown, CheckCircle, Package, ShieldCheck, MapPin, Home, Award, Compass, Utensils, Sprout, Sun, Droplets, Loader, Upload, Plus, Star, Image, Trash2, Lightbulb, HelpCircle, AlertTriangle, Smartphone, X, MessageCircle, Archive } from 'lucide-react';
+import { ChevronLeft, RefreshCw, ShieldAlert, Layers, ChevronDown, CheckCircle, Crosshair, Package, ShieldCheck, MapPin, Home, Award, Compass, Utensils, Sprout, Sun, Droplets, Loader, Upload, Plus, Star, Image, Trash2, Lightbulb, HelpCircle, AlertTriangle, Smartphone, X, MessageCircle, Archive } from 'lucide-react';
 import { snapshotTypeDraft } from '../../utils/catalogDraftBuffer';
 import { CatalogFieldError, CatalogFreePriceSwitch } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
@@ -19,6 +19,9 @@ import {
   parseMeasuredValue,
 } from '../../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../../shared/catalog/itemFormValidation';
+import { ImageFocalPointEditor } from '../../../../shared/catalog/ImageFocalPointEditor';
+import { DEFAULT_IMAGE_FOCUS, normalizeImageFocus } from '../../../../shared/catalog/productFocusAndPromo';
+import { SharedPromoAndFeaturedFields } from '../../../../shared/catalog/SharedPromoAndFeaturedFields';
 import { snapshotSelectedFiles } from '../../../../shared/upload/batchProductPhotos';
 import { VideoPreviewInput } from '../VideoEmbed';
 import { applyPhoneInputWithCaret, formatPhoneInputText, getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
@@ -30,6 +33,7 @@ export interface MobileProductCrudSheetProps {
 }
 
 export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ ctx }) => {
+  const [expandedFocusIndex, setExpandedFocusIndex] = React.useState<number | null>(null);
   const {
     BROKEN_IMG_FALLBACK,
     MAX_PRODUCT_PHOTOS,
@@ -37,6 +41,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
     crudError,
     crudFieldErrors,
     crudForm,
+    crudImageFocus,
     crudImages,
     crudLoading,
     crudMode,
@@ -68,6 +73,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
     setCrudError,
     setCrudForm,
     setCrudImageFiles,
+    setCrudImageFocus,
     setCrudImages,
     setCustomClass,
     setInlineStoreWaError,
@@ -334,8 +340,9 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                           if (nextIsFree) {
                             if (Number(crudForm.price) > 0) lastPaidPriceRef.current = Number(crudForm.price);
                             setIsFreePrice(true);
-                            setCrudForm((prev: any) => ({ ...prev, price: 0 }));
+                            setCrudForm((prev: any) => ({ ...prev, price: 0, compare_at_price: '' }));
                             clearCrudFieldError('price');
+                            clearCrudFieldError('compare_at_price');
                           } else {
                             setIsFreePrice(false);
                             setCrudForm((prev: any) => ({ ...prev, price: lastPaidPriceRef.current > 0 ? lastPaidPriceRef.current : 0 }));
@@ -378,6 +385,23 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                     <CatalogFieldError message={!isFreePrice ? crudFieldErrors.price : undefined} />
                   </div>
                 </div>
+
+                <SharedPromoAndFeaturedFields
+                  price={crudForm.price}
+                  compareAtPrice={crudForm.compare_at_price}
+                  isFreePrice={isFreePrice}
+                  isFeatured={Boolean(crudForm.is_featured)}
+                  compareAtError={crudFieldErrors.compare_at_price}
+                  parseRupiahInput={parseRupiahInput}
+                  onChangeCompareAtPrice={(nextVal) => {
+                    setCrudForm((prev: any) => ({ ...prev, compare_at_price: nextVal }));
+                    clearCrudFieldError('compare_at_price');
+                  }}
+                  onToggleFeatured={(nextFeatured) => {
+                    setCrudForm((prev: any) => ({ ...prev, is_featured: nextFeatured }));
+                  }}
+                  compact={true}
+                />
 
                 {/* Batas Pembelian: Minimal & Maksimal Beli (Dikecualikan dari Jasa) */}
                 {typeConfig.minOrderLabel && (
@@ -1900,6 +1924,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                               onClick={() => {
                                 setCrudImages([...crudImages, ''])
                                 setCrudImageFiles((prev: any) => [...prev, null])
+                                setCrudImageFocus?.((prev: string[]) => [...(Array.isArray(prev) ? prev : []), DEFAULT_IMAGE_FOCUS])
                               }}
                             >
                               <Plus size={13} />
@@ -1910,8 +1935,13 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                        {crudImages.map((imgUrl: any, index: any) => (
-                          <div key={index} style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', background: 'var(--card-bg-gradient)', padding: '0.5rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', width: '100%', maxWidth: '100%', boxSizing: 'border-box', minWidth: 0 }}>
+                        {crudImages.map((imgUrl: any, index: any) => {
+                          const normalizedFocus = normalizeImageFocus(crudImageFocus?.[index]);
+                          const hasPreviewUrl = Boolean(String(imgUrl || '').trim());
+                          const isFocusExpanded = expandedFocusIndex === index && hasPreviewUrl;
+                          return (
+                          <div key={index} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--card-bg-gradient)', padding: '0.5rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', width: '100%', maxWidth: '100%', boxSizing: 'border-box', minWidth: 0 }}>
+                          <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%', maxWidth: '100%', boxSizing: 'border-box', minWidth: 0 }}>
                             {/* Role Badge: Sampul vs Nomor Foto */}
                             <div style={{ minWidth: '50px', textAlign: 'center', flexShrink: 0 }}>
                               {index === 0 ? (
@@ -1954,7 +1984,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                                 <img
                                   src={normalizeUploadedUrl(imgUrl)}
                                   alt={`Preview ${index + 1}`}
-                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: normalizedFocus }}
                                   onError={(e) => {
                                     e.currentTarget.onerror = null;
                                     e.currentTarget.src = BROKEN_IMG_FALLBACK;
@@ -1995,6 +2025,11 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                                     next[index] = null
                                     return next
                                   })
+                                  setCrudImageFocus?.((prev: string[]) => {
+                                    const next = Array.isArray(prev) ? [...prev] : [];
+                                    next[index] = DEFAULT_IMAGE_FOCUS;
+                                    return next;
+                                  });
                                 }}
                                 style={{
                                   height: '36px',
@@ -2071,13 +2106,64 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                                   const newImages = crudImages.filter((_: any, i: any) => i !== index)
                                   setCrudImages(newImages)
                                   setCrudImageFiles((prev: any) => prev.filter((_: any, i: any) => i !== index))
+                                  setCrudImageFocus?.((prev: string[]) => Array.isArray(prev) ? prev.filter((_, i) => i !== index) : [DEFAULT_IMAGE_FOCUS])
+                                  setExpandedFocusIndex(prev => prev === index ? null : (prev !== null && prev > index ? prev - 1 : prev))
                                 }}
                               >
                                 <Trash2 size={14} />
                               </button>
                             )}
                           </div>
-                        ))}
+                          {hasPreviewUrl && (
+                            <button
+                              type="button"
+                              aria-label={`Atur titik fokus foto ${index + 1}`}
+                              onClick={() => setExpandedFocusIndex(isFocusExpanded ? null : index)}
+                              style={{
+                                width: '100%',
+                                minHeight: '44px',
+                                padding: '0 0.75rem',
+                                borderRadius: '0.45rem',
+                                border: isFocusExpanded ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                backgroundColor: isFocusExpanded ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                color: isFocusExpanded ? 'var(--primary)' : 'var(--text-secondary)',
+                                fontSize: '0.75rem',
+                                fontWeight: 700,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                cursor: 'pointer',
+                                boxSizing: 'border-box'
+                              }}
+                            >
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                <Crosshair size={14} />
+                                <span>{isFocusExpanded ? 'Tutup Pengaturan Fokus' : 'Atur Titik Fokus Foto'}</span>
+                              </span>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                {normalizedFocus}
+                              </span>
+                            </button>
+                          )}
+                          {isFocusExpanded && (
+                            <ImageFocalPointEditor
+                              imageUrl={normalizeUploadedUrl(imgUrl)}
+                              focus={normalizedFocus}
+                              compact={true}
+                              onChange={(nextFocus) => {
+                                setCrudImageFocus?.((prev: string[]) => {
+                                  const base = Array.isArray(prev) ? [...prev] : crudImages.map(() => DEFAULT_IMAGE_FOCUS);
+                                  while (base.length < crudImages.length) base.push(DEFAULT_IMAGE_FOCUS);
+                                  base[index] = nextFocus;
+                                  return base;
+                                });
+                              }}
+                              onClose={() => setExpandedFocusIndex(null)}
+                            />
+                          )}
+                          </div>
+                          );
+                        })}
                       </div>
                       <CatalogFieldError message={crudFieldErrors.photos} />
                     </div>

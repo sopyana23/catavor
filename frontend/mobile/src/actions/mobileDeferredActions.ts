@@ -22,6 +22,10 @@ import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 import { canManageDetailItem, sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import {
+  extractProductImageFocusList,
+  normalizeImageFocus,
+} from '../../../shared/catalog/productFocusAndPromo';
 
 export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.FormEvent) {
   const {
@@ -29,6 +33,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
     adminUser,
     crudForm,
     crudImageFiles,
+    crudImageFocus,
     crudImages,
     crudMode,
     customClass,
@@ -85,6 +90,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
       name: crudForm.name,
       category: selectedClass,
       price: isFreePrice ? 0 : crudForm.price,
+      compareAtPrice: isFreePrice ? 0 : crudForm.compare_at_price,
       isFreePrice,
       minOrder: crudForm.min_order,
       conservationStatus: selectedConservationStatus || crudForm.conservation_status,
@@ -178,6 +184,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
 
     // Phase 1: Upload any pending uncommitted local File objects to server
     const finalImageUrls: string[] = [];
+    const finalImageFocus: string[] = [];
 
     const totalToUpload = crudImageFiles.filter(Boolean).length;
     let uploadedCount = 0;
@@ -187,6 +194,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
       const file = crudImageFiles[i];
 
       if (!imgVal && !file) continue;
+      const resolvedFocus = normalizeImageFocus(crudImageFocus?.[i]);
 
       if (file) {
         uploadedCount++;
@@ -207,6 +215,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
           if (upRes.ok && upData.success && upData.url) {
             const permUrl = normalizeUploadedUrl(upData.url);
             finalImageUrls.push(permUrl);
+            finalImageFocus.push(resolvedFocus);
             if (imgVal.startsWith('blob:')) {
               try { URL.revokeObjectURL(imgVal); } catch { }
             }
@@ -229,6 +238,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
         }
       } else if (imgVal && !imgVal.startsWith('blob:')) {
         finalImageUrls.push(imgVal);
+        finalImageFocus.push(resolvedFocus);
       }
     }
 
@@ -271,6 +281,12 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
       ? (composePlantSizeSummary(cleanPlantHeight, cleanPotSize) || crudForm.attributes.plant_size || '')
       : '';
 
+    const finalPriceNum = isFreePrice ? 0 : Number(crudForm.price);
+    const parsedCompareAtRaw = !isFreePrice && crudForm.compare_at_price !== '' && crudForm.compare_at_price !== null && crudForm.compare_at_price !== undefined
+      ? Number(crudForm.compare_at_price)
+      : null;
+    const effectiveCompareAt = parsedCompareAtRaw && parsedCompareAtRaw > finalPriceNum ? parsedCompareAtRaw : null;
+
     const payload = {
       name: crudForm.name,
       scientific_name: (isFauna || isPlant) ? (crudForm.scientific_name || '') : '',
@@ -278,7 +294,9 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
       habitat: isFauna ? (selectedHabitat || '') : '',
       diet: isFauna ? (crudForm.diet || '') : '',
       conservation_status: effectiveAvailabilityStatus,
-      price: isFreePrice ? 0 : Number(crudForm.price),
+      price: finalPriceNum,
+      compare_at_price: effectiveCompareAt,
+      is_featured: Boolean(crudForm.is_featured),
       min_order: minOrderNum,
       max_order: maxOrderNum,
       video_url: crudForm.video_url || null,
@@ -286,6 +304,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
       description: crudForm.description,
       image_url: finalImageUrls[0],
       gallery_images: finalImageUrls,
+      image_focus: finalImageFocus,
       product_type: crudForm.product_type,
       is_active: crudForm.is_active !== false,
       attributes: {
@@ -338,6 +357,7 @@ export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.Fo
         warranty_info: crudForm.product_type === 'service' ? '' : crudForm.warranty_info,
         shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',
         images: finalImageUrls,
+        image_focus: finalImageFocus,
         purchase_links: crudForm.purchase_links.filter((link: any) => link.platform.trim() !== '' && link.url.trim() !== ''),
         enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
         enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
@@ -624,6 +644,7 @@ export async function runOpenEditSheet(ctx: Record<string, any>, rawItem: Fauna)
     setCrudFieldErrors,
     setCrudForm,
     setCrudImageFiles,
+    setCrudImageFocus,
     setCrudImages,
     setCrudMode,
     setCustomClass,
@@ -747,6 +768,8 @@ export async function runOpenEditSheet(ctx: Record<string, any>, rawItem: Fauna)
       diet: item.attributes?.diet || item.diet || '',
       conservation_status: item.conservation_status || getAvailabilityStatusOptions(itemType)[0].value,
       price: item.price,
+      compare_at_price: item.compare_at_price && Number(item.compare_at_price) > 0 ? Number(item.compare_at_price) : '',
+      is_featured: Boolean((item as any).is_featured),
       min_order: minOrderVal,
       max_order: maxOrderVal,
       video_url: item.video_url || '',
@@ -839,8 +862,10 @@ export async function runOpenEditSheet(ctx: Record<string, any>, rawItem: Fauna)
     const initialImages = item.detailed_info?.images && Array.isArray(item.detailed_info.images) && item.detailed_info.images.length > 0
       ? item.detailed_info.images
       : [item.image_url];
+    const initialImageFocus = extractProductImageFocusList(item, initialImages.length);
     setCrudImages(initialImages)
     setCrudImageFiles(initialImages.map(() => null))
+    setCrudImageFocus?.(initialImageFocus)
     setUploadProgressText(null)
     setCrudError(null)
     const itemPrice = Number(item.price || 0);

@@ -188,6 +188,7 @@ export function useCatalogCrudState(ctx: {
   const typeDraftsRef = useRef<MultiTypeDraftBuffer>(createInitialTypeDrafts('physical'));
   const [crudImages, setCrudImages] = useState<string[]>([''])
   const [crudImageFiles, setCrudImageFiles] = useState<(File | null)[]>([null])
+  const [crudImageFocus, setCrudImageFocus] = useState<string[]>(['50% 50%'])
   const [uploadProgressText, setUploadProgressText] = useState<string | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0)
   const [uploadingIndex] = useState<number | null>(null)
@@ -347,6 +348,7 @@ export function useCatalogCrudState(ctx: {
       setCrudForm(initialForm);
       setCrudImages(['']);
       setCrudImageFiles([null]);
+      setCrudImageFocus(['50% 50%']);
       setUploadProgressText(null);
       setCustomClass('');
       setShowCustomClassInput(false);
@@ -613,6 +615,7 @@ export function useCatalogCrudState(ctx: {
     crudFieldErrors,
     crudForm,
     crudImageFiles,
+    crudImageFocus,
     crudImages,
     crudLoading,
     crudMode,
@@ -670,6 +673,7 @@ export function useCatalogCrudState(ctx: {
     setCrudFieldErrors,
     setCrudForm,
     setCrudImageFiles,
+    setCrudImageFocus,
     setCrudImages,
     setCrudLoading,
     setCrudMode,
@@ -759,6 +763,7 @@ export function useCatalogCrudActions(ctx: {
   checkAuthResponse: (...args: any[]) => any;
   crudForm: any;
   crudImageFiles: any[];
+  crudImageFocus?: string[];
   crudImages: any[];
   crudMode: any;
   customClass: any;
@@ -803,6 +808,7 @@ export function useCatalogCrudActions(ctx: {
   setCrudFieldErrors: FlexibleSetter;
   setCrudForm: FlexibleSetter;
   setCrudImageFiles: FlexibleSetter;
+  setCrudImageFocus?: FlexibleSetter;
   setCrudImages: FlexibleSetter;
   setCrudLoading: FlexibleSetter;
   setCrudMode: FlexibleSetter;
@@ -850,7 +856,7 @@ export function useCatalogCrudActions(ctx: {
   typeDraftsRef: React.MutableRefObject<any>;
   view: any;
 }, _fwdRef: React.MutableRefObject<any>) {
-  const { activeDetailItemIdRef, activeDetailRequestIdRef, activeEditHydrateIdRef, adminTab, catalogMetrics, checkAuthResponse, crudForm, crudImageFiles, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, detailActionDropdownRef, detailRecommendations, editId, faunas, fetchMyQuota, getAuthHeaders, getStoreSlug, handleCloseDetail, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, isStoreOwner, itemToDelete, lastPaidPriceRef, loadData, masterCategories, masterCategoryContextTab, masterHabitats, masterShippingCoverages, masterStatuses, openCardActionMenuId, pendingStoreCover, pendingStoreLogo, platformSettings, resetCrudState, selectedFauna, serverAdminItems, serverCatalogItems, setActiveImageIndex, setAdminItemsRefreshKey, setAdminTab, setArchiveConfirmModal, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudLoading, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setDeleteMasterModalData, setDetailRecommendations, setEditId, setEditingModerationMeta, setInlineStoreWaError, setInlineStoreWaNumber, setIsBatchUploading, setIsDeletingItem, setIsDetailActive, setIsFreePrice, setItemToDelete, setOpenCardActionMenuId, setPendingStoreCover, setPendingStoreLogo, setRenameMasterModalData, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setShowDetailActionDropdown, setUploadProgressText, setView, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showDetailActionDropdown, showToast, storeQuota, storeSlug, storefrontWA, syncMasterOptionsFromStore, token, typeDraftsRef, view } = ctx;
+  const { activeDetailItemIdRef, activeDetailRequestIdRef, activeEditHydrateIdRef, adminTab, catalogMetrics, checkAuthResponse, crudForm, crudImageFiles, crudImageFocus, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, detailActionDropdownRef, detailRecommendations, editId, faunas, fetchMyQuota, getAuthHeaders, getStoreSlug, handleCloseDetail, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, isStoreOwner, itemToDelete, lastPaidPriceRef, loadData, masterCategories, masterCategoryContextTab, masterHabitats, masterShippingCoverages, masterStatuses, openCardActionMenuId, pendingStoreCover, pendingStoreLogo, platformSettings, resetCrudState, selectedFauna, serverAdminItems, serverCatalogItems, setActiveImageIndex, setAdminItemsRefreshKey, setAdminTab, setArchiveConfirmModal, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImageFocus, setCrudImages, setCrudLoading, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setDeleteMasterModalData, setDetailRecommendations, setEditId, setEditingModerationMeta, setInlineStoreWaError, setInlineStoreWaNumber, setIsBatchUploading, setIsDeletingItem, setIsDetailActive, setIsFreePrice, setItemToDelete, setOpenCardActionMenuId, setPendingStoreCover, setPendingStoreLogo, setRenameMasterModalData, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setShowDetailActionDropdown, setUploadProgressText, setView, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showDetailActionDropdown, showToast, storeQuota, storeSlug, storefrontWA, syncMasterOptionsFromStore, token, typeDraftsRef, view } = ctx;
 
   const handleThemeSelect = async (themeId: string, themeName: string, themeConfig?: any) => {
       const { runHandleThemeSelect } = await import('../actions/desktopDeferredActions');
@@ -1020,12 +1026,12 @@ export function useCatalogCrudActions(ctx: {
     };
   const openEditModal = async (rawItem: Fauna) => {
       const { runOpenEditModal } = await import('../actions/desktopDeferredActions');
-      return runOpenEditModal(rawItem, { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, isStoreOwner, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef, view });
+      return runOpenEditModal(rawItem, { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, isStoreOwner, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImageFocus, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef, view });
     };
   const handleFaunaSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
       const { runHandleFaunaSubmit } = await import('../actions/desktopDeferredActions');
-      return runHandleFaunaSubmit(e, { adminTab, crudForm, crudImageFiles, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, editId, fetchMyQuota, getAuthHeaders, getStoreSlug, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, loadData, normalizeUploadedUrl, platformSettings, resetCrudState, selectedFauna, setAdminItemsRefreshKey, setCrudError, setCrudFieldErrors, setCrudLoading, setInlineStoreWaError, setInlineStoreWaNumber, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setUploadProgressText, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showToast, storeSlug, storefrontWA, token, view });
+      return runHandleFaunaSubmit(e, { adminTab, crudForm, crudImageFiles, crudImageFocus, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, editId, fetchMyQuota, getAuthHeaders, getStoreSlug, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, loadData, normalizeUploadedUrl, platformSettings, resetCrudState, selectedFauna, setAdminItemsRefreshKey, setCrudError, setCrudFieldErrors, setCrudLoading, setInlineStoreWaError, setInlineStoreWaNumber, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setUploadProgressText, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showToast, storeSlug, storefrontWA, token, view });
     };
   const normalizeUploadedUrl = (rawUrl?: string): string => {
       if (!rawUrl) return '';
@@ -1054,10 +1060,15 @@ export function useCatalogCrudActions(ctx: {
         next[index] = file
         return next
       })
+      setCrudImageFocus?.((prev: string[]) => {
+        const next = Array.isArray(prev) ? [...prev] : [];
+        next[index] = '50% 50%';
+        return next;
+      });
     }
   const handleBatchImageUpload = async (files: FileList | File[]) => {
       const { runHandleBatchImageUpload } = await import('../actions/desktopDeferredActions');
-      return runHandleBatchImageUpload(files, { crudImageFiles, crudImages, setCrudError, setCrudImageFiles, setCrudImages, setIsBatchUploading, showToast });
+      return runHandleBatchImageUpload(files, { crudImageFiles, crudImageFocus, crudImages, setCrudError, setCrudImageFiles, setCrudImageFocus, setCrudImages, setIsBatchUploading, showToast });
     };
   const parseRupiahInput = (val: string) => {
       const clean = val.replace(/\D/g, '')

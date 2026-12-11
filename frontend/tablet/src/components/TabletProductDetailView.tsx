@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   MoreVertical,
   Sparkles,
+  Star,
   X,
   ZoomIn,
   Minus,
@@ -24,6 +25,7 @@ import {
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
+import { isProductFeatured, resolveGalleryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { ProductImportantInfoSection } from './TabletAboutComponents';
 import { AdSenseUnit } from './AdSenseUnit';
@@ -709,6 +711,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                     width: '100%',
                     aspectRatio: '1 / 1',
                     objectFit: 'cover',
+                    objectPosition: resolveGalleryImageFocus(selectedFauna, currentImgIdx),
                     display: 'block',
                     cursor: 'zoom-in',
                     transform: detailDragOffset !== 0 ? `translateX(${detailDragOffset}px)` : 'none',
@@ -864,7 +867,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: resolveGalleryImageFocus(selectedFauna, idx) }}
                         onError={(e) => {
                           applyThumbnailErrorFallback(e.currentTarget, img);
                         }}
@@ -878,12 +881,53 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
             {/* Right Column: Product Info & Specs */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div className="catavor-detail-hero-info">
-                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', marginBottom: '0.45rem', letterSpacing: '-0.02em' }}>
-                  {formatRupiah(selectedFauna.price)}
-                </div>
+                {(() => {
+                  const promo = resolveProductPromoDisplay(selectedFauna.price, selectedFauna.compare_at_price);
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
+                      <span style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', letterSpacing: '-0.02em' }}>
+                        {formatRupiah(selectedFauna.price)}
+                      </span>
+                      {promo.hasDiscount && promo.compareAtPrice !== null && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <del style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-muted, #94a3b8)' }}>
+                            {formatRupiah(promo.compareAtPrice)}
+                          </del>
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '0.14rem 0.45rem',
+                            borderRadius: '999px',
+                            fontSize: '0.74rem',
+                            fontWeight: 800,
+                            backgroundColor: 'rgba(220, 38, 38, 0.12)',
+                            color: 'var(--status-danger-text, #dc2626)',
+                            border: '1px solid rgba(220, 38, 38, 0.28)'
+                          }}>
+                            -{promo.discountPercent}%
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Badges Row */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                  {isProductFeatured(selectedFauna) && (
+                    <span
+                      className="catavor-detail-tag"
+                      style={{
+                        backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                        color: 'var(--status-warning-text, #d97706)',
+                        borderColor: 'rgba(245, 158, 11, 0.36)',
+                        fontWeight: 800
+                      }}
+                    >
+                      <Star size={12} fill="currentColor" strokeWidth={2.2} />
+                      UNGGULAN
+                    </span>
+                  )}
                   {selectedFauna.conservation_status && (
                     <span
                       className="catavor-detail-tag catavor-detail-status-badge"
@@ -1059,9 +1103,26 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
             <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
               Harga Produk
             </span>
-            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))' }}>
-              {formatRupiah(selectedFauna.price)}
-            </span>
+            {(() => {
+              const stickyPromo = resolveProductPromoDisplay(selectedFauna.price, selectedFauna.compare_at_price);
+              return (
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))' }}>
+                    {formatRupiah(selectedFauna.price)}
+                  </span>
+                  {stickyPromo.hasDiscount && stickyPromo.compareAtPrice !== null && (
+                    <>
+                      <del style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted, #94a3b8)' }}>
+                        {formatRupiah(stickyPromo.compareAtPrice)}
+                      </del>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--status-danger-text, #dc2626)' }}>
+                        -{stickyPromo.discountPercent}%
+                      </span>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>

@@ -18,6 +18,9 @@ import {
   parseMeasuredValue,
 } from '../../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../../shared/catalog/itemFormValidation';
+import { ImageFocalPointEditor } from '../../../../shared/catalog/ImageFocalPointEditor';
+import { DEFAULT_IMAGE_FOCUS, normalizeImageFocus } from '../../../../shared/catalog/productFocusAndPromo';
+import { SharedPromoAndFeaturedFields } from '../../../../shared/catalog/SharedPromoAndFeaturedFields';
 import { isPendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
 import { snapshotSelectedFiles } from '../../../../shared/upload/batchProductPhotos';
 import { applyPhoneInputWithCaret, formatPhoneInputText, getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
@@ -25,7 +28,7 @@ import { LazyRichTextarea as RichTextarea } from '../../components/LazyRichTexta
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
 import { VideoPreviewInput } from '../../components/VideoEmbed';
 import { formatPhoneNumber, getAvailabilityStatusOptions, getItemTypeFormConfig, parseRupiahInput } from '../../utils/catalogConfig';
-import { AlertTriangle, Archive, Check, ChevronRight, Droplets, Image as ImageIcon, MessageCircle, Package, Plus, RefreshCw, RotateCcw, Save, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Star, Sun, Tag, Trash2, Upload, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Archive, Check, ChevronRight, Crosshair, Droplets, Image as ImageIcon, MessageCircle, Package, Plus, RefreshCw, RotateCcw, Save, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Star, Sun, Tag, Trash2, Upload, X, XCircle } from 'lucide-react';
 
 export interface TabletProductCrudModalProps {
   clearProductFieldError: any;
@@ -55,6 +58,7 @@ export interface TabletProductCrudModalProps {
   lastPaidPriceRef: any;
   productFieldErrors: any;
   productForm: any;
+  productImageFocus?: string[];
   productPhotos: any;
   saving: any;
   selectedProductId: any;
@@ -64,6 +68,7 @@ export interface TabletProductCrudModalProps {
   setIsFreePrice: any;
   setIsSelectingProductType: any;
   setProductForm: any;
+  setProductImageFocus?: any;
   setSelectedProductId: any;
   setShowCustomClassInput: any;
   showCustomClassInput: any;
@@ -102,6 +107,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
   lastPaidPriceRef,
   productFieldErrors,
   productForm,
+  productImageFocus,
   productPhotos,
   saving,
   selectedProductId,
@@ -111,6 +117,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
   setIsFreePrice,
   setIsSelectingProductType,
   setProductForm,
+  setProductImageFocus,
   setSelectedProductId,
   setShowCustomClassInput,
   showCustomClassInput,
@@ -120,6 +127,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
   updateProductAttribute,
   uploadingPhotoIndex,
 }) => {
+  const [expandedFocusIndex, setExpandedFocusIndex] = React.useState<number | null>(null);
   return (
     (
               <div
@@ -654,8 +662,9 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               if (nextIsFree) {
                                 if (Number(productForm.price) > 0) lastPaidPriceRef.current = Number(productForm.price);
                                 setIsFreePrice(true);
-                                setProductForm((p: any) => ({ ...p, price: 0 }));
+                                setProductForm((p: any) => ({ ...p, price: 0, compare_at_price: '' }));
                                 clearProductFieldError('price');
+                                clearProductFieldError('compare_at_price');
                               } else {
                                 setIsFreePrice(false);
                                 setProductForm((p: any) => ({ ...p, price: lastPaidPriceRef.current > 0 ? lastPaidPriceRef.current : 0 }));
@@ -708,6 +717,24 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           />
                         </div>
                         <CatalogFieldError message={!isFreePrice ? productFieldErrors.price : undefined} />
+                      </div>
+
+                      <div style={{ gridColumn: '1 / -1' }}>
+                        <SharedPromoAndFeaturedFields
+                          price={productForm.price}
+                          compareAtPrice={productForm.compare_at_price}
+                          isFreePrice={isFreePrice}
+                          isFeatured={Boolean(productForm.is_featured)}
+                          compareAtError={productFieldErrors.compare_at_price}
+                          parseRupiahInput={parseRupiahInput}
+                          onChangeCompareAtPrice={(nextVal) => {
+                            setProductForm((prev: any) => ({ ...prev, compare_at_price: nextVal }));
+                            clearProductFieldError('compare_at_price');
+                          }}
+                          onToggleFeatured={(nextFeatured) => {
+                            setProductForm((prev: any) => ({ ...prev, is_featured: nextFeatured }));
+                          }}
+                        />
                       </div>
 
                       <div data-field-key="category" style={{ gridColumn: showCustomClassInput ? '1 / -1' : 'auto' }}>
@@ -2019,17 +2046,28 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                      {productPhotos.map((imgUrl: any, index: any) => (
+                      {productPhotos.map((imgUrl: any, index: any) => {
+                        const normalizedFocus = normalizeImageFocus(productImageFocus?.[index]);
+                        const hasPreviewUrl = Boolean(String(imgUrl || '').trim());
+                        const isFocusExpanded = expandedFocusIndex === index && hasPreviewUrl;
+                        return (
                         <div
                           key={index}
                           style={{
                             display: 'flex',
-                            gap: '0.75rem',
-                            alignItems: 'center',
+                            flexDirection: 'column',
+                            gap: '0.65rem',
                             backgroundColor: 'var(--bg-card)',
                             padding: '0.65rem 0.85rem',
                             borderRadius: '0.65rem',
                             border: '1px solid var(--border-light)'
+                          }}
+                        >
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '0.75rem',
+                            alignItems: 'center',
                           }}
                         >
                           {/* Role Badge: Sampul vs Foto #{index + 1} */}
@@ -2086,7 +2124,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               <img
                                 src={imgUrl}
                                 alt={`Preview Foto ${index + 1}`}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: normalizedFocus }}
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none';
                                 }}
@@ -2102,7 +2140,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           </div>
 
                           {/* URL Input & Single Device Upload Button */}
-                          <div style={{ flex: 1, display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                          <div style={{ flex: 1, display: 'flex', gap: '0.5rem', alignItems: 'center', minWidth: 0 }}>
                             <input
                               type="text"
                               placeholder={isPendingBlobUrl(imgUrl) ? 'Foto siap diunggah saat Simpan (atau ganti URL)...' : `Tautan Foto ${index === 0 ? 'Sampul Utama (Wajib) *' : `${index + 1} (Opsional)`}`}
@@ -2110,6 +2148,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               onChange={(e) => handleUpdateProductPhoto(index, e.target.value)}
                               style={{
                                 flex: 1,
+                                minWidth: 0,
                                 minHeight: '44px',
                                 padding: '0.45rem 0.75rem',
                                 borderRadius: '0.45rem',
@@ -2153,13 +2192,42 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                 }}
                               />
                             </label>
+                            {hasPreviewUrl && (
+                              <button
+                                type="button"
+                                aria-label={`Atur titik fokus foto ${index + 1}`}
+                                onClick={() => setExpandedFocusIndex(isFocusExpanded ? null : index)}
+                                style={{
+                                  minHeight: '44px',
+                                  padding: '0 0.75rem',
+                                  borderRadius: '0.45rem',
+                                  backgroundColor: isFocusExpanded ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                  border: isFocusExpanded ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                  color: isFocusExpanded ? 'var(--primary)' : 'var(--text-primary)',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 700,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem',
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap'
+                                }}
+                                title="Atur titik fokus area terpenting foto"
+                              >
+                                <Crosshair size={14} />
+                                <span>Fokus ({normalizedFocus})</span>
+                              </button>
+                            )}
                           </div>
 
                           {/* Delete Row Button */}
                           {productPhotos.length > 1 && (
                             <button
                               type="button"
-                              onClick={() => handleRemovePhotoRow(index)}
+                              onClick={() => {
+                                handleRemovePhotoRow(index);
+                                setExpandedFocusIndex(prev => prev === index ? null : (prev !== null && prev > index ? prev - 1 : prev));
+                              }}
                               style={{
                                 width: '44px',
                                 height: '44px',
@@ -2181,7 +2249,24 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             </button>
                           )}
                         </div>
-                      ))}
+                        {isFocusExpanded && (
+                          <ImageFocalPointEditor
+                            imageUrl={imgUrl}
+                            focus={normalizedFocus}
+                            onChange={(nextFocus) => {
+                              setProductImageFocus?.((prev: string[]) => {
+                                const base = Array.isArray(prev) ? [...prev] : productPhotos.map(() => DEFAULT_IMAGE_FOCUS);
+                                while (base.length < productPhotos.length) base.push(DEFAULT_IMAGE_FOCUS);
+                                base[index] = nextFocus;
+                                return base;
+                              });
+                            }}
+                            onClose={() => setExpandedFocusIndex(null)}
+                          />
+                        )}
+                        </div>
+                        );
+                      })}
                     </div>
                     <CatalogFieldError message={productFieldErrors.photos} />
                   </div>

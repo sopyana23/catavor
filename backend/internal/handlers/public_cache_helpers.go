@@ -39,11 +39,14 @@ type PublicProductCardDTO struct {
 	Diet                string                  `json:"diet,omitempty"`
 	ConservationStatus  string                  `json:"conservation_status"`
 	Price               security.Money          `json:"price"`
+	CompareAtPrice      *security.Money         `json:"compare_at_price,omitempty"`
+	IsFeatured          bool                    `json:"is_featured"`
 	MinOrder            int                     `json:"min_order,omitempty"`
 	MaxOrder            *int                    `json:"max_order,omitempty"`
 	VideoURL            string                  `json:"video_url,omitempty"`
 	IsShippingAvailable bool                    `json:"is_shipping_available"`
 	ImageURL            string                  `json:"image_url"`
+	PrimaryImageFocus   string                  `json:"primary_image_focus,omitempty"`
 	ProductType         string                  `json:"product_type"`
 	Attributes          datatypes.JSON          `json:"attributes,omitempty"`
 	IsActive            bool                    `json:"is_active"`
@@ -71,11 +74,14 @@ func toPublicProductCardDTOs(products []models.Product) []PublicProductCardDTO {
 			Diet:                p.Diet,
 			ConservationStatus:  p.ConservationStatus,
 			Price:               p.Price,
+			CompareAtPrice:      p.CompareAtPrice,
+			IsFeatured:          p.IsFeatured,
 			MinOrder:            p.MinOrder,
 			MaxOrder:            p.MaxOrder,
 			VideoURL:            p.VideoURL,
 			IsShippingAvailable: p.IsShippingAvailable,
 			ImageURL:            p.ImageURL,
+			PrimaryImageFocus:   p.PrimaryImageFocus,
 			ProductType:         p.ProductType,
 			Attributes:          p.Attributes,
 			IsActive:            p.IsActive,

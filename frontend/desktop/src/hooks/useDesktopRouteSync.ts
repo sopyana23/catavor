@@ -877,7 +877,7 @@ export function useDesktopRouteSync(ctx: {
       }
   
       const urlParams = new URLSearchParams(window.location.search);
-      const editParam = urlParams.get('edit');
+      const editParam = urlParams.get('edit') || (urlParams.get('action') === 'edit' ? urlParams.get('id') : null);
       if (editParam) {
         const targetId = parseInt(editParam, 10);
         if (!isNaN(targetId) && targetId > 0 && (!latestShowCrudModal || editId !== targetId || !crudForm.name)) {
@@ -902,7 +902,7 @@ export function useDesktopRouteSync(ctx: {
           activeDetailItemIdRef.current = String(found.id);
         }
       }
-    }, [faunas]);
+    }, [faunas, ctx.loading, ctx.storeSlug]);
   useEffect(() => {
       if (showCrudModal) {
         document.body.style.overflow = 'hidden'

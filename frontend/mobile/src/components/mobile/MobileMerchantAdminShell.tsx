@@ -1,5 +1,6 @@
 import { isPlatformAdmin, isSuperAdmin, getRoleBadge } from '../../utils/rbac';
-import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Database, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
+import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Database, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, Star, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
+import { isProductFeatured, resolvePrimaryImageFocus, resolveProductPromoDisplay } from '../../../../shared/catalog/productFocusAndPromo';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { PendingPaymentBanner } from '../../../../shared/finance/PendingPaymentBanner';
@@ -2216,6 +2217,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                   width: '48px',
                                                   height: '48px',
                                                   objectFit: 'cover',
+                                                  objectPosition: resolvePrimaryImageFocus(item),
                                                   borderRadius: '0.55rem',
                                                   border: '1px solid var(--border-light)',
                                                   flexShrink: 0,
@@ -2239,6 +2241,23 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                   }}>
                                                     {item.name}
                                                   </h4>
+                                                  {isProductFeatured(item) && (
+                                                    <span style={{
+                                                      display: 'inline-flex',
+                                                      alignItems: 'center',
+                                                      gap: '0.15rem',
+                                                      fontSize: '0.58rem',
+                                                      fontWeight: 800,
+                                                      padding: '0.08rem 0.32rem',
+                                                      borderRadius: '3px',
+                                                      backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                                                      color: 'var(--status-warning-text, #d97706)',
+                                                      border: '1px solid rgba(245, 158, 11, 0.35)',
+                                                      flexShrink: 0
+                                                    }}>
+                                                      <Star size={9} fill="currentColor" /> UNGGULAN
+                                                    </span>
+                                                  )}
                                                   {(() => {
                                                     const modMeta = getItemModerationMeta((item as any).moderation_status);
                                                     if (modMeta) {
@@ -2280,19 +2299,32 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                   })()}
                                                 </div>
 
-                                                <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-                                                  <span style={{
-                                                    fontSize: '0.86rem',
-                                                    color: 'var(--primary)',
-                                                    fontWeight: 800,
-                                                    letterSpacing: '-0.01em',
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis'
-                                                  }}>
-                                                    {formatRupiah(item.price)}
-                                                  </span>
-                                                </div>
+                                                {(() => {
+                                                  const promo = resolveProductPromoDisplay(item.price, item.compare_at_price);
+                                                  return (
+                                                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.32rem', minWidth: 0, flexWrap: 'wrap' }}>
+                                                      <span style={{
+                                                        fontSize: '0.86rem',
+                                                        color: 'var(--primary)',
+                                                        fontWeight: 800,
+                                                        letterSpacing: '-0.01em',
+                                                        whiteSpace: 'nowrap'
+                                                      }}>
+                                                        {formatRupiah(item.price)}
+                                                      </span>
+                                                      {promo.hasDiscount && promo.compareAtPrice !== null && (
+                                                        <>
+                                                          <del style={{ fontSize: '0.7rem', color: 'var(--text-muted, #94a3b8)', whiteSpace: 'nowrap' }}>
+                                                            {formatRupiah(promo.compareAtPrice)}
+                                                          </del>
+                                                          <span style={{ fontSize: '0.64rem', fontWeight: 800, color: 'var(--status-danger-text, #dc2626)' }}>
+                                                            -{promo.discountPercent}%
+                                                          </span>
+                                                        </>
+                                                      )}
+                                                    </div>
+                                                  );
+                                                })()}
                                               </div>
                                             </div>
 

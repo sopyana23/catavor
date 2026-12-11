@@ -47,6 +47,11 @@ import {
   resolveOrUploadDeferredImage,
   rollbackUploadedStorageObject,
 } from '../../../shared/upload/deferredImageUpload';
+import {
+  DEFAULT_IMAGE_FOCUS,
+  extractProductImageFocusList,
+  normalizeImageFocus,
+} from '../../../shared/catalog/productFocusAndPromo';
 
 const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 
@@ -1114,7 +1119,7 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
 }
 
 export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
-  const { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, isStoreOwner, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef, view } = ctx;
+  const { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, isStoreOwner, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImageFocus, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef, view } = ctx;
 
     const inPreview = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
     if (!canManageDetailItem({
@@ -1216,6 +1221,8 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
       diet: item.attributes?.diet || item.diet || '',
       conservation_status: item.conservation_status || getAvailabilityStatusOptions(itemType)[0].value,
       price: item.price,
+      compare_at_price: item.compare_at_price && Number(item.compare_at_price) > 0 ? Number(item.compare_at_price) : '',
+      is_featured: Boolean((item as any).is_featured),
       min_order: minOrderVal,
       max_order: maxOrderVal,
       video_url: item.video_url || '',
@@ -1307,8 +1314,10 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
     const initialImages = item.detailed_info?.images && Array.isArray(item.detailed_info.images) && item.detailed_info.images.length > 0
       ? item.detailed_info.images
       : [item.image_url];
+    const initialImageFocus = extractProductImageFocusList(item, initialImages.length);
     setCrudImages(initialImages)
     setCrudImageFiles(initialImages.map(() => null))
+    setCrudImageFocus?.(initialImageFocus)
     setUploadProgressText(null)
     setCrudError(null)
     const itemPrice = Number(item.price || 0);
@@ -1320,7 +1329,7 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
 }
 
 export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
-  const { adminTab, crudForm, crudImageFiles, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, editId, fetchMyQuota, getAuthHeaders, getStoreSlug, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, loadData, normalizeUploadedUrl, platformSettings, resetCrudState, selectedFauna, setAdminItemsRefreshKey, setCrudError, setCrudFieldErrors, setCrudLoading, setInlineStoreWaError, setInlineStoreWaNumber, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setUploadProgressText, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showToast, storeSlug, storefrontWA, token, view } = ctx;
+  const { adminTab, crudForm, crudImageFiles, crudImageFocus, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, editId, fetchMyQuota, getAuthHeaders, getStoreSlug, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, loadData, normalizeUploadedUrl, platformSettings, resetCrudState, selectedFauna, setAdminItemsRefreshKey, setCrudError, setCrudFieldErrors, setCrudLoading, setInlineStoreWaError, setInlineStoreWaNumber, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setUploadProgressText, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showToast, storeSlug, storefrontWA, token, view } = ctx;
 
     e.preventDefault()
     setCrudError(null)
@@ -1347,6 +1356,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
       name: crudForm.name,
       category: selectedClass,
       price: isFreePrice ? 0 : crudForm.price,
+      compareAtPrice: isFreePrice ? 0 : crudForm.compare_at_price,
       isFreePrice,
       minOrder: crudForm.min_order,
       conservationStatus: selectedConservationStatus || crudForm.conservation_status,
@@ -1434,10 +1444,12 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
 
       // Step A: Deferred Upload Execution - upload any staged File objects right now
       const uploadedImages: string[] = [];
+      const uploadedImageFocus: string[] = [];
 
       for (let i = 0; i < crudImages.length; i++) {
         const imgVal = crudImages[i].trim();
         if (!imgVal) continue;
+        const resolvedFocus = normalizeImageFocus(crudImageFocus?.[i]);
 
         const pendingFile = crudImageFiles[i];
         if (pendingFile && imgVal.startsWith('blob:')) {
@@ -1459,8 +1471,10 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
             throw new Error(uploadData.message || `Gagal mengunggah foto ke-${i + 1}`);
           }
           uploadedImages.push(normalizeUploadedUrl(uploadData.url));
+          uploadedImageFocus.push(resolvedFocus);
         } else {
           uploadedImages.push(imgVal);
+          uploadedImageFocus.push(resolvedFocus);
         }
       }
 
@@ -1532,6 +1546,12 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
         whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
       };
 
+      const finalPriceNum = isFreePrice ? 0 : Number(crudForm.price);
+      const parsedCompareAtRaw = !isFreePrice && crudForm.compare_at_price !== '' && crudForm.compare_at_price !== null && crudForm.compare_at_price !== undefined
+        ? Number(crudForm.compare_at_price)
+        : null;
+      const effectiveCompareAt = parsedCompareAtRaw && parsedCompareAtRaw > finalPriceNum ? parsedCompareAtRaw : null;
+
       const payload = {
         name: crudForm.name,
         scientific_name: (isFauna || isPlant) ? (crudForm.scientific_name || '') : '',
@@ -1539,7 +1559,9 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
         habitat: isFauna ? (selectedHabitat || '') : '',
         diet: isFauna ? (crudForm.diet || '') : '',
         conservation_status: effectiveAvailabilityStatus,
-        price: isFreePrice ? 0 : Number(crudForm.price),
+        price: finalPriceNum,
+        compare_at_price: effectiveCompareAt,
+        is_featured: Boolean(crudForm.is_featured),
         min_order: minOrderNum,
         max_order: maxOrderNum,
         video_url: crudForm.video_url || null,
@@ -1547,6 +1569,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
         description: crudForm.description,
         image_url: uploadedImages[0],
         gallery_images: uploadedImages,
+        image_focus: uploadedImageFocus,
         product_type: crudForm.product_type,
         is_active: crudForm.is_active !== false,
         attributes: cleanedAttributes,
@@ -1563,6 +1586,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
           warranty_info: crudForm.product_type === 'service' ? '' : crudForm.warranty_info,
           shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',
           images: uploadedImages,
+          image_focus: uploadedImageFocus,
           purchase_links: crudForm.purchase_links.filter((link: any) => link.platform.trim() !== '' && link.url.trim() !== ''),
           enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
           enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
@@ -3673,17 +3697,17 @@ export async function runHandleCloseStoreChooserModal(ctx: any) {
 }
 
 export async function runHandleBatchImageUpload(files: FileList | File[], ctx: any) {
-  const { crudImageFiles, crudImages, setCrudError, setCrudImageFiles, setCrudImages, setIsBatchUploading, showToast } = ctx;
+  const { crudImageFiles, crudImageFocus, crudImages, setCrudError, setCrudImageFiles, setCrudImageFocus, setCrudImages, setIsBatchUploading, showToast } = ctx;
 
       const selectedList = Array.isArray(files) ? files : Array.from(files || []);
       if (selectedList.length === 0) return;
       setCrudError(null);
 
-      const existingPairs: { url: string; file: File | null }[] = [];
+      const existingPairs: { url: string; file: File | null; focus: string }[] = [];
       crudImages.forEach((u: any, i: number) => {
         const trimmed = String(u || '').trim();
         if (trimmed) {
-          existingPairs.push({ url: trimmed, file: crudImageFiles[i] || null });
+          existingPairs.push({ url: trimmed, file: crudImageFiles[i] || null, focus: normalizeImageFocus(crudImageFocus?.[i]) });
         }
       });
 
@@ -3699,10 +3723,12 @@ export async function runHandleBatchImageUpload(files: FileList | File[], ctx: a
           const newPairs = result.accepted.map((sel) => ({
             url: sel.previewUrl,
             file: sel.file,
+            focus: DEFAULT_IMAGE_FOCUS,
           }));
           const combinedPairs = [...existingPairs, ...newPairs].slice(0, MAX_PRODUCT_PHOTOS);
           setCrudImages(combinedPairs.map((p) => p.url));
           setCrudImageFiles(combinedPairs.map((p) => p.file));
+          setCrudImageFocus?.(combinedPairs.map((p) => p.focus));
         }
 
         if (result.feedbackTone === 'error') {

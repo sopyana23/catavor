@@ -16,7 +16,11 @@ export interface CatalogCardItemLike {
   habitat?: string;
   diet?: string;
   price?: number;
+  compare_at_price?: number | null;
+  is_featured?: boolean;
   image_url?: string;
+  primary_image_focus?: string;
+  images?: Array<{ image_url?: string; focal_point?: string; is_primary?: boolean }>;
   conservation_status?: string;
   is_active?: boolean;
   stock?: number;
