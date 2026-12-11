@@ -445,7 +445,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
 
         if (trackedStoreViewRef.current !== storeSlug) {
           trackedStoreViewRef.current = storeSlug;
-          trackAnalytics('page_view');
+          trackAnalytics('store_view');
         }
 
         if (isSuspended) {
@@ -698,7 +698,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         const item = json?.data || (json?.id ? json : null);
         if (item && activeDetailRequestIdRef.current === id) {
           setSelectedFauna(item);
-          trackAnalytics('item_view', item.id, item.product_type, item.name);
+          trackAnalytics('product_view', item.id, item.product_type, item.name);
         }
         const recJson = recRes?.data;
         if (activeDetailRequestIdRef.current === id && Array.isArray(recJson?.data)) {

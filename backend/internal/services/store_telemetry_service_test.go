@@ -240,3 +240,73 @@ func TestStoreTelemetryService_PerStoreTimezoneBucketing(t *testing.T) {
 		t.Fatalf("expected global macro hour=23 WIB on 2026-12-03: %v", err)
 	}
 }
+
+func TestStoreTelemetryService_NormalizeAliasesAndViewInvariant(t *testing.T) {
+	db := openStoreTelemetryTestDB(t)
+	u := models.User{Name: "Alias Owner", Email: "alias-owner@example.invalid"}
+	db.Create(&u)
+	st := models.Store{UserID: u.ID, Slug: "alias-store", StoreTitle: "Alias Store"}
+	db.Create(&st)
+	prod := models.Product{StoreID: st.ID, Name: "Tas Kanvas", ProductType: "physical", Price: security.MoneyFromRupiah(125000), IsActive: true}
+	db.Create(&prod)
+
+	svc := newIsolatedStoreTelemetry(db)
+	evTime := AnalyticsNow()
+	loc, _ := ResolveStoreLocation(&st)
+	dateStr := evTime.In(loc).Format("2006-01-02")
+
+	// Visitor 1 sends mobile frontend alias page_view + item_view
+	svc.processEvent(StoreTelemetryEvent{
+		StoreID:   st.ID,
+		StoreSlug: st.Slug,
+		Event:     "page_view",
+		ClientIP:  "198.51.100.10",
+		SessionID: "sess-a",
+		UserAgent: "Mozilla/5.0 Mobile",
+		Timestamp: evTime,
+	})
+	svc.processEvent(StoreTelemetryEvent{
+		StoreID:     st.ID,
+		StoreSlug:   st.Slug,
+		Event:       "item_view",
+		ProductID:   prod.ID,
+		ProductType: "physical",
+		ClientIP:    "198.51.100.10",
+		SessionID:   "sess-a",
+		UserAgent:   "Mozilla/5.0 Mobile",
+		Timestamp:   evTime,
+	})
+
+	// Visitor 2 sends direct action click first (e.g. after server restart)
+	svc.processEvent(StoreTelemetryEvent{
+		StoreID:     st.ID,
+		StoreSlug:   st.Slug,
+		Event:       "direct_wa_click",
+		ProductID:   prod.ID,
+		ProductType: "physical",
+		ClientIP:    "198.51.100.11",
+		SessionID:   "sess-b",
+		UserAgent:   "Mozilla/5.0 Desktop",
+		Timestamp:   evTime,
+	})
+
+	svc.FlushNow()
+	svc.Stop()
+
+	var daily models.StoreDailyAnalytics
+	if err := db.Where("store_id = ? AND date = ?", st.ID, dateStr).First(&daily).Error; err != nil {
+		t.Fatalf("expected daily record for %s: %v", dateStr, err)
+	}
+	if daily.UniqueVisitors != 2 {
+		t.Fatalf("UniqueVisitors = %d, want 2", daily.UniqueVisitors)
+	}
+	if daily.StoreViews < daily.UniqueVisitors {
+		t.Fatalf("invariant violated: StoreViews (%d) < UniqueVisitors (%d)", daily.StoreViews, daily.UniqueVisitors)
+	}
+	if daily.ProductViews != 1 {
+		t.Fatalf("ProductViews = %d, want 1", daily.ProductViews)
+	}
+	if daily.DirectWaClicks != 1 {
+		t.Fatalf("DirectWaClicks = %d, want 1", daily.DirectWaClicks)
+	}
+}

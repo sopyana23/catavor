@@ -478,10 +478,33 @@ func (s *StoreTelemetryService) InvalidateStoreTimezone(storeID uint) {
 	s.prodMetaMu.Unlock()
 }
 
+// NormalizeStoreTelemetryEventName canonicalizes legacy/frontend event aliases
+// so StoreViews and ProductViews stay consistent regardless of client alias.
+func NormalizeStoreTelemetryEventName(raw string) string {
+	event := strings.TrimSpace(strings.ToLower(raw))
+	switch event {
+	case "", "page_view", "store_open", "catalog_view":
+		return "store_view"
+	case "item_view":
+		return "product_view"
+	case "wa_click", "product_wa_click":
+		return "direct_wa_click"
+	case "marketplace_clicks":
+		return "marketplace_click"
+	case "rekber_clicks":
+		return "rekber_click"
+	case "video_views":
+		return "video_view"
+	default:
+		return event
+	}
+}
+
 func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 	if ev.StoreID == 0 {
 		return
 	}
+	ev.Event = NormalizeStoreTelemetryEventName(ev.Event)
 	storeLoc := s.resolveStoreLocation(ev.StoreID)
 	storeTime := ev.Timestamp.In(storeLoc)
 	date := storeTime.Format("2006-01-02")
@@ -566,7 +589,7 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 	}
 
 	isAction := !isMicroEvent && (ev.Event != "store_view" && ev.Event != "product_view")
-	isStoreEntryView := !isMicroEvent && (ev.Event == "store_view" || (ev.Event == "product_view" && isUnique))
+	isStoreEntryView := !isMicroEvent && (ev.Event == "store_view" || isUnique)
 	isAnyView := !isMicroEvent && (ev.Event == "store_view" || ev.Event == "product_view")
 	actionWeight := 0
 	if isAction {
@@ -610,22 +633,44 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 			}
 			cDelta.ViewsDelta++
 		case "direct_wa_click":
+			if isUnique {
+				sAcc.StoreViews++
+				cDelta.ViewsDelta++
+			}
 			sAcc.DirectWaClicks++
 			sAcc.WaClicks++
 			sAcc.TotalActions++
 			cDelta.ActionsDelta++
 		case "marketplace_click", "marketplace_clicks":
+			if isUnique {
+				sAcc.StoreViews++
+				cDelta.ViewsDelta++
+			}
 			sAcc.MarketplaceClicks++
 			sAcc.TotalActions++
 			cDelta.ActionsDelta++
 		case "rekber_click", "rekber_clicks":
+			if isUnique {
+				sAcc.StoreViews++
+				cDelta.ViewsDelta++
+			}
 			sAcc.RekberClicks++
 			sAcc.TotalActions++
 			cDelta.ActionsDelta++
 		case "video_view", "video_views":
+			if isUnique {
+				sAcc.StoreViews++
+				cDelta.ViewsDelta++
+			}
 			sAcc.VideoViews++
 			sAcc.TotalActions++
 			cDelta.ActionsDelta++
+		default:
+			if isUnique {
+				// Guarantee StoreViews >= UniqueVisitors even for unseen event aliases
+				sAcc.StoreViews++
+				cDelta.ViewsDelta++
+			}
 		}
 	}
 

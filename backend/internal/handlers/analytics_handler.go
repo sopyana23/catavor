@@ -343,14 +343,7 @@ func (h *AnalyticsHandler) TrackEvent(c *fiber.Ctx) error {
 		})
 	}
 
-	event := strings.TrimSpace(strings.ToLower(req.Event))
-	// Normalize legacy events
-	if event == "wa_click" || event == "product_wa_click" {
-		event = "direct_wa_click"
-	}
-	if event == "" {
-		event = "store_view"
-	}
+	event := services.NormalizeStoreTelemetryEventName(req.Event)
 
 	db := h.db
 
