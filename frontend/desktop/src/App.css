@@ -1268,9 +1268,9 @@ input.dark-input:focus {
 
 .desktop-platform-help-split {
   display: grid;
-  grid-template-columns: minmax(360px, 415px) minmax(0, 1fr);
+  grid-template-columns: minmax(355px, 405px) minmax(0, 1fr);
   gap: 1rem;
-  height: clamp(560px, calc(100vh - 208px), 860px);
+  height: clamp(580px, calc(100vh - 175px), 880px);
 }
 
 @media (max-width: 1360px) {

@@ -132,11 +132,20 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
   const isDark = typeof isDarkProp === 'boolean'
     ? isDarkProp
     : (typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') !== 'admin-light' : true);
+  const [showFilters, setShowFilters] = React.useState(false);
   const emText = isDark ? '#34d399' : '#047857';
   const redText = isDark ? '#fca5a5' : '#b91c1c';
   const ambText = isDark ? '#fbbf24' : '#92400e';
   const bluText = isDark ? '#93c5fd' : '#1d4ed8';
   const skyText = isDark ? '#38bdf8' : '#0369a1';
+  const advancedFilterCount = [
+    ticketCategoryFilter !== 'all',
+    ticketPriorityFilter !== 'all',
+    ticketSlaFilter !== 'all',
+    ticketAssignedFilter !== 'all',
+    supportFilter === 'resolved' && resolvedTimeRangeFilter !== '30d',
+  ].filter(Boolean).length;
+  const hasAnyFilter = activeTabletTriageFilter !== 'all' || advancedFilterCount > 0 || Boolean(supportSearch.trim());
   return (
     (
             <ErrorBoundary sectionName="Pusat Bantuan & Helpdesk CS">
@@ -151,278 +160,292 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
               hideHeaderTitle={true}
               masterPane={
                 <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-                  {/* Master Pane Header: Search, Triage Tabs, and Secondary Filters */}
+                  {/* Master Pane Header: Clean 2-Row Default + Collapsible Advanced Filters */}
                   <div style={{
-                    padding: '0.85rem 1rem',
+                    padding: '0.72rem 0.78rem',
                     borderBottom: '1px solid var(--border-light)',
                     backgroundColor: 'var(--bg-card)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '0.65rem',
+                    gap: '0.5rem',
                     flexShrink: 0
                   }}>
-                    {/* Search Box */}
-                    <div style={{ position: 'relative' }}>
-                      <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
-                      <input
-                        type="text"
-                        value={supportSearch}
-                        onChange={e => setSupportSearch(e.target.value)}
-                        placeholder="Cari nomor tiket, subjek, merchant..."
-                        style={{
-                          width: '100%',
-                          minHeight: '44px',
-                          padding: '0.5rem 2.75rem 0.5rem 2.2rem',
-                          borderRadius: '0.55rem',
-                          border: '1px solid var(--border-light)',
-                          backgroundColor: 'var(--bg-deep)',
-                          color: 'var(--text-primary)',
-                          fontSize: '0.8rem',
-                          boxSizing: 'border-box',
-                          outline: 'none'
-                        }}
-                      />
-                      {supportSearch && (
-                        <button
-                          type="button"
-                          aria-label="Bersihkan pencarian tiket"
-                          onClick={() => setSupportSearch('')}
+                    {/* Row 1: Search + Filter Drawer Toggle */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                        <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                        <input
+                          type="text"
+                          value={supportSearch}
+                          onChange={e => setSupportSearch(e.target.value)}
+                          placeholder="Cari tiket, merchant..."
                           style={{
-                            position: 'absolute',
-                            right: '0.15rem',
-                            top: '50%',
-                            transform: 'translateY(-50%)',
-                            background: 'none',
-                            border: 'none',
-                            color: 'var(--text-muted)',
-                            cursor: 'pointer',
-                            minWidth: '44px',
+                            width: '100%',
                             minHeight: '44px',
-                            padding: 0,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
+                            padding: '0.45rem 2.35rem 0.45rem 2rem',
+                            borderRadius: '0.55rem',
+                            border: '1px solid var(--border-light)',
+                            backgroundColor: 'var(--bg-deep)',
+                            color: 'var(--text-primary)',
+                            fontSize: '0.78rem',
+                            boxSizing: 'border-box',
+                            outline: 'none'
                           }}
-                        >
-                          <X size={14} />
-                        </button>
-                      )}
-                    </div>
+                        />
+                        {supportSearch && (
+                          <button
+                            type="button"
+                            aria-label="Bersihkan pencarian tiket"
+                            onClick={() => setSupportSearch('')}
+                            style={{
+                              position: 'absolute',
+                              right: '0.1rem',
+                              top: '50%',
+                              transform: 'translateY(-50%)',
+                              background: 'none',
+                              border: 'none',
+                              color: 'var(--text-muted)',
+                              cursor: 'pointer',
+                              minWidth: '40px',
+                              minHeight: '44px',
+                              padding: 0,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
 
-                    {/* Unified Support Filter Toolbar (Tablet Native with count > 0 - Best Practice No Sideways Scroll) */}
-                    <div style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '0.45rem',
-                      alignItems: 'center',
-                      width: '100%'
-                    }}>
-                      {/* Status Tiket Dropdown (Dynamic count > 0) */}
-                      <TabletCustomSelect
-                        value={activeTabletTriageFilter}
-                        onChange={handleTabletTriageFilterChange}
-                        options={dynamicTicketStatusOptions}
-                        variant="compact"
-                        icon={<Filter size={13} />}
-                        style={{ flex: '1 1 170px', minWidth: '145px' }}
-                        triggerStyle={{
-                          minHeight: '44px',
-                          fontSize: '0.74rem',
-                          padding: '0.25rem 0.65rem',
-                          color: activeTabletTriageFilter !== 'all' ? 'var(--primary)' : undefined
-                        }}
-                        menuWidth={240}
-                        ariaLabel="Filter Status Tiket"
-                      />
-
-                      {/* Category Dropdown (Dynamic count > 0) */}
-                      <TabletCustomSelect
-                        value={ticketCategoryFilter}
-                        onChange={(val) => setTicketCategoryFilter(val)}
-                        options={dynamicTicketCategoryOptions}
-                        variant="compact"
-                        icon={<Tag size={13} />}
-                        style={{ flex: '1 1 170px', minWidth: '145px' }}
-                        triggerStyle={{
-                          minHeight: '44px',
-                          fontSize: '0.74rem',
-                          padding: '0.25rem 0.65rem',
-                          color: ticketCategoryFilter !== 'all' ? 'var(--primary)' : undefined
-                        }}
-                        menuWidth={240}
-                        ariaLabel="Filter Kategori Tiket"
-                      />
-
-                      {/* Priority Dropdown (Dynamic count > 0) */}
-                      <TabletCustomSelect
-                        value={ticketPriorityFilter}
-                        onChange={(val) => setTicketPriorityFilter(val)}
-                        options={dynamicTicketPriorityOptions}
-                        variant="compact"
-                        icon={<AlertCircle size={13} />}
-                        style={{ flex: '1 1 150px', minWidth: '135px' }}
-                        triggerStyle={{
-                          minHeight: '44px',
-                          fontSize: '0.74rem',
-                          padding: '0.25rem 0.65rem',
-                          color: ticketPriorityFilter === 'urgent' ? redText : (ticketPriorityFilter !== 'all' ? 'var(--primary)' : undefined)
-                        }}
-                        menuWidth={220}
-                        ariaLabel="Filter Prioritas Tiket"
-                      />
-
-                      {/* SLA Filter Toggle */}
                       <button
                         type="button"
-                        onClick={() => setTicketSlaFilter((prev: any) => prev === 'breached' ? 'all' : 'breached')}
+                        aria-label="Filter lanjutan tiket"
+                        aria-expanded={showFilters}
+                        onClick={() => setShowFilters(v => !v)}
                         style={{
+                          minWidth: '44px',
                           minHeight: '44px',
-                          padding: '0.35rem 0.75rem',
+                          padding: advancedFilterCount > 0 ? '0 0.6rem' : 0,
                           borderRadius: '0.55rem',
-                          fontSize: '0.74rem',
-                          fontWeight: 700,
-                          backgroundColor: ticketSlaFilter === 'breached' ? 'rgba(239, 68, 68, 0.15)' : 'var(--bg-deep)',
-                          color: ticketSlaFilter === 'breached' ? redText : 'var(--text-muted)',
-                          border: `1px solid ${ticketSlaFilter === 'breached' ? redText : 'var(--border-light)'}`,
+                          border: `1px solid ${(showFilters || advancedFilterCount > 0) ? 'var(--primary)' : 'var(--border-light)'}`,
+                          backgroundColor: (showFilters || advancedFilterCount > 0) ? 'rgba(59, 130, 246, 0.14)' : 'var(--bg-deep)',
+                          color: (showFilters || advancedFilterCount > 0) ? 'var(--primary)' : 'var(--text-muted)',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: '0.35rem',
-                          whiteSpace: 'nowrap',
-                          transition: 'all 0.15s ease'
-                        }}
-                        title="Filter tiket dengan batas waktu respon SLA terlewat"
-                      >
-                        <Clock size={13} />
-                        <span>SLA Lewat</span>
-                        {(ticketsMetrics?.sla_breached ?? 0) > 0 && (
-                          <span style={{
-                            fontSize: '0.62rem',
-                            padding: '0.05rem 0.35rem',
-                            borderRadius: '999px',
-                            backgroundColor: ticketSlaFilter === 'breached' ? '#dc2626' : 'rgba(239, 68, 68, 0.2)',
-                            color: ticketSlaFilter === 'breached' ? '#ffffff' : redText,
-                            fontWeight: 800
-                          }}>
-                            {ticketsMetrics?.sla_breached}
-                          </span>
-                        )}
-                      </button>
-
-                      {/* Agent Ownership Quick Filters */}
-                      <button
-                        type="button"
-                        onClick={() => setTicketAssignedFilter((prev: any) => prev === 'me' ? 'all' : 'me')}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: '0.55rem',
-                          fontSize: '0.74rem',
-                          fontWeight: 700,
-                          backgroundColor: ticketAssignedFilter === 'me' ? 'rgba(59, 130, 246, 0.16)' : 'var(--bg-deep)',
-                          color: ticketAssignedFilter === 'me' ? bluText : 'var(--text-muted)',
-                          border: `1px solid ${ticketAssignedFilter === 'me' ? bluText : 'var(--border-light)'}`,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          whiteSpace: 'nowrap',
+                          gap: '0.28rem',
+                          flexShrink: 0,
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
                         }}
                       >
-                        <UserCheck size={13} />
-                        <span>Tiket Saya</span>
+                        <Filter size={15} />
+                        {advancedFilterCount > 0 && <span>{advancedFilterCount}</span>}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setTicketAssignedFilter((prev: any) => prev === 'unassigned' ? 'all' : 'unassigned')}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: '0.55rem',
-                          fontSize: '0.74rem',
-                          fontWeight: 700,
-                          backgroundColor: ticketAssignedFilter === 'unassigned' ? 'rgba(245, 158, 11, 0.16)' : 'var(--bg-deep)',
-                          color: ticketAssignedFilter === 'unassigned' ? ambText : 'var(--text-muted)',
-                          border: `1px solid ${ticketAssignedFilter === 'unassigned' ? ambText : 'var(--border-light)'}`,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        <UserPlus size={13} />
-                        <span>Belum Ditugaskan</span>
-                      </button>
-
-                      {/* Time range for resolved */}
-                      {supportFilter === 'resolved' && (
-                        <div style={{ display: 'inline-flex', gap: '0.25rem', alignItems: 'center' }}>
-                          {(['30d', '90d', 'all'] as const).map(tr => (
-                            <button
-                              key={tr}
-                              type="button"
-                              onClick={() => setResolvedTimeRangeFilter(tr)}
-                              style={{
-                                minHeight: '44px',
-                                minWidth: '44px',
-                                padding: '0.25rem 0.55rem',
-                                borderRadius: '0.55rem',
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                backgroundColor: resolvedTimeRangeFilter === tr ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-deep)',
-                                color: resolvedTimeRangeFilter === tr ? emText : 'var(--text-muted)',
-                                border: `1px solid ${resolvedTimeRangeFilter === tr ? emText : 'var(--border-light)'}`,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                whiteSpace: 'nowrap'
-                              }}
-                            >
-                              {tr === '30d' ? '30 Hari' : tr === '90d' ? '90 Hari' : 'Semua'}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Reset Filter Button */}
-                      {(activeTabletTriageFilter !== 'all' || ticketCategoryFilter !== 'all' || ticketPriorityFilter !== 'all' || ticketSlaFilter !== 'all' || ticketAssignedFilter !== 'all' || Boolean(supportSearch.trim())) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleTabletTriageFilterChange('all');
-                            setTicketCategoryFilter('all');
-                            setTicketPriorityFilter('all');
-                            setTicketSlaFilter('all');
-                            setTicketAssignedFilter('all');
-                            setSupportSearch('');
-                          }}
-                          style={{
-                            minHeight: '44px',
-                            padding: '0.35rem 0.65rem',
-                            borderRadius: '0.55rem',
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            backgroundColor: 'var(--bg-deep)',
-                            color: 'var(--text-muted)',
-                            border: '1px solid var(--border-light)',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.3rem',
-                            whiteSpace: 'nowrap',
-                            transition: 'all 0.15s ease'
-                          }}
-                          title="Reset semua filter pencarian"
-                        >
-                          <X size={12} />
-                          <span>Reset</span>
-                        </button>
-                      )}
                     </div>
+
+                    {/* Row 2: Full-width Primary Status Select (Zero Wrapping inside 265px Pane) */}
+                    <TabletCustomSelect
+                      value={activeTabletTriageFilter}
+                      onChange={handleTabletTriageFilterChange}
+                      options={dynamicTicketStatusOptions}
+                      variant="compact"
+                      icon={<Filter size={13} />}
+                      style={{ width: '100%' }}
+                      triggerStyle={{
+                        minHeight: '44px',
+                        fontSize: '0.75rem',
+                        padding: '0.25rem 0.65rem',
+                        color: activeTabletTriageFilter !== 'all' ? 'var(--primary)' : undefined
+                      }}
+                      menuWidth={245}
+                      ariaLabel="Filter Status Tiket"
+                    />
+
+                    {/* Collapsible Advanced Filter Drawer */}
+                    {(showFilters || advancedFilterCount > 0) && (
+                      <div style={{
+                        padding: '0.6rem',
+                        borderRadius: '0.6rem',
+                        backgroundColor: 'var(--bg-deep)',
+                        border: '1px solid var(--border-light)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.45rem'
+                      }}>
+                        <TabletCustomSelect
+                          value={ticketCategoryFilter}
+                          onChange={(val) => setTicketCategoryFilter(val)}
+                          options={dynamicTicketCategoryOptions}
+                          variant="compact"
+                          icon={<Tag size={13} />}
+                          style={{ width: '100%' }}
+                          triggerStyle={{
+                            minHeight: '44px',
+                            fontSize: '0.73rem',
+                            padding: '0.25rem 0.6rem',
+                            color: ticketCategoryFilter !== 'all' ? 'var(--primary)' : undefined
+                          }}
+                          menuWidth={240}
+                          ariaLabel="Filter Kategori Tiket"
+                        />
+
+                        <TabletCustomSelect
+                          value={ticketPriorityFilter}
+                          onChange={(val) => setTicketPriorityFilter(val)}
+                          options={dynamicTicketPriorityOptions}
+                          variant="compact"
+                          icon={<AlertCircle size={13} />}
+                          style={{ width: '100%' }}
+                          triggerStyle={{
+                            minHeight: '44px',
+                            fontSize: '0.73rem',
+                            padding: '0.25rem 0.6rem',
+                            color: ticketPriorityFilter === 'urgent' ? redText : (ticketPriorityFilter !== 'all' ? 'var(--primary)' : undefined)
+                          }}
+                          menuWidth={220}
+                          ariaLabel="Filter Prioritas Tiket"
+                        />
+
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => setTicketSlaFilter((prev: any) => prev === 'breached' ? 'all' : 'breached')}
+                            style={{
+                              minHeight: '44px',
+                              padding: '0.25rem 0.6rem',
+                              borderRadius: '0.5rem',
+                              fontSize: '0.71rem',
+                              fontWeight: 700,
+                              backgroundColor: ticketSlaFilter === 'breached' ? 'rgba(239, 68, 68, 0.15)' : 'var(--bg-card)',
+                              color: ticketSlaFilter === 'breached' ? redText : 'var(--text-muted)',
+                              border: `1px solid ${ticketSlaFilter === 'breached' ? redText : 'var(--border-light)'}`,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                              flex: '1 1 auto',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            <Clock size={12} />
+                            <span>SLA Lewat</span>
+                            {(ticketsMetrics?.sla_breached ?? 0) > 0 && (
+                              <span style={{ fontWeight: 800 }}>({ticketsMetrics?.sla_breached})</span>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setTicketAssignedFilter((prev: any) => prev === 'me' ? 'all' : 'me')}
+                            style={{
+                              minHeight: '44px',
+                              padding: '0.25rem 0.6rem',
+                              borderRadius: '0.5rem',
+                              fontSize: '0.71rem',
+                              fontWeight: 700,
+                              backgroundColor: ticketAssignedFilter === 'me' ? 'rgba(59, 130, 246, 0.16)' : 'var(--bg-card)',
+                              color: ticketAssignedFilter === 'me' ? bluText : 'var(--text-muted)',
+                              border: `1px solid ${ticketAssignedFilter === 'me' ? bluText : 'var(--border-light)'}`,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                              flex: '1 1 auto',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            <UserCheck size={12} />
+                            <span>Tiket Saya</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setTicketAssignedFilter((prev: any) => prev === 'unassigned' ? 'all' : 'unassigned')}
+                            style={{
+                              minHeight: '44px',
+                              padding: '0.25rem 0.6rem',
+                              borderRadius: '0.5rem',
+                              fontSize: '0.71rem',
+                              fontWeight: 700,
+                              backgroundColor: ticketAssignedFilter === 'unassigned' ? 'rgba(245, 158, 11, 0.16)' : 'var(--bg-card)',
+                              color: ticketAssignedFilter === 'unassigned' ? ambText : 'var(--text-muted)',
+                              border: `1px solid ${ticketAssignedFilter === 'unassigned' ? ambText : 'var(--border-light)'}`,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                              flex: '1 1 auto',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            <UserPlus size={12} />
+                            <span>Belum Ditugaskan</span>
+                          </button>
+                        </div>
+
+                        {supportFilter === 'resolved' && (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.28rem' }}>
+                            {(['30d', '90d', 'all'] as const).map(tr => (
+                              <button
+                                key={tr}
+                                type="button"
+                                onClick={() => setResolvedTimeRangeFilter(tr)}
+                                style={{
+                                  minHeight: '44px',
+                                  padding: '0.2rem 0.35rem',
+                                  borderRadius: '0.45rem',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  backgroundColor: resolvedTimeRangeFilter === tr ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-card)',
+                                  color: resolvedTimeRangeFilter === tr ? emText : 'var(--text-muted)',
+                                  border: `1px solid ${resolvedTimeRangeFilter === tr ? emText : 'var(--border-light)'}`,
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap'
+                                }}
+                              >
+                                {tr === '30d' ? '30 Hari' : tr === '90d' ? '90 Hari' : 'Semua'}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {hasAnyFilter && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleTabletTriageFilterChange('all');
+                              setTicketCategoryFilter('all');
+                              setTicketPriorityFilter('all');
+                              setTicketSlaFilter('all');
+                              setTicketAssignedFilter('all');
+                              setSupportSearch('');
+                            }}
+                            style={{
+                              minHeight: '44px',
+                              width: '100%',
+                              borderRadius: '0.5rem',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-muted)',
+                              border: '1px solid var(--border-light)',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.3rem',
+                            }}
+                          >
+                            <X size={12} />
+                            <span>Reset Semua Filter</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Tickets Master List */}
@@ -457,117 +480,103 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                             key={t.id}
                             onClick={() => fetchTicketDetail(t.id)}
                             style={{
-                              padding: '0.85rem',
-                              borderRadius: '0.75rem',
-                              backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.12)' : 'var(--bg-card)',
-                              border: `1.5px solid ${isSelected ? 'var(--primary)' : isUnread ? statusMeta.color : 'var(--border-light)'}`,
+                              padding: '0.72rem 0.78rem',
+                              borderRadius: '0.72rem',
+                              backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.11)' : 'var(--bg-card)',
+                              border: `1.5px solid ${isSelected ? 'var(--primary)' : isUnread ? 'rgba(6, 182, 212, 0.55)' : 'var(--border-light)'}`,
                               cursor: 'pointer',
                               display: 'flex',
                               flexDirection: 'column',
-                              gap: '0.5rem',
-                              transition: 'all 0.15s ease',
-                              boxShadow: isSelected ? '0 2px 10px rgba(59, 130, 246, 0.15)' : 'none'
+                              gap: '0.38rem',
+                              transition: 'border-color 0.15s ease, background-color 0.15s ease',
                             }}
                           >
                             {/* Row 1: Ticket Number & Status Badge */}
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', minWidth: 0 }}>
                                 {isUnread && (
                                   <span style={{
                                     width: '6px',
                                     height: '6px',
                                     borderRadius: '50%',
                                     backgroundColor: statusMeta.color,
-                                    boxShadow: `0 0 6px ${statusMeta.color}`,
                                     flexShrink: 0
                                   }} />
                                 )}
                                 <span style={{
-                                  fontSize: '0.72rem',
+                                  fontSize: '0.68rem',
                                   fontWeight: 800,
                                   color: t.priority === 'urgent' ? redText : 'var(--primary)',
                                   fontFamily: 'monospace',
-                                  padding: '0.1rem 0.35rem',
-                                  borderRadius: '0.3rem',
-                                  backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.2)' : 'var(--bg-deep)',
-                                  border: '1px solid var(--border-light)',
                                   whiteSpace: 'nowrap',
-                                  flexShrink: 0
                                 }}>
                                   {t.ticket_number || `#TCK-${t.id}`}
                                 </span>
                                 {t.priority === 'urgent' && (
-                                  <span style={{
-                                    fontSize: '0.6rem',
-                                    fontWeight: 800,
-                                    padding: '0.1rem 0.4rem',
-                                    borderRadius: '999px',
-                                    backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                                    color: redText,
-                                    border: '1px solid rgba(239, 68, 68, 0.3)'
-                                  }}>
+                                  <span style={{ fontSize: '0.58rem', fontWeight: 800, color: redText }}>
                                     URGENT
                                   </span>
                                 )}
                               </div>
 
                               <span style={{
-                                padding: '0.15rem 0.5rem',
+                                padding: '0.12rem 0.44rem',
                                 borderRadius: '999px',
-                                fontSize: '0.65rem',
+                                fontSize: '0.61rem',
                                 fontWeight: 800,
                                 backgroundColor: statusMeta.bg,
                                 color: statusMeta.color,
                                 border: `1px solid ${statusMeta.border}`,
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '0.3rem',
+                                gap: '0.24rem',
                                 whiteSpace: 'nowrap',
                                 flexShrink: 0
                               }}>
-                                <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: statusMeta.color }} />
+                                <span style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: statusMeta.color }} />
                                 {statusMeta.shortLabel || statusMeta.label}
                               </span>
                             </div>
 
-                            {/* Row 2: Store Name & Subject */}
-                            <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.15rem', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                            {/* Row 2: Subject + Calm Store Label */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem' }}>
+                              <div style={{
+                                fontSize: '0.8rem',
+                                fontWeight: isUnread || isSelected ? 800 : 700,
+                                color: 'var(--text-primary)',
+                                lineHeight: 1.32,
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden'
+                              }}>
+                                {t.subject || 'Pertanyaan Layanan'}
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', color: 'var(--text-muted)', minWidth: 0 }}>
+                                <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {storeName}
                                 </span>
                                 {planBadge && planBadge !== 'FREE' && (
                                   <span style={{
-                                    fontSize: '0.55rem',
+                                    fontSize: '0.54rem',
                                     fontWeight: 800,
-                                    padding: '0.06rem 0.35rem',
+                                    padding: '0.04rem 0.3rem',
                                     borderRadius: '4px',
                                     backgroundColor: ['ENTERPRISE', 'PRO BISNIS'].includes(planBadge) ? 'rgba(245, 158, 11, 0.15)' : 'rgba(2, 132, 199, 0.15)',
                                     color: ['ENTERPRISE', 'PRO BISNIS'].includes(planBadge) ? ambText : skyText,
-                                    border: `1px solid ${['ENTERPRISE', 'PRO BISNIS'].includes(planBadge) ? 'rgba(245, 158, 11, 0.3)' : 'rgba(2, 132, 199, 0.3)'}`
+                                    flexShrink: 0,
                                   }}>
                                     {planBadge}
                                   </span>
                                 )}
                               </div>
-                              <div style={{
-                                fontSize: '0.84rem',
-                                fontWeight: isUnread ? 800 : 700,
-                                color: 'var(--text-primary)',
-                                lineHeight: 1.35
-                              }}>
-                                {t.subject || 'Pertanyaan Layanan'}
-                              </div>
                             </div>
 
-                            {/* Row 3: Last Message Snippet if any */}
+                            {/* Row 3: Clean Borderless 1-Line Message Snippet */}
                             {lastMsg && (
-                              <div style={{
-                                padding: '0.4rem 0.55rem',
-                                borderRadius: '0.5rem',
-                                backgroundColor: 'var(--bg-deep)',
-                                border: '1px solid var(--border-light)',
-                                fontSize: '0.72rem',
+                              <p style={{
+                                margin: 0,
+                                fontSize: '0.7rem',
                                 color: 'var(--text-muted)',
                                 lineHeight: 1.3,
                                 overflow: 'hidden',
@@ -576,43 +585,22 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                               }}>
                                 <strong style={{ color: 'var(--text-primary)' }}>{lastSenderName}: </strong>
                                 {lastMsg.message || 'Lampiran Berkas'}
-                              </div>
+                              </p>
                             )}
 
-                            {/* Row 4: Footer Timestamp, Assignment & Message Count */}
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', paddingTop: '0.2rem', borderTop: '1px solid var(--border-light)' }}>
-                              <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                                <Clock size={11} />
-                                {formatSupportDateTime(t.created_at)}
-                              </span>
-                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                <span style={{
-                                  fontSize: '0.6rem',
-                                  fontWeight: 700,
-                                  padding: '0.1rem 0.38rem',
-                                  borderRadius: '4px',
-                                  backgroundColor: t.assigned_agent_id ? 'rgba(16, 185, 129, 0.12)' : 'var(--bg-deep)',
-                                  color: t.assigned_agent_id ? emText : 'var(--text-muted)',
-                                  border: `1px solid ${t.assigned_agent_id ? 'rgba(16, 185, 129, 0.28)' : 'var(--border-light)'}`,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.2rem'
-                                }}>
-                                  <UserCheck size={10} />
-                                  {t.assigned_agent?.name || (t.assigned_agent_id ? `Agen #${t.assigned_agent_id}` : 'Belum Ditugaskan')}
-                                </span>
-                                <span style={{
-                                  fontSize: '0.62rem',
-                                  fontWeight: 700,
-                                  padding: '0.1rem 0.4rem',
-                                  borderRadius: '999px',
-                                  backgroundColor: 'var(--bg-deep)',
-                                  color: 'var(--text-muted)',
-                                  border: '1px solid var(--border-light)'
-                                }}>
-                                  {messageCount} pesan
-                                </span>
+                            {/* Row 4: Quiet Footer */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', paddingTop: '0.22rem', borderTop: '1px dashed var(--border-light)', fontSize: '0.63rem', color: 'var(--text-muted)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', minWidth: 0, overflow: 'hidden' }}>
+                                <span style={{ whiteSpace: 'nowrap' }}>{formatSupportDateTime(t.created_at)}</span>
+                                {t.assigned_agent_id && (
+                                  <span style={{ color: emText, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    &bull; {t.assigned_agent?.name || `Agen #${t.assigned_agent_id}`}
+                                  </span>
+                                )}
                               </div>
+                              <span style={{ fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                                {messageCount} pesan
+                              </span>
                             </div>
                           </div>
                         );
@@ -655,75 +643,121 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-                    {/* Detail Header */}
+                    {/* Detail Header — Sleek, Uncluttered, 3-Row Ergonomic Control */}
                     <div style={{
-                      padding: '1rem 1.25rem',
+                      padding: '0.85rem 1.1rem',
                       borderBottom: '1px solid var(--border-light)',
                       backgroundColor: 'var(--bg-card)',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '0.75rem',
+                      gap: '0.52rem',
                       flexShrink: 0
                     }}>
                       {/* Agent Collision Warning Banner */}
                       {activePresences.filter((p: any) => (p.admin_id ?? p.user_id) !== currentUser?.id).length > 0 && (
                         <div style={{
-                          padding: '0.6rem 0.85rem',
-                          borderRadius: '0.65rem',
+                          padding: '0.45rem 0.72rem',
+                          borderRadius: '0.55rem',
                           backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                          border: '1px solid rgba(239, 68, 68, 0.3)',
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '0.5rem',
+                          gap: '0.45rem',
                           color: redText,
-                          fontSize: '0.75rem',
+                          fontSize: '0.72rem',
                           fontWeight: 700
                         }}>
-                          <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+                          <AlertTriangle size={14} style={{ flexShrink: 0 }} />
                           <span>
-                            <strong>{activePresences.filter((p: any) => (p.admin_id ?? p.user_id) !== currentUser?.id).map((p: any) => p.admin_name).join(', ')}</strong> juga sedang membuka tiket ini
+                            <strong>{activePresences.filter((p: any) => (p.admin_id ?? p.user_id) !== currentUser?.id).map((p: any) => p.admin_name).join(', ')}</strong> juga membuka tiket ini
                             {activePresences.filter((p: any) => (p.admin_id ?? p.user_id) !== currentUser?.id).some((p: any) => p.is_typing) ? ' dan sedang mengetik...' : '.'}
                           </span>
                         </div>
                       )}
 
-                      {/* Subject, Ticket Number & Time */}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', padding: '0.15rem 0.45rem', borderRadius: '4px', border: '1px solid rgba(59, 130, 246, 0.25)', marginBottom: '0.3rem' }}>
-                            <span style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--primary)', fontFamily: 'monospace' }}>
-                              {ticketDetail.ticket_number || `#TCK-${ticketDetail.id}`}
-                            </span>
-                          </div>
-                          <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.35 }}>
-                            {ticketDetail.subject || 'Pertanyaan Layanan'}
-                          </h3>
+                      {/* Header Row 1: Ticket Code + Time + Quick Merchant Links */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0, flexWrap: 'wrap' }}>
+                          <span style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            color: 'var(--primary)',
+                            fontFamily: 'monospace',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            padding: '0.14rem 0.45rem',
+                            borderRadius: '4px',
+                            border: '1px solid rgba(59, 130, 246, 0.25)',
+                          }}>
+                            {ticketDetail.ticket_number || `#TCK-${ticketDetail.id}`}
+                          </span>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                            {formatSupportDateTime(ticketDetail.created_at)}
+                          </span>
                         </div>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', paddingTop: '0.2rem' }}>
-                          {formatSupportDateTime(ticketDetail.created_at)}
-                        </span>
+
+                        {(ticketDetail.user_phone || ticketDetail.store_slug || ticketDetail.store?.slug) && (
+                          <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexShrink: 0 }}>
+                            {ticketDetail.user_phone && (
+                              <a
+                                href={`https://wa.me/${ticketDetail.user_phone.replace(/\D/g, '')}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.28rem',
+                                  fontSize: '0.72rem',
+                                  color: emText,
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                  padding: '0.2rem 0.45rem',
+                                  borderRadius: '0.45rem',
+                                  backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                }}
+                              >
+                                <Phone size={12} />
+                                <span>WA</span>
+                              </a>
+                            )}
+                            {(ticketDetail.store_slug || ticketDetail.store?.slug) && (
+                              <a
+                                href={`/${ticketDetail.store_slug || ticketDetail.store?.slug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.28rem',
+                                  fontSize: '0.72rem',
+                                  color: 'var(--primary)',
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                  padding: '0.2rem 0.45rem',
+                                  borderRadius: '0.45rem',
+                                  backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                }}
+                              >
+                                <ExternalLink size={12} />
+                                <span>Katalog</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </div>
 
-                      {/* Identity & Status Chips Row */}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-                        {/* Store Identity Chip */}
-                        <div style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          padding: '0.25rem 0.6rem',
-                          borderRadius: '0.5rem',
-                          backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                          color: 'var(--primary)',
-                          border: '1px solid rgba(59, 130, 246, 0.3)',
-                          fontSize: '0.72rem',
-                          fontWeight: 800
-                        }}>
-                          <StoreIcon size={13} />
+                      {/* Header Row 2: Subject */}
+                      <h3 style={{ margin: 0, fontSize: '1.04rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.32, wordBreak: 'break-word' }}>
+                        {ticketDetail.subject || 'Pertanyaan Layanan'}
+                      </h3>
+
+                      {/* Header Row 3: Calm Single-Line Inline Metadata */}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.42rem', alignItems: 'center', fontSize: '0.71rem', color: 'var(--text-muted)' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', fontWeight: 700, color: skyText }}>
+                          <StoreIcon size={12} />
                           <span>{getStoreDisplayName(ticketDetail)}</span>
                           <span style={{
-                            fontSize: '0.58rem',
-                            padding: '0.08rem 0.35rem',
+                            fontSize: '0.54rem',
+                            padding: '0.05rem 0.3rem',
                             borderRadius: '4px',
                             backgroundColor: ['ENTERPRISE', 'PRO BISNIS'].includes(getStorePlanBadge(ticketDetail)) ? '#b45309' : ['PRO', 'PRO STARTER'].includes(getStorePlanBadge(ticketDetail)) ? '#0369a1' : '#475569',
                             color: '#ffffff',
@@ -731,49 +765,52 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           }}>
                             {getStorePlanBadge(ticketDetail)}
                           </span>
-                        </div>
+                        </span>
 
-                        {/* Requester Identity Chip */}
-                        <div style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          padding: '0.25rem 0.6rem',
-                          borderRadius: '0.5rem',
-                          backgroundColor: 'var(--bg-deep)',
-                          color: 'var(--text-primary)',
-                          border: '1px solid var(--border-light)',
-                          fontSize: '0.72rem',
-                          fontWeight: 600
-                        }}>
-                          <User size={12} color="var(--text-muted)" />
-                          <span style={{ fontWeight: 700 }}>{getUserRequesterName(ticketDetail)}</span>
+                        <span>&bull;</span>
+
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.24rem' }}>
+                          <User size={11} />
+                          <strong style={{ color: 'var(--text-primary)' }}>{getUserRequesterName(ticketDetail)}</strong>
                           {(ticketDetail.user?.email || ticketDetail.user_email) && (
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.66rem' }}>
+                            <span style={{ fontSize: '0.66rem' }}>
                               ({ticketDetail.user?.email || ticketDetail.user_email})
                             </span>
                           )}
-                        </div>
+                        </span>
 
-                        {/* Category Chip */}
-                        <span style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          padding: '0.25rem 0.6rem',
-                          borderRadius: '0.5rem',
-                          backgroundColor: 'var(--bg-deep)',
-                          color: 'var(--text-muted)',
-                          border: '1px solid var(--border-light)'
-                        }}>
+                        <span>&bull;</span>
+                        <span>
                           {
                             ticketDetail.category === 'billing' ? 'Keuangan & Langganan' :
-                              ticketDetail.category === 'technical' ? 'Kendala Teknis & Bug' :
-                                ticketDetail.category === 'catalog_help' ? 'Bantuan Katalog & Produk' :
-                                  ticketDetail.category === 'account' ? 'Akun & Keamanan' : 'Pertanyaan Umum'
+                              ticketDetail.category === 'technical' ? 'Kendala Teknis' :
+                                ticketDetail.category === 'catalog_help' ? 'Bantuan Katalog' :
+                                  ticketDetail.category === 'account' ? 'Akun & Keamanan' : 'Umum'
                           }
                         </span>
 
-                        {/* Status & Priority Selector (hanya interaktif bila punya izin support:tickets:reply) */}
+                        {ticketDetail.sla_due_at && (
+                          <>
+                            <span>&bull;</span>
+                            <span style={{ fontWeight: 700, color: ticketDetail.sla_breached ? redText : (ticketDetail.first_response_at ? emText : skyText) }}>
+                              {ticketDetail.sla_breached ? 'SLA Terlewat' : (ticketDetail.first_response_at ? 'SLA Terpenuhi' : 'SLA Berjalan')}
+                            </span>
+                          </>
+                        )}
+
+                        {ticketDetail.rating && (
+                          <>
+                            <span>&bull;</span>
+                            <span title={ticketDetail.rating_comment || 'CSAT Merchant'} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 800, color: ambText }}>
+                              <Star size={11} fill={ambText} color={ambText} />
+                              <span>{ticketDetail.rating}/5</span>
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Header Row 4: Sleek Single-Row Controls (Status + Priority + Claim/Release) */}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.42rem', alignItems: 'center' }}>
                         {canReplySupport ? (
                           <>
                             <TabletCustomSelect
@@ -783,11 +820,11 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                               variant="compact"
                               triggerStyle={{
                                 minHeight: '44px',
-                                minWidth: '135px',
-                                fontSize: '0.75rem',
-                                padding: '0.25rem 0.6rem'
+                                minWidth: '130px',
+                                fontSize: '0.73rem',
+                                padding: '0.2rem 0.55rem'
                               }}
-                              menuWidth={240}
+                              menuWidth={230}
                               ariaLabel="Perbarui Status Tiket"
                             />
 
@@ -798,51 +835,38 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                               variant="compact"
                               triggerStyle={{
                                 minHeight: '44px',
-                                minWidth: '125px',
-                                fontSize: '0.75rem',
-                                padding: '0.25rem 0.6rem',
+                                minWidth: '120px',
+                                fontSize: '0.73rem',
+                                padding: '0.2rem 0.55rem',
                                 color: ticketDetail.priority === 'urgent' ? redText : undefined
                               }}
-                              menuWidth={230}
+                              menuWidth={215}
                               ariaLabel="Perbarui Prioritas Tiket"
                             />
                           </>
                         ) : (
                           <>
-                            <span style={{ padding: '0.22rem 0.6rem', borderRadius: '0.45rem', fontSize: '0.7rem', fontWeight: 700, backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-secondary)' }}>
-                              Status: {getTicketStatusMeta(ticketDetail.status).label}
+                            <span style={{ padding: '0.22rem 0.55rem', borderRadius: '0.45rem', fontSize: '0.7rem', fontWeight: 700, backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-secondary)' }}>
+                              {getTicketStatusMeta(ticketDetail.status).label}
                             </span>
-                            <span style={{ padding: '0.22rem 0.6rem', borderRadius: '0.45rem', fontSize: '0.7rem', fontWeight: 700, backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: ticketDetail.priority === 'urgent' ? redText : 'var(--text-secondary)' }}>
-                              Prioritas: {String(ticketDetail.priority || 'medium').toUpperCase()}
+                            <span style={{ padding: '0.22rem 0.55rem', borderRadius: '0.45rem', fontSize: '0.7rem', fontWeight: 700, backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: ticketDetail.priority === 'urgent' ? redText : 'var(--text-secondary)' }}>
+                              Prioritas {String(ticketDetail.priority || 'medium').toUpperCase()}
                             </span>
                           </>
                         )}
 
-                        {/* Agent Ownership Pill & Claim/Release Action */}
                         {(() => {
                           const assignedId = ticketDetail.assigned_agent_id;
                           const assignedName = ticketDetail.assigned_agent?.name || (assignedId ? `Agen #${assignedId}` : '');
                           const isAssignedToMe = Boolean(assignedId && currentUser?.id && Number(assignedId) === Number(currentUser.id));
                           return (
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                              <span
-                                style={{
-                                  minHeight: '36px',
-                                  fontSize: '0.7rem',
-                                  fontWeight: 700,
-                                  padding: '0.22rem 0.6rem',
-                                  borderRadius: '0.5rem',
-                                  backgroundColor: assignedId ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-deep)',
-                                  color: assignedId ? emText : 'var(--text-muted)',
-                                  border: `1px solid ${assignedId ? 'rgba(16, 185, 129, 0.3)' : 'var(--border-light)'}`,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.3rem',
-                                }}
-                              >
-                                <UserCheck size={12} />
-                                <span>{assignedId ? (isAssignedToMe ? 'Ditangani Anda' : `PIC: ${assignedName}`) : 'Belum Ditugaskan'}</span>
-                              </span>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
+                              {assignedId && (
+                                <span style={{ fontSize: '0.69rem', fontWeight: 700, color: emText, display: 'inline-flex', alignItems: 'center', gap: '0.24rem' }}>
+                                  <UserCheck size={12} />
+                                  <span>{isAssignedToMe ? 'Ditangani Anda' : `PIC: ${assignedName}`}</span>
+                                </span>
+                              )}
                               {canReplySupport && (
                                 <button
                                   type="button"
@@ -855,21 +879,21 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                   }
                                   style={{
                                     minHeight: '44px',
-                                    padding: '0.35rem 0.85rem',
+                                    padding: '0.25rem 0.75rem',
                                     borderRadius: '0.5rem',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 800,
-                                    border: `1px solid ${isAssignedToMe ? 'rgba(239, 68, 68, 0.35)' : 'rgba(59, 130, 246, 0.4)'}`,
-                                    backgroundColor: isAssignedToMe ? 'rgba(239, 68, 68, 0.12)' : 'rgba(59, 130, 246, 0.16)',
+                                    fontSize: '0.73rem',
+                                    fontWeight: 700,
+                                    border: `1px solid ${isAssignedToMe ? 'rgba(239, 68, 68, 0.35)' : 'rgba(59, 130, 246, 0.38)'}`,
+                                    backgroundColor: isAssignedToMe ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.14)',
                                     color: isAssignedToMe ? redText : bluText,
                                     cursor: assigningTicketId === Number(ticketDetail.id) ? 'wait' : 'pointer',
                                     display: 'inline-flex',
                                     alignItems: 'center',
-                                    gap: '0.32rem',
+                                    gap: '0.3rem',
                                   }}
                                 >
                                   <UserPlus size={13} />
-                                  <span>{isAssignedToMe ? 'Lepas Penugasan' : 'Klaim Tiket'}</span>
+                                  <span>{isAssignedToMe ? 'Lepas PIC' : 'Klaim Tiket'}</span>
                                 </button>
                               )}
                             </div>
@@ -877,103 +901,18 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                         })()}
                       </div>
 
-                      {/* Merchant Action Links Bar */}
-                      {(ticketDetail.user_phone || ticketDetail.store_slug || ticketDetail.store?.slug) && (
+                      {/* Optional CSAT Quote Strip (Only if user left a comment) */}
+                      {ticketDetail.rating && ticketDetail.rating_comment && (
                         <div style={{
-                          display: 'flex',
-                          gap: '0.75rem',
-                          alignItems: 'center',
-                          paddingTop: '0.5rem',
-                          borderTop: '1px solid var(--border-light)'
-                        }}>
-                          {ticketDetail.user_phone && (
-                            <a
-                              href={`https://wa.me/${ticketDetail.user_phone.replace(/\D/g, '')}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem',
-                                fontSize: '0.75rem',
-                                color: '#10b981',
-                                fontWeight: 700,
-                                textDecoration: 'none'
-                              }}
-                            >
-                              <Phone size={14} />
-                              <span>WhatsApp Merchant</span>
-                            </a>
-                          )}
-                          {(ticketDetail.store_slug || ticketDetail.store?.slug) && (
-                            <a
-                              href={`/${ticketDetail.store_slug || ticketDetail.store?.slug}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem',
-                                fontSize: '0.75rem',
-                                color: 'var(--primary)',
-                                fontWeight: 700,
-                                textDecoration: 'none'
-                              }}
-                            >
-                              <ExternalLink size={14} />
-                              <span>Katalog Merchant</span>
-                            </a>
-                          )}
-                        </div>
-                      )}
-
-                      {/* CSAT Rating Card if Rated */}
-                      {ticketDetail.rating && (
-                        <div style={{
-                          padding: '0.65rem 0.85rem',
-                          borderRadius: '0.65rem',
+                          padding: '0.42rem 0.68rem',
+                          borderRadius: '0.5rem',
                           backgroundColor: 'rgba(245, 158, 11, 0.08)',
                           border: '1px solid rgba(245, 158, 11, 0.25)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '0.25rem'
+                          fontSize: '0.71rem',
+                          color: 'var(--text-muted)',
+                          fontStyle: 'italic'
                         }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: ambText, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                              <Star size={13} fill={ambText} color={ambText} /> Ulasan Kepuasan Merchant (CSAT)
-                            </span>
-                            <span style={{ fontSize: '0.75rem', fontWeight: 900, color: ambText }}>
-                              {ticketDetail.rating} / 5 Bintang
-                            </span>
-                          </div>
-                          {ticketDetail.rating_comment && (
-                            <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-muted)', fontStyle: 'italic', lineHeight: 1.4 }}>
-                              "{ticketDetail.rating_comment}"
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      {/* SLA Status Card */}
-                      {ticketDetail.sla_due_at && (
-                        <div style={{
-                          padding: '0.55rem 0.75rem',
-                          borderRadius: '0.65rem',
-                          backgroundColor: ticketDetail.sla_breached ? 'rgba(239, 68, 68, 0.08)' : (ticketDetail.first_response_at ? 'rgba(16, 185, 129, 0.08)' : 'rgba(59, 130, 246, 0.08)'),
-                          border: `1px solid ${ticketDetail.sla_breached ? 'rgba(239, 68, 68, 0.25)' : (ticketDetail.first_response_at ? 'rgba(16, 185, 129, 0.25)' : 'rgba(59, 130, 246, 0.25)')}`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                          color: ticketDetail.sla_breached ? redText : (ticketDetail.first_response_at ? emText : 'var(--primary)')
-                        }}>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Clock size={13} /> Target Respon Pertama:
-                          </span>
-                          <span>
-                            {ticketDetail.sla_breached ? 'Melewati SLA' : (ticketDetail.first_response_at ? 'Terpenuhi Tepat Waktu' : 'Sedang Berjalan')}
-                          </span>
+                          <strong style={{ color: ambText, fontStyle: 'normal' }}>Ulasan Merchant:</strong> &ldquo;{ticketDetail.rating_comment}&rdquo;
                         </div>
                       )}
 
@@ -1443,23 +1382,23 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                       })()}
                     </div>
 
-                    {/* Docked Reply Composer (Pane Footer) */}
+                    {/* Compact Docked Reply Composer (2-Row Layout: Top Mode/Tools + Input Row) */}
                     <div style={{
-                      padding: '0.85rem 1.25rem',
+                      padding: '0.65rem 1.05rem',
                       borderTop: '1px solid var(--border-light)',
                       backgroundColor: 'var(--bg-card)',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '0.55rem',
+                      gap: '0.45rem',
                       flexShrink: 0
                     }}>
                       {ticketDetail.status === 'closed' ? (
                         <div style={{
-                          padding: '0.75rem',
-                          borderRadius: '0.65rem',
+                          padding: '0.65rem 0.85rem',
+                          borderRadius: '0.6rem',
                           backgroundColor: 'var(--bg-deep)',
                           color: 'var(--text-muted)',
-                          fontSize: '0.76rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           display: 'flex',
                           alignItems: 'center',
@@ -1472,81 +1411,24 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                         </div>
                       ) : (
                         <>
-                          {/* Segmented Mode Control: Balas Merchant vs Catatan Internal */}
-                          <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: '1fr 1fr',
-                            gap: '0.35rem',
-                            backgroundColor: 'var(--bg-deep)',
-                            borderRadius: '0.55rem',
-                            padding: '3px',
-                            border: '1px solid var(--border-light)'
-                          }}>
-                            <button
-                              type="button"
-                              onClick={() => setIsInternalNote(false)}
-                              style={{
-                                minHeight: '44px',
-                                padding: '0.45rem 0.5rem',
-                                borderRadius: '0.45rem',
-                                fontSize: '0.74rem',
-                                fontWeight: !isInternalNote ? 800 : 600,
-                                backgroundColor: !isInternalNote ? '#0369a1' : 'transparent',
-                                color: !isInternalNote ? '#ffffff' : 'var(--text-muted)',
-                                border: 'none',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '0.35rem',
-                                transition: 'all 0.15s ease'
-                              }}
-                            >
-                              <span>Balas Merchant</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setIsInternalNote(true)}
-                              style={{
-                                minHeight: '44px',
-                                padding: '0.45rem 0.5rem',
-                                borderRadius: '0.45rem',
-                                fontSize: '0.74rem',
-                                fontWeight: isInternalNote ? 800 : 600,
-                                backgroundColor: isInternalNote ? '#b45309' : 'transparent',
-                                color: isInternalNote ? '#ffffff' : 'var(--text-muted)',
-                                border: 'none',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '0.35rem',
-                                transition: 'all 0.15s ease'
-                              }}
-                            >
-                              <Lock size={12} />
-                              <span>Catatan Internal</span>
-                            </button>
-                          </div>
-
                           {/* Attachment Previews */}
                           {ticketReplyAttachments.length > 0 && (
-                            <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', padding: '0.2rem 0', alignItems: 'center' }}>
-                                {ticketReplyAttachments.map((att: any, idx: any) => (
+                            <div style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', padding: '0.15rem 0', alignItems: 'center' }}>
+                              {ticketReplyAttachments.map((att: any, idx: any) => (
                                 <div key={idx} style={{
                                   display: 'inline-flex',
                                   alignItems: 'center',
-                                  gap: '0.35rem',
-                                  padding: '0.2rem 0.25rem 0.2rem 0.35rem',
-                                  borderRadius: '0.6rem',
+                                  gap: '0.3rem',
+                                  padding: '0.18rem 0.22rem 0.18rem 0.3rem',
+                                  borderRadius: '0.55rem',
                                   border: '1px solid var(--border-light)',
                                   flexShrink: 0,
                                   backgroundColor: 'var(--bg-deep)'
                                 }}>
                                   <div style={{
-                                    width: '36px',
-                                    height: '36px',
-                                    borderRadius: '0.4rem',
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '0.35rem',
                                     overflow: 'hidden',
                                     flexShrink: 0,
                                     display: 'flex',
@@ -1559,7 +1441,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                         style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}
                                         title="Klik untuk melihat pratinjau dokumen PDF"
                                       >
-                                        <FileText size={20} color={redText} />
+                                        <FileText size={18} color={redText} />
                                       </div>
                                     ) : (
                                       <SafeImage
@@ -1577,9 +1459,9 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                     aria-label={`Hapus lampiran ${att.file_name || idx + 1}`}
                                     onClick={() => setTicketReplyAttachments((prev: any) => prev.filter((_: any, i: any) => i !== idx))}
                                     style={{
-                                      minWidth: '44px',
-                                      minHeight: '44px',
-                                      borderRadius: '0.45rem',
+                                      minWidth: '36px',
+                                      minHeight: '36px',
+                                      borderRadius: '0.4rem',
                                       backgroundColor: 'transparent',
                                       color: 'var(--text-muted)',
                                       border: 'none',
@@ -1590,122 +1472,173 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                       padding: 0
                                     }}
                                   >
-                                    <X size={14} />
+                                    <X size={13} />
                                   </button>
                                 </div>
                               ))}
-                              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-                                {ticketReplyAttachments.length} berkas terlampir
-                              </span>
                             </div>
                           )}
 
-                          {/* Input Area + Toolbar */}
                           {!canReplySupport ? (
                             <div style={{
-                              padding: '0.85rem 1rem',
+                              padding: '0.72rem 0.9rem',
                               borderRadius: '0.55rem',
                               backgroundColor: 'var(--bg-deep)',
                               border: '1px solid var(--border-light)',
                               color: 'var(--text-muted)',
-                              fontSize: '0.8rem',
+                              fontSize: '0.76rem',
                               fontWeight: 600,
                               display: 'flex',
                               alignItems: 'center',
-                              gap: '0.5rem',
+                              gap: '0.45rem',
                               justifyContent: 'center',
                               width: '100%'
                             }}>
-                              <Lock size={15} />
-                              <span>Mode Hanya Baca: Akun Anda memiliki izin melihat riwayat (support:tickets:read), namun tidak memiliki wewenang membalas tiket (support:tickets:reply).</span>
+                              <Lock size={14} />
+                              <span>Mode Hanya Baca: Akun Anda tidak memiliki wewenang membalas tiket.</span>
                             </div>
                           ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', width: '100%' }}>
-                              {/* Quick Tool Strip: Lampiran & Template Buttons */}
-                              <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                                <input
-                                  type="file"
-                                  ref={fileInputRef}
-                                  style={{ display: 'none' }}
-                                  onChange={e => handleUploadTicketAttachment(e.target.files)}
-                                  multiple
-                                  accept="image/*,.pdf"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => fileInputRef.current?.click()}
-                                  disabled={isUploadingTicketAttachment}
-                                  title="Lampirkan File (Gambar/PDF)"
-                                  style={{
-                                    minHeight: '44px',
-                                    padding: '0 0.75rem',
-                                    borderRadius: '0.55rem',
-                                    border: '1px solid var(--border-light)',
-                                    backgroundColor: 'var(--bg-deep)',
-                                    color: 'var(--text-muted)',
-                                    cursor: 'pointer',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.35rem',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 700
-                                  }}
-                                >
-                                  {isUploadingTicketAttachment ? (
-                                    <RefreshCw size={14} className="animate-spin" color="var(--primary)" />
-                                  ) : (
-                                    <Paperclip size={15} />
-                                  )}
-                                  <span>Lampiran ({ticketReplyAttachments.length}/5)</span>
-                                </button>
+                            <>
+                              {/* Row 1: Single Unified Strip (Mode Segmented Control Left + Attachment & Template Tools Right) */}
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap' }}>
+                                <div style={{
+                                  display: 'inline-grid',
+                                  gridTemplateColumns: '1fr 1fr',
+                                  gap: '0.25rem',
+                                  backgroundColor: 'var(--bg-deep)',
+                                  borderRadius: '0.55rem',
+                                  padding: '3px',
+                                  border: '1px solid var(--border-light)',
+                                  flex: '1 1 220px',
+                                  maxWidth: '310px'
+                                }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsInternalNote(false)}
+                                    style={{
+                                      minHeight: '44px',
+                                      padding: '0 0.55rem',
+                                      borderRadius: '0.42rem',
+                                      fontSize: '0.72rem',
+                                      fontWeight: !isInternalNote ? 800 : 600,
+                                      backgroundColor: !isInternalNote ? '#0369a1' : 'transparent',
+                                      color: !isInternalNote ? '#ffffff' : 'var(--text-muted)',
+                                      border: 'none',
+                                      cursor: 'pointer',
+                                      whiteSpace: 'nowrap'
+                                    }}
+                                  >
+                                    Balas Merchant
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsInternalNote(true)}
+                                    style={{
+                                      minHeight: '44px',
+                                      padding: '0 0.55rem',
+                                      borderRadius: '0.42rem',
+                                      fontSize: '0.72rem',
+                                      fontWeight: isInternalNote ? 800 : 600,
+                                      backgroundColor: isInternalNote ? '#b45309' : 'transparent',
+                                      color: isInternalNote ? '#ffffff' : 'var(--text-muted)',
+                                      border: 'none',
+                                      cursor: 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      gap: '0.28rem',
+                                      whiteSpace: 'nowrap'
+                                    }}
+                                  >
+                                    <Lock size={11} />
+                                    <span>Catatan</span>
+                                  </button>
+                                </div>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    fetchCannedTemplates(1, '', 'all', 100, false, true);
-                                    setShowCannedModal(true);
-                                  }}
-                                  title="Gunakan Template CS"
-                                  style={{
-                                    minHeight: '44px',
-                                    padding: '0 0.75rem',
-                                    borderRadius: '0.55rem',
-                                    border: '1px solid var(--border-light)',
-                                    backgroundColor: 'var(--bg-deep)',
-                                    color: ambText,
-                                    cursor: 'pointer',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.35rem',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 700
-                                  }}
-                                >
-                                  <Zap size={14} color={ambText} />
-                                  <span>Template CS</span>
-                                </button>
+                                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                                  <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    style={{ display: 'none' }}
+                                    onChange={e => handleUploadTicketAttachment(e.target.files)}
+                                    multiple
+                                    accept="image/*,.pdf"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isUploadingTicketAttachment}
+                                    title="Lampirkan File (Gambar/PDF)"
+                                    style={{
+                                      minHeight: '44px',
+                                      padding: '0 0.68rem',
+                                      borderRadius: '0.52rem',
+                                      border: '1px solid var(--border-light)',
+                                      backgroundColor: 'var(--bg-deep)',
+                                      color: 'var(--text-muted)',
+                                      cursor: 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.3rem',
+                                      fontSize: '0.72rem',
+                                      fontWeight: 700
+                                    }}
+                                  >
+                                    {isUploadingTicketAttachment ? (
+                                      <RefreshCw size={14} className="animate-spin" color="var(--primary)" />
+                                    ) : (
+                                      <Paperclip size={14} />
+                                    )}
+                                    <span>({ticketReplyAttachments.length}/5)</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      fetchCannedTemplates(1, '', 'all', 100, false, true);
+                                      setShowCannedModal(true);
+                                    }}
+                                    title="Gunakan Template CS"
+                                    style={{
+                                      minHeight: '44px',
+                                      padding: '0 0.72rem',
+                                      borderRadius: '0.52rem',
+                                      border: '1px solid var(--border-light)',
+                                      backgroundColor: 'var(--bg-deep)',
+                                      color: ambText,
+                                      cursor: 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.3rem',
+                                      fontSize: '0.72rem',
+                                      fontWeight: 700
+                                    }}
+                                  >
+                                    <Zap size={13} color={ambText} />
+                                    <span>Template</span>
+                                  </button>
+                                </div>
                               </div>
 
-                              {/* Input + Send Area Row */}
-                              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end', width: '100%' }}>
+                              {/* Row 2: Textarea + Send */}
+                              <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-end', width: '100%' }}>
                                 <textarea
                                   rows={2}
                                   value={ticketReply}
                                   onChange={e => setTicketReply(e.target.value)}
-                                  placeholder={isInternalNote ? 'Tuliskan catatan internal (hanya terlihat oleh tim admin)...' : 'Tuliskan respon bantuan ke merchant...'}
+                                  placeholder={isInternalNote ? 'Tulis catatan internal tim CS...' : 'Tulis balasan bantuan ke merchant...'}
                                   style={{
                                     flex: 1,
-                                    padding: '0.65rem 0.85rem',
+                                    minHeight: '44px',
+                                    padding: '0.55rem 0.8rem',
                                     borderRadius: '0.55rem',
                                     border: `1px solid ${isInternalNote ? 'rgba(245, 158, 11, 0.4)' : 'var(--border-light)'}`,
                                     backgroundColor: isInternalNote ? 'rgba(245, 158, 11, 0.05)' : 'var(--bg-deep)',
                                     color: 'var(--text-primary)',
-                                    fontSize: '0.82rem',
+                                    fontSize: '0.8rem',
                                     outline: 'none',
                                     resize: 'none',
-                                    lineHeight: 1.45
+                                    lineHeight: 1.4
                                   }}
                                 />
 
@@ -1715,26 +1648,26 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                                   disabled={isSendingTicketReply || (!ticketReply.trim() && ticketReplyAttachments.length === 0)}
                                   style={{
                                     minHeight: '44px',
-                                    padding: '0 1.25rem',
+                                    padding: '0 1.1rem',
                                     borderRadius: '0.55rem',
                                     border: 'none',
                                     backgroundColor: isInternalNote ? '#b45309' : '#0369a1',
                                     color: '#ffffff',
                                     fontWeight: 700,
-                                    fontSize: '0.82rem',
+                                    fontSize: '0.8rem',
                                     cursor: (isSendingTicketReply || (!ticketReply.trim() && ticketReplyAttachments.length === 0)) ? 'not-allowed' : 'pointer',
-                                    opacity: (isSendingTicketReply || (!ticketReply.trim() && ticketReplyAttachments.length === 0)) ? 0.6 : 1,
+                                    opacity: (isSendingTicketReply || (!ticketReply.trim() && ticketReplyAttachments.length === 0)) ? 0.55 : 1,
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: '0.4rem',
-                                    transition: 'all 0.15s ease'
+                                    gap: '0.35rem',
+                                    whiteSpace: 'nowrap'
                                   }}
                                 >
-                                  <Send size={15} />
-                                  <span>{isSendingTicketReply ? 'Mengirim...' : (isInternalNote ? 'Simpan Catatan' : 'Kirim')}</span>
+                                  <Send size={14} />
+                                  <span>{isSendingTicketReply ? 'Mengirim...' : (isInternalNote ? 'Simpan' : 'Kirim')}</span>
                                 </button>
                               </div>
-                            </div>
+                            </>
                           )}
                         </>
                       )}
