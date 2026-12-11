@@ -205,8 +205,16 @@ useEffect(() => {
       });
     };
 
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        handleSmartFilterScroll();
+      });
+      resizeObserver.observe(document.documentElement);
+    }
     window.addEventListener('scroll', handleSmartFilterScroll, { passive: true });
     return () => {
+      resizeObserver?.disconnect();
       window.removeEventListener('scroll', handleSmartFilterScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };

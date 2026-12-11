@@ -53,7 +53,7 @@ import {
   SlidersHorizontal,
   RotateCcw,
 } from 'lucide-react';
-import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
+import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import {
@@ -238,6 +238,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // Smart Scroll-Up Reveal Floating Filter Bar (Tablet Native Ergonomics)
   const tabletHeaderRef = useRef<HTMLElement | null>(null);
   const tabletInlineToolbarRef = useRef<HTMLDivElement | null>(null);
+  const tabletStickySearchInputRef = useRef<HTMLInputElement | null>(null);
+  const tabletInlineSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const wasTabletStickySearchFocusedRef = useRef<boolean>(false);
   const tabletQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
   const [showStickyFilterBar, setShowStickyFilterBar] = useState<boolean>(false);
   const [tabletHeaderHeight, setTabletHeaderHeight] = useState<number>(61);
@@ -769,6 +772,41 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     setShowStickyFilterBar(false);
   }
 
+  const syncTabletStickyVisibility = useCallback(() => {
+    if (!canShowStickyFilterBar) {
+      tabletQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      setShowStickyFilterBar(false);
+      return;
+    }
+    const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const hdrH = tabletHeaderRef.current?.getBoundingClientRect().height || tabletHeaderHeight;
+    const hasScrolledPastToolbar = tabletInlineToolbarRef.current
+      ? tabletInlineToolbarRef.current.getBoundingClientRect().bottom <= hdrH + 4
+      : currentScrollY > 360;
+
+    const next = stepSmartScrollReveal(tabletQuickScrollStateRef.current, {
+      currentScrollY,
+      maxScroll,
+      canShowFloatingBar: canShowStickyFilterBar,
+      hasScrolledPastTrigger: hasScrolledPastToolbar,
+      hideDeltaPx: 12,
+      revealDeltaPx: 6,
+    });
+    tabletQuickScrollStateRef.current = next;
+    if (
+      !next.visible &&
+      typeof document !== 'undefined' &&
+      document.activeElement === tabletStickySearchInputRef.current
+    ) {
+      wasTabletStickySearchFocusedRef.current = true;
+      if (!handoffSearchInputFocus(tabletStickySearchInputRef.current, tabletInlineSearchInputRef.current)) {
+        tabletStickySearchInputRef.current?.blur();
+      }
+    }
+    setShowStickyFilterBar(next.visible);
+  }, [canShowStickyFilterBar, tabletHeaderHeight]);
+
   useEffect(() => {
     if (!canShowStickyFilterBar) {
       tabletQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
@@ -776,36 +814,40 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     }
 
     let rafId: number | null = null;
-    const handleTabletScroll = () => {
+    const scheduleSync = () => {
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
-        const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const hdrH = tabletHeaderRef.current?.getBoundingClientRect().height || tabletHeaderHeight;
-        const hasScrolledPastToolbar = tabletInlineToolbarRef.current
-          ? tabletInlineToolbarRef.current.getBoundingClientRect().bottom <= hdrH + 8
-          : currentScrollY > 360;
-
-        const next = stepSmartScrollReveal(tabletQuickScrollStateRef.current, {
-          currentScrollY,
-          maxScroll,
-          canShowFloatingBar: canShowStickyFilterBar,
-          hasScrolledPastTrigger: hasScrolledPastToolbar,
-          hideDeltaPx: 12,
-          revealDeltaPx: 6,
-        });
-        tabletQuickScrollStateRef.current = next;
-        setShowStickyFilterBar(next.visible);
+        syncTabletStickyVisibility();
       });
     };
 
-    window.addEventListener('scroll', handleTabletScroll, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      ro = new ResizeObserver(scheduleSync);
+      ro.observe(document.documentElement);
+    }
+
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
     return () => {
-      window.removeEventListener('scroll', handleTabletScroll);
+      ro?.disconnect();
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [canShowStickyFilterBar, tabletHeaderHeight]);
+  }, [canShowStickyFilterBar, syncTabletStickyVisibility]);
+
+  useLayoutEffect(() => {
+    syncTabletStickyVisibility();
+  }, [syncTabletStickyVisibility, serverCatalogItems.length, isCatalogLoading, totalItemsCount]);
+
+  useLayoutEffect(() => {
+    if (!showStickyFilterBar && wasTabletStickySearchFocusedRef.current) {
+      wasTabletStickySearchFocusedRef.current = false;
+      handoffSearchInputFocus(tabletStickySearchInputRef.current, tabletInlineSearchInputRef.current);
+    }
+  }, [showStickyFilterBar]);
 
   const getTabletSubtypeLabel = (prodType: string) => {
     switch (prodType) {
@@ -1731,6 +1773,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               }}>
                 <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
                 <input
+                  ref={tabletStickySearchInputRef}
                   type="text"
                   className="catavor-filter-input"
                   aria-label="Cari item dalam katalog"
@@ -2252,6 +2295,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         <div className="catavor-command-capsule">
                           <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
                           <input
+                            ref={tabletInlineSearchInputRef}
                             type="text"
                             className="catavor-command-capsule__input"
                             aria-label="Cari item dalam katalog"
@@ -2292,6 +2336,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           <div style={{ flex: 1, minWidth: '220px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
                             <input
+                              ref={tabletInlineSearchInputRef}
                               type="text"
                               className="catavor-command-capsule__input"
                               aria-label="Cari item dalam katalog"
@@ -2697,7 +2742,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       disabled={!serverPagination.hasPrev || isCatalogLoading}
                       onClick={() => {
                         fetchServerCatalog(serverPagination.currentPage - 1);
-                        window.scrollTo({ top: 380, behavior: 'smooth' });
+                        const targetY = tabletInlineToolbarRef.current
+                          ? Math.max(0, window.scrollY + tabletInlineToolbarRef.current.getBoundingClientRect().top - (tabletHeaderHeight + 16))
+                          : 380;
+                        window.scrollTo({ top: targetY, behavior: 'smooth' });
                       }}
                       style={{
                         minHeight: '44px',
@@ -2737,7 +2785,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           disabled={isCatalogLoading}
                           onClick={() => {
                             fetchServerCatalog(pageNum);
-                            window.scrollTo({ top: 380, behavior: 'smooth' });
+                            const targetY = tabletInlineToolbarRef.current
+                              ? Math.max(0, window.scrollY + tabletInlineToolbarRef.current.getBoundingClientRect().top - (tabletHeaderHeight + 16))
+                              : 380;
+                            window.scrollTo({ top: targetY, behavior: 'smooth' });
                           }}
                           style={{
                             minHeight: '44px',
@@ -2763,7 +2814,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       disabled={!serverPagination.hasNext || isCatalogLoading}
                       onClick={() => {
                         fetchServerCatalog(serverPagination.currentPage + 1);
-                        window.scrollTo({ top: 380, behavior: 'smooth' });
+                        const targetY = tabletInlineToolbarRef.current
+                          ? Math.max(0, window.scrollY + tabletInlineToolbarRef.current.getBoundingClientRect().top - (tabletHeaderHeight + 16))
+                          : 380;
+                        window.scrollTo({ top: targetY, behavior: 'smooth' });
                       }}
                       style={{
                         minHeight: '44px',

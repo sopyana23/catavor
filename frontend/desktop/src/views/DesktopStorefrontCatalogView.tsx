@@ -46,6 +46,7 @@ export interface DesktopStorefrontCatalogViewProps {
   handleSafeExternalRedirect: any;
   handleShareItem: any;
   handleShareStore: any;
+  inlineSearchInputRef?: React.RefObject<HTMLInputElement | null>;
   isCatalogLoading: any;
   isFetchingMore: any;
   isStoreOwner: any;
@@ -105,6 +106,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
   handleSafeExternalRedirect,
   handleShareItem,
   handleShareStore,
+  inlineSearchInputRef,
   isCatalogLoading,
   isFetchingMore,
   isStoreOwner,
@@ -584,6 +586,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               <div className="desktop-command-search">
                                 <Search className="catavor-command-capsule__icon" size={16} aria-hidden="true" />
                                 <input
+                                  ref={inlineSearchInputRef}
                                   type="text"
                                   className="catavor-command-capsule__input"
                                   aria-label="Cari produk atau item katalog"

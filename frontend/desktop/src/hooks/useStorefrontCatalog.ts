@@ -4,7 +4,7 @@ import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
 import type { GatewayActivationSuccessData, GatewayOrderTerminalData } from '../../../shared/finance/GatewayCheckoutExperience';
-import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
+import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { type PlatformFaqItem, resolvePlatformIdentity } from '../../../shared/platform/companyProfile';
 import {
   hasPendingCatalogChooserNotice,
@@ -127,6 +127,9 @@ export function useStorefrontCatalog(ctx: {
   const initialPageConsumedRef = useRef<boolean>(false);
   const [showStickyQuickSearch, setShowStickyQuickSearch] = useState<boolean>(false);
   const desktopToolbarRef = useRef<HTMLElement | null>(null);
+  const desktopStickySearchInputRef = useRef<HTMLInputElement | null>(null);
+  const desktopInlineSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const wasDesktopStickyFocusedRef = useRef<boolean>(false);
   const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
   const canShowStickyQuickSearch = !error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna;
   const [prevCanShowStickyQuickSearch, setPrevCanShowStickyQuickSearch] = useState(canShowStickyQuickSearch);
@@ -136,34 +139,78 @@ export function useStorefrontCatalog(ctx: {
       setShowStickyQuickSearch(false);
     }
   }
-  useEffect(() => {
-      if (!canShowStickyQuickSearch) {
-        desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+  const syncDesktopStickyVisibility = useCallback(() => {
+    if (!canShowStickyQuickSearch) {
+      desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      setShowStickyQuickSearch(false);
+      return;
+    }
+    const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const previewOffset = (document.querySelector('.desktop-preview-bar') as HTMLElement | null)?.getBoundingClientRect().height || 0;
+    const hasScrolledPastToolbar = desktopToolbarRef.current
+      ? desktopToolbarRef.current.getBoundingClientRect().bottom <= (previewOffset + 4)
+      : currentScrollY > 360;
+
+    const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
+      currentScrollY,
+      maxScroll,
+      canShowFloatingBar: canShowStickyQuickSearch,
+      hasScrolledPastTrigger: hasScrolledPastToolbar,
+      hideDeltaPx: 10,
+      revealDeltaPx: 6,
+    });
+    desktopQuickScrollStateRef.current = nextState;
+    if (
+      !nextState.visible &&
+      typeof document !== 'undefined' &&
+      document.activeElement === desktopStickySearchInputRef.current
+    ) {
+      wasDesktopStickyFocusedRef.current = true;
+      if (!handoffSearchInputFocus(desktopStickySearchInputRef.current, desktopInlineSearchInputRef.current)) {
+        desktopStickySearchInputRef.current?.blur();
       }
-  
-      const handleSmartScroll = () => {
-        const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const previewOffset = (document.querySelector('.desktop-preview-bar') as HTMLElement | null)?.getBoundingClientRect().height || 0;
-        const hasScrolledPastToolbar = desktopToolbarRef.current
-          ? desktopToolbarRef.current.getBoundingClientRect().bottom <= (previewOffset + 8)
-          : currentScrollY > 360;
-  
-        const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
-          currentScrollY,
-          maxScroll,
-          canShowFloatingBar: canShowStickyQuickSearch,
-          hasScrolledPastTrigger: hasScrolledPastToolbar,
-          hideDeltaPx: 10,
-          revealDeltaPx: 6,
-        });
-        desktopQuickScrollStateRef.current = nextState;
-        setShowStickyQuickSearch(nextState.visible);
-      };
-  
-      window.addEventListener('scroll', handleSmartScroll, { passive: true });
-      return () => window.removeEventListener('scroll', handleSmartScroll);
-    }, [canShowStickyQuickSearch]);
+    }
+    setShowStickyQuickSearch(nextState.visible);
+  }, [canShowStickyQuickSearch]);
+
+  useEffect(() => {
+    if (!canShowStickyQuickSearch) {
+      desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      return;
+    }
+
+    let rafId: number | null = null;
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        syncDesktopStickyVisibility();
+      });
+    };
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      ro = new ResizeObserver(scheduleSync);
+      ro.observe(document.documentElement);
+    }
+
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [canShowStickyQuickSearch, syncDesktopStickyVisibility]);
+
+  useLayoutEffect(() => {
+    if (!showStickyQuickSearch && wasDesktopStickyFocusedRef.current) {
+      wasDesktopStickyFocusedRef.current = false;
+      handoffSearchInputFocus(desktopStickySearchInputRef.current, desktopInlineSearchInputRef.current);
+    }
+  }, [showStickyQuickSearch]);
   const getSubtypeLabel = (prodType: string) => {
       switch (prodType) {
         case 'food': return 'Semua Menu / Saji';
@@ -199,6 +246,9 @@ export function useStorefrontCatalog(ctx: {
   const [serverAdminTotal, setServerAdminTotal] = useState<number | null>(null);
   const [serverAdminTotalPages, setServerAdminTotalPages] = useState<number | null>(null);
   const [isServerFiltering, setIsServerFiltering] = useState<boolean>(false);
+  useLayoutEffect(() => {
+    syncDesktopStickyVisibility();
+  }, [syncDesktopStickyVisibility, serverCatalogItems.length, isCatalogLoading]);
   const availableProductTypes = useMemo(() => {
       if (catalogMetrics?.by_type && Object.keys(catalogMetrics.by_type).length > 0) {
         return Object.entries(catalogMetrics.by_type)
@@ -1228,6 +1278,8 @@ export function useStorefrontCatalog(ctx: {
     desktopAdItemCount,
     desktopCatalogMetricsLastFetchRef,
     desktopIdentity,
+    desktopInlineSearchInputRef,
+    desktopStickySearchInputRef,
     desktopToolbarRef,
     detailActionDropdownRef,
     detailRecommendations,

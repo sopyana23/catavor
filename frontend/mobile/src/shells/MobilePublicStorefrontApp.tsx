@@ -202,8 +202,16 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
         }
       });
     };
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        onScroll();
+      });
+      resizeObserver.observe(document.documentElement);
+    }
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      resizeObserver?.disconnect();
       window.removeEventListener('scroll', onScroll);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };

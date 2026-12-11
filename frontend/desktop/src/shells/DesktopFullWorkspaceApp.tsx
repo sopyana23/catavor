@@ -1217,6 +1217,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     desktopAdItemCount,
     desktopCatalogMetricsLastFetchRef,
     desktopIdentity,
+    desktopInlineSearchInputRef,
+    desktopStickySearchInputRef,
     desktopToolbarRef,
     detailActionDropdownRef,
     detailRecommendations,
@@ -2788,6 +2790,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             settings={settings}
             showStickyQuickSearch={showStickyQuickSearch}
             sortBy={sortBy}
+            stickySearchInputRef={desktopStickySearchInputRef}
             storefrontWA={storefrontWA}
             subTypeCounts={subTypeCounts}
             totalCatalogItemsCount={totalCatalogItemsCount}
@@ -2828,6 +2831,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               handleSafeExternalRedirect={handleSafeExternalRedirect}
               handleShareItem={handleShareItem}
               handleShareStore={handleShareStore}
+              inlineSearchInputRef={desktopInlineSearchInputRef}
               isCatalogLoading={isCatalogLoading}
               isFetchingMore={isFetchingMore}
               isStoreOwner={effectiveStoreOwner && isPublicPreviewMode}

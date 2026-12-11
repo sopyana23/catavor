@@ -5,6 +5,7 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
 import React from 'react';
 import { buildPreviewStorePath, buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
+import { handoffSearchInputFocus } from '../../../../shared/navigation/smartScrollReveal';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
 import { MobileSplashGate } from './MobileSplashGate';
 
@@ -89,6 +90,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
   const [hasScrolledPastCatalogFilter, setHasScrolledPastCatalogFilter] = React.useState(false);
   const [isHeaderSearchExpanded, setIsHeaderSearchExpanded] = React.useState(false);
   const headerSearchInputRef = React.useRef<HTMLInputElement | null>(null);
+  const inlineSearchInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const resolvedThemeConfig = React.useMemo(
     () => normalizeStorefrontThemeConfig(settings?.theme_config, settings?.store_theme || 'navy'),
@@ -174,12 +176,27 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     );
 
   const isMorphingCatalogHeaderActive =
-    hasCatalogFilterBarInDom && (hasScrolledPastCatalogFilter || isHeaderSearchExpanded);
-  const isHeaderSearchOpen = isHeaderSearchExpanded && hasCatalogFilterBarInDom && !isDetailActive;
+    hasCatalogFilterBarInDom && hasScrolledPastCatalogFilter && !isDetailActive;
+  const isHeaderSearchOpen = isHeaderSearchExpanded && isMorphingCatalogHeaderActive;
 
   const handleCatalogFilterPassedChange = React.useCallback((passed: boolean) => {
     setHasScrolledPastCatalogFilter(passed);
   }, []);
+
+  React.useLayoutEffect(() => {
+    if (!isHeaderSearchExpanded) return;
+    if (hasScrolledPastCatalogFilter && hasCatalogFilterBarInDom && !isDetailActive) return;
+
+    const wasTypingInHeader =
+      typeof document !== 'undefined' && document.activeElement === headerSearchInputRef.current;
+
+    if (wasTypingInHeader && !isDetailActive && hasCatalogFilterBarInDom && !hasScrolledPastCatalogFilter) {
+      handoffSearchInputFocus(headerSearchInputRef.current, inlineSearchInputRef.current);
+    } else if (wasTypingInHeader) {
+      headerSearchInputRef.current?.blur();
+    }
+    setIsHeaderSearchExpanded(false);
+  }, [isHeaderSearchExpanded, hasScrolledPastCatalogFilter, hasCatalogFilterBarInDom, isDetailActive]);
 
   React.useEffect(() => {
     if (isHeaderSearchOpen) {
@@ -246,6 +263,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
       isDeferredAboutHero,
       isDeferredMobileTopHeader,
       isDeferredCompactHeaderVisible,
+      inlineSearchInputRef,
       onDynamicHeroPassedChange: setHasScrolledPastDynamicHero,
       onCatalogFilterPassedChange: handleCatalogFilterPassedChange,
     }),

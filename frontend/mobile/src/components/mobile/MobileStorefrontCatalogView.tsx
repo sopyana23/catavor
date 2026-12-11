@@ -4,6 +4,7 @@ import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalo
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';
+import { resolveCatalogFilterDockState } from '../../../../shared/navigation/smartScrollReveal';
 import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
 import React, { useState } from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
@@ -39,6 +40,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     hasMobileCatalogCover,
     hasMobileCatalogHero,
     isCatalogLoading,
+    inlineSearchInputRef,
     isCenteredBoutiqueCatalog,
     isDeferredAboutHero,
     isDeferredMobileTopHeader,
@@ -90,6 +92,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
   const [aboutShowcaseHeroEl, setAboutShowcaseHeroEl] = useState<HTMLDivElement | null>(null);
   const [aboutProfileHeroEl, setAboutProfileHeroEl] = useState<HTMLDivElement | null>(null);
   const [catalogSentinelEl, setCatalogSentinelEl] = useState<HTMLDivElement | null>(null);
+  const inlineFilterSectionRef = React.useRef<HTMLElement | null>(null);
   const bindCatalogSentinelRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       if (catalogStickySentinelRef) {
@@ -223,7 +226,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     }
 
     const sentinelEl = catalogSentinelEl || catalogStickySentinelRef?.current;
-    if (!sentinelEl) {
+    const filterEl = inlineFilterSectionRef.current;
+    if (!sentinelEl && !filterEl) {
       onCatalogFilterPassedChange(false);
       return;
     }
@@ -233,43 +237,82 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
       return (document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 34;
     };
 
-    const syncCatalogFilterPassed = () => {
-      const topThreshold = getPreviewOffset() + 12;
-      if ((window.scrollY || 0) <= 24) {
-        onCatalogFilterPassedChange(false);
-        return;
+    let lastPassed = false;
+    const emitPassed = (next: boolean) => {
+      if (next !== lastPassed) {
+        lastPassed = next;
+        onCatalogFilterPassedChange(next);
       }
-      const rect = sentinelEl.getBoundingClientRect();
-      onCatalogFilterPassedChange(rect.top <= topThreshold);
     };
 
+    const syncCatalogFilterPassed = () => {
+      const previewOffset = getPreviewOffset();
+      const scrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+      const enterThreshold = previewOffset + 12;
+
+      if (scrollY <= 24) {
+        emitPassed(false);
+        return;
+      }
+
+      const activeFilterEl = inlineFilterSectionRef.current;
+      if (activeFilterEl) {
+        const rect = activeFilterEl.getBoundingClientRect();
+        const stickyHeaderEl = document.querySelector('.mobile-sticky-top-stack') as HTMLElement | null;
+        const reentryTopThreshold = isDeferredMobileTopHeader
+          ? previewOffset + 12
+          : previewOffset + Math.min(stickyHeaderEl?.offsetHeight || 56, 60);
+        const nextPassed = resolveCatalogFilterDockState(lastPassed, {
+          scrollY,
+          filterTop: rect.top,
+          filterBottom: rect.bottom,
+          enterTopThreshold: enterThreshold,
+          reentryTopThreshold,
+        });
+        emitPassed(nextPassed);
+        return;
+      }
+
+      if (sentinelEl) {
+        const sRect = sentinelEl.getBoundingClientRect();
+        emitPassed(sRect.top <= enterThreshold);
+      }
+    };
+
+    onCatalogFilterPassedChange(false);
     syncCatalogFilterPassed();
 
     let observer: IntersectionObserver | null = null;
     if (typeof IntersectionObserver !== 'undefined') {
       const topOffset = getPreviewOffset() + 12;
       observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0];
-          if (!entry) return;
-          if ((window.scrollY || 0) <= 24) {
-            onCatalogFilterPassedChange(false);
-            return;
-          }
-          onCatalogFilterPassedChange(entry.boundingClientRect.top <= topOffset);
+        () => {
+          syncCatalogFilterPassed();
         },
         {
           rootMargin: `-${topOffset}px 0px 0px 0px`,
-          threshold: 0,
+          threshold: [0, 1],
         },
       );
-      observer.observe(sentinelEl);
+      if (filterEl) observer.observe(filterEl);
+      if (sentinelEl) observer.observe(sentinelEl);
+    }
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        syncCatalogFilterPassed();
+      });
+      resizeObserver.observe(document.documentElement);
     }
 
     window.addEventListener('scroll', syncCatalogFilterPassed, { passive: true });
+    window.addEventListener('resize', syncCatalogFilterPassed, { passive: true });
     return () => {
       observer?.disconnect();
+      resizeObserver?.disconnect();
       window.removeEventListener('scroll', syncCatalogFilterPassed);
+      window.removeEventListener('resize', syncCatalogFilterPassed);
       onCatalogFilterPassedChange(false);
     };
   }, [
@@ -277,11 +320,13 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     error,
     loading,
     isPublicPreviewMode,
+    isDeferredMobileTopHeader,
     catalogSentinelEl,
     catalogStickySentinelRef,
     onCatalogFilterPassedChange,
     totalCatalogItemsCount,
     serverCatalogItems?.length,
+    filteredFaunas?.length,
     isCatalogLoading,
   ]);
 
@@ -736,11 +781,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                   ];
 
                                   return (
-                                    <section className="mobile-search-section">
+                                    <section ref={inlineFilterSectionRef} className="mobile-search-section">
                                       {/* Row 1: Unified Editorial Command Capsule */}
                                       <div className="catavor-command-capsule">
                                         <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
                                         <input
+                                          ref={inlineSearchInputRef}
                                           type="text"
                                           className="catavor-command-capsule__input"
                                           aria-label="Cari item katalog"

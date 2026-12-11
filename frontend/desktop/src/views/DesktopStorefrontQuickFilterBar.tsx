@@ -33,6 +33,7 @@ export interface DesktopStorefrontQuickFilterBarProps {
   settings: any;
   showStickyQuickSearch: any;
   sortBy: any;
+  stickySearchInputRef?: React.RefObject<HTMLInputElement | null>;
   storefrontWA: any;
   subTypeCounts: any;
   totalCatalogItemsCount: any;
@@ -62,6 +63,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
   settings,
   showStickyQuickSearch,
   sortBy,
+  stickySearchInputRef,
   storefrontWA,
   subTypeCounts,
   totalCatalogItemsCount
@@ -95,6 +97,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
         return (
         <aside 
           className={`desktop-sticky-quick-search-bar ${showStickyQuickSearch ? 'visible' : 'hidden'}`}
+          aria-hidden={!showStickyQuickSearch || undefined}
           style={isPublicPreviewMode ? { top: '41px' } : undefined}
           aria-label="Pencarian dan Filter Cepat Melayang"
         >
@@ -124,6 +127,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
             <div style={{ position: 'relative', flex: '1 1 200px', minWidth: '170px', maxWidth: '300px' }}>
               <Search size={14} className="search-icon" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
               <input 
+                ref={stickySearchInputRef}
                 type="text" 
                 className="search-input catavor-filter-input" 
                 aria-label="Cari item katalog"

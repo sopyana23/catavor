@@ -4,7 +4,7 @@ import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custo
 import { buildCatalogFilterSearch, buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
-import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
+import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import {
   formatPublicRupiah,
@@ -61,6 +61,9 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   onSwitchToFullWorkspace,
 }) => {
   const desktopToolbarRef = useRef<HTMLElement | null>(null);
+  const desktopStickySearchInputRef = useRef<HTMLInputElement | null>(null);
+  const desktopInlineSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const wasDesktopStickyFocusedRef = useRef<boolean>(false);
   const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
   const detailActionDropdownRef = useRef<HTMLDivElement | null>(null);
   const [initialGateLogo] = useState<string | null>(() =>
@@ -137,31 +140,76 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   }
 
   // Smart scroll reveal for compact sticky quick-search bar
+  const syncDesktopStickyVisibility = useCallback(() => {
+    if (!canShowStickyQuickSearch) {
+      desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      setShowStickyQuickSearch(false);
+      return;
+    }
+    const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const hasScrolledPastToolbar = desktopToolbarRef.current
+      ? desktopToolbarRef.current.getBoundingClientRect().bottom <= 4
+      : currentScrollY > 360;
+
+    const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
+      currentScrollY,
+      maxScroll,
+      canShowFloatingBar: canShowStickyQuickSearch,
+      hasScrolledPastTrigger: hasScrolledPastToolbar,
+      hideDeltaPx: 10,
+      revealDeltaPx: 6,
+    });
+    desktopQuickScrollStateRef.current = nextState;
+    if (
+      !nextState.visible &&
+      typeof document !== 'undefined' &&
+      document.activeElement === desktopStickySearchInputRef.current
+    ) {
+      wasDesktopStickyFocusedRef.current = true;
+      handoffSearchInputFocus(desktopStickySearchInputRef.current, desktopInlineSearchInputRef.current);
+    }
+    setShowStickyQuickSearch(nextState.visible);
+  }, [canShowStickyQuickSearch]);
+
   useEffect(() => {
     if (!canShowStickyQuickSearch) {
       desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      return;
     }
-    const handleSmartScroll = () => {
-      const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const hasScrolledPastToolbar = desktopToolbarRef.current
-        ? desktopToolbarRef.current.getBoundingClientRect().bottom <= 8
-        : currentScrollY > 360;
-
-      const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
-        currentScrollY,
-        maxScroll,
-        canShowFloatingBar: canShowStickyQuickSearch,
-        hasScrolledPastTrigger: hasScrolledPastToolbar,
-        hideDeltaPx: 10,
-        revealDeltaPx: 6,
+    let rafId: number | null = null;
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        syncDesktopStickyVisibility();
       });
-      desktopQuickScrollStateRef.current = nextState;
-      setShowStickyQuickSearch(nextState.visible);
     };
-    window.addEventListener('scroll', handleSmartScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleSmartScroll);
-  }, [canShowStickyQuickSearch]);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+      ro = new ResizeObserver(scheduleSync);
+      ro.observe(document.documentElement);
+    }
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [canShowStickyQuickSearch, syncDesktopStickyVisibility]);
+
+  useLayoutEffect(() => {
+    syncDesktopStickyVisibility();
+  }, [syncDesktopStickyVisibility, ctrl.serverCatalogItems.length, ctrl.isCatalogLoading, ctrl.totalCatalogItemsCount]);
+
+  useLayoutEffect(() => {
+    if (!showStickyQuickSearch && wasDesktopStickyFocusedRef.current) {
+      wasDesktopStickyFocusedRef.current = false;
+      handoffSearchInputFocus(desktopStickySearchInputRef.current, desktopInlineSearchInputRef.current);
+    }
+  }, [showStickyQuickSearch]);
 
   // Close open card action menu on outside click or Escape
   useEffect(() => {
@@ -450,6 +498,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
                 settings={ctrl.settings}
                 showStickyQuickSearch={showStickyQuickSearch}
                 sortBy={ctrl.sortBy}
+                stickySearchInputRef={desktopStickySearchInputRef}
                 storefrontWA={ctrl.storefrontWA}
                 subTypeCounts={ctrl.facets.subTypeCounts}
                 totalCatalogItemsCount={ctrl.totalCatalogItemsCount}
@@ -485,6 +534,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
                     handleSafeExternalRedirect={handleSafeExternalRedirect}
                     handleShareItem={ctrl.handleShareItem}
                     handleShareStore={ctrl.handleShareStore}
+                    inlineSearchInputRef={desktopInlineSearchInputRef}
                     isCatalogLoading={ctrl.isCatalogLoading}
                     isFetchingMore={ctrl.isFetchingMore}
                     isStoreOwner={false}

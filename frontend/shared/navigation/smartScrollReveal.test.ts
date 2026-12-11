@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   INITIAL_SMART_SCROLL_REVEAL_STATE,
+  resolveCatalogFilterDockState,
   stepSmartScrollReveal,
 } from './smartScrollReveal.ts';
 
@@ -79,4 +80,66 @@ test('stepSmartScrollReveal guards bottom bounce micro-scroll and resets when de
     }
   );
   assert.equal(state.visible, false);
+});
+
+test('resolveCatalogFilterDockState enforces mutual exclusion with hysteresis when returning to top', () => {
+  // At top of page, never docked
+  assert.equal(
+    resolveCatalogFilterDockState(true, {
+      scrollY: 0,
+      filterTop: 220,
+      filterBottom: 340,
+      enterTopThreshold: 12,
+      reentryTopThreshold: 48,
+    }),
+    false,
+  );
+
+  // Scrolling down while inline filter bottom still visible -> stays inline
+  assert.equal(
+    resolveCatalogFilterDockState(false, {
+      scrollY: 200,
+      filterTop: -40,
+      filterBottom: 60,
+      enterTopThreshold: 12,
+      reentryTopThreshold: 48,
+    }),
+    false,
+  );
+
+  // Inline filter bottom passes threshold -> switches to floating mode
+  assert.equal(
+    resolveCatalogFilterDockState(false, {
+      scrollY: 360,
+      filterTop: -110,
+      filterBottom: 8,
+      enterTopThreshold: 12,
+      reentryTopThreshold: 48,
+    }),
+    true,
+  );
+
+  // Scrolling up partially while top of inline filter is still clipped under header -> stays floating
+  assert.equal(
+    resolveCatalogFilterDockState(true, {
+      scrollY: 240,
+      filterTop: -12,
+      filterBottom: 98,
+      enterTopThreshold: 12,
+      reentryTopThreshold: 48,
+    }),
+    true,
+  );
+
+  // Page snaps/scrolls up so inline filter top enters clear view -> immediately hands back to inline
+  assert.equal(
+    resolveCatalogFilterDockState(true, {
+      scrollY: 160,
+      filterTop: 64,
+      filterBottom: 174,
+      enterTopThreshold: 12,
+      reentryTopThreshold: 48,
+    }),
+    false,
+  );
 });

@@ -74,3 +74,52 @@ export function stepSmartScrollReveal(
     accumulatedDown,
   };
 }
+
+export interface CatalogFilterDockMetrics {
+  scrollY: number;
+  filterTop: number;
+  filterBottom: number;
+  enterTopThreshold: number;
+  reentryTopThreshold: number;
+}
+
+/**
+ * Hysteresis check for switching between the in-flow inline catalog filter and
+ * a floating header filter bar without overlapping or displaying both at once.
+ */
+export function resolveCatalogFilterDockState(
+  prevDocked: boolean,
+  metrics: CatalogFilterDockMetrics,
+): boolean {
+  if (metrics.scrollY <= 24) {
+    return false;
+  }
+  if (!prevDocked) {
+    return metrics.filterBottom <= metrics.enterTopThreshold;
+  }
+  return !(metrics.filterTop >= metrics.reentryTopThreshold);
+}
+
+/**
+ * Smoothly moves keyboard focus and caret position from a collapsing floating
+ * search input to the visible inline hero search input without jumping scroll.
+ */
+export function handoffSearchInputFocus(
+  fromInput: HTMLInputElement | null | undefined,
+  toInput: HTMLInputElement | null | undefined,
+): boolean {
+  if (typeof document === 'undefined' || !fromInput || !toInput) {
+    return false;
+  }
+  if (document.activeElement !== fromInput || fromInput === toInput) {
+    return false;
+  }
+  try {
+    const caret = fromInput.selectionEnd ?? fromInput.value.length;
+    toInput.focus({ preventScroll: true });
+    toInput.setSelectionRange(caret, caret);
+    return document.activeElement === toInput;
+  } catch {
+    return false;
+  }
+}
