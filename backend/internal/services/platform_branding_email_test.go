@@ -60,5 +60,13 @@ func TestResolveEmailPlatformBranding_PrecedenceAndHTMLHeader(t *testing.T) {
 	if !strings.Contains(cell, wantImg) {
 		t.Fatalf("expected BuildEmailHeaderBrandCell to contain %s, got %s", wantImg, cell)
 	}
+
+	// Case 3: When falling back to primary logo (light-bg asset), header cell provides bright contrast plate.
+	db.Model(&models.Setting{}).Where("key = ?", "platform_logo_email_url").Update("value", "")
+	InvalidateEmailBrandingCache()
+	fallbackCell := BuildEmailHeaderBrandCell()
+	if !strings.Contains(fallbackCell, "background-color: #ffffff") || !strings.Contains(fallbackCell, "primary.png") {
+		t.Fatalf("expected primary logo fallback to render contrast backing, got %s", fallbackCell)
+	}
 	_ = os.Getenv("APP_URL")
 }

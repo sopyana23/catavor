@@ -1019,15 +1019,14 @@ func sendDormancyEmail(storeID uint, toEmail, storeTitle, subject string, stage 
 		<p style="margin: 0 0 14px 0;">Halo Pemilik Toko <strong>%s</strong>,</p>
 		<p style="margin: 0 0 14px 0;">Katalog toko Anda saat ini telah <strong>dinonaktifkan sementara</strong> (mode istirahat) karena tidak ada aktivitas selama 45 hari.</p>
 		
-		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #ecfdf5; border-radius: 8px; border: 1px solid #a7f3d0; margin-bottom: 16px;">
-			<tr>
-				<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; color: #065f46; line-height: 1.6;">
-					<strong style="display: block; font-size: 13px; margin-bottom: 4px; color: #047857;">Data & Media Aman:</strong>
-					Seluruh data produk dan galeri foto Anda masih tersimpan aman selama masa tenggang <strong>%d hari ke depan</strong>. Anda dapat memulihkannya kapan saja melalui tautan di bawah.
-				</td>
-			</tr>
-		</table>
-		`, html.EscapeString(storeTitle), daysRemaining)
+		%s
+		`,
+			html.EscapeString(storeTitle),
+			buildEmailCalloutBox("success", "Data & Media Aman", fmt.Sprintf(
+				"Seluruh data produk dan galeri foto Anda masih tersimpan aman selama masa tenggang <strong>%d hari ke depan</strong>. Anda dapat memulihkannya kapan saja melalui tautan di bawah.",
+				daysRemaining,
+			)),
+		)
 
 	case 4:
 		badgeText = "PENGHAPUSAN DATA"

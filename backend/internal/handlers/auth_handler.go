@@ -2905,13 +2905,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 		_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Keamanan", subj, body, "security_alert", fmt.Sprintf("pwd_change_%d_%d", user.ID, time.Now().Unix()))
 	}
 	if emailChanging && originalEmail != "" {
-		subj, body := services.BuildPasswordChangedSecurityEmail(user.Name, originalEmail, c.Get("User-Agent"), c.IP())
-		alertSubj := "Peringatan Keamanan: Alamat Email Akun Catavor Diubah"
-		alertBody := fmt.Sprintf("<p>Halo %s,</p><p>Alamat email akun Catavor Anda baru saja diubah dari <strong>%s</strong> menjadi <strong>%s</strong> (IP: %s).</p><p>Jika Anda tidak merasa melakukan perubahan ini, segera hubungi tim dukungan Catavor.</p>",
-			security.SanitizePlainText(user.Name, 100), originalEmail, user.Email, security.SanitizePlainText(c.IP(), 64))
-		if subj != "" && body != "" && len(alertBody) == 0 {
-			alertBody = body
-		}
+		alertSubj, alertBody := services.BuildEmailChangedSecurityEmail(user.Name, originalEmail, user.Email, c.Get("User-Agent"), c.IP())
 		_, _ = services.EnqueueEmail(originalEmail, user.Name, "Catavor Keamanan", alertSubj, alertBody, "security_alert", fmt.Sprintf("email_change_%d_%d", user.ID, time.Now().Unix()))
 	}
 
@@ -3042,8 +3036,8 @@ func (h *AuthHandler) SendRegistrationOTP(c *fiber.Ctx) error {
 	var existingUser models.User
 	if err := h.db.Where("LOWER(email) = ?", reqEmail).First(&existingUser).Error; err == nil {
 		log.Info().Str("ip", c.IP()).Msg("SendRegistrationOTP: email sudah terdaftar (respons disamarkan)")
-		noticeBody := `<p>Halo,</p><p>Ada permintaan pendaftaran akun baru di Catavor menggunakan alamat email ini. Alamat email Anda <strong>sudah terdaftar</strong> di sistem kami.</p><p>Silakan masuk melalui halaman <strong>Login</strong> atau gunakan fitur <strong>Lupa Kata Sandi</strong> bila perlu memulihkan akses. Abaikan email ini jika Anda tidak melakukan permintaan tersebut.</p>`
-		_, _ = services.EnqueueEmail(reqEmail, existingUser.Name, "Catavor Security", "Informasi Akun Terdaftar Catavor", noticeBody, "registration_existing_notice", fmt.Sprintf("reg_exists_%d", existingUser.ID))
+		noticeSubj, noticeBody := services.BuildRegistrationExistingAccountNoticeEmail(reqEmail)
+		_, _ = services.EnqueueEmail(reqEmail, existingUser.Name, "Catavor Security", noticeSubj, noticeBody, "registration_existing_notice", fmt.Sprintf("reg_exists_%d", existingUser.ID))
 		return c.JSON(responsSeragam)
 	}
 

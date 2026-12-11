@@ -1,6 +1,8 @@
 package services
 
 import (
+	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"strings"
 	"testing"
 )
@@ -78,6 +80,51 @@ func TestEmailBuilders_EscapeUserInput(t *testing.T) {
 		}},
 		{"SubscriptionGracePeriod", func() (string, string) {
 			return BuildSubscriptionGracePeriodEmail(payloadXSS, payloadXSS, payloadXSS, payloadXSS)
+		}},
+		{"EmailChangedSecurity", func() (string, string) {
+			return BuildEmailChangedSecurityEmail(payloadXSS, payloadXSS, payloadXSS, payloadXSS, payloadXSS)
+		}},
+		{"RegistrationExistingNotice", func() (string, string) {
+			return BuildRegistrationExistingAccountNoticeEmail(payloadXSS)
+		}},
+		{"OTPVerification", func() (string, string) {
+			return "Subjek " + payloadXSS, BuildOTPEmail(payloadXSS, "registration", "Verifikasi", payloadXSS, "123456", payloadXSS)
+		}},
+		{"WelcomeStoreFree", func() (string, string) {
+			return BuildWelcomeStoreEmail(payloadXSS, payloadXSS, "slug-uji", "free", payloadXSS, 15, 100*1024*1024, nil, "")
+		}},
+		{"WelcomeStorePending", func() (string, string) {
+			ord := &models.SubscriptionOrder{OrderNumber: payloadXSS, FinalAmount: security.MoneyFromRupiah(99000), CouponCode: payloadXSS}
+			return BuildWelcomeStoreEmail(payloadXSS, payloadXSS, "slug-uji", "free", "Gratis", 15, 100*1024*1024, ord, payloadXSS)
+		}},
+		{"SubscriptionOrderPending", func() (string, string) {
+			ord := &models.SubscriptionOrder{OrderNumber: payloadXSS, PlanCode: "pro_starter", FinalAmount: security.MoneyFromRupiah(50000), PaymentStatus: "pending_verification"}
+			return BuildSubscriptionOrderPendingEmail(payloadXSS, payloadXSS, "slug-uji", ord, payloadXSS)
+		}},
+		{"SubscriptionActivated", func() (string, string) {
+			ord := &models.SubscriptionOrder{OrderNumber: payloadXSS, PlanCode: "pro_business", FinalAmount: security.MoneyFromRupiah(150000), GatewayReference: payloadXSS}
+			plan := &models.SubscriptionPlan{Code: "pro_business", Name: payloadXSS, MaxItems: 500, HasCustomDomain: true, HasPrioritySupport: true}
+			return BuildSubscriptionActivatedEmail(payloadXSS, payloadXSS, "slug-uji", ord, plan, nil)
+		}},
+		{"AdOrderActivated", func() (string, string) {
+			adOrd := &models.AdOrder{OrderNumber: payloadXSS, SlotNameSnapshot: payloadXSS, FinalAmount: security.MoneyFromRupiah(75000), DurationDays: 7}
+			return BuildAdOrderActivatedEmail(payloadXSS, payloadXSS, "slug-uji", payloadXSS, adOrd)
+		}},
+		{"SubscriptionOrderRejected", func() (string, string) {
+			ord := &models.SubscriptionOrder{OrderNumber: payloadXSS, RejectionReason: payloadXSS, CouponCode: payloadXSS}
+			return BuildSubscriptionOrderRejectedEmail(payloadXSS, payloadXSS, "slug-uji", ord, payloadXSS)
+		}},
+		{"SubscriptionOrderExpired", func() (string, string) {
+			ord := &models.SubscriptionOrder{OrderNumber: payloadXSS, FinalAmount: security.MoneyFromRupiah(50000), CouponCode: payloadXSS}
+			return BuildSubscriptionOrderExpiredEmail(payloadXSS, payloadXSS, "slug-uji", ord, payloadXSS)
+		}},
+		{"SubscriptionOrderFailed", func() (string, string) {
+			ord := &models.SubscriptionOrder{OrderNumber: payloadXSS, FinalAmount: security.MoneyFromRupiah(50000), GatewayReference: payloadXSS, CouponCode: payloadXSS}
+			return BuildSubscriptionOrderFailedEmail(payloadXSS, payloadXSS, "slug-uji", ord, payloadXSS)
+		}},
+		{"AdOrderExpiredOrFailed", func() (string, string) {
+			adOrd := &models.AdOrder{OrderNumber: payloadXSS, FinalAmount: security.MoneyFromRupiah(75000)}
+			return BuildAdOrderExpiredOrFailedEmail(payloadXSS, payloadXSS, "slug-uji", payloadXSS, adOrd, "failed")
 		}},
 	}
 
@@ -164,5 +211,135 @@ func TestNL2BR(t *testing.T) {
 		if got := nl2br(in); got != want {
 			t.Errorf("nl2br(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestEmailUnifiedTheme_ResponsiveDarkModeAndContextualCTA(t *testing.T) {
+	t.Setenv("APP_URL", "https://catavor.id")
+
+	samples := []struct {
+		name      string
+		html      string
+		wantCTABg string
+	}{
+		{
+			name:      "DangerSecurityEmail",
+			html:      func() string { _, b := BuildPasswordChangedSecurityEmail("Budi", "budi@example.com", "Chrome", "1.2.3.4"); return b }(),
+			wantCTABg: "background-color: #b91c1c",
+		},
+		{
+			name:      "EmailChangedNotice",
+			html:      func() string { _, b := BuildEmailChangedSecurityEmail("Budi", "old@example.com", "new@example.com", "Firefox", "1.2.3.4"); return b }(),
+			wantCTABg: "background-color: #b91c1c",
+		},
+		{
+			name:      "RegistrationExistingNotice",
+			html:      func() string { _, b := BuildRegistrationExistingAccountNoticeEmail("budi@example.com"); return b }(),
+			wantCTABg: "background-color: #0f172a",
+		},
+		{
+			name: "SuccessActivated",
+			html: func() string {
+				ord := &models.SubscriptionOrder{OrderNumber: "INV-1", FinalAmount: security.MoneyFromRupiah(150000)}
+				plan := &models.SubscriptionPlan{Code: "pro_starter", Name: "Pro Starter", MaxItems: 100}
+				_, b := BuildSubscriptionActivatedEmail("Budi", "Toko Uji", "toko-uji", ord, plan, nil)
+				return b
+			}(),
+			wantCTABg: "background-color: #047857",
+		},
+		{
+			name:      "TransitionWarningNoRGBA",
+			html:      func() string { _, b := BuildSubscriptionTransitionExecutedEmail("Toko Uji", "Gratis", 15, 4, "toko-uji"); return b }(),
+			wantCTABg: "background-color: #0f172a",
+		},
+		{
+			name: "OTPUnified",
+			html: BuildOTPEmail("Budi", "registration", "Verifikasi Pendaftaran Akun Catavor", "Gunakan kode berikut:", "482910", "Catavor"),
+		},
+	}
+
+	for _, tc := range samples {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, required := range []string{
+				"@media only screen and (max-width: 600px)",
+				"@media only screen and (max-width: 400px)",
+				"@media (prefers-color-scheme: dark)",
+				"[data-ogsc]",
+			} {
+				if !strings.Contains(tc.html, required) {
+					t.Errorf("template %s missing responsive/dark-mode rule %q", tc.name, required)
+				}
+			}
+			for _, forbidden := range []string{"#38bdf8", "rgba(245", "background: rgba", "1.05rem", "1rem"} {
+				if strings.Contains(tc.html, forbidden) {
+					t.Errorf("template %s still contains forbidden legacy style token %q", tc.name, forbidden)
+				}
+			}
+			if tc.wantCTABg != "" && !strings.Contains(tc.html, tc.wantCTABg) {
+				t.Errorf("template %s expected contextual CTA style %q", tc.name, tc.wantCTABg)
+			}
+		})
+	}
+}
+
+func TestComplianceAndOTPDispatch_UseUnifiedTheme(t *testing.T) {
+	t.Setenv("APP_URL", "https://catavor.example")
+	db := setupEmailQueueTestDB(t)
+	if err := db.AutoMigrate(&models.EmailVerificationOTP{}); err != nil {
+		t.Fatalf("automigrate otp: %v", err)
+	}
+	prevQueue := globalEmailQueue
+	globalEmailQueue = &EmailQueueService{db: db}
+	t.Cleanup(func() { globalEmailQueue = prevQueue })
+
+	drain := func() {
+		for {
+			select {
+			case <-queueTriggerChan:
+			default:
+				return
+			}
+		}
+	}
+
+	SendSingleCatalogBannedEmail("single@example.com", "Toko Melanggar", "toko-melanggar", "RPT-10", "Spam", "Ditutup")
+	drain()
+	SendIdentityBannedEmail("identity@example.com", "Pelaku Berat", "ID-20", "Penipuan", "Diblokir")
+	drain()
+
+	otpSvc := &OTPService{db: db}
+	code, err := otpSvc.GenerateAndSendRegistrationOTP("otpuser@example.com", "Siti")
+	if err != nil || len(code) != 6 {
+		t.Fatalf("GenerateAndSendRegistrationOTP failed: code=%q err=%v", code, err)
+	}
+	drain()
+
+	var singleJob, identityJob, otpJob models.EmailJob
+	if err := db.Where("recipient_email = ?", "single@example.com").First(&singleJob).Error; err != nil {
+		t.Fatalf("load singleJob: %v", err)
+	}
+	if err := db.Where("recipient_email = ?", "identity@example.com").First(&identityJob).Error; err != nil {
+		t.Fatalf("load identityJob: %v", err)
+	}
+	if err := db.Where("recipient_email = ?", "otpuser@example.com").First(&otpJob).Error; err != nil {
+		t.Fatalf("load otpJob: %v", err)
+	}
+
+	if !strings.Contains(singleJob.BodyHTML, "https://catavor.example/catalogs") {
+		t.Error("single catalog ban should use configured base URL for /catalogs CTA")
+	}
+	if strings.Contains(singleJob.BodyHTML, "https://catavor.com") || strings.Contains(singleJob.BodyHTML, "1.05rem") {
+		t.Error("single catalog ban contains legacy hardcoded URL or rem unit")
+	}
+
+	if strings.Contains(identityJob.BodyHTML, "max-width: 380px") || strings.Contains(identityJob.BodyHTML, "Buka Portal Katalog") {
+		t.Error("identity ban email MUST NOT display a portal CTA button to a permanently banned user")
+	}
+
+	if !strings.Contains(otpJob.BodyHTML, code) || !strings.Contains(otpJob.BodyHTML, "otp-code") || !strings.Contains(otpJob.BodyHTML, "@media (prefers-color-scheme: dark)") {
+		t.Error("OTP email did not render unified responsive dark-mode layout")
+	}
+	if strings.Contains(otpJob.BodyHTML, "#38bdf8") || strings.Contains(otpJob.BodyHTML, "linear-gradient") {
+		t.Error("OTP email still contains legacy neon gradient/dashed cyan styling")
 	}
 }

@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"html"
 	"math"
 	"math/big"
 	"strings"
@@ -137,83 +136,13 @@ func (s *OTPService) generateAndSendOTP(email string, recipientName string, purp
 		return "", fmt.Errorf("gagal menyimpan kode verifikasi")
 	}
 
-	// 4. Construct Modern HTML Email Template (escape recipientName against HTML injection)
+	// 4. Construct Unified Quiet-Luxury HTML Email Template via shared layout engine
 	displayRecipientName := recipientName
 	if displayRecipientName == "" {
 		displayRecipientName = "Pengelola Katalog"
 	}
-	safeRecipientName := html.EscapeString(displayRecipientName)
-	brandTitle, brandLogoURL := ResolveEmailPlatformBranding()
-	_, otpCopyrightLine := ResolveEmailPlatformFooter(now.Year())
-	safeBrandTitle := html.EscapeString(brandTitle)
-	otpHeaderBrand := fmt.Sprintf(`<h1 style="margin: 0; font-size: 24px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;">%s</h1>`, strings.ToUpper(safeBrandTitle))
-	if brandLogoURL != "" {
-		otpHeaderBrand = fmt.Sprintf(`<img src="%s" alt="%s" height="40" style="height: 40px; width: auto; max-width: 200px; display: inline-block; border: 0; margin: 0 auto 6px auto;" />`, html.EscapeString(brandLogoURL), safeBrandTitle)
-	}
-
-	htmlBody := fmt.Sprintf(`<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>%s</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #f8fafc;">
-  <table width="100%%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; padding: 30px 15px;">
-    <tr>
-      <td align="center">
-        <table width="100%%" border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; background-color: #1e293b; border-radius: 16px; border: 1px solid #334155; overflow: hidden; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);">
-          
-          <!-- Header Branding -->
-          <tr>
-            <td style="padding: 28px 32px; background: linear-gradient(135deg, #0284c7 0%%, #2563eb 100%%); text-align: center;">
-              `+otpHeaderBrand+`
-              <p style="margin: 4px 0 0 0; font-size: 13px; color: #e0f2fe; font-weight: 500;">Platform Katalog & Toko Digital Mandiri</p>
-            </td>
-          </tr>
-
-          <!-- Content Body -->
-          <tr>
-            <td style="padding: 32px 32px 24px 32px;">
-              <h2 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 700; color: #ffffff;">Halo, %s</h2>
-              <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #94a3b8;">
-                %s
-              </p>
-
-              <!-- OTP Code Display Card -->
-              <table width="100%%" border="0" cellspacing="0" cellpadding="0" style="margin: 20px 0;">
-                <tr>
-                  <td align="center" style="background-color: #0f172a; border: 2px dashed #38bdf8; border-radius: 12px; padding: 18px 24px;">
-                    <span style="font-size: 12px; font-weight: 700; color: #38bdf8; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 6px;">Kode Verifikasi Rahasia</span>
-                    <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #ffffff;">%s</span>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Notice & Validity -->
-              <p style="margin: 20px 0 0 0; font-size: 13px; color: #cbd5e1; line-height: 1.5; text-align: center;">
-                Kode ini hanya berlaku selama <strong>5 menit</strong>.<br>
-                <span style="color: #ef4444; font-size: 12px;">Jangan berikan kode ini kepada siapa pun, termasuk pihak yang mengatasnamakan %s.</span>
-              </p>
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 20px 32px; background-color: #0f172a; border-top: 1px solid #334155; text-align: center;">
-              <p style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.5;">
-                Jika Anda tidak merasa melakukan permintaan ini, silakan abaikan email ini dengan aman.<br>
-                %s
-              </p>
-            </td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`, subject, safeRecipientName, introText, otpCode, safeBrandTitle, otpCopyrightLine)
+	brandTitle, _ := ResolveEmailPlatformBranding()
+	htmlBody := BuildOTPEmail(displayRecipientName, purpose, subject, introText, otpCode, brandTitle)
 
 	// 5. Enqueue OTP email via durable EmailQueueService (with direct SMTP fallback if queue is uninitialized).
 	refID := fmt.Sprintf("otp_%s_%d_%d", purpose, newRecord.ID, now.UnixNano())

@@ -16,6 +16,7 @@ import (
 type emailPlatformBranding struct {
 	StoreTitle    string
 	LogoURL       string
+	LogoSourceKey string
 	LegalEntity   string
 	CopyrightText string
 	LoadedAt      time.Time
@@ -79,10 +80,12 @@ func resolveEmailBrandingSnapshot() emailPlatformBranding {
 				}
 				if strings.HasPrefix(cand, "/") && !strings.HasPrefix(cand, "//") {
 					res.LogoURL = getBaseURL() + cand
+					res.LogoSourceKey = key
 					break
 				}
 				if strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "http://") {
 					res.LogoURL = cand
+					res.LogoSourceKey = key
 					break
 				}
 			}
@@ -107,7 +110,7 @@ func ResolveEmailPlatformFooter(year int) (noticeHeading string, copyrightLine s
 	if brand == "" {
 		brand = "Catavor"
 	}
-	noticeHeading = fmt.Sprintf("Pemberitahuan Otomatis Sistem %s", brand)
+	noticeHeading = fmt.Sprintf("Pemberitahuan Resmi Sistem %s", brand)
 	if cr := strings.TrimSpace(snap.CopyrightText); cr != "" {
 		copyrightLine = html.EscapeString(cr)
 		return noticeHeading, copyrightLine
@@ -123,13 +126,17 @@ func ResolveEmailPlatformFooter(year int) (noticeHeading string, copyrightLine s
 
 // BuildEmailHeaderBrandCell renders either an absolute <img> platform logo or clean brand wordmark for email headers.
 func BuildEmailHeaderBrandCell() string {
-	storeTitle, logoURL := ResolveEmailPlatformBranding()
-	safeTitle := html.EscapeString(storeTitle)
-	if logoURL != "" {
-		safeLogo := html.EscapeString(logoURL)
-		return fmt.Sprintf(`<td style="vertical-align: middle;"><img src="%s" alt="%s" height="32" style="height: 32px; width: auto; max-width: 170px; display: block; border: 0;" /></td>`, safeLogo, safeTitle)
+	snap := resolveEmailBrandingSnapshot()
+	safeTitle := html.EscapeString(snap.StoreTitle)
+	if snap.LogoURL != "" {
+		safeLogo := html.EscapeString(snap.LogoURL)
+		imgTag := fmt.Sprintf(`<img src="%s" alt="%s" height="30" style="height: 30px; width: auto; max-width: 170px; display: block; border: 0; color: #f8fafc; font-size: 14px; font-weight: 700;" />`, safeLogo, safeTitle)
+		if snap.LogoSourceKey == "platform_logo_primary_url" {
+			return fmt.Sprintf(`<td style="vertical-align: middle;"><span style="display: inline-block; background-color: #ffffff; padding: 5px 10px; border-radius: 6px; line-height: 0;">%s</span></td>`, imgTag)
+		}
+		return fmt.Sprintf(`<td style="vertical-align: middle;">%s</td>`, imgTag)
 	}
-	return fmt.Sprintf(`<td style="vertical-align: middle;"><span style="font-size: 17px; font-weight: 900; letter-spacing: 0.06em; color: #38bdf8;">%s</span></td>`, strings.ToUpper(safeTitle))
+	return fmt.Sprintf(`<td style="vertical-align: middle;"><span class="header-wordmark" style="font-size: 16px; font-weight: 800; letter-spacing: 0.14em; color: #f8fafc; line-height: 1.2;">%s</span></td>`, strings.ToUpper(safeTitle))
 }
 
 // getBaseURL returns the configured application base URL (e.g., http://localhost:8000)
@@ -141,35 +148,213 @@ func getBaseURL() string {
 	return url
 }
 
-// wrapEmailLayout encapsulates email content within a modern, mobile-friendly responsive HTML container
+type emailVisualTone struct {
+	PillBg     string
+	PillBorder string
+	PillText   string
+	CTABg      string
+	ToneClass  string
+}
+
+func resolveEmailVisualTone(badgeBgColor string) emailVisualTone {
+	c := strings.ToLower(strings.TrimSpace(badgeBgColor))
+	switch c {
+	case "#be123c", "#dc2626", "#b91c1c", "#ef4444", "#991b1b":
+		return emailVisualTone{
+			PillBg:     "#fef2f2",
+			PillBorder: "#fecaca",
+			PillText:   "#991b1b",
+			CTABg:      "#b91c1c",
+			ToneClass:  "tone-pill-danger",
+		}
+	case "#c2410c", "#ea580c", "#d97706", "#a16207", "#f59e0b", "#b45309":
+		return emailVisualTone{
+			PillBg:     "#fffbeb",
+			PillBorder: "#fde68a",
+			PillText:   "#92400e",
+			CTABg:      "#0f172a",
+			ToneClass:  "tone-pill-warning",
+		}
+	case "#059669", "#10b981", "#16a34a", "#0f766e", "#047857":
+		return emailVisualTone{
+			PillBg:     "#ecfdf5",
+			PillBorder: "#a7f3d0",
+			PillText:   "#065f46",
+			CTABg:      "#047857",
+			ToneClass:  "tone-pill-success",
+		}
+	case "#4f46e5", "#0284c7", "#2563eb", "#1d4ed8":
+		return emailVisualTone{
+			PillBg:     "#eff6ff",
+			PillBorder: "#bfdbfe",
+			PillText:   "#1e40af",
+			CTABg:      "#0f172a",
+			ToneClass:  "tone-pill-info",
+		}
+	default:
+		return emailVisualTone{
+			PillBg:     "#f1f5f9",
+			PillBorder: "#cbd5e1",
+			PillText:   "#334155",
+			CTABg:      "#0f172a",
+			ToneClass:  "tone-pill-neutral",
+		}
+	}
+}
+
+type emailLedgerRow struct {
+	Label      string
+	ValueHTML  string
+	Monospace  bool
+	ValueColor string
+}
+
+// buildEmailLedgerCard renders a uniform, high-contrast responsive ledger card with hairline dividers.
+func buildEmailLedgerCard(rows []emailLedgerRow) string {
+	if len(rows) == 0 {
+		return ""
+	}
+	var sb strings.Builder
+	for i, row := range rows {
+		borderCSS := "border-bottom: 1px solid #e2e8f0;"
+		borderClass := "ledger-row-sep"
+		if i == len(rows)-1 {
+			borderCSS = ""
+			borderClass = ""
+		}
+		valColor := row.ValueColor
+		if strings.TrimSpace(valColor) == "" {
+			valColor = "#0f172a"
+		}
+		fontCSS := ""
+		if row.Monospace {
+			fontCSS = "font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;"
+		}
+		valClass := "ledger-val"
+		if row.ValueColor != "" {
+			valClass = "ledger-val-accent"
+		}
+		sb.WriteString(fmt.Sprintf(`<tr>
+			<td width="40%%" class="ledger-label %s" style="padding: 9px 0; color: #64748b; font-size: 12.5px; font-weight: 500; line-height: 1.5; vertical-align: top; %s">%s</td>
+			<td width="60%%" align="right" class="%s %s" style="padding: 9px 0 9px 14px; color: %s; font-size: 12.5px; font-weight: 600; line-height: 1.5; vertical-align: top; word-break: break-word; overflow-wrap: anywhere; %s %s">%s</td>
+		</tr>`, borderClass, borderCSS, html.EscapeString(row.Label), valClass, borderClass, valColor, fontCSS, borderCSS, row.ValueHTML))
+	}
+
+	return fmt.Sprintf(`
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" class="ledger-box" style="background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
+		<tr>
+			<td class="inner-card-pad" style="padding: 8px 18px;">
+				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="width: 100%%;">
+					%s
+				</table>
+			</td>
+		</tr>
+	</table>`, sb.String())
+}
+
+// buildEmailCalloutBox renders an Outlook-safe quiet-luxury notice block without rgba() transparencies.
+func buildEmailCalloutBox(tone, title, bodyHTML string) string {
+	bg := "#f8fafc"
+	borderColor := "#e2e8f0"
+	accentColor := "#475569"
+	titleColor := "#0f172a"
+	textColor := "#334155"
+	darkClass := "callout-neutral"
+
+	switch tone {
+	case "danger":
+		bg = "#fef2f2"
+		borderColor = "#fecaca"
+		accentColor = "#b91c1c"
+		titleColor = "#991b1b"
+		textColor = "#7f1d1d"
+		darkClass = "callout-danger"
+	case "warning":
+		bg = "#fffbeb"
+		borderColor = "#fde68a"
+		accentColor = "#d97706"
+		titleColor = "#92400e"
+		textColor = "#78350f"
+		darkClass = "callout-warning"
+	case "success":
+		bg = "#ecfdf5"
+		borderColor = "#a7f3d0"
+		accentColor = "#047857"
+		titleColor = "#065f46"
+		textColor = "#064e3b"
+		darkClass = "callout-success"
+	case "info":
+		bg = "#eff6ff"
+		borderColor = "#bfdbfe"
+		accentColor = "#1d4ed8"
+		titleColor = "#1e3a8a"
+		textColor = "#1e40af"
+		darkClass = "callout-info"
+	}
+
+	titleBlock := ""
+	if strings.TrimSpace(title) != "" {
+		titleBlock = fmt.Sprintf(`<strong class="callout-title" style="display: block; margin-bottom: 5px; font-size: 12.5px; font-weight: 700; color: %s;">%s</strong>`, titleColor, html.EscapeString(title))
+	}
+
+	return fmt.Sprintf(`
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" class="callout-box %s" style="background-color: %s; border-radius: 8px; border: 1px solid %s; border-left: 3px solid %s; margin-bottom: 18px;">
+		<tr>
+			<td class="inner-card-pad callout-text" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: %s;">
+				%s
+				%s
+			</td>
+		</tr>
+	</table>`, darkClass, bg, borderColor, accentColor, textColor, titleBlock, bodyHTML)
+}
+
+// wrapEmailLayout encapsulates email content within a quiet-luxury, cross-client responsive HTML container.
 func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaButtonLabel, ctaButtonURL string) string {
 	baseURL := getBaseURL()
 	currentYear := time.Now().Year()
 	noticeHeading, copyrightLine := ResolveEmailPlatformFooter(currentYear)
+	tone := resolveEmailVisualTone(badgeBgColor)
 
 	ctaHTML := ""
 	if ctaButtonLabel != "" && ctaButtonURL != "" {
 		if !strings.HasPrefix(ctaButtonURL, "http://") && !strings.HasPrefix(ctaButtonURL, "https://") {
 			ctaButtonURL = baseURL + "/" + strings.TrimLeft(ctaButtonURL, "/")
 		}
+		safeLabel := html.EscapeString(strings.TrimSpace(strings.TrimSuffix(ctaButtonLabel, " →")))
+		safeURL := html.EscapeString(ctaButtonURL)
 		ctaHTML = fmt.Sprintf(`
-		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="margin: 22px 0 6px 0;">
+		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="margin: 24px 0 6px 0;">
 			<tr>
 				<td align="center">
 					<!--[if mso]>
-					<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="%s" style="height:44px;v-text-anchor:middle;width:280px;" arcsize="18%%" stroke="f" fillcolor="#2563eb">
+					<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="%s" style="height:46px;v-text-anchor:middle;width:360px;" arcsize="16%%" stroke="f" fillcolor="%s">
 					<w:anchorlock/>
-					<center style="color:#ffffff;font-family:sans-serif;font-size:14px;font-weight:bold;">%s</center>
+					<center style="color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13.5px;font-weight:bold;">%s</center>
 					</v:roundrect>
 					<![endif]-->
 					<!--[if !mso]><!-- -->
-					<a href="%s" target="_blank" class="cta-btn" style="display: block; width: 100%%; max-width: 380px; box-sizing: border-box; text-align: center; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 13px 20px; border-radius: 8px; font-weight: 700; font-size: 13.5px; letter-spacing: 0.01em; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);">
+					<a href="%s" target="_blank" class="cta-btn" style="display: block; width: 100%%; max-width: 380px; box-sizing: border-box; text-align: center; background-color: %s; color: #ffffff; text-decoration: none; padding: 14px 22px; border-radius: 8px; font-weight: 700; font-size: 13.5px; line-height: 1.3; letter-spacing: 0.01em;">
 						%s
 					</a>
 					<!--<![endif]-->
 				</td>
 			</tr>
-		</table>`, html.EscapeString(ctaButtonURL), html.EscapeString(ctaButtonLabel), html.EscapeString(ctaButtonURL), html.EscapeString(ctaButtonLabel))
+		</table>`, safeURL, tone.CTABg, safeLabel, safeURL, tone.CTABg, safeLabel)
+	}
+
+	pillBlock := ""
+	if strings.TrimSpace(badgeText) != "" {
+		pillBlock = fmt.Sprintf(`
+              <div style="margin: 0 0 14px 0;">
+                <span class="tone-pill %s" style="display: inline-block; background-color: %s; border: 1px solid %s; color: %s; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; line-height: 1.2;">
+                  %s
+                </span>
+              </div>`, tone.ToneClass, tone.PillBg, tone.PillBorder, tone.PillText, html.EscapeString(badgeText))
+	}
+
+	subtitleBlock := ""
+	if strings.TrimSpace(subtitle) != "" {
+		subtitleBlock = fmt.Sprintf(`<p class="header-sub" style="margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.5; font-weight: 400;">%s</p>`, html.EscapeString(subtitle))
 	}
 
 	return fmt.Sprintf(`<!DOCTYPE html>
@@ -177,6 +362,8 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
   <meta name="color-scheme" content="light dark">
   <meta name="supported-color-schemes" content="light dark">
   <title>%s</title>
@@ -193,30 +380,36 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
       mso-table-lspace: 0pt;
       mso-table-rspace: 0pt;
     }
+    img {
+      -ms-interpolation-mode: bicubic;
+      border: 0;
+      outline: none;
+      text-decoration: none;
+    }
     @media only screen and (max-width: 600px) {
       .outer-wrap {
-        padding: 6px 0 !important;
+        padding: 10px 8px !important;
       }
       .card-wrap {
         width: 100%% !important;
         max-width: 100%% !important;
-        border-radius: 8px !important;
+        border-radius: 10px !important;
       }
       .header-pad {
-        padding: 20px 16px !important;
+        padding: 22px 20px !important;
       }
       .body-pad {
-        padding: 20px 16px !important;
+        padding: 22px 20px !important;
       }
       .footer-pad {
-        padding: 16px 16px !important;
+        padding: 18px 20px !important;
       }
       .title-text {
-        font-size: 17.5px !important;
+        font-size: 18px !important;
         line-height: 1.35 !important;
       }
       .inner-card-pad {
-        padding: 12px 12px !important;
+        padding: 12px 14px !important;
       }
       .cta-btn {
         width: 100%% !important;
@@ -224,41 +417,206 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
         padding: 14px 16px !important;
       }
     }
+    @media only screen and (max-width: 400px) {
+      .outer-wrap {
+        padding: 4px !important;
+      }
+      .card-wrap {
+        border-radius: 8px !important;
+      }
+      .header-pad,
+      .body-pad,
+      .footer-pad {
+        padding: 18px 16px !important;
+      }
+      .title-text {
+        font-size: 16.5px !important;
+      }
+      .brand-tagline {
+        display: block !important;
+        border-left: none !important;
+        padding-left: 0 !important;
+        padding-top: 6px !important;
+      }
+      .brand-tagline-cell {
+        display: block !important;
+        padding-left: 0 !important;
+      }
+      .otp-code {
+        font-size: 26px !important;
+        letter-spacing: 5px !important;
+      }
+      .ledger-label,
+      .ledger-val,
+      .ledger-val-accent {
+        font-size: 12px !important;
+      }
+    }
+    @media (prefers-color-scheme: dark) {
+      .email-body,
+      .outer-wrap {
+        background-color: #090d16 !important;
+        color: #e2e8f0 !important;
+      }
+      .card-wrap {
+        background-color: #111827 !important;
+        border-color: #1f2937 !important;
+      }
+      .header-pad {
+        background-color: #0b1120 !important;
+        border-bottom-color: #1e293b !important;
+      }
+      .body-pad {
+        background-color: #111827 !important;
+        color: #e2e8f0 !important;
+      }
+      .body-pad p,
+      .body-pad li {
+        color: #cbd5e1 !important;
+      }
+      .body-pad strong {
+        color: #f8fafc !important;
+      }
+      .ledger-box,
+      .otp-box {
+        background-color: #1e293b !important;
+        border-color: #334155 !important;
+      }
+      .ledger-row-sep {
+        border-bottom-color: #334155 !important;
+      }
+      .ledger-label {
+        color: #94a3b8 !important;
+      }
+      .ledger-val,
+      .otp-code {
+        color: #f8fafc !important;
+      }
+      .callout-neutral {
+        background-color: #1e293b !important;
+        border-color: #334155 !important;
+        border-left-color: #64748b !important;
+      }
+      .callout-info {
+        background-color: #172554 !important;
+        border-color: #1e40af !important;
+        border-left-color: #60a5fa !important;
+      }
+      .callout-success {
+        background-color: #064e3b !important;
+        border-color: #047857 !important;
+        border-left-color: #34d399 !important;
+      }
+      .callout-warning {
+        background-color: #451a03 !important;
+        border-color: #92400e !important;
+        border-left-color: #fbbf24 !important;
+      }
+      .callout-danger {
+        background-color: #450a0a !important;
+        border-color: #991b1b !important;
+        border-left-color: #f87171 !important;
+      }
+      .callout-box .callout-text,
+      .callout-box .callout-title {
+        color: #f1f5f9 !important;
+      }
+      .tone-pill-danger {
+        background-color: #450a0a !important;
+        border-color: #991b1b !important;
+        color: #fecaca !important;
+      }
+      .tone-pill-warning {
+        background-color: #451a03 !important;
+        border-color: #92400e !important;
+        color: #fde68a !important;
+      }
+      .tone-pill-success {
+        background-color: #064e3b !important;
+        border-color: #047857 !important;
+        color: #a7f3d0 !important;
+      }
+      .tone-pill-info {
+        background-color: #172554 !important;
+        border-color: #1e40af !important;
+        color: #bfdbfe !important;
+      }
+      .tone-pill-neutral {
+        background-color: #1e293b !important;
+        border-color: #334155 !important;
+        color: #e2e8f0 !important;
+      }
+      .cta-btn {
+        border: 1px solid #334155 !important;
+      }
+      .footer-pad {
+        background-color: #0b1120 !important;
+        border-top-color: #1f2937 !important;
+        color: #94a3b8 !important;
+      }
+      .footer-heading {
+        color: #cbd5e1 !important;
+      }
+      .footer-copy {
+        color: #64748b !important;
+      }
+    }
+    [data-ogsc] .email-body,
+    [data-ogsc] .outer-wrap {
+      background-color: #090d16 !important;
+      color: #e2e8f0 !important;
+    }
+    [data-ogsc] .card-wrap {
+      background-color: #111827 !important;
+      border-color: #1f2937 !important;
+    }
+    [data-ogsc] .body-pad {
+      background-color: #111827 !important;
+      color: #e2e8f0 !important;
+    }
+    [data-ogsc] .ledger-box,
+    [data-ogsc] .otp-box {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    [data-ogsc] .ledger-val,
+    [data-ogsc] .otp-code {
+      color: #f8fafc !important;
+    }
+    [data-ogsc] .footer-pad {
+      background-color: #0b1120 !important;
+      border-top-color: #1f2937 !important;
+    }
   </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #1e293b;">
+<body class="email-body" style="margin: 0; padding: 0; background-color: #f4f5f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #1e293b;">
   <!-- Outer Table Container -->
-  <table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" class="outer-wrap" style="background-color: #f1f5f9; padding: 12px 4px; margin: 0; width: 100%%;">
+  <table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" class="outer-wrap" style="background-color: #f4f5f7; padding: 24px 12px; margin: 0; width: 100%%;">
     <tr>
       <td align="center" style="padding: 0;">
         <!-- Main Card Container -->
-        <table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" class="card-wrap" style="max-width: 580px; width: 100%%; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06);">
+        <table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" class="card-wrap" style="max-width: 580px; width: 100%%; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);">
           
-          <!-- Header Branding -->
+          <!-- Executive Slate Header -->
           <tr>
-            <td class="header-pad" style="background-color: #0f172a; padding: 22px 20px; border-bottom: 2px solid #1e293b;">
+            <td class="header-pad" style="background-color: #0f172a; padding: 26px 32px; border-bottom: 1px solid #1e293b;">
               <table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td style="padding-bottom: 16px;">
+                  <td style="padding-bottom: 18px; border-bottom: 1px solid #1e293b;">
                     <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                       <tr>
                         `+BuildEmailHeaderBrandCell()+`
-                        <td style="vertical-align: middle; padding-left: 10px;">
-                          <span style="font-size: 11px; color: #94a3b8; font-weight: 500; border-left: 1px solid #334155; padding-left: 10px; line-height: 1; white-space: nowrap;">Platform Katalog Digital</span>
+                        <td class="brand-tagline-cell" style="vertical-align: middle; padding-left: 12px;">
+                          <span class="brand-tagline" style="font-size: 11px; color: #94a3b8; font-weight: 500; letter-spacing: 0.02em; border-left: 1px solid #334155; padding-left: 12px; line-height: 1.3; display: inline-block;">Platform Katalog Digital</span>
                         </td>
                       </tr>
                     </table>
                   </td>
                 </tr>
                 <tr>
-                  <td>
-                    <div style="margin-bottom: 10px;">
-                      <span style="display: inline-block; background-color: %s; color: #ffffff; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px;">
-                        %s
-                      </span>
-                    </div>
-                    <h1 class="title-text" style="margin: 0 0 6px 0; font-size: 18px; font-weight: 800; color: #ffffff; line-height: 1.35; letter-spacing: -0.01em;">%s</h1>
-                    <p style="margin: 0; font-size: 12.5px; color: #94a3b8; line-height: 1.45;">%s</p>
+                  <td style="padding-top: 18px;">
+                    <h1 class="title-text" style="margin: 0 0 6px 0; font-size: 20px; font-weight: 700; color: #ffffff; line-height: 1.35; letter-spacing: -0.015em;">%s</h1>
+                    %s
                   </td>
                 </tr>
               </table>
@@ -267,7 +625,8 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
 
           <!-- Content Body -->
           <tr>
-            <td class="body-pad" style="padding: 22px 20px 20px 20px; font-size: 13.5px; line-height: 1.65; color: #334155;">
+            <td class="body-pad" style="padding: 28px 32px 26px 32px; font-size: 14px; line-height: 1.65; color: #334155;">
+              %s
               %s
               %s
             </td>
@@ -275,13 +634,13 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
 
           <!-- Footer Security & Disclaimers -->
           <tr>
-            <td class="footer-pad" style="background-color: #f8fafc; padding: 18px 20px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: #64748b; line-height: 1.55;">
+            <td class="footer-pad" style="background-color: #f8fafc; padding: 20px 32px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: #64748b; line-height: 1.6;">
               <table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
                 <tr>
                   <td>
-                    <p style="margin: 0 0 4px 0; font-weight: 700; color: #475569;">%s</p>
-                    <p style="margin: 0 0 8px 0;">Email ini dikirimkan secara resmi terkait status akun atau tiket dukungan Anda. Harap tidak membalas email ini secara langsung.</p>
-                    <p style="margin: 0; font-size: 11px; color: #94a3b8;">%s</p>
+                    <p class="footer-heading" style="margin: 0 0 4px 0; font-weight: 700; color: #475569;">%s</p>
+                    <p style="margin: 0 0 8px 0;">Email ini dikirimkan secara otomatis terkait aktivitas akun, transaksi, atau layanan dukungan Anda. Mohon tidak membalas email ini secara langsung.</p>
+                    <p class="footer-copy" style="margin: 0; font-size: 11px; color: #94a3b8;">%s</p>
                   </td>
                 </tr>
               </table>
@@ -293,7 +652,7 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
     </tr>
   </table>
 </body>
-</html>`, html.EscapeString(title), badgeBgColor, html.EscapeString(badgeText), html.EscapeString(title), html.EscapeString(subtitle), mainContent, ctaHTML, html.EscapeString(noticeHeading), copyrightLine)
+</html>`, html.EscapeString(title), html.EscapeString(title), subtitleBlock, pillBlock, mainContent, ctaHTML, html.EscapeString(noticeHeading), copyrightLine)
 }
 
 // BuildBannedEmail creates a high-end corporate compliance notice when a single store catalog is permanently banned.
@@ -306,48 +665,27 @@ func BuildBannedEmail(storeTitle, reasonLabel, adminNotes, reportNumber, userEma
 	<p style="margin: 0 0 14px 0;">Halo Rekan Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Berdasarkan peninjauan menyeluruh dan audit kepatuhan atas laporan nomor <strong>#%s</strong>, Tim Kepatuhan Catavor memutuskan untuk <strong>menonaktifkan secara permanen</strong> profil katalog di bawah ini:</p>
 
-	<!-- Case Breakdown Card -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="font-size: 12.5px; line-height: 1.6;">
-					<tr>
-						<td width="33%%" style="padding: 6px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Nomor Berkas</td>
-						<td width="67%%" style="padding: 6px 0 6px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">#%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 6px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Nama Katalog</td>
-						<td style="padding: 6px 0 6px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 6px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Pelanggaran</td>
-						<td style="padding: 6px 0 6px 10px; color: #b91c1c; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 6px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Catatan Resmi</td>
-						<td style="padding: 6px 0 6px 10px; color: #334155; font-size: 12px; font-style: italic; vertical-align: top; border-bottom: 1px solid #e2e8f0;">"%s"</td>
-					</tr>
-					<tr>
-						<td style="padding: 6px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top;">Status</td>
-						<td style="padding: 6px 0 6px 10px; color: #be123c; font-size: 12.5px; font-weight: 800; vertical-align: top;">DITUTUP PERMANEN (BANNED)</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Multi-Store Account Protection Notice (CRITICAL BEST PRACTICE) -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.55; color: #1e40af;">
-				<strong style="display: block; margin-bottom: 4px; color: #1d4ed8; font-size: 13px;">Pemberitahuan Status Akun & Profil Lain Anda:</strong>
-				Sanksi penonaktifan ini <strong>berlaku khusus untuk profil katalog "%s"</strong>. Akun kepemilikan Anda (<em>%s</em>) serta <strong>seluruh profil katalog bisnis Anda yang lain tetap aman, aktif, dan dapat dikelola normal</strong> tanpa hambatan di platform Catavor.
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #475569;">Nama slug katalog ini telah dinonaktifkan dari akses publik demi menjaga integritas ekosistem komunitas. Jika Anda memiliki pertanyaan atau memerlukan klarifikasi, Anda dapat mengakses menu Pusat Bantuan di Portal Pengelola.</p>
-	`, html.EscapeString(storeTitle), html.EscapeString(reportNumber), html.EscapeString(reportNumber), html.EscapeString(storeTitle), html.EscapeString(reasonLabel), html.EscapeString(adminNotes), html.EscapeString(storeTitle), html.EscapeString(userEmail))
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(reportNumber),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Nomor Berkas", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+			{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
+			{Label: "Pelanggaran", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b91c1c"},
+			{Label: "Catatan Resmi", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
+			{Label: "Status", ValueHTML: "DITUTUP PERMANEN (BANNED)", ValueColor: "#be123c"},
+		}),
+		buildEmailCalloutBox("info", "Pemberitahuan Status Akun & Profil Lain Anda", fmt.Sprintf(
+			`Sanksi penonaktifan ini <strong>berlaku khusus untuk profil katalog "%s"</strong>. Akun kepemilikan Anda (<em>%s</em>) serta <strong>seluruh profil katalog bisnis Anda yang lain tetap aman, aktif, dan dapat dikelola normal</strong> tanpa hambatan di platform Catavor.`,
+			html.EscapeString(storeTitle),
+			html.EscapeString(userEmail),
+		)),
+	)
 
 	bodyHTML = wrapEmailLayout("KEPUTUSAN KEPATUHAN", "#be123c", title, subtitle, mainContent, "Buka Portal Katalog Catavor", "/catalogs")
 	return
@@ -365,42 +703,26 @@ func BuildSuspendedEmail(storeTitle, reasonLabel, adminNotes, reportNumber, stor
 	<p style="margin: 0 0 14px 0;">Halo Pengelola Katalog <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Kami menginformasikan bahwa profil katalog Anda saat ini sedang <strong>dinonaktifkan sementara (Suspended)</strong> oleh Tim Kepatuhan Catavor guna menindaklanjuti laporan nomor <strong>#%s</strong>.</p>
 
-	<!-- Details Card -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fffbeb; border-radius: 8px; border: 1px solid #fde68a; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="font-size: 12.5px; line-height: 1.6;">
-					<tr>
-						<td width="33%%" style="padding: 6px 0; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fef3c7;">Nomor Berkas</td>
-						<td width="67%%" style="padding: 6px 0 6px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fef3c7;">#%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 6px 0; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fef3c7;">Nama Katalog</td>
-						<td style="padding: 6px 0 6px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fef3c7;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 6px 0; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fef3c7;">Alasan</td>
-						<td style="padding: 6px 0 6px 10px; color: #b45309; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fef3c7;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 6px 0; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: top;">Catatan</td>
-						<td style="padding: 6px 0 6px 10px; color: #451a03; font-size: 12px; font-style: italic; vertical-align: top;">"%s"</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Impact Points -->
-	<p style="margin: 0 0 8px 0; font-weight: 700; color: #0f172a; font-size: 13px;">Batasan yang berlaku selama penangguhan sementara:</p>
+	<p style="margin: 0 0 8px 0; font-weight: 700; font-size: 13px;">Batasan yang berlaku selama penangguhan sementara:</p>
 	<ul style="margin: 0 0 16px 0; padding-left: 18px; font-size: 12.5px; color: #475569; line-height: 1.65;">
-		<li style="margin-bottom: 6px;">Etalase publik Anda dinonaktifkan sementara dari akses publik & mesin pencari.</li>
+		<li style="margin-bottom: 6px;">Etalase publik Anda dinonaktifkan sementara dari akses publik &amp; mesin pencari.</li>
 		<li style="margin-bottom: 6px;">Seluruh data item dan informasi katalog Anda <strong>tetap tersimpan aman</strong> di sistem.</li>
 		<li style="margin-bottom: 6px;">Anda memiliki <strong>hak penuh untuk mengajukan banding kepatuhan</strong> resmi dengan melampirkan klarifikasi atau bukti perbaikan.</li>
 	</ul>
-	`, html.EscapeString(storeTitle), html.EscapeString(reportNumber), html.EscapeString(reportNumber), html.EscapeString(storeTitle), html.EscapeString(reasonLabel), html.EscapeString(adminNotes))
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(reportNumber),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Nomor Berkas", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+			{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
+			{Label: "Alasan", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b45309"},
+			{Label: "Catatan", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
+		}),
+	)
 
-	bodyHTML = wrapEmailLayout("PENANGGUHAN OPERASIONAL", "#c2410c", title, subtitle, mainContent, "Ajukan Banding Kepatuhan Resmi →", appealURL)
+	bodyHTML = wrapEmailLayout("PENANGGUHAN OPERASIONAL", "#c2410c", title, subtitle, mainContent, "Ajukan Banding Kepatuhan Resmi", appealURL)
 	return
 }
 
@@ -416,20 +738,19 @@ func BuildRestoredEmail(storeTitle, reportNumber, storeSlug string) (subject str
 	<p style="margin: 0 0 14px 0;">Halo Pengelola Katalog <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Kabar baik! Berdasarkan verifikasi peninjauan dan klarifikasi kepatuhan terkait berkas <strong>#%s</strong>, penangguhan atas profil katalog Anda telah <strong>resmi dicabut</strong>.</p>
 
-	<!-- Success Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #ecfdf5; border-radius: 8px; border: 1px solid #a7f3d0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; color: #065f46; line-height: 1.65;">
-				<strong style="display: block; font-size: 13.5px; margin-bottom: 8px; color: #047857;">Status Katalog Anda: AKTIF & NORMAL</strong>
-				• Etalase katalog Anda telah kembali dapat diakses oleh publik.<br>
-				• Seluruh fitur pengelolaan item dan operasional katalog dapat digunakan kembali sepenuhnya.<br>
-				• Terima kasih atas komitmen Anda dalam menjaga integritas ekosistem komunitas Catavor.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(reportNumber))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(reportNumber),
+		buildEmailCalloutBox("success", "Status Katalog Anda: AKTIF & NORMAL",
+			`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li>Etalase katalog Anda telah kembali dapat diakses oleh publik.</li>
+				<li>Seluruh fitur pengelolaan item dan operasional katalog dapat digunakan kembali sepenuhnya.</li>
+				<li>Terima kasih atas komitmen Anda dalam menjaga integritas ekosistem komunitas Catavor.</li>
+			</ul>`),
+	)
 
-	bodyHTML = wrapEmailLayout("PEMULIHAN SELESAI", "#059669", title, subtitle, mainContent, "Buka Dashboard Katalog Saya →", catalogURL)
+	bodyHTML = wrapEmailLayout("PEMULIHAN SELESAI", "#059669", title, subtitle, mainContent, "Buka Dashboard Katalog Saya", catalogURL)
 	return
 }
 
@@ -445,32 +766,20 @@ func BuildWarningEmail(storeTitle, targetEntityName, reasonLabel, adminNotes, re
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Tim Kepatuhan Catavor telah meninjau laporan masyarakat dan menemukan indikasi ketidaksesuaian konten pada entitas: <strong>%s</strong>.</p>
 
-	<!-- Warning Details -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fffbeb; border-radius: 8px; border: 1px solid #fef08a; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.65;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr>
-						<td width="33%%" style="padding: 5px 0; color: #854d0e; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fef9c3;">Entitas</td>
-						<td width="67%%" style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fef9c3;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #854d0e; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fef9c3;">Kategori Isu</td>
-						<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fef9c3;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #854d0e; font-size: 12px; font-weight: 600; vertical-align: top;">Catatan</td>
-						<td style="padding: 5px 0 5px 10px; color: #713f12; font-size: 12px; font-style: italic; vertical-align: top;">"%s"</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 12px 0; font-size: 12.5px; color: #475569;">Peringatan ini merupakan teguran resmi pembinaan kepatuhan tanpa penonaktifan item ataupun pembekuan profil katalog. Item dan profil katalog Anda tetap aktif normal. Mohon lakukan peninjauan mandiri terhadap materi gambar, deskripsi, atau spesifikasi item terkait agar senantiasa selaras dengan Pedoman Komunitas Platform Catavor guna mencegah penjatuhan sanksi di masa mendatang.</p>
-	`, html.EscapeString(storeTitle), html.EscapeString(targetEntityName), html.EscapeString(targetEntityName), html.EscapeString(reasonLabel), html.EscapeString(adminNotes))
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(targetEntityName),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Entitas", ValueHTML: html.EscapeString(targetEntityName)},
+			{Label: "Kategori Isu", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#92400e"},
+			{Label: "Catatan", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
+		}),
+	)
 
-	bodyHTML = wrapEmailLayout("PERINGATAN RESMI", "#a16207", title, subtitle, mainContent, "Tinjau Item di Inventaris →", reviewURL)
+	bodyHTML = wrapEmailLayout("PERINGATAN RESMI", "#a16207", title, subtitle, mainContent, "Tinjau Item di Inventaris", reviewURL)
 	return
 }
 
@@ -489,42 +798,22 @@ func BuildSupportReplyEmail(recipientName, storeTitle, ticketNumber, ticketSubje
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Staf Tim Dukungan Pelanggan (Customer Support) Catavor telah memberikan tanggapan terbaru pada tiket bantuan kendala Anda:</p>
 
-	<!-- Ticket Meta Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.6;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr>
-						<td width="30%%" style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Nomor Tiket</td>
-						<td width="70%%" style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">#%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Subjek Kendala</td>
-						<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top;">Petugas CS</td>
-						<td style="padding: 5px 0 5px 10px; color: #2563eb; font-size: 12.5px; font-weight: 700; vertical-align: top;">%s</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Agent Message Quote Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f1f5f9; border-radius: 8px; border-left: 4px solid #4f46e5; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #1e293b;">
-				<strong style="display: block; font-size: 11.5px; color: #4338ca; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">Pesan Balasan CS:</strong>
-				%s
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #475569;">Jika Anda membutuhkan penjelasan tambahan atau ingin melampirkan berkas bukti, silakan klik tombol di bawah ini untuk membuka dan membalas langsung di ruang tiket.</p>
-	`, html.EscapeString(recipientName), html.EscapeString(ticketNumber), html.EscapeString(ticketSubject), html.EscapeString(agentName), nl2br(html.EscapeString(agentMessage)))
+	`,
+		html.EscapeString(recipientName),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Nomor Tiket", ValueHTML: "#" + html.EscapeString(ticketNumber), Monospace: true},
+			{Label: "Subjek Kendala", ValueHTML: html.EscapeString(ticketSubject)},
+			{Label: "Petugas CS", ValueHTML: html.EscapeString(agentName), ValueColor: "#1d4ed8"},
+		}),
+		buildEmailCalloutBox("info", "Pesan Balasan CS", nl2br(html.EscapeString(agentMessage))),
+	)
 
-	bodyHTML = wrapEmailLayout("LAYANAN PELANGGAN", "#4f46e5", title, subtitle, mainContent, "Buka & Balas Tiket Bantuan →", ticketURL)
+	bodyHTML = wrapEmailLayout("LAYANAN PELANGGAN", "#4f46e5", title, subtitle, mainContent, "Buka & Balas Tiket Bantuan", ticketURL)
 	return
 }
 
@@ -548,50 +837,24 @@ func BuildReporterReceivedEmail(reportNumber, targetType, targetName, storeTitle
 	<p style="margin: 0 0 14px 0;">Halo Pengguna Komunitas Catavor,</p>
 	<p style="margin: 0 0 16px 0;">Terima kasih telah meluangkan waktu untuk menyampaikan laporan. Laporan Anda telah berhasil dicatat dalam sistem integritas dan kepatuhan Catavor dengan rincian berikut:</p>
 
-	<!-- Report Summary Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.6;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr>
-						<td width="34%%" style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Nomor Tiket</td>
-						<td width="66%%" style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">#%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Objek Terlapor</td>
-						<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">%s <span style="font-size: 11px; color: #64748b; font-weight: normal;">(%s)</span></td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Dugaan Pelanggaran</td>
-						<td style="padding: 5px 0 5px 10px; color: #dc2626; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Waktu Laporan</td>
-						<td style="padding: 5px 0 5px 10px; color: #334155; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top;">Status Tiket</td>
-						<td style="padding: 5px 0 5px 10px; color: #0284c7; font-size: 12.5px; font-weight: 700; vertical-align: top;">Sedang Dalam Antrean Peninjauan</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Privacy Guarantee Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #16a34a; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.6; color: #166534;">
-				<strong style="display: block; font-size: 12px; margin-bottom: 4px; color: #15803d;">Jaminan Perlindungan Privasi Pelapor:</strong>
-				Identitas dan alamat email Anda sepenuhnya dirahasiakan oleh sistem. Kami tidak akan pernah membagikan data pribadi Anda kepada pihak yang dilaporkan.
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #475569; line-height: 1.6;">
-		Tim Trust & Safety Catavor akan segera meneliti laporan ini secara objektif dalam waktu <strong>1x24 jam kerja</strong>. Anda akan menerima email pembaruan resmi ketika status pemeriksaan telah ditetapkan.
+		Tim Trust &amp; Safety Catavor akan segera meneliti laporan ini secara objektif dalam waktu <strong>1x24 jam kerja</strong>. Anda akan menerima email pembaruan resmi ketika status pemeriksaan telah ditetapkan.
 	</p>
-	`, html.EscapeString(reportNumber), entityContext, targetTypeLabel, html.EscapeString(reasonLabel), html.EscapeString(reportedAt))
+	`,
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Nomor Tiket", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+			{Label: "Objek Terlapor", ValueHTML: fmt.Sprintf(`%s <span style="font-size: 11px; color: #64748b; font-weight: 400;">(%s)</span>`, entityContext, targetTypeLabel)},
+			{Label: "Dugaan Pelanggaran", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b91c1c"},
+			{Label: "Waktu Laporan", ValueHTML: html.EscapeString(reportedAt)},
+			{Label: "Status Tiket", ValueHTML: "Sedang Dalam Antrean Peninjauan", ValueColor: "#1d4ed8"},
+		}),
+		buildEmailCalloutBox("success", "Jaminan Perlindungan Privasi Pelapor",
+			"Identitas dan alamat email Anda sepenuhnya dirahasiakan oleh sistem. Kami tidak akan pernah membagikan data pribadi Anda kepada pihak yang dilaporkan."),
+	)
 
 	bodyHTML = wrapEmailLayout("TANDA TERIMA LAPORAN", "#0284c7", title, subtitle, mainContent, "", "")
 	return
@@ -637,42 +900,27 @@ func BuildReporterOutcomeEmail(reportNumber, targetType, targetName, storeTitle,
 		<p style="margin: 0 0 14px 0;">Halo Pengguna Komunitas Catavor,</p>
 		<p style="margin: 0 0 16px 0;">Kami ingin menyampaikan kabar terbaru mengenai laporan Anda terhadap %s <strong>%s</strong> dengan nomor tiket <strong>#%s</strong>.</p>
 
-		<!-- Outcome Result Box -->
-		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #16a34a; margin-bottom: 18px;">
-			<tr>
-				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #14532d;">
-					<strong style="display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #166534; margin-bottom: 6px;">Hasil Peninjauan Tim Kepatuhan:</strong>
-					Setelah melalui pemeriksaan bukti dan investigasi menyeluruh, laporan Anda <strong>terbukti melanggar Pedoman Komunitas Catavor</strong>. Saat ini, <strong>%s</strong>.
-				</td>
-			</tr>
-		</table>
+		%s
 
-		<!-- Summary Meta Box -->
-		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-			<tr>
-				<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.6;">
-					<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-						<tr>
-							<td width="34%%" style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Nomor Tiket</td>
-							<td width="66%%" style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">#%s</td>
-						</tr>
-						<tr>
-							<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Kategori Laporan</td>
-							<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">%s</td>
-						</tr>
-						<tr>
-							<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top;">Status Akhir</td>
-							<td style="padding: 5px 0 5px 10px; color: #16a34a; font-size: 12.5px; font-weight: 700; vertical-align: top;">Selesai - Sanksi Telah Diberlakukan</td>
-						</tr>
-					</table>
-				</td>
-			</tr>
-		</table>
+		%s
 
 		<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #334155; line-height: 1.6;">
 			Kami mengucapkan terima kasih yang sebesar-besarnya atas kepedulian Anda. Partisipasi Anda sangat berharga dalam menjaga ekosistem informasi dan interaksi di Catavor tetap aman, jujur, dan tepercaya bagi seluruh masyarakat.
 		</p>
-		`, targetTypeLabel, entityName, html.EscapeString(reportNumber), actionDesc, html.EscapeString(reportNumber), html.EscapeString(reasonLabel))
+		`,
+			targetTypeLabel,
+			entityName,
+			html.EscapeString(reportNumber),
+			buildEmailCalloutBox("success", "Hasil Peninjauan Tim Kepatuhan", fmt.Sprintf(
+				"Setelah melalui pemeriksaan bukti dan investigasi menyeluruh, laporan Anda <strong>terbukti melanggar Pedoman Komunitas Catavor</strong>. Saat ini, <strong>%s</strong>.",
+				actionDesc,
+			)),
+			buildEmailLedgerCard([]emailLedgerRow{
+				{Label: "Nomor Tiket", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+				{Label: "Kategori Laporan", ValueHTML: html.EscapeString(reasonLabel)},
+				{Label: "Status Akhir", ValueHTML: "Selesai - Sanksi Telah Diberlakukan", ValueColor: "#047857"},
+			}),
+		)
 
 		bodyHTML = wrapEmailLayout("TINDAKAN DIAMBIL", "#059669", title, subtitle, mainContent, "", "")
 		return
@@ -687,42 +935,25 @@ func BuildReporterOutcomeEmail(reportNumber, targetType, targetName, storeTitle,
 	<p style="margin: 0 0 14px 0;">Halo Pengguna Komunitas Catavor,</p>
 	<p style="margin: 0 0 16px 0;">Kami telah menyelesaikan peninjauan menyeluruh terhadap laporan Anda terkait %s <strong>%s</strong> (Tiket <strong>#%s</strong>).</p>
 
-	<!-- Outcome Result Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border-left: 4px solid #64748b; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #1e293b;">
-				<strong style="display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; margin-bottom: 6px;">Catatan Peninjauan:</strong>
-				Berdasarkan bukti yang tersedia dan hasil audit kepatuhan, laporan Anda telah ditinjau dan diselesaikan tanpa penerapan sanksi administratif langsung terhadap konten atau profil terlapor karena tidak ditemukan bukti pelanggaran yang cukup, atau telah diselaraskan oleh sistem otomatis integritas platform.
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Summary Meta Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.6;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr>
-						<td width="34%%" style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Nomor Tiket</td>
-						<td width="66%%" style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">#%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #e2e8f0;">Kategori Laporan</td>
-						<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #e2e8f0;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #64748b; font-size: 12px; font-weight: 600; vertical-align: top;">Status Tiket</td>
-						<td style="padding: 5px 0 5px 10px; color: #64748b; font-size: 12.5px; font-weight: 700; vertical-align: top;">Selesai - Tanpa Sanksi Administratif</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #334155; line-height: 1.6;">
 		Meskipun tidak ada penindakan langsung yang diambil saat ini, laporan Anda tetap dicatat dalam basis data sistem kepatuhan kami sebagai bahan pemantauan berkala. Terima kasih atas partisipasi aktif Anda dalam menjaga kualitas dan keamanan komunitas Catavor.
 	</p>
-	`, targetTypeLabel, entityName, html.EscapeString(reportNumber), html.EscapeString(reportNumber), html.EscapeString(reasonLabel))
+	`,
+		targetTypeLabel,
+		entityName,
+		html.EscapeString(reportNumber),
+		buildEmailCalloutBox("neutral", "Catatan Peninjauan",
+			"Berdasarkan bukti yang tersedia dan hasil audit kepatuhan, laporan Anda telah ditinjau dan diselesaikan tanpa penerapan sanksi administratif langsung terhadap konten atau profil terlapor karena tidak ditemukan bukti pelanggaran yang cukup, atau telah diselaraskan oleh sistem otomatis integritas platform."),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Nomor Tiket", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+			{Label: "Kategori Laporan", ValueHTML: html.EscapeString(reasonLabel)},
+			{Label: "Status Tiket", ValueHTML: "Selesai - Tanpa Sanksi Administratif", ValueColor: "#475569"},
+		}),
+	)
 
 	bodyHTML = wrapEmailLayout("HASIL PENINJAUAN", "#475569", title, subtitle, mainContent, "", "")
 	return
@@ -740,55 +971,36 @@ func BuildItemNeedsFixEmail(storeTitle, targetEntityName, itemTypeLabel, reasonL
 		itemsURL = fmt.Sprintf("%s/admin/items", baseURL)
 	}
 
-	typeRow := ""
-	if itemTypeLabel != "" {
-		typeRow = fmt.Sprintf(`<tr>
-			<td style="padding: 5px 0; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fef3c7;">Tipe Katalog</td>
-			<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fef3c7;">%s</td>
-		</tr>`, html.EscapeString(itemTypeLabel))
+	rows := []emailLedgerRow{
+		{Label: "Nama Item", ValueHTML: html.EscapeString(targetEntityName)},
 	}
+	if itemTypeLabel != "" {
+		rows = append(rows, emailLedgerRow{Label: "Tipe Katalog", ValueHTML: html.EscapeString(itemTypeLabel)})
+	}
+	rows = append(rows,
+		emailLedgerRow{Label: "Kategori Dugaan", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#92400e"},
+		emailLedgerRow{Label: "Arahan Moderator", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
+	)
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Berdasarkan peninjauan Tim Kepatuhan Catavor terhadap laporan masyarakat, item katalog Anda berikut ini telah <strong>dinonaktifkan sementara dari akses publik</strong> dan memerlukan perbaikan informasi:</p>
 
-	<!-- Details Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fffbeb; border-radius: 8px; border: 1px solid #fde68a; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.65;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr>
-						<td width="33%%" style="padding: 5px 0; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fef3c7;">Nama Item</td>
-						<td width="67%%" style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fef3c7;">%s</td>
-					</tr>
-					%s
-					<tr>
-						<td style="padding: 5px 0; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fef3c7;">Kategori Dugaan</td>
-						<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fef3c7;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: top;">Arahan Moderator</td>
-						<td style="padding: 5px 0 5px 10px; color: #78350f; font-size: 12px; font-weight: 600; vertical-align: top;">"%s"</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Action Guidance -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border-left: 4px solid #f59e0b; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.6; color: #1e293b;">
-				<strong style="color: #b45309; display: block; margin-bottom: 4px;">Langkah Penyelesaian & Opsi Anda:</strong>
-				1. <strong>Edit & Ajukan Ulang</strong>: Buka menu Inventaris, perbaiki foto/deskripsi/spesifikasi sesuai arahan di atas, lalu tekan <em>Simpan & Ajukan Tinjauan Ulang</em>.<br>
-				2. <strong>Hapus Item</strong>: Jika Anda tidak berniat menampilkan item ini lagi, Anda dapat langsung menghapusnya.<br>
-				3. <strong>Batas Waktu</strong>: Anda memiliki waktu <strong>30 hari</strong> untuk melakukan perbaikan sebelum item dibersihkan otomatis oleh sistem.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(targetEntityName), typeRow, html.EscapeString(reasonLabel), html.EscapeString(adminNotes))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard(rows),
+		buildEmailCalloutBox("warning", "Langkah Penyelesaian & Opsi Anda",
+			`<ol style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li style="margin-bottom: 4px;"><strong>Edit &amp; Ajukan Ulang</strong>: Buka menu Inventaris, perbaiki foto/deskripsi/spesifikasi sesuai arahan di atas, lalu tekan <em>Simpan &amp; Ajukan Tinjauan Ulang</em>.</li>
+				<li style="margin-bottom: 4px;"><strong>Hapus Item</strong>: Jika Anda tidak berniat menampilkan item ini lagi, Anda dapat langsung menghapusnya.</li>
+				<li><strong>Batas Waktu</strong>: Anda memiliki waktu <strong>30 hari</strong> untuk melakukan perbaikan sebelum item dibersihkan otomatis oleh sistem.</li>
+			</ol>`),
+	)
 
-	bodyHTML = wrapEmailLayout("PERLU PERBAIKAN", "#d97706", title, subtitle, mainContent, "Perbaiki Item Sekarang →", itemsURL)
+	bodyHTML = wrapEmailLayout("PERLU PERBAIKAN", "#d97706", title, subtitle, mainContent, "Perbaiki Item Sekarang", itemsURL)
 	return
 }
 
@@ -804,55 +1016,36 @@ func BuildItemLockedEmail(storeTitle, targetEntityName, itemTypeLabel, reasonLab
 		helpURL = fmt.Sprintf("%s/admin/help", baseURL)
 	}
 
-	typeRow := ""
-	if itemTypeLabel != "" {
-		typeRow = fmt.Sprintf(`<tr>
-			<td style="padding: 5px 0; color: #991b1b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fee2e2;">Tipe Katalog</td>
-			<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fee2e2;">%s</td>
-		</tr>`, html.EscapeString(itemTypeLabel))
+	rows := []emailLedgerRow{
+		{Label: "Nama Item", ValueHTML: html.EscapeString(targetEntityName)},
 	}
+	if itemTypeLabel != "" {
+		rows = append(rows, emailLedgerRow{Label: "Tipe Katalog", ValueHTML: html.EscapeString(itemTypeLabel)})
+	}
+	rows = append(rows,
+		emailLedgerRow{Label: "Kategori Pelanggaran", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b91c1c"},
+		emailLedgerRow{Label: "Alasan Moderator", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
+	)
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Item katalog Anda berikut ini telah <strong>dinonaktifkan dan dikunci</strong> oleh Tim Kepatuhan Catavor sehubungan dengan indikasi pelanggaran kebijakan komoditas atau standar integritas komunitas:</p>
 
-	<!-- Details Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fef2f2; border-radius: 8px; border: 1px solid #fecaca; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.65;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr>
-						<td width="33%%" style="padding: 5px 0; color: #991b1b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fee2e2;">Nama Item</td>
-						<td width="67%%" style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fee2e2;">%s</td>
-					</tr>
-					%s
-					<tr>
-						<td style="padding: 5px 0; color: #991b1b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fee2e2;">Kategori Pelanggaran</td>
-						<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fee2e2;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #991b1b; font-size: 12px; font-weight: 600; vertical-align: top;">Alasan Moderator</td>
-						<td style="padding: 5px 0 5px 10px; color: #7f1d1d; font-size: 12px; font-style: italic; vertical-align: top;">"%s"</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Locked Notice & Rights -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border-left: 4px solid #ef4444; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.6; color: #1e293b;">
-				<strong style="color: #991b1b; display: block; margin-bottom: 4px;">Status Item & Opsi Penyelesaian:</strong>
-				1. <strong>Fitur Edit Dinonaktifkan</strong>: Pengeditan item dikunci untuk mencegah peredaran materi yang melanggar.<br>
-				2. <strong>Hak Banding Resmi (Right to Appeal)</strong>: Jika Anda memiliki dokumen keabsahan resmi (sertifikat keaslian merek, izin edar resmi, dsb.) atau terjadi kekeliruan deteksi, Anda berhak mengajukan klarifikasi banding.<br>
-				3. <strong>Hapus Item</strong>: Anda dapat menghapus item dari daftar inventaris untuk menjaga skor kepatuhan profil katalog.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(targetEntityName), typeRow, html.EscapeString(reasonLabel), html.EscapeString(adminNotes))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard(rows),
+		buildEmailCalloutBox("danger", "Status Item & Opsi Penyelesaian",
+			`<ol style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li style="margin-bottom: 4px;"><strong>Fitur Edit Dinonaktifkan</strong>: Pengeditan item dikunci untuk mencegah peredaran materi yang melanggar.</li>
+				<li style="margin-bottom: 4px;"><strong>Hak Banding Resmi (Right to Appeal)</strong>: Jika Anda memiliki dokumen keabsahan resmi (sertifikat keaslian merek, izin edar resmi, dsb.) atau terjadi kekeliruan deteksi, Anda berhak mengajukan klarifikasi banding.</li>
+				<li><strong>Hapus Item</strong>: Anda dapat menghapus item dari daftar inventaris untuk menjaga skor kepatuhan profil katalog.</li>
+			</ol>`),
+	)
 
-	bodyHTML = wrapEmailLayout("ITEM DIKUNCI", "#dc2626", title, subtitle, mainContent, "Ajukan Banding Kepatuhan →", helpURL)
+	bodyHTML = wrapEmailLayout("ITEM DIKUNCI", "#dc2626", title, subtitle, mainContent, "Ajukan Banding Kepatuhan", helpURL)
 	return
 }
 
@@ -871,18 +1064,17 @@ func BuildItemApprovedEmail(storeTitle, targetEntityName, reportNumber, storeSlu
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Kabar baik! Tim Kepatuhan Catavor telah meninjau perbaikan yang Anda ajukan pada item <strong>%s</strong>. Perubahan Anda telah memenuhi standar komunitas dan item telah <strong>diaktifkan kembali di etalase katalog publik</strong>.</p>
 
-	<!-- Success Notice Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #166534;">
-				<strong style="color: #14532d; display: block; margin-bottom: 4px;">Status Saat Ini:</strong>
-				Item Anda kini sudah aktif kembali dan dapat diakses serta dicari oleh publik melalui tautan katalog digital Anda. Berkas peninjauan #%s telah ditutup.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(targetEntityName), html.EscapeString(reportNumber))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(targetEntityName),
+		buildEmailCalloutBox("success", "Status Saat Ini", fmt.Sprintf(
+			"Item Anda kini sudah aktif kembali dan dapat diakses serta dicari oleh publik melalui tautan katalog digital Anda. Berkas peninjauan #%s telah ditutup.",
+			html.EscapeString(reportNumber),
+		)),
+	)
 
-	bodyHTML = wrapEmailLayout("PERBAIKAN DISETUJUI", "#16a34a", title, subtitle, mainContent, "Lihat Item di Katalog →", catalogURL)
+	bodyHTML = wrapEmailLayout("PERBAIKAN DISETUJUI", "#16a34a", title, subtitle, mainContent, "Lihat Item di Katalog", catalogURL)
 	return
 }
 
@@ -897,54 +1089,35 @@ func BuildItemBannedEmail(storeTitle, targetEntityName, itemTypeLabel, reasonLab
 	title := "Item Katalog Diblokir Permanen & Dihapus"
 	subtitle := fmt.Sprintf("Berita Acara Penegakan Kepatuhan Berkas #%s (Keputusan Final)", reportNumber)
 
-	typeRow := ""
-	if itemTypeLabel != "" {
-		typeRow = fmt.Sprintf(`<tr>
-			<td style="padding: 5px 0; color: #991b1b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fee2e2;">Tipe Item</td>
-			<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fee2e2;">%s</td>
-		</tr>`, html.EscapeString(itemTypeLabel))
+	rows := []emailLedgerRow{
+		{Label: "Nama Item", ValueHTML: html.EscapeString(targetEntityName)},
 	}
+	if itemTypeLabel != "" {
+		rows = append(rows, emailLedgerRow{Label: "Tipe Item", ValueHTML: html.EscapeString(itemTypeLabel)})
+	}
+	rows = append(rows,
+		emailLedgerRow{Label: "Kategori Pelanggaran", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b91c1c"},
+		emailLedgerRow{Label: "Catatan Peninjau", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
+	)
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Item katalog Anda berikut ini telah <strong>diblokir secara permanen dan dihapus seketika</strong> dari profil katalog Anda oleh Tim Kepatuhan Catavor sehubungan dengan pelanggaran fatal pedoman platform / regulasi komoditas terlarang:</p>
 
-	<!-- Details Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fef2f2; border-radius: 8px; border: 1px solid #fecaca; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.65;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr>
-						<td width="33%%" style="padding: 5px 0; color: #991b1b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fee2e2;">Nama Item</td>
-						<td width="67%%" style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fee2e2;">%s</td>
-					</tr>
-					%s
-					<tr>
-						<td style="padding: 5px 0; color: #991b1b; font-size: 12px; font-weight: 600; vertical-align: top; border-bottom: 1px solid #fee2e2;">Kategori Pelanggaran</td>
-						<td style="padding: 5px 0 5px 10px; color: #0f172a; font-size: 12.5px; font-weight: 700; vertical-align: top; border-bottom: 1px solid #fee2e2;">%s</td>
-					</tr>
-					<tr>
-						<td style="padding: 5px 0; color: #991b1b; font-size: 12px; font-weight: 600; vertical-align: top;">Catatan Peninjau</td>
-						<td style="padding: 5px 0 5px 10px; color: #7f1d1d; font-size: 12px; font-style: italic; vertical-align: top;">"%s"</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Final Decision & Status Notice -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border-left: 4px solid #b91c1c; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 12px 14px; font-size: 12.5px; line-height: 1.6; color: #1e293b;">
-				<strong style="color: #991b1b; display: block; margin-bottom: 4px;">Konsekuensi Penegakan Kepatuhan:</strong>
-				1. <strong>Penghapusan Item</strong>: Item telah dihapus dari etalase inventaris katalog Anda dan tidak dapat diakses publik. Profil katalog Anda tetap beroperasi normal untuk item lainnya.<br>
-				2. <strong>Pemulihan Kuota & Storage</strong>: Beban kuota item aktif dan kapasitas storage pada akun katalog Anda telah langsung dibebaskan kembali (0 byte terhitung).<br>
-				3. <strong>Keputusan Bersifat Final</strong>: Sesuai Kebijakan Platform dan UU ITE, sanksi pemblokiran atas pelanggaran komoditas terlarang bersifat tetap dan tidak tersedia opsi sanggahan banding.<br>
-				4. <strong>Retensi Bukti Hukum</strong>: Data arsip digital disimpan secara pasif di brankas bukti hukum platform selama 90 hari untuk pemenuhan kepatuhan perundang-undangan (PP 71/2019) sebelum pemusnahan total.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(targetEntityName), typeRow, html.EscapeString(reasonLabel), html.EscapeString(adminNotes))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard(rows),
+		buildEmailCalloutBox("danger", "Konsekuensi Penegakan Kepatuhan",
+			`<ol style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li style="margin-bottom: 4px;"><strong>Penghapusan Item</strong>: Item telah dihapus dari etalase inventaris katalog Anda dan tidak dapat diakses publik. Profil katalog Anda tetap beroperasi normal untuk item lainnya.</li>
+				<li style="margin-bottom: 4px;"><strong>Pemulihan Kuota &amp; Storage</strong>: Beban kuota item aktif dan kapasitas storage pada akun katalog Anda telah langsung dibebaskan kembali (0 byte terhitung).</li>
+				<li style="margin-bottom: 4px;"><strong>Keputusan Bersifat Final</strong>: Sesuai Kebijakan Platform dan UU ITE, sanksi pemblokiran atas pelanggaran komoditas terlarang bersifat tetap dan tidak tersedia opsi sanggahan banding.</li>
+				<li><strong>Retensi Bukti Hukum</strong>: Data arsip digital disimpan secara pasif di brankas bukti hukum platform selama 90 hari untuk pemenuhan kepatuhan perundang-undangan (PP 71/2019) sebelum pemusnahan total.</li>
+			</ol>`),
+	)
 
 	bodyHTML = wrapEmailLayout("BANNED PERMANEN", "#b91c1c", title, subtitle, mainContent, "", "")
 	return
@@ -966,20 +1139,18 @@ func BuildItemRetentionReminderEmail(storeTitle, targetEntityName, reportNumber,
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Kami mengingatkan kembali bahwa item <strong>%s</strong> yang dinonaktifkan oleh Tim Kepatuhan Catavor akan <strong>dihapus secara otomatis oleh sistem dalam waktu %d hari ke depan</strong>.</p>
 
-	<!-- Reminder Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fffbeb; border-radius: 8px; border: 1px solid #fde047; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #854d0e;">
-				<strong style="color: #713f12; display: block; margin-bottom: 4px;">Perhatian:</strong>
-				Jika item ini masih memerlukan peninjauan kembali atau Anda telah melengkapi berkas legalitas, mohon segera ajukan klarifikasi melalui formulir Tiket Bantuan sebelum batas waktu retensi berakhir.
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 10px 0; font-size: 12px; color: #64748b;">Apabila Anda memang tidak berniat menampilkan item ini lagi, Anda dapat mengabaikan email ini dan sistem akan membersihkan item dari katalog Anda secara tertib.</p>
-	`, html.EscapeString(storeTitle), html.EscapeString(targetEntityName), remainingDays)
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(targetEntityName),
+		remainingDays,
+		buildEmailCalloutBox("warning", "Perhatian",
+			"Jika item ini masih memerlukan peninjauan kembali atau Anda telah melengkapi berkas legalitas, mohon segera ajukan klarifikasi melalui formulir Tiket Bantuan sebelum batas waktu retensi berakhir."),
+	)
 
-	bodyHTML = wrapEmailLayout("PENGINGAT BATAS WAKTU", "#d97706", title, subtitle, mainContent, "Buka Pusat Bantuan CS →", helpURL)
+	bodyHTML = wrapEmailLayout("PENGINGAT BATAS WAKTU", "#d97706", title, subtitle, mainContent, "Buka Pusat Bantuan CS", helpURL)
 	return
 }
 
@@ -999,18 +1170,17 @@ func BuildItemRetentionSoftDeletedEmail(storeTitle, targetEntityName, reportNumb
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Item <strong>%s</strong> telah resmi <strong>dibersihkan dari inventaris katalog digital Anda</strong> oleh sistem otomatisasi Catavor karena telah melewati masa retensi 30 hari tanpa klarifikasi.</p>
 
-	<!-- Auto-Deleted Notice Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border-left: 4px solid #64748b; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #334155;">
-				<strong style="color: #1e293b; display: block; margin-bottom: 4px;">Informasi Pengelolaan:</strong>
-				Item tersebut kini telah dibersihkan dari daftar inventaris aktif Anda sehingga kuota item katalog Anda tetap optimal. Berkas nomor <strong>#%s</strong> telah ditutup secara permanen.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(targetEntityName), html.EscapeString(reportNumber))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(targetEntityName),
+		buildEmailCalloutBox("neutral", "Informasi Pengelolaan", fmt.Sprintf(
+			"Item tersebut kini telah dibersihkan dari daftar inventaris aktif Anda sehingga kuota item katalog Anda tetap optimal. Berkas nomor <strong>#%s</strong> telah ditutup secara permanen.",
+			html.EscapeString(reportNumber),
+		)),
+	)
 
-	bodyHTML = wrapEmailLayout("PEMBERSIHAN SISTEM", "#475569", title, subtitle, mainContent, "Lihat Inventaris Katalog →", itemsURL)
+	bodyHTML = wrapEmailLayout("PEMBERSIHAN SISTEM", "#475569", title, subtitle, mainContent, "Lihat Inventaris Katalog", itemsURL)
 	return
 }
 
@@ -1040,31 +1210,24 @@ func BuildPasswordChangedSecurityEmail(userName, userEmail, deviceName, ipAddres
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Kata sandi untuk akun Catavor Anda (<strong>%s</strong>) baru saja berhasil <strong>disetel atau diperbarui</strong>.</p>
 
-	<!-- Details Card -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #334155;">
-				<div style="margin-bottom: 8px;"><strong>Waktu Perubahan:</strong> %s</div>
-				<div style="margin-bottom: 8px;"><strong>Perangkat / Peramban:</strong> %s</div>
-				<div><strong>Alamat IP:</strong> <code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 12px;">%s</code></div>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Warning Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fef2f2; border-radius: 8px; border-left: 4px solid #ef4444; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #991b1b;">
-				<strong style="display: block; margin-bottom: 4px; font-size: 13px;">Bukan Anda yang melakukan perubahan ini?</strong>
-				Jika Anda tidak merasa mengganti kata sandi atau menyetel kata sandi ini, akun Anda mungkin telah diakses oleh pihak yang tidak bertanggung jawab. Segera amankan akun Anda sekarang juga dengan mereset kata sandi melalui tombol di bawah.
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 10px 0; font-size: 12px; color: #64748b;">Seluruh sesi login lama pada perangkat lain telah otomatis dicabut demi menjaga keamanan data katalog dan transaksi katalog Anda.</p>
-	`, html.EscapeString(userName), html.EscapeString(userEmail), timeStr, html.EscapeString(deviceName), html.EscapeString(ipAddress))
+	`,
+		html.EscapeString(userName),
+		html.EscapeString(userEmail),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Waktu Perubahan", ValueHTML: timeStr},
+			{Label: "Perangkat / Peramban", ValueHTML: html.EscapeString(deviceName)},
+			{Label: "Alamat IP", ValueHTML: html.EscapeString(ipAddress), Monospace: true},
+		}),
+		buildEmailCalloutBox("danger", "Bukan Anda yang melakukan perubahan ini?",
+			"Jika Anda tidak merasa mengganti kata sandi atau menyetel kata sandi ini, akun Anda mungkin telah diakses oleh pihak yang tidak bertanggung jawab. Segera amankan akun Anda sekarang juga dengan mereset kata sandi melalui tombol di bawah."),
+	)
 
-	bodyHTML = wrapEmailLayout("KEAMANAN KREDENSIAL", "#dc2626", title, subtitle, mainContent, "Amankan Akun Saya →", secureAccountURL)
+	bodyHTML = wrapEmailLayout("KEAMANAN KREDENSIAL", "#dc2626", title, subtitle, mainContent, "Amankan Akun Saya", secureAccountURL)
 	return
 }
 
@@ -1090,30 +1253,22 @@ func BuildNewDeviceLoginSecurityEmail(userName, userEmail, deviceName, ipAddress
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Akun Catavor Anda (<strong>%s</strong>) baru saja digunakan untuk masuk dari <strong>perangkat atau peramban yang belum pernah tercatat sebelumnya</strong>.</p>
 
-	<!-- Details Card -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #334155;">
-				<div style="margin-bottom: 8px;"><strong>Waktu Masuk:</strong> %s</div>
-				<div style="margin-bottom: 8px;"><strong>Perangkat / Peramban:</strong> %s</div>
-				<div><strong>Alamat IP:</strong> <code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 12px;">%s</code></div>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Notice Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #1e40af;">
-				<strong style="display: block; margin-bottom: 4px; font-size: 13px;">Apakah ini Anda?</strong>
-				Jika aktivitas ini dilakukan oleh Anda, Anda dapat mengabaikan email ini dengan tenang.<br>
-				Jika Anda <strong>tidak merasa melakukan login ini</strong>, segera periksa pengaturan akun Anda dan ganti kata sandi demi keamanan katalog Anda.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(userName), html.EscapeString(userEmail), timeStr, html.EscapeString(deviceName), html.EscapeString(ipAddress))
+	%s
+	`,
+		html.EscapeString(userName),
+		html.EscapeString(userEmail),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Waktu Masuk", ValueHTML: timeStr},
+			{Label: "Perangkat / Peramban", ValueHTML: html.EscapeString(deviceName)},
+			{Label: "Alamat IP", ValueHTML: html.EscapeString(ipAddress), Monospace: true},
+		}),
+		buildEmailCalloutBox("info", "Apakah ini Anda?",
+			"Jika aktivitas ini dilakukan oleh Anda, Anda dapat mengabaikan email ini dengan tenang.<br>Jika Anda <strong>tidak merasa melakukan login ini</strong>, segera periksa pengaturan akun Anda dan ganti kata sandi demi keamanan katalog Anda."),
+	)
 
-	bodyHTML = wrapEmailLayout("LOGIN PERANGKAT BARU", "#2563eb", title, subtitle, mainContent, "Periksa Keamanan Akun →", adminSettingsURL)
+	bodyHTML = wrapEmailLayout("LOGIN PERANGKAT BARU", "#2563eb", title, subtitle, mainContent, "Periksa Keamanan Akun", adminSettingsURL)
 	return
 }
 
@@ -1136,31 +1291,25 @@ func BuildSubscriptionDowngradeScheduledEmail(storeTitle, targetPlanName, target
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Permintaan perubahan paket langganan Anda telah berhasil dijadwalkan pada sistem pembayaran prabayar Catavor.</p>
 
-	<!-- Transition Summary Card -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #334155;">
-				<div style="margin-bottom: 8px;"><strong>Paket Tujuan:</strong> <span style="color: #2563eb; font-weight: 700;">%s</span></div>
-				<div style="margin-bottom: 8px;"><strong>Biaya Siklus Depan:</strong> %s</div>
-				<div><strong>Tanggal Berlaku Efektif:</strong> %s</div>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Protection Highlights -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #166534;">
-				<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Jaminan Hak &amp; Perlindungan Data:</strong>
-				• <strong>Sisa Hari Aman:</strong> Seluruh fitur paket aktif Anda saat ini tetap dapat digunakan 100%% penuh hingga tanggal berlaku efektif tanpa diputus di tengah jalan.<br>
-				• <strong>Proteksi Produk:</strong> Seluruh data produk dan foto katalog Anda tetap tersimpan aman di database.<br>
-				• <strong>Bebas Dibatalkan:</strong> Anda dapat membatalkan jadwal perubahan paket ini kapan saja sebelum tanggal efektif melalui Dashboard Merchant.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(targetPlanName), html.EscapeString(targetPlanPrice), html.EscapeString(effectiveDateStr))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Paket Tujuan", ValueHTML: html.EscapeString(targetPlanName), ValueColor: "#1d4ed8"},
+			{Label: "Biaya Siklus Depan", ValueHTML: html.EscapeString(targetPlanPrice)},
+			{Label: "Tanggal Berlaku Efektif", ValueHTML: html.EscapeString(effectiveDateStr)},
+		}),
+		buildEmailCalloutBox("success", "Jaminan Hak & Perlindungan Data",
+			`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li style="margin-bottom: 4px;"><strong>Sisa Hari Aman:</strong> Seluruh fitur paket aktif Anda saat ini tetap dapat digunakan 100% penuh hingga tanggal berlaku efektif tanpa diputus di tengah jalan.</li>
+				<li style="margin-bottom: 4px;"><strong>Proteksi Produk:</strong> Seluruh data produk dan foto katalog Anda tetap tersimpan aman di database.</li>
+				<li><strong>Bebas Dibatalkan:</strong> Anda dapat membatalkan jadwal perubahan paket ini kapan saja sebelum tanggal efektif melalui Dashboard Merchant.</li>
+			</ul>`),
+	)
 
-	bodyHTML = wrapEmailLayout("PERUBAHAN TERJADWAL", "#f59e0b", title, subtitle, mainContent, "Buka Pengaturan Langganan →", adminSubURL)
+	bodyHTML = wrapEmailLayout("PERUBAHAN TERJADWAL", "#f59e0b", title, subtitle, mainContent, "Buka Pengaturan Langganan", adminSubURL)
 	return
 }
 
@@ -1175,17 +1324,16 @@ func BuildSubscriptionDowngradeCancelledEmail(storeTitle, currentPlanName, effec
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Jadwal perubahan paket langganan Anda telah berhasil dibatalkan. Profil katalog Anda tetap melanjutkan paket <strong>%s</strong> hingga <strong>%s</strong>.</p>
 
-	<!-- Notice Box -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #334155;">
-				Seluruh fitur premium dan kuota produk Anda tetap aktif normal seperti biasa. Anda dapat meninjau detail langganan Anda kapan saja melalui dashboard admin.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(currentPlanName), html.EscapeString(effectiveDateStr))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(currentPlanName),
+		html.EscapeString(effectiveDateStr),
+		buildEmailCalloutBox("success", "",
+			"Seluruh fitur premium dan kuota produk Anda tetap aktif normal seperti biasa. Anda dapat meninjau detail langganan Anda kapan saja melalui dashboard admin."),
+	)
 
-	bodyHTML = wrapEmailLayout("JADWAL DIBATALKAN", "#10b981", title, subtitle, mainContent, "Kelola Langganan Toko →", adminSubURL)
+	bodyHTML = wrapEmailLayout("JADWAL DIBATALKAN", "#10b981", title, subtitle, mainContent, "Kelola Langganan Toko", adminSubURL)
 	return
 }
 
@@ -1200,30 +1348,25 @@ func BuildSubscriptionRenewalReminderH3Email(storeTitle, targetPlanName, targetP
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Masa aktif paket langganan berbayar Anda akan berakhir pada <strong>%s</strong> (3 hari lagi).</p>
 
-	<!-- Renewal Card -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #334155;">
-				<div style="margin-bottom: 8px;"><strong>Paket Siklus Berikutnya:</strong> <span style="color: #2563eb; font-weight: 700;">%s</span></div>
-				<div style="margin-bottom: 8px;"><strong>Biaya Tagihan:</strong> %s</div>
-				<div><strong>Jatuh Tempo:</strong> %s</div>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<!-- Transparent Prepaid Disclaimer -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #eff6ff; border-radius: 8px; border-left: 4px solid #3b82f6; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #1e40af;">
-				<strong style="display: block; margin-bottom: 4px; font-size: 13px;">Ketentuan Pembayaran Prabayar Catavor:</strong>
-				• <strong>Ingin Melanjutkan?</strong> Klik tombol di bawah untuk menyelesaikan pembayaran via QRIS Instan atau Transfer Bank.<br>
-				• <strong>Tidak Ingin Melanjutkan?</strong> Anda tidak perlu melakukan apa pun. Platform Catavor tidak menggunakan auto-debit kartu. Toko Anda akan otomatis kembali ke paket Gratis Terbatas tanpa kehilangan data produk katalog.
-			</td>
-		</tr>
-	</table>
-	`, html.EscapeString(storeTitle), html.EscapeString(expirationDateStr), html.EscapeString(targetPlanName), html.EscapeString(targetPlanPrice), html.EscapeString(expirationDateStr))
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(expirationDateStr),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Paket Siklus Berikutnya", ValueHTML: html.EscapeString(targetPlanName), ValueColor: "#1d4ed8"},
+			{Label: "Biaya Tagihan", ValueHTML: html.EscapeString(targetPlanPrice)},
+			{Label: "Jatuh Tempo", ValueHTML: html.EscapeString(expirationDateStr)},
+		}),
+		buildEmailCalloutBox("info", "Ketentuan Pembayaran Prabayar Catavor",
+			`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li style="margin-bottom: 4px;"><strong>Ingin Melanjutkan?</strong> Klik tombol di bawah untuk menyelesaikan pembayaran via QRIS Instan atau Transfer Bank.</li>
+				<li><strong>Tidak Ingin Melanjutkan?</strong> Anda tidak perlu melakukan apa pun. Platform Catavor tidak menggunakan auto-debit kartu. Toko Anda akan otomatis kembali ke paket Gratis Terbatas tanpa kehilangan data produk katalog.</li>
+			</ul>`),
+	)
 
-	bodyHTML = wrapEmailLayout("PENGINGAT JATUH TEMPO", "#f59e0b", title, subtitle, mainContent, "Bayar Perpanjangan Langganan →", adminSubURL)
+	bodyHTML = wrapEmailLayout("PENGINGAT JATUH TEMPO", "#f59e0b", title, subtitle, mainContent, "Bayar Perpanjangan Langganan", adminSubURL)
 	return
 }
 
@@ -1241,33 +1384,33 @@ func BuildSubscriptionTransitionExecutedEmail(storeTitle, newPlanName string, ma
 
 	archivedNotice := ""
 	if archivedItemsCount > 0 {
-		archivedNotice = fmt.Sprintf(`
-		<div style="margin-top: 10px; padding: 10px 12px; background: rgba(245, 158, 11, 0.12); border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 12px; color: #92400e;">
-			<strong>Proteksi Arsip Produk:</strong> Sebanyak <strong>%d produk</strong> terlama telah dipindahkan ke arsip (draft) agar sesuai dengan kuota paket baru. Foto dan spesifikasi produk Anda tetap aman dan dapat diaktifkan kembali sewaktu-waktu saat Anda melakukan upgrade.
-		</div>`, archivedItemsCount)
+		archivedNotice = buildEmailCalloutBox("warning", "Proteksi Arsip Produk", fmt.Sprintf(
+			"Sebanyak <strong>%d produk</strong> terlama telah dipindahkan ke arsip (draft) agar sesuai dengan kuota paket baru. Foto dan spesifikasi produk Anda tetap aman dan dapat diaktifkan kembali sewaktu-waktu saat Anda melakukan upgrade.",
+			archivedItemsCount,
+		))
 	}
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Masa aktif paket sebelumnya telah berakhir. Profil katalog toko Anda kini telah beralih ke paket <strong>%s</strong>.</p>
 
-	<!-- Plan Info Card -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #334155;">
-				<div style="margin-bottom: 8px;"><strong>Paket Aktif:</strong> %s</div>
-				<div><strong>Batas Kuota Produk Aktif:</strong> %s</div>
-				%s
-			</td>
-		</tr>
-	</table>
+	%s
+	%s
 
 	<p style="margin: 0 0 14px 0; font-size: 12.5px; color: #64748b;">
 		Anda dapat melakukan upgrade paket kapan saja untuk menambah kuota produk, meningkatkan kapasitas penyimpanan, atau mengaktifkan fitur Custom Domain.
 	</p>
-	`, html.EscapeString(storeTitle), html.EscapeString(newPlanName), html.EscapeString(newPlanName), maxItemsLabel, archivedNotice)
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(newPlanName),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Paket Aktif", ValueHTML: html.EscapeString(newPlanName)},
+			{Label: "Batas Kuota Produk Aktif", ValueHTML: html.EscapeString(maxItemsLabel)},
+		}),
+		archivedNotice,
+	)
 
-	bodyHTML = wrapEmailLayout("STATUS DIPERBARUI", "#64748b", title, subtitle, mainContent, "Kelola Produk & Langganan →", adminSubURL)
+	bodyHTML = wrapEmailLayout("STATUS DIPERBARUI", "#64748b", title, subtitle, mainContent, "Kelola Produk & Langganan", adminSubURL)
 	return
 }
 
@@ -1282,22 +1425,22 @@ func BuildSubscriptionGracePeriodEmail(storeTitle, currentPlanName, graceUntilDa
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Masa aktif langganan paket <strong>%s</strong> Anda telah berakhir. Untuk memastikan operasional bisnis Anda tidak terganggu mendadak, toko Anda telah memasuki <strong>Masa Tenggang (Grace Period) selama 7 hari</strong> hingga <strong>%s</strong>.</p>
 
-	<!-- Grace Card -->
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fef2f2; border-radius: 8px; border: 1px solid #fecaca; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #991b1b;">
-				<div style="margin-bottom: 8px;"><strong>Status Toko Saat Ini:</strong> Tetap aktif normal &amp; dapat diakses pembeli.</div>
-				<div><strong>Batas Akhir Masa Tenggang:</strong> %s</div>
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 14px 0; font-size: 12.5px; color: #334155;">
 		Silakan selesaikan pembayaran perpanjangan sebelum masa tenggang berakhir agar seluruh fitur dan produk Anda tetap aktif. Jika masa tenggang berakhir tanpa pembayaran, toko Anda akan otomatis disesuaikan ke paket Gratis Terbatas tanpa kehilangan data.
 	</p>
-	`, html.EscapeString(storeTitle), html.EscapeString(currentPlanName), html.EscapeString(graceUntilDateStr), html.EscapeString(graceUntilDateStr))
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(currentPlanName),
+		html.EscapeString(graceUntilDateStr),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Status Toko Saat Ini", ValueHTML: "Tetap aktif normal &amp; dapat diakses pembeli", ValueColor: "#047857"},
+			{Label: "Batas Akhir Masa Tenggang", ValueHTML: html.EscapeString(graceUntilDateStr), ValueColor: "#b91c1c"},
+		}),
+	)
 
-	bodyHTML = wrapEmailLayout("MASA TENGGANG AKTIF", "#ef4444", title, subtitle, mainContent, "Perpanjang Langganan Sekarang →", adminSubURL)
+	bodyHTML = wrapEmailLayout("MASA TENGGANG AKTIF", "#ef4444", title, subtitle, mainContent, "Perpanjang Langganan Sekarang", adminSubURL)
 	return
 }
 
@@ -1367,43 +1510,37 @@ func buildOrderAmountSummaryHTML(order *models.SubscriptionOrder, targetPlanName
 	if order == nil {
 		return ""
 	}
-	rows := fmt.Sprintf(`
-				<div style="margin-bottom: 6px;"><strong>Nomor Invoice:</strong> %s</div>
-				<div style="margin-bottom: 6px;"><strong>Paket Tujuan:</strong> <span style="color: #2563eb; font-weight: 700;">%s</span></div>`,
-		html.EscapeString(order.OrderNumber),
-		html.EscapeString(targetPlanName),
-	)
+	rows := []emailLedgerRow{
+		{Label: "Nomor Invoice", ValueHTML: html.EscapeString(order.OrderNumber), Monospace: true},
+		{Label: "Paket Tujuan", ValueHTML: html.EscapeString(targetPlanName), ValueColor: "#1d4ed8"},
+	}
 	if order.ProrationCreditAmount.IsPositive() {
-		rows += fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Kredit Prorasi Siklus Berjalan:</strong> -%s</div>`,
-			html.EscapeString(formatEmailRupiah(order.ProrationCreditAmount)))
+		rows = append(rows, emailLedgerRow{
+			Label:     "Kredit Prorasi Siklus Berjalan",
+			ValueHTML: "-" + html.EscapeString(formatEmailRupiah(order.ProrationCreditAmount)),
+		})
 	}
 	if order.DiscountAmount.IsPositive() {
 		couponSuffix := ""
 		if strings.TrimSpace(order.CouponCode) != "" {
 			couponSuffix = fmt.Sprintf(" (%s)", html.EscapeString(order.CouponCode))
 		}
-		rows += fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Diskon Kupon%s:</strong> -%s</div>`,
-			couponSuffix,
-			html.EscapeString(formatEmailRupiah(order.DiscountAmount)))
+		rows = append(rows, emailLedgerRow{
+			Label:     "Diskon Kupon" + couponSuffix,
+			ValueHTML: "-" + html.EscapeString(formatEmailRupiah(order.DiscountAmount)),
+		})
 	}
 	if order.UniqueCode > 0 {
-		rows += fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Kode Unik Transfer:</strong> +%s</div>`,
-			html.EscapeString(formatEmailRupiah(security.MoneyFromRupiah(int64(order.UniqueCode)))))
+		rows = append(rows, emailLedgerRow{
+			Label:     "Kode Unik Transfer",
+			ValueHTML: "+" + html.EscapeString(formatEmailRupiah(security.MoneyFromRupiah(int64(order.UniqueCode)))),
+		})
 	}
-	rows += fmt.Sprintf(`
-				<div style="margin-bottom: 6px;"><strong>Total Tagihan:</strong> <strong>%s</strong></div>
-				<div><strong>Status Transaksi:</strong> %s</div>`,
-		html.EscapeString(formatEmailRupiah(order.FinalAmount)),
-		html.EscapeString(orderPaymentStatusLabel(order)),
+	rows = append(rows,
+		emailLedgerRow{Label: "Total Tagihan", ValueHTML: html.EscapeString(formatEmailRupiah(order.FinalAmount))},
+		emailLedgerRow{Label: "Status Transaksi", ValueHTML: html.EscapeString(orderPaymentStatusLabel(order))},
 	)
-	return fmt.Sprintf(`
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #334155;">
-				%s
-			</td>
-		</tr>
-	</table>`, rows)
+	return buildEmailLedgerCard(rows)
 }
 
 // BuildWelcomeStoreEmail creates a plan-aware onboarding email sent immediately after store registration.
@@ -1430,7 +1567,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 	badgeColor := "#2563eb"
 	title := fmt.Sprintf("Selamat Datang di Catavor, %s", storeTitle)
 	subtitle := fmt.Sprintf("Katalog digital '%s' siap dikelola (Paket %s)", storeTitle, activePlanName)
-	ctaLabel := "Buka Dashboard Toko →"
+	ctaLabel := "Buka Dashboard Toko"
 	ctaURL := dashboardURL
 
 	var bodySection string
@@ -1439,30 +1576,28 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 		badgeText = "MENUNGGU VERIFIKASI"
 		badgeColor = "#f59e0b"
 		subtitle = fmt.Sprintf("Pendaftaran toko '%s' selesai; pesanan paket %s sedang diproses", storeTitle, targetPlanName)
-		ctaLabel = "Pantau Status Pembayaran →"
+		ctaLabel = "Pantau Status Pembayaran"
 		ctaURL = subscriptionStoreAdminURL(storeSlug)
 
 		bodySection = fmt.Sprintf(`
 		<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 		<p style="margin: 0 0 16px 0;">Selamat datang di Catavor! Katalog digital <strong>%s</strong> telah berhasil dibuat dan sudah dapat Anda kelola langsung sekarang.</p>
 		%s
-		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fffbeb; border-radius: 8px; border-left: 4px solid #f59e0b; margin-bottom: 18px;">
-			<tr>
-				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #92400e;">
-					<strong style="display: block; margin-bottom: 4px; font-size: 13px;">Akses Sementara Selama Verifikasi:</strong>
-					• Selama pembayaran paket <strong>%s</strong> dalam proses konfirmasi, toko Anda berjalan sementara pada paket <strong>%s</strong> (%s, hingga 10 foto HD/item dengan optimasi WebP otomatis).<br>
-					• Anda sudah dapat melengkapi profil toko dan mengunggah produk pertama tanpa perlu menunggu.<br>
-					• Begitu pembayaran disetujui Tim Finance, paket toko otomatis ditingkatkan ke <strong>%s</strong> dan pemberitahuan lanjutan akan dikirim via email dan notifikasi dashboard.
-				</td>
-			</tr>
-		</table>`,
+		%s`,
 			html.EscapeString(safeOwner),
 			html.EscapeString(storeTitle),
 			buildOrderAmountSummaryHTML(pendingOrder, targetPlanName),
-			html.EscapeString(targetPlanName),
-			html.EscapeString(activePlanName),
-			html.EscapeString(formatEmailQuotaItems(maxItems)),
-			html.EscapeString(targetPlanName),
+			buildEmailCalloutBox("warning", "Akses Sementara Selama Verifikasi", fmt.Sprintf(
+				`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+					<li style="margin-bottom: 4px;">Selama pembayaran paket <strong>%s</strong> dalam proses konfirmasi, toko Anda berjalan sementara pada paket <strong>%s</strong> (%s, hingga 10 foto HD/item dengan optimasi WebP otomatis).</li>
+					<li style="margin-bottom: 4px;">Anda sudah dapat melengkapi profil toko dan mengunggah produk pertama tanpa perlu menunggu.</li>
+					<li>Begitu pembayaran disetujui Tim Finance, paket toko otomatis ditingkatkan ke <strong>%s</strong> dan pemberitahuan lanjutan akan dikirim via email dan notifikasi dashboard.</li>
+				</ul>`,
+				html.EscapeString(targetPlanName),
+				html.EscapeString(activePlanName),
+				html.EscapeString(formatEmailQuotaItems(maxItems)),
+				html.EscapeString(targetPlanName),
+			)),
 		)
 	} else if cleanActiveCode == "pro_business" {
 		subject = fmt.Sprintf("[Catavor] Selamat Datang Paket Pro Bisnis untuk Toko '%s'", storeTitle)
@@ -1471,21 +1606,19 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 		bodySection = fmt.Sprintf(`
 		<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 		<p style="margin: 0 0 16px 0;">Selamat bergabung di Catavor! Katalog <strong>%s</strong> kini aktif dengan paket tertinggi <strong>%s</strong>.</p>
-		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdfa; border-radius: 8px; border: 1px solid #99f6e4; margin-bottom: 18px;">
-			<tr>
-				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #115e59;">
-					<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Hak Akses Paket Pro Bisnis Anda:</strong>
-					• <strong>Kuota Katalog:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).<br>
-					• <strong>Pengalaman Pengunjung Premium:</strong> 100%% bebas iklan sponsor di seluruh halaman etalase toko Anda.<br>
-					• <strong>Custom Domain &amp; Identitas:</strong> Hubungkan domain pribadi toko Anda dan dapatkan Lencana Terverifikasi resmi.<br>
-					• <strong>Dukungan Prioritas VIP:</strong> Jalur penanganan prioritas melalui Pusat Bantuan dashboard.
-				</td>
-			</tr>
-		</table>`,
+		%s`,
 			html.EscapeString(safeOwner),
 			html.EscapeString(storeTitle),
 			html.EscapeString(activePlanName),
-			html.EscapeString(formatEmailQuotaItems(maxItems)),
+			buildEmailCalloutBox("success", "Hak Akses Paket Pro Bisnis Anda", fmt.Sprintf(
+				`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+					<li style="margin-bottom: 4px;"><strong>Kuota Katalog:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).</li>
+					<li style="margin-bottom: 4px;"><strong>Pengalaman Pengunjung Premium:</strong> 100%% bebas iklan sponsor di seluruh halaman etalase toko Anda.</li>
+					<li style="margin-bottom: 4px;"><strong>Custom Domain &amp; Identitas:</strong> Hubungkan domain pribadi toko Anda dan dapatkan Lencana Terverifikasi resmi.</li>
+					<li><strong>Dukungan Prioritas VIP:</strong> Jalur penanganan prioritas melalui Pusat Bantuan dashboard.</li>
+				</ul>`,
+				html.EscapeString(formatEmailQuotaItems(maxItems)),
+			)),
 		)
 	} else if cleanActiveCode == "pro_starter" {
 		subject = fmt.Sprintf("[Catavor] Selamat Datang Paket Pro Starter untuk Toko '%s'", storeTitle)
@@ -1494,20 +1627,18 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 		bodySection = fmt.Sprintf(`
 		<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 		<p style="margin: 0 0 16px 0;">Selamat bergabung di Catavor! Katalog <strong>%s</strong> kini aktif menggunakan paket <strong>%s</strong>.</p>
-		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; margin-bottom: 18px;">
-			<tr>
-				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #1e40af;">
-					<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Hak Akses Paket Pro Starter Anda:</strong>
-					• <strong>Kuota Katalog:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).<br>
-					• <strong>Etalase Bersih:</strong> 100%% bebas iklan sponsor dan dilengkapi Lencana Terverifikasi.<br>
-					• <strong>Visibilitas Lebih Baik:</strong> Prioritas kemunculan pada direktori pencarian platform Catavor.
-				</td>
-			</tr>
-		</table>`,
+		%s`,
 			html.EscapeString(safeOwner),
 			html.EscapeString(storeTitle),
 			html.EscapeString(activePlanName),
-			html.EscapeString(formatEmailQuotaItems(maxItems)),
+			buildEmailCalloutBox("info", "Hak Akses Paket Pro Starter Anda", fmt.Sprintf(
+				`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+					<li style="margin-bottom: 4px;"><strong>Kuota Katalog:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).</li>
+					<li style="margin-bottom: 4px;"><strong>Etalase Bersih:</strong> 100%% bebas iklan sponsor dan dilengkapi Lencana Terverifikasi.</li>
+					<li><strong>Visibilitas Lebih Baik:</strong> Prioritas kemunculan pada direktori pencarian platform Catavor.</li>
+				</ul>`,
+				html.EscapeString(formatEmailQuotaItems(maxItems)),
+			)),
 		)
 	} else {
 		subject = fmt.Sprintf("[Catavor] Selamat Datang! Katalog '%s' Siap Digunakan", storeTitle)
@@ -1516,21 +1647,19 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 		bodySection = fmt.Sprintf(`
 		<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 		<p style="margin: 0 0 16px 0;">Selamat datang di Catavor! Katalog digital <strong>%s</strong> kini telah aktif pada paket <strong>%s</strong>.</p>
-		<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-			<tr>
-				<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #334155;">
-					<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Ringkasan Paket &amp; Langkah Awal:</strong>
-					• <strong>Kapasitas Saat Ini:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).<br>
-					• <strong>Langkah 1:</strong> Lengkapi profil &amp; jam operasional di menu Pengaturan Tentang Kami.<br>
-					• <strong>Langkah 2:</strong> Tambahkan produk pertama Anda beserta kontak WhatsApp pemesanan.<br>
-					• <strong>Langkah 3:</strong> Bagikan tautan katalog atau poster QR Code bisnis Anda. Anda dapat meningkatkan paket ke Pro kapan saja tanpa kehilangan data.
-				</td>
-			</tr>
-		</table>`,
+		%s`,
 			html.EscapeString(safeOwner),
 			html.EscapeString(storeTitle),
 			html.EscapeString(activePlanName),
-			html.EscapeString(formatEmailQuotaItems(maxItems)),
+			buildEmailCalloutBox("neutral", "Ringkasan Paket & Langkah Awal", fmt.Sprintf(
+				`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+					<li style="margin-bottom: 4px;"><strong>Kapasitas Saat Ini:</strong> %s (hingga 10 foto HD per item dengan optimasi WebP otomatis).</li>
+					<li style="margin-bottom: 4px;"><strong>Langkah 1:</strong> Lengkapi profil &amp; jam operasional di menu Pengaturan Tentang Kami.</li>
+					<li style="margin-bottom: 4px;"><strong>Langkah 2:</strong> Tambahkan produk pertama Anda beserta kontak WhatsApp pemesanan.</li>
+					<li><strong>Langkah 3:</strong> Bagikan tautan katalog atau poster QR Code bisnis Anda. Anda dapat meningkatkan paket ke Pro kapan saja tanpa kehilangan data.</li>
+				</ul>`,
+				html.EscapeString(formatEmailQuotaItems(maxItems)),
+			)),
 		)
 	}
 
@@ -1570,21 +1699,15 @@ func BuildSubscriptionOrderPendingEmail(ownerName, storeTitle, storeSlug string,
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Berikut rincian tagihan langganan paket <strong>%s</strong> untuk katalog <strong>%s</strong>:</p>
 	%s
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fffbeb; border-radius: 8px; border-left: 4px solid #f59e0b; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #92400e;">
-				%s
-			</td>
-		</tr>
-	</table>`,
+	%s`,
 		html.EscapeString(safeOwner),
 		html.EscapeString(targetPlanName),
 		html.EscapeString(storeTitle),
 		buildOrderAmountSummaryHTML(order, targetPlanName),
-		html.EscapeString(statusNote),
+		buildEmailCalloutBox("warning", "Informasi Pemrosesan", html.EscapeString(statusNote)),
 	)
 
-	bodyHTML = wrapEmailLayout(badgeText, "#f59e0b", title, subtitle, mainContent, "Lihat Status Tagihan →", subscriptionStoreAdminURL(storeSlug))
+	bodyHTML = wrapEmailLayout(badgeText, "#f59e0b", title, subtitle, mainContent, "Lihat Status Tagihan", subscriptionStoreAdminURL(storeSlug))
 	return
 }
 
@@ -1623,77 +1746,68 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 	orderNum := "-"
 	amountPaid := "-"
 	paymentChannel := "Pembayaran Terverifikasi"
-	gatewayRefRow := ""
-	paidAtLabel := ""
+	var ledgerRows []emailLedgerRow
+	var gatewayRef string
+	var paidAtLabel string
 	if order != nil {
 		if strings.TrimSpace(order.OrderNumber) != "" {
 			orderNum = order.OrderNumber
 		}
 		amountPaid = formatEmailRupiah(order.FinalAmount)
 		paymentChannel = FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
-		if ref := strings.TrimSpace(order.GatewayReference); ref != "" {
-			gatewayRefRow = fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Referensi Gateway:</strong> <span style="font-family: monospace;">%s</span></div>`, html.EscapeString(ref))
-		}
+		gatewayRef = strings.TrimSpace(order.GatewayReference)
 		if order.PaidAt != nil && !order.PaidAt.IsZero() {
 			paidAtLabel = FormatTimestampInTimezone(*order.PaidAt, targetTz, "02 January 2006 15:04")
 		}
 	}
-	paidAtRow := ""
-	if paidAtLabel != "" {
-		paidAtRow = fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Waktu Pembayaran:</strong> %s</div>`, html.EscapeString(paidAtLabel))
+	ledgerRows = append(ledgerRows,
+		emailLedgerRow{Label: "Nomor Invoice", ValueHTML: html.EscapeString(orderNum), Monospace: true},
+		emailLedgerRow{Label: "Status Pembayaran", ValueHTML: "LUNAS &amp; TERVERIFIKASI", ValueColor: "#047857"},
+		emailLedgerRow{Label: "Metode Pembayaran", ValueHTML: html.EscapeString(paymentChannel)},
+	)
+	if gatewayRef != "" {
+		ledgerRows = append(ledgerRows, emailLedgerRow{Label: "Referensi Gateway", ValueHTML: html.EscapeString(gatewayRef), Monospace: true})
 	}
+	if paidAtLabel != "" {
+		ledgerRows = append(ledgerRows, emailLedgerRow{Label: "Waktu Pembayaran", ValueHTML: html.EscapeString(paidAtLabel)})
+	}
+	ledgerRows = append(ledgerRows,
+		emailLedgerRow{Label: "Paket Aktif", ValueHTML: "Paket " + html.EscapeString(planName), ValueColor: "#047857"},
+		emailLedgerRow{Label: "Total Dibayarkan", ValueHTML: html.EscapeString(amountPaid)},
+		emailLedgerRow{Label: "Masa Aktif Hingga", ValueHTML: html.EscapeString(validUntil)},
+	)
 
-	extraBenefits := "&bull; Bebas iklan sponsor &amp; dilengkapi Lencana Terverifikasi resmi."
+	extraBenefits := "<li>Bebas iklan sponsor &amp; dilengkapi Lencana Terverifikasi resmi.</li>"
 	if hasCustomDomain {
-		extraBenefits += "<br>&bull; Akses Custom Domain pribadi untuk alamat katalog Anda."
+		extraBenefits += "<li>Akses Custom Domain pribadi untuk alamat katalog Anda.</li>"
 	}
 	if hasPrioritySupport {
-		extraBenefits += "<br>&bull; Jalur dukungan prioritas VIP pada Pusat Bantuan."
+		extraBenefits += "<li>Jalur dukungan prioritas VIP pada Pusat Bantuan.</li>"
 	}
 
 	subject = fmt.Sprintf("[Catavor] Pembayaran Selesai: Paket %s Toko '%s' Kini Aktif", planName, storeTitle)
 	title := fmt.Sprintf("Paket %s Resmi Aktif", planName)
-	subtitle := fmt.Sprintf("Pembayaran selesai &amp; terkonfirmasi untuk katalog '%s'", storeTitle)
+	subtitle := fmt.Sprintf("Pembayaran selesai & terkonfirmasi untuk katalog '%s'", storeTitle)
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Pembayaran langganan untuk katalog <strong>%s</strong> telah berhasil kami terima dan proses aktivasi telah selesai. Paket toko Anda kini resmi meningkat menjadi <strong>Paket %s</strong>.</p>
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #334155;">
-				<div style="margin-bottom: 6px;"><strong>Nomor Invoice:</strong> %s</div>
-				<div style="margin-bottom: 6px;"><strong>Status Pembayaran:</strong> <span style="color: #059669; font-weight: 700;">LUNAS &amp; TERVERIFIKASI</span></div>
-				<div style="margin-bottom: 6px;"><strong>Metode Pembayaran:</strong> %s</div>
-				%s%s<div style="margin-bottom: 6px;"><strong>Paket Aktif:</strong> <span style="color: #059669; font-weight: 700;">Paket %s</span></div>
-				<div style="margin-bottom: 6px;"><strong>Total Dibayarkan:</strong> %s</div>
-				<div><strong>Masa Aktif Hingga:</strong> %s</div>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #166534;">
-				<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Kapasitas &amp; Fitur Paket %s yang Terbuka:</strong>
-				&bull; Kuota katalog: %s | Hingga 10 foto HD/item (optimasi WebP otomatis).<br>
-				%s
-			</td>
-		</tr>
-	</table>`,
+	%s`,
 		html.EscapeString(safeOwner),
 		html.EscapeString(storeTitle),
 		html.EscapeString(planName),
-		html.EscapeString(orderNum),
-		html.EscapeString(paymentChannel),
-		gatewayRefRow,
-		paidAtRow,
-		html.EscapeString(planName),
-		html.EscapeString(amountPaid),
-		html.EscapeString(validUntil),
-		html.EscapeString(planName),
-		html.EscapeString(formatEmailQuotaItems(maxItems)),
-		extraBenefits,
+		buildEmailLedgerCard(ledgerRows),
+		buildEmailCalloutBox("success", fmt.Sprintf("Kapasitas & Fitur Paket %s yang Terbuka", planName), fmt.Sprintf(
+			`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li>Kuota katalog: %s | Hingga 10 foto HD/item (optimasi WebP otomatis).</li>
+				%s
+			</ul>`,
+			html.EscapeString(formatEmailQuotaItems(maxItems)),
+			extraBenefits,
+		)),
 	)
 
 	bodyHTML = wrapEmailLayout("PEMBAYARAN SELESAI & PAKET AKTIF", "#10b981", title, subtitle, mainContent, "Buka Dashboard & Kelola Katalog", subscriptionStoreAdminURL(storeSlug))
@@ -1720,7 +1834,7 @@ func BuildAdOrderActivatedEmail(ownerName, storeTitle, storeSlug, campaignName s
 	amountPaid := "-"
 	durationDays := 1
 	paymentChannel := "Pembayaran Terverifikasi"
-	paidAtRow := ""
+	paidAtStr := ""
 	if adOrder != nil {
 		if strings.TrimSpace(adOrder.OrderNumber) != "" {
 			orderNum = adOrder.OrderNumber
@@ -1734,9 +1848,21 @@ func BuildAdOrderActivatedEmail(ownerName, storeTitle, storeSlug, campaignName s
 		}
 		paymentChannel = FormatOrderPaymentChannelLabel(adOrder.PaymentMode, adOrder.PaymentMethod, adOrder.GatewayProvider)
 		if adOrder.PaidAt != nil && !adOrder.PaidAt.IsZero() {
-			paidAtRow = fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Waktu Pembayaran:</strong> %s</div>`, html.EscapeString(FormatTimestampInTimezone(*adOrder.PaidAt, targetTz, "02 January 2006 15:04")))
+			paidAtStr = FormatTimestampInTimezone(*adOrder.PaidAt, targetTz, "02 January 2006 15:04")
 		}
 	}
+
+	adRows := []emailLedgerRow{
+		{Label: "Nomor Invoice", ValueHTML: html.EscapeString(orderNum), Monospace: true},
+		{Label: "Status Pembayaran", ValueHTML: "LUNAS &amp; AKTIF", ValueColor: "#047857"},
+		{Label: "Kampanye", ValueHTML: fmt.Sprintf("%s (%s)", html.EscapeString(safeCampaign), html.EscapeString(slotName))},
+		{Label: "Durasi Tayang", ValueHTML: fmt.Sprintf("%d Hari", durationDays)},
+		{Label: "Metode Pembayaran", ValueHTML: html.EscapeString(paymentChannel)},
+	}
+	if paidAtStr != "" {
+		adRows = append(adRows, emailLedgerRow{Label: "Waktu Pembayaran", ValueHTML: html.EscapeString(paidAtStr)})
+	}
+	adRows = append(adRows, emailLedgerRow{Label: "Total Dibayarkan", ValueHTML: html.EscapeString(amountPaid)})
 
 	subject = fmt.Sprintf("[Catavor] Pembayaran Iklan Selesai: Kampanye '%s' Kini Aktif", safeCampaign)
 	title := "Kampanye Iklan Resmi Tayang"
@@ -1746,28 +1872,11 @@ func BuildAdOrderActivatedEmail(ownerName, storeTitle, storeSlug, campaignName s
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Pembayaran sewa promosi Anda telah berhasil diverifikasi. Kampanye iklan <strong>%s</strong> untuk toko <strong>%s</strong> kini sudah aktif dan mulai tayang di etalase platform.</p>
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #334155;">
-				<div style="margin-bottom: 6px;"><strong>Nomor Invoice:</strong> %s</div>
-				<div style="margin-bottom: 6px;"><strong>Status Pembayaran:</strong> <span style="color: #059669; font-weight: 700;">LUNAS &amp; AKTIF</span></div>
-				<div style="margin-bottom: 6px;"><strong>Kampanye:</strong> %s (%s)</div>
-				<div style="margin-bottom: 6px;"><strong>Durasi Tayang:</strong> %d Hari</div>
-				<div style="margin-bottom: 6px;"><strong>Metode Pembayaran:</strong> %s</div>
-				%s<div><strong>Total Dibayarkan:</strong> %s</div>
-			</td>
-		</tr>
-	</table>`,
+	%s`,
 		html.EscapeString(safeOwner),
 		html.EscapeString(safeCampaign),
 		html.EscapeString(storeTitle),
-		html.EscapeString(orderNum),
-		html.EscapeString(safeCampaign),
-		html.EscapeString(slotName),
-		durationDays,
-		html.EscapeString(paymentChannel),
-		paidAtRow,
-		html.EscapeString(amountPaid),
+		buildEmailLedgerCard(adRows),
 	)
 
 	bodyHTML = wrapEmailLayout("PEMBAYARAN IKLAN SELESAI", "#10b981", title, subtitle, mainContent, "Pantau Performa Iklan", subscriptionStoreAdminURL(storeSlug))
@@ -1803,14 +1912,7 @@ func BuildSubscriptionOrderRejectedEmail(ownerName, storeTitle, storeSlug string
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Tim Finance kami telah meninjau tagihan <strong>%s</strong> untuk paket <strong>%s</strong> pada toko <strong>%s</strong>, namun transaksi tersebut belum dapat disetujui.</p>
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fef2f2; border-radius: 8px; border-left: 4px solid #ef4444; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #991b1b;">
-				<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Alasan Penolakan:</strong>
-				%s%s
-			</td>
-		</tr>
-	</table>
+	%s
 
 	<p style="margin: 0 0 14px 0; font-size: 12.5px; color: #475569;">
 		Silakan buat tagihan baru melalui menu Paket &amp; Langganan dan pastikan bukti transfer maupun nama rekening pengirim sesuai dengan nominal akhir pada invoice.
@@ -1819,11 +1921,10 @@ func BuildSubscriptionOrderRejectedEmail(ownerName, storeTitle, storeSlug string
 		html.EscapeString(orderNum),
 		html.EscapeString(targetPlanName),
 		html.EscapeString(storeTitle),
-		html.EscapeString(reason),
-		couponLine,
+		buildEmailCalloutBox("danger", "Alasan Penolakan", html.EscapeString(reason)+couponLine),
 	)
 
-	bodyHTML = wrapEmailLayout("VERIFIKASI DITOLAK", "#ef4444", title, subtitle, mainContent, "Ajukan Pembayaran Ulang →", subscriptionStoreAdminURL(storeSlug))
+	bodyHTML = wrapEmailLayout("VERIFIKASI DITOLAK", "#ef4444", title, subtitle, mainContent, "Ajukan Pembayaran Ulang", subscriptionStoreAdminURL(storeSlug))
 	return
 }
 
@@ -1836,7 +1937,6 @@ func BuildSubscriptionOrderExpiredEmail(ownerName, storeTitle, storeSlug string,
 	orderNum := "-"
 	amountLabel := "-"
 	channelLabel := "Gateway Pembayaran"
-	couponRow := ""
 	if order != nil {
 		if strings.TrimSpace(order.OrderNumber) != "" {
 			orderNum = order.OrderNumber
@@ -1845,9 +1945,6 @@ func BuildSubscriptionOrderExpiredEmail(ownerName, storeTitle, storeSlug string,
 			amountLabel = formatEmailRupiah(order.FinalAmount)
 		}
 		channelLabel = FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
-		if strings.TrimSpace(order.CouponCode) != "" {
-			couponRow = fmt.Sprintf(`<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Kuota Kupon</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #059669; font-size: 12.5px;">Kupon %s telah dilepaskan otomatis</td></tr>`, html.EscapeString(order.CouponCode))
-		}
 	}
 
 	manualHintHTML := ""
@@ -1861,42 +1958,36 @@ func BuildSubscriptionOrderExpiredEmail(ownerName, storeTitle, storeSlug string,
 	title := "Batas Waktu Pembayaran Telah Berakhir"
 	subtitle := fmt.Sprintf("Invoice %s untuk Paket %s ditutup otomatis karena melewati batas waktu", orderNum, targetPlanName)
 
+	expiredRows := []emailLedgerRow{
+		{Label: "Nomor Invoice", ValueHTML: html.EscapeString(orderNum), Monospace: true},
+		{Label: "Status Transaksi", ValueHTML: "KEDALUWARSA", ValueColor: "#64748b"},
+		{Label: "Paket Tujuan", ValueHTML: "Paket " + html.EscapeString(targetPlanName)},
+		{Label: "Nominal Tagihan", ValueHTML: html.EscapeString(amountLabel)},
+		{Label: "Saluran Pembayaran", ValueHTML: html.EscapeString(channelLabel)},
+	}
+	if order != nil && strings.TrimSpace(order.CouponCode) != "" {
+		expiredRows = append(expiredRows, emailLedgerRow{
+			Label:      "Kuota Kupon",
+			ValueHTML:  fmt.Sprintf("Kupon %s telah dilepaskan otomatis", html.EscapeString(order.CouponCode)),
+			ValueColor: "#047857",
+		})
+	}
+
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Tagihan langganan <strong>%s</strong> untuk peningkatan ke <strong>Paket %s</strong> pada toko <strong>%s</strong> telah melewati batas waktu pembayaran sehingga sesi transaksi ditutup otomatis sebagai kedaluwarsa.</p>
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 16px 18px;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nomor Invoice</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px; font-family: monospace;">%s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Status Transaksi</td><td align="right" style="padding: 6px 0; font-weight: 800; color: #64748b; font-size: 12.5px;">KEDALUWARSA</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Paket Tujuan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">Paket %s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nominal Tagihan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">%s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Saluran Pembayaran</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #334155; font-size: 12.5px;">%s</td></tr>
-					%s
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 14px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 13px 16px; font-size: 12.5px; line-height: 1.6; color: #166534;">
-				<strong>Katalog Anda Tetap Aman &amp; Aktif:</strong> Tidak ada saldo yang terpotong dari tagihan ini dan etalase toko Anda tetap berjalan normal sesuai paket aktif saat ini.
-			</td>
-		</tr>
-	</table>
+	%s
 	%s`,
 		html.EscapeString(safeOwner),
 		html.EscapeString(orderNum),
 		html.EscapeString(targetPlanName),
 		html.EscapeString(storeTitle),
-		html.EscapeString(orderNum),
-		html.EscapeString(targetPlanName),
-		html.EscapeString(amountLabel),
-		html.EscapeString(channelLabel),
-		couponRow,
+		buildEmailLedgerCard(expiredRows),
+		buildEmailCalloutBox("success", "Katalog Anda Tetap Aman & Aktif",
+			"Tidak ada saldo yang terpotong dari tagihan ini dan etalase toko Anda tetap berjalan normal sesuai paket aktif saat ini."),
 		manualHintHTML,
 	)
 
@@ -1913,8 +2004,6 @@ func BuildSubscriptionOrderFailedEmail(ownerName, storeTitle, storeSlug string, 
 	orderNum := "-"
 	amountLabel := "-"
 	channelLabel := "Aulaa Payment Gateway"
-	refRow := ""
-	couponRow := ""
 	if order != nil {
 		if strings.TrimSpace(order.OrderNumber) != "" {
 			orderNum = order.OrderNumber
@@ -1923,12 +2012,6 @@ func BuildSubscriptionOrderFailedEmail(ownerName, storeTitle, storeSlug string, 
 			amountLabel = formatEmailRupiah(order.FinalAmount)
 		}
 		channelLabel = FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
-		if ref := strings.TrimSpace(order.GatewayReference); ref != "" {
-			refRow = fmt.Sprintf(`<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Referensi Gateway</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #334155; font-size: 12.5px; font-family: monospace;">%s</td></tr>`, html.EscapeString(ref))
-		}
-		if strings.TrimSpace(order.CouponCode) != "" {
-			couponRow = fmt.Sprintf(`<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Kuota Kupon</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #059669; font-size: 12.5px;">Kupon %s telah dilepaskan otomatis</td></tr>`, html.EscapeString(order.CouponCode))
-		}
 	}
 
 	nextStepHTML := `<p style="margin: 12px 0 0 0; font-size: 12.5px; line-height: 1.6; color: #334155;">Anda dapat mencoba mengajukan pembayaran kembali atau memilih saluran pembayaran lain melalui menu Paket &amp; Langganan.</p>`
@@ -1940,44 +2023,43 @@ func BuildSubscriptionOrderFailedEmail(ownerName, storeTitle, storeSlug string, 
 	title := "Pembayaran Tidak Berhasil Diproses"
 	subtitle := fmt.Sprintf("Transaksi %s untuk Paket %s tidak dapat diselesaikan oleh penyedia pembayaran", orderNum, targetPlanName)
 
+	failedRows := []emailLedgerRow{
+		{Label: "Nomor Invoice", ValueHTML: html.EscapeString(orderNum), Monospace: true},
+		{Label: "Status Transaksi", ValueHTML: "GAGAL DIPROSES", ValueColor: "#b91c1c"},
+		{Label: "Paket Tujuan", ValueHTML: "Paket " + html.EscapeString(targetPlanName)},
+		{Label: "Nominal Tagihan", ValueHTML: html.EscapeString(amountLabel)},
+		{Label: "Saluran Pembayaran", ValueHTML: html.EscapeString(channelLabel)},
+	}
+	if order != nil && strings.TrimSpace(order.GatewayReference) != "" {
+		failedRows = append(failedRows, emailLedgerRow{
+			Label:     "Referensi Gateway",
+			ValueHTML: html.EscapeString(strings.TrimSpace(order.GatewayReference)),
+			Monospace: true,
+		})
+	}
+	if order != nil && strings.TrimSpace(order.CouponCode) != "" {
+		failedRows = append(failedRows, emailLedgerRow{
+			Label:      "Kuota Kupon",
+			ValueHTML:  fmt.Sprintf("Kupon %s telah dilepaskan otomatis", html.EscapeString(order.CouponCode)),
+			ValueColor: "#047857",
+		})
+	}
+
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Pembayaran untuk invoice <strong>%s</strong> (<strong>Paket %s</strong>) pada toko <strong>%s</strong> dinyatakan gagal oleh penyedia saluran pembayaran.</p>
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 16px 18px;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nomor Invoice</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px; font-family: monospace;">%s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Status Transaksi</td><td align="right" style="padding: 6px 0; font-weight: 800; color: #dc2626; font-size: 12.5px;">GAGAL DIPROSES</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Paket Tujuan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">Paket %s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nominal Tagihan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">%s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Saluran Pembayaran</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #334155; font-size: 12.5px;">%s</td></tr>
-					%s
-					%s
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fef2f2; border-radius: 8px; border-left: 4px solid #dc2626; margin-bottom: 14px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 13px 16px; font-size: 12.5px; line-height: 1.6; color: #991b1b;">
-				<strong>Keamanan Saldo &amp; Katalog:</strong> Katalog toko Anda tetap berjalan normal sesuai paket aktif saat ini. Apabila dana sempat terdebet pada rekening atau dompet digital Anda, sistem penyedia pembayaran umumnya melakukan pengembalian otomatis. Jika membutuhkan bantuan, hubungi Pusat Bantuan dengan menyertakan nomor invoice di atas.
-			</td>
-		</tr>
-	</table>
+	%s
 	%s`,
 		html.EscapeString(safeOwner),
 		html.EscapeString(orderNum),
 		html.EscapeString(targetPlanName),
 		html.EscapeString(storeTitle),
-		html.EscapeString(orderNum),
-		html.EscapeString(targetPlanName),
-		html.EscapeString(amountLabel),
-		html.EscapeString(channelLabel),
-		refRow,
-		couponRow,
+		buildEmailLedgerCard(failedRows),
+		buildEmailCalloutBox("danger", "Keamanan Saldo & Katalog",
+			"Katalog toko Anda tetap berjalan normal sesuai paket aktif saat ini. Apabila dana sempat terdebet pada rekening atau dompet digital Anda, sistem penyedia pembayaran umumnya melakukan pengembalian otomatis. Jika membutuhkan bantuan, hubungi Pusat Bantuan dengan menyertakan nomor invoice di atas."),
 		nextStepHTML,
 	)
 
@@ -2035,31 +2117,146 @@ func BuildAdOrderExpiredOrFailedEmail(ownerName, storeTitle, storeSlug, campaign
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">%s</p>
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 16px;">
-		<tr>
-			<td class="inner-card-pad" style="padding: 16px 18px;">
-				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nomor Invoice</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px; font-family: monospace;">%s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Status Transaksi</td><td align="right" style="padding: 6px 0; font-weight: 800; color: %s; font-size: 12.5px;">%s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Kampanye</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">%s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nominal Tagihan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">%s</td></tr>
-					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Saluran Pembayaran</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #334155; font-size: 12.5px;">%s</td></tr>
-				</table>
-			</td>
-		</tr>
-	</table>
+	%s
 	%s`,
 		html.EscapeString(safeOwner),
 		leadSentence,
-		html.EscapeString(orderNum),
-		bannerColor,
-		statusBadge,
-		html.EscapeString(safeCampaign),
-		html.EscapeString(amountLabel),
-		html.EscapeString(channelLabel),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Nomor Invoice", ValueHTML: html.EscapeString(orderNum), Monospace: true},
+			{Label: "Status Transaksi", ValueHTML: statusBadge, ValueColor: bannerColor},
+			{Label: "Kampanye", ValueHTML: html.EscapeString(safeCampaign)},
+			{Label: "Nominal Tagihan", ValueHTML: html.EscapeString(amountLabel)},
+			{Label: "Saluran Pembayaran", ValueHTML: html.EscapeString(channelLabel)},
+		}),
 		nextStepHTML,
 	)
 
 	bodyHTML = wrapEmailLayout(bannerLabel, bannerColor, title, subtitle, mainContent, "Kelola Promosi & Iklan", subscriptionStoreAdminURL(storeSlug))
+	return
+}
+
+// BuildOTPEmail constructs a quiet-luxury, unified responsive verification code email for registration, password reset, and email changes.
+func BuildOTPEmail(recipientName, purpose, subject, introText, otpCode, brandTitle string) string {
+	displayRecipient := strings.TrimSpace(recipientName)
+	if displayRecipient == "" {
+		displayRecipient = "Pengelola Katalog"
+	}
+	displayBrand := strings.TrimSpace(brandTitle)
+	if displayBrand == "" {
+		displayBrand = "Catavor"
+	}
+
+	badgeText := "VERIFIKASI KODE OTP"
+	subtitle := "Autentikasi Keamanan Sekali Pakai (One-Time Password)"
+	switch strings.ToLower(strings.TrimSpace(purpose)) {
+	case "registration":
+		badgeText = "VERIFIKASI PENDAFTARAN"
+		subtitle = "Konfirmasi kepemilikan alamat email untuk pendaftaran akun baru"
+	case "password_reset":
+		badgeText = "PEMULIHAN KATA SANDI"
+		subtitle = "Kode otorisasi pengaturan ulang kata sandi akun Anda"
+	case "email_change":
+		badgeText = "PERUBAHAN EMAIL"
+		subtitle = "Konfirmasi pembaruan alamat email utama akun Anda"
+	}
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 20px 0;">%s</p>
+
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" class="otp-box" style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; margin: 18px 0 20px 0;">
+		<tr>
+			<td align="center" class="inner-card-pad" style="padding: 22px 20px;">
+				<div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #64748b; margin-bottom: 10px;">
+					Kode Verifikasi Rahasia
+				</div>
+				<div class="otp-code" style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; font-size: 34px; font-weight: 800; letter-spacing: 8px; line-height: 1.2; color: #0f172a;">
+					%s
+				</div>
+				<div style="font-size: 12px; color: #64748b; margin-top: 10px;">
+					Berlaku selama <strong>5 menit</strong> sejak email ini dikirimkan
+				</div>
+			</td>
+		</tr>
+	</table>
+
+	%s
+	`,
+		html.EscapeString(displayRecipient),
+		html.EscapeString(introText),
+		html.EscapeString(otpCode),
+		buildEmailCalloutBox("warning", "Peringatan Kerahasiaan", fmt.Sprintf(
+			"Jangan pernah memberikan kode verifikasi ini kepada siapa pun, termasuk pihak yang mengaku sebagai staf atau tim dukungan <strong>%s</strong>. Jika Anda tidak melakukan permintaan ini, abaikan email ini dengan aman.",
+			html.EscapeString(displayBrand),
+		)),
+	)
+
+	return wrapEmailLayout(badgeText, "#2563eb", subject, subtitle, mainContent, "", "")
+}
+
+// BuildEmailChangedSecurityEmail creates a transactional security notice sent to the previous inbox when an account email address is changed.
+func BuildEmailChangedSecurityEmail(userName, oldEmail, newEmail, deviceName, ipAddress string) (subject string, bodyHTML string) {
+	subject = "[Pemberitahuan Keamanan] Alamat Email Akun Catavor Diubah"
+	title := "Alamat Email Akun Anda Telah Diubah"
+	subtitle := "Pemberitahuan keamanan perubahan identitas masuk akun Catavor"
+
+	wibLocation := time.FixedZone("WIB", 7*3600)
+	timeStr := time.Now().In(wibLocation).Format("02 January 2006, 15:04 WIB")
+
+	if strings.TrimSpace(deviceName) == "" {
+		deviceName = "Peramban Web / Tidak Diketahui"
+	}
+	if strings.TrimSpace(ipAddress) == "" {
+		ipAddress = "127.0.0.1"
+	}
+	displayName := strings.TrimSpace(userName)
+	if displayName == "" {
+		displayName = "Pengguna Catavor"
+	}
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Alamat email utama untuk akun Catavor Anda baru saja diperbarui. Notifikasi ini dikirim ke alamat email sebelumnya sebagai catatan keamanan resmi.</p>
+
+	%s
+
+	%s
+	`,
+		html.EscapeString(displayName),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Email Sebelumnya", ValueHTML: html.EscapeString(oldEmail), Monospace: true},
+			{Label: "Email Baru", ValueHTML: html.EscapeString(newEmail), Monospace: true, ValueColor: "#0f172a"},
+			{Label: "Waktu Perubahan", ValueHTML: timeStr},
+			{Label: "Perangkat / Peramban", ValueHTML: html.EscapeString(deviceName)},
+			{Label: "Alamat IP", ValueHTML: html.EscapeString(ipAddress), Monospace: true},
+		}),
+		buildEmailCalloutBox("danger", "Bukan Anda yang melakukan perubahan ini?",
+			"Jika Anda tidak pernah menyetujui penggantian alamat email ini, segera hubungi tim dukungan Catavor melalui Pusat Bantuan untuk pengamanan akun."),
+	)
+
+	bodyHTML = wrapEmailLayout("KEAMANAN IDENTITAS", "#dc2626", title, subtitle, mainContent, "Hubungi Pusat Bantuan", "/admin/help")
+	return
+}
+
+// BuildRegistrationExistingAccountNoticeEmail privately notifies the real owner when someone submits their already-registered email at signup.
+func BuildRegistrationExistingAccountNoticeEmail(recipientEmail string) (subject string, bodyHTML string) {
+	subject = "Informasi Akun Terdaftar Catavor"
+	title := "Email Ini Sudah Terdaftar di Catavor"
+	subtitle := "Pemberitahuan privasi atas permintaan pendaftaran akun"
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo,</p>
+	<p style="margin: 0 0 16px 0;">Ada permintaan pendaftaran akun baru di Catavor menggunakan alamat email <strong>%s</strong>. Alamat email Anda <strong>sudah terdaftar</strong> di sistem kami.</p>
+
+	%s
+
+	<p style="margin: 0 0 8px 0; font-size: 12.5px; color: #64748b;">Abaikan email ini dengan aman jika Anda tidak melakukan permintaan pendaftaran tersebut.</p>
+	`,
+		html.EscapeString(recipientEmail),
+		buildEmailCalloutBox("info", "Akses Akun Anda",
+			"Silakan masuk melalui halaman <strong>Login</strong> menggunakan akun yang sudah ada, atau gunakan fitur <strong>Lupa Kata Sandi</strong> apabila Anda perlu memulihkan akses."),
+	)
+
+	bodyHTML = wrapEmailLayout("INFORMASI AKUN", "#2563eb", title, subtitle, mainContent, "Masuk ke Akun Catavor", "/login")
 	return
 }
