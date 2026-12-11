@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildNativeSharePayload,
   buildSocialShareBundle,
   formatRupiahAmount,
   resolveShareAttribution,
@@ -71,8 +72,15 @@ test('Store profile share templates match exact Dzik copy format with zero dupli
     'Buka katalog resmi: https://catavor.com/dfauna',
   ].join('\n');
   assert.equal(freeBundle.copyMessageText, expectedExact);
-  assert.equal(freeBundle.nativeShareData.text, expectedExact);
-  assert.equal(freeBundle.nativeShareData.url, undefined);
+  assert.equal(
+    freeBundle.nativeShareData.text,
+    [
+      'DFauna Studio & Kurasi',
+      'Standar kurasi lintas kategori dengan transparansi spesifikasi, dokumentasi foto asli, dan proteksi transaksi aman.',
+    ].join('\n'),
+  );
+  assert.equal(freeBundle.nativeShareData.url, 'https://catavor.com/dfauna');
+  assert.equal(freeBundle.nativeShareData.text.includes('https://'), false);
   assert.match(freeBundle.whatsappText, /\*DFauna Studio & Kurasi\*/);
   assert.match(freeBundle.whatsappText, /Catavor/);
   assert.equal(EMOJI_REGEX.test(freeBundle.whatsappText), false);
@@ -84,7 +92,9 @@ test('Store profile share templates match exact Dzik copy format with zero dupli
     { kind: 'store' },
   );
   assert.equal(bizBundle.canonicalUrl, 'https://dfauna.id');
-  assert.match(bizBundle.nativeShareData.text, /Buka katalog resmi: https:\/\/dfauna\.id$/);
+  assert.equal(bizBundle.nativeShareData.url, 'https://dfauna.id');
+  assert.equal(bizBundle.nativeShareData.text.includes('dfauna.id'), false);
+  assert.match(bizBundle.copyMessageText, /Buka katalog resmi: https:\/\/dfauna\.id$/);
   assert.doesNotMatch(bizBundle.whatsappText, /Catavor/i);
   assert.doesNotMatch(bizBundle.copyMessageText, /Catavor/i);
 
@@ -168,6 +178,55 @@ test('Item share templates include formatted price, category, item URL, and zero
   );
   assert.equal(emptyObjBundle.badgeLabel, 'Properti');
   assert.doesNotMatch(emptyObjBundle.badgeLabel, /\[object Object\]/i);
+});
+
+test('buildNativeSharePayload emits exactly one url field and keeps text free of duplicate URLs across item and store scopes', () => {
+  const itemBundle = buildSocialShareBundle(BASE_STORE, {
+    kind: 'item',
+    item: {
+      id: 99,
+      name: 'Monstera Thai Constellation',
+      price: 450000,
+      category: 'Tanaman Hias',
+      product_type: 'plant',
+      description: 'Variegata stabil daun sehat.',
+    },
+  });
+  const itemNative = buildNativeSharePayload({
+    bundle: itemBundle,
+    shareUrl: itemBundle.canonicalUrl,
+  });
+  assert.equal(itemNative.url, 'https://catavor.com/dfauna?item=99');
+  assert.equal(itemNative.text.includes('http://') || itemNative.text.includes('https://'), false);
+  assert.match(itemNative.text, /Monstera Thai Constellation/);
+
+  const storeBundle = buildSocialShareBundle(BASE_STORE, { kind: 'store' });
+  const catalogNative = buildNativeSharePayload({
+    bundle: storeBundle,
+    shareScope: 'catalog',
+    shareUrl: 'https://catavor.com/dfauna',
+  });
+  assert.equal(catalogNative.url, 'https://catavor.com/dfauna');
+  assert.equal(catalogNative.text.includes('catavor.com'), false);
+
+  const aboutNative = buildNativeSharePayload({
+    bundle: storeBundle,
+    shareScope: 'about',
+    shareUrl: 'https://catavor.com/dfauna/about',
+  });
+  assert.equal(aboutNative.url, 'https://catavor.com/dfauna/about');
+  assert.equal(aboutNative.text.includes('https://'), false);
+  assert.match(aboutNative.text, /DFauna Studio & Kurasi/);
+
+  const filteredNative = buildNativeSharePayload({
+    bundle: storeBundle,
+    shareScope: 'filtered',
+    shareUrl: 'https://catavor.com/dfauna?type=plant',
+    filterSummaryText: 'Tipe: Tanaman',
+  });
+  assert.equal(filteredNative.url, 'https://catavor.com/dfauna?type=plant');
+  assert.equal(filteredNative.text.includes('https://'), false);
+  assert.match(filteredNative.text, /Tipe: Tanaman/);
 });
 
 test('resolveShareCardTheme maps storefront palette, custom accent, and surface style radii accurately', () => {

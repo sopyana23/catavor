@@ -294,6 +294,7 @@ export function buildSocialShareBundle(
     if (descExcerpt) {
       copyLines.push(descExcerpt);
     }
+    const nativeShareText = copyLines.join('\n');
     copyLines.push('', `Lihat detail item: ${canonicalUrl}`);
     const copyMessageText = copyLines.join('\n');
 
@@ -326,7 +327,8 @@ export function buildSocialShareBundle(
       storyCaption,
       nativeShareData: {
         title: `${itemName} — ${storeTitle}`,
-        text: copyMessageText,
+        text: nativeShareText,
+        url: canonicalUrl,
       },
       attribution,
     };
@@ -352,6 +354,7 @@ export function buildSocialShareBundle(
   if (descriptionLine) {
     copyLines.push(descriptionLine);
   }
+  const nativeShareText = copyLines.join('\n');
   copyLines.push('', `Buka katalog resmi: ${canonicalUrl}`);
   const copyMessageText = copyLines.join('\n');
 
@@ -384,8 +387,59 @@ export function buildSocialShareBundle(
     storyCaption,
     nativeShareData: {
       title: storeTitle,
-      text: copyMessageText,
+      text: nativeShareText,
+      url: canonicalUrl,
     },
     attribution,
+  };
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Builds Web Share API (`navigator.share`) payload with strict URL isolation:
+ * `url` carries the single canonical/scoped link while `text` contains only
+ * clean descriptive copy (never repeating the URL, preventing OS sharesheets
+ * from concatenating two identical links).
+ */
+export function buildNativeSharePayload(params: {
+  bundle: SocialShareBundle;
+  shareScope?: 'catalog' | 'filtered' | 'about';
+  shareUrl: string;
+  filterSummaryText?: string;
+}): { title: string; text: string; url: string } {
+  const { bundle, shareScope = 'catalog', shareUrl, filterSummaryText } = params;
+  const targetUrl = cleanSingleLine(shareUrl) || bundle.canonicalUrl;
+
+  let title = bundle.nativeShareData.title;
+  let rawText = bundle.nativeShareData.text;
+
+  if (bundle.kind === 'store' && shareScope === 'about') {
+    title = `${bundle.storeTitle} — Tentang Kami`;
+    rawText = `Kenali profil dan informasi lengkap ${bundle.storeTitle}.`;
+  } else if (bundle.kind === 'store' && shareScope === 'filtered') {
+    const label = filterSummaryText ? ` (${filterSummaryText})` : '';
+    title = bundle.storeTitle;
+    rawText = `Lihat pilihan terkurasi${label} di ${bundle.storeTitle}.`;
+  }
+
+  let sanitizedText = String(rawText || '');
+  for (const candidateUrl of [targetUrl, bundle.canonicalUrl]) {
+    const trimmed = cleanSingleLine(candidateUrl);
+    if (!trimmed) continue;
+    sanitizedText = sanitizedText.replace(new RegExp(escapeRegExp(trimmed), 'g'), '');
+  }
+  sanitizedText = sanitizedText
+    .replace(/^(?:Lihat detail item|Buka katalog resmi)\s*:\s*$/gim, '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return {
+    title,
+    text: sanitizedText,
+    url: targetUrl,
   };
 }

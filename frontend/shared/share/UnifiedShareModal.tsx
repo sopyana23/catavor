@@ -19,6 +19,7 @@ import {
   type VerifiedQrDomainInfo,
 } from '../custom-domain/catalogShare';
 import {
+  buildNativeSharePayload,
   buildSocialShareBundle,
   resolveItemCategoryLabel,
   resolvePrimaryItemImage,
@@ -555,14 +556,13 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
       typeof navigator !== 'undefined' && typeof navigator.share === 'function';
     if (supportsNative) {
       try {
-        await navigator.share({
-          ...bundle.nativeShareData,
-          url: effectiveShareUrl,
-          text:
-            isStoreMode && shareScope !== 'catalog'
-              ? effectiveCopyMessageText
-              : bundle.nativeShareData.text,
+        const nativePayload = buildNativeSharePayload({
+          bundle,
+          shareScope: isStoreMode ? shareScope : 'catalog',
+          shareUrl: effectiveShareUrl,
+          filterSummaryText,
         });
+        await navigator.share(nativePayload);
         return;
       } catch (err: any) {
         if (err?.name === 'AbortError') return;
