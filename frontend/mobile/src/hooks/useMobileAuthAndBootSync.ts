@@ -6,7 +6,8 @@ import { syncQuotaToLocalStorageCaches, mergeQuotaIntoStoreList, doesQuotaEventM
 import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned } from '../utils/apiClient';
 import { isCatalogChooserRoute, resolveActiveStoreSlug, checkIsStoreSuspended, isTokenExpired, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, cacheLogoAsBase64, type ShopSettings } from '../utils/mobileAppConstants';
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
-import { getCustomDomainMeta, getPublicStorePathPrefix } from '../../../shared/custom-domain/hostContext';
+import { buildStorefrontNavigationPath, getCustomDomainMeta, getPublicStorePathPrefix, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { resolveProofImageUrl } from '../utils/mobileSubscriptionHelpers';
 import {
@@ -1083,9 +1084,15 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
 
     try {
       if (slug && !isReservedStoreSlug(slug)) {
-        try { localStorage.setItem('catavor_active_slug', slug); } catch { }
+        const curBootPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+        const isBootPreview = isPreviewPathname(curBootPath);
+        const isBootAdmin = curBootPath.includes('/admin') || activeTab === 'admin';
+        if (isBootAdmin && verifyStoreOwnershipForSlug({ slug, token, adminUser, userStores })) {
+          try { localStorage.setItem('catavor_active_slug', slug); } catch { }
+        }
+        const profileScopeParam = isBootPreview ? '?scope=preview' : (!isBootAdmin ? '?scope=public' : '');
         // Fetch store-specific profile: ALWAYS force fresh (ttlMs: 0, forceFresh: true) so public viewers immediately see suspension / compliance lockdown with ZERO delay!
-        const { data: settingsData } = await apiClient.swr<any>(`/u/${slug}`, {
+        const { data: settingsData } = await apiClient.swr<any>(`/u/${slug}${profileScopeParam}`, {
           ttlMs: 0,
           forceFresh: true,
           slug,
@@ -1429,7 +1436,10 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     if (isPlatformAdmin(c.adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
 
     const isAdminFlow = view === 'product-type-selector' || view === 'fauna-editor' || activeTab === 'admin';
-    let targetPath = isAdminFlow ? `/${storeSlug}` : getPublicStorePathPrefix(storeSlug);
+    const inPreviewRoute = isPreviewPathname(path);
+    let targetPath = isAdminFlow
+      ? `/${storeSlug}`
+      : buildStorefrontNavigationPath(storeSlug, '', { isPreview: inPreviewRoute });
     const params = new URLSearchParams();
 
     if (view === 'product-type-selector') {
@@ -1536,12 +1546,12 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       }
     } else if (activeTab === 'about') {
       if (aboutSubView === 'qrcode') {
-        targetPath += `/about/share`;
+        targetPath = buildStorefrontNavigationPath(storeSlug, '/about/share', { isPreview: inPreviewRoute });
       } else {
-        targetPath += `/about`;
+        targetPath = buildStorefrontNavigationPath(storeSlug, '/about', { isPreview: inPreviewRoute });
       }
     } else if (activeTab === 'sightings') {
-      targetPath += `/sightings`;
+      targetPath = buildStorefrontNavigationPath(storeSlug, '/sightings', { isPreview: inPreviewRoute });
     }
     if (!isAdminFlow && !targetPath) {
       targetPath = '/';

@@ -1018,7 +1018,7 @@ export function useCatalogCrudActions(ctx: {
     };
   const openEditModal = async (rawItem: Fauna) => {
       const { runOpenEditModal } = await import('../actions/desktopDeferredActions');
-      return runOpenEditModal(rawItem, { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef });
+      return runOpenEditModal(rawItem, { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, isStoreOwner, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef, view });
     };
   const handleFaunaSubmit = async (e: React.FormEvent) => {
       e.preventDefault();

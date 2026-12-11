@@ -380,6 +380,30 @@ func isCallerAuthorizedForStore(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, s
 	return false
 }
 
+func isCallerAuthorizedForStorePreview(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, storeID uint, storeSlug string) bool {
+	if cdStoreID, ok := c.Locals("custom_domain_store_id").(uint); ok && cdStoreID > 0 {
+		return false
+	}
+	claims := middleware.ExtractVerifiedOptionalClaims(c, db, cfg)
+	if claims == nil {
+		return false
+	}
+	if claims.StoreID == storeID {
+		return true
+	}
+	if storeSlug != "" && strings.EqualFold(claims.StoreSlug, storeSlug) && claims.UserID == 0 {
+		return true
+	}
+	if claims.UserID > 0 {
+		var count int64
+		db.Model(&models.Store{}).Where("id = ? AND user_id = ?", storeID, claims.UserID).Count(&count)
+		if count > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // Index returns a list of products with optional search, category, and type filters.
 func (h *ProductHandler) Index(c *fiber.Ctx) error {
 	if h.db == nil {
@@ -418,7 +442,19 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 			})
 		}
 		storeID = store.ID
-		isMerchantView = isCallerAuthorizedForStore(c, h.db, h.cfg, store.ID, store.Slug)
+		if scope == "preview" {
+			if !isCallerAuthorizedForStorePreview(c, h.db, h.cfg, store.ID, store.Slug) {
+				writePrivateNoStoreHeaders(c)
+				return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+					"success": false,
+					"code":    "PREVIEW_FORBIDDEN",
+					"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
+				})
+			}
+			isMerchantView = true
+		} else if scope != "public" {
+			isMerchantView = isCallerAuthorizedForStore(c, h.db, h.cfg, store.ID, store.Slug)
+		}
 		if !isMerchantView {
 			if isStorePubliclyBanned(&store) {
 				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -666,6 +702,7 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 	var meta struct {
 		ID               uint
 		StoreID          uint
+		StoreSlug        string
 		IsActive         bool
 		ModerationStatus string
 		DormancyStatus   string
@@ -673,10 +710,23 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 		IsBlacklisted    bool
 	}
 	if err := h.db.Table("products").
-		Select("products.id, products.store_id, products.is_active, products.moderation_status, stores.dormancy_status, stores.is_suspended, stores.is_blacklisted").
+		Select("products.id, products.store_id, stores.slug AS store_slug, products.is_active, products.moderation_status, stores.dormancy_status, stores.is_suspended, stores.is_blacklisted").
 		Joins("INNER JOIN stores ON stores.id = products.store_id").
 		Where("products.id = ? AND products.deleted_at IS NULL", idUint).
 		Scan(&meta).Error; err != nil || meta.ID == 0 {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan.",
+		})
+	}
+	requestedSlug := strings.TrimSpace(c.Query("slug"))
+	if requestedSlug == "" {
+		requestedSlug = strings.TrimSpace(c.Query("store_slug"))
+	}
+	if requestedSlug == "" {
+		requestedSlug = strings.TrimSpace(c.Get("X-Store-Slug"))
+	}
+	if requestedSlug != "" && !strings.EqualFold(meta.StoreSlug, requestedSlug) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan.",
@@ -689,14 +739,26 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 		})
 	}
 
+	scope := strings.ToLower(strings.TrimSpace(c.Query("scope")))
+	isExplicitPublic := scope == "public"
+	isExplicitPreview := scope == "preview"
+	if isExplicitPreview && !isCallerAuthorizedForStorePreview(c, h.db, h.cfg, meta.StoreID, meta.StoreSlug) {
+		writePrivateNoStoreHeaders(c)
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "PREVIEW_FORBIDDEN",
+			"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
+		})
+	}
+
 	claims := middleware.ExtractVerifiedOptionalClaims(c, h.db, h.cfg)
-	isAuthRequester := claims != nil && claims.UserID > 0
+	isAuthRequester := claims != nil && claims.UserID > 0 && !isExplicitPublic
 	isMetaStoreActive := !meta.IsBlacklisted && !meta.IsSuspended && meta.DormancyStatus != "banned" && meta.DormancyStatus != "purged" && meta.DormancyStatus != "suspended"
 	storeVer := database.GetStoreCacheVersion(c.Context(), meta.StoreID)
 	detailETag := buildWeakStoreETag("item", meta.StoreID, storeVer, strconv.FormatUint(uint64(idUint), 10))
 	detailCacheKey := fmt.Sprintf("catavor:store:%d:v%d:item:%d", meta.StoreID, storeVer, idUint)
 
-	if !isAuthRequester && isMetaStoreActive && meta.IsActive && meta.ModerationStatus != "banned" && meta.ModerationStatus != "hidden" {
+	if !isAuthRequester && !isExplicitPreview && isMetaStoreActive && meta.IsActive && meta.ModerationStatus != "banned" && meta.ModerationStatus != "hidden" {
 		if tryRespondNotModified(c, detailETag, publicDetailCacheControl) {
 			_ = database.BufferProductViewIncrement(c.Context(), idUint)
 			return c.SendStatus(fiber.StatusNotModified)
@@ -738,7 +800,15 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 		if product.Store != nil {
 			storeSlug = product.Store.Slug
 		}
-		if !isCallerAuthorizedForStore(c, h.db, h.cfg, product.StoreID, storeSlug) {
+		canBypassVisibility := false
+		if !isExplicitPublic {
+			if isExplicitPreview {
+				canBypassVisibility = isCallerAuthorizedForStorePreview(c, h.db, h.cfg, product.StoreID, storeSlug)
+			} else {
+				canBypassVisibility = isCallerAuthorizedForStore(c, h.db, h.cfg, product.StoreID, storeSlug)
+			}
+		}
+		if !canBypassVisibility {
 			if isStoreBanned {
 				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 					"success": false,
@@ -762,11 +832,9 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 		}
 	}
 
-	// Increment view count and popularity score only for active items on active stores
-	// When Redis is active, buffer increments in Redis Hash and flush asynchronously in batches;
-	// fall back to synchronous DB update when Redis is unavailable.
+	// Increment view count and popularity score only for active items on active stores (skip in preview scope)
 	isPubliclyCacheable := product.IsActive && product.ModerationStatus != "banned" && product.ModerationStatus != "hidden" && !isStoreBanned && !isStoreSuspended
-	if product.IsActive && product.ModerationStatus != "banned" && !isStoreBanned && !isStoreSuspended {
+	if !isExplicitPreview && product.IsActive && product.ModerationStatus != "banned" && !isStoreBanned && !isStoreSuspended {
 		if !database.BufferProductViewIncrement(c.Context(), product.ID) {
 			h.db.Model(&product).UpdateColumns(map[string]interface{}{
 				"view_count":       gormExpr("view_count + 1"),
@@ -788,7 +856,7 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 		"store":   publicStore,
 	}
 
-	if !isAuthRequester && isPubliclyCacheable {
+	if !isAuthRequester && !isExplicitPreview && isPubliclyCacheable {
 		if database.IsRedisAvailable() && database.RedisClient != nil {
 			if bytes, err := json.Marshal(responsePayload); err == nil {
 				_ = database.RedisClient.Set(context.Background(), detailCacheKey, string(bytes), 5*time.Minute).Err()
@@ -2007,7 +2075,34 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 	if current.Store != nil {
 		storeSlug = current.Store.Slug
 	}
-	isAuthorized := isCallerAuthorizedForStore(c, h.db, h.cfg, current.StoreID, storeSlug)
+	requestedSlug := strings.TrimSpace(c.Query("slug"))
+	if requestedSlug == "" {
+		requestedSlug = strings.TrimSpace(c.Query("store_slug"))
+	}
+	if requestedSlug == "" {
+		requestedSlug = strings.TrimSpace(c.Get("X-Store-Slug"))
+	}
+	if requestedSlug != "" && storeSlug != "" && !strings.EqualFold(storeSlug, requestedSlug) {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan.",
+		})
+	}
+	scope := strings.ToLower(strings.TrimSpace(c.Query("scope")))
+	if scope == "preview" && !isCallerAuthorizedForStorePreview(c, h.db, h.cfg, current.StoreID, storeSlug) {
+		writePrivateNoStoreHeaders(c)
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "PREVIEW_FORBIDDEN",
+			"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
+		})
+	}
+	isAuthorized := false
+	if scope == "preview" {
+		isAuthorized = true
+	} else if scope != "public" {
+		isAuthorized = isCallerAuthorizedForStore(c, h.db, h.cfg, current.StoreID, storeSlug)
+	}
 	if !isAuthorized {
 		if isStorePubliclyBanned(current.Store) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{

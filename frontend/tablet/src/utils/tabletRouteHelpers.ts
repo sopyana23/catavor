@@ -3,7 +3,7 @@ import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 export const RESERVED_SLUGS = [
   'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'ops',
   'system', 'dashboard', 'settings', 'pengaturan', 'help', 'bantuan', 'support',
-  'catalogs', 'select-catalog', 'stores', 'u',
+  'catalogs', 'select-catalog', 'stores', 'u', 'preview',
   'tentang-kami', 'tentang', 'about', 'kontak', 'contact',
   'terms', 'privacy', 'syarat-ketentuan', 'kebijakan-privasi', 'acceptable-use', 'acceptable_use', 'ketentuan-penggunaan',
   'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',

@@ -4,7 +4,7 @@ import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { hasGoogleRegistrationState } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { isPlatformAdmin } from '../utils/rbac';
 import { clearRegistrationDrafts, resolveAuthenticatedRedirect, appendViewParam } from '../utils/authSync';
-import { getCustomDomainMeta, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
+import { getCustomDomainMeta, isPreviewPathname, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
 import apiClient from '../utils/apiClient';
 import { shouldDeferCatalogPopstateToModal } from '../../../shared/navigation/itemDetailHistory';
@@ -565,7 +565,7 @@ useEffect(() => {
         const isPrefixedSlug = parts.length >= 2 && parts[0] === cleanSlugLower;
         const parsedPub = parsePublicStoreSubroute(path, slug);
         const sub = (isPrefixedSlug ? parts[1] : parsedPub.sub) || (path.includes('/admin') ? 'admin' : '');
-        const subArg = isPrefixedSlug ? parts[2] : parsedPub.subSub;
+        const subArg = isPrefixedSlug && !isPreviewPathname(path) ? parts[2] : parsedPub.subSub;
         if (sub === 'admin') {
           setActiveTab('admin');
           const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
@@ -713,6 +713,23 @@ useEffect(() => {
           } else {
             setAdminSubTab('menu');
             setView('tabs');
+          }
+        } else if (sub === 'preview') {
+          const previewSub = parsedPub.sub || '';
+          if (previewSub === 'about') {
+            setActiveTab('about');
+            if (parsedPub.subSub === 'share' || parsedPub.subSub === 'qrcode' || parsedPub.subSub === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
+              setAboutSubView('qrcode');
+            } else {
+              setAboutSubView('main');
+            }
+          } else if (previewSub === 'share' || previewSub === 'qrcode' || previewSub === 'qr') {
+            setActiveTab('about');
+            setAboutSubView('qrcode');
+          } else if (previewSub === 'sightings') {
+            setActiveTab('sightings');
+          } else {
+            setActiveTab('catalog');
           }
         } else if (sub === 'about') {
           setActiveTab('about');
@@ -1216,6 +1233,24 @@ useEffect(() => {
               setAdminSubTab('menu');
               setMobileSettingsTab('menu');
               setView('tabs');
+            }
+          } else if (sub === 'preview') {
+            setView('tabs');
+            const previewSub = parsedPub.sub || '';
+            if (previewSub === 'about') {
+              setActiveTab('about');
+              if (parsedPub.subSub === 'share' || parsedPub.subSub === 'qrcode' || parsedPub.subSub === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
+                setAboutSubView('qrcode');
+              } else {
+                setAboutSubView('main');
+              }
+            } else if (previewSub === 'share' || previewSub === 'qrcode' || previewSub === 'qr') {
+              setActiveTab('about');
+              setAboutSubView('qrcode');
+            } else if (previewSub === 'sightings') {
+              setActiveTab('sightings');
+            } else {
+              setActiveTab('catalog');
             }
           } else if (sub === 'about') {
             setView('tabs');

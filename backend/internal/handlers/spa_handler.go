@@ -176,9 +176,28 @@ func isStoreLoginSPARoute(path string) bool {
 	return false
 }
 
+func isPreviewSPARoute(path string) bool {
+	trimmed := strings.ToLower(strings.Trim(strings.TrimSpace(path), "/"))
+	if trimmed == "" {
+		return false
+	}
+	parts := strings.Split(trimmed, "/")
+	if parts[0] == "preview" {
+		return true
+	}
+	if parts[0] == "u" && len(parts) >= 3 && !spaReservedSegments[parts[1]] && parts[2] == "preview" {
+		return true
+	}
+	if len(parts) >= 2 && !spaReservedSegments[parts[0]] && parts[1] == "preview" {
+		return true
+	}
+	return false
+}
+
 func isPrivateSPARoute(path string) bool {
 	lower := strings.ToLower(path)
-	return strings.Contains(lower, "/admin") ||
+	return isPreviewSPARoute(path) ||
+		strings.Contains(lower, "/admin") ||
 		strings.Contains(lower, "/login") ||
 		strings.Contains(lower, "/forgot-password") ||
 		strings.Contains(lower, "/reset-password") ||
@@ -284,10 +303,12 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		trimmedSegs := strings.Split(strings.Trim(lowerPath, "/"), "/")
 		canonicalBase := strings.TrimRight(cfg.AppURL, "/")
 		isPrivateSlugSubroute := len(trimmedSegs) >= 2 && (trimmedSegs[1] == "admin" ||
+			trimmedSegs[1] == "preview" ||
 			trimmedSegs[1] == "login" ||
 			trimmedSegs[1] == "forgot-password" ||
 			trimmedSegs[1] == "reset-password")
 		isPlatformOnlyRoute := lowerPath == "/admin" || strings.HasPrefix(lowerPath, "/admin/") ||
+			lowerPath == "/preview" || strings.HasPrefix(lowerPath, "/preview/") ||
 			lowerPath == "/login" || strings.HasPrefix(lowerPath, "/login/") ||
 			lowerPath == "/register" || strings.HasPrefix(lowerPath, "/register/") ||
 			lowerPath == "/platform" || strings.HasPrefix(lowerPath, "/platform/") ||
@@ -303,7 +324,7 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 			lowerPath == "/auth" || strings.HasPrefix(lowerPath, "/auth/")
 		if canonicalBase != "" && (isPlatformOnlyRoute || isPrivateSlugSubroute) {
 			targetURL := canonicalBase + c.OriginalURL()
-			if customResolved != nil && (lowerPath == "/admin" || strings.HasPrefix(lowerPath, "/admin/")) {
+			if customResolved != nil && (lowerPath == "/admin" || strings.HasPrefix(lowerPath, "/admin/") || lowerPath == "/preview" || strings.HasPrefix(lowerPath, "/preview/")) {
 				targetURL = canonicalBase + "/" + customResolved.StoreSlug + c.OriginalURL()
 			}
 			return c.Redirect(targetURL, fiber.StatusFound)
@@ -418,6 +439,16 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	var headBuilder strings.Builder
 	var pageTitle string
 	var pageDesc string
+	isPreviewRoute := isPreviewSPARoute(path)
+	if isPreviewRoute {
+		c.Set("X-Robots-Tag", "noindex, nofollow, noarchive")
+		headBuilder.WriteString("\n    <meta name=\"robots\" content=\"noindex, nofollow\" />")
+		if hasSlug && targetSlug != "" && customResolved == nil {
+			origin := resolveSPAOrigin(c, h.cfg, nil)
+			canonicalPublic := strings.TrimRight(origin, "/") + "/" + targetSlug
+			headBuilder.WriteString(fmt.Sprintf("\n    <link rel=\"canonical\" href=\"%s\" />", html.EscapeString(canonicalPublic)))
+		}
+	}
 	if customResolved != nil {
 		escapedHost := html.EscapeString(customResolved.CustomDomain)
 		escapedSlug := html.EscapeString(customResolved.StoreSlug)

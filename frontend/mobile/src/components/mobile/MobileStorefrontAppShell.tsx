@@ -1,10 +1,10 @@
-import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, BookOpen, Info, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, Eye, BookOpen, Info, Search, SlidersHorizontal, X } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
 import { resolveActiveStoreSlug, appendViewParam } from '../../utils/mobileLightRouteUtils';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
 import React from 'react';
-import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
+import { buildPreviewStorePath, buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
 import { MobileSplashGate } from './MobileSplashGate';
 
@@ -1372,11 +1372,11 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                         closeAllTransientOverlays();
                         setActiveTab('catalog');
                         const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
-                        if (slug) window.history.pushState({}, '', appendViewParam(buildPublicStorePath(slug)));
+                        if (slug) window.history.pushState({}, '', appendViewParam(buildPreviewStorePath(slug)));
                       }}
                     >
-                      <ExternalLink size={20} />
-                      <span>Lihat Katalog</span>
+                      <Eye size={20} />
+                      <span>Pratinjau</span>
                     </button>
                   </>
                 ) : (
@@ -1400,7 +1400,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       <Info size={20} />
                       <span>Tentang Kami</span>
                     </button>
-                    {isStoreOwner && (
+                    {isPublicPreviewMode && (
                       <button
                         type="button"
                         className={`nav-item ${activeTab === 'admin' ? 'active' : ''}`}

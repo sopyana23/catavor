@@ -16,7 +16,7 @@ export const RESERVED_PUBLIC_SLUGS = new Set<string>([
   'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel',
   'subscription', 'langganan', 'help', 'bantuan', 'support', 'tentang-kami',
   'tentang', 'about', 'kontak', 'contact', 'superadmin', 'compliance', 'finance',
-  'billing', 'official', 'catalogs', 'select-catalog', 'stores', 'u',
+  'billing', 'official', 'catalogs', 'select-catalog', 'stores', 'u', 'preview',
 ]);
 
 export function isReservedPublicSlug(slug: string | null | undefined): boolean {
@@ -47,6 +47,7 @@ export interface PublicStorefrontRouteMatch {
   initialItemId: number | null;
   isShareRoute: boolean;
   isPlatformAdminPath: boolean;
+  isPreviewRoute: boolean;
 }
 
 export interface ResolvePublicStorefrontRouteInput {
@@ -132,6 +133,7 @@ export function resolvePublicStorefrontRoute(
     slug: string | null = null,
     isPublicLanding = false,
     initialLandingTab: PublicLandingTab = 'home',
+    isPreviewRoute = false,
   ): PublicStorefrontRouteMatch => ({
     isPublicStorefront: false,
     isPublicLanding,
@@ -142,26 +144,29 @@ export function resolvePublicStorefrontRoute(
     initialItemId: null,
     isShareRoute: false,
     isPlatformAdminPath,
+    isPreviewRoute,
   });
 
-  // OAuth callbacks, active authenticated sessions, or saved merchant admin handoffs
-  // must always mount the full workspace app (e.g. for Store Owner Preview Bar & SSO).
+  // OAuth callbacks and explicit platform/chooser admin routes must always mount the full workspace app.
+  // NOTE: `hasSessionMarker` and `savedAdminView` MUST NOT hijack pure public storefront routes (`/:slug`)!
   if (
     hash.includes('access_token=') ||
     hash.includes('id_token=') ||
     search.includes('code=') ||
-    input.hasSessionMarker ||
-    input.savedAdminView ||
     isPlatformAdminPath ||
     isCatalogChooser
   ) {
     return noMatch();
   }
 
-  // Anonymous root platform landing & public informational pages (home, about, contact, help, policies)
+  // Root platform landing & public informational pages (home, about, contact, help, policies).
+  // Authenticated users visiting platform landing still hand off to full workspace.
   if (!customSlug) {
     const matchedLandingTab = PUBLIC_LANDING_PATH_TO_TAB[normalizedPath];
     if (matchedLandingTab) {
+      if (input.hasSessionMarker || input.savedAdminView) {
+        return noMatch();
+      }
       let resolvedLandingTab: PublicLandingTab = matchedLandingTab;
       let requiresFullWorkspace = false;
       try {
@@ -186,9 +191,9 @@ export function resolvePublicStorefrontRoute(
   const parts = normalizedPath.split('/').filter(Boolean);
 
   if (customSlug && !isReservedPublicSlug(customSlug)) {
-    // On custom domain, /admin or /login belong to merchant workspace
-    if (parts[0] === 'admin' || parts[0] === 'login') {
-      return noMatch(customSlug);
+    // On custom domain, /admin, /login, or /preview never render inside thin public storefront
+    if (parts[0] === 'admin' || parts[0] === 'login' || parts[0] === 'preview') {
+      return noMatch(customSlug, false, 'home', parts[0] === 'preview');
     }
     slug = customSlug;
     restPath = parts.join('/');
@@ -210,15 +215,18 @@ export function resolvePublicStorefrontRoute(
     }
   }
 
-  // Any store-scoped admin/login path or unknown deep path goes to full workspace
+  const isPreviewRoute = restPath === 'preview' || restPath.startsWith('preview/');
+
+  // Any store-scoped preview, admin, login, or unknown deep path goes to full workspace
   if (
+    isPreviewRoute ||
     restPath === 'admin' ||
     restPath.startsWith('admin/') ||
     restPath === 'login' ||
     restPath.startsWith('login/') ||
     !PUBLIC_STORE_SUBPATHS.has(restPath)
   ) {
-    return noMatch(slug);
+    return noMatch(slug, false, 'home', isPreviewRoute);
   }
 
   let initialItemId: number | null = null;
@@ -264,5 +272,6 @@ export function resolvePublicStorefrontRoute(
     initialItemId,
     isShareRoute,
     isPlatformAdminPath: false,
+    isPreviewRoute: false,
   };
 }

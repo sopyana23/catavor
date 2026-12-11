@@ -26,6 +26,7 @@ function evaluateTabletRoute(): PublicStorefrontRouteMatch {
       initialItemId: null,
       isShareRoute: false,
       isPlatformAdminPath: false,
+      isPreviewRoute: false,
     };
   }
   return resolvePublicStorefrontRoute({
@@ -124,7 +125,8 @@ export const App: React.FC = () => {
         e.key === 'catavor_auth_event' ||
         e.key === 'catavor_oauth_broadcast'
       ) {
-        if (hasClientSessionMarker()) {
+        const current = evaluateTabletRoute();
+        if (!current.isPublicStorefront && hasClientSessionMarker()) {
           startTransition(() => {
             setForceFullWorkspace(true);
           });

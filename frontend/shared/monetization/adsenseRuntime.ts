@@ -72,6 +72,7 @@ export function isRestrictedAdRoute(pathname?: string): boolean {
   const rawPath = (pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '')).toLowerCase().trim();
   if (!rawPath) return true;
   if (rawPath === '/ads.txt') return true;
+  if (/\/preview(?:\/|$|\?)/i.test(rawPath)) return true;
   return RESTRICTED_PATH_PREFIXES.some((prefix) => rawPath === prefix || rawPath.startsWith(`${prefix}/`)) ||
     rawPath.includes('/admin') ||
     rawPath.includes('/dashboard');

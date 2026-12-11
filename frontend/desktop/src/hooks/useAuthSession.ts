@@ -11,7 +11,8 @@ import {
   purgeOAuthBroadcastStorage,
   validateStrictOAuthState,
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
-import { buildPublicStorePath, getCustomDomainMeta, getPublicStorePathPrefix } from '../../../shared/custom-domain/hostContext';
+import { buildPreviewStorePath, buildPublicStorePath, buildStorefrontNavigationPath, getCustomDomainMeta, getPublicStorePathPrefix, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../../shared/navigation/portalTabRoute';
 import { doesQuotaEventMatchActiveSlug, FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS, FOCUS_QUOTA_SYNC_COOLDOWN_MS, mergeQuotaIntoStoreList, shouldTriggerQuotaRefreshOnFocus, syncQuotaToLocalStorageCaches } from '../../../shared/subscription/quotaSync';
 import {
@@ -1111,9 +1112,15 @@ export function useAuthSession(ctx: {
   
       try {
         if (slug && !isReservedStoreSlug(slug)) {
-          try { localStorage.setItem('catavor_active_slug', slug); } catch {}
+          const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+          const isPreviewRoute = isPreviewPathname(curPath);
+          const isAdminContext = curPath.includes('/admin') || view === 'admin';
+          if (isAdminContext && verifyStoreOwnershipForSlug({ slug, token, adminUser, userStores: authLatestRef.current.ctx.userStores })) {
+            try { localStorage.setItem('catavor_active_slug', slug); } catch {}
+          }
+          const profileScopeParam = isPreviewRoute ? '?scope=preview' : (!isAdminContext ? '?scope=public' : '');
           // Fetch store-specific profile: ALWAYS force fresh (ttlMs: 0, forceFresh: true) so public viewers immediately see suspension / compliance lockdown with ZERO delay!
-          const { data: settingsData } = await apiClient.swr<any>(`/u/${slug}`, {
+          const { data: settingsData } = await apiClient.swr<any>(`/u/${slug}${profileScopeParam}`, {
             ttlMs: 0,
             forceFresh: true,
             slug,
@@ -1452,7 +1459,10 @@ export function useAuthSession(ctx: {
       if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
       if (isPlatformAdmin(latestAdminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
   
-      let targetPath = view === 'admin' ? `/${storeSlug}` : getPublicStorePathPrefix(storeSlug);
+      const isPreviewMode = isPreviewPathname(path);
+      let targetPath = view === 'admin'
+        ? `/${storeSlug}`
+        : buildStorefrontNavigationPath(storeSlug, '', { isPreview: isPreviewMode });
       const params = new URLSearchParams();
   
       if (view === 'admin') {
@@ -1559,12 +1569,12 @@ export function useAuthSession(ctx: {
       } else {
         if (activePublicTab === 'about') {
           if (showQRModal) {
-            targetPath += `/about/share`;
+            targetPath = buildStorefrontNavigationPath(storeSlug, '/about/share', { isPreview: isPreviewMode });
           } else {
-            targetPath += `/about`;
+            targetPath = buildStorefrontNavigationPath(storeSlug, '/about', { isPreview: isPreviewMode });
           }
         } else if (activePublicTab === 'sightings') {
-          targetPath += `/sightings`;
+          targetPath = buildStorefrontNavigationPath(storeSlug, '/sightings', { isPreview: isPreviewMode });
         }
         if (!targetPath) {
           targetPath = '/';
@@ -2205,7 +2215,14 @@ export function useAuthSession(ctx: {
     }, [])
   const goToCatalog = () => {
       closeAllTransientOverlays()
+      const activeSlug = authLatestRef.current.ctx.storeSlug || getStoreSlug() || '';
+      const fromAdmin = authLatestRef.current.ctx.view === 'admin';
+      const inPreview = fromAdmin || (typeof window !== 'undefined' && isPreviewPathname(window.location.pathname));
       setView('catalog')
+      if (activeSlug && typeof window !== 'undefined') {
+        const destPath = inPreview ? buildPreviewStorePath(activeSlug) : buildPublicStorePath(activeSlug);
+        window.history.pushState({}, '', destPath);
+      }
     }
   const handleLogout = async () => {
       const { runHandleLogout } = await import('../actions/desktopDeferredActions');

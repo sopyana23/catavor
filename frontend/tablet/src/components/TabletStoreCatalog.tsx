@@ -9,7 +9,7 @@ import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEm
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
-import { buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
+import { buildPublicStorePath, buildStorefrontNavigationPath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
 import {
   buildCatalogFilterSearch,
   buildPublicAboutPath,
@@ -23,7 +23,7 @@ import { StorefrontAttributionFooter } from '../../../shared/branding/Storefront
 import { fetchPublicPlatformSettings } from '../../../shared/branding/platformBranding';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
-import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { TabletPreviewBar } from './TabletPreviewBar';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import {
   Store as StoreIcon,
@@ -128,6 +128,8 @@ export interface TabletCatalogAdContext {
 
 export interface TabletStoreCatalogProps {
   slug: string;
+  isPreviewMode?: boolean;
+  onBackToAdmin?: () => void;
   onBackToExplore?: () => void;
   onAdContextChange?: (ctx: TabletCatalogAdContext) => void;
   onStoreInfoLoaded?: (info: {
@@ -144,6 +146,8 @@ export interface TabletStoreCatalogProps {
 
 export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   slug,
+  isPreviewMode = false,
+  onBackToAdmin,
   onBackToExplore,
   onAdContextChange,
   onStoreInfoLoaded,
@@ -341,25 +345,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     });
   }, []);
 
-  // Detect logged-in merchant viewing own storefront preview
+  // Preview ownership flag: strict mode derived ONLY from server-verified preview route context
   const isCurrentStoreOwner = useCallback((): boolean => {
-    if (!slug || typeof window === 'undefined') return false;
-    try {
-      if (!hasClientSessionMarker()) return false;
-      const activeSlug = localStorage.getItem('catavor_active_slug');
-      if (activeSlug && activeSlug.toLowerCase() === slug.toLowerCase()) return true;
-      const rawStores = localStorage.getItem('catavor_stores');
-      if (rawStores) {
-        const parsedStores = JSON.parse(rawStores);
-        if (Array.isArray(parsedStores) && parsedStores.some((s: any) => s?.slug?.toLowerCase() === slug.toLowerCase())) {
-          return true;
-        }
-      }
-    } catch {
-      return false;
-    }
-    return false;
-  }, [slug]);
+    return Boolean(isPreviewMode);
+  }, [isPreviewMode]);
 
   // Telemetry & Visitor Tracking
   const trackAnalytics = useCallback((
@@ -511,9 +500,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     try {
       // 1A. Reuse in-flight / short-TTL deduped store profile fetch shared with App lifecycle
       // to avoid a duplicate serial GET /api/u/:slug round-trip on first paint.
-      let store: any = await fetchStoreProfileDeduped(slug);
+      const dataScope = isPreviewMode ? 'preview' : 'public';
+      let store: any = await fetchStoreProfileDeduped(slug, null, isPreviewMode, { scope: dataScope });
       if (!store) {
-        const { data: storeRes } = await publicSwrGet<any>(`/u/${slug}`, {
+        const { data: storeRes } = await publicSwrGet<any>(`/u/${slug}?scope=${dataScope}`, {
           ttlMs: 0,
           forceFresh: true,
           slug,
@@ -568,7 +558,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         if (isSuspended) {
           setCatalogMetrics({ total_items: 0, by_type: {}, by_category: {}, by_subtype: {} });
         } else {
-          void publicSwrGet<any>(`/u/${slug}/catalog-metrics`, {
+          void publicSwrGet<any>(`/u/${slug}/catalog-metrics?scope=${isPreviewMode ? 'preview' : 'public'}`, {
             ttlMs: 30 * 1000,
             slug,
             onFresh: (freshMetrics) => {
@@ -590,7 +580,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [slug, onStoreInfoLoaded]);
+  }, [slug, isPreviewMode, onStoreInfoLoaded]);
 
   useEffect(() => {
     let cancelled = false;
@@ -613,6 +603,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
     try {
       const params = new URLSearchParams();
+      params.set('scope', isPreviewMode ? 'preview' : 'public');
       params.set('page', String(page));
       params.set('limit', '15');
       if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
@@ -736,8 +727,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         page: requestedPage,
       },
       searchOnlyChanged ? 'replace' : 'push',
+      { isPreview: isPreviewMode },
     );
-  }, [slug, settings?.slug, activePublicTab, isDetailActive, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
+  }, [slug, settings?.slug, isPreviewMode, activePublicTab, isDetailActive, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
 
   // WhatsApp Contacts Calculation
   const storeWAContacts = useMemo(() => {
@@ -919,10 +911,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       }
       setDetailRecommendations(null);
 
-      // Fetch deep product details + SQL recommendations in parallel via apiClient
+      // Fetch deep product details + SQL recommendations in parallel with strict slug & scope validation
+      const detailScope = isPreviewMode ? 'preview' : 'public';
+      const detailQuery = `?slug=${encodeURIComponent(slug)}&scope=${detailScope}`;
       const [res, recRes] = await Promise.all([
-        publicGetJson<any>(`/products/${id}`, slug),
-        publicGetJson<any>(`/products/${id}/recommendations`, slug).catch(() => null),
+        publicGetJson<any>(`/products/${id}${detailQuery}`, slug),
+        publicGetJson<any>(`/products/${id}/recommendations${detailQuery}`, slug).catch(() => null),
       ]);
       if (activeDetailRequestIdRef.current !== id) return;
       if (recRes && recRes.success && Array.isArray(recRes.data)) {
@@ -1060,7 +1054,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     }
     const message = buildDirectWhatsAppMessage(item, qty);
     if (isCurrentStoreOwner()) {
-      showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+      showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
     } else {
       trackAnalytics('direct_wa_click', item.id, item.product_type, item.name);
     }
@@ -1428,6 +1422,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           settings={settings}
           platformSettings={platformSettings}
           adSettings={adSettings}
+          isPreviewMode={isPreviewMode}
+          isCompactTablet={isTabletMini}
+          onBackToAdmin={onBackToAdmin}
           isTabletStoreSuspended={isTabletStoreSuspended}
           activeImageIndex={activeImageIndex}
           setActiveImageIndex={setActiveImageIndex}
@@ -1463,14 +1460,29 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     }}>
       {toastBannerNode}
 
-      {/* 1. Header Halaman Publik (Identical to Desktop) */}
-      <header ref={tabletHeaderRef} className="catavor-public-header" style={{
-        position: 'sticky',
-        top: 0,
+      {/* 1. Unified Sticky Stack: Preview Bar (if active) + Header Halaman */}
+      <div
+        ref={tabletHeaderRef as any}
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 90,
+        }}
+      >
+        {isPreviewMode && (
+          <TabletPreviewBar
+            slug={slug}
+            settings={settings}
+            isCompact={isTabletMini}
+            onBackToAdmin={onBackToAdmin}
+            onToast={showToast}
+          />
+        )}
+      <header className="catavor-public-header" style={{
+        position: 'relative',
         backgroundColor: 'var(--bg-card)',
         backdropFilter: 'blur(16px)',
         borderBottom: '1px solid var(--border-light)',
-        zIndex: 90
       }}>
         <div style={{
           maxWidth: '1024px',
@@ -1503,7 +1515,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       });
                       const activeSlug = slug || settings?.slug || '';
                       if (activeSlug) {
-                        window.history.pushState({}, '', buildPublicStorePath(activeSlug));
+                        window.history.pushState({}, '', buildStorefrontNavigationPath(activeSlug, '', { isPreview: isPreviewMode }));
                       }
                       scrollPageToTop();
                     }}
@@ -1527,7 +1539,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       });
                       const activeSlug = slug || settings?.slug || '';
                       if (activeSlug) {
-                        window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search));
+                        window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search, { isPreview: isPreviewMode }));
                       }
                       scrollPageToTop();
                     }}
@@ -1639,6 +1651,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           </div>
         </div>
       </header>
+      </div>
 
       {/* 1B. Tablet Smart Scroll-Up Reveal Compact Search & Filter Drawer Trigger */}
       {!isStoreSuspended && activePublicTab === 'catalog' && !selectedFauna && !isDetailActive && (totalItemsCount > 0 || serverCatalogItems.length > 0) && (() => {
@@ -2170,7 +2183,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   window.location.search,
                   { preserveItem: false },
                 );
-                window.history.pushState({}, '', `${buildPublicStorePath(activeSlug)}${qs}`);
+                window.history.pushState({}, '', `${buildStorefrontNavigationPath(activeSlug, '', { isPreview: isPreviewMode })}${qs}`);
               }
             }}
             onOpenBrandMediaPreview={openBrandMediaPreview}
@@ -2473,6 +2486,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 </div>
               ) : (
                 <>
+                  {!isPreviewMode && (
                   <AdSenseUnit
                     storePlan={settings?.plan}
                     isAdminView={false}
@@ -2485,6 +2499,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     style={{ margin: '0 0 0.85rem 0' }}
                     settings={adSettings}
                   />
+                  )}
                 <div className="tablet-catalog-grid">
                   {filteredFaunas.map((fauna, faunaIdx) => (
                     <React.Fragment key={fauna.id}>
@@ -2622,7 +2637,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       />
 
                     {/* Google AdSense In-Feed Banner (Tablet Free Tier only) */}
-                    {faunaIdx === 5 && filteredFaunas.length >= 6 && (
+                    {!isPreviewMode && faunaIdx === 5 && filteredFaunas.length >= 6 && (
                       <AdSenseUnit
                         storePlan={settings?.plan}
                         isAdminView={false}
@@ -2641,6 +2656,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               </div>
 
               {/* Google AdSense Bottom Banner (Tablet Free Tier only, strictly inside non-empty catalog branch) */}
+              {!isPreviewMode && (
               <AdSenseUnit
                 storePlan={settings?.plan}
                 isAdminView={false}
@@ -2653,6 +2669,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 style={{ margin: '1.25rem 0' }}
                 settings={adSettings}
               />
+              )}
               </>
             )}
 

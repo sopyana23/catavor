@@ -4,7 +4,9 @@ import '../styles/tabletAbout.css';
 import '../../../shared/theme/storefrontAboutLayouts.css';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { readSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
-import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { buildPreviewStorePath, buildPublicStorePath, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { sanitizeInternalNextPath, verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
+import { fetchStorePreviewProfile } from '../../../shared/store/storeProfileFetcher';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../../shared/navigation/portalTabRoute';
 import { hasPendingCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
 const CookieConsentBanner = React.lazy(() => import('../../../shared/monetization/CookieConsentBanner').then(m => ({ default: m.CookieConsentBanner })));
@@ -16,7 +18,7 @@ import { smartBack } from '../utils/navigation';
 import { isPlatformAdmin } from '../utils/rbac';
 import type { UserRBACInfo } from '../utils/rbac';
 import { ChevronLeft } from 'lucide-react';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RESERVED_SLUGS } from '../utils/tabletRouteHelpers';
 import { TabletGlobalSecurityModal, TabletAppInitializingGate } from '../components/TabletAppShellGates';
 import { useTabletLifecycleAndRouting } from '../hooks/useTabletLifecycleAndRouting';
@@ -132,6 +134,66 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     handleUnauthorizedRef.current = handleUnauthorized;
   });
 
+  const isStorePreviewRoute = Boolean(activeSlug) && isPreviewPathname(currentPath);
+  const [previewVerifyState, setPreviewVerifyState] = useState<{ slug: string | null; status: 'idle' | 'checking' | 'allowed' | 'forbidden' }>({
+    slug: null,
+    status: 'idle',
+  });
+
+  useEffect(() => {
+    if (!isStorePreviewRoute || !activeSlug) {
+      setPreviewVerifyState((prev) => (prev.status === 'idle' && prev.slug === null ? prev : { slug: null, status: 'idle' }));
+      return;
+    }
+    if (isAppInitializing) return;
+
+    const cleanSlug = activeSlug.trim().toLowerCase();
+    if (!token) {
+      const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(cleanSlug);
+      setPreviewVerifyState({ slug: cleanSlug, status: 'forbidden' });
+      navigateTo(`/${cleanSlug}/login?next=${encodeURIComponent(nextSafe)}`);
+      return;
+    }
+
+    let parsedUserStores: any[] = [];
+    try {
+      const raw = localStorage.getItem('catavor_stores');
+      if (raw) parsedUserStores = JSON.parse(raw);
+    } catch {}
+
+    if (currentUser && !verifyStoreOwnershipForSlug({ slug: cleanSlug, token, adminUser: currentUser, userStores: parsedUserStores })) {
+      setPreviewVerifyState({ slug: cleanSlug, status: 'forbidden' });
+      window.location.replace(`${buildPublicStorePath(cleanSlug)}${window.location.search}`);
+      return;
+    }
+
+    let cancelled = false;
+    setPreviewVerifyState({ slug: cleanSlug, status: 'checking' });
+    void fetchStorePreviewProfile(cleanSlug).then((res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        setPreviewVerifyState({ slug: cleanSlug, status: 'allowed' });
+      } else if (res.status === 401) {
+        const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(cleanSlug);
+        setPreviewVerifyState({ slug: cleanSlug, status: 'forbidden' });
+        navigateTo(`/${cleanSlug}/login?next=${encodeURIComponent(nextSafe)}`);
+      } else if (res.status === 403 || res.status === 404) {
+        setPreviewVerifyState({ slug: cleanSlug, status: 'forbidden' });
+        window.location.replace(`${buildPublicStorePath(cleanSlug)}${window.location.search}`);
+      } else {
+        setPreviewVerifyState({
+          slug: cleanSlug,
+          status: verifyStoreOwnershipForSlug({ slug: cleanSlug, token, adminUser: currentUser, userStores: parsedUserStores })
+            ? 'allowed'
+            : 'forbidden',
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isStorePreviewRoute, activeSlug, isAppInitializing, token, currentUser, navigateTo]);
+
   const initializingGateNode = (
     <TabletAppInitializingGate
       activeSlug={activeSlug}
@@ -149,14 +211,31 @@ export const TabletFullWorkspaceApp: React.FC = () => {
   // 1. PUBLIC STORE CATALOG ROUTE (e.g. /:slug and not admin, platform, ops, or login)
 
   if (activeSlug && !isStoreAdminRoute && !isLoginRoute && !isPlatformAdminPath) {
+    if (isStorePreviewRoute) {
+      if (previewVerifyState.status !== 'allowed') {
+        return initializingGateNode;
+      }
+      return (
+        <React.Suspense fallback={initializingGateNode}>
+          <TabletStoreCatalog
+            slug={activeSlug}
+            isPreviewMode={true}
+            onBackToAdmin={() => navigateTo(`/${activeSlug}/admin/items`)}
+            onBackToExplore={() => smartBack('/')}
+            onAdContextChange={setTabletCatalogAdCtx}
+          />
+        </React.Suspense>
+      );
+    }
     return (
       <React.Suspense fallback={initializingGateNode}>
-<TabletStoreCatalog
-        slug={activeSlug}
-        onBackToExplore={() => smartBack('/')}
-        onAdContextChange={setTabletCatalogAdCtx}
-      />
-</React.Suspense>
+        <TabletStoreCatalog
+          slug={activeSlug}
+          isPreviewMode={false}
+          onBackToExplore={() => smartBack('/')}
+          onAdContextChange={setTabletCatalogAdCtx}
+        />
+      </React.Suspense>
     );
   }
 
@@ -267,7 +346,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
             markClientSessionActive();
             setToken(COOKIE_SESSION_MARKER);
           }}
-          onViewPublicCatalog={() => navigateTo(activeSlug ? buildPublicStorePath(activeSlug) : '/')}
+          onViewPublicCatalog={() => navigateTo(activeSlug ? buildPreviewStorePath(activeSlug) : '/')}
           onThemeChange={handleThemeChange}
           initialProofUrl={initialProofUrl}
           initialOrders={initialSubscriptionOrders}
@@ -816,12 +895,14 @@ export const TabletFullWorkspaceApp: React.FC = () => {
           currentPath === '/admin' ||
           currentPath.startsWith('/admin/') ||
           currentPath.includes('/admin') ||
+          isStorePreviewRoute ||
           currentPath.startsWith('/platform') ||
           currentPath.startsWith('/ops')
         }
         isPublicCatalog={
           Boolean(activeSlug) &&
           !currentPath.includes('/admin') &&
+          !isStorePreviewRoute &&
           !currentPath.startsWith('/platform') &&
           !currentPath.startsWith('/ops') &&
           tabletCatalogAdCtx.isPublicCatalogTab
@@ -829,6 +910,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
         isPublicStorefront={
           Boolean(activeSlug) &&
           !currentPath.includes('/admin') &&
+          !isStorePreviewRoute &&
           !currentPath.startsWith('/platform') &&
           !currentPath.startsWith('/ops')
         }

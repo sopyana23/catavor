@@ -104,6 +104,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     isExportingCatalog,
     isFirstTimeLogin,
     isHybridStore,
+    isPublicPreviewMode = false,
     isQuickPolicyDragging,
     isReservedStoreSlug,
     isSheetDragging,
@@ -1717,7 +1718,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 )}
 
                 {/* Option 2: Kelola Inventaris for Store (Owner), or Archive / Unarchive for Item (Owner), or Laporkan for Public */}
-                {isStoreOwner ? (
+                {(isPublicPreviewMode && isStoreOwner) ? (
                   actionMenuData.type === 'store' ? (
                     <button
                       type="button"

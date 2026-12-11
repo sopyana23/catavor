@@ -27,6 +27,7 @@ import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicPro
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { ProductImportantInfoSection } from './TabletAboutComponents';
 import { AdSenseUnit } from './AdSenseUnit';
+import { TabletPreviewBar } from './TabletPreviewBar';
 import { useModalBackHandler, smartBack } from '../utils/navigation';
 import { checkUrlSecurity } from '../utils/urlSecurity';
 import {
@@ -62,6 +63,9 @@ export interface TabletProductDetailViewProps {
   settings: any;
   platformSettings: Record<string, any>;
   adSettings: Record<string, any>;
+  isPreviewMode?: boolean;
+  isCompactTablet?: boolean;
+  onBackToAdmin?: () => void;
   isTabletStoreSuspended: boolean;
   activeImageIndex: number;
   setActiveImageIndex: React.Dispatch<React.SetStateAction<number>>;
@@ -93,6 +97,9 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
   settings,
   platformSettings,
   adSettings,
+  isPreviewMode = false,
+  isCompactTablet = false,
+  onBackToAdmin,
   isTabletStoreSuspended,
   activeImageIndex,
   setActiveImageIndex,
@@ -425,10 +432,22 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
         data-detail-context="public"
         style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'transparent' }}
       >
-        {/* Sticky Detail Top Bar */}
+        {/* Sticky Preview Bar (ONLY in Preview Mode) + Detail Top Bar */}
+        {isPreviewMode && (
+          <div style={{ position: 'sticky', top: 0, zIndex: 110 }}>
+            <TabletPreviewBar
+              slug={settings?.slug || ''}
+              settings={settings}
+              selectedItemId={selectedFauna?.id || null}
+              isCompact={isCompactTablet}
+              onBackToAdmin={onBackToAdmin}
+              onToast={showToast}
+            />
+          </div>
+        )}
         <div className="catavor-detail-topbar" style={{
           position: 'sticky',
-          top: 0,
+          top: isPreviewMode ? '49px' : 0,
           backgroundColor: 'var(--bg-card)',
           borderBottom: '1px solid var(--border-light)',
           padding: '0.85rem 1.5rem',
@@ -936,6 +955,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
               {/* Important Information with Dynamic Contextual Action Buttons & Policy Guidance */}
               <ProductImportantInfoSection item={selectedFauna} isMobile={false} />
 
+              {!isPreviewMode && (
               <AdSenseUnit
                 storePlan={settings?.plan}
                 isAdminView={false}
@@ -947,6 +967,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 slotType="product_detail"
                 settings={adSettings}
               />
+              )}
 
               {/* Video Embed Player if available */}
               {selectedFauna.video_url && (
@@ -1150,7 +1171,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 rel="noopener noreferrer"
                 onClick={(e) => {
                   if (isCurrentStoreOwner()) {
-                    showToast('Mode Pratinjau: Menguji tautan toko online Anda...', 'info');
+                    showToast('Mode Pratinjau: Membuka uji tautan toko online (tidak dihitung ke analitik)', 'info');
                   } else {
                     trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, {
                       product_name: selectedFauna.name,
@@ -1509,7 +1530,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                               rel="noopener noreferrer"
                               onClick={() => {
                                 if (isCurrentStoreOwner()) {
-                                  showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+                                  showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
                                 } else {
                                   trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type, selectedFauna.name);
                                 }

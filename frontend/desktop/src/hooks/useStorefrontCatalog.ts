@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
+import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
 import type { GatewayActivationSuccessData, GatewayOrderTerminalData } from '../../../shared/finance/GatewayCheckoutExperience';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
@@ -258,6 +260,8 @@ export function useStorefrontCatalog(ctx: {
 
       try {
         const params = new URLSearchParams();
+        const inPreviewRoute = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+        params.set('scope', inPreviewRoute ? 'preview' : 'public');
         params.set('page', String(page));
         params.set('limit', '16');
         if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
@@ -368,6 +372,7 @@ export function useStorefrontCatalog(ctx: {
       }
       const searchOnlyChanged = lastCommittedSearchRef.current !== debouncedSearch;
       lastCommittedSearchRef.current = debouncedSearch;
+      const inPreviewRoute = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
       syncCatalogFilterToBrowserUrl(
         slug,
         {
@@ -379,6 +384,7 @@ export function useStorefrontCatalog(ctx: {
           page: requestedPage,
         },
         searchOnlyChanged ? 'replace' : 'push',
+        { isPreview: inPreviewRoute },
       );
     }, [storeSlug, view, activePublicTab, selectedFauna, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
 
@@ -580,8 +586,11 @@ export function useStorefrontCatalog(ctx: {
       const slug = slugOverride || storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
       if (!slug || isReservedStoreSlug(slug)) return;
       const curToken = getClientSessionMarker();
-      const isMerchantAdmin = Boolean(curToken && (view === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
-      const reqKey = `${slug.toLowerCase()}:${isMerchantAdmin ? 'm' : 'p'}`;
+      const lowerPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+      const isMerchantAdmin = Boolean(curToken && (view === 'admin' || lowerPath.includes('/admin')));
+      const isPreviewRoute = isPreviewPathname(lowerPath);
+      const metricsScopeQuery = isMerchantAdmin ? '?view=merchant' : isPreviewRoute ? '?scope=preview' : '?scope=public';
+      const reqKey = `${slug.toLowerCase()}:${isMerchantAdmin ? 'm' : isPreviewRoute ? 'pv' : 'p'}`;
       if (!forceRefresh) {
         if (desktopCatalogMetricsInFlightRef.current?.key === reqKey) {
           return desktopCatalogMetricsInFlightRef.current.promise;
@@ -594,7 +603,7 @@ export function useStorefrontCatalog(ctx: {
       setCatalogMetricsLoading(true);
       const runFetch = (async () => {
         try {
-          const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
+          const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${metricsScopeQuery}`, {
             headers: {
               'Accept': 'application/json',
               'X-Store-Slug': slug
@@ -814,26 +823,13 @@ export function useStorefrontCatalog(ctx: {
       catalogLatestRef.current.fwdRef.current?.setCreateStoreFieldErrors?.({});
     }
   }, [showCreateStoreModal]);
-  const isStoreOwner = Boolean(
-      token &&
-      adminUser &&
-      (
-        isPlatformAdmin(adminUser) ||
-        (
-          storeSlug &&
-          !isReservedStoreSlug(storeSlug) &&
-          (
-            (adminUser.store_slug && adminUser.store_slug.toLowerCase() === storeSlug.toLowerCase()) ||
-            ((adminUser as any).username && (adminUser as any).username.toLowerCase() === storeSlug.toLowerCase()) ||
-            (userStores && userStores.some(s => s.slug.toLowerCase() === storeSlug.toLowerCase()))
-          )
-        ) ||
-        (
-          (!storeSlug || isReservedStoreSlug(storeSlug || '')) &&
-          Boolean(adminUser.store_slug || resolveActiveStoreSlug() || (userStores && userStores.length > 0))
-        )
-      )
-    );
+  const isStoreOwner = verifyStoreOwnershipForSlug({
+    slug: storeSlug,
+    token,
+    adminUser,
+    userStores,
+    settingsStoreId: settings?.id,
+  });
   const fetchMyStores = async () => {
       const { runFetchMyStores } = await import('../actions/desktopDeferredActions');
       return runFetchMyStores({ getStoreSlug, loadData, setAdminTab, setIsFirstTimeLogin, setSettings, setShowStoreSwitcherModal, setStoreSlug, setUserStores, setView, storeSlug, token });
@@ -1005,7 +1001,8 @@ export function useStorefrontCatalog(ctx: {
     ) => {
       const currentSlug = storeSlug || getStoreSlug();
       if (!currentSlug) return;
-      if (isStoreOwner) return;
+      const inPreview = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+      if (view === 'admin' || (isStoreOwner && inPreview)) return;
       const sid = getAnonymousSessionId();
       const attr = getTrafficAttribution();
       try {
@@ -1076,17 +1073,20 @@ export function useStorefrontCatalog(ctx: {
         cancelled = true;
       };
     }, [view, adminTab, storeSlug, token, analyticsPeriod, fetchCatalogMetrics, isSuspendedAccount]);
+  const isPreviewAnalyticsSuppressed = Boolean(
+    isStoreOwner && typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)
+  );
   useEffect(() => {
-      if (view === 'catalog' && storeSlug && !isStoreOwner) {
+      if (view === 'catalog' && storeSlug && !isPreviewAnalyticsSuppressed) {
         catalogLatestRef.current.trackAnalytics('store_view');
       }
-    }, [view, storeSlug, isStoreOwner]);
+    }, [view, storeSlug, isPreviewAnalyticsSuppressed]);
   const selectedFaunaId = selectedFauna?.id;
   useEffect(() => {
-      if (selectedFaunaId && !isStoreOwner) {
+      if (selectedFaunaId && !isPreviewAnalyticsSuppressed) {
         catalogLatestRef.current.trackAnalytics('product_view', selectedFaunaId, catalogLatestRef.current.ctx.selectedFauna?.product_type);
       }
-    }, [selectedFaunaId, isStoreOwner]);
+    }, [selectedFaunaId, isPreviewAnalyticsSuppressed]);
   const handleSwitchStore = async (targetSlug: string) => {
       const { runHandleSwitchStore } = await import('../actions/desktopDeferredActions');
       return runHandleSwitchStore(targetSlug, {

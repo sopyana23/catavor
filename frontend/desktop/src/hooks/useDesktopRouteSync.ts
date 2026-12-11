@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { clearClientSessionMarker, getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { hasGoogleRegistrationState } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
-import { getCustomDomainMeta, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
+import { getCustomDomainMeta, isPreviewPathname, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
 import { hasPendingCatalogChooserNotice, readCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
 import apiClient from '../utils/apiClient';
@@ -586,7 +586,7 @@ export function useDesktopRouteSync(ctx: {
           const isPrefixedSlug = parts.length >= 2 && parts[0] === cleanSlugLower;
           const parsedPub = parsePublicStoreSubroute(path, slug);
           const sub = (isPrefixedSlug ? parts[1] : parsedPub.sub) || (path.includes('/admin') ? 'admin' : '');
-          const subArg = isPrefixedSlug ? parts[2] : parsedPub.subSub;
+          const subArg = isPrefixedSlug && !isPreviewPathname(path) ? parts[2] : parsedPub.subSub;
           if (sub === 'admin') {
             setView('admin');
             const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
@@ -712,6 +712,24 @@ export function useDesktopRouteSync(ctx: {
             } else if (pageSub === 'share' || pageSub === 'qrcode' || pageSub === 'qr' || pageSub === 'bagikan') {
               setAdminTab('share');
             } else setAdminTab('items');
+          } else if (sub === 'preview') {
+            setView('catalog');
+            const previewSub = parsedPub.sub || '';
+            if (previewSub === 'about') {
+              setActivePublicTab('about');
+              if (parsedPub.subSub === 'share' || parsedPub.subSub === 'qrcode' || parsedPub.subSub === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
+                setShowQRModal(true);
+              } else {
+                setShowQRModal(false);
+              }
+            } else if (previewSub === 'share' || previewSub === 'qrcode' || previewSub === 'qr') {
+              setActivePublicTab('about');
+              setShowQRModal(true);
+            } else if (previewSub === 'sightings') {
+              setActivePublicTab('sightings');
+            } else {
+              setActivePublicTab('catalog');
+            }
           } else if (sub === 'about') {
             setView('catalog');
             setActivePublicTab('about');
@@ -972,6 +990,7 @@ export function useDesktopRouteSync(ctx: {
           setRegisterPlan,
           setRegisterStep,
           setSelectedFauna,
+          setShowQRModal,
           setSelectedTicket,
           setSettingsSubTab,
           setShowCrudModal,
@@ -1241,7 +1260,41 @@ export function useDesktopRouteSync(ctx: {
                 setAdminTab('items');
                 setView('admin');
               }
-            } else if (sub === 'about') { setView('catalog'); setActivePublicTab('about'); }
+            } else if (sub === 'preview') {
+              setView('catalog');
+              const previewSub = parsedPub.sub || '';
+              if (previewSub === 'about') {
+                setActivePublicTab('about');
+                if (parsedPub.subSub === 'share' || parsedPub.subSub === 'qrcode' || parsedPub.subSub === 'qr' || urlParams.get('sub') === 'share') {
+                  setShowQRModal(true);
+                } else {
+                  setShowQRModal(false);
+                }
+              } else if (previewSub === 'sightings') {
+                setView('catalog');
+                setActivePublicTab('sightings');
+              } else {
+                setActivePublicTab('catalog');
+              }
+            } else if (sub === 'preview') {
+            setView('catalog');
+            const previewSub = parsedPub.sub || '';
+            if (previewSub === 'about') {
+              setActivePublicTab('about');
+              if (parsedPub.subSub === 'share' || parsedPub.subSub === 'qrcode' || parsedPub.subSub === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
+                setShowQRModal(true);
+              } else {
+                setShowQRModal(false);
+              }
+            } else if (previewSub === 'share' || previewSub === 'qrcode' || previewSub === 'qr') {
+              setActivePublicTab('about');
+              setShowQRModal(true);
+            } else if (previewSub === 'sightings') {
+              setActivePublicTab('sightings');
+            } else {
+              setActivePublicTab('catalog');
+            }
+          } else if (sub === 'about') { setView('catalog'); setActivePublicTab('about'); }
             else if (sub === 'sightings') { setView('catalog'); setActivePublicTab('sightings'); }
             else { setView('catalog'); setActivePublicTab('catalog'); }
           } else {

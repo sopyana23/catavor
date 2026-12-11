@@ -11,8 +11,8 @@ const STORE_PROFILE_TTL_MS = 2500;
 const inFlightStoreRequests = new Map<string, { promise: Promise<any | null> }>();
 const recentStorePayloads = new Map<string, { ts: number; data: any }>();
 
-function buildCacheKey(slug: string, hasAuth: boolean): string {
-  return `${slug.trim().toLowerCase()}:${hasAuth ? 'auth' : 'anon'}`;
+function buildCacheKey(slug: string, scopeMode: 'public' | 'preview' | 'auth' | 'anon'): string {
+  return `${slug.trim().toLowerCase()}:${scopeMode}`;
 }
 
 export function invalidateStoreProfileCache(slug?: string | null): void {
@@ -31,15 +31,25 @@ export function invalidateStoreProfileCache(slug?: string | null): void {
 export async function fetchStoreProfileDeduped(
   slug: string,
   explicitToken?: string | null,
-  forceRefresh: boolean = false
+  forceRefresh: boolean = false,
+  options?: { scope?: 'public' | 'preview' }
 ): Promise<any | null> {
   const cleanSlug = (slug || '').trim();
   if (!cleanSlug) return null;
 
-  const isAuth = Boolean(explicitToken || hasClientSessionMarker());
-  const cacheKey = buildCacheKey(cleanSlug, isAuth);
+  const explicitScope = options?.scope;
+  const isAuth = explicitScope === 'public' ? false : Boolean(explicitToken || hasClientSessionMarker());
+  const cacheMode: 'public' | 'preview' | 'auth' | 'anon' =
+    explicitScope === 'public'
+      ? 'public'
+      : explicitScope === 'preview'
+        ? 'preview'
+        : isAuth
+          ? 'auth'
+          : 'anon';
+  const cacheKey = buildCacheKey(cleanSlug, cacheMode);
 
-  if (!forceRefresh) {
+  if (!forceRefresh && explicitScope !== 'preview') {
     const cached = recentStorePayloads.get(cacheKey);
     if (cached && Date.now() - cached.ts < STORE_PROFILE_TTL_MS) {
       return cached.data;
@@ -56,14 +66,15 @@ export async function fetchStoreProfileDeduped(
   entry.promise = (async () => {
     try {
       const headers: Record<string, string> = { Accept: 'application/json' };
-      const res = await fetch(`/api/u/${encodeURIComponent(cleanSlug)}`, {
+      const scopeQuery = explicitScope ? `?scope=${explicitScope}` : '';
+      const res = await fetch(`/api/u/${encodeURIComponent(cleanSlug)}${scopeQuery}`, {
         headers,
-        credentials: 'include',
+        credentials: explicitScope === 'public' ? 'omit' : 'include',
       });
       if (!res.ok) return null;
       const json = await res.json();
       const storeData = json?.data || json?.store || (json?.slug ? json : null);
-      if (storeData) {
+      if (storeData && explicitScope !== 'preview') {
         recentStorePayloads.set(cacheKey, { ts: Date.now(), data: storeData });
       }
       return storeData;
@@ -78,4 +89,34 @@ export async function fetchStoreProfileDeduped(
 
   inFlightStoreRequests.set(cacheKey, entry);
   return entry.promise;
+}
+
+export async function fetchStorePreviewProfile(
+  slug: string,
+): Promise<{ ok: boolean; status: number; code?: string; message?: string; data: any | null }> {
+  const cleanSlug = (slug || '').trim();
+  if (!cleanSlug) return { ok: false, status: 400, message: 'Slug tidak valid.', data: null };
+  try {
+    const res = await fetch(`/api/u/${encodeURIComponent(cleanSlug)}?scope=preview`, {
+      headers: { Accept: 'application/json' },
+      credentials: 'include',
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        code: json?.code,
+        message: json?.message,
+        data: null,
+      };
+    }
+    return {
+      ok: true,
+      status: res.status,
+      data: json?.data || json?.store || (json?.slug ? json : null),
+    };
+  } catch {
+    return { ok: false, status: 0, message: 'Gagal memeriksa otorisasi pratinjau.', data: null };
+  }
 }

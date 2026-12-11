@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
+import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { describeAulaaChannelLabel, resolveEnabledPaymentFamilies, describeActiveManualChannels } from '../../../shared/finance/checkoutPaymentUtils';
 import { normalizeNotification } from '../utils/notificationHelpers';
 import { type CatalogMetricsFacetsPayload, deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
@@ -519,8 +521,11 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     if (!slug || latestCtxRef.current.ctx.isReservedStoreSlug(slug)) return;
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
     const curToken = getClientSessionMarker();
-    const isMerchantAdmin = Boolean(curToken && (activeTab === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
-    const reqKey = `${slug.toLowerCase()}:${isMerchantAdmin ? 'm' : 'p'}`;
+    const lowerPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+    const isMerchantAdmin = Boolean(curToken && (activeTab === 'admin' || lowerPath.includes('/admin')));
+    const isPreviewRoute = isPreviewPathname(lowerPath);
+    const metricsScopeQuery = isMerchantAdmin ? '?view=merchant' : isPreviewRoute ? '?scope=preview' : '?scope=public';
+    const reqKey = `${slug.toLowerCase()}:${isMerchantAdmin ? 'm' : isPreviewRoute ? 'pv' : 'p'}`;
     if (!forceRefresh) {
       if (mobileCatalogMetricsInFlightRef.current?.key === reqKey) {
         return mobileCatalogMetricsInFlightRef.current.promise;
@@ -532,7 +537,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     }
     const runFetch = (async () => {
       try {
-        const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
+        const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${metricsScopeQuery}`, {
           headers: {
             'Accept': 'application/json',
             'X-Store-Slug': slug,
@@ -622,6 +627,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
 
     try {
       const params = new URLSearchParams();
+      params.set('scope', typeof window !== 'undefined' && isPreviewPathname(window.location.pathname) ? 'preview' : 'public');
       params.set('page', String(page));
       params.set('limit', '12'); // Mobile 2-column friendly
       if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
@@ -728,6 +734,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         page: 1,
       },
       searchOnlyChanged ? 'replace' : 'push',
+      { isPreview: typeof window !== 'undefined' && isPreviewPathname(window.location.pathname) },
     );
   }, [storeSlug, view, activeTab, selectedFauna, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy]);
 
@@ -1023,27 +1030,13 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     }
   }, [showCreateStoreModal]);
 
-  const isStoreOwner = Boolean(
-    token &&
-    adminUser &&
-    (
-      isPlatformAdmin(adminUser) ||
-      (
-        storeSlug &&
-        !isReservedStoreSlug(storeSlug) &&
-        (
-          (adminUser.store_slug && adminUser.store_slug.toLowerCase() === storeSlug.toLowerCase()) ||
-          ((adminUser as any).username && (adminUser as any).username.toLowerCase() === storeSlug.toLowerCase()) ||
-          (userStores && userStores.some((s: any) => s.slug.toLowerCase() === storeSlug.toLowerCase())) ||
-          (Array.isArray((adminUser as any).stores) && (adminUser as any).stores.some((s: any) => s.slug?.toLowerCase() === storeSlug.toLowerCase()))
-        )
-      ) ||
-      (
-        (!storeSlug || isReservedStoreSlug(storeSlug || '')) &&
-        Boolean(adminUser.store_slug || resolveActiveStoreSlug() || (userStores && userStores.length > 0) || (Array.isArray((adminUser as any).stores) && (adminUser as any).stores.length > 0))
-      )
-    )
-  );
+  const isStoreOwner = verifyStoreOwnershipForSlug({
+    slug: storeSlug,
+    token,
+    adminUser,
+    userStores,
+    settingsStoreId: settings?.id,
+  });
 
   // Analytics & Visitor Telemetry State (Mobile)
   const [analyticsData, setAnalyticsData] = useState<DetailedAnalyticsData | null>(null);
@@ -1082,8 +1075,9 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       const slug = storeSlug || getStoreSlug();
       if (!slug) return;
 
-      // Don't track store owner's own preview activity
-      if (isStoreOwner) return;
+      // Suppress telemetry ONLY inside Admin workspace or explicit verified Preview mode
+      const inPreviewRoute = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+      if (activeTab === 'admin' || view === 'fauna-editor' || view === 'product-type-selector' || (isStoreOwner && inPreviewRoute)) return;
 
       const sid = getMobileAnonymousSessionId();
       const attr = getMobileTrafficAttribution();
@@ -1358,17 +1352,20 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     }
   }, [activeTab, adminSubTab, storeSlug, token, isSuspendedAccountState]);
 
+  const isPreviewAnalyticsSuppressed = Boolean(
+    isStoreOwner && typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)
+  );
   useEffect(() => {
-    if ((activeTab === 'catalog' || activeTab === 'about') && storeSlug && !isStoreOwner) {
+    if ((activeTab === 'catalog' || activeTab === 'about') && storeSlug && !isPreviewAnalyticsSuppressed) {
       latestHelpersRef.current.trackAnalytics('store_view');
     }
-  }, [activeTab, storeSlug, isStoreOwner]);
+  }, [activeTab, storeSlug, isPreviewAnalyticsSuppressed]);
 
   useEffect(() => {
-    if (selectedFauna?.id && !isStoreOwner) {
+    if (selectedFauna?.id && !isPreviewAnalyticsSuppressed) {
       latestHelpersRef.current.trackAnalytics('product_view', selectedFauna.id, latestHelpersRef.current.selectedFaunaProductType);
     }
-  }, [selectedFauna?.id, isStoreOwner]);
+  }, [selectedFauna?.id, isPreviewAnalyticsSuppressed]);
 
   const handleSwitchStore = async (targetSlug: string, overrideToken?: string) => {
     const { runHandleSwitchStore } = await import('../actions/mobileDeferredActions');

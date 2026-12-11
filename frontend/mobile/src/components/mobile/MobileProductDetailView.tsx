@@ -1,6 +1,7 @@
 import '../../styles/mobileDetail.css';
 import { smartBack, useModalBackHandler } from '../../utils/navigation';
-import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
+import { buildPublicStorePath, buildStorefrontNavigationPath, isPreviewPathname } from '../../../../shared/custom-domain/hostContext';
+import { canManageDetailItem } from '../../../../shared/auth/storeOwnership';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
 import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ArrowUpRight, ZoomIn, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard, CheckCircle2, Shield, Scale } from 'lucide-react';
@@ -44,6 +45,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
     isAdminSheetDragging,
     isDetailHeaderHidden,
     isHeroDragging,
+    isPublicPreviewMode = false,
     isSheetDragging,
     isStoreOwner,
     isStoreSuspended,
@@ -160,12 +162,12 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               backgroundColor: isAdminDetail ? 'var(--bg-deep)' : 'transparent',
             }}
           >
-          {/* Persistent Mode Pratinjau Banner ONLY for Public Detail View */}
-          {!isAdminDetail && renderMobilePreviewBar({ isDetail: true })}
+          {/* Persistent Mode Pratinjau Banner ONLY for Preview Detail View */}
+          {!isAdminDetail && isPublicPreviewMode && renderMobilePreviewBar({ isDetail: true })}
           {/* Auto-Hide Header on Scroll Down & Reveal on Scroll Up */}
           <header
             ref={detailHeaderRef}
-            className={`mobile-sticky-top-stack catavor-detail-topbar ${(isStoreOwner && !isAdminDetail && !window.location.pathname.toLowerCase().includes('/admin')) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
+            className={`mobile-sticky-top-stack catavor-detail-topbar ${(isPublicPreviewMode && !isAdminDetail) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
             style={{
               backgroundColor: 'var(--header-bg)',
               backdropFilter: 'blur(16px)',
@@ -190,7 +192,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     window.history.replaceState(
                       {},
                       '',
-                      isAdminDetail ? `/${slug}/admin/items` : buildPublicStorePath(slug)
+                      isAdminDetail ? `/${slug}/admin/items` : buildStorefrontNavigationPath(slug, '', { isPreview: isPreviewPathname(window.location.pathname) })
                     );
                   }
                 })}
@@ -333,7 +335,15 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     </div>
                   </div>
                 </div>
-                {isStoreOwner && (
+                {canManageDetailItem({
+                  isPublicStorefront: !isAdminDetail && !isPublicPreviewMode,
+                  isAdminView: isAdminDetail,
+                  isPreviewAuthorized: Boolean(isPublicPreviewMode),
+                  isVerifiedStoreOwner: Boolean(isStoreOwner),
+                  item: selectedFauna,
+                  activeStoreId: settings?.id,
+                  activeStoreSlug: storeSlug || getStoreSlug() || '',
+                }) && (
                   <button
                     type="button"
                     className="btn-primary"
@@ -907,9 +917,17 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                   </button>
                 </>
               ) : (
-                // Customer footer actions (Dynamic Purchase Options) + Quick Edit for Store Owner
+                // Customer footer actions (Dynamic Purchase Options) + Quick Edit for Preview/Owner
                 <>
-                  {isStoreOwner && (
+                  {canManageDetailItem({
+                    isPublicStorefront: !isAdminDetail && !isPublicPreviewMode,
+                    isAdminView: isAdminDetail,
+                    isPreviewAuthorized: Boolean(isPublicPreviewMode),
+                    isVerifiedStoreOwner: Boolean(isStoreOwner),
+                    item: selectedFauna,
+                    activeStoreId: settings?.id,
+                    activeStoreSlug: storeSlug || getStoreSlug() || '',
+                  }) && (
                     <button
                       type="button"
                       disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
@@ -975,8 +993,8 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                         if (selectedFauna.product_type === 'property') {
                           const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
                           if (itemWA.cleanNumber) {
-                            if (isStoreOwner) {
-                              showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+                            if (isPublicPreviewMode) {
+                              showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
                             } else {
                               trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
                             }
@@ -1000,7 +1018,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                         backgroundColor: 'var(--primary)',
                         borderColor: 'var(--primary)',
                         color: 'var(--on-primary, #ffffff)',
-                        fontSize: isStoreOwner ? '0.84rem' : '0.88rem',
+                        fontSize: isPublicPreviewMode ? '0.84rem' : '0.88rem',
                         fontWeight: 700,
                         borderRadius: '0.6rem',
                         gap: '0.45rem',
@@ -1018,7 +1036,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           <>
                             <ActionIcon size={16} style={{ flexShrink: 0 }} />
                             <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {isStoreOwner ? actionConfig.shortLabel : actionConfig.fullLabel}
+                              {isPublicPreviewMode ? actionConfig.shortLabel : actionConfig.fullLabel}
                             </span>
                           </>
                         );
@@ -1262,8 +1280,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       onClick={(e) => {
-                                        if (!isStoreOwner) {
+                                        if (!isPublicPreviewMode) {
                                           trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { platform: singleLink.platform, product_name: selectedFauna.name });
+                                        } else {
+                                          showToast('Mode Pratinjau: Membuka uji tautan toko online (tidak dihitung ke analitik)', 'info');
                                         }
                                         handleSafeExternalRedirect(singleLink.url, e);
                                       }}
@@ -1325,8 +1345,8 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       onClick={() => {
-                                        if (isStoreOwner) {
-                                          showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+                                        if (isPublicPreviewMode) {
+                                          showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
                                         } else {
                                           trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
                                         }
@@ -1411,8 +1431,8 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={() => {
-                                      if (isStoreOwner) {
-                                        showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+                                      if (isPublicPreviewMode) {
+                                        showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
                                       } else {
                                         trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
                                       }
@@ -1618,8 +1638,10 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         onClick={(e) => {
-                                          if (!isStoreOwner) {
+                                          if (!isPublicPreviewMode) {
                                             trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { platform: link.platform, product_name: selectedFauna.name });
+                                          } else {
+                                            showToast('Mode Pratinjau: Membuka uji tautan toko online (tidak dihitung ke analitik)', 'info');
                                           }
                                           handleSafeExternalRedirect(link.url, e);
                                         }}

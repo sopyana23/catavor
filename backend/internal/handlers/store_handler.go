@@ -97,9 +97,61 @@ type PublicStoreDTO struct {
 	CreatedAt               time.Time      `json:"created_at"`
 }
 
+func isPublicScopeExplicit(c *fiber.Ctx) bool {
+	return strings.EqualFold(strings.TrimSpace(c.Query("scope")), "public")
+}
+
+func isPreviewScopeExplicit(c *fiber.Ctx) bool {
+	return strings.EqualFold(strings.TrimSpace(c.Query("scope")), "preview")
+}
+
+func (h *StoreHandler) isStorePreviewOwner(c *fiber.Ctx, store *models.Store, preExtractedClaims ...*middleware.JWTClaims) bool {
+	if store == nil {
+		return false
+	}
+	if cdStoreID, ok := c.Locals("custom_domain_store_id").(uint); ok && cdStoreID > 0 {
+		return false
+	}
+	var claims *middleware.JWTClaims
+	if len(preExtractedClaims) > 0 && preExtractedClaims[0] != nil {
+		claims = preExtractedClaims[0]
+	} else {
+		claims = middleware.ExtractVerifiedOptionalClaims(c, h.db, h.cfg)
+	}
+	if claims == nil {
+		return false
+	}
+	if claims.UserID > 0 && store.UserID > 0 && claims.UserID == store.UserID {
+		return true
+	}
+	if claims.StoreID == store.ID {
+		return true
+	}
+	if store.Slug != "" && strings.EqualFold(claims.StoreSlug, store.Slug) && claims.UserID == 0 {
+		return true
+	}
+	if claims.UserID > 0 && h.db != nil {
+		var count int64
+		h.db.Model(&models.Store{}).Where("id = ? AND user_id = ?", store.ID, claims.UserID).Count(&count)
+		if count > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func (h *StoreHandler) isMerchantRequester(c *fiber.Ctx, store *models.Store, preExtractedClaims ...*middleware.JWTClaims) bool {
 	if store == nil {
 		return false
+	}
+	if cdStoreID, ok := c.Locals("custom_domain_store_id").(uint); ok && cdStoreID > 0 {
+		return false
+	}
+	if isPublicScopeExplicit(c) {
+		return false
+	}
+	if isPreviewScopeExplicit(c) {
+		return h.isStorePreviewOwner(c, store, preExtractedClaims...)
 	}
 	var claims *middleware.JWTClaims
 	if len(preExtractedClaims) > 0 && preExtractedClaims[0] != nil {
@@ -279,13 +331,15 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 	// - Predikat Tulis (!isMerchant): Hanya merchant pemilik atau staf yang dilarang menulis cache (karena data mereka
 	//   mengandung status warning asli). Pembeli yang login menerima DTO masked (active) sehingga aman disimpan ke cache publik.
 	claims := middleware.ExtractVerifiedOptionalClaims(c, h.db, h.cfg)
-	isAuthRequester := claims != nil && claims.UserID > 0
+	explicitPublic := isPublicScopeExplicit(c)
+	explicitPreview := isPreviewScopeExplicit(c)
+	isAuthRequester := claims != nil && claims.UserID > 0 && !explicitPublic
 
 	slugVer := database.GetStoreSlugCacheVersion(c.Context(), slug)
 	profileETag := buildWeakSlugETag("profile", slug, slugVer)
 	profileCacheKey := fmt.Sprintf("catavor:store:%s:v%d:profile", slug, slugVer)
 
-	if !isAuthRequester {
+	if !isAuthRequester && !explicitPreview {
 		if tryRespondNotModified(c, profileETag, publicCatalogCacheControl) {
 			return c.SendStatus(fiber.StatusNotModified)
 		}
@@ -333,6 +387,15 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		})
 	}
 
+	if explicitPreview && !h.isStorePreviewOwner(c, &store, claims) {
+		writePrivateNoStoreHeaders(c)
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "PREVIEW_FORBIDDEN",
+			"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
+		})
+	}
+
 	// 4. If store is temporarily suspended (dormancy_status == 'suspended' or is_suspended == true), return firm suspension metadata for dynamic UI
 	if store.DormancyStatus == "suspended" || store.IsSuspended {
 		reason := store.SuspensionReason
@@ -364,8 +427,10 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		})
 	}
 
-	// Touch store activity on public catalog view (throttled & only affects active stores before warning stage)
-	services.TouchStoreActivity(h.db, store.ID)
+	// Touch store activity only for genuine public catalog views (not preview or warning)
+	if !explicitPreview {
+		services.TouchStoreActivity(h.db, store.ID)
+	}
 
 	isMerchant := h.isMerchantRequester(c, &store, claims)
 	publicDormancyStatus := store.DormancyStatus
@@ -490,7 +555,16 @@ func (h *StoreHandler) IndexFauna(c *fiber.Ctx) error {
 		})
 	}
 
-	isMerchantView := h.isMerchantRequester(c, &store)
+	if isPreviewScopeExplicit(c) && !h.isStorePreviewOwner(c, &store) {
+		writePrivateNoStoreHeaders(c)
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "PREVIEW_FORBIDDEN",
+			"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
+		})
+	}
+
+	isMerchantView := !isPreviewScopeExplicit(c) && h.isMerchantRequester(c, &store)
 
 	query := h.db.Model(&models.Product{}).Where("store_id = ?", store.ID)
 	if isMerchantView {
@@ -691,7 +765,16 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	// Touch store activity on public product catalog query (throttled & only affects active stores before warning stage)
 	services.TouchStoreActivity(h.db, store.ID)
 
-	isMerchantView := h.isMerchantRequester(c, &store)
+	if isPreviewScopeExplicit(c) && !h.isStorePreviewOwner(c, &store) {
+		writePrivateNoStoreHeaders(c)
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "PREVIEW_FORBIDDEN",
+			"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
+		})
+	}
+
+	isMerchantView := !isPreviewScopeExplicit(c) && h.isMerchantRequester(c, &store)
 
 	statusFilter := strings.ToLower(strings.TrimSpace(c.Query("status")))
 	search := strings.TrimSpace(c.Query("search"))
@@ -958,7 +1041,16 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 		})
 	}
 
-	isMerchantView := h.isMerchantRequester(c, &store)
+	if isPreviewScopeExplicit(c) && !h.isStorePreviewOwner(c, &store) {
+		writePrivateNoStoreHeaders(c)
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "PREVIEW_FORBIDDEN",
+			"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
+		})
+	}
+
+	isMerchantView := !isPreviewScopeExplicit(c) && h.isMerchantRequester(c, &store)
 	if !isMerchantView && (store.IsSuspended || store.DormancyStatus == "suspended") {
 		return c.JSON(fiber.Map{
 			"success":      true,

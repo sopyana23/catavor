@@ -29,6 +29,7 @@ function evaluateMobileRoute(): PublicStorefrontRouteMatch {
       initialItemId: null,
       isShareRoute: false,
       isPlatformAdminPath: false,
+      isPreviewRoute: false,
     };
   }
   let savedAdminView = false;
@@ -139,7 +140,8 @@ function App() {
         e.key === 'catavor_auth_event' ||
         e.key === 'catavor_oauth_broadcast'
       ) {
-        if (hasClientSessionMarker()) {
+        const current = evaluateMobileRoute();
+        if (!current.isPublicStorefront && hasClientSessionMarker()) {
           startTransition(() => {
             setForceFullWorkspace(true);
           });

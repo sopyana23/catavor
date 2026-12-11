@@ -53,9 +53,48 @@ export function buildPublicStorePath(slug?: string | null, subPath = '', customM
   return combined || '/';
 }
 
+export function isPreviewPathname(pathname?: string | null): boolean {
+  const raw = String(pathname || '').trim().toLowerCase();
+  if (!raw) return false;
+  const parts = raw.split('?')[0].split('/').filter(Boolean);
+  if (parts.length === 0) return false;
+  if (parts[0] === 'preview') return true;
+  if (parts[0] === 'u' && parts.length >= 3 && parts[2] === 'preview') return true;
+  if (parts.length >= 2 && parts[1] === 'preview') return true;
+  return false;
+}
+
+/**
+ * Builds the canonical merchant preview pathname (`/<slug>/preview` or `/<slug>/preview/about`).
+ * Preview mode always lives on the platform host, never on custom domains.
+ */
+export function buildPreviewStorePath(slug?: string | null, subPath = ''): string {
+  const cleanSlug = (slug || '').trim().toLowerCase();
+  const prefix = cleanSlug ? `/${cleanSlug}/preview` : '/preview';
+  const trimmedSub = (subPath || '').trim();
+  const normalizedSub = trimmedSub
+    ? (trimmedSub.startsWith('/') ? trimmedSub : `/${trimmedSub}`)
+    : '';
+  return `${prefix}${normalizedSub}` || '/preview';
+}
+
+/**
+ * Builds either a public storefront path or a preview storefront path depending on `options.isPreview`.
+ */
+export function buildStorefrontNavigationPath(
+  slug?: string | null,
+  subPath = '',
+  options?: { isPreview?: boolean; customMeta?: CustomDomainMeta },
+): string {
+  if (options?.isPreview) {
+    return buildPreviewStorePath(slug, subPath);
+  }
+  return buildPublicStorePath(slug, subPath, options?.customMeta);
+}
+
 /**
  * Extracts public storefront sub-route segments (`sub`, `subSub`) uniformly for both
- * `/<slug>/about` (platform host) and `/about` (verified custom domain root).
+ * `/<slug>/about` (platform host), `/<slug>/preview/about`, and `/about` (verified custom domain root).
  */
 export function parsePublicStoreSubroute(
   pathname: string,
@@ -66,12 +105,21 @@ export function parsePublicStoreSubroute(
   if (parts.length === 0) return { sub: null, subSub: null };
   const cleanSlug = (slug || '').trim().toLowerCase();
   if (isOnActiveCustomDomain(cleanSlug, customMeta) && parts[0] !== cleanSlug) {
+    if (parts[0] === 'preview') {
+      return { sub: parts[1] || null, subSub: parts[2] || null };
+    }
     return { sub: parts[0] || null, subSub: parts[1] || null };
   }
   if (parts[0] === 'u' && parts.length >= 2 && (!cleanSlug || parts[1] === cleanSlug)) {
+    if (parts[2] === 'preview') {
+      return { sub: parts[3] || null, subSub: parts[4] || null };
+    }
     return { sub: parts[2] || null, subSub: parts[3] || null };
   }
   if (parts.length >= 2) {
+    if (parts[1] === 'preview') {
+      return { sub: parts[2] || null, subSub: parts[3] || null };
+    }
     return { sub: parts[1] || null, subSub: parts[2] || null };
   }
   return { sub: null, subSub: null };

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, Moon, Share2, Sun } from 'lucide-react';
+import { Eye, ExternalLink, Moon, Share2, Sun } from 'lucide-react';
 
 export interface MerchantSidebarUtilityDockProps {
   /** Compact vertical orientation when sidebar/rail is collapsed */
@@ -129,13 +129,13 @@ export const MerchantSidebarUtilityDock: React.FC<MerchantSidebarUtilityDockProp
         type="button"
         data-testid="sidebar-dock-public"
         onClick={onOpenPublicCatalog}
-        aria-label="Lihat Katalog Publik"
-        title="Lihat Katalog Publik Toko"
+        aria-label="Pratinjau Katalog Toko"
+        title="Buka Mode Pratinjau Katalog"
         style={getButtonStyle('public', false)}
         onMouseEnter={() => setHoveredId('public')}
         onMouseLeave={() => setHoveredId((prev) => (prev === 'public' ? null : prev))}
       >
-        <ExternalLink
+        <Eye
           size={iconSize}
           strokeWidth={1.9}
           style={{

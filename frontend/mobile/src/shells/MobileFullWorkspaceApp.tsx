@@ -6,7 +6,7 @@ import { useMobileSsoAndDetailSync } from '../hooks/useMobileSsoAndDetailSync'
 import { parseModerationCase, loadSavedRegistrationState, getThemeGateStyles, getTicketCategoryMeta, getTicketPriorityMeta, getTicketStatusBadge } from '../utils/mobileAppHelpers'
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 
-import { Eye, LayoutDashboard } from 'lucide-react'
+import { ExternalLink, Eye, LayoutDashboard } from 'lucide-react'
 import '../App.css'
 import '../styles/publicLanding.css'
 import '../styles/mobileWorkspace.css'
@@ -47,7 +47,9 @@ import type { MFAChallengeFactor } from '../components/MFAChallengeView'
 import apiClient, { API_BASE } from '../utils/apiClient'
 import { smartBack, useModalBackHandler } from '../utils/navigation'
 import { purgeDeletedCatalogClientState } from '../../../shared/store/catalogLifecycleSync'
-import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher'
+import { fetchStorePreviewProfile, invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher'
+import { sanitizeInternalNextPath, verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership'
+import { buildPreviewStorePath, buildPublicStorePath, isPreviewPathname } from '../../../shared/custom-domain/hostContext'
 
 import { ErrorBoundary } from '../components/ErrorBoundary'
 
@@ -3230,7 +3232,78 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     userStores, validateStep1, validateStep2, verificationToken,
   };
 
+  const [mobilePreviewVerifyState, setMobilePreviewVerifyState] = useState<{ slug: string | null; status: 'idle' | 'checking' | 'allowed' | 'forbidden' }>({
+    slug: null,
+    status: 'idle',
+  });
+  const isMobilePreviewRoute = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+  const targetMobilePreviewSlug = (storeSlug || getStoreSlug() || '').trim().toLowerCase();
+
+  useEffect(() => {
+    if (!isMobilePreviewRoute || !targetMobilePreviewSlug || isReservedStoreSlug(targetMobilePreviewSlug)) {
+      setMobilePreviewVerifyState((prev) => (prev.status === 'idle' && prev.slug === null ? prev : { slug: null, status: 'idle' }));
+      return;
+    }
+    if (isAppInitializing) return;
+
+    if (!token) {
+      const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(targetMobilePreviewSlug);
+      try {
+        sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: nextSafe }));
+      } catch {}
+      setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'forbidden' });
+      window.history.replaceState({}, '', appendViewParam(`/${targetMobilePreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`));
+      setActiveTab('admin');
+      return;
+    }
+
+    if (adminUser && !verifyStoreOwnershipForSlug({
+      slug: targetMobilePreviewSlug,
+      token,
+      adminUser,
+      userStores,
+      settingsStoreId: (settings as any)?.id,
+    })) {
+      setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'forbidden' });
+      window.location.replace(`${buildPublicStorePath(targetMobilePreviewSlug)}${window.location.search}`);
+      return;
+    }
+
+    let cancelled = false;
+    setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'checking' });
+    void fetchStorePreviewProfile(targetMobilePreviewSlug).then((res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'allowed' });
+      } else if (res.status === 401) {
+        const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(targetMobilePreviewSlug);
+        try {
+          sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: nextSafe }));
+        } catch {}
+        setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'forbidden' });
+        window.history.replaceState({}, '', appendViewParam(`/${targetMobilePreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`));
+        setActiveTab('admin');
+      } else if (res.status === 403 || res.status === 404) {
+        setMobilePreviewVerifyState({ slug: targetMobilePreviewSlug, status: 'forbidden' });
+        window.location.replace(`${buildPublicStorePath(targetMobilePreviewSlug)}${window.location.search}`);
+      } else {
+        setMobilePreviewVerifyState({
+          slug: targetMobilePreviewSlug,
+          status: verifyStoreOwnershipForSlug({ slug: targetMobilePreviewSlug, token, adminUser, userStores, settingsStoreId: (settings as any)?.id })
+            ? 'allowed'
+            : 'forbidden',
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isMobilePreviewRoute, targetMobilePreviewSlug, isAppInitializing, token, adminUser, userStores, (settings as any)?.id]);
+
   if (isAppInitializing) {
+    return <MobileSplashGate ctx={earlyAppViewCtx} />;
+  }
+  if (isMobilePreviewRoute && targetMobilePreviewSlug && !isReservedStoreSlug(targetMobilePreviewSlug) && mobilePreviewVerifyState.status !== 'allowed') {
     return <MobileSplashGate ctx={earlyAppViewCtx} />;
   }
 
@@ -3396,22 +3469,24 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   );
 
   const isPublicPreviewMode = Boolean(
+    isMobilePreviewRoute &&
+    mobilePreviewVerifyState.status === 'allowed' &&
     isStoreOwner &&
     !error &&
     activeTab !== 'admin' &&
-    (view === 'tabs' || isDetailActive) &&
-    !window.location.pathname.toLowerCase().includes('/admin')
+    (view === 'tabs' || isDetailActive)
+  );
+  const effectiveMobileStoreOwner = Boolean(
+    (activeTab === 'admin' || view === 'fauna-editor' || view === 'product-type-selector' || isPublicPreviewMode) &&
+    isStoreOwner
   );
 
   const renderMobilePreviewBar = (options?: { isDetail?: boolean }) => {
-    if (!isPublicPreviewMode && !options?.isDetail) return null;
-    if (options?.isDetail && (!isStoreOwner || activeTab === 'admin' || window.location.pathname.toLowerCase().includes('/admin'))) return null;
-
-    const isMainRootPublicPage = (
-      (activeTab === 'catalog' && !isDetailActive && !selectedFauna) ||
-      (activeTab === 'about' && aboutSubView === 'main' && !isDetailActive && !selectedFauna)
-    );
-    const showAdminButton = Boolean(options?.isDetail || !isMainRootPublicPage);
+    if (!isPublicPreviewMode) return null;
+    const slug = storeSlug || getStoreSlug() || '';
+    const publicHref = slug
+      ? (isDetailActive && selectedFauna?.id ? `${buildPublicStorePath(slug)}?item=${selectedFauna.id}` : buildPublicStorePath(slug))
+      : '/';
 
     return (
       <aside
@@ -3425,7 +3500,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         }}
       >
         {/* Left: Refined Live Preview Indicator Badge */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
           <span style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -3441,82 +3516,110 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
             <Eye size={12} />
           </span>
           <span style={{
-            fontSize: '0.74rem',
+            fontSize: '0.73rem',
             fontWeight: 800,
             color: 'var(--text-primary)',
             letterSpacing: '0.01em',
-            whiteSpace: 'nowrap'
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
           }}>
-            {showAdminButton ? 'Pratinjau' : 'Mode Pratinjau Katalog'}
+            {options?.isDetail ? 'Pratinjau' : 'Mode Pratinjau'}
           </span>
-          {!showAdminButton && (
-            <span style={{
-              fontSize: '0.67rem',
-              color: 'var(--text-secondary)',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis'
-            }}>
-              — Tampilan Pengunjung
-            </span>
-          )}
         </div>
 
-        {/* Right: Elegant Pill Action Button (Shown on sub-pages where bottom nav is absent) */}
-        {showAdminButton && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-            <button
-              type="button"
-              onClick={() => {
-                if (isDetailActive) {
-                  handleCloseDetailSheet();
-                }
-                if (activeTab === 'about' && aboutSubView !== 'main') {
-                  setAboutSubView('main');
-                }
-                setActiveTab('admin');
-                setAdminSubTab('menu');
-                const slug = storeSlug || getStoreSlug();
-                if (slug) window.history.pushState({}, '', `/${slug}/admin`);
-              }}
+        {/* Right: Buka Publik Asli + Kembali ke Admin */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
+          {slug && (
+            <a
+              href={publicHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Buka Halaman Publik Asli"
+              title="Buka halaman publik asli di tab baru"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 minWidth: '44px',
                 minHeight: '44px',
-                margin: '-10px -4px',
+                margin: '-10px 0',
                 padding: '0 4px',
-                backgroundColor: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
+                textDecoration: 'none',
                 flexShrink: 0,
               }}
-              aria-label="Kembali ke Dashboard Admin"
-              title="Kembali ke Dashboard Admin"
             >
               <span
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.25rem',
-                  padding: '0.26rem 0.65rem',
+                  gap: '0.24rem',
+                  padding: '0.24rem 0.55rem',
                   borderRadius: '999px',
-                  backgroundColor: 'var(--primary)',
-                  color: 'var(--on-primary, #ffffff)',
-                  fontSize: '0.68rem',
-                  fontWeight: 800,
+                  backgroundColor: 'var(--bg-card-hover)',
+                  border: '1px solid var(--border-light)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.67rem',
+                  fontWeight: 700,
                   whiteSpace: 'nowrap',
-                  boxShadow: '0 2px 8px var(--primary-glow)',
-                  transition: 'all 0.15s ease',
                 }}
               >
-                <LayoutDashboard size={11} />
-                <span>Admin</span>
+                <ExternalLink size={11} />
+                <span>Publik</span>
               </span>
-            </button>
-          </div>
-        )}
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (isDetailActive) {
+                handleCloseDetailSheet();
+              }
+              if (activeTab === 'about' && aboutSubView !== 'main') {
+                setAboutSubView('main');
+              }
+              setActiveTab('admin');
+              setAdminSubTab('menu');
+              const targetSlug = storeSlug || getStoreSlug();
+              if (targetSlug) window.history.pushState({}, '', appendViewParam(`/${targetSlug}/admin`));
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: '44px',
+              minHeight: '44px',
+              margin: '-10px -4px',
+              padding: '0 4px',
+              backgroundColor: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+            aria-label="Kembali ke Dashboard Admin"
+            title="Kembali ke Dashboard Admin"
+          >
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.25rem',
+                padding: '0.26rem 0.65rem',
+                borderRadius: '999px',
+                backgroundColor: 'var(--primary)',
+                color: 'var(--on-primary, #ffffff)',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                boxShadow: '0 2px 8px var(--primary-glow)',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <LayoutDashboard size={11} />
+              <span>Admin</span>
+            </span>
+          </button>
+        </div>
       </aside>
     );
   };
@@ -3528,6 +3631,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     goToCatalog,
     isBottomNavVisible,
     isPublicPreviewMode,
+    isStoreOwner: effectiveMobileStoreOwner,
     mobileTopStackRef,
     setEditId,
     currentPath,

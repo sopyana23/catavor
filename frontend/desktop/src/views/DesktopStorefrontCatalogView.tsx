@@ -7,6 +7,7 @@ import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicPro
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
+import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
@@ -264,7 +265,8 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             setActivePublicTab('about');
             const activeSlug = storeSlug || settings?.slug || getStoreSlug?.() || '';
             if (activeSlug && typeof window !== 'undefined') {
-              window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search));
+              const isPreviewMode = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+              window.history.pushState({}, '', buildPublicAboutPath(activeSlug, window.location.search, { isPreview: isPreviewMode }));
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}

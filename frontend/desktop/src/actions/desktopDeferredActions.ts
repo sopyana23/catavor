@@ -1,4 +1,6 @@
 import { cacheLogoAsBase64, isPlatformAdminPathname } from '../utils/appRouteHelpers';
+import { canManageDetailItem, sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
+import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import type { UserStoreSummary } from '../constants/catalogCoreDefaults';
 import { clearClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { isSuperAdmin } from '../utils/rbac';
@@ -1028,17 +1030,24 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
 
           let redirectRestored = false;
           try {
+            const urlNext = typeof window !== 'undefined' ? sanitizeInternalNextPath(new URLSearchParams(window.location.search).get('next')) : null;
             const savedRedirect = sessionStorage.getItem('catavor_auth_redirect');
-            if (savedRedirect) {
-              sessionStorage.removeItem('catavor_auth_redirect');
-              const parsed = JSON.parse(savedRedirect);
-              if (parsed.path && parsed.path.includes('/admin')) {
-                window.history.pushState({}, '', parsed.path);
-                setView('admin');
-                if (parsed.tab) setAdminTab(parsed.tab);
-                if (parsed.settingsSubTab) setSettingsSubTab(parsed.settingsSubTab);
+            const parsed = savedRedirect ? JSON.parse(savedRedirect) : null;
+            if (savedRedirect) sessionStorage.removeItem('catavor_auth_redirect');
+            const candidatePath = sanitizeInternalNextPath(urlNext || parsed?.path || '');
+            const isAllowedTarget = Boolean(candidatePath && (candidatePath.includes('/admin') || isPreviewPathname(candidatePath)));
+            if (candidatePath && isAllowedTarget) {
+              const pathSlug = candidatePath.split('/').filter(Boolean)[0];
+              const allowedStores: any[] = Array.isArray(data.stores) ? data.stores : (data.user?.stores || []);
+              const ownsTargetSlug = !pathSlug || isReservedStoreSlug(pathSlug) ||
+                allowedStores.some((s: any) => s?.slug?.toLowerCase() === pathSlug.toLowerCase()) ||
+                data.user?.store_slug?.toLowerCase() === pathSlug.toLowerCase();
+              if (ownsTargetSlug) {
+                window.history.pushState({}, '', candidatePath);
+                setView(isPreviewPathname(candidatePath) ? 'catalog' : 'admin');
+                if (parsed?.tab && !isPreviewPathname(candidatePath)) setAdminTab(parsed.tab);
+                if (parsed?.settingsSubTab && !isPreviewPathname(candidatePath)) setSettingsSubTab(parsed.settingsSubTab);
                 redirectRestored = true;
-                const pathSlug = parsed.path.split('/').filter(Boolean)[0];
                 if (pathSlug && !isReservedStoreSlug(pathSlug)) {
                   saveUserActiveSlug(data.user.id, pathSlug);
                   broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
@@ -1103,7 +1112,21 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
 }
 
 export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
-  const { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef } = ctx;
+  const { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, isStoreOwner, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef, view } = ctx;
+
+    const inPreview = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+    if (!canManageDetailItem({
+      isPublicStorefront: view !== 'admin' && !inPreview,
+      isAdminView: view === 'admin',
+      isPreviewAuthorized: inPreview && Boolean(isStoreOwner),
+      isVerifiedStoreOwner: Boolean(isStoreOwner),
+      item: rawItem as any,
+      activeStoreId: settings?.id,
+      activeStoreSlug: storeSlug || getStoreSlug?.() || '',
+    })) {
+      showToast('Anda tidak memiliki izin untuk mengedit item katalog ini.', 'error');
+      return;
+    }
 
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
       showToast('Edit item nonaktif: toko dibekukan', 'error');
@@ -1707,17 +1730,24 @@ export async function runFinalizeLogin(data: any, currentRequestedSlug: string |
 
       let redirectRestored = false;
       try {
+        const urlNext = typeof window !== 'undefined' ? sanitizeInternalNextPath(new URLSearchParams(window.location.search).get('next')) : null;
         const savedRedirect = sessionStorage.getItem('catavor_auth_redirect');
-        if (savedRedirect) {
-          sessionStorage.removeItem('catavor_auth_redirect');
-          const parsed = JSON.parse(savedRedirect);
-          if (parsed.path && parsed.path.includes('/admin')) {
-            window.history.pushState({}, '', parsed.path);
-            setView('admin');
-            if (parsed.tab) setAdminTab(parsed.tab);
-            if (parsed.settingsSubTab) setSettingsSubTab(parsed.settingsSubTab);
+        const parsed = savedRedirect ? JSON.parse(savedRedirect) : null;
+        if (savedRedirect) sessionStorage.removeItem('catavor_auth_redirect');
+        const candidatePath = sanitizeInternalNextPath(urlNext || parsed?.path || '');
+        const isAllowedTarget = Boolean(candidatePath && (candidatePath.includes('/admin') || isPreviewPathname(candidatePath)));
+        if (candidatePath && isAllowedTarget) {
+          const pathSlug = candidatePath.split('/').filter(Boolean)[0];
+          const allowedStores: any[] = Array.isArray(data.stores) ? data.stores : (data.user?.stores || []);
+          const ownsTargetSlug = !pathSlug || isReservedStoreSlug(pathSlug) ||
+            allowedStores.some((s: any) => s?.slug?.toLowerCase() === pathSlug.toLowerCase()) ||
+            data.user?.store_slug?.toLowerCase() === pathSlug.toLowerCase();
+          if (ownsTargetSlug) {
+            window.history.pushState({}, '', candidatePath);
+            setView(isPreviewPathname(candidatePath) ? 'catalog' : 'admin');
+            if (parsed?.tab && !isPreviewPathname(candidatePath)) setAdminTab(parsed.tab);
+            if (parsed?.settingsSubTab && !isPreviewPathname(candidatePath)) setSettingsSubTab(parsed.settingsSubTab);
             redirectRestored = true;
-            const pathSlug = parsed.path.split('/').filter(Boolean)[0];
             if (pathSlug && !isReservedStoreSlug(pathSlug)) {
               saveUserActiveSlug(data.user.id, pathSlug);
               broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
@@ -3195,6 +3225,14 @@ export async function runFetchDetails(id: number, ctx: any) {
 
       try {
         const currentSlug = storeSlug || getStoreSlug() || '';
+        const detailScope = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)
+          ? 'preview'
+          : (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))
+            ? undefined
+            : 'public';
+        const queryObj: Record<string, string> = {};
+        if (currentSlug) queryObj.slug = currentSlug;
+        if (detailScope) queryObj.scope = detailScope;
         activeDetailItemIdRef.current = String(id);
         activeDetailRequestIdRef.current = id;
         setDetailRecommendations(null);
@@ -3207,8 +3245,8 @@ export async function runFetchDetails(id: number, ctx: any) {
         }
   
         const [res, recRes] = await Promise.all([
-          apiClient.get<any>(`/products/${id}`, { slug: currentSlug }),
-          apiClient.get<any>(`/products/${id}/recommendations`, { slug: currentSlug }).catch(() => null),
+          apiClient.get<any>(`/products/${id}`, queryObj),
+          apiClient.get<any>(`/products/${id}/recommendations`, queryObj).catch(() => null),
         ]);
         if (activeDetailRequestIdRef.current !== id) return;
         if (recRes && recRes.success && Array.isArray(recRes.data)) {

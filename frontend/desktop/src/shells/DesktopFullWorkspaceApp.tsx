@@ -16,7 +16,9 @@ import { focusFieldByKey, validateRegistrationStep2Fields } from '../../../share
 import { hasRegistrationCheckoutDraft } from '../../../shared/navigation/portalTabRoute';
 
 const ResponsiveImageLightbox = React.lazy(() => import('../../../shared/media/ResponsiveImageLightbox').then(m => ({ default: m.ResponsiveImageLightbox })))
-import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
+import { buildPreviewStorePath, buildPublicStorePath, buildStorefrontNavigationPath, getCustomDomainMeta, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { canManageDetailItem, sanitizeInternalNextPath, verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
+import { fetchStorePreviewProfile } from '../../../shared/store/storeProfileFetcher';
 import {
   usePlatformBranding,
   fetchPublicPlatformSettings,
@@ -2218,6 +2220,74 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     latestSetShowStoreSwitcherModal(true);
   }, [adminUser?.id, settings?.store_title, userStores]);
 
+  const [previewVerifyState, setPreviewVerifyState] = useState<{ slug: string | null; status: 'idle' | 'checking' | 'allowed' | 'forbidden' }>({
+    slug: null,
+    status: 'idle',
+  });
+  const currentPreviewRouteActive = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+  const targetPreviewSlug = (storeSlug || getStoreSlug() || '').trim().toLowerCase();
+
+  useEffect(() => {
+    if (!currentPreviewRouteActive || !targetPreviewSlug || isReservedStoreSlug(targetPreviewSlug)) {
+      setPreviewVerifyState((prev) => (prev.status === 'idle' && prev.slug === null ? prev : { slug: null, status: 'idle' }));
+      return;
+    }
+    if (isAppInitializing) return;
+
+    if (!token) {
+      const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(targetPreviewSlug);
+      try {
+        sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: nextSafe }));
+      } catch {}
+      setPreviewVerifyState({ slug: targetPreviewSlug, status: 'forbidden' });
+      window.history.replaceState({}, '', `/${targetPreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`);
+      setView('admin');
+      return;
+    }
+
+    if (adminUser && !verifyStoreOwnershipForSlug({
+      slug: targetPreviewSlug,
+      token,
+      adminUser,
+      userStores,
+      settingsStoreId: (settings as any)?.id,
+    })) {
+      setPreviewVerifyState({ slug: targetPreviewSlug, status: 'forbidden' });
+      window.location.replace(`${buildPublicStorePath(targetPreviewSlug)}${window.location.search}`);
+      return;
+    }
+
+    let cancelled = false;
+    setPreviewVerifyState({ slug: targetPreviewSlug, status: 'checking' });
+    void fetchStorePreviewProfile(targetPreviewSlug).then((res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        setPreviewVerifyState({ slug: targetPreviewSlug, status: 'allowed' });
+      } else if (res.status === 401) {
+        const nextSafe = sanitizeInternalNextPath(window.location.pathname + window.location.search) || buildPreviewStorePath(targetPreviewSlug);
+        try {
+          sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: nextSafe }));
+        } catch {}
+        setPreviewVerifyState({ slug: targetPreviewSlug, status: 'forbidden' });
+        window.history.replaceState({}, '', `/${targetPreviewSlug}/login?next=${encodeURIComponent(nextSafe)}`);
+        setView('admin');
+      } else if (res.status === 403 || res.status === 404) {
+        setPreviewVerifyState({ slug: targetPreviewSlug, status: 'forbidden' });
+        window.location.replace(`${buildPublicStorePath(targetPreviewSlug)}${window.location.search}`);
+      } else {
+        setPreviewVerifyState({
+          slug: targetPreviewSlug,
+          status: verifyStoreOwnershipForSlug({ slug: targetPreviewSlug, token, adminUser, userStores, settingsStoreId: (settings as any)?.id })
+            ? 'allowed'
+            : 'forbidden',
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentPreviewRouteActive, targetPreviewSlug, isAppInitializing, token, adminUser, userStores, (settings as any)?.id]);
+
   // Dynamic Theme Style Resolver for Multi-Tenant Loading Gate Screen
   
 
@@ -2235,8 +2305,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     />
   );
 
-  // Render App Readiness Loader Gate Screen
+  // Render App Readiness Loader Gate Screen (or Fail-Closed Preview Auth Barrier)
   if (isAppInitializing) {
+    return desktopLoadingGateNode;
+  }
+  if (currentPreviewRouteActive && targetPreviewSlug && !isReservedStoreSlug(targetPreviewSlug) && previewVerifyState.status !== 'allowed') {
     return desktopLoadingGateNode;
   }
 
@@ -2308,6 +2381,25 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       </React.Suspense>
     );
   }
+
+  const isPreviewPathActive = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+  const isPublicPreviewMode = Boolean(
+    isPreviewPathActive &&
+    previewVerifyState.status === 'allowed' &&
+    isStoreOwner &&
+    view === 'catalog' &&
+    !error
+  );
+  const effectiveStoreOwner = Boolean((view === 'admin' || isPublicPreviewMode) && isStoreOwner);
+  const canEditCurrentPreviewItem = canManageDetailItem({
+    isPublicStorefront: view !== 'admin' && !isPublicPreviewMode,
+    isAdminView: view === 'admin',
+    isPreviewAuthorized: isPublicPreviewMode,
+    isVerifiedStoreOwner: effectiveStoreOwner,
+    item: selectedFauna,
+    activeStoreId: (settings as any)?.id,
+    activeStoreSlug: storeSlug || getStoreSlug() || '',
+  });
 
   const isStep1InlineOtpActive =
     portalTab === 'register' && registerStep === 1 && showRegOTPModal && regOtpNextAction === 'step2';
@@ -2500,7 +2592,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             handleSafeExternalRedirect={handleSafeExternalRedirect}
             handleShareItem={handleShareItem}
             handleShareStore={handleShareStore}
-            isStoreOwner={isStoreOwner}
+            isPublicPreviewMode={isPublicPreviewMode}
+            isStoreOwner={effectiveStoreOwner}
             isSubmittingReport={isSubmittingReport}
             platformSettings={platformSettings}
             policies={policies}
@@ -2565,10 +2658,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     );
   }
 
-  const isPublicPreviewMode = Boolean(
-    isStoreOwner && view === 'catalog'
-  );
-
   const renderStoreOwnerPreviewBar = (_options?: { isDetail?: boolean }) => (
     <DesktopStoreOwnerPreviewBar
       isPublicPreviewMode={isPublicPreviewMode}
@@ -2576,6 +2665,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       handleCloseDetail={handleCloseDetail}
       setView={setView}
       getStoreSlug={getStoreSlug}
+      settings={settings}
+      selectedFauna={selectedFauna}
+      canEditCurrentItem={canEditCurrentPreviewItem}
+      openEditModal={openEditModal}
+      showToast={showToast}
     />
   );
 
@@ -2598,7 +2692,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               handleCloseDetail={handleCloseDetail}
               handleShareItem={handleShareItem}
               isPublicPreviewMode={isPublicPreviewMode}
-              isStoreOwner={isStoreOwner}
+              isStoreOwner={effectiveStoreOwner}
               isStoreSuspended={isStoreSuspended}
               onToggleAdminTheme={toggleTheme}
               openArchiveConfirmModal={openArchiveConfirmModal}
@@ -2653,8 +2747,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             });
             const activeSlug = storeSlug || getStoreSlug() || '';
             if (activeSlug) {
-              const basePath = buildPublicStorePath(activeSlug);
-              const nextUrl = nextTab === 'about' ? `${basePath}?tab=about` : basePath;
+              const nextUrl = buildStorefrontNavigationPath(
+                activeSlug,
+                nextTab === 'about' ? '/about' : '',
+                { isPreview: isPublicPreviewMode }
+              );
               window.history.pushState({}, '', nextUrl);
             }
             scrollPageToTop();
@@ -2733,7 +2830,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               handleShareStore={handleShareStore}
               isCatalogLoading={isCatalogLoading}
               isFetchingMore={isFetchingMore}
-              isStoreOwner={isStoreOwner}
+              isStoreOwner={effectiveStoreOwner && isPublicPreviewMode}
               isStoreSuspended={isStoreSuspended}
               loading={loading}
               openCardActionMenuId={openCardActionMenuId}
@@ -3310,7 +3407,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             handleSafeExternalRedirect={handleSafeExternalRedirect}
             handleShareItem={handleShareItem}
             handleShareStore={handleShareStore}
-            isStoreOwner={isStoreOwner}
+            isPublicPreviewMode={isPublicPreviewMode}
+            isStoreOwner={effectiveStoreOwner}
             isSubmittingReport={isSubmittingReport}
             platformSettings={platformSettings}
             policies={policies}

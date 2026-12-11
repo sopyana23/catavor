@@ -7,7 +7,8 @@ import { clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedi
 import { resolveActiveStoreSlug, type ItemCategoryType, getItemTypeFormConfig, getAvailabilityStatusOptions, type Fauna, DEFAULT_MASTER_CATEGORIES } from '../utils/mobileAppConstants';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
-import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { buildPreviewStorePath, buildPublicStorePath, buildStorefrontNavigationPath, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
 import apiClient, { API_BASE } from '../utils/apiClient';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { restoreTypeDraft } from '../utils/catalogDraftBuffer';
@@ -138,7 +139,7 @@ useEffect(() => {
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
         if (isDetailActive) {
-          const hasPreviewOffset = Boolean(isStoreOwner && activeTab !== 'admin' && !window.location.pathname.toLowerCase().includes('/admin'));
+          const hasPreviewOffset = Boolean(isStoreOwner && activeTab !== 'admin' && isPreviewPathname(window.location.pathname));
           const detailHdrH = latest.detailHeaderRef.current?.offsetHeight || 68;
           const minDetailHideY = detailHdrH + (hasPreviewOffset ? 34 : 0) + 12;
 
@@ -177,7 +178,7 @@ useEffect(() => {
           latest.mobileTopStackRef.current?.getAttribute('data-header-search-expanded') === 'true';
 
         // Prevent hiding sticky header while still above the in-flow catalog filter sentinel
-        const previewOffset = isStoreOwner ? ((document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 0) : 0;
+        const previewOffset = (isStoreOwner && isPreviewPathname(window.location.pathname)) ? ((document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 0) : 0;
         let isAboveStickySlot = false;
         if (activeTab === 'catalog' && latest.catalogStickySentinelRef.current) {
           const sentinelTop = latest.catalogStickySentinelRef.current.getBoundingClientRect().top;
@@ -745,20 +746,26 @@ useEffect(() => {
         return;
       }
 
-      // Case 2: Restored redirect
+      // Case 2: Restored redirect (supports /admin and /:slug/preview)
       try {
+        const urlNext = typeof window !== 'undefined' ? sanitizeInternalNextPath(new URLSearchParams(window.location.search).get('next')) : null;
         const savedRedirect = sessionStorage.getItem('catavor_auth_redirect');
-        if (savedRedirect) {
-          sessionStorage.removeItem('catavor_auth_redirect');
-          const parsed = JSON.parse(savedRedirect);
-          if (parsed.path && parsed.path.includes('/admin')) {
-            const pathSlug = parsed.path.split('/').filter(Boolean)[0];
+        const parsed = savedRedirect ? JSON.parse(savedRedirect) : null;
+        if (savedRedirect) sessionStorage.removeItem('catavor_auth_redirect');
+        const candidatePath = sanitizeInternalNextPath(urlNext || parsed?.path || '');
+        if (candidatePath && (candidatePath.includes('/admin') || isPreviewPathname(candidatePath))) {
+          const pathSlug = candidatePath.split('/').filter(Boolean)[0];
+          const avail: any[] = Array.isArray(data.stores) ? data.stores : (data.user?.stores || []);
+          const ownsTarget = !pathSlug || isReservedStoreSlug(pathSlug) ||
+            avail.some((s: any) => s?.slug?.toLowerCase() === pathSlug.toLowerCase()) ||
+            data.user?.store_slug?.toLowerCase() === pathSlug.toLowerCase();
+          if (ownsTarget) {
             if (pathSlug && !isReservedStoreSlug(pathSlug)) {
               saveUserActiveSlug(data.user.id, pathSlug);
               localStorage.setItem('catavor_active_slug', pathSlug);
             }
             broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
-            window.location.href = parsed.path;
+            window.location.href = candidatePath;
             return;
           }
         }
@@ -843,16 +850,22 @@ useEffect(() => {
   // Navigation helpers
   const goToCatalog = () => {
     closeAllTransientOverlays()
+    const fromAdmin = activeTab === 'admin'
+    const inPreview = fromAdmin || (typeof window !== 'undefined' && isPreviewPathname(window.location.pathname))
     setActiveTab('catalog')
     const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
-    if (slug) window.history.pushState({}, '', appendViewParam(buildPublicStorePath(slug)));
+    if (slug) {
+      const dest = inPreview ? buildPreviewStorePath(slug) : buildPublicStorePath(slug);
+      window.history.pushState({}, '', appendViewParam(dest));
+    }
   }
 
   const goToAbout = () => {
     closeAllTransientOverlays()
     setActiveTab('about')
     const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
-    if (slug) window.history.pushState({}, '', appendViewParam(buildPublicStorePath(slug, '/about')));
+    const inPreview = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+    if (slug) window.history.pushState({}, '', appendViewParam(buildStorefrontNavigationPath(slug, '/about', { isPreview: inPreview })));
   }
 
   // Handle Logout
@@ -1228,9 +1241,15 @@ useEffect(() => {
 
       // 2. Fetch fresh detailed item + recommendations in parallel via apiClient
       const currentSlug = storeSlug || getStoreSlug() || '';
+      const detailScope = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)
+        ? 'preview'
+        : (activeTab === 'admin' ? undefined : 'public');
+      const queryObj: Record<string, string> = {};
+      if (currentSlug) queryObj.slug = currentSlug;
+      if (detailScope) queryObj.scope = detailScope;
       const [res, recRes] = await Promise.all([
-        apiClient.get<any>(`/products/${id}`, { slug: currentSlug }),
-        apiClient.get<any>(`/products/${id}/recommendations`, { slug: currentSlug }).catch(() => null),
+        apiClient.get<any>(`/products/${id}`, queryObj),
+        apiClient.get<any>(`/products/${id}/recommendations`, queryObj).catch(() => null),
       ]);
       if (activeMobileDetailRequestIdRef.current !== id) return;
       if (recRes && recRes.success && Array.isArray(recRes.data)) {

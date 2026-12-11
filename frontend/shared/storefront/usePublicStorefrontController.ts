@@ -406,7 +406,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
 
     const loadProfile = async () => {
       try {
-        const store = await fetchStoreProfileDeduped(storeSlug);
+        const store = await fetchStoreProfileDeduped(storeSlug, null, false, { scope: 'public' });
         if (!active) return;
         if (!store) {
           setError('Katalog toko tidak ditemukan atau sedang dinonaktifkan.');
@@ -451,7 +451,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         if (isSuspended) {
           setCatalogMetrics({ total_items: 0, by_type: {}, by_category: {}, by_subtype: {} });
         } else {
-          void publicQueryFetch<any>(`${apiBase}/u/${encodeURIComponent(storeSlug)}/catalog-metrics`, {
+          void publicQueryFetch<any>(`${apiBase}/u/${encodeURIComponent(storeSlug)}/catalog-metrics?scope=public`, {
             storeSlug,
             freshMs: 60_000,
             staleMs: 300_000,
@@ -497,6 +497,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
       else setIsCatalogLoading(true);
       try {
         const params = new URLSearchParams();
+        params.set('scope', 'public');
         params.set('page', String(page));
         params.set('limit', String(pageSize));
         if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
@@ -673,7 +674,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
 
       try {
         const [detailRes, recRes] = await Promise.all([
-          publicQueryFetch<any>(`${apiBase}/products/${id}`, {
+          publicQueryFetch<any>(`${apiBase}/products/${id}?slug=${encodeURIComponent(storeSlug)}&scope=public`, {
             storeSlug,
             freshMs: 30_000,
             staleMs: 180_000,
@@ -685,7 +686,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
               }
             },
           }),
-          publicQueryFetch<any>(`${apiBase}/products/${id}/recommendations`, {
+          publicQueryFetch<any>(`${apiBase}/products/${id}/recommendations?slug=${encodeURIComponent(storeSlug)}&scope=public`, {
             storeSlug,
             freshMs: 60_000,
             staleMs: 300_000,

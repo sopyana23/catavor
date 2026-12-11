@@ -1,6 +1,6 @@
 import React from 'react';
-import { ArrowRight, Eye, Flag, Globe, Info, LayoutDashboard, LayoutGrid, Menu, Share2 } from 'lucide-react';
-import { isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
+import { ArrowRight, ExternalLink, Eye, Flag, Globe, Info, LayoutDashboard, LayoutGrid, Link2, Menu, Pencil, Share2 } from 'lucide-react';
+import { buildCanonicalStoreURL, buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -23,9 +23,35 @@ export const DesktopStoreOwnerPreviewBar: React.FC<{
   handleCloseDetail: () => void;
   setView: (v: any) => void;
   getStoreSlug: () => string | null;
-}> = ({ isPublicPreviewMode, isDetailActive, handleCloseDetail, setView, getStoreSlug }) => {
+  settings?: any;
+  selectedFauna?: any;
+  canEditCurrentItem?: boolean;
+  openEditModal?: (item: any) => void;
+  showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
+}> = ({
+  isPublicPreviewMode,
+  isDetailActive,
+  handleCloseDetail,
+  setView,
+  getStoreSlug,
+  settings,
+  selectedFauna,
+  canEditCurrentItem = false,
+  openEditModal,
+  showToast,
+}) => {
   const renderStoreOwnerPreviewBar = (_options?: { isDetail?: boolean }) => {
     if (!isPublicPreviewMode) return null;
+    const slug = settings?.slug || getStoreSlug() || '';
+    const canonicalPublicUrl = slug
+      ? buildCanonicalStoreURL(slug, settings?.custom_domain, settings?.custom_domain_status)
+      : (typeof window !== 'undefined' ? window.location.origin : '/');
+    const publicTargetPath = isDetailActive && selectedFauna?.id && slug
+      ? `${canonicalPublicUrl}?item=${selectedFauna.id}`
+      : canonicalPublicUrl;
+    const isSuspended = Boolean(settings?.is_suspended || settings?.dormancy_status === 'suspended');
+    const isWarning = settings?.dormancy_status === 'warning_1' || settings?.dormancy_status === 'warning_2';
+
     return (
       <aside 
         aria-label="Mode Pratinjau Publik"
@@ -38,7 +64,7 @@ export const DesktopStoreOwnerPreviewBar: React.FC<{
         }}
       >
         <div className="desktop-preview-bar-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
             <div style={{
               width: '26px',
               height: '26px',
@@ -53,17 +79,112 @@ export const DesktopStoreOwnerPreviewBar: React.FC<{
             }}>
               <Eye size={14} />
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                Mode Pratinjau Katalog
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', minWidth: 0 }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                Mode Pratinjau
               </span>
-              <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                — Tampilan langsung yang dilihat pengunjung &amp; pelanggan Anda
+              <span style={{
+                fontSize: '0.68rem',
+                fontWeight: 700,
+                padding: '0.12rem 0.5rem',
+                borderRadius: '999px',
+                backgroundColor: isSuspended ? 'rgba(239, 68, 68, 0.14)' : isWarning ? 'rgba(245, 158, 11, 0.14)' : 'var(--primary-glow)',
+                color: isSuspended ? '#ef4444' : isWarning ? '#d97706' : 'var(--primary-strong, var(--primary))',
+                border: '1px solid var(--border-light)',
+                whiteSpace: 'nowrap',
+              }}>
+                {isSuspended ? 'Ditangguhkan' : isWarning ? 'Peringatan Akun' : 'Tayang Publik'}
+              </span>
+              <span style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                — Perubahan terlihat nyata tanpa menghitung statistik toko
               </span>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+            {isDetailActive && canEditCurrentItem && selectedFauna && openEditModal && (
+              <button
+                type="button"
+                disabled={isSuspended}
+                onClick={() => {
+                  if (isSuspended) return;
+                  const target = selectedFauna;
+                  handleCloseDetail();
+                  openEditModal(target);
+                }}
+                style={{
+                  backgroundColor: 'var(--bg-card-hover)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--border-light)',
+                  padding: '0.32rem 0.78rem',
+                  borderRadius: '999px',
+                  fontWeight: 700,
+                  fontSize: '0.74rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  cursor: isSuspended ? 'not-allowed' : 'pointer',
+                  opacity: isSuspended ? 0.5 : 1,
+                  whiteSpace: 'nowrap',
+                }}
+                title="Edit item ini langsung dari pratinjau"
+              >
+                <Pencil size={12} />
+                <span>Edit Item</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (!publicTargetPath) return;
+                navigator.clipboard?.writeText(publicTargetPath)
+                  .then(() => showToast?.('Tautan publik disalin (aman dibagikan ke pembeli)', 'success'))
+                  .catch(() => showToast?.('Tautan publik: ' + publicTargetPath, 'info'));
+              }}
+              style={{
+                backgroundColor: 'var(--bg-card-hover)',
+                color: 'var(--text-secondary)',
+                border: '1px solid var(--border-light)',
+                padding: '0.32rem 0.75rem',
+                borderRadius: '999px',
+                fontWeight: 600,
+                fontSize: '0.74rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+              title="Salin tautan halaman publik (bukan URL pratinjau)"
+            >
+              <Link2 size={12} />
+              <span>Salin Link Publik</span>
+            </button>
+            {slug && (
+              <a
+                href={isDetailActive && selectedFauna?.id ? `${buildPublicStorePath(slug)}?item=${selectedFauna.id}` : buildPublicStorePath(slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  backgroundColor: 'var(--bg-card-hover)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--border-light)',
+                  padding: '0.32rem 0.78rem',
+                  borderRadius: '999px',
+                  fontWeight: 700,
+                  fontSize: '0.74rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+                title="Buka halaman publik asli di tab baru (tanpa mode pratinjau)"
+              >
+                <ExternalLink size={12} />
+                <span>Buka Publik</span>
+              </a>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -71,20 +192,20 @@ export const DesktopStoreOwnerPreviewBar: React.FC<{
                   handleCloseDetail();
                 }
                 setView('admin');
-                const slug = getStoreSlug();
-                if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
+                const targetSlug = getStoreSlug();
+                if (targetSlug) window.history.pushState({}, '', `/${targetSlug}/admin/items`);
               }}
               style={{
                 backgroundColor: 'var(--primary)',
                 color: 'var(--on-primary, #ffffff)',
                 border: 'none',
-                padding: '0.35rem 0.95rem',
+                padding: '0.34rem 0.92rem',
                 borderRadius: '999px',
                 fontWeight: 800,
-                fontSize: '0.76rem',
+                fontSize: '0.75rem',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.4rem',
+                gap: '0.38rem',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
@@ -305,7 +426,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                         style={{ padding: '0.45rem 0.95rem', fontSize: '0.82rem', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}
                       >
                         <Eye size={14} />
-                        <span>Lihat Toko Publik</span>
+                        <span>Pratinjau Katalog</span>
                       </button>
                       <button
                         type="button"

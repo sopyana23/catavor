@@ -697,7 +697,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                               <SharedCatalogEmptyState
                                 device="mobile"
                                 storeTitle={settings.store_title}
-                                canCreate={Boolean(isStoreOwner)}
+                                canCreate={Boolean(isPublicPreviewMode && isStoreOwner)}
                                 onCreate={openCreateSheet}
                                 createLabel="Tambah Item Pertama"
                               />
@@ -924,7 +924,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             }
                                           />
 
-                                          {((filteredFaunas.length === 1 && itemIdx === 0) || itemIdx === 1) && (
+                                          {!isPublicPreviewMode && ((filteredFaunas.length === 1 && itemIdx === 0) || itemIdx === 1) && (
                                             <AdSenseUnit
                                               storePlan={settings?.plan}
                                               isAdminView={false}
@@ -936,16 +936,10 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                               slotType="header"
                                               style={{ gridColumn: '1 / -1' }}
                                               settings={{ ...platformSettings, ...settings }}
-                                              onUpgradeClick={() => {
-                                                if (isStoreOwner) {
-                                                  setActiveTab('admin');
-                                                  setAdminSubTab('subscription');
-                                                }
-                                              }}
                                             />
                                           )}
 
-                                          {itemIdx === 5 && filteredFaunas.length >= 6 && (
+                                          {!isPublicPreviewMode && itemIdx === 5 && filteredFaunas.length >= 6 && (
                                             <AdSenseUnit
                                               storePlan={settings?.plan}
                                               isAdminView={false}
@@ -957,12 +951,6 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                               slotType="infeed"
                                               style={{ gridColumn: '1 / -1' }}
                                               settings={{ ...platformSettings, ...settings }}
-                                              onUpgradeClick={() => {
-                                                if (isStoreOwner) {
-                                                  setActiveTab('admin');
-                                                  setAdminSubTab('subscription');
-                                                }
-                                              }}
                                             />
                                           )}
                                         </React.Fragment>
@@ -970,6 +958,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     </div>
 
                                     {/* Google AdSense Bottom Banner (Public Catalog Free Tier only) */}
+                                    {!isPublicPreviewMode && (
                                     <AdSenseUnit
                                       storePlan={settings?.plan}
                                       isAdminView={false}
@@ -980,13 +969,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       isBlacklisted={Boolean(settings?.is_blacklisted)}
                                       slotType="bottom"
                                       settings={{ ...platformSettings, ...settings }}
-                                      onUpgradeClick={() => {
-                                        if (isStoreOwner) {
-                                          setActiveTab('admin');
-                                          setAdminSubTab('subscription');
-                                        }
-                                      }}
                                     />
+                                    )}
 
                                     {/* Infinite Scroll loading indicator */}
                                     {(loadingMore || isFetchingMore) && (

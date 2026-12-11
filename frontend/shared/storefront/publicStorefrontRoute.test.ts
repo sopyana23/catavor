@@ -28,11 +28,29 @@ test('matches standard anonymous public storefront routes', () => {
   const customDomain = resolvePublicStorefrontRoute({ pathname: '/', customDomainSlug: 'dfunny' });
   assert.equal(customDomain.isPublicStorefront, true);
   assert.equal(customDomain.slug, 'dfunny');
+
+  // Strict public/preview separation: authenticated or saved admin sessions MUST still render pure public storefront on `/:slug`
+  const authedPublicCatalog = resolvePublicStorefrontRoute({ pathname: '/dfunny', hasSessionMarker: true });
+  assert.equal(authedPublicCatalog.isPublicStorefront, true);
+  assert.equal(authedPublicCatalog.isPreviewRoute, false);
+
+  const savedAdminPublicCatalog = resolvePublicStorefrontRoute({ pathname: '/dfunny/about', savedAdminView: true });
+  assert.equal(savedAdminPublicCatalog.isPublicStorefront, true);
+  assert.equal(savedAdminPublicCatalog.initialTab, 'about');
+  assert.equal(savedAdminPublicCatalog.isPreviewRoute, false);
 });
 
-test('routes authenticated sessions, admin paths, and platform portal pages to full workspace', () => {
-  assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny', hasSessionMarker: true }).isPublicStorefront, false);
-  assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny', savedAdminView: true }).isPublicStorefront, false);
+test('routes explicit preview routes, admin paths, and platform portal pages to full workspace', () => {
+  const previewRoot = resolvePublicStorefrontRoute({ pathname: '/dfunny/preview', hasSessionMarker: true });
+  assert.equal(previewRoot.isPublicStorefront, false);
+  assert.equal(previewRoot.isPreviewRoute, true);
+  assert.equal(previewRoot.slug, 'dfunny');
+
+  const previewAbout = resolvePublicStorefrontRoute({ pathname: '/u/dfunny/preview/about', hasSessionMarker: true });
+  assert.equal(previewAbout.isPublicStorefront, false);
+  assert.equal(previewAbout.isPreviewRoute, true);
+  assert.equal(previewAbout.slug, 'dfunny');
+
   assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny/admin' }).isPublicStorefront, false);
   assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny/admin/items' }).isPublicStorefront, false);
   assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny/login' }).isPublicStorefront, false);

@@ -13,6 +13,8 @@ import { fetchPublicPlatformSettings, resolveBrandingAssetSrc, seedPlatformBrand
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import type { TabletCatalogAdContext } from '../components/TabletStoreCatalog';
 import { isTokenExpired } from '../utils/auth';
+import { sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
+import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, trySilentCookieRefresh } from '../utils/authSync';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
@@ -615,7 +617,17 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
             const isGuestOnlyRoute = curPath === '/login' || curPath.endsWith('/login') || curPath === '/checkout' || curPath.startsWith('/checkout') || curPath === '/register' || curPath.startsWith('/register');
             if (isGuestOnlyRoute || ((curPath === '/admin' || isCatalogChooserRoute(curPath)) && !isPlatformAdmin(data.user))) {
               clearRegistrationDrafts();
-              const destination = resolveAuthenticatedRedirect(data.user);
+              const nextSafe = sanitizeInternalNextPath(new URLSearchParams(window.location.search).get('next'));
+              const nextSlug = nextSafe ? nextSafe.split('/').filter(Boolean)[0] : '';
+              const storesArr: any[] = Array.isArray(data.stores) ? data.stores : [];
+              const ownsNext = Boolean(
+                nextSafe &&
+                isPreviewPathname(nextSafe) &&
+                nextSlug &&
+                (storesArr.some((s: any) => s?.slug?.toLowerCase() === nextSlug.toLowerCase()) ||
+                  data.user?.store_slug?.toLowerCase() === nextSlug.toLowerCase())
+              );
+              const destination = ownsNext && nextSafe ? nextSafe : resolveAuthenticatedRedirect(data.user);
               const destPath = destination.split('?')[0].toLowerCase();
               if (destPath !== curPath) {
                 navigateTo(destination);

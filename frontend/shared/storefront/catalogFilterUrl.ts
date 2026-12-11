@@ -12,7 +12,7 @@
  * - Debounced search typing (`q`)    -> `replaceState` (avoids polluting Back stack per keystroke)
  */
 
-import { buildPublicStorePath } from '../custom-domain/hostContext.ts';
+import { buildPublicStorePath, buildStorefrontNavigationPath } from '../custom-domain/hostContext.ts';
 
 export type CatalogSortOption = 'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc';
 
@@ -212,8 +212,12 @@ export function buildCatalogFilterSearch(
 /**
  * Build canonical public path for About page (`/:slug/about` or `/about` on custom domain).
  */
-export function buildPublicAboutPath(slug: string, existingSearch: string = ''): string {
-  const basePath = buildPublicStorePath(slug, '/about');
+export function buildPublicAboutPath(
+  slug: string,
+  existingSearch: string = '',
+  options?: { isPreview?: boolean },
+): string {
+  const basePath = buildStorefrontNavigationPath(slug, '/about', { isPreview: options?.isPreview });
   // Preserve explicit ?view= switch when QA/previewing form factors; drop filter params on /about
   try {
     const cur = new URLSearchParams(existingSearch || '');
@@ -232,9 +236,12 @@ export function syncCatalogFilterToBrowserUrl(
   slug: string,
   state: Partial<CatalogFilterUrlState>,
   mode: 'push' | 'replace',
+  options?: { isPreview?: boolean },
 ): string | null {
   if (typeof window === 'undefined' || !slug) return null;
-  const basePath = buildPublicStorePath(slug);
+  const basePath = options?.isPreview
+    ? buildStorefrontNavigationPath(slug, '', { isPreview: true })
+    : buildPublicStorePath(slug);
   const nextSearch = buildCatalogFilterSearch(state, window.location.search, { preserveItem: true });
   const nextUrl = `${basePath}${nextSearch}`;
   const currentUrl = `${window.location.pathname}${window.location.search}`;

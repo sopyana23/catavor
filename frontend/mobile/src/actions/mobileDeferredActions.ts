@@ -20,6 +20,8 @@ import { buildFreshStoreSettingsSeed, clearCatalogChooserNotice, hasPendingCatal
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
+import { canManageDetailItem, sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
+import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 
 export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.FormEvent) {
   const {
@@ -523,20 +525,26 @@ export async function runProcessGoogleUserPayload(ctx: Record<string, any>, goog
             return;
           }
 
-          // Case 2: Restored redirect
+          // Case 2: Restored redirect (supports /admin and /:slug/preview)
           try {
+            const urlNext = typeof window !== 'undefined' ? sanitizeInternalNextPath(new URLSearchParams(window.location.search).get('next')) : null;
             const savedRedirect = sessionStorage.getItem('catavor_auth_redirect');
-            if (savedRedirect) {
-              sessionStorage.removeItem('catavor_auth_redirect');
-              const parsed = JSON.parse(savedRedirect);
-              if (parsed.path && parsed.path.includes('/admin')) {
-                const pathSlug = parsed.path.split('/').filter(Boolean)[0];
+            const parsed = savedRedirect ? JSON.parse(savedRedirect) : null;
+            if (savedRedirect) sessionStorage.removeItem('catavor_auth_redirect');
+            const candidatePath = sanitizeInternalNextPath(urlNext || parsed?.path || '');
+            if (candidatePath && (candidatePath.includes('/admin') || isPreviewPathname(candidatePath))) {
+              const pathSlug = candidatePath.split('/').filter(Boolean)[0];
+              const avail: any[] = Array.isArray(data.stores) ? data.stores : (data.user?.stores || []);
+              const ownsTarget = !pathSlug || isReservedStoreSlug(pathSlug) ||
+                avail.some((s: any) => s?.slug?.toLowerCase() === pathSlug.toLowerCase()) ||
+                data.user?.store_slug?.toLowerCase() === pathSlug.toLowerCase();
+              if (ownsTarget) {
                 if (pathSlug && !isReservedStoreSlug(pathSlug)) {
                   saveUserActiveSlug(data.user.id, pathSlug);
                   localStorage.setItem('catavor_active_slug', pathSlug);
                 }
                 broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
-                window.location.href = parsed.path;
+                window.location.href = candidatePath;
                 return;
               }
             }
@@ -605,8 +613,10 @@ export async function runProcessGoogleUserPayload(ctx: Record<string, any>, goog
 export async function runOpenEditSheet(ctx: Record<string, any>, rawItem: Fauna) {
   const {
     activeMobileEditHydrateIdRef,
+    activeTab,
     catalogMetrics,
     getStoreSlug,
+    isStoreOwner,
     lastPaidPriceRef,
     setActiveTab,
     setAdminSubTab,
@@ -636,6 +646,20 @@ export async function runOpenEditSheet(ctx: Record<string, any>, rawItem: Fauna)
     typeDraftsRef,
   } = ctx;
 
+    const inPreview = typeof window !== 'undefined' && isPreviewPathname(window.location.pathname);
+    if (!canManageDetailItem({
+      isPublicStorefront: activeTab !== 'admin' && !inPreview,
+      isAdminView: activeTab === 'admin',
+      isPreviewAuthorized: inPreview && Boolean(isStoreOwner),
+      isVerifiedStoreOwner: Boolean(isStoreOwner),
+      item: rawItem as any,
+      activeStoreId: settings?.id,
+      activeStoreSlug: storeSlug || getStoreSlug?.() || '',
+    })) {
+      showToast('Anda tidak memiliki izin untuk mengedit item katalog ini.', 'error');
+      return;
+    }
+
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
       showToast('Edit item nonaktif: toko dibekukan', 'error');
       return;
@@ -663,7 +687,7 @@ export async function runOpenEditSheet(ctx: Record<string, any>, rawItem: Fauna)
       activeMobileEditHydrateIdRef.current = rawItem.id;
       try {
         const slug = storeSlug || getStoreSlug() || '';
-        const res = await apiClient.get<any>(`/products/${rawItem.id}`, { slug });
+        const res = await apiClient.get<any>(`/products/${rawItem.id}`, slug ? { slug } : undefined);
         if (activeMobileEditHydrateIdRef.current !== rawItem.id) return;
         if (res && res.success && res.data) {
           item = res.data;

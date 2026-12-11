@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { analyzeAboutContent } from '../../../shared/theme/aboutLayoutIntelligence';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
-import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { buildStorefrontNavigationPath, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import type { BrandMediaKind } from '../../../shared/media/brandMediaLightbox';
 import { smartBack } from '../utils/navigation';
@@ -228,7 +228,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                 onBackToCatalog();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 if (currentSlug) {
-                  window.history.replaceState({}, '', buildPublicStorePath(currentSlug));
+                  window.history.replaceState({}, '', buildStorefrontNavigationPath(currentSlug, '', { isPreview: isPreviewPathname(window.location.pathname) }));
                 }
               });
             }}

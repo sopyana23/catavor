@@ -42,6 +42,7 @@ export interface DesktopPublicOverlayModalsProps {
   handleSafeExternalRedirect: any;
   handleShareItem: any;
   handleShareStore: any;
+  isPublicPreviewMode?: boolean;
   isStoreOwner: any;
   isSubmittingReport: any;
   platformSettings: any;
@@ -89,6 +90,7 @@ export const DesktopPublicOverlayModals: React.FC<DesktopPublicOverlayModalsProp
   handleSafeExternalRedirect,
   handleShareItem,
   handleShareStore,
+  isPublicPreviewMode = false,
   isStoreOwner,
   isSubmittingReport,
   platformSettings,
@@ -476,8 +478,10 @@ Terima kasih.`;
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => {
-                                    if (!isStoreOwner) {
+                                    if (!isPublicPreviewMode) {
                                       trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name, platform: link.platform });
+                                    } else {
+                                      showToast('Mode Pratinjau: Membuka uji tautan toko online (tidak dihitung ke analitik)', 'info');
                                     }
                                     handleSafeExternalRedirect(link.url, e);
                                   }}
@@ -562,8 +566,10 @@ Terima kasih.`;
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => {
-                                    if (!isStoreOwner) {
+                                    if (!isPublicPreviewMode) {
                                       trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name, platform: singleLink.platform });
+                                    } else {
+                                      showToast('Mode Pratinjau: Membuka uji tautan toko online (tidak dihitung ke analitik)', 'info');
                                     }
                                     handleSafeExternalRedirect(singleLink.url, e);
                                   }}
@@ -622,8 +628,8 @@ Terima kasih.`;
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={() => {
-                                    if (isStoreOwner) {
-                                      showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+                                    if (isPublicPreviewMode) {
+                                      showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
                                     } else {
                                       trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type);
                                     }
@@ -703,8 +709,8 @@ Terima kasih.`;
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => {
-                                  if (isStoreOwner) {
-                                    showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+                                  if (isPublicPreviewMode) {
+                                    showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
                                   } else {
                                     trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type);
                                   }

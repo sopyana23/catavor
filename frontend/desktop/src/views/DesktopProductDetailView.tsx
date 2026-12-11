@@ -1,6 +1,7 @@
 import React from 'react';
 import '../styles/storefrontDetail.css';
-import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { buildPublicStorePath, buildStorefrontNavigationPath, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { canManageDetailItem } from '../../../shared/auth/storeOwnership';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
@@ -158,7 +159,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
                         else window.history.replaceState({}, '', '/admin');
                       } else {
-                        if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
+                        if (slug) window.history.replaceState({}, '', buildStorefrontNavigationPath(slug, '', { isPreview: isPreviewPathname(window.location.pathname) }));
                         else window.history.replaceState({}, '', '/');
                       }
                     });
@@ -193,7 +194,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
                           else window.history.replaceState({}, '', '/admin');
                         } else {
-                          if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
+                          if (slug) window.history.replaceState({}, '', buildStorefrontNavigationPath(slug, '', { isPreview: isPreviewPathname(window.location.pathname) }));
                           else window.history.replaceState({}, '', '/');
                         }
                       });
@@ -336,7 +337,15 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
 
               {showDetailActionDropdown && (() => {
                 const isInAdminContext = view === 'admin' || window.location.pathname.toLowerCase().includes('/admin');
-                const canManageItem = Boolean(view === 'admin' || isStoreOwner);
+                const canManageItem = canManageDetailItem({
+                  isPublicStorefront: !isInAdminContext && !isPublicPreviewMode,
+                  isAdminView: isInAdminContext,
+                  isPreviewAuthorized: Boolean(isPublicPreviewMode),
+                  isVerifiedStoreOwner: Boolean(isStoreOwner),
+                  item: selectedFauna,
+                  activeStoreId: settings?.id,
+                  activeStoreSlug: storeSlug || getStoreSlug() || '',
+                });
 
                 return (
                   <div
@@ -603,7 +612,15 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                     </span>
                   </div>
                 </div>
-                {(view === 'admin' || isStoreOwner) && (
+                {canManageDetailItem({
+                  isPublicStorefront: !isAdminDetail && !isPublicPreviewMode,
+                  isAdminView: isAdminDetail,
+                  isPreviewAuthorized: Boolean(isPublicPreviewMode),
+                  isVerifiedStoreOwner: Boolean(isStoreOwner),
+                  item: selectedFauna,
+                  activeStoreId: settings?.id,
+                  activeStoreSlug: storeSlug || getStoreSlug() || '',
+                }) && (
                   <button
                     type="button"
                     onClick={() => openArchiveConfirmModal(selectedFauna, true)}
@@ -1162,7 +1179,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
                           else window.history.replaceState({}, '', '/admin');
                         } else {
-                          if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
+                          if (slug) window.history.replaceState({}, '', buildStorefrontNavigationPath(slug, '', { isPreview: isPreviewPathname(window.location.pathname) }));
                           else window.history.replaceState({}, '', '/');
                         }
                       });
@@ -1286,7 +1303,15 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                 </>
               ) : (
                 <>
-                  {isStoreOwner && (
+                  {canManageDetailItem({
+                    isPublicStorefront: !isAdminDetail && !isPublicPreviewMode,
+                    isAdminView: isAdminDetail,
+                    isPreviewAuthorized: Boolean(isPublicPreviewMode),
+                    isVerifiedStoreOwner: Boolean(isStoreOwner),
+                    item: selectedFauna,
+                    activeStoreId: settings?.id,
+                    activeStoreSlug: storeSlug || getStoreSlug() || '',
+                  }) && (
                     <button
                       type="button"
                       disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
@@ -1326,8 +1351,8 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       if (selectedFauna.product_type === 'property') {
                         const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
                         if (itemWA.cleanNumber) {
-                          if (isStoreOwner) {
-                            showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
+                          if (isPublicPreviewMode) {
+                            showToast('Mode Pratinjau: Membuka uji tautan WhatsApp (klik tidak dihitung ke analitik)', 'info');
                           } else {
                             trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
                           }

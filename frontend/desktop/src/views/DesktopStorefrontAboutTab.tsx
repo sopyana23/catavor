@@ -1,7 +1,7 @@
 import React from 'react';
 import '../styles/storefrontAbout.css';
 import '../../../shared/theme/storefrontAboutLayouts.css';
-import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { buildStorefrontNavigationPath, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { analyzeAboutContent } from '../../../shared/theme/aboutLayoutIntelligence';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
@@ -102,7 +102,7 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                             setActivePublicTab('catalog');
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                             if (slug) {
-                              window.history.replaceState({}, '', buildPublicStorePath(slug));
+                              window.history.replaceState({}, '', buildStorefrontNavigationPath(slug, '', { isPreview: isPreviewPathname(window.location.pathname) }));
                             }
                           });
                         }}

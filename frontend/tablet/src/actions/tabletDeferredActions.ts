@@ -3,6 +3,8 @@ import { RESERVED_SLUGS } from '../utils/tabletRouteHelpers';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { persistSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { focusFieldByKey, validateLoginFields } from '../../../shared/validation/commonFormValidation';
+import { sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
+import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { broadcastAuthEvent, resolveAuthenticatedRedirect, saveUserActiveSlug } from '../utils/authSync';
 import { isPlatformAdmin } from '../utils/rbac';
 
@@ -76,7 +78,17 @@ export async function runHandleLoginSubmit(e: React.FormEvent, ctx: any) {
 
         setLoginEmail('');
         setLoginPassword('');
-        const destination = resolveAuthenticatedRedirect(json.user, targetSlug);
+        const rawNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
+        const nextSafe = sanitizeInternalNextPath(rawNext);
+        const nextSlug = nextSafe ? nextSafe.split('/').filter(Boolean)[0] : '';
+        const ownsNextSlug = Boolean(
+          nextSafe &&
+          isPreviewPathname(nextSafe) &&
+          nextSlug &&
+          (availableStores.some((s: any) => s?.slug?.toLowerCase() === nextSlug.toLowerCase()) ||
+            json.user?.store_slug?.toLowerCase() === nextSlug.toLowerCase())
+        );
+        const destination = ownsNextSlug && nextSafe ? nextSafe : resolveAuthenticatedRedirect(json.user, targetSlug);
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: json.user?.id || '0', token: COOKIE_SESSION_MARKER });
         navigateTo(destination);
       } else {
