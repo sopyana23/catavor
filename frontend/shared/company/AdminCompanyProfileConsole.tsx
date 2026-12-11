@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { resolvePlatformIdentity } from '../platform/companyProfile';
+import { applyPhoneInputWithCaret, formatPhoneInputText } from '../whatsapp/quickStoreWhatsApp';
 
 export interface AdminCompanyProfileConsoleProps {
   token: string;
@@ -323,10 +324,15 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
               <span>WhatsApp Bantuan Resmi (Format 628...)</span>
             </label>
             <input
-              type="text"
-              value={form.platform_official_whatsapp}
-              onChange={(e) => updateField('platform_official_whatsapp', e.target.value)}
-              placeholder="62811220227"
+              type="tel"
+              inputMode="tel"
+              value={formatPhoneInputText(form.platform_official_whatsapp)}
+              onChange={(e) => {
+                applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                  updateField('platform_official_whatsapp', formatted.replace(/[^0-9]/g, ''))
+                );
+              }}
+              placeholder="62 811 2202 27"
               style={inputStyle}
             />
           </div>
@@ -351,10 +357,20 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
               <span>Nomor Telepon Kantor (Opsional)</span>
             </label>
             <input
-              type="text"
+              type="tel"
+              inputMode="tel"
               value={form.company_phone}
-              onChange={(e) => updateField('company_phone', e.target.value)}
-              placeholder="Contoh: (021) 555-0123"
+              onChange={(e) => {
+                const rawVal = e.target.value;
+                if (/^[0-9\s+]*$/.test(rawVal)) {
+                  applyPhoneInputWithCaret(e.currentTarget, rawVal, (formatted) =>
+                    updateField('company_phone', formatted)
+                  );
+                } else {
+                  updateField('company_phone', rawVal);
+                }
+              }}
+              placeholder="Contoh: 021 555 0123 atau (021) 555 0123"
               style={inputStyle}
             />
           </div>

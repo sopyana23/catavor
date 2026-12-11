@@ -420,14 +420,33 @@ export function parseWAContacts(raw: string | null | undefined): WAContactItem[]
 
 export function formatPhoneNumber(num: string | null | undefined): string {
   if (!num) return '-';
-  const clean = num.replace(/\D/g, '');
+  const str = num.trim();
+  if (!str) return '-';
+  const clean = str.replace(/\D/g, '');
+  if (!clean) return str;
+
   if (clean.startsWith('62')) {
-    return '+62 ' + clean.slice(2).replace(/(\d{3,4})(\d{4})(\d{0,4})/, '$1-$2-$3').replace(/-$/, '');
+    const main = clean.slice(2);
+    if (!main) return '+62';
+    const head = main.slice(0, 3);
+    const tail = main.slice(3).match(/.{1,4}/g) || [];
+    return `+62 ${[head, ...tail].filter(Boolean).join(' ')}`;
   }
-  if (clean.startsWith('08')) {
-    return '08' + clean.slice(2).replace(/(\d{2})(\d{4})(\d{0,4})/, '$1-$2-$3').replace(/-$/, '');
+
+  if (clean.startsWith('0')) {
+    const head = clean.slice(0, 4);
+    const tail = clean.slice(4).match(/.{1,4}/g) || [];
+    return [head, ...tail].filter(Boolean).join(' ');
   }
-  return num;
+
+  if (clean.startsWith('8')) {
+    const head = clean.slice(0, 3);
+    const tail = clean.slice(3).match(/.{1,4}/g) || [];
+    return [head, ...tail].filter(Boolean).join(' ');
+  }
+
+  const chunks = clean.match(/.{1,4}/g) || [];
+  return (str.startsWith('+') ? '+' : '') + chunks.join(' ');
 }
 
 export function getAvailabilityStatusOptions(productType: ItemCategoryType = 'physical'): Array<{ value: string; label: string; desc: string }> {

@@ -3,6 +3,7 @@ import { REKBER_FACTORY_DEFAULTS } from '../utils/platformPortalHelpers';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/upload/deferredImageUpload';
+import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SafeImage } from '../components/SafeImage';
@@ -1726,13 +1727,18 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         Nomor WhatsApp Resmi Admin Rekber Syariah
                       </label>
                       <input
-                        type="text"
-                        value={googleSettings.rekber_wa_number || ''}
-                        onChange={(e) => setGoogleSettings(prev => ({
-                          ...prev,
-                          rekber_wa_number: e.target.value.replace(/[^0-9]/g, '')
-                        }))}
-                        placeholder="Contoh: 62811220227 (Default resmi rekbersyariah.com)"
+                        type="tel"
+                        inputMode="tel"
+                        value={formatPhoneInputText(googleSettings.rekber_wa_number || '')}
+                        onChange={(e) => {
+                          applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                            setGoogleSettings(prev => ({
+                              ...prev,
+                              rekber_wa_number: formatted.replace(/[^0-9]/g, '')
+                            }))
+                          );
+                        }}
+                        placeholder="Contoh: 62 811 2202 27 (Default resmi rekbersyariah.com)"
                         className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
                         style={{
                           width: '100%',
@@ -1742,12 +1748,14 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                           backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : '#ffffff',
                           color: theme.textPrimary,
                           fontSize: '0.8rem',
+                          fontVariantNumeric: 'tabular-nums',
+                          letterSpacing: '0.02em',
                           outline: 'none',
                           boxSizing: 'border-box'
                         }}
                       />
                       <span style={{ fontSize: '0.68rem', color: theme.textMuted }}>
-                        Format internasional tanpa tanda '+' atau spasi (misal: 6281234567890). Dicantumkan pada pesan permohonan.
+                        Format internasional diawali 62 (contoh: 62 812 3456 7890). Spasi tampil otomatis untuk memudahkan verifikasi.
                       </span>
                     </div>
 

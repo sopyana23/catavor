@@ -1,6 +1,8 @@
 import React from 'react';
 import { CheckCircle2, Copy, MessageCircle } from 'lucide-react';
 import {
+  applyPhoneInputWithCaret,
+  formatPhoneInputText,
   formatWhatsAppPreview,
   normalizeQuickWANumber,
   validateStoreWhatsAppNumber,
@@ -35,12 +37,13 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
   surface = 'light',
   compact = false,
   enterKeyHint = 'next',
-  placeholder = '0812-3456-7890',
+  placeholder = '812 3456 7890',
   hintText = 'Dipakai otomatis untuk tombol pesan & Rekber di item katalog. Nomor yang sama boleh dipakai di beberapa katalog.',
   reuseSuggestion = null,
   dataFieldKey
 }) => {
   const isLight = surface === 'light';
+  const displayValue = formatPhoneInputText(value, { strip62Prefix: true });
   const trimmed = (value || '').trim();
   const check = trimmed ? validateStoreWhatsAppNumber(trimmed) : null;
   const isValid = Boolean(check?.valid && !error);
@@ -174,10 +177,9 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={describedBy}
           placeholder={placeholder}
-          value={value}
+          value={displayValue}
           onChange={(e) => {
-            const sanitized = e.target.value.replace(/[^\d+\-\s()]/g, '');
-            onChange(sanitized);
+            applyPhoneInputWithCaret(e.currentTarget, e.target.value, onChange, { strip62Prefix: true });
           }}
           style={{
             flex: 1,
@@ -190,7 +192,8 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
             color: textColor,
             fontSize: compact ? '0.88rem' : '0.9rem',
             fontWeight: 600,
-            letterSpacing: '0.01em',
+            fontVariantNumeric: 'tabular-nums',
+            letterSpacing: '0.03em',
             outline: 'none',
             boxSizing: 'border-box'
           }}
@@ -249,7 +252,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
       {showReuseButton && reuseSuggestion && (
         <button
           type="button"
-          onClick={() => onChange(reuseSuggestion.cleanDigits)}
+          onClick={() => onChange(formatPhoneInputText(reuseSuggestion.cleanDigits, { strip62Prefix: true }))}
           style={{
             alignSelf: 'flex-start',
             marginTop: '0.1rem',

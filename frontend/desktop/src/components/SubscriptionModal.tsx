@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { revokePendingBlobUrl } from '../../../shared/upload/deferredImageUpload';
+import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { 
   Check, 
   X, 
@@ -2622,13 +2623,20 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                 </label>
                                 <input
                                   type="tel"
-                                  placeholder="Contoh: 081234567890"
-                                  value={senderPhone}
-                                  onChange={(e) => setSenderPhone(e.target.value)}
+                                  inputMode="tel"
+                                  placeholder="Contoh: 0812 3456 7890"
+                                  value={formatPhoneInputText(senderPhone)}
+                                  onChange={(e) => {
+                                    applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                                      setSenderPhone(formatted)
+                                    );
+                                  }}
                                   style={{
                                     width: '100%',
                                     padding: '0.55rem 0.75rem',
                                     fontSize: '0.82rem',
+                                    fontVariantNumeric: 'tabular-nums',
+                                    letterSpacing: '0.02em',
                                     borderRadius: '0.5rem',
                                     background: 'var(--bg-deep)',
                                     border: '1px solid var(--border-light)',

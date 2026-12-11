@@ -54,16 +54,102 @@ export function validateStoreWhatsAppNumber(raw: string): { valid: boolean; norm
   return { valid: true, normalized };
 }
 
-/** Format normalized international digits (e.g. 6281234567890) into clean readable preview (+62 812-3456-7890). */
+/** Group Indonesian national mobile digits (after 0 or 62, e.g. 897968766577 -> 897 9687 6657 7). */
+export function groupIndonesianNationalDigits(nationalDigits: string): string {
+  const clean = (nationalDigits || '').replace(/\D/g, '');
+  if (!clean) return '';
+  if (clean.length <= 3) return clean;
+  const head = clean.slice(0, 3);
+  const restChunks = clean.slice(3).match(/.{1,4}/g) || [];
+  return [head, ...restChunks].filter(Boolean).join(' ');
+}
+
+/**
+ * Format phone input value with clean spaces for effortless human verification across all devices.
+ * Preserves user typing progression (08xx, 8xx, 628xx, +62 8xx, or foreign country codes).
+ */
+export function formatPhoneInputText(
+  raw: string | null | undefined,
+  options?: { strip62Prefix?: boolean }
+): string {
+  const str = String(raw || '');
+  const trimmed = str.trim();
+  if (!trimmed) return '';
+
+  const hasLeadingPlus = trimmed.startsWith('+');
+  let digits = trimmed.replace(/\D/g, '');
+  if (!digits) return hasLeadingPlus && !options?.strip62Prefix ? '+' : '';
+
+  if (options?.strip62Prefix && digits.startsWith('62') && (hasLeadingPlus || digits.length >= 9)) {
+    digits = digits.slice(2);
+    if (!digits) return '';
+  }
+
+  if (digits.startsWith('62') && !options?.strip62Prefix) {
+    const rest = digits.slice(2);
+    const prefix = hasLeadingPlus ? '+62' : '62';
+    const grouped = groupIndonesianNationalDigits(rest);
+    return grouped ? `${prefix} ${grouped}` : prefix;
+  }
+
+  if (digits.startsWith('0')) {
+    if (digits.length <= 4) return digits;
+    const head = digits.slice(0, 4);
+    const restChunks = digits.slice(4).match(/.{1,4}/g) || [];
+    return [head, ...restChunks].filter(Boolean).join(' ');
+  }
+
+  if (digits.startsWith('8')) {
+    const grouped = groupIndonesianNationalDigits(digits);
+    return hasLeadingPlus && !options?.strip62Prefix ? `+${grouped}` : grouped;
+  }
+
+  const chunks = digits.match(/.{1,4}/g) || [];
+  return `${hasLeadingPlus && !options?.strip62Prefix ? '+' : ''}${chunks.join(' ')}`;
+}
+
+/**
+ * Format a controlled <input> phone value with spaces while restoring the user's exact digit caret position.
+ */
+export function applyPhoneInputWithCaret(
+  inputEl: HTMLInputElement | null,
+  rawNextValue: string,
+  onCommit: (formatted: string) => void,
+  options?: { strip62Prefix?: boolean }
+): string {
+  const selStart = inputEl?.selectionStart ?? rawNextValue.length;
+  const digitsBeforeCaret = rawNextValue.slice(0, selStart).replace(/\D/g, '').length;
+  const formatted = formatPhoneInputText(rawNextValue, options);
+  onCommit(formatted);
+
+  if (inputEl && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => {
+      let nextPos = 0;
+      if (digitsBeforeCaret === 0 && selStart > 0 && formatted.startsWith('+')) {
+        nextPos = 1;
+      } else {
+        let seen = 0;
+        while (nextPos < formatted.length && seen < digitsBeforeCaret) {
+          if (/\d/.test(formatted[nextPos])) seen++;
+          nextPos++;
+        }
+      }
+      try {
+        inputEl.setSelectionRange(nextPos, nextPos);
+      } catch {
+        // Ignore on inputs that disallow programmatic selection ranges
+      }
+    });
+  }
+  return formatted;
+}
+
+/** Format normalized international digits (e.g. 6281234567890) into clean spaced preview (+62 812 3456 7890). */
 export function formatWhatsAppPreview(rawOrNormalized: string): string {
   const normalized = normalizeQuickWANumber(rawOrNormalized);
   if (!normalized) return '';
   if (normalized.startsWith('62') && normalized.length >= 10) {
-    const rest = normalized.slice(2);
-    const p1 = rest.slice(0, 3);
-    const p2 = rest.slice(3, 7);
-    const p3 = rest.slice(7);
-    return `+62 ${[p1, p2, p3].filter(Boolean).join('-')}`;
+    return `+62 ${groupIndonesianNationalDigits(normalized.slice(2))}`.trim();
   }
   return `+${normalized.replace(/(\d{3,4})(?=\d)/g, '$1 ')}`.trim();
 }
@@ -288,7 +374,7 @@ export function resolveStoreDisplayWhatsApp(raw: string | null | undefined): Sto
 
   return {
     cleanDigits,
-    displayText: `+${cleanDigits}`,
+    displayText: formatWhatsAppPreview(cleanDigits),
     label: primary.label,
     totalContacts: candidates.length,
     extraCount: Math.max(0, candidates.length - 1),

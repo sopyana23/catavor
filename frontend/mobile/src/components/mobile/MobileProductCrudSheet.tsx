@@ -20,7 +20,7 @@ import {
 } from '../../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../../shared/catalog/itemFormValidation';
 import { VideoPreviewInput } from '../VideoEmbed';
-import { getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
+import { applyPhoneInputWithCaret, formatPhoneInputText, getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { LazyRichTextarea as RichTextarea } from '../LazyRichTextarea';
 import React from 'react';
 
@@ -2441,12 +2441,14 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                               <input
                                 ref={inlineStoreWaInputRef}
                                 type="tel"
-                                inputMode="numeric"
+                                inputMode="tel"
                                 className="form-input"
-                                placeholder="Contoh: 081234567890 atau 628123456789"
-                                value={inlineStoreWaNumber}
+                                placeholder="Contoh: 0812 3456 7890 atau 62 812 3456 7890"
+                                value={formatPhoneInputText(inlineStoreWaNumber)}
                                 onChange={(e) => {
-                                  setInlineStoreWaNumber(e.target.value);
+                                  applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                                    setInlineStoreWaNumber(formatted)
+                                  );
                                   if (inlineStoreWaError) setInlineStoreWaError(null);
                                 }}
                                 style={{
@@ -2458,6 +2460,8 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                                   backgroundColor: 'var(--bg-deep)',
                                   color: 'var(--text-primary)',
                                   fontSize: '0.84rem',
+                                  fontVariantNumeric: 'tabular-nums',
+                                  letterSpacing: '0.02em',
                                   boxSizing: 'border-box'
                                 }}
                               />

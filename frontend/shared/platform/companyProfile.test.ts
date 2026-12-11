@@ -19,7 +19,7 @@ test('resolvePlatformIdentity resolves custom brand, PT, address, contacts, and 
   assert.equal(identity.companyAddress, 'Jl. Sudirman No. 10, Jakarta');
   assert.equal(identity.companyPhone, '(021) 500-1234');
   assert.equal(identity.officialWhatsappDigits, '6281234567890');
-  assert.equal(identity.officialWhatsappFormatted, '+62 812-3456-7890');
+  assert.equal(identity.officialWhatsappFormatted, '+62 812 3456 7890');
   assert.equal(identity.officialEmail, 'support@nusamarket.id');
   assert.ok(identity.copyrightText.includes('NusaMarket'));
   assert.ok(identity.copyrightText.includes('PT Nusantara Niaga Digital'));

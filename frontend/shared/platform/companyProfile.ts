@@ -33,11 +33,13 @@ export function formatIndonesianPhoneDigits(raw: string | undefined | null): { d
 
   if (clean.startsWith('62')) {
     const national = clean.slice(2);
-    if (national.length <= 4) return { digits: clean, formatted: `+62 ${national}` };
-    if (national.length <= 8) return { digits: clean, formatted: `+62 ${national.slice(0, 3)}-${national.slice(3)}` };
-    return { digits: clean, formatted: `+62 ${national.slice(0, 3)}-${national.slice(3, 7)}-${national.slice(7)}` };
+    if (national.length <= 3) return { digits: clean, formatted: national ? `+62 ${national}` : '+62' };
+    const head = national.slice(0, 3);
+    const tail = national.slice(3).match(/.{1,4}/g) || [];
+    return { digits: clean, formatted: `+62 ${[head, ...tail].join(' ')}` };
   }
-  return { digits: clean, formatted: `+${clean}` };
+  const chunks = clean.match(/.{1,4}/g) || [clean];
+  return { digits: clean, formatted: `+${chunks.join(' ')}` };
 }
 
 export function resolvePlatformIdentity(settings?: Record<string, string | undefined | null> | null): ResolvedPlatformIdentity {

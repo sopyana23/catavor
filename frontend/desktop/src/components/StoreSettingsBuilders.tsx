@@ -10,6 +10,7 @@ import {
   type OperationalHoursData,
   type WAContactItem
 } from '../constants/catalogDomainConstants';
+import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
 
 export function WhatsAppContactsManager({ 
   value, 
@@ -177,15 +178,20 @@ export function WhatsAppContactsManager({
 
               <div>
                 <label style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700, display: 'block', marginBottom: '0.3rem' }}>
-                  Nomor WA (Contoh: 628123456789)
+                  Nomor WA (Contoh: 62 812 3456 7890)
                 </label>
                 <input 
-                  type="text" 
+                  type="tel" 
+                  inputMode="tel"
                   className="form-input"
-                  placeholder="628123456789"
-                  value={c.number}
-                  onChange={(e) => handleItemChange(idx, 'number', e.target.value)}
-                  style={{ padding: '0.5rem 0.75rem', fontSize: '0.85rem' }}
+                  placeholder="62 812 3456 7890"
+                  value={formatPhoneInputText(c.number)}
+                  onChange={(e) => {
+                    applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                      handleItemChange(idx, 'number', formatted)
+                    );
+                  }}
+                  style={{ padding: '0.5rem 0.75rem', fontSize: '0.85rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '0.02em' }}
                 />
               </div>
             </div>

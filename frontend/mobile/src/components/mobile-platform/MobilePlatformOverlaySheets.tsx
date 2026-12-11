@@ -5,6 +5,7 @@ import { UninitializedGatewayOrderNotice, GatewaySyncFeedbackBanner } from '../.
 import { AuthenticatedProofImage } from '../../../../shared/finance/AuthenticatedProofImage';
 import { MobileCustomSelect, MobileSheetStack } from '../MobileCustomSelect';
 import { SUPPORT_TEMPLATE_CATEGORIES } from '../../../../shared/support/supportHelpers';
+import { formatPhoneNumber } from '../../utils/mobileAppConstants';
 
 const DocumentPreviewModal = React.lazy(() => import('../DocumentPreviewModal').then((m) => ({ default: m.DocumentPreviewModal })));
 
@@ -993,7 +994,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         }}
                       >
                         <MessageSquare size={13} />
-                        <span>Hubungi WA ({d.senderPhone})</span>
+                        <span>Hubungi WA ({formatPhoneNumber(d.senderPhone)})</span>
                       </a>
                     )}
                     {d.storeSlug && (
@@ -1152,7 +1153,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         </div>
                         <div>
                           <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nomor WhatsApp Pengirim</span>
-                          <strong style={{ color: theme.textPrimary }}>{d.senderPhone || '-'}</strong>
+                          <strong style={{ color: theme.textPrimary }}>{d.senderPhone ? formatPhoneNumber(d.senderPhone) : '-'}</strong>
                         </div>
                       </div>
                       {d.notes && (
@@ -1182,7 +1183,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         </div>
                         <div>
                           <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nomor WhatsApp Pengirim</span>
-                          <strong style={{ color: theme.textPrimary }}>{d.senderPhone || '-'}</strong>
+                          <strong style={{ color: theme.textPrimary }}>{d.senderPhone ? formatPhoneNumber(d.senderPhone) : '-'}</strong>
                         </div>
                       </div>
                       {d.notes && (

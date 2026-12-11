@@ -7,6 +7,7 @@ import { checkUrlSecurity } from '../../utils/urlSecurity';
 import { resolveCatalogShareUrl, copyCatalogShareUrl } from '../../../../shared/custom-domain/catalogShare';
 import { UnifiedShareModal } from '../../../../shared/share/UnifiedShareModal';
 import { MobileCustomSelect } from '../MobileCustomSelect';
+import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 
 export function OfficialWebsiteCard({
   url,
@@ -1035,15 +1036,20 @@ export function WhatsAppContactsManager({
 
               <div>
                 <label style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 700, display: 'block', marginBottom: '0.2rem' }}>
-                  Nomor WA (Contoh: 628123456789)
+                  Nomor WA (Contoh: 62 812 3456 7890)
                 </label>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="tel"
                   className="form-input"
-                  placeholder="628123456789"
-                  value={c.number}
-                  onChange={(e) => handleItemChange(idx, 'number', e.target.value)}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
+                  placeholder="62 812 3456 7890"
+                  value={formatPhoneInputText(c.number)}
+                  onChange={(e) => {
+                    applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                      handleItemChange(idx, 'number', formatted)
+                    );
+                  }}
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '0.02em' }}
                 />
               </div>
             </div>

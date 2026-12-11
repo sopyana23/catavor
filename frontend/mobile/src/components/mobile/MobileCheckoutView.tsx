@@ -862,7 +862,7 @@ export const MobileCheckoutView: React.FC<MobileCheckoutViewProps> = ({ ctx }) =
                                 <input
                                   type="text"
                                   className="form-input"
-                                  placeholder="Contoh: WA 08123456789 - a.n Budi"
+                                  placeholder="Contoh: WA 0812 3456 789 - a.n Budi"
                                   value={paymentProofNote}
                                   onChange={(e) => setPaymentProofNote(e.target.value)}
                                 />

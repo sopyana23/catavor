@@ -16,7 +16,7 @@ import {
   parseMeasuredValue,
 } from '../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../shared/catalog/itemFormValidation';
-import { getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { applyPhoneInputWithCaret, formatPhoneInputText, getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { LazyRichTextarea as RichTextarea } from '../components/LazyRichTextarea';
 import { VideoPreviewInput } from '../components/VideoEmbed';
@@ -2199,12 +2199,14 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                               <input
                                 ref={inlineStoreWaInputRef}
                                 type="tel"
-                                inputMode="numeric"
+                                inputMode="tel"
                                 className="form-input"
-                                placeholder="Contoh: 081234567890 atau 628123456789"
-                                value={inlineStoreWaNumber}
+                                placeholder="Contoh: 0812 3456 7890 atau 62 812 3456 7890"
+                                value={formatPhoneInputText(inlineStoreWaNumber)}
                                 onChange={(e) => {
-                                  setInlineStoreWaNumber(e.target.value);
+                                  applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                                    setInlineStoreWaNumber(formatted)
+                                  );
                                   if (inlineStoreWaError) setInlineStoreWaError(null);
                                 }}
                                 style={{
@@ -2215,6 +2217,8 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                   backgroundColor: 'var(--bg-deep)',
                                   color: 'var(--text-primary)',
                                   fontSize: '0.85rem',
+                                  fontVariantNumeric: 'tabular-nums',
+                                  letterSpacing: '0.02em',
                                   boxSizing: 'border-box'
                                 }}
                               />

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   extractReusableStoreWhatsApp,
+  formatPhoneInputText,
   formatWhatsAppPreview,
+  groupIndonesianNationalDigits,
   normalizeQuickWANumber,
   validateStoreWhatsAppNumber,
 } from './quickStoreWhatsApp.ts';
@@ -24,7 +26,18 @@ test('validateStoreWhatsAppNumber normalizes Indonesian formats and rejects empt
   const valid = validateStoreWhatsAppNumber('0812-3456-7890');
   assert.equal(valid.valid, true);
   assert.equal(valid.normalized, '6281234567890');
-  assert.equal(formatWhatsAppPreview(valid.normalized), '+62 812-3456-7890');
+  assert.equal(formatWhatsAppPreview(valid.normalized), '+62 812 3456 7890');
+});
+
+test('formatPhoneInputText adds clean spaces for typing and prefixed reuse', () => {
+  assert.equal(groupIndonesianNationalDigits('897968766577'), '897 9687 6657 7');
+  assert.equal(formatPhoneInputText('897968766577', { strip62Prefix: true }), '897 9687 6657 7');
+  assert.equal(formatPhoneInputText('0897968766577', { strip62Prefix: true }), '0897 9687 6657 7');
+  assert.equal(formatPhoneInputText('62897968766577', { strip62Prefix: true }), '897 9687 6657 7');
+  assert.equal(formatPhoneInputText('+6281234567890', { strip62Prefix: true }), '812 3456 7890');
+  assert.equal(formatPhoneInputText('081234567890'), '0812 3456 7890');
+  assert.equal(formatPhoneInputText('62811220227'), '62 811 2202 27');
+  assert.equal(formatPhoneInputText('+6281234567890'), '+62 812 3456 7890');
 });
 
 test('extractReusableStoreWhatsApp prefers active store and supports JSON array or plain string', () => {
@@ -41,7 +54,7 @@ test('extractReusableStoreWhatsApp prefers active store and supports JSON array 
   );
   assert.ok(fromJson);
   assert.equal(fromJson?.cleanDigits, '6281234567890');
-  assert.equal(fromJson?.displayText, '+62 812-3456-7890');
+  assert.equal(fromJson?.displayText, '+62 812 3456 7890');
   assert.equal(fromJson?.sourceTitle, 'Toko B');
 
   const fromFallback = extractReusableStoreWhatsApp([], null, '08199887766');

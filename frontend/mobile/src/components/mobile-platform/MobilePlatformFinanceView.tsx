@@ -9,6 +9,7 @@ import { ManualPaymentSettingsPanel } from '../../../../shared/finance/ManualPay
 import { CouponPlanBadges, CouponPlanScopePicker } from '../../../../shared/finance/CouponPlanScopePicker';
 import React from 'react';
 import { buildCouponInputProps } from '../../../../shared/coupon/couponInputProps';
+import { formatPhoneNumber } from '../../utils/mobileAppConstants';
 
 const AdminSubscriptionPlansConsole = React.lazy(() => import('../../../../shared/subscription/AdminSubscriptionPlansConsole').then((m) => ({ default: m.AdminSubscriptionPlansConsole })));
 
@@ -339,7 +340,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                         {d.isManualQRIS && (
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem', color: theme.textSecondary, fontSize: '0.69rem' }}>
                             <div>Pengirim: <strong style={{ color: theme.textPrimary }}>{d.senderAccountName}</strong></div>
-                            <div>WA: <strong style={{ color: theme.textPrimary }}>{d.senderPhone || '-'}</strong></div>
+                            <div>WA: <strong style={{ color: theme.textPrimary }}>{d.senderPhone ? formatPhoneNumber(d.senderPhone) : '-'}</strong></div>
                             <div>QRIS Tujuan: <strong style={{ color: theme.textPrimary }}>{d.targetQrisMerchant}</strong></div>
                             <div>Bukti Scan: <strong style={{ color: d.proofUrl ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fbbf24' : '#92400e') }}>{d.proofUrl ? 'Terlampir' : 'Belum Ada'}</strong></div>
                           </div>
@@ -348,7 +349,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                         {d.isManualBank && (
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem', color: theme.textSecondary, fontSize: '0.69rem' }}>
                             <div>Rek. Pengirim: <strong style={{ color: theme.textPrimary }}>{d.senderAccountName}</strong></div>
-                            <div>WA: <strong style={{ color: theme.textPrimary }}>{d.senderPhone || '-'}</strong></div>
+                            <div>WA: <strong style={{ color: theme.textPrimary }}>{d.senderPhone ? formatPhoneNumber(d.senderPhone) : '-'}</strong></div>
                             <div>Bank Tujuan: <strong style={{ color: theme.textPrimary }}>{d.targetBankName}</strong></div>
                             <div>Bukti Transfer: <strong style={{ color: d.proofUrl ? (isDark ? '#34d399' : '#047857') : (isDark ? '#fbbf24' : '#92400e') }}>{d.proofUrl ? 'Terlampir' : 'Belum Ada'}</strong></div>
                           </div>

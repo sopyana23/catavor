@@ -3,6 +3,7 @@ import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { CouponPlanScopePicker } from '../../../shared/finance/CouponPlanScopePicker';
 import { GatewaySyncFeedbackBanner, UninitializedGatewayOrderNotice } from '../../../shared/finance/GatewayCheckoutExperience';
+import { formatPhoneNumber } from '../constants/catalogDomainConstants';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { Activity, AlertCircle, AlertTriangle, Check, CheckCircle2, Copy, CreditCard, Database, DollarSign, ExternalLink, Eye, Globe, Info, Layers, Loader2, Lock, Package, Phone, QrCode, RefreshCw, RotateCcw, Search, ShieldAlert, SlidersHorizontal, Sparkles, Store, Tag, Trash2, X, XCircle, Zap, ZoomIn } from 'lucide-react';
 
@@ -673,7 +674,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                         <span style={{ color: theme.textSecondary }}>Nomor WhatsApp:</span>
-                        <strong style={{ color: theme.textPrimary, textAlign: 'right' }}>{desc.customerPhone || '-'}</strong>
+                        <strong style={{ color: theme.textPrimary, textAlign: 'right' }}>{desc.customerPhone ? formatPhoneNumber(desc.customerPhone) : '-'}</strong>
                       </div>
                     </div>
                     {desc.customerPhone && (
@@ -870,7 +871,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                       <div style={{ padding: '0.65rem 0.85rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
                         <span style={{ fontSize: '0.66rem', color: theme.textMuted, display: 'block', fontWeight: 700, textTransform: 'uppercase' }}>Nama Pengirim (E-Wallet / Bank)</span>
                         <strong style={{ color: theme.textPrimary }}>{desc.senderAccountName || desc.customerName || 'Belum diisi'}</strong>
-                        {desc.senderPhone && <div style={{ fontSize: '0.68rem', color: theme.textSecondary, marginTop: '0.1rem' }}>WA Konfirmasi: {desc.senderPhone}</div>}
+                        {desc.senderPhone && <div style={{ fontSize: '0.68rem', color: theme.textSecondary, marginTop: '0.1rem' }}>WA Konfirmasi: {formatPhoneNumber(desc.senderPhone)}</div>}
                       </div>
                       <div style={{ padding: '0.65rem 0.85rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
                         <span style={{ fontSize: '0.66rem', color: theme.textMuted, display: 'block', fontWeight: 700, textTransform: 'uppercase' }}>Catatan Pembayaran Merchant</span>

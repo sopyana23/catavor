@@ -1541,13 +1541,22 @@ export function formatPhoneNumber(phone: string | null | undefined): string {
 
   if (digits.startsWith('62')) {
     const main = digits.slice(2);
-    const chunks = main.match(/.{1,4}/g) || [];
-    return `+62 ${chunks.join(' ')}`;
+    if (!main) return '+62';
+    const head = main.slice(0, 3);
+    const tail = main.slice(3).match(/.{1,4}/g) || [];
+    return `+62 ${[head, ...tail].filter(Boolean).join(' ')}`;
   }
 
   if (digits.startsWith('0')) {
-    const chunks = digits.match(/.{1,4}/g) || [];
-    return chunks.join(' ');
+    const head = digits.slice(0, 4);
+    const tail = digits.slice(4).match(/.{1,4}/g) || [];
+    return [head, ...tail].filter(Boolean).join(' ');
+  }
+
+  if (digits.startsWith('8')) {
+    const head = digits.slice(0, 3);
+    const tail = digits.slice(3).match(/.{1,4}/g) || [];
+    return [head, ...tail].filter(Boolean).join(' ');
   }
 
   const chunks = digits.match(/.{1,4}/g) || [];

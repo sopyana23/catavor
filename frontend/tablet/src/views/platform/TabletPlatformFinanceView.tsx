@@ -6,6 +6,7 @@ import { financeColors, resolvePickerFamilyState } from '../../../../shared/fina
 import { FinancePager } from '../../../../shared/finance/FinancePaging';
 import { GatewaySyncFeedbackBanner, UninitializedGatewayOrderNotice } from '../../../../shared/finance/GatewayCheckoutExperience';
 import { ManualPaymentSettingsPanel } from '../../../../shared/finance/ManualPaymentSettingsPanel';
+import { formatPhoneNumber } from '../../utils/catalogConfig';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
 import { SafeImage } from '../../components/SafeImage';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
@@ -612,7 +613,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                   )}
                                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                                     <span style={{ color: 'var(--text-muted)' }}>WhatsApp:</span>
-                                    <strong style={{ color: 'var(--text-primary)', textAlign: 'right' }}>{desc.customerPhone || '-'}</strong>
+                                    <strong style={{ color: 'var(--text-primary)', textAlign: 'right' }}>{desc.customerPhone ? formatPhoneNumber(desc.customerPhone) : '-'}</strong>
                                   </div>
                                 </div>
 

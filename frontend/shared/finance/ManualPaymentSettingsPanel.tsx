@@ -1,5 +1,6 @@
 import React from 'react';
 import { Building2, Check, Info, QrCode, Wallet } from 'lucide-react';
+import { applyPhoneInputWithCaret, formatPhoneInputText } from '../whatsapp/quickStoreWhatsApp';
 
 export interface ManualPaymentSettingsPanelProps {
   device: 'desktop' | 'tablet' | 'mobile';
@@ -339,9 +340,19 @@ export const ManualPaymentSettingsPanel: React.FC<ManualPaymentSettingsPanelProp
                 <label style={labelStyle}>Nomor / ID Tujuan E-Wallet *</label>
                 <input
                   type="text"
-                  value={settings.payment_ewallet_number ?? ''}
-                  onChange={(e) => onChange({ payment_ewallet_number: e.target.value })}
-                  placeholder="Contoh: 081234567890"
+                  inputMode="tel"
+                  value={/^[0-9\s+-]+$/.test(settings.payment_ewallet_number ?? '') ? formatPhoneInputText(settings.payment_ewallet_number ?? '') : (settings.payment_ewallet_number ?? '')}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    if (/^[0-9\s+-]*$/.test(nextVal)) {
+                      applyPhoneInputWithCaret(e.currentTarget, nextVal, (formatted) =>
+                        onChange({ payment_ewallet_number: formatted })
+                      );
+                    } else {
+                      onChange({ payment_ewallet_number: nextVal });
+                    }
+                  }}
+                  placeholder="Contoh: 0812 3456 7890"
                   style={inputStyle}
                 />
               </div>

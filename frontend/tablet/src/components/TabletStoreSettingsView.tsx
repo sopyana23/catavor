@@ -44,6 +44,7 @@ import {
 import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePicker';
 import { LazyRichTextarea as RichTextarea } from './LazyRichTextarea';
 import { formatPhoneNumber, parseWAContacts, type WAContactItem } from '../utils/catalogConfig';
+import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { useModalBackHandler } from '../utils/navigation';
 import { TabletCustomSelect } from './TabletCustomSelect';
 import type { StoreQuotaData } from './TabletSubscriptionModal';
@@ -431,13 +432,18 @@ export function TabletWhatsAppContactsManager({
 
               <div>
                 <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
-                  Nomor WA (Contoh: 628123456789)
+                  Nomor WA (Contoh: 62 812 3456 7890)
                 </label>
                 <input
-                  type="text"
-                  placeholder="628123456789"
-                  value={c.number}
-                  onChange={(e) => handleItemChange(idx, 'number', e.target.value)}
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="62 812 3456 7890"
+                  value={formatPhoneInputText(c.number)}
+                  onChange={(e) => {
+                    applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                      handleItemChange(idx, 'number', formatted)
+                    );
+                  }}
                   style={{
                     width: '100%',
                     padding: '0.65rem 0.85rem',
@@ -446,6 +452,8 @@ export function TabletWhatsAppContactsManager({
                     border: '1px solid var(--border-light)',
                     color: 'var(--text-primary)',
                     fontSize: '0.85rem',
+                    fontVariantNumeric: 'tabular-nums',
+                    letterSpacing: '0.02em',
                     boxSizing: 'border-box'
                   }}
                 />

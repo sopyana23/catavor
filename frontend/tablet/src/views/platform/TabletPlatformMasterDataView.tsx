@@ -3,6 +3,7 @@ import { REKBER_FACTORY_DEFAULTS } from '../../utils/tabletPlatformConsoleHelper
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker } from '../../../../shared/auth/cookieSession';
 import { AccessDeniedPanel } from '../../../../shared/rbac/AccessDeniedPanel';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
+import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { SafeImage } from '../../components/SafeImage';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
@@ -502,13 +503,18 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   Nomor WhatsApp Resmi Admin Rekber
                                 </label>
                                 <input
-                                  type="text"
-                                  value={googleSettings.rekber_wa_number || ''}
-                                  onChange={(e: any) => setGoogleSettings((prev: any) => ({
-                                    ...prev,
-                                    rekber_wa_number: e.target.value.replace(/[^0-9]/g, '')
-                                  }))}
-                                  placeholder="Contoh: 62811220227 (Default resmi)"
+                                  type="tel"
+                                  inputMode="tel"
+                                  value={formatPhoneInputText(googleSettings.rekber_wa_number || '')}
+                                  onChange={(e: any) => {
+                                    applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                                      setGoogleSettings((prev: any) => ({
+                                        ...prev,
+                                        rekber_wa_number: formatted.replace(/[^0-9]/g, '')
+                                      }))
+                                    );
+                                  }}
+                                  placeholder="Contoh: 62 811 2202 27 (Default resmi)"
                                   style={{
                                     width: '100%',
                                     minHeight: '44px',
@@ -518,12 +524,14 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                     backgroundColor: 'var(--bg-deep)',
                                     color: 'var(--text-primary)',
                                     fontSize: '0.82rem',
+                                    fontVariantNumeric: 'tabular-nums',
+                                    letterSpacing: '0.02em',
                                     outline: 'none',
                                     boxSizing: 'border-box'
                                   }}
                                 />
                                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.3rem', display: 'block' }}>
-                                  Format angka internasional tanpa tanda plus atau spasi (contoh: 62811220227).
+                                  Format internasional diawali 62 (contoh: 62 811 2202 27). Spasi tampil otomatis untuk memudahkan verifikasi.
                                 </span>
                               </div>
                             </div>

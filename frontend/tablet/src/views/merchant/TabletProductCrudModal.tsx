@@ -19,7 +19,7 @@ import {
 } from '../../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../../shared/catalog/itemFormValidation';
 import { isPendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
-import { getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
+import { applyPhoneInputWithCaret, formatPhoneInputText, getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { LazyRichTextarea as RichTextarea } from '../../components/LazyRichTextarea';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
 import { VideoPreviewInput } from '../../components/VideoEmbed';
@@ -2493,11 +2493,13 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               <input
                                 ref={inlineStoreWaInputRef}
                                 type="tel"
-                                inputMode="numeric"
-                                placeholder="Contoh: 081234567890 atau 628123456789"
-                                value={inlineStoreWaNumber}
+                                inputMode="tel"
+                                placeholder="Contoh: 0812 3456 7890 atau 62 812 3456 7890"
+                                value={formatPhoneInputText(inlineStoreWaNumber)}
                                 onChange={(e) => {
-                                  setInlineStoreWaNumber(e.target.value);
+                                  applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
+                                    setInlineStoreWaNumber(formatted)
+                                  );
                                   if (inlineStoreWaError) setInlineStoreWaError(null);
                                 }}
                                 style={{
@@ -2509,6 +2511,8 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                   backgroundColor: 'var(--bg-card)',
                                   color: 'var(--text-primary)',
                                   fontSize: '0.86rem',
+                                  fontVariantNumeric: 'tabular-nums',
+                                  letterSpacing: '0.02em',
                                   boxSizing: 'border-box',
                                   outline: 'none'
                                 }}
