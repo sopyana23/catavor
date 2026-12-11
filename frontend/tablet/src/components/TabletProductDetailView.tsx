@@ -537,33 +537,6 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                   type="button"
                   onClick={() => {
                     setShowDetailActionDropdown(false);
-                    handleShareItem(selectedFauna);
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.55rem',
-                    width: '100%',
-                    minHeight: '44px',
-                    padding: '0.55rem 0.65rem',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    color: 'var(--text-primary)',
-                    background: 'none',
-                    border: 'none',
-                    borderRadius: '0.4rem',
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  <Share2 size={14} color="var(--primary-strong, var(--primary))" />
-                  <span>Bagikan Item</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowDetailActionDropdown(false);
                     handleReportItem(selectedFauna);
                   }}
                   style={{

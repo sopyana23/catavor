@@ -383,35 +383,37 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       </div>
                     )}
 
-                    {/* Option 1: Salin Tautan Produk (Universal) */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowDetailActionDropdown(false);
-                        handleShareItem(selectedFauna);
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.65rem',
-                        width: '100%',
-                        padding: '0.55rem 0.75rem',
-                        fontSize: '0.84rem',
-                        fontWeight: 500,
-                        color: 'var(--text-primary)',
-                        background: 'none',
-                        border: 'none',
-                        borderRadius: '0.45rem',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        transition: 'all 0.15s ease'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; e.currentTarget.style.color = 'var(--primary)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-primary)'; }}
-                    >
-                      <Share2 size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                      <span>Salin Tautan Produk</span>
-                    </button>
+                    {/* Option 1: Salin Tautan Produk (Hanya tampil di konteks Admin yang tidak memiliki tombol Bagikan di footer) */}
+                    {isInAdminContext && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDetailActionDropdown(false);
+                          handleShareItem(selectedFauna);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.65rem',
+                          width: '100%',
+                          padding: '0.55rem 0.75rem',
+                          fontSize: '0.84rem',
+                          fontWeight: 500,
+                          color: 'var(--text-primary)',
+                          background: 'none',
+                          border: 'none',
+                          borderRadius: '0.45rem',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'all 0.15s ease'
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; e.currentTarget.style.color = 'var(--primary)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-primary)'; }}
+                      >
+                        <Share2 size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                        <span>Salin Tautan Produk</span>
+                      </button>
+                    )}
 
                     {/* Option 2: Buka Tampilan Publik (HANYA MUNCUL DI CONTEXT ADMIN MERCHANT) */}
                     {isInAdminContext && (
@@ -521,41 +523,38 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
 
                     {/* Option Public: Laporkan Produk */}
                     {!canManageItem && !isInAdminContext && (
-                      <>
-                        <div style={{ height: '1px', backgroundColor: 'var(--border-light)', margin: '0.2rem 0' }} />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowDetailActionDropdown(false);
-                            const initialReasons = getCatalogReportReasons('item', selectedFauna);
-                            setReportReason(initialReasons[0]?.id || 'other');
-                            setReportNotes('');
-                            setReportEmail('');
-                            setReportModalData({ type: 'item', item: selectedFauna });
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.65rem',
-                            width: '100%',
-                            padding: '0.55rem 0.75rem',
-                            fontSize: '0.84rem',
-                            fontWeight: 500,
-                            color: 'var(--status-closed-text, #991b1b)',
-                            background: 'none',
-                            border: 'none',
-                            borderRadius: '0.45rem',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'all 0.15s ease'
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                        >
-                          <Flag size={15} style={{ color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }} />
-                          <span>Laporkan Item Ini</span>
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDetailActionDropdown(false);
+                          const initialReasons = getCatalogReportReasons('item', selectedFauna);
+                          setReportReason(initialReasons[0]?.id || 'other');
+                          setReportNotes('');
+                          setReportEmail('');
+                          setReportModalData({ type: 'item', item: selectedFauna });
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.65rem',
+                          width: '100%',
+                          padding: '0.55rem 0.75rem',
+                          fontSize: '0.84rem',
+                          fontWeight: 500,
+                          color: 'var(--status-closed-text, #991b1b)',
+                          background: 'none',
+                          border: 'none',
+                          borderRadius: '0.45rem',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'all 0.15s ease'
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                      >
+                        <Flag size={15} style={{ color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }} />
+                        <span>Laporkan Item Ini</span>
+                      </button>
                     )}
                   </div>
                 );
