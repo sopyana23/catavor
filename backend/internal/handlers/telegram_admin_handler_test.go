@@ -499,3 +499,61 @@ func TestTelegramAdminHandler_InternalMonitoringAlertLoopbackAndFallbackSignal(t
 		t.Fatalf("unexpected persisted row: cat=%s text=%s", stored.EventCategory, stored.MessageText)
 	}
 }
+
+func TestTelegramAdminHandler_TopicMinSeverityCreateUpdateOverview(t *testing.T) {
+	app, db, _, opPtr := setupTelegramHandlerTestApp(t)
+	*opPtr = &models.User{ID: 1, Name: "Dzik Admin", Email: "dzik@catavor.test", PlatformRole: "superadmin"}
+
+	_, _, botRes := tgDoJSONReq(t, app, http.MethodPost, "/telegram/bots", map[string]interface{}{
+		"name":      "Bot Filter",
+		"bot_token": "7666111222:AAH1234567890abcdefghijkLMNOPQRSTUV",
+	})
+	botID := uint(botRes["data"].(map[string]interface{})["id"].(float64))
+	_, _, grpRes := tgDoJSONReq(t, app, http.MethodPost, "/telegram/groups", map[string]interface{}{
+		"default_bot_id": botID,
+		"name":           "Grup Filter",
+		"chat_id":        "-100888999000",
+	})
+	grpID := uint(grpRes["data"].(map[string]interface{})["id"].(float64))
+
+	code, raw, createRes := tgDoJSONReq(t, app, http.MethodPost, "/telegram/topics", map[string]interface{}{
+		"group_id":         grpID,
+		"name":             "Audit Kritis",
+		"thread_id":        44,
+		"event_categories": []string{"security_audit"},
+		"dispatch_mode":    "instant_paced",
+		"min_severity":     "warning",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create topic with min_severity expected 201, got %d: %s", code, raw)
+	}
+	topicData := createRes["data"].(map[string]interface{})
+	if topicData["min_severity"] != "warning" {
+		t.Fatalf("expected created topic min_severity=warning, got %v", topicData["min_severity"])
+	}
+	topicID := uint(topicData["id"].(float64))
+
+	code, raw, _ = tgDoJSONReq(t, app, http.MethodPut, fmt.Sprintf("/telegram/topics/%d", topicID), map[string]interface{}{
+		"min_severity": "critical",
+	})
+	if code != http.StatusOK {
+		t.Fatalf("update topic min_severity expected 200, got %d: %s", code, raw)
+	}
+
+	var storedTopic models.TelegramTopic
+	if err := db.First(&storedTopic, topicID).Error; err != nil {
+		t.Fatalf("load topic: %v", err)
+	}
+	if storedTopic.MinSeverity != "critical" {
+		t.Fatalf("expected stored MinSeverity=critical, got %q", storedTopic.MinSeverity)
+	}
+
+	code, _, ovRes := tgDoJSONReq(t, app, http.MethodGet, "/telegram/overview", nil)
+	if code != http.StatusOK {
+		t.Fatalf("overview expected 200, got %d", code)
+	}
+	topics := ovRes["data"].(map[string]interface{})["topics"].([]interface{})
+	if len(topics) != 1 || topics[0].(map[string]interface{})["min_severity"] != "critical" {
+		t.Fatalf("expected overview topic min_severity=critical, got %+v", topics)
+	}
+}

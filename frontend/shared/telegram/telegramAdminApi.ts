@@ -11,6 +11,7 @@ import {
   type TelegramLogFilterState,
   type TelegramOutboxLogsResponse,
   type TelegramOverviewResponse,
+  type TelegramSeverity,
   type TelegramTopicItem,
 } from './telegramAdminTypes';
 
@@ -181,6 +182,7 @@ export interface UpsertTelegramTopicPayload {
   event_categories: string[];
   dispatch_mode: TelegramDispatchMode;
   burst_window_sec: number;
+  min_severity?: TelegramSeverity;
   is_active: boolean;
 }
 

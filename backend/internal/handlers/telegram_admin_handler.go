@@ -161,6 +161,7 @@ type telegramTopicDTO struct {
 	EventCategories  []string  `json:"event_categories"`
 	DispatchMode     string    `json:"dispatch_mode"`
 	BurstWindowSec   int       `json:"burst_window_sec"`
+	MinSeverity      string    `json:"min_severity"`
 	IsActive         bool      `json:"is_active"`
 	CreatedAt        time.Time `json:"created_at"`
 	UpdatedAt        time.Time `json:"updated_at"`
@@ -429,6 +430,7 @@ func (h *TelegramAdminHandler) GetOverview(c *fiber.Ctx) error {
 			EventCategories:  cats,
 			DispatchMode:     t.DispatchMode,
 			BurstWindowSec:   t.BurstWindowSec,
+			MinSeverity:      services.NormalizeTelegramMinSeverity(t.MinSeverity),
 			IsActive:         t.IsActive,
 			CreatedAt:        t.CreatedAt,
 			UpdatedAt:        t.UpdatedAt,
@@ -855,6 +857,7 @@ func (h *TelegramAdminHandler) CreateGroup(c *fiber.Ctx) error {
 				EventCategories: datatypes.JSON(rawCats),
 				DispatchMode:    services.TelegramDispatchSmartDigest,
 				BurstWindowSec:  services.DefaultTelegramBurstWindowSec,
+				MinSeverity:     services.TelegramSeverityInfo,
 				IsActive:        true,
 				CreatedAt:       now,
 				UpdatedAt:       now,
@@ -1040,6 +1043,7 @@ func (h *TelegramAdminHandler) CreateTopic(c *fiber.Ctx) error {
 		EventCategories []string `json:"event_categories"`
 		DispatchMode    string   `json:"dispatch_mode"`
 		BurstWindowSec  int      `json:"burst_window_sec"`
+		MinSeverity     string   `json:"min_severity"`
 		IsActive        *bool    `json:"is_active"`
 	}
 	if err := c.BodyParser(&req); err != nil {
@@ -1088,6 +1092,7 @@ func (h *TelegramAdminHandler) CreateTopic(c *fiber.Ctx) error {
 	if burstSec > services.MaxTelegramBurstWindowSec {
 		burstSec = services.MaxTelegramBurstWindowSec
 	}
+	minSev := services.NormalizeTelegramMinSeverity(req.MinSeverity)
 	isActive := true
 	if req.IsActive != nil {
 		isActive = *req.IsActive
@@ -1102,6 +1107,7 @@ func (h *TelegramAdminHandler) CreateTopic(c *fiber.Ctx) error {
 		EventCategories: datatypes.JSON(rawCats),
 		DispatchMode:    mode,
 		BurstWindowSec:  burstSec,
+		MinSeverity:     minSev,
 		IsActive:        isActive,
 		CreatedAt:       now,
 		UpdatedAt:       now,
@@ -1118,6 +1124,7 @@ func (h *TelegramAdminHandler) CreateTopic(c *fiber.Ctx) error {
 		"thread_id":        topic.ThreadID,
 		"event_categories": cats,
 		"dispatch_mode":    topic.DispatchMode,
+		"min_severity":     topic.MinSeverity,
 	})
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
@@ -1134,6 +1141,7 @@ func (h *TelegramAdminHandler) CreateTopic(c *fiber.Ctx) error {
 			EventCategories: cats,
 			DispatchMode:    topic.DispatchMode,
 			BurstWindowSec:  topic.BurstWindowSec,
+			MinSeverity:     topic.MinSeverity,
 			IsActive:        topic.IsActive,
 			CreatedAt:       topic.CreatedAt,
 			UpdatedAt:       topic.UpdatedAt,
@@ -1160,6 +1168,7 @@ func (h *TelegramAdminHandler) UpdateTopic(c *fiber.Ctx) error {
 		EventCategories *[]string `json:"event_categories"`
 		DispatchMode    *string   `json:"dispatch_mode"`
 		BurstWindowSec  *int      `json:"burst_window_sec"`
+		MinSeverity     *string   `json:"min_severity"`
 		IsActive        *bool     `json:"is_active"`
 	}
 	if err := c.BodyParser(&req); err != nil {
@@ -1242,6 +1251,11 @@ func (h *TelegramAdminHandler) UpdateTopic(c *fiber.Ctx) error {
 		updates["burst_window_sec"] = v
 		topic.BurstWindowSec = v
 	}
+	if req.MinSeverity != nil {
+		ms := services.NormalizeTelegramMinSeverity(*req.MinSeverity)
+		updates["min_severity"] = ms
+		topic.MinSeverity = ms
+	}
 	if req.IsActive != nil {
 		updates["is_active"] = *req.IsActive
 		topic.IsActive = *req.IsActive
@@ -1259,6 +1273,7 @@ func (h *TelegramAdminHandler) UpdateTopic(c *fiber.Ctx) error {
 		"thread_id":        nextThreadID,
 		"dispatch_mode":    topic.DispatchMode,
 		"burst_window_sec": topic.BurstWindowSec,
+		"min_severity":     services.NormalizeTelegramMinSeverity(topic.MinSeverity),
 		"is_active":        topic.IsActive,
 	})
 	return c.JSON(fiber.Map{"success": true, "message": "Topik Telegram berhasil diperbarui."})

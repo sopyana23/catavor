@@ -10,6 +10,8 @@ import {
   getBackupStatusMeta,
   getTelegramSeverityMeta,
   getTelegramStatusMeta,
+  getTelegramTopicMinSeverityMeta,
+  normalizeTelegramMinSeverity,
   validateBotTokenFormat,
   validateTelegramChatId,
 } from './telegramAdminTypes.ts';
@@ -112,4 +114,10 @@ test('status, severity, and interval helpers produce deterministic Indonesian UI
   assert.deepEqual(getBackupStatusMeta('failed'), { label: 'Gagal', tone: 'danger' });
   assert.deepEqual(getBackupComplianceMeta('healthy'), { label: 'Sesuai Jadwal', tone: 'success' });
   assert.equal(getBackupJobKindLabel('pg_dump'), 'Backup Rutin PostgreSQL (pg_dump)');
+  assert.equal(normalizeTelegramMinSeverity('warning'), 'warning');
+  assert.equal(normalizeTelegramMinSeverity('critical_only'), 'critical');
+  assert.equal(normalizeTelegramMinSeverity('unknown'), 'info');
+  assert.equal(getTelegramTopicMinSeverityMeta('critical').tone, 'danger');
+  assert.equal(getTelegramTopicMinSeverityMeta('warning').label, 'Min: Peringatan');
+  assert.equal(getTelegramTopicMinSeverityMeta('info').label, 'Semua Level');
 });

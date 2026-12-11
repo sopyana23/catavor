@@ -57,6 +57,9 @@ import {
   getBackupStatusMeta,
   getTelegramSeverityMeta,
   getTelegramStatusMeta,
+  getTelegramTopicMinSeverityMeta,
+  normalizeTelegramMinSeverity,
+  TELEGRAM_TOPIC_MIN_SEVERITY_OPTIONS,
   validateBotTokenFormat,
   validateTelegramChatId,
   type DatabaseBackupCompliance,
@@ -70,6 +73,7 @@ import {
   type TelegramOutboxStatus,
   type TelegramOverviewResponse,
   type TelegramScopeMode,
+  type TelegramSeverity,
   type TelegramTopicItem,
   type TelegramWorkspaceTab,
 } from './telegramAdminTypes';
@@ -144,6 +148,7 @@ interface TopicFormState {
   eventCategories: string[];
   dispatchMode: TelegramDispatchMode;
   burstWindowSec: string;
+  minSeverity: TelegramSeverity;
   isActive: boolean;
 }
 
@@ -568,6 +573,7 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
       eventCategories: presetBackupOnly ? ['database_backup'] : ['transaction', 'system_error'],
       dispatchMode: presetBackupOnly ? 'instant_paced' : 'smart_digest',
       burstWindowSec: '20',
+      minSeverity: 'info',
       isActive: true,
     });
   };
@@ -583,6 +589,7 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
       eventCategories: [...topic.event_categories],
       dispatchMode: topic.dispatch_mode || 'smart_digest',
       burstWindowSec: String(topic.burst_window_sec || 20),
+      minSeverity: normalizeTelegramMinSeverity(topic.min_severity),
       isActive: topic.is_active,
     });
   };
@@ -724,6 +731,7 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
         event_categories: topicForm.eventCategories,
         dispatch_mode: topicForm.dispatchMode,
         burst_window_sec: burstWindowSec,
+        min_severity: topicForm.minSeverity,
         is_active: topicForm.isActive,
       };
       const res =
@@ -2111,6 +2119,14 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
                                   <span className={`tg-badge ${topic.is_active ? 'tg-badge-success' : 'tg-badge-neutral'}`}>
                                     {topic.is_active ? 'Aktif' : 'Nonaktif'}
                                   </span>
+                                  {(() => {
+                                    const sevMeta = getTelegramTopicMinSeverityMeta(topic.min_severity);
+                                    return (
+                                      <span className={`tg-badge tg-badge-${sevMeta.tone}`} title={sevMeta.description}>
+                                        {sevMeta.label}
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                                 <div style={{ fontSize: '0.74rem', color: 'var(--tg-text-secondary)', marginTop: '0.18rem' }}>
                                   Bot: <strong>{topic.effective_bot_name || '-'}</strong> ·{' '}
@@ -3292,6 +3308,21 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
                   onChange={(e) => setTopicForm({ ...topicForm, burstWindowSec: e.target.value })}
                 />
               </div>
+            </div>
+
+            <div className="tg-field">
+              <span className="tg-field-label">Ambang Keparahan Minimum</span>
+              {renderAdaptiveSelect({
+                id: 'tg-topic-min-severity',
+                value: topicForm.minSeverity,
+                onChange: (val) => setTopicForm({ ...topicForm, minSeverity: normalizeTelegramMinSeverity(val) }),
+                options: TELEGRAM_TOPIC_MIN_SEVERITY_OPTIONS,
+                title: 'Pilih Filter Keparahan Topik',
+                ariaLabel: 'Ambang keparahan notifikasi topik',
+              })}
+              <span className="tg-field-help">
+                Audit rutin seperti login sukses tetap dicatat di database platform, sedangkan topik ini hanya menerima notifikasi Telegram sesuai ambang keparahan yang dipilih.
+              </span>
             </div>
 
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', cursor: 'pointer' }}>

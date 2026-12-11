@@ -61,6 +61,7 @@ export interface TelegramTopicItem {
   event_categories: string[];
   dispatch_mode: TelegramDispatchMode;
   burst_window_sec: number;
+  min_severity: TelegramSeverity;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -307,6 +308,68 @@ export function getTelegramSeverityMeta(severity: string): TelegramBadgeMeta {
       return { label: 'Peringatan', tone: 'warning' };
     default:
       return { label: 'Info', tone: 'neutral' };
+  }
+}
+
+export function normalizeTelegramMinSeverity(raw?: string | null): TelegramSeverity {
+  switch ((raw || '').trim().toLowerCase()) {
+    case 'critical':
+    case 'critical_only':
+    case 'error':
+      return 'critical';
+    case 'warning':
+    case 'warn':
+    case 'warning_critical':
+      return 'warning';
+    default:
+      return 'info';
+  }
+}
+
+export const TELEGRAM_TOPIC_MIN_SEVERITY_OPTIONS: Array<{
+  value: TelegramSeverity;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'info',
+    label: 'Semua Level (Info+)',
+    description: 'Terima semua event kategori terpilih (Info, Peringatan, dan Kritis).',
+  },
+  {
+    value: 'warning',
+    label: 'Peringatan & Kritis',
+    description: 'Saring info rutin; hanya kirim event Peringatan dan Kritis.',
+  },
+  {
+    value: 'critical',
+    label: 'Hanya Kritis / Darurat',
+    description: 'Hanya kirim insiden kritis (lockout, error sistem, backup gagal).',
+  },
+];
+
+export function getTelegramTopicMinSeverityMeta(
+  minSeverity?: string | null
+): TelegramBadgeMeta & { description: string } {
+  switch (normalizeTelegramMinSeverity(minSeverity)) {
+    case 'critical':
+      return {
+        label: 'Min: Kritis',
+        tone: 'danger',
+        description: TELEGRAM_TOPIC_MIN_SEVERITY_OPTIONS[2].description,
+      };
+    case 'warning':
+      return {
+        label: 'Min: Peringatan',
+        tone: 'warning',
+        description: TELEGRAM_TOPIC_MIN_SEVERITY_OPTIONS[1].description,
+      };
+    default:
+      return {
+        label: 'Semua Level',
+        tone: 'neutral',
+        description: TELEGRAM_TOPIC_MIN_SEVERITY_OPTIONS[0].description,
+      };
   }
 }
 

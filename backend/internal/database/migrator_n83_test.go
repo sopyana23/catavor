@@ -79,3 +79,32 @@ func TestN84DatabaseBackupMonitoringMigrationEmbeddedAndIdempotent(t *testing.T)
 		t.Error("n84 migration must not contain destructive DROP TABLE statements")
 	}
 }
+
+func TestN85TelegramTopicMinSeverityMigrationEmbeddedAndIdempotent(t *testing.T) {
+	files, err := loadMigrations()
+	if err != nil {
+		t.Fatalf("loadMigrations failed: %v", err)
+	}
+	var found *migrationFile
+	for i := range files {
+		if files[i].version == "20261211_n85_telegram_topic_min_severity.sql" {
+			found = &files[i]
+			break
+		}
+	}
+	if found == nil {
+		t.Fatalf("expected 20261211_n85_telegram_topic_min_severity.sql to be embedded in migrationFS")
+	}
+	for _, snippet := range []string{
+		"ALTER TABLE IF EXISTS telegram_topics",
+		"ADD COLUMN IF NOT EXISTS min_severity",
+		"DEFAULT 'info'",
+	} {
+		if !strings.Contains(found.body, snippet) {
+			t.Errorf("n85 migration missing expected idempotent snippet %q", snippet)
+		}
+	}
+	if strings.Contains(strings.ToUpper(found.body), "DROP") {
+		t.Error("n85 migration must not contain destructive DROP statements")
+	}
+}

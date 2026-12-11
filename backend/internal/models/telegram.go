@@ -60,6 +60,7 @@ type TelegramTopic struct {
 	EventCategories datatypes.JSON `gorm:"type:jsonb;not null" json:"event_categories"` // JSON array of event category codes
 	DispatchMode    string         `gorm:"size:32;not null;default:'smart_digest'" json:"dispatch_mode"` // smart_digest | instant_paced
 	BurstWindowSec  int            `gorm:"not null;default:20" json:"burst_window_sec"`
+	MinSeverity     string         `gorm:"size:24;not null;default:'info'" json:"min_severity"` // info | warning | critical
 	IsActive        bool           `gorm:"default:true;index;not null" json:"is_active"`
 	CreatedAt       time.Time      `gorm:"not null" json:"created_at"`
 	UpdatedAt       time.Time      `gorm:"not null" json:"updated_at"`

@@ -33,6 +33,10 @@ const (
 	TelegramDispatchSmartDigest  = "smart_digest"
 	TelegramDispatchInstantPaced = "instant_paced"
 
+	TelegramSeverityInfo     = "info"
+	TelegramSeverityWarning  = "warning"
+	TelegramSeverityCritical = "critical"
+
 	DefaultTelegramGroupIntervalMs = 3500
 	MinTelegramGroupIntervalMs     = 1500
 	MaxTelegramGroupIntervalMs     = 60000
@@ -140,6 +144,35 @@ func TelegramEventCategoryLabel(code string) string {
 	}
 }
 
+// NormalizeTelegramMinSeverity canonicalizes a severity threshold ('info' | 'warning' | 'critical').
+func NormalizeTelegramMinSeverity(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case TelegramSeverityCritical, "critical_only", "error":
+		return TelegramSeverityCritical
+	case TelegramSeverityWarning, "warn", "warning_critical", "warning_plus":
+		return TelegramSeverityWarning
+	default:
+		return TelegramSeverityInfo
+	}
+}
+
+// TelegramSeverityRank maps canonical severities onto an ordered integer scale.
+func TelegramSeverityRank(sev string) int {
+	switch NormalizeTelegramMinSeverity(sev) {
+	case TelegramSeverityCritical:
+		return 3
+	case TelegramSeverityWarning:
+		return 2
+	default:
+		return 1
+	}
+}
+
+// TelegramSeverityMatchesMin reports whether eventSeverity meets or exceeds minSeverity.
+func TelegramSeverityMatchesMin(eventSeverity, minSeverity string) bool {
+	return TelegramSeverityRank(eventSeverity) >= TelegramSeverityRank(minSeverity)
+}
+
 // TelegramEventInput carries a normalized event to be routed and persisted into telegram_outbox_logs.
 type TelegramEventInput struct {
 	Category     string
@@ -173,6 +206,7 @@ type resolvedTelegramRoute struct {
 	ThreadID       int
 	DispatchMode   string
 	BurstWindowSec int
+	MinSeverity    string
 }
 
 type telegramOutboxEngine struct {
@@ -445,6 +479,7 @@ func (e *telegramOutboxEngine) loadRoutes(now time.Time) (bool, map[string][]res
 			ThreadID:       t.ThreadID,
 			DispatchMode:   mode,
 			BurstWindowSec: burstSec,
+			MinSeverity:    NormalizeTelegramMinSeverity(t.MinSeverity),
 		}
 		for _, c := range cats {
 			byCat[c] = append(byCat[c], route)
@@ -506,10 +541,7 @@ func DispatchTelegramEvent(ev TelegramEventInput) bool {
 		return true
 	}
 
-	sev := strings.ToLower(strings.TrimSpace(ev.Severity))
-	if sev != "warning" && sev != "critical" {
-		sev = "info"
-	}
+	sev := NormalizeTelegramMinSeverity(ev.Severity)
 	title := truncateTextForAlert(ev.Title, 190)
 	if title == "" {
 		title = TelegramEventCategoryLabel(cat)
@@ -525,6 +557,9 @@ func DispatchTelegramEvent(ev TelegramEventInput) bool {
 
 	enqueuedAny := false
 	for _, route := range routes {
+		if !TelegramSeverityMatchesMin(sev, route.MinSeverity) {
+			continue
+		}
 		if dedupKey != "" && ev.DedupWindow > 0 {
 			var dupCount int64
 			_ = eng.db.Model(&models.TelegramOutboxLog{}).
@@ -799,7 +834,12 @@ func IngestExternalMonitoringAlert(in ExternalMonitoringAlertInput) ExternalMoni
 
 	enqueued := 0
 	dedupHits := 0
+	filteredBySeverity := 0
 	for _, route := range usable {
+		if !TelegramSeverityMatchesMin(sev, route.MinSeverity) {
+			filteredBySeverity++
+			continue
+		}
 		if dedupKey != "" && dedupSec > 0 {
 			var dupCount int64
 			dupErr := eng.db.Model(&models.TelegramOutboxLog{}).
@@ -861,6 +901,13 @@ func IngestExternalMonitoringAlert(in ExternalMonitoringAlertInput) ExternalMoni
 			Deduplicated:     true,
 			ResolvedCategory: resolvedCat,
 			EnqueuedCount:    0,
+		}
+	}
+	if filteredBySeverity > 0 && filteredBySeverity == len(usable) {
+		return ExternalMonitoringAlertResult{
+			Accepted:         false,
+			ResolvedCategory: resolvedCat,
+			Reason:           "filtered_by_severity",
 		}
 	}
 	return ExternalMonitoringAlertResult{
@@ -1496,23 +1543,80 @@ func isCriticalPlatformAuditForTelegram(entry *models.ActivityLog) bool {
 		return false
 	}
 	act := strings.ToLower(strings.TrimSpace(entry.Action))
-	cat := strings.ToLower(strings.TrimSpace(entry.Category))
-	role := strings.ToLower(strings.TrimSpace(entry.ActorRole))
+	desc := strings.ToLower(strings.TrimSpace(entry.Description))
 
 	if act == "" || act == "telegram.test_send" {
 		return false
 	}
-	// Never flood Telegram with routine merchant product edits
-	if role == "merchant" && cat != "security" {
-		return false
-	}
-	if cat == "superadmin" || cat == "security" {
+	// Integrity break / account lockout / hash tampering MUST always alert regardless of action name.
+	if strings.Contains(desc, "intact=false") || strings.Contains(act, "lockout") || strings.Contains(act, "tamper") {
 		return true
 	}
-	for _, prefix := range []string{
-		"admin.", "rbac.", "policy.", "mfa.", "store.suspend", "store.ban", "store.blacklist", "telegram.",
+
+	// Explicit denylist for routine activity that MUST stay in activity_logs DB without flooding Telegram.
+	switch act {
+	case "auth.login",
+		"auth_mfa_challenge",
+		"auth_mfa_success",
+		"auth_login_failed",
+		"auth.profile_updated",
+		"auth.session_revoke",
+		"auth.sessions_revoke_others",
+		"audit.chain_verified",
+		"admin.ad_slot_updated",
+		"storage.platform_image_upload",
+		"storage.platform_image_delete":
+		return false
+	}
+	for _, noisyPrefix := range []string{"faq.", "platform_faq.", "coupon."} {
+		if strings.HasPrefix(act, noisyPrefix) {
+			return false
+		}
+	}
+
+	// Strict critical allowlist: account security changes, auth/RBAC anomalies, and privileged platform mutations.
+	switch act {
+	case "auth.password_changed",
+		"auth.email_changed",
+		"auth.password_reset_via_otp",
+		"auth_mfa_enabled",
+		"auth_mfa_disabled",
+		"auth_mfa_locked",
+		"auth_mfa_setup_required",
+		"rbac_access_denied",
+		"auth_login_portal_mismatch",
+		"auth_google_identity_mismatch",
+		"auth_google_email_mismatch",
+		"account.delete",
+		"custom_domain_auto_revoked":
+		return true
+	}
+	for _, criticalPrefix := range []string{
+		"rbac.",
+		"rbac_",
+		"policy.",
+		"mfa.",
+		"security.",
+		"moderation.",
+		"store.suspend",
+		"store.ban",
+		"store.blacklist",
+		"store.auto_purge_banned",
+		"telegram.bot_",
+		"telegram.group_",
+		"telegram.topic_",
+		"telegram.import_env",
+		"telegram.backup_policy_",
+		"admin.mfa_policy",
+		"admin.settings_updated",
+		"admin.monetization_settings_updated",
+		"admin.rekber_settings_reset",
+		"admin.safe_domain_",
+		"admin.broadcast_notification",
+		"admin.publish_notification",
+		"admin.revoke_notification",
 	} {
-		if strings.HasPrefix(act, prefix) {
+		if strings.HasPrefix(act, criticalPrefix) {
 			return true
 		}
 	}
@@ -1524,10 +1628,22 @@ func NotifyTelegramAdminAudit(entry *models.ActivityLog) {
 	if !isCriticalPlatformAuditForTelegram(entry) {
 		return
 	}
-	sev := "info"
-	lowAct := strings.ToLower(entry.Action)
-	if strings.Contains(lowAct, "delete") || strings.Contains(lowAct, "ban") || strings.Contains(lowAct, "suspend") || strings.Contains(lowAct, "revoke") || strings.Contains(lowAct, "lockout") {
-		sev = "warning"
+	sev := TelegramSeverityInfo
+	lowAct := strings.ToLower(strings.TrimSpace(entry.Action))
+	lowDesc := strings.ToLower(strings.TrimSpace(entry.Description))
+	switch {
+	case strings.Contains(lowDesc, "intact=false") || strings.Contains(lowAct, "lockout") || strings.Contains(lowAct, "tamper") || lowAct == "auth_mfa_locked":
+		sev = TelegramSeverityCritical
+	case strings.Contains(lowAct, "delete") ||
+		strings.Contains(lowAct, "ban") ||
+		strings.Contains(lowAct, "suspend") ||
+		strings.Contains(lowAct, "revoke") ||
+		strings.Contains(lowAct, "blacklist") ||
+		strings.Contains(lowAct, "purge") ||
+		strings.Contains(lowAct, "denied") ||
+		strings.Contains(lowAct, "mismatch") ||
+		lowAct == "auth_mfa_disabled":
+		sev = TelegramSeverityWarning
 	}
 	target := truncateTextForAlert(entry.EntityTitle, 80)
 	if target == "-" && entry.EntityType != "" {

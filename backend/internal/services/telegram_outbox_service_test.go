@@ -519,3 +519,198 @@ func TestTelegramOutbox_CriticalAuditRoutingAndRetentionPurge(t *testing.T) {
 		t.Fatalf("expected fresh.sent and recent.failed preserved, got: %s", joined)
 	}
 }
+
+func TestTelegramOutbox_StrictNoiseFilteringPreservesDBAuditLogs(t *testing.T) {
+	db := setupTelegramOutboxTestDB(t)
+	keyMat := "unit-test-strict-filter-key"
+	plainToken := "7999111222:AAH1234567890abcdefghijkLMNOPQRSTUV"
+
+	ConfigureTelegramOutboxForTest(db, keyMat)
+	defer ResetTelegramOutboxForTest()
+
+	seedTelegramRoutingFixture(
+		t, db, keyMat, plainToken, "-1005555555555", 9,
+		[]string{TelegramCatSecurityAudit}, TelegramDispatchInstantPaced, 20,
+	)
+
+	// Noisy routine actions MUST still be saved into activity_logs DB,
+	// while NOT being enqueued into telegram_outbox_logs.
+	routineCases := []RecordActivityParams{
+		{
+			DB: db, Category: "security", Action: "auth.login",
+			ActorRole: "superadmin", ActorName: "Dzik", EntityType: "user", EntityTitle: "Dzik",
+			Description: "Login berhasil via Email",
+		},
+		{
+			DB: db, Category: "security", Action: "auth.login",
+			ActorRole: "merchant", ActorName: "Toko B", EntityType: "user", EntityTitle: "Toko B",
+			Description: "Login berhasil via Google SSO",
+		},
+		{
+			DB: db, Category: "security", Action: "AUTH_MFA_CHALLENGE",
+			ActorRole: "superadmin", ActorName: "Dzik", EntityType: "user", EntityTitle: "Dzik",
+			Description: "Tantangan MFA dikirim",
+		},
+		{
+			DB: db, Category: "security", Action: "AUTH_MFA_SUCCESS",
+			ActorRole: "superadmin", ActorName: "Dzik", EntityType: "user", EntityTitle: "Dzik",
+			Description: "Verifikasi MFA berhasil",
+		},
+		{
+			DB: db, Category: "security", Action: "AUTH_LOGIN_FAILED",
+			ActorRole: "merchant", ActorName: "Toko B", EntityType: "user", EntityTitle: "Toko B",
+			Description: "Salah password sekali",
+		},
+		{
+			DB: db, Category: "superadmin", Action: "audit.chain_verified",
+			ActorRole: "superadmin", ActorName: "Dzik", EntityType: "audit_log", EntityTitle: "Chain Check",
+			Description: "Verifikasi audit log intact=true",
+		},
+		{
+			DB: db, Category: "superadmin", Action: "admin.ad_slot_updated",
+			ActorRole: "superadmin", ActorName: "Dzik", EntityType: "ad_slot", EntityTitle: "Banner Atas",
+			Description: "Perbarui slot iklan rutin",
+		},
+	}
+	for _, tc := range routineCases {
+		if err := RecordActivityErr(tc); err != nil {
+			t.Fatalf("RecordActivityErr routine (%s): %v", tc.Action, err)
+		}
+	}
+
+	var totalAuditRows int64
+	_ = db.Model(&models.ActivityLog{}).Count(&totalAuditRows).Error
+	if totalAuditRows != int64(len(routineCases)) {
+		t.Fatalf("expected all %d routine events persisted in activity_logs DB, got %d", len(routineCases), totalAuditRows)
+	}
+
+	var outboxAfterRoutine []models.TelegramOutboxLog
+	_ = db.Where("event_category = ?", TelegramCatSecurityAudit).Find(&outboxAfterRoutine).Error
+	if len(outboxAfterRoutine) != 0 {
+		t.Fatalf("expected 0 routine events in telegram_outbox_logs, got %d (%+v)", len(outboxAfterRoutine), outboxAfterRoutine)
+	}
+
+	// Critical events MUST be persisted in DB AND routed to Telegram.
+	criticalCases := []RecordActivityParams{
+		{
+			DB: db, Category: "security", Action: "auth.password_changed",
+			ActorRole: "merchant", ActorName: "Toko B", EntityType: "user", EntityTitle: "Toko B",
+			Description: "Password diubah",
+		},
+		{
+			DB: db, Category: "security", Action: "RBAC_ACCESS_DENIED",
+			ActorRole: "ops", ActorName: "Ops Staff", EntityType: "permission", EntityTitle: "system:settings:manage",
+			Description: "Akses ditolak ke pengaturan",
+		},
+		{
+			DB: db, Category: "superadmin", Action: "audit.chain_verified",
+			ActorRole: "superadmin", ActorName: "Dzik", EntityType: "audit_log", EntityTitle: "Chain Check",
+			Description: "Verifikasi audit log gagal intact=false",
+		},
+	}
+	for _, tc := range criticalCases {
+		if err := RecordActivityErr(tc); err != nil {
+			t.Fatalf("RecordActivityErr critical (%s): %v", tc.Action, err)
+		}
+	}
+
+	var outboxCritical []models.TelegramOutboxLog
+	_ = db.Where("event_category = ?", TelegramCatSecurityAudit).Order("id ASC").Find(&outboxCritical).Error
+	if len(outboxCritical) != len(criticalCases) {
+		t.Fatalf("expected %d critical audit rows in telegram_outbox_logs, got %d", len(criticalCases), len(outboxCritical))
+	}
+	if outboxCritical[2].Severity != TelegramSeverityCritical {
+		t.Fatalf("expected intact=false audit log severity=critical, got %s", outboxCritical[2].Severity)
+	}
+}
+
+func TestTelegramOutbox_TopicMinSeverityFilteringAndExternalAlerts(t *testing.T) {
+	db := setupTelegramOutboxTestDB(t)
+	keyMat := "unit-test-min-severity-key"
+	plainToken := "7999333444:AAH1234567890abcdefghijkLMNOPQRSTUV"
+
+	ConfigureTelegramOutboxForTest(db, keyMat)
+	defer ResetTelegramOutboxForTest()
+
+	bot, _, topicAll := seedTelegramRoutingFixture(
+		t, db, keyMat, plainToken, "-1006666666666", 11,
+		[]string{TelegramCatSupport, TelegramCatSystemError}, TelegramDispatchInstantPaced, 20,
+	)
+	// Create a second group/topic with min_severity='warning' and a third with 'critical'.
+	grp := models.TelegramGroup{
+		DefaultBotID: bot.ID, Name: "Grup Severity", ChatID: "-1007777777777",
+		ChatType: "supergroup", IsForum: true, MinIntervalMs: 3500, IsActive: true,
+	}
+	if err := db.Create(&grp).Error; err != nil {
+		t.Fatalf("create group: %v", err)
+	}
+	catsRaw, _ := json.Marshal([]string{TelegramCatSupport, TelegramCatSystemError})
+	topicWarn := models.TelegramTopic{
+		GroupID: grp.ID, Name: "Warn Plus", ThreadID: 22,
+		EventCategories: datatypes.JSON(catsRaw), DispatchMode: TelegramDispatchInstantPaced,
+		BurstWindowSec: 20, MinSeverity: TelegramSeverityWarning, IsActive: true,
+	}
+	topicCrit := models.TelegramTopic{
+		GroupID: grp.ID, Name: "Crit Only", ThreadID: 33,
+		EventCategories: datatypes.JSON(catsRaw), DispatchMode: TelegramDispatchInstantPaced,
+		BurstWindowSec: 20, MinSeverity: TelegramSeverityCritical, IsActive: true,
+	}
+	if err := db.Create(&topicWarn).Error; err != nil {
+		t.Fatalf("create topicWarn: %v", err)
+	}
+	if err := db.Create(&topicCrit).Error; err != nil {
+		t.Fatalf("create topicCrit: %v", err)
+	}
+	InvalidateTelegramRoutingCache()
+
+	// Dispatch INFO event -> should hit ONLY topicAll.
+	if handled := DispatchTelegramEvent(TelegramEventInput{
+		Category: TelegramCatSupport, EventKey: "support.ticket_reply",
+		Severity: "info", Title: "Balasan Tiket", MessageText: "info reply",
+	}); !handled {
+		t.Fatal("expected info event handled by dynamic router")
+	}
+	// Dispatch WARNING event -> should hit topicAll + topicWarn.
+	_ = DispatchTelegramEvent(TelegramEventInput{
+		Category: TelegramCatSupport, EventKey: "support.ticket_created",
+		Severity: "warning", Title: "Tiket Urgent", MessageText: "warning ticket",
+	})
+	// Dispatch CRITICAL event -> should hit topicAll + topicWarn + topicCrit.
+	_ = DispatchTelegramEvent(TelegramEventInput{
+		Category: TelegramCatSupport, EventKey: "support.sla_breach",
+		Severity: "critical", Title: "SLA Breach", MessageText: "critical sla",
+	})
+
+	countForTopic := func(tid uint) int64 {
+		var cnt int64
+		_ = db.Model(&models.TelegramOutboxLog{}).Where("topic_id = ?", tid).Count(&cnt).Error
+		return cnt
+	}
+	if countForTopic(topicAll.ID) != 3 {
+		t.Fatalf("topicAll expected 3 rows, got %d", countForTopic(topicAll.ID))
+	}
+	if countForTopic(topicWarn.ID) != 2 {
+		t.Fatalf("topicWarn expected 2 rows (warning+critical), got %d", countForTopic(topicWarn.ID))
+	}
+	if countForTopic(topicCrit.ID) != 1 {
+		t.Fatalf("topicCrit expected 1 row (critical only), got %d", countForTopic(topicCrit.ID))
+	}
+
+	// External monitoring alert info vs warning/critical:
+	// First restrict topicAll to critical only so an external 'warning' alert on topicAll+topicCrit skips topicAll & topicCrit? No: topicWarn gets it!
+	_ = db.Model(&models.TelegramTopic{}).Where("id = ?", topicAll.ID).Update("min_severity", TelegramSeverityCritical).Error
+	_ = db.Model(&models.TelegramTopic{}).Where("id = ?", topicWarn.ID).Update("min_severity", TelegramSeverityCritical).Error
+	InvalidateTelegramRoutingCache()
+
+	res := IngestExternalMonitoringAlert(ExternalMonitoringAlertInput{
+		Category: TelegramCatSystemError,
+		EventKey: "vps.disk.notice",
+		Severity: "warning",
+		Source:   "unit-test",
+		Title:       "Disk 70%",
+		MessageText: "Masih peringatan",
+	})
+	if res.Accepted || res.Reason != "filtered_by_severity" {
+		t.Fatalf("expected external warning alert filtered_by_severity, got %+v", res)
+	}
+}
