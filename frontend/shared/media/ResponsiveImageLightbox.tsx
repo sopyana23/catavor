@@ -56,6 +56,24 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
   const [swipeOffsetX, setSwipeOffsetX] = useState<number>(0);
   const [dismissOffsetY, setDismissOffsetY] = useState<number>(0);
   const [isSwiping, setIsSwiping] = useState<boolean>(false);
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 900 : !isDesktop
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 900px)');
+    const syncViewport = () => setIsCompactViewport(mq.matches);
+    syncViewport();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', syncViewport);
+      return () => mq.removeEventListener('change', syncViewport);
+    }
+    mq.addListener(syncViewport);
+    return () => mq.removeListener(syncViewport);
+  }, []);
+
+  const isCompactHud = !isDesktop || isCompactViewport;
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -476,8 +494,8 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
         display: 'block',
       };
 
-  const navBtnSize = isDesktop ? '48px' : '46px';
-  const closeBtnSize = isDesktop ? '42px' : '44px';
+  const navBtnVisualSize = isCompactHud ? '34px' : '42px';
+  const closeBtnVisualSize = isCompactHud ? '32px' : '36px';
 
   return (
     <div
@@ -571,31 +589,36 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
           left: 0,
           right: 0,
           zIndex: 20,
-          padding: isDesktop ? '1rem 1.75rem 1.5rem' : 'max(0.85rem, env(safe-area-inset-top)) 1.15rem 1.35rem',
-          background: 'linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.38) 60%, transparent 100%)',
+          padding: isCompactHud
+            ? 'max(0.7rem, env(safe-area-inset-top)) 0.9rem 1.05rem'
+            : '1rem 1.65rem 1.45rem',
+          background: 'linear-gradient(180deg, rgba(0,0,0,0.74) 0%, rgba(0,0,0,0.3) 60%, transparent 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '0.85rem',
+          gap: isCompactHud ? '0.6rem' : '0.85rem',
           opacity: hudHidden ? 0 : 1,
           transform: hudHidden ? 'translateY(-14px)' : 'translateY(0)',
           pointerEvents: hudHidden ? 'none' : 'auto',
           transition: 'opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isCompactHud ? '0.55rem' : '0.75rem', minWidth: 0, flex: 1 }}>
           {showCounter && total > 1 && (
             <span
               style={{
-                fontSize: isDesktop ? '0.8rem' : '0.76rem',
+                fontSize: isCompactHud ? '0.7rem' : '0.76rem',
                 fontWeight: 700,
-                color: '#ffffff',
-                backgroundColor: 'rgba(15, 23, 42, 0.78)',
-                border: '1px solid rgba(255,255,255,0.18)',
-                padding: '0.28rem 0.75rem',
+                color: '#f8fafc',
+                backgroundColor: 'rgba(15, 23, 42, 0.62)',
+                border: '1px solid rgba(255,255,255,0.16)',
+                padding: isCompactHud ? '0.2rem 0.58rem' : '0.24rem 0.68rem',
                 borderRadius: '999px',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
               {safeIndex + 1} / {total}
@@ -604,7 +627,7 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
           {activeItem.title && (
             <span
               style={{
-                fontSize: isDesktop ? '0.92rem' : '0.84rem',
+                fontSize: isCompactHud ? '0.78rem' : '0.88rem',
                 fontWeight: 600,
                 color: '#f8fafc',
                 whiteSpace: 'nowrap',
@@ -617,7 +640,7 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
           {topActions}
           <button
             type="button"
@@ -629,22 +652,36 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
               onClose();
             }}
             style={{
-              width: closeBtnSize,
-              height: closeBtnSize,
-              minWidth: closeBtnSize,
-              borderRadius: '999px',
-              backgroundColor: 'rgba(15, 23, 42, 0.78)',
-              border: '1px solid rgba(255,255,255,0.22)',
-              color: '#ffffff',
+              width: '44px',
+              height: '44px',
+              minWidth: '44px',
+              padding: 0,
+              border: 'none',
+              backgroundColor: 'transparent',
               display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              justifyContent: 'flex-end',
               cursor: 'pointer',
-              backdropFilter: 'blur(10px)',
-              WebkitBackdropFilter: 'blur(10px)',
             }}
           >
-            <X size={20} />
+            <span
+              style={{
+                width: closeBtnVisualSize,
+                height: closeBtnVisualSize,
+                borderRadius: '999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.62)',
+                border: '1px solid rgba(255,255,255,0.18)',
+                color: '#f8fafc',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
+                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.32)',
+              }}
+            >
+              <X size={isCompactHud ? 15 : 17} strokeWidth={2.2} />
+            </span>
           </button>
         </div>
       </div>
@@ -674,27 +711,42 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
             onMouseUp={(e) => e.stopPropagation()}
             style={{
               position: 'absolute',
-              left: isDesktop ? '1.25rem' : '0.85rem',
+              left: isCompactHud ? '0.5rem' : '1.15rem',
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 20,
-              width: navBtnSize,
-              height: navBtnSize,
-              borderRadius: '999px',
-              backgroundColor: 'rgba(15, 23, 42, 0.72)',
-              border: '1px solid rgba(255,255,255,0.22)',
-              color: '#ffffff',
+              width: '44px',
+              height: '44px',
+              padding: 0,
+              border: 'none',
+              backgroundColor: 'transparent',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              boxShadow: '0 6px 20px rgba(0,0,0,0.45)',
               opacity: hudHidden ? 0 : 1,
               pointerEvents: hudHidden ? 'none' : 'auto',
               transition: 'opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
-            <ChevronLeft size={24} />
+            <span
+              style={{
+                width: navBtnVisualSize,
+                height: navBtnVisualSize,
+                borderRadius: '999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                border: '1px solid rgba(255,255,255,0.18)',
+                color: '#f8fafc',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+                boxShadow: '0 6px 20px rgba(0,0,0,0.38)',
+              }}
+            >
+              <ChevronLeft size={isCompactHud ? 18 : 20} />
+            </span>
           </button>
           <button
             type="button"
@@ -718,27 +770,42 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
             onMouseUp={(e) => e.stopPropagation()}
             style={{
               position: 'absolute',
-              right: isDesktop ? '1.25rem' : '0.85rem',
+              right: isCompactHud ? '0.5rem' : '1.15rem',
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 20,
-              width: navBtnSize,
-              height: navBtnSize,
-              borderRadius: '999px',
-              backgroundColor: 'rgba(15, 23, 42, 0.72)',
-              border: '1px solid rgba(255,255,255,0.22)',
-              color: '#ffffff',
+              width: '44px',
+              height: '44px',
+              padding: 0,
+              border: 'none',
+              backgroundColor: 'transparent',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              boxShadow: '0 6px 20px rgba(0,0,0,0.45)',
               opacity: hudHidden ? 0 : 1,
               pointerEvents: hudHidden ? 'none' : 'auto',
               transition: 'opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
-            <ChevronRight size={24} />
+            <span
+              style={{
+                width: navBtnVisualSize,
+                height: navBtnVisualSize,
+                borderRadius: '999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                border: '1px solid rgba(255,255,255,0.18)',
+                color: '#f8fafc',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+                boxShadow: '0 6px 20px rgba(0,0,0,0.38)',
+              }}
+            >
+              <ChevronRight size={isCompactHud ? 18 : 20} />
+            </span>
           </button>
         </>
       )}
@@ -765,12 +832,14 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
           left: 0,
           right: 0,
           zIndex: 20,
-          padding: isDesktop ? '1.35rem 1.75rem 1.15rem' : '1.25rem 1.15rem max(1rem, env(safe-area-inset-bottom))',
-          background: 'linear-gradient(0deg, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.42) 65%, transparent 100%)',
+          padding: isCompactHud
+            ? '0.95rem 1rem max(0.85rem, env(safe-area-inset-bottom))'
+            : '1.25rem 1.75rem 1.05rem',
+          background: 'linear-gradient(0deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.36) 65%, transparent 100%)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '0.65rem',
+          gap: isCompactHud ? '0.5rem' : '0.6rem',
           opacity: hudHidden ? 0 : 1,
           transform: hudHidden ? 'translateY(14px)' : 'translateY(0)',
           pointerEvents: hudHidden ? 'none' : 'auto',
@@ -781,16 +850,18 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: isDesktop ? '0.45rem' : '0.5rem',
-            padding: isDesktop ? '0.35rem 0.55rem' : '0.32rem 0.45rem 0.32rem 0.78rem',
+            height: isCompactHud ? '32px' : '36px',
+            gap: isCompactHud ? '0.38rem' : '0.42rem',
+            padding: isCompactHud ? '0 0.24rem 0 0.62rem' : '0 0.36rem',
             borderRadius: '999px',
-            backgroundColor: 'rgba(15, 23, 42, 0.82)',
-            border: '1px solid rgba(255,255,255,0.18)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
+            backgroundColor: 'rgba(15, 23, 42, 0.68)',
+            border: '1px solid rgba(255,255,255,0.16)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
+            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.34)',
           }}
         >
-          {isDesktop && (
+          {isDesktop && !isCompactViewport && (
             <button
               type="button"
               data-testid="lightbox-zoom-out-btn"
@@ -799,8 +870,8 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
               disabled={zoom <= 1.01}
               onClick={() => handleZoomStep(-0.4)}
               style={{
-                width: '32px',
-                height: '32px',
+                width: '28px',
+                height: '28px',
                 borderRadius: '999px',
                 border: 'none',
                 backgroundColor: 'transparent',
@@ -811,23 +882,24 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
                 cursor: zoom <= 1.01 ? 'default' : 'pointer',
               }}
             >
-              <ZoomOut size={16} />
+              <ZoomOut size={15} />
             </button>
           )}
           <span
             data-testid="lightbox-zoom-size"
             style={{
-              fontSize: '0.78rem',
+              fontSize: isCompactHud ? '0.7rem' : '0.74rem',
               fontWeight: 700,
+              letterSpacing: '0.015em',
               color: '#f8fafc',
-              minWidth: '42px',
+              minWidth: isCompactHud ? '36px' : '40px',
               textAlign: 'center',
               fontVariantNumeric: 'tabular-nums',
             }}
           >
             {formatZoomPercent(zoom)}%
           </span>
-          {isDesktop && (
+          {isDesktop && !isCompactViewport && (
             <button
               type="button"
               data-testid="lightbox-zoom-in-btn"
@@ -836,8 +908,8 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
               disabled={zoom >= 3.99}
               onClick={() => handleZoomStep(0.4)}
               style={{
-                width: '32px',
-                height: '32px',
+                width: '28px',
+                height: '28px',
                 borderRadius: '999px',
                 border: 'none',
                 backgroundColor: 'transparent',
@@ -848,10 +920,10 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
                 cursor: zoom >= 3.99 ? 'default' : 'pointer',
               }}
             >
-              <ZoomIn size={16} />
+              <ZoomIn size={15} />
             </button>
           )}
-          <span style={{ width: '1px', height: '14px', backgroundColor: 'rgba(255,255,255,0.2)' }} />
+          <span style={{ width: '1px', height: isCompactHud ? '12px' : '14px', backgroundColor: 'rgba(255,255,255,0.18)' }} />
           <button
             type="button"
             data-testid="lightbox-reset-btn"
@@ -863,21 +935,22 @@ export const ResponsiveImageLightbox: React.FC<ResponsiveImageLightboxProps> = (
             }}
             disabled={zoom <= 1.02}
             style={{
-              minHeight: isDesktop ? '34px' : '44px',
-              padding: '0 0.78rem',
+              height: isCompactHud ? '25px' : '28px',
+              minHeight: isCompactHud ? '25px' : '28px',
+              padding: isCompactHud ? '0 0.54rem' : '0 0.65rem',
               borderRadius: '999px',
               border: 'none',
               backgroundColor: zoom > 1.02 ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
-              color: zoom > 1.02 ? '#38bdf8' : 'rgba(255,255,255,0.48)',
-              fontSize: '0.76rem',
+              color: zoom > 1.02 ? '#38bdf8' : 'rgba(248,250,252,0.52)',
+              fontSize: isCompactHud ? '0.69rem' : '0.73rem',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.32rem',
+              gap: '0.26rem',
               cursor: zoom > 1.02 ? 'pointer' : 'default',
             }}
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={isCompactHud ? 11 : 12} />
             <span>Reset</span>
           </button>
         </div>

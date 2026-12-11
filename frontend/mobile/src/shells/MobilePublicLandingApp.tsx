@@ -51,13 +51,6 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
   const mobileHeaderRef = useRef<HTMLElement | null>(null);
   const [headerBottomPx, setHeaderBottomPx] = useState(64);
 
-  useModalBackHandler({
-    isOpen: showMobilePortalMenu,
-    onClose: () => setShowMobilePortalMenu(false),
-    modalId: 'mobile_public_landing_drawer',
-    lockScroll: false,
-  });
-
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);
     trackPageView(window.location.pathname + window.location.search);
@@ -85,6 +78,12 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
     initialTab: initialRoute.initialLandingTab,
     onSwitchToFullWorkspace,
     onSyncAnalytics: handleSyncAnalytics,
+  });
+
+  useModalBackHandler({
+    isOpen: portalTab === 'home' && showMobilePortalMenu,
+    onClose: () => setShowMobilePortalMenu(false),
+    modalId: 'mobile_public_landing_drawer',
   });
 
   useEffect(() => {

@@ -480,31 +480,34 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
           left: 0,
           right: 0,
           zIndex: 20,
-          padding: 'max(0.75rem, env(safe-area-inset-top)) 0.9rem 1.25rem',
-          background: 'linear-gradient(180deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.35) 60%, transparent 100%)',
+          padding: 'max(0.65rem, env(safe-area-inset-top)) 0.75rem 1rem',
+          background: 'linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.28) 60%, transparent 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '0.65rem',
+          gap: '0.55rem',
           opacity: hudHidden ? 0 : 1,
           transform: hudHidden ? 'translateY(-14px)' : 'translateY(0)',
           pointerEvents: hudHidden ? 'none' : 'auto',
           transition: 'opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
           {total > 1 && (
             <span
               style={{
-                fontSize: '0.76rem',
+                fontSize: '0.68rem',
                 fontWeight: 700,
-                color: '#ffffff',
-                backgroundColor: 'rgba(15, 23, 42, 0.72)',
-                border: '1px solid rgba(255,255,255,0.18)',
-                padding: '0.25rem 0.65rem',
+                color: '#f8fafc',
+                backgroundColor: 'rgba(15, 23, 42, 0.58)',
+                border: '1px solid rgba(255,255,255,0.16)',
+                padding: '0.2rem 0.54rem',
                 borderRadius: '999px',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
               {safeIndex + 1} / {total}
@@ -513,7 +516,7 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
           {activeItem.title && (
             <span
               style={{
-                fontSize: '0.82rem',
+                fontSize: '0.76rem',
                 fontWeight: 600,
                 color: '#f8fafc',
                 whiteSpace: 'nowrap',
@@ -526,7 +529,7 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
           {topActions}
           <button
             type="button"
@@ -541,19 +544,33 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
               width: '44px',
               height: '44px',
               minWidth: '44px',
-              borderRadius: '999px',
-              backgroundColor: 'rgba(15, 23, 42, 0.76)',
-              border: '1px solid rgba(255,255,255,0.22)',
-              color: '#ffffff',
+              padding: 0,
+              border: 'none',
+              backgroundColor: 'transparent',
               display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              justifyContent: 'flex-end',
               cursor: 'pointer',
-              backdropFilter: 'blur(10px)',
-              WebkitBackdropFilter: 'blur(10px)',
             }}
           >
-            <X size={20} />
+            <span
+              style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                border: '1px solid rgba(255,255,255,0.18)',
+                color: '#f8fafc',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
+                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)',
+              }}
+            >
+              <X size={14} strokeWidth={2.2} />
+            </span>
           </button>
         </div>
       </div>
@@ -573,16 +590,15 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
             onMouseUp={(e) => e.stopPropagation()}
             style={{
               position: 'absolute',
-              left: '0.65rem',
+              left: '0.35rem',
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 20,
               width: '44px',
               height: '44px',
-              borderRadius: '999px',
-              backgroundColor: 'rgba(15, 23, 42, 0.65)',
-              border: '1px solid rgba(255,255,255,0.2)',
-              color: '#ffffff',
+              padding: 0,
+              border: 'none',
+              backgroundColor: 'transparent',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -592,7 +608,23 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
               transition: 'opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
-            <ChevronLeft size={22} />
+            <span
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.56)',
+                border: '1px solid rgba(255,255,255,0.16)',
+                color: '#f8fafc',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+              }}
+            >
+              <ChevronLeft size={16} />
+            </span>
           </button>
           <button
             type="button"
@@ -606,16 +638,15 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
             onMouseUp={(e) => e.stopPropagation()}
             style={{
               position: 'absolute',
-              right: '0.65rem',
+              right: '0.35rem',
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 20,
               width: '44px',
               height: '44px',
-              borderRadius: '999px',
-              backgroundColor: 'rgba(15, 23, 42, 0.65)',
-              border: '1px solid rgba(255,255,255,0.2)',
-              color: '#ffffff',
+              padding: 0,
+              border: 'none',
+              backgroundColor: 'transparent',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -625,7 +656,23 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
               transition: 'opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
-            <ChevronRight size={22} />
+            <span
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.56)',
+                border: '1px solid rgba(255,255,255,0.16)',
+                color: '#f8fafc',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+              }}
+            >
+              <ChevronRight size={16} />
+            </span>
           </button>
         </>
       )}
@@ -643,12 +690,12 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
           left: 0,
           right: 0,
           zIndex: 20,
-          padding: '1.25rem 0.9rem max(0.95rem, env(safe-area-inset-bottom))',
-          background: 'linear-gradient(0deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.4) 65%, transparent 100%)',
+          padding: '0.9rem 0.85rem max(0.8rem, env(safe-area-inset-bottom))',
+          background: 'linear-gradient(0deg, rgba(0,0,0,0.76) 0%, rgba(0,0,0,0.34) 65%, transparent 100%)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '0.65rem',
+          gap: '0.5rem',
           opacity: hudHidden ? 0 : 1,
           transform: hudHidden ? 'translateY(14px)' : 'translateY(0)',
           pointerEvents: hudHidden ? 'none' : 'auto',
@@ -659,27 +706,32 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.32rem 0.45rem 0.32rem 0.75rem',
+            height: '30px',
+            gap: '0.36rem',
+            padding: '0 0.22rem 0 0.58rem',
             borderRadius: '999px',
-            backgroundColor: 'rgba(15, 23, 42, 0.78)',
-            border: '1px solid rgba(255,255,255,0.18)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
+            backgroundColor: 'rgba(15, 23, 42, 0.64)',
+            border: '1px solid rgba(255,255,255,0.16)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
+            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.32)',
           }}
         >
           <span
             data-testid="lightbox-zoom-size"
             style={{
-              fontSize: '0.76rem',
+              fontSize: '0.68rem',
               fontWeight: 700,
+              letterSpacing: '0.015em',
               color: '#f8fafc',
+              minWidth: '34px',
+              textAlign: 'center',
               fontVariantNumeric: 'tabular-nums',
             }}
           >
             {formatZoomPercent(zoom)}%
           </span>
-          <span style={{ width: '1px', height: '14px', backgroundColor: 'rgba(255,255,255,0.18)' }} />
+          <span style={{ width: '1px', height: '11px', backgroundColor: 'rgba(255,255,255,0.16)' }} />
           <button
             type="button"
             data-testid="lightbox-reset-btn"
@@ -689,21 +741,22 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
             }}
             disabled={zoom <= 1.02}
             style={{
-              minHeight: '44px',
-              padding: '0 0.75rem',
+              height: '24px',
+              minHeight: '24px',
+              padding: '0 0.5rem',
               borderRadius: '999px',
               border: 'none',
-              backgroundColor: zoom > 1.02 ? 'rgba(56, 189, 248, 0.18)' : 'transparent',
-              color: zoom > 1.02 ? '#38bdf8' : 'rgba(255,255,255,0.48)',
-              fontSize: '0.76rem',
+              backgroundColor: zoom > 1.02 ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
+              color: zoom > 1.02 ? '#38bdf8' : 'rgba(248,250,252,0.52)',
+              fontSize: '0.67rem',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.32rem',
+              gap: '0.24rem',
               cursor: zoom > 1.02 ? 'pointer' : 'default',
             }}
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={11} />
             <span>Reset</span>
           </button>
         </div>

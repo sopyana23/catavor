@@ -506,20 +506,35 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   aria-label="Download Foto"
                   onClick={() => handleDownloadAttachmentImage(supportAttachmentSrc(currentImg), currentImg.file_name)}
                   style={{
-                    width: '44px',
+                    width: '40px',
                     height: '44px',
-                    borderRadius: '999px',
-                    backgroundColor: 'rgba(15, 23, 42, 0.76)',
-                    border: '1px solid rgba(255,255,255,0.22)',
-                    color: '#ffffff',
+                    padding: 0,
+                    border: 'none',
+                    backgroundColor: 'transparent',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    backdropFilter: 'blur(10px)',
                   }}
                 >
-                  <Download size={18} />
+                  <span
+                    style={{
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '999px',
+                      backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                      border: '1px solid rgba(255,255,255,0.18)',
+                      color: '#f8fafc',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backdropFilter: 'blur(12px)',
+                      WebkitBackdropFilter: 'blur(12px)',
+                      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)',
+                    }}
+                  >
+                    <Download size={14} />
+                  </span>
                 </button>
                 <a
                   href={supportAttachmentSrc(currentImg)}
@@ -528,21 +543,34 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   title="Buka File Asli di Tab Baru"
                   aria-label="Buka File Asli"
                   style={{
-                    width: '44px',
+                    width: '40px',
                     height: '44px',
-                    borderRadius: '999px',
-                    backgroundColor: 'rgba(15, 23, 42, 0.76)',
-                    border: '1px solid rgba(255,255,255,0.22)',
-                    color: '#ffffff',
+                    padding: 0,
+                    textDecoration: 'none',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    textDecoration: 'none',
                     cursor: 'pointer',
-                    backdropFilter: 'blur(10px)',
                   }}
                 >
-                  <ExternalLink size={18} />
+                  <span
+                    style={{
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '999px',
+                      backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                      border: '1px solid rgba(255,255,255,0.18)',
+                      color: '#f8fafc',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backdropFilter: 'blur(12px)',
+                      WebkitBackdropFilter: 'blur(12px)',
+                      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)',
+                    }}
+                  >
+                    <ExternalLink size={14} />
+                  </span>
                 </a>
               </>
             }

@@ -1,6 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowRight, ChevronRight, HelpCircle } from 'lucide-react';
 import { scrollToStickyAnchor } from '../../../../shared/navigation/scrollAnchor';
+import {
+  shouldBlockOverlayScroll,
+  touchDeltaToScrollDirection,
+  wheelDeltaToScrollDirection,
+} from '../../../../shared/navigation/overlayScrollGuard';
 
 export interface MobileLandingNavOverlayProps {
   isOpen: boolean;
@@ -27,6 +32,9 @@ export const MobileLandingNavOverlay: React.FC<MobileLandingNavOverlayProps> = (
   onOpenLogin,
   onStartFree,
 }) => {
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const lastTouchYRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -34,8 +42,90 @@ export const MobileLandingNavOverlay: React.FC<MobileLandingNavOverlayProps> = (
         onClose();
       }
     };
+
+    const getMetrics = (el: HTMLElement | null) =>
+      el
+        ? {
+            scrollTop: el.scrollTop,
+            clientHeight: el.clientHeight,
+            scrollHeight: el.scrollHeight,
+          }
+        : null;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        lastTouchYRef.current = e.touches[0].clientY;
+      } else {
+        lastTouchYRef.current = null;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const drawerEl = drawerRef.current;
+      const isInsideDrawer = Boolean(
+        drawerEl && e.target instanceof Node && drawerEl.contains(e.target),
+      );
+      if (e.touches.length !== 1) {
+        if (!isInsideDrawer && e.cancelable) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      const currentY = e.touches[0].clientY;
+      const prevY = lastTouchYRef.current ?? currentY;
+      lastTouchYRef.current = currentY;
+      const direction = touchDeltaToScrollDirection(currentY - prevY);
+
+      if (
+        shouldBlockOverlayScroll({
+          isInsideContainer: isInsideDrawer,
+          direction,
+          container: getMetrics(drawerEl),
+        }) &&
+        e.cancelable
+      ) {
+        e.preventDefault();
+      }
+    };
+
+    const handleTouchEnd = () => {
+      lastTouchYRef.current = null;
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      const drawerEl = drawerRef.current;
+      const isInsideDrawer = Boolean(
+        drawerEl && e.target instanceof Node && drawerEl.contains(e.target),
+      );
+      if (
+        shouldBlockOverlayScroll({
+          isInsideContainer: isInsideDrawer,
+          direction: wheelDeltaToScrollDirection(e.deltaY),
+          container: getMetrics(drawerEl),
+        }) &&
+        e.cancelable
+      ) {
+        e.preventDefault();
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('touchstart', handleTouchStart, { passive: true, capture: true });
+    document.addEventListener('touchmove', handleTouchMove, { passive: false, capture: true });
+    document.addEventListener('touchend', handleTouchEnd, { passive: true, capture: true });
+    document.addEventListener('touchcancel', handleTouchEnd, { passive: true, capture: true });
+    document.addEventListener('wheel', handleWheel, { passive: false, capture: true });
+
+    return () => {
+      lastTouchYRef.current = null;
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('touchstart', handleTouchStart, { capture: true });
+      document.removeEventListener('touchmove', handleTouchMove, { capture: true });
+      document.removeEventListener('touchend', handleTouchEnd, { capture: true });
+      document.removeEventListener('touchcancel', handleTouchEnd, { capture: true });
+      document.removeEventListener('wheel', handleWheel, { capture: true });
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -67,10 +157,14 @@ export const MobileLandingNavOverlay: React.FC<MobileLandingNavOverlayProps> = (
           backgroundColor: 'rgba(15, 23, 42, 0.36)',
           backdropFilter: 'blur(4px)',
           WebkitBackdropFilter: 'blur(4px)',
+          touchAction: 'none',
+          overscrollBehavior: 'none',
+          userSelect: 'none',
         }}
       />
 
       <nav
+        ref={drawerRef}
         aria-label="Navigasi Halaman Mobile"
         className="portal-mobile-nav-drawer"
         style={{
