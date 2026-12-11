@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { readSafeLocalJson } from '../../../shared/feedback/lazyWithRetry';
 import { deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
 import type { GatewayActivationSuccessData, GatewayOrderTerminalData } from '../../../shared/finance/GatewayCheckoutExperience';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
@@ -777,7 +778,7 @@ export function useStorefrontCatalog(ctx: {
       };
     }, [view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, fetchCatalogMetrics]);
   const [adminUser, setAdminUser] = useState<{id?: number, name: string, email: string, payment_status?: string, store_slug?: string, store_title?: string, store_theme?: string, store_plan?: string, platform_role?: string, is_superadmin?: boolean, is_admin?: boolean, permissions?: string[], has_custom_password?: boolean, is_password_changed?: boolean} | null>(
-      localStorage.getItem('catavor_user') ? JSON.parse(localStorage.getItem('catavor_user')!) : null
+      () => readSafeLocalJson('catavor_user', null)
     )
   const adminUserRef = useRef(adminUser);
   useLayoutEffect(() => {

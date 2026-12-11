@@ -8,7 +8,9 @@ import { scrollToStickyAnchor } from '../../../shared/navigation/scrollAnchor';
 import { SharedCheckoutOnboardingGate } from '../../../shared/subscription/SharedCheckoutOnboardingGate';
 import { extractReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { type PolicyKey } from '../components/PlatformPoliciesView';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
+import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { type UserStoreSummary } from '../constants/catalogDomainConstants';
 import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, saveUserActiveSlug } from '../utils/authSync';
@@ -17,13 +19,13 @@ import { checkUrlSecurity } from '../utils/urlSecurity';
 import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { AlertCircle, ArrowRight, ChevronLeft, Eye, EyeOff, Home, Layers, Lock, MessageCircle, ShieldCheck, Store, X } from 'lucide-react';
 
-const DesktopLandingHomeView = React.lazy(() => import('../views/DesktopLandingHomeView').then(m => ({ default: m.DesktopLandingHomeView })))
-const DesktopRegisterWizardView = React.lazy(() => import('../views/DesktopRegisterWizardView').then(m => ({ default: m.DesktopRegisterWizardView })))
-const DesktopCheckoutView = React.lazy(() => import('../components/DesktopCheckoutView').then(m => ({ default: m.DesktopCheckoutView })))
-const SharedPublicHelpPage = React.lazy(() => import('../../../shared/support/SharedPublicHelpPage').then(m => ({ default: m.SharedPublicHelpPage })))
-const SharedPublicAboutContactPage = React.lazy(() => import('../../../shared/platform/SharedPublicAboutContactPage').then(m => ({ default: m.SharedPublicAboutContactPage })))
-const StoreChooserModal = React.lazy(() => import('../components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })))
-const DesktopCreateStoreModal = React.lazy(() => import('../views/DesktopCreateStoreModal').then(m => ({ default: m.DesktopCreateStoreModal })))
+const DesktopLandingHomeView = lazyWithRetry(() => import('../views/DesktopLandingHomeView').then(m => ({ default: m.DesktopLandingHomeView })))
+const DesktopRegisterWizardView = lazyWithRetry(() => import('../views/DesktopRegisterWizardView').then(m => ({ default: m.DesktopRegisterWizardView })))
+const DesktopCheckoutView = lazyWithRetry(() => import('../components/DesktopCheckoutView').then(m => ({ default: m.DesktopCheckoutView })))
+const SharedPublicHelpPage = lazyWithRetry(() => import('../../../shared/support/SharedPublicHelpPage').then(m => ({ default: m.SharedPublicHelpPage })))
+const SharedPublicAboutContactPage = lazyWithRetry(() => import('../../../shared/platform/SharedPublicAboutContactPage').then(m => ({ default: m.SharedPublicAboutContactPage })))
+const StoreChooserModal = lazyWithRetry(() => import('../components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })))
+const DesktopCreateStoreModal = lazyWithRetry(() => import('../views/DesktopCreateStoreModal').then(m => ({ default: m.DesktopCreateStoreModal })))
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -557,6 +559,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
         )}
 
         {portalTab === 'home' && (
+          <ErrorBoundary sectionName="Beranda Platform">
           <React.Suspense fallback={portalGateFallback}>
             <DesktopLandingHomeView
               desktopIdentity={desktopIdentity}
@@ -572,9 +575,11 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               subscriptionPlans={subscriptionPlans}
             />
           </React.Suspense>
+          </ErrorBoundary>
         )}
 
         {portalTab === 'login' && (
+          <ErrorBoundary sectionName="Halaman Masuk">
           <div style={{ display: 'flex', justifyContent: 'center', padding: '5rem 1.5rem', minHeight: 'calc(100vh - 120px)', alignItems: 'center' }}>
             <div style={{ width: '100%', maxWidth: '420px', padding: '2.5rem 2.25rem', borderRadius: '1.25rem', background: '#ffffff', border: '1px solid #e2e8f0', boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.1), 0 0 1px rgba(15, 23, 42, 0.08)' }} className="animate-fade-in">
               <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
@@ -801,9 +806,11 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               </div>
             </div>
           </div>
+          </ErrorBoundary>
         )}
 
         {portalTab === 'register' && (
+          <ErrorBoundary sectionName="Pendaftaran Katalog">
           <React.Suspense fallback={portalGateFallback}>
             <DesktopRegisterWizardView
               agreeTerms={agreeTerms}
@@ -850,9 +857,11 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               verificationToken={verificationToken}
             />
           </React.Suspense>
+          </ErrorBoundary>
         )}
 
         {portalTab === 'checkout' && !hasRegistrationCheckoutDraft(registerForm) && (
+          <ErrorBoundary sectionName="Checkout Langganan">
           <SharedCheckoutOnboardingGate
             formFactor="desktop"
             selectedPlan={registerPlan}
@@ -870,9 +879,11 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               setPortalTab('home');
             }}
           />
+          </ErrorBoundary>
         )}
 
         {portalTab === 'checkout' && hasRegistrationCheckoutDraft(registerForm) && (
+          <ErrorBoundary sectionName="Checkout Langganan">
           <React.Suspense fallback={portalGateFallback}>
           <DesktopCheckoutView
             initialPlan={registerPlan}
@@ -925,10 +936,12 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
             platformSettings={platformSettings}
           />
           </React.Suspense>
+          </ErrorBoundary>
         )}
 
           {['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab) && renderPolicyPage(portalTab as any)}
           {portalTab === 'help' && (
+            <ErrorBoundary sectionName="Pusat Bantuan">
             <React.Suspense fallback={portalGateFallback}>
             <SharedPublicHelpPage
               formFactor="desktop"
@@ -948,8 +961,10 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               }}
             />
             </React.Suspense>
+            </ErrorBoundary>
           )}
           {(portalTab === 'about' || portalTab === 'contact') && (
+            <ErrorBoundary sectionName={portalTab === 'contact' ? 'Kontak Resmi' : 'Tentang Kami'}>
             <React.Suspense fallback={portalGateFallback}>
             <SharedPublicAboutContactPage
               mode={portalTab === 'contact' ? 'contact' : 'about'}
@@ -966,11 +981,13 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               }}
             />
             </React.Suspense>
+            </ErrorBoundary>
           )}
         </div>
 
         {/* Multi-Catalog Store Chooser Hub Modal (Desktop Portal) */}
         {Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal && (
+        <ErrorBoundary sectionName="Pemilih Katalog">
         <React.Suspense fallback={null}>
         <StoreChooserModal
           isOpen={Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal}
@@ -997,10 +1014,12 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
           isFirstTimeLogin={isFirstTimeLogin}
         />
         </React.Suspense>
+        </ErrorBoundary>
         )}
 
         {/* Create Store Modal (Desktop Portal) */}
         {showCreateStoreModal && (
+  <ErrorBoundary sectionName="Buat Katalog Baru">
   <React.Suspense fallback={null}>
     <DesktopCreateStoreModal
       checkCreateStoreSlug={checkCreateStoreSlug}
@@ -1017,6 +1036,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
       setShowCreateStoreModal={setShowCreateStoreModal}
     />
   </React.Suspense>
+  </ErrorBoundary>
 )}
         {renderRegOtpModal()}
         {renderForgotPasswordModal()}

@@ -5,12 +5,14 @@ import {
   resolvePublicStorefrontRoute,
   type PublicStorefrontRouteMatch,
 } from '../../shared/storefront/publicStorefrontRoute';
+import { lazyWithRetry } from '../../shared/feedback/lazyWithRetry';
 import { LightweightBootGate } from '../../shared/theme/LightweightBootGate';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { getStoreSlug } from './utils/appRouteHelpers';
 
-const DesktopPublicStorefrontApp = React.lazy(() => import('./shells/DesktopPublicStorefrontApp'));
-const DesktopPublicLandingApp = React.lazy(() => import('./shells/DesktopPublicLandingApp'));
-const DesktopFullWorkspaceApp = React.lazy(() => import('./shells/DesktopFullWorkspaceApp'));
+const DesktopPublicStorefrontApp = lazyWithRetry(() => import('./shells/DesktopPublicStorefrontApp'));
+const DesktopPublicLandingApp = lazyWithRetry(() => import('./shells/DesktopPublicLandingApp'));
+const DesktopFullWorkspaceApp = lazyWithRetry(() => import('./shells/DesktopFullWorkspaceApp'));
 
 const POLICY_BOOT_RE = /^\/(terms|privacy|acceptable-use|acceptable_use|prohibited|subscription|transactions|moderation|syarat-ketentuan|kebijakan-privasi|ketentuan-penggunaan|barang-terlarang|ketentuan-langganan|langganan|pedoman-transaksi|standar-moderasi|policies|kebijakan|legal)(?:\/|$)/;
 
@@ -162,30 +164,36 @@ function App() {
 
   if (!forceFullWorkspace && routeMatch.isPublicStorefront) {
     return (
-      <React.Suspense fallback={unifiedBootFallback}>
-        <DesktopPublicStorefrontApp
-          initialRoute={routeMatch}
-          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
-        />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Etalase Katalog">
+        <React.Suspense fallback={unifiedBootFallback}>
+          <DesktopPublicStorefrontApp
+            initialRoute={routeMatch}
+            onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
   if (!forceFullWorkspace && routeMatch.isPublicLanding) {
     return (
-      <React.Suspense fallback={unifiedBootFallback}>
-        <DesktopPublicLandingApp
-          initialRoute={routeMatch}
-          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
-        />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Beranda Platform">
+        <React.Suspense fallback={unifiedBootFallback}>
+          <DesktopPublicLandingApp
+            initialRoute={routeMatch}
+            onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
   return (
-    <React.Suspense fallback={unifiedBootFallback}>
-      <DesktopFullWorkspaceApp />
-    </React.Suspense>
+    <ErrorBoundary sectionName="Aplikasi Catavor">
+      <React.Suspense fallback={unifiedBootFallback}>
+        <DesktopFullWorkspaceApp />
+      </React.Suspense>
+    </ErrorBoundary>
   );
 }
 

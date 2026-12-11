@@ -30,6 +30,7 @@ export interface CrashReport {
   stack?: string;
   section?: string;
   component?: string;
+  tags?: string[];
 }
 
 export function reportClientError(report: CrashReport): void {
@@ -48,7 +49,7 @@ export function reportClientError(report: CrashReport): void {
     platform: window.innerWidth < 768 ? 'mobile' : 'desktop',
     build: String((import.meta as any)?.env?.VITE_BUILD_ID || '').slice(0, 80),
     timestamp: new Date().toISOString(),
-    tags: [fingerprint],
+    tags: [fingerprint, ...(Array.isArray(report.tags) ? report.tags : [])].slice(0, 5),
   });
 
   try {

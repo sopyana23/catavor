@@ -19,6 +19,7 @@ export interface SharedErrorBoundaryProps {
   sectionName?: string;
   isRoot?: boolean;
   onReset?: () => void;
+  onError?: (error: Error, errorInfo: ErrorInfo, errorCode: string) => void;
 }
 
 interface SharedErrorBoundaryState {
@@ -70,9 +71,27 @@ export class SharedErrorBoundary extends Component<SharedErrorBoundaryProps, Sha
     const label = this.props.sectionName || `Catavor ${this.props.formFactor}`;
     console.error(`[ErrorBoundary:${this.props.formFactor}] Caught in ${label} (${errorCode}):`, error, errorInfo);
 
+    if (this.props.onError) {
+      try {
+        this.props.onError(error, errorInfo, errorCode);
+      } catch {
+        // telemetry must never break recovery UI
+      }
+    }
+
     forceUnlockDocumentScroll();
     this.attachPopStateListener();
     this.scheduleRecoveryHistoryGuard();
+  }
+
+  public componentDidUpdate(prevProps: SharedErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.sectionName !== this.props.sectionName) {
+      this.clearTimers();
+      this.detachPopStateListener();
+      this.pushedRecoveryEntry = false;
+      forceUnlockDocumentScroll();
+      this.setState({ hasError: false, error: null, errorCode: '' });
+    }
   }
 
   public componentWillUnmount() {

@@ -74,19 +74,20 @@ import { createInitialTypeDrafts, type MultiTypeDraftBuffer } from '../utils/cat
 
 import { type UserStoreSummary, isCatalogChooserRoute, isPlatformAdminPathname, checkIsStoreSuspended, getSuspensionCaseId, getFastStoreLogo, isTokenExpired, type ShopSettings, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, getInitialCrudForm, type Fauna, parseWAContacts, getStorefrontDefaultWA } from '../utils/mobileAppConstants'
 
+import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry'
 import { MobileSplashGate } from '../components/mobile/MobileSplashGate'
 
-const PlatformRolePortal = React.lazy(() => import('../components/PlatformRolePortal').then((m) => ({ default: m.PlatformRolePortal })))
-const MobilePlatformLoginGate = React.lazy(() => import('../components/mobile/MobilePlatformLoginGate').then((m) => ({ default: m.MobilePlatformLoginGate })))
-const MobilePublicPortalShell = React.lazy(() => import('../components/mobile/MobilePublicPortalShell').then((m) => ({ default: m.MobilePublicPortalShell })))
-const MobileProductDetailView = React.lazy(() => import('../components/mobile/MobileProductDetailView').then((m) => ({ default: m.MobileProductDetailView })))
-const MobileProductCrudSheet = React.lazy(() => import('../components/mobile/MobileProductCrudSheet').then((m) => ({ default: m.MobileProductCrudSheet })))
-const MobileProductTypeSelectorView = React.lazy(() => import('../components/mobile/MobileProductTypeSelectorView').then((m) => ({ default: m.MobileProductTypeSelectorView })))
-const MobileStorefrontAppShell = React.lazy(() => import('../components/mobile/MobileStorefrontAppShell').then((m) => ({ default: m.MobileStorefrontAppShell })))
-const MobileOverlaySheets = React.lazy(() => import('../components/mobile/MobileOverlaySheets').then((m) => ({ default: m.MobileOverlaySheets })))
-const UnifiedShareModal = React.lazy(() => import('../../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })))
-const SharedRegistrationOtpModal = React.lazy(() => import('../../../shared/auth/SharedRegistrationOtpModal').then((m) => ({ default: m.SharedRegistrationOtpModal })))
-const SharedForgotPasswordModal = React.lazy(() => import('../../../shared/auth/SharedForgotPasswordModal').then((m) => ({ default: m.SharedForgotPasswordModal })))
+const PlatformRolePortal = lazyWithRetry(() => import('../components/PlatformRolePortal').then((m) => ({ default: m.PlatformRolePortal })))
+const MobilePlatformLoginGate = lazyWithRetry(() => import('../components/mobile/MobilePlatformLoginGate').then((m) => ({ default: m.MobilePlatformLoginGate })))
+const MobilePublicPortalShell = lazyWithRetry(() => import('../components/mobile/MobilePublicPortalShell').then((m) => ({ default: m.MobilePublicPortalShell })))
+const MobileProductDetailView = lazyWithRetry(() => import('../components/mobile/MobileProductDetailView').then((m) => ({ default: m.MobileProductDetailView })))
+const MobileProductCrudSheet = lazyWithRetry(() => import('../components/mobile/MobileProductCrudSheet').then((m) => ({ default: m.MobileProductCrudSheet })))
+const MobileProductTypeSelectorView = lazyWithRetry(() => import('../components/mobile/MobileProductTypeSelectorView').then((m) => ({ default: m.MobileProductTypeSelectorView })))
+const MobileStorefrontAppShell = lazyWithRetry(() => import('../components/mobile/MobileStorefrontAppShell').then((m) => ({ default: m.MobileStorefrontAppShell })))
+const MobileOverlaySheets = lazyWithRetry(() => import('../components/mobile/MobileOverlaySheets').then((m) => ({ default: m.MobileOverlaySheets })))
+const UnifiedShareModal = lazyWithRetry(() => import('../../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })))
+const SharedRegistrationOtpModal = lazyWithRetry(() => import('../../../shared/auth/SharedRegistrationOtpModal').then((m) => ({ default: m.SharedRegistrationOtpModal })))
+const SharedForgotPasswordModal = lazyWithRetry(() => import('../../../shared/auth/SharedForgotPasswordModal').then((m) => ({ default: m.SharedForgotPasswordModal })))
 
 function App() {
   const actionCtxRef = useRef<Record<string, any>>({});
@@ -3314,13 +3315,15 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   if (token && isPlatformAdmin(adminUser) && isPlatformAdminPath) {
     return (
       <div style={{ minHeight: '100vh', width: '100%', maxWidth: '100vw', padding: 0, margin: 0, fontFamily: "'Plus Jakarta Sans', sans-serif", boxSizing: 'border-box', overflowX: 'clip' }}>
-        <React.Suspense fallback={<MobileSplashGate ctx={earlyAppViewCtx} />}>
-          <PlatformRolePortal
-          token={token || ''}
-          currentUser={adminUser}
-          onLogout={handleStableLogout}
-        />
-        </React.Suspense>
+        <ErrorBoundary sectionName="Konsol Pengelola">
+          <React.Suspense fallback={<MobileSplashGate ctx={earlyAppViewCtx} />}>
+            <PlatformRolePortal
+            token={token || ''}
+            currentUser={adminUser}
+            onLogout={handleStableLogout}
+          />
+          </React.Suspense>
+        </ErrorBoundary>
         {externalUrlWarning && (
           <React.Suspense fallback={null}>
             <ExternalLinkWarningModal
@@ -3351,9 +3354,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   // Dedicated Platform Staff Login Screen for Unauthenticated Platform Routes (Mobile)
   if (isPlatformAdminPath && (!token || !isPlatformAdmin(adminUser))) {
     return (
-      <React.Suspense fallback={<MobileSplashGate ctx={earlyAppViewCtx} />}>
-        <MobilePlatformLoginGate ctx={{ ...earlyAppViewCtx, currentPath }} />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Halaman Masuk Staf">
+        <React.Suspense fallback={<MobileSplashGate ctx={earlyAppViewCtx} />}>
+          <MobilePlatformLoginGate ctx={{ ...earlyAppViewCtx, currentPath }} />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -3423,9 +3428,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const isAnyAdminPath = currentPath.includes('/admin') || currentPath.includes('/platform') || currentPath.includes('/ops');
   if (!storeSlug && !error && !isAnyAdminPath) {
     return (
-      <React.Suspense fallback={<MobileSplashGate ctx={earlyAppViewCtx} />}>
-        <MobilePublicPortalShell ctx={{ ...earlyAppViewCtx, currentPath, renderMobileRegOtpModal, renderMobileForgotPasswordModal }} />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Portal Catavor">
+        <React.Suspense fallback={<MobileSplashGate ctx={earlyAppViewCtx} />}>
+          <MobilePublicPortalShell ctx={{ ...earlyAppViewCtx, currentPath, renderMobileRegOtpModal, renderMobileForgotPasswordModal }} />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 

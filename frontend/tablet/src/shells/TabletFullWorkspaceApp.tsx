@@ -9,8 +9,9 @@ import { sanitizeInternalNextPath, verifyStoreOwnershipForSlug } from '../../../
 import { fetchStorePreviewProfile } from '../../../shared/store/storeProfileFetcher';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../../shared/navigation/portalTabRoute';
 import { hasPendingCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
-const CookieConsentBanner = React.lazy(() => import('../../../shared/monetization/CookieConsentBanner').then(m => ({ default: m.CookieConsentBanner })));
-const SharedCheckoutOnboardingGate = React.lazy(() => import('../../../shared/subscription/SharedCheckoutOnboardingGate').then(m => ({ default: m.SharedCheckoutOnboardingGate })));
+import { lazyWithRetry, readSafeLocalJson } from '../../../shared/feedback/lazyWithRetry';
+const CookieConsentBanner = lazyWithRetry(() => import('../../../shared/monetization/CookieConsentBanner').then(m => ({ default: m.CookieConsentBanner })));
+const SharedCheckoutOnboardingGate = lazyWithRetry(() => import('../../../shared/subscription/SharedCheckoutOnboardingGate').then(m => ({ default: m.SharedCheckoutOnboardingGate })));
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { isTokenExpired } from '../utils/auth';
 import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, saveUserActiveSlug } from '../utils/authSync';
@@ -23,30 +24,23 @@ import { RESERVED_SLUGS } from '../utils/tabletRouteHelpers';
 import { TabletGlobalSecurityModal, TabletAppInitializingGate } from '../components/TabletAppShellGates';
 import { useTabletLifecycleAndRouting } from '../hooks/useTabletLifecycleAndRouting';
 import { useTabletAuthSession } from '../hooks/useTabletAuthSession';
-const MFAChallengeView = React.lazy(() => import('../components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })));
-const MFAOnboardingModal = React.lazy(() => import('../components/MFAOnboardingModal').then(m => ({ default: m.MFAOnboardingModal })));
-const SharedForgotPasswordModal = React.lazy(() => import('../../../shared/auth/SharedForgotPasswordModal').then(m => ({ default: m.SharedForgotPasswordModal })));
-const SharedPublicAboutContactPage = React.lazy(() => import('../../../shared/platform/SharedPublicAboutContactPage').then(m => ({ default: m.SharedPublicAboutContactPage })));
-const SharedPublicHelpPage = React.lazy(() => import('../../../shared/support/SharedPublicHelpPage').then(m => ({ default: m.SharedPublicHelpPage })));
-const TabletCheckoutView = React.lazy(() => import('../components/TabletCheckoutView').then(m => ({ default: m.TabletCheckoutView })));
-const TabletMerchantAdmin = React.lazy(() => import('../components/TabletMerchantAdmin').then(m => ({ default: m.TabletMerchantAdmin })));
-const TabletPlatformConsole = React.lazy(() => import('../components/TabletPlatformConsole').then(m => ({ default: m.TabletPlatformConsole })));
-const TabletPoliciesView = React.lazy(() => import('../components/TabletPoliciesView').then(m => ({ default: m.TabletPoliciesView })));
-const TabletPublicLanding = React.lazy(() => import('../components/TabletPublicLanding').then(m => ({ default: m.TabletPublicLanding })));
-const TabletRegisterView = React.lazy(() => import('../components/TabletRegisterView').then(m => ({ default: m.TabletRegisterView })));
-const TabletStoreCatalog = React.lazy(() => import('../components/TabletStoreCatalog').then(m => ({ default: m.TabletStoreCatalog })));
-const TabletAuthGatesView = React.lazy(() => import('../views/TabletAuthGatesView').then(m => ({ default: m.TabletAuthGatesView })));
+const MFAChallengeView = lazyWithRetry(() => import('../components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })));
+const MFAOnboardingModal = lazyWithRetry(() => import('../components/MFAOnboardingModal').then(m => ({ default: m.MFAOnboardingModal })));
+const SharedForgotPasswordModal = lazyWithRetry(() => import('../../../shared/auth/SharedForgotPasswordModal').then(m => ({ default: m.SharedForgotPasswordModal })));
+const SharedPublicAboutContactPage = lazyWithRetry(() => import('../../../shared/platform/SharedPublicAboutContactPage').then(m => ({ default: m.SharedPublicAboutContactPage })));
+const SharedPublicHelpPage = lazyWithRetry(() => import('../../../shared/support/SharedPublicHelpPage').then(m => ({ default: m.SharedPublicHelpPage })));
+const TabletCheckoutView = lazyWithRetry(() => import('../components/TabletCheckoutView').then(m => ({ default: m.TabletCheckoutView })));
+const TabletMerchantAdmin = lazyWithRetry(() => import('../components/TabletMerchantAdmin').then(m => ({ default: m.TabletMerchantAdmin })));
+const TabletPlatformConsole = lazyWithRetry(() => import('../components/TabletPlatformConsole').then(m => ({ default: m.TabletPlatformConsole })));
+const TabletPoliciesView = lazyWithRetry(() => import('../components/TabletPoliciesView').then(m => ({ default: m.TabletPoliciesView })));
+const TabletPublicLanding = lazyWithRetry(() => import('../components/TabletPublicLanding').then(m => ({ default: m.TabletPublicLanding })));
+const TabletRegisterView = lazyWithRetry(() => import('../components/TabletRegisterView').then(m => ({ default: m.TabletRegisterView })));
+const TabletStoreCatalog = lazyWithRetry(() => import('../components/TabletStoreCatalog').then(m => ({ default: m.TabletStoreCatalog })));
+const TabletAuthGatesView = lazyWithRetry(() => import('../views/TabletAuthGatesView').then(m => ({ default: m.TabletAuthGatesView })));
 
 export const TabletFullWorkspaceApp: React.FC = () => {
   const [token, setToken] = useState<string | null>(() => getClientSessionMarker() || '');
-  const [currentUser, setCurrentUser] = useState<UserRBACInfo | null>(() => {
-    try {
-      const saved = localStorage.getItem('catavor_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState<UserRBACInfo | null>(() => readSafeLocalJson('catavor_user', null));
   const handleUnauthorizedRef = useRef<(msg?: string, redirectUrl?: string) => void>(() => {});
 
   const {
@@ -133,6 +127,42 @@ export const TabletFullWorkspaceApp: React.FC = () => {
   useLayoutEffect(() => {
     handleUnauthorizedRef.current = handleUnauthorized;
   });
+
+  // Safe post-render redirects for auth/route guards (never mutate router state during render).
+  useEffect(() => {
+    if (isAppInitializing) return;
+    if (isCatalogChooser && !token) {
+      navigateTo('/login');
+      return;
+    }
+    if (isCatalogChooser && token) {
+      let storesList: any[] = readSafeLocalJson<any[]>('catavor_stores', []);
+      if (!Array.isArray(storesList) || storesList.length === 0) {
+        storesList = Array.isArray((currentUser as any)?.stores) ? (currentUser as any).stores : [];
+      }
+      storesList = storesList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+      if (!hasPendingCatalogChooserNotice() && storesList.length === 1) {
+        const singleSlug = storesList[0].slug;
+        try {
+          sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
+          localStorage.setItem('catavor_active_slug', singleSlug);
+        } catch { }
+        navigateTo(`/${singleSlug}/admin`);
+        return;
+      }
+    }
+    if ((isCheckoutRoute || isRegisterRoute) && hasValidSessionToken()) {
+      clearRegistrationDrafts();
+      navigateTo(resolveAuthenticatedRedirect(currentUser));
+      return;
+    }
+    if (isLoginRoute) {
+      const curToken = token || getClientSessionMarker();
+      if (curToken && !isTokenExpired(curToken)) {
+        navigateTo(resolveAuthenticatedRedirect(currentUser));
+      }
+    }
+  }, [isAppInitializing, isCatalogChooser, isCheckoutRoute, isRegisterRoute, isLoginRoute, token, currentUser, navigateTo]);
 
   const isStorePreviewRoute = Boolean(activeSlug) && isPreviewPathname(currentPath);
   const [previewVerifyState, setPreviewVerifyState] = useState<{ slug: string | null; status: 'idle' | 'checking' | 'allowed' | 'forbidden' }>({
@@ -228,14 +258,16 @@ export const TabletFullWorkspaceApp: React.FC = () => {
       );
     }
     return (
-      <React.Suspense fallback={initializingGateNode}>
-        <TabletStoreCatalog
-          slug={activeSlug}
-          isPreviewMode={false}
-          onBackToExplore={() => smartBack('/')}
-          onAdContextChange={setTabletCatalogAdCtx}
-        />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Katalog Toko">
+        <React.Suspense fallback={initializingGateNode}>
+          <TabletStoreCatalog
+            slug={activeSlug}
+            isPreviewMode={false}
+            onBackToExplore={() => smartBack('/')}
+            onAdContextChange={setTabletCatalogAdCtx}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -244,13 +276,15 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     // 2A. Authenticated Platform Staff
     if (token && isPlatformAdmin(currentUser)) {
       return (
-        <React.Suspense fallback={initializingGateNode}>
-          <TabletPlatformConsole
-            token={token}
-            currentUser={currentUser}
-            onLogout={handleAdminLogout}
-          />
-        </React.Suspense>
+        <ErrorBoundary sectionName="Konsol Pengelola">
+          <React.Suspense fallback={initializingGateNode}>
+            <TabletPlatformConsole
+              token={token}
+              currentUser={currentUser}
+              onLogout={handleAdminLogout}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
       );
     }
 
@@ -260,10 +294,12 @@ export const TabletFullWorkspaceApp: React.FC = () => {
       // Pure ops & internal platform admin paths require platform staff privileges
       if (currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/')) {
         return (
-      <React.Suspense fallback={initializingGateNode}>
-        <TabletAuthGatesView mode="platform_denied" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
-      </React.Suspense>
-    );
+          <ErrorBoundary sectionName="Akses Dibatasi">
+            <React.Suspense fallback={initializingGateNode}>
+              <TabletAuthGatesView mode="platform_denied" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
+            </React.Suspense>
+          </ErrorBoundary>
+        );
       }
 
       // Seamless Merchant Experience: When merchant visits generic /admin, auto-redirect directly to their dashboard!
@@ -292,9 +328,11 @@ export const TabletFullWorkspaceApp: React.FC = () => {
 
     // 2C. Unauthenticated on Platform Admin Route -> Dedicated Platform Staff Login Screen
     return (
-      <React.Suspense fallback={initializingGateNode}>
-        <TabletAuthGatesView mode="platform_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Halaman Masuk Staf">
+        <React.Suspense fallback={initializingGateNode}>
+          <TabletAuthGatesView mode="platform_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -302,40 +340,32 @@ export const TabletFullWorkspaceApp: React.FC = () => {
   if (isStoreAdminRoute || isCatalogChooser) {
     if (!token) {
       if (isCatalogChooser) {
-        navigateTo('/login');
-        return null;
+        return initializingGateNode;
       }
       return (
-      <React.Suspense fallback={initializingGateNode}>
-        <TabletAuthGatesView mode="store_admin_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
-      </React.Suspense>
-    );
+        <ErrorBoundary sectionName="Halaman Masuk Toko">
+          <React.Suspense fallback={initializingGateNode}>
+            <TabletAuthGatesView mode="store_admin_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
+          </React.Suspense>
+        </ErrorBoundary>
+      );
     }
 
     if (isCatalogChooser) {
-      let storesList: any[] = [];
-      try {
-        const raw = localStorage.getItem('catavor_stores');
-        if (raw) storesList = JSON.parse(raw);
-      } catch { }
-      if (!storesList.length && Array.isArray((currentUser as any)?.stores)) {
-        storesList = (currentUser as any).stores;
+      let storesList: any[] = readSafeLocalJson<any[]>('catavor_stores', []);
+      if (!Array.isArray(storesList) || !storesList.length) {
+        storesList = Array.isArray((currentUser as any)?.stores) ? (currentUser as any).stores : [];
       }
       storesList = storesList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
       if (!hasPendingCatalogChooserNotice() && storesList.length === 1) {
-        const singleSlug = storesList[0].slug;
-        try {
-          sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
-          localStorage.setItem('catavor_active_slug', singleSlug);
-        } catch { }
-        navigateTo(`/${singleSlug}/admin`);
-        return null;
+        return initializingGateNode;
       }
     }
 
     return (
-      <React.Suspense fallback={initializingGateNode}>
-        <TabletMerchantAdmin
+      <ErrorBoundary sectionName="Panel Admin Toko">
+        <React.Suspense fallback={initializingGateNode}>
+          <TabletMerchantAdmin
           token={token}
           currentUser={currentUser}
           storeSlug={isCatalogChooser ? '' : (activeSlug || merchantSlug || '')}
@@ -352,15 +382,14 @@ export const TabletFullWorkspaceApp: React.FC = () => {
           initialOrders={initialSubscriptionOrders}
         />
       </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
   // 3B. DEDICATED CHECKOUT ROUTE (/checkout)
   if (isCheckoutRoute) {
     if (hasValidSessionToken()) {
-      clearRegistrationDrafts();
-      navigateTo(resolveAuthenticatedRedirect(currentUser));
-      return null;
+      return initializingGateNode;
     }
     const registerForm: any = readSafeRegistrationDraft() || {};
     const qPlan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
@@ -378,22 +407,25 @@ export const TabletFullWorkspaceApp: React.FC = () => {
         : '/register';
       return (
         <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-deep, #f8fafc)', color: 'var(--text-primary, #0f172a)' }}>
-          <React.Suspense fallback={null}>
-          <SharedCheckoutOnboardingGate
-            formFactor="tablet"
-            selectedPlan={resolvedPlan}
-            onStartRegister={() => navigateTo(regTarget)}
-            onGoToLogin={() => navigateTo('/login')}
-            onBackHome={() => navigateTo('/')}
-          />
-          </React.Suspense>
+          <ErrorBoundary sectionName="Checkout Langganan">
+            <React.Suspense fallback={null}>
+            <SharedCheckoutOnboardingGate
+              formFactor="tablet"
+              selectedPlan={resolvedPlan}
+              onStartRegister={() => navigateTo(regTarget)}
+              onGoToLogin={() => navigateTo('/login')}
+              onBackHome={() => navigateTo('/')}
+            />
+            </React.Suspense>
+          </ErrorBoundary>
         </div>
       );
     }
 
     return (
-      <React.Suspense fallback={initializingGateNode}>
-        <TabletCheckoutView
+      <ErrorBoundary sectionName="Checkout Langganan">
+        <React.Suspense fallback={initializingGateNode}>
+          <TabletCheckoutView
           initialPlan={resolvedPlan}
           initialBilling={resolvedBilling}
           onBack={() => {
@@ -423,15 +455,14 @@ export const TabletFullWorkspaceApp: React.FC = () => {
           }}
         />
       </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
   // 3C. DEDICATED MULTI-STEP REGISTRATION ROUTE (/register, /register/step-2, /register/step-3)
   if (isRegisterRoute) {
     if (hasValidSessionToken()) {
-      clearRegistrationDrafts();
-      navigateTo(resolveAuthenticatedRedirect(currentUser));
-      return null;
+      return initializingGateNode;
     }
 
     let regStep: 1 | 2 | 3 = 1;
@@ -439,8 +470,9 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     else if (currentPath === '/register/step-3') regStep = 3;
 
     return (
-      <React.Suspense fallback={initializingGateNode}>
-        <TabletRegisterView
+      <ErrorBoundary sectionName="Pendaftaran Katalog">
+        <React.Suspense fallback={initializingGateNode}>
+          <TabletRegisterView
           initialStep={regStep}
           onNavigateStep={(step) => {
             if (step === 1) navigateTo('/register');
@@ -489,6 +521,7 @@ export const TabletFullWorkspaceApp: React.FC = () => {
           }}
         />
       </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -719,15 +752,15 @@ export const TabletFullWorkspaceApp: React.FC = () => {
   if (isLoginRoute) {
     const curToken = token || getClientSessionMarker();
     if (curToken && !isTokenExpired(curToken)) {
-      const destination = resolveAuthenticatedRedirect(currentUser);
-      navigateTo(destination);
-      return null;
+      return initializingGateNode;
     }
 
     return (
-      <React.Suspense fallback={initializingGateNode}>
-        <TabletAuthGatesView mode="general_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Halaman Masuk">
+        <React.Suspense fallback={initializingGateNode}>
+          <TabletAuthGatesView mode="general_login" activeSlug={activeSlug} currentUser={currentUser} dynamicPlatformDarkLogo={dynamicPlatformDarkLogo} dynamicPlatformLightLogo={dynamicPlatformLightLogo} handleGoogleSSO={handleGoogleSSO} handleLoginSubmit={handleLoginSubmit} handleLogout={handleLogout} loginEmail={loginEmail} loginError={loginError} loginFieldErrors={loginFieldErrors} loginLoading={loginLoading} loginPassword={loginPassword} loginRedirectPortal={loginRedirectPortal} merchantSlug={merchantSlug} navigateTo={navigateTo} openForgotPasswordModal={openForgotPasswordModal} platformBranding={platformBranding} setLoginEmail={setLoginEmail} setLoginError={setLoginError} setLoginFieldErrors={setLoginFieldErrors} setLoginPassword={setLoginPassword} storeInfo={storeInfo} />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -755,8 +788,9 @@ export const TabletFullWorkspaceApp: React.FC = () => {
     : 'Dashboard Toko';
 
   return (
-    <React.Suspense fallback={initializingGateNode}>
-<TabletPublicLanding
+    <ErrorBoundary sectionName="Beranda Platform">
+      <React.Suspense fallback={initializingGateNode}>
+        <TabletPublicLanding
       rekberEnabled={platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'}
       rekberLogoUrl={rekberSettings.logoUrl}
       rekberPartnerName={rekberSettings.partnerName}
@@ -811,7 +845,8 @@ export const TabletFullWorkspaceApp: React.FC = () => {
       }}
       currentUser={currentUser}
     />
-</React.Suspense>
+      </React.Suspense>
+    </ErrorBoundary>
   );
   };
 

@@ -8,32 +8,33 @@ import {
   usePublicLandingData,
 } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
+import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { TabletAppInitializingGate } from '../components/TabletAppShellGates';
 import type { PolicyKey } from '../components/TabletPoliciesView';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 
-const TabletPublicLanding = React.lazy(() =>
+const TabletPublicLanding = lazyWithRetry(() =>
   import('../components/TabletPublicLanding').then((m) => ({
     default: m.TabletPublicLanding,
   })),
 );
-const CookieConsentBanner = React.lazy(() =>
+const CookieConsentBanner = lazyWithRetry(() =>
   import('../../../shared/monetization/CookieConsentBanner').then((m) => ({
     default: m.CookieConsentBanner,
   })),
 );
-const SharedPublicHelpPage = React.lazy(() =>
+const SharedPublicHelpPage = lazyWithRetry(() =>
   import('../../../shared/support/SharedPublicHelpPage').then((m) => ({
     default: m.SharedPublicHelpPage,
   })),
 );
-const SharedPublicAboutContactPage = React.lazy(() =>
+const SharedPublicAboutContactPage = lazyWithRetry(() =>
   import('../../../shared/platform/SharedPublicAboutContactPage').then((m) => ({
     default: m.SharedPublicAboutContactPage,
   })),
 );
-const TabletPoliciesView = React.lazy(() =>
+const TabletPoliciesView = lazyWithRetry(() =>
   import('../components/TabletPoliciesView').then((m) => ({
     default: m.TabletPoliciesView,
   })),
@@ -154,23 +155,25 @@ export const TabletPublicLandingApp: React.FC<TabletPublicLandingAppProps> = ({
       </React.Suspense>
 
       {portalTab === 'home' ? (
-        <React.Suspense fallback={landingGateFallback}>
-          <TabletPublicLanding
-            rekberEnabled={rekberEnabled}
-            rekberLogoUrl={rekberLogoUrl}
-            rekberPartnerName={rekberPartnerName}
-            rekberWebsiteUrl={rekberWebsiteUrl}
-            rekberWaNumber={rekberWaNumber}
-            subscriptionPlans={subscriptionPlans}
-            platformSettings={platformSettings}
-            faqs={dynamicFaqs}
-            currentUser={null}
-            onSelectStore={(slug) => escalateToWorkspace(`/${slug}`)}
-            onOpenLogin={() => setPortalTab('login')}
-            onRegister={() => handleLandingPlanSelect('free', 'monthly')}
-            onSelectPlan={(plan, billing) => handleLandingPlanSelect(plan, billing || 'monthly')}
-          />
-        </React.Suspense>
+        <ErrorBoundary sectionName="Beranda Platform">
+          <React.Suspense fallback={landingGateFallback}>
+            <TabletPublicLanding
+              rekberEnabled={rekberEnabled}
+              rekberLogoUrl={rekberLogoUrl}
+              rekberPartnerName={rekberPartnerName}
+              rekberWebsiteUrl={rekberWebsiteUrl}
+              rekberWaNumber={rekberWaNumber}
+              subscriptionPlans={subscriptionPlans}
+              platformSettings={platformSettings}
+              faqs={dynamicFaqs}
+              currentUser={null}
+              onSelectStore={(slug) => escalateToWorkspace(`/${slug}`)}
+              onOpenLogin={() => setPortalTab('login')}
+              onRegister={() => handleLandingPlanSelect('free', 'monthly')}
+              onSelectPlan={(plan, billing) => handleLandingPlanSelect(plan, billing || 'monthly')}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
       ) : (
         <div
           className="portal-container"

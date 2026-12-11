@@ -5,12 +5,14 @@ import {
   resolvePublicStorefrontRoute,
   type PublicStorefrontRouteMatch,
 } from '../../shared/storefront/publicStorefrontRoute';
+import { lazyWithRetry } from '../../shared/feedback/lazyWithRetry';
 import { LightweightBootGate } from '../../shared/theme/LightweightBootGate';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { extractSlugFromPath } from './utils/tabletRouteHelpers';
 
-const TabletPublicStorefrontApp = React.lazy(() => import('./shells/TabletPublicStorefrontApp'));
-const TabletPublicLandingApp = React.lazy(() => import('./shells/TabletPublicLandingApp'));
-const TabletFullWorkspaceApp = React.lazy(() => import('./shells/TabletFullWorkspaceApp'));
+const TabletPublicStorefrontApp = lazyWithRetry(() => import('./shells/TabletPublicStorefrontApp'));
+const TabletPublicLandingApp = lazyWithRetry(() => import('./shells/TabletPublicLandingApp'));
+const TabletFullWorkspaceApp = lazyWithRetry(() => import('./shells/TabletFullWorkspaceApp'));
 
 const POLICY_BOOT_RE = /^\/(terms|privacy|acceptable-use|acceptable_use|prohibited|subscription|transactions|moderation|syarat-ketentuan|kebijakan-privasi|ketentuan-penggunaan|barang-terlarang|ketentuan-langganan|langganan|pedoman-transaksi|standar-moderasi|policies|kebijakan|legal)(?:\/|$)/;
 
@@ -157,30 +159,36 @@ export const App: React.FC = () => {
 
   if (!forceFullWorkspace && routeMatch.isPublicStorefront && routeMatch.slug) {
     return (
-      <React.Suspense fallback={unifiedBootFallback}>
-        <TabletPublicStorefrontApp
-          slug={routeMatch.slug}
-          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
-        />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Etalase Katalog">
+        <React.Suspense fallback={unifiedBootFallback}>
+          <TabletPublicStorefrontApp
+            slug={routeMatch.slug}
+            onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
   if (!forceFullWorkspace && routeMatch.isPublicLanding) {
     return (
-      <React.Suspense fallback={unifiedBootFallback}>
-        <TabletPublicLandingApp
-          initialRoute={routeMatch}
-          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
-        />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Beranda Platform">
+        <React.Suspense fallback={unifiedBootFallback}>
+          <TabletPublicLandingApp
+            initialRoute={routeMatch}
+            onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
   return (
-    <React.Suspense fallback={unifiedBootFallback}>
-      <TabletFullWorkspaceApp />
-    </React.Suspense>
+    <ErrorBoundary sectionName="Aplikasi Catavor">
+      <React.Suspense fallback={unifiedBootFallback}>
+        <TabletFullWorkspaceApp />
+      </React.Suspense>
+    </ErrorBoundary>
   );
 };
 

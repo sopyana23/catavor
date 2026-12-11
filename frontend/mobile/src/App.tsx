@@ -5,15 +5,17 @@ import {
   resolvePublicStorefrontRoute,
   type PublicStorefrontRouteMatch,
 } from '../../shared/storefront/publicStorefrontRoute';
+import { lazyWithRetry } from '../../shared/feedback/lazyWithRetry';
 import { LightweightBootGate } from '../../shared/theme/LightweightBootGate';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import type { RichTextareaProps } from './components/LazyRichTextarea';
 import { getStoreSlug } from './utils/mobileLightRouteUtils';
 
 export type { RichTextareaProps };
 
-const MobilePublicStorefrontApp = React.lazy(() => import('./shells/MobilePublicStorefrontApp'));
-const MobilePublicLandingApp = React.lazy(() => import('./shells/MobilePublicLandingApp'));
-const MobileFullWorkspaceApp = React.lazy(() => import('./shells/MobileFullWorkspaceApp'));
+const MobilePublicStorefrontApp = lazyWithRetry(() => import('./shells/MobilePublicStorefrontApp'));
+const MobilePublicLandingApp = lazyWithRetry(() => import('./shells/MobilePublicLandingApp'));
+const MobileFullWorkspaceApp = lazyWithRetry(() => import('./shells/MobileFullWorkspaceApp'));
 
 const POLICY_BOOT_RE = /^\/(terms|privacy|acceptable-use|acceptable_use|prohibited|subscription|transactions|moderation|syarat-ketentuan|kebijakan-privasi|ketentuan-penggunaan|barang-terlarang|ketentuan-langganan|langganan|pedoman-transaksi|standar-moderasi|policies|kebijakan|legal)(?:\/|$)/;
 
@@ -171,30 +173,36 @@ function App() {
 
   if (!forceFullWorkspace && routeMatch.isPublicStorefront) {
     return (
-      <React.Suspense fallback={unifiedBootFallback}>
-        <MobilePublicStorefrontApp
-          initialRoute={routeMatch}
-          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
-        />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Etalase Katalog">
+        <React.Suspense fallback={unifiedBootFallback}>
+          <MobilePublicStorefrontApp
+            initialRoute={routeMatch}
+            onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
   if (!forceFullWorkspace && routeMatch.isPublicLanding) {
     return (
-      <React.Suspense fallback={unifiedBootFallback}>
-        <MobilePublicLandingApp
-          initialRoute={routeMatch}
-          onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
-        />
-      </React.Suspense>
+      <ErrorBoundary sectionName="Beranda Platform">
+        <React.Suspense fallback={unifiedBootFallback}>
+          <MobilePublicLandingApp
+            initialRoute={routeMatch}
+            onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
   return (
-    <React.Suspense fallback={unifiedBootFallback}>
-      <MobileFullWorkspaceApp />
-    </React.Suspense>
+    <ErrorBoundary sectionName="Aplikasi Catavor">
+      <React.Suspense fallback={unifiedBootFallback}>
+        <MobileFullWorkspaceApp />
+      </React.Suspense>
+    </ErrorBoundary>
   );
 }
 

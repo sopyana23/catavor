@@ -20,6 +20,7 @@ export interface CrashReport {
   stack?: string;
   section?: string;
   component?: string;
+  tags?: string[];
 }
 
 export function reportClientError(report: CrashReport): void {
@@ -29,30 +30,37 @@ export function reportClientError(report: CrashReport): void {
   if (alreadySent(fingerprint)) return;
 
   const payload = JSON.stringify({
-    ...report,
-    device: 'tablet',
-    url: `${window.location.origin}${window.location.pathname}`,
-    userAgent: navigator.userAgent,
-    timestamp: new Date().toISOString()
+    message: String(report.message || '').slice(0, 2000),
+    stack: String(report.stack || '').slice(0, 8000),
+    section: String(report.section || '').slice(0, 300),
+    component: String(report.component || '').slice(0, 300),
+    url: `${window.location.origin}${window.location.pathname}`.slice(0, 300),
+    user_agent: String(navigator.userAgent || '').slice(0, 300),
+    platform: 'tablet',
+    build: String((import.meta as any)?.env?.VITE_BUILD_ID || '').slice(0, 80),
+    timestamp: new Date().toISOString(),
+    tags: [fingerprint, ...(Array.isArray(report.tags) ? report.tags : [])].slice(0, 5),
   });
 
   try {
     if (navigator.sendBeacon) {
-      navigator.sendBeacon(ENDPOINT, new Blob([payload], { type: 'application/json' }));
-      return;
+      const blob = new Blob([payload], { type: 'application/json' });
+      if (navigator.sendBeacon(ENDPOINT, blob)) return;
     }
   } catch {
-    // ignore
+    // lanjut ke fetch
   }
 
   try {
-    fetch(ENDPOINT, {
+    void fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: payload,
-      keepalive: true
+      keepalive: true,
     }).catch(() => {});
   } catch {
-    // ignore
+    // fail-silent
   }
 }
+
+export default reportClientError;

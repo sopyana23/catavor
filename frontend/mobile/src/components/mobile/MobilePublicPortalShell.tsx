@@ -10,16 +10,18 @@ import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValida
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { MobileCreateStoreSheet } from '../MobileCreateStoreSheet';
+import { ErrorBoundary } from '../ErrorBoundary';
 import { MobileSplashGate } from './MobileSplashGate';
+import { lazyWithRetry } from '../../../../shared/feedback/lazyWithRetry';
 
-const SharedPublicHelpPage = React.lazy(() => import('../../../../shared/support/SharedPublicHelpPage').then((m) => ({ default: m.SharedPublicHelpPage })));
-const SharedPublicAboutContactPage = React.lazy(() => import('../../../../shared/platform/SharedPublicAboutContactPage').then((m) => ({ default: m.SharedPublicAboutContactPage })));
+const SharedPublicHelpPage = lazyWithRetry(() => import('../../../../shared/support/SharedPublicHelpPage').then((m) => ({ default: m.SharedPublicHelpPage })));
+const SharedPublicAboutContactPage = lazyWithRetry(() => import('../../../../shared/platform/SharedPublicAboutContactPage').then((m) => ({ default: m.SharedPublicAboutContactPage })));
 import { useMerchantAdminTheme } from '../../../../shared/theme/merchantAdminTheme';
-const StoreChooserSheet = React.lazy(() => import('../StoreChooserSheet').then((m) => ({ default: m.StoreChooserSheet })));
+const StoreChooserSheet = lazyWithRetry(() => import('../StoreChooserSheet').then((m) => ({ default: m.StoreChooserSheet })));
 
-const MobileLandingHomeView = React.lazy(() => import('./MobileLandingHomeView').then((m) => ({ default: m.MobileLandingHomeView })));
-const MobileRegisterWizardView = React.lazy(() => import('./MobileRegisterWizardView').then((m) => ({ default: m.MobileRegisterWizardView })));
-const MobileCheckoutView = React.lazy(() => import('./MobileCheckoutView').then((m) => ({ default: m.MobileCheckoutView })));
+const MobileLandingHomeView = lazyWithRetry(() => import('./MobileLandingHomeView').then((m) => ({ default: m.MobileLandingHomeView })));
+const MobileRegisterWizardView = lazyWithRetry(() => import('./MobileRegisterWizardView').then((m) => ({ default: m.MobileRegisterWizardView })));
+const MobileCheckoutView = lazyWithRetry(() => import('./MobileCheckoutView').then((m) => ({ default: m.MobileCheckoutView })));
 
 export interface MobilePublicPortalShellProps {
   ctx: Record<string, any>;
@@ -406,14 +408,17 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
           )}
 
           {portalTab === 'home' && (
-            <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
-              <MobileLandingHomeView ctx={ctx} />
-            </React.Suspense>
+            <ErrorBoundary sectionName="Beranda Platform">
+              <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
+                <MobileLandingHomeView ctx={ctx} />
+              </React.Suspense>
+            </ErrorBoundary>
           )}
 
           {/* LOGIN TAB VIEW MOBILE - CLEAN MODERN COMMERCE */}
           {portalTab === 'login' && (
-            token ? (
+            <ErrorBoundary sectionName="Halaman Masuk">
+            {token ? (
               <div style={{ display: 'flex', justifyContent: 'center', padding: '5rem 1.25rem', minHeight: 'calc(100vh - 120px)', alignItems: 'center' }}>
                 <div style={{ textAlign: 'center' }}>
                   <Loader2 size={32} className="animate-spin" style={{ color: '#2563eb', margin: '0 auto 1rem' }} />
@@ -670,25 +675,31 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                   </div>
                 </div>
               </div>
-            )
+            )}
+            </ErrorBoundary>
           )}
 
           {/* REGISTER TAB VIEW MOBILE - CLEAN MODERN COMMERCE */}
           {portalTab === 'register' && (
-            <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
-              <MobileRegisterWizardView ctx={ctx} />
-            </React.Suspense>
+            <ErrorBoundary sectionName="Pendaftaran Katalog">
+              <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
+                <MobileRegisterWizardView ctx={ctx} />
+              </React.Suspense>
+            </ErrorBoundary>
           )}
 
           {/* CHECKOUT TAB VIEW MOBILE - CLEAN MODERN COMMERCE */}
           {portalTab === 'checkout' && (
-            <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
-              <MobileCheckoutView ctx={ctx} />
-            </React.Suspense>
+            <ErrorBoundary sectionName="Checkout Langganan">
+              <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
+                <MobileCheckoutView ctx={ctx} />
+              </React.Suspense>
+            </ErrorBoundary>
           )}
 
           {['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab) && renderPolicyPage(portalTab as any)}
           {portalTab === 'help' && (
+            <ErrorBoundary sectionName="Pusat Bantuan">
             <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}><SharedPublicHelpPage
               formFactor="mobile"
               platformSettings={platformSettings}
@@ -706,8 +717,10 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                 else window.location.href = targetPath;
               }}
             /></React.Suspense>
+            </ErrorBoundary>
           )}
           {(portalTab === 'about' || portalTab === 'contact') && (
+            <ErrorBoundary sectionName={portalTab === 'contact' ? 'Kontak Resmi' : 'Tentang Kami'}>
             <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}><SharedPublicAboutContactPage
               mode={portalTab === 'contact' ? 'contact' : 'about'}
               formFactor="mobile"
@@ -722,6 +735,7 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                 window.scrollTo({ top: 0, behavior: 'auto' });
               }}
             /></React.Suspense>
+            </ErrorBoundary>
           )}
         </div>
 

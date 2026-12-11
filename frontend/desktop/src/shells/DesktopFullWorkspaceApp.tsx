@@ -49,24 +49,24 @@ export interface CatalogMetricsData {
   subtypes_by_type?: Record<string, Record<string, number>>;
 }
 
-const StoreChooserModal = React.lazy(() => import('../components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })))
-const MFAChallengeView = React.lazy(() => import('../components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })))
-const MFAOnboardingModal = React.lazy(() => import('../components/MFAOnboardingModal').then(m => ({ default: m.MFAOnboardingModal })))
+const StoreChooserModal = lazyWithRetry(() => import('../components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })))
+const MFAChallengeView = lazyWithRetry(() => import('../components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })))
+const MFAOnboardingModal = lazyWithRetry(() => import('../components/MFAOnboardingModal').then(m => ({ default: m.MFAOnboardingModal })))
 
-const PlatformRolePortal = React.lazy(() => import('../components/PlatformRolePortal').then(m => ({ default: m.PlatformRolePortal })))
-const DocumentPreviewModal = React.lazy(() => import('../components/DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })))
+const PlatformRolePortal = lazyWithRetry(() => import('../components/PlatformRolePortal').then(m => ({ default: m.PlatformRolePortal })))
+const DocumentPreviewModal = lazyWithRetry(() => import('../components/DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })))
 
-const DesktopProductCrudModal = React.lazy(() => import('../views/DesktopProductCrudModal').then(m => ({ default: m.DesktopProductCrudModal })))
+const DesktopProductCrudModal = lazyWithRetry(() => import('../views/DesktopProductCrudModal').then(m => ({ default: m.DesktopProductCrudModal })))
 
-const DesktopCreateStoreModal = React.lazy(() => import('../views/DesktopCreateStoreModal').then(m => ({ default: m.DesktopCreateStoreModal })))
-const DesktopPlatformLoginGate = React.lazy(() => import('../views/DesktopPlatformLoginGate').then(m => ({ default: m.DesktopPlatformLoginGate })))
-const DesktopPublicPortalShell = React.lazy(() => import('../views/DesktopPublicPortalShell').then(m => ({ default: m.DesktopPublicPortalShell })))
-const DesktopProductDetailView = React.lazy(() => import('../views/DesktopProductDetailView').then(m => ({ default: m.DesktopProductDetailView })))
-const DesktopStorefrontQuickFilterBar = React.lazy(() => import('../views/DesktopStorefrontQuickFilterBar').then(m => ({ default: m.DesktopStorefrontQuickFilterBar })))
-const DesktopStorefrontCatalogView = React.lazy(() => import('../views/DesktopStorefrontCatalogView').then(m => ({ default: m.DesktopStorefrontCatalogView })))
-const DesktopMerchantAdminView = React.lazy(() => import('../views/DesktopMerchantAdminView').then(m => ({ default: m.DesktopMerchantAdminView })))
-const DesktopAdminConfirmModals = React.lazy(() => import('../views/DesktopAdminConfirmModals').then(m => ({ default: m.DesktopAdminConfirmModals })))
-const DesktopPublicOverlayModals = React.lazy(() => import('../views/DesktopPublicOverlayModals').then(m => ({ default: m.DesktopPublicOverlayModals })))
+const DesktopCreateStoreModal = lazyWithRetry(() => import('../views/DesktopCreateStoreModal').then(m => ({ default: m.DesktopCreateStoreModal })))
+const DesktopPlatformLoginGate = lazyWithRetry(() => import('../views/DesktopPlatformLoginGate').then(m => ({ default: m.DesktopPlatformLoginGate })))
+const DesktopPublicPortalShell = lazyWithRetry(() => import('../views/DesktopPublicPortalShell').then(m => ({ default: m.DesktopPublicPortalShell })))
+const DesktopProductDetailView = lazyWithRetry(() => import('../views/DesktopProductDetailView').then(m => ({ default: m.DesktopProductDetailView })))
+const DesktopStorefrontQuickFilterBar = lazyWithRetry(() => import('../views/DesktopStorefrontQuickFilterBar').then(m => ({ default: m.DesktopStorefrontQuickFilterBar })))
+const DesktopStorefrontCatalogView = lazyWithRetry(() => import('../views/DesktopStorefrontCatalogView').then(m => ({ default: m.DesktopStorefrontCatalogView })))
+const DesktopMerchantAdminView = lazyWithRetry(() => import('../views/DesktopMerchantAdminView').then(m => ({ default: m.DesktopMerchantAdminView })))
+const DesktopAdminConfirmModals = lazyWithRetry(() => import('../views/DesktopAdminConfirmModals').then(m => ({ default: m.DesktopAdminConfirmModals })))
+const DesktopPublicOverlayModals = lazyWithRetry(() => import('../views/DesktopPublicOverlayModals').then(m => ({ default: m.DesktopPublicOverlayModals })))
 import { isPlatformAdmin } from '../utils/rbac';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics'
 const CookieConsentBanner = React.lazy(() => import('../../../shared/monetization/CookieConsentBanner').then(m => ({ default: m.CookieConsentBanner })))
@@ -82,6 +82,7 @@ import { purgeDeletedCatalogClientState } from '../../../shared/store/catalogLif
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { smartBack, useModalBackHandler } from '../utils/navigation'
 import { ErrorBoundary } from '../components/ErrorBoundary'
+import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry'
 import type { PolicyKey } from '../components/PlatformPoliciesView'
 const PlatformPoliciesView = React.lazy(() => import('../components/PlatformPoliciesView').then(m => ({ default: m.PlatformPoliciesView })))
 
@@ -2321,13 +2322,15 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   if (token && isPlatformAdmin(adminUser) && isPlatformAdminPath) {
     return (
       <>
-        <React.Suspense fallback={desktopLoadingGateNode}>
-          <PlatformRolePortal
-            token={token || ''}
-            currentUser={adminUser}
-            onLogout={handleStableLogout}
-          />
-        </React.Suspense>
+        <ErrorBoundary sectionName="Konsol Pengelola">
+          <React.Suspense fallback={desktopLoadingGateNode}>
+            <PlatformRolePortal
+              token={token || ''}
+              currentUser={adminUser}
+              onLogout={handleStableLogout}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
         {externalUrlWarning && (
           <React.Suspense fallback={null}>
             <ExternalLinkWarningModal
@@ -2362,8 +2365,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       );
     }
     return (
-      <React.Suspense fallback={desktopLoadingGateNode}>
-        <DesktopPlatformLoginGate
+      <ErrorBoundary sectionName="Halaman Masuk Staf">
+        <React.Suspense fallback={desktopLoadingGateNode}>
+          <DesktopPlatformLoginGate
           finalizeLogin={finalizeLogin}
           handleLoginSubmit={handleLoginSubmit}
           handleMFAVerified={handleMFAVerified}
@@ -2381,6 +2385,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           setMfaSetupPending={setMfaSetupPending}
         />
       </React.Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -2460,6 +2465,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   if (!storeSlug && !error && !isAnyAdminPath) {
     return (
       <>
+      <ErrorBoundary sectionName="Portal Catavor">
       <React.Suspense fallback={desktopLoadingGateNode}>
         <DesktopPublicPortalShell
           POLICY_TAB_LABELS={POLICY_TAB_LABELS}
@@ -2579,6 +2585,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           verificationToken={verificationToken}
         />
       </React.Suspense>
+      </ErrorBoundary>
       {Boolean((activePolicyModal && policies[activePolicyModal]) || showQuickPolicyModal) && (
         <React.Suspense fallback={null}>
           <DesktopPublicOverlayModals

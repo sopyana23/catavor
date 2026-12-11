@@ -10,6 +10,7 @@ import { focusFieldByKey } from '../../../../shared/validation/commonFormValidat
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { formatWhatsAppPreview } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { useModalBackHandler } from '../../utils/navigation';
+import { readSafeLocalJson } from '../../../../shared/feedback/lazyWithRetry';
 import React from 'react';
 
 const SharedCheckoutOnboardingGate = React.lazy(() => import('../../../../shared/subscription/SharedCheckoutOnboardingGate').then((m) => ({ default: m.SharedCheckoutOnboardingGate })));
@@ -1120,8 +1121,8 @@ export const MobileCheckoutView: React.FC<MobileCheckoutViewProps> = ({ ctx }) =
                         className="btn-portal-primary"
                         style={{ minHeight: '46px', padding: '0.75rem', fontSize: '0.84rem', justifyContent: 'center' }}
                         onClick={() => {
-                          const user = JSON.parse(localStorage.getItem('catavor_user') || '{}');
-                          if (user.store_slug) {
+                          const user = readSafeLocalJson<any>('catavor_user', {});
+                          if (user?.store_slug) {
                             setStoreSlug(user.store_slug);
                             setActiveTab('admin');
                           } else {

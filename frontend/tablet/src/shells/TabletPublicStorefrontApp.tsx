@@ -6,13 +6,15 @@ import {
   readServerInjectedStoreTheme,
 } from '../../../shared/theme/loadingGateTheme';
 import { smartBack } from '../utils/navigation';
+import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { TabletAppInitializingGate, TabletGlobalSecurityModal } from '../components/TabletAppShellGates';
 import type { TabletCatalogAdContext } from '../components/TabletStoreCatalog';
 
-const TabletStoreCatalog = React.lazy(() =>
+const TabletStoreCatalog = lazyWithRetry(() =>
   import('../components/TabletStoreCatalog').then((m) => ({ default: m.TabletStoreCatalog })),
 );
-const CookieConsentBanner = React.lazy(() =>
+const CookieConsentBanner = lazyWithRetry(() =>
   import('../../../shared/monetization/CookieConsentBanner').then((m) => ({ default: m.CookieConsentBanner })),
 );
 
@@ -143,27 +145,29 @@ export const TabletPublicStorefrontApp: React.FC<TabletPublicStorefrontAppProps>
 
   return (
     <>
-      <React.Suspense
-        fallback={
-          <TabletAppInitializingGate
-            activeSlug={slug}
-            currentPath={typeof window !== 'undefined' ? window.location.pathname : `/${slug}`}
-            isMerchantAdmin={false}
-            storeInfo={storeInfo ? { ...storeInfo, is_hydrated: true } : null}
-            storeTheme={storeInfo?.theme || initialTheme}
-            dynamicPlatformLightLogo=""
-            dynamicPlatformDarkLogo=""
-            platformBranding={{ siteTitle: 'Catavor' }}
+      <ErrorBoundary sectionName="Katalog Toko">
+        <React.Suspense
+          fallback={
+            <TabletAppInitializingGate
+              activeSlug={slug}
+              currentPath={typeof window !== 'undefined' ? window.location.pathname : `/${slug}`}
+              isMerchantAdmin={false}
+              storeInfo={storeInfo ? { ...storeInfo, is_hydrated: true } : null}
+              storeTheme={storeInfo?.theme || initialTheme}
+              dynamicPlatformLightLogo=""
+              dynamicPlatformDarkLogo=""
+              platformBranding={{ siteTitle: 'Catavor' }}
+            />
+          }
+        >
+          <TabletStoreCatalog
+            slug={slug}
+            onBackToExplore={handleBackToExplore}
+            onAdContextChange={setTabletCatalogAdCtx}
+            onStoreInfoLoaded={handleStoreInfoLoaded}
           />
-        }
-      >
-        <TabletStoreCatalog
-          slug={slug}
-          onBackToExplore={handleBackToExplore}
-          onAdContextChange={setTabletCatalogAdCtx}
-          onStoreInfoLoaded={handleStoreInfoLoaded}
-        />
-      </React.Suspense>
+        </React.Suspense>
+      </ErrorBoundary>
 
       <React.Suspense fallback={null}>
         <CookieConsentBanner

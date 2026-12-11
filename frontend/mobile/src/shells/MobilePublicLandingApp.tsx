@@ -10,33 +10,34 @@ import {
   usePublicLandingData,
 } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
+import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { MobileSplashGate } from '../components/mobile/MobileSplashGate';
 import type { PolicyKey } from '../components/MobilePoliciesView';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
 
-const MobileLandingHomeView = React.lazy(() =>
+const MobileLandingHomeView = lazyWithRetry(() =>
   import('../components/mobile/MobileLandingHomeView').then((m) => ({
     default: m.MobileLandingHomeView,
   })),
 );
-const CookieConsentBanner = React.lazy(() =>
+const CookieConsentBanner = lazyWithRetry(() =>
   import('../../../shared/monetization/CookieConsentBanner').then((m) => ({
     default: m.CookieConsentBanner,
   })),
 );
-const SharedPublicHelpPage = React.lazy(() =>
+const SharedPublicHelpPage = lazyWithRetry(() =>
   import('../../../shared/support/SharedPublicHelpPage').then((m) => ({
     default: m.SharedPublicHelpPage,
   })),
 );
-const SharedPublicAboutContactPage = React.lazy(() =>
+const SharedPublicAboutContactPage = lazyWithRetry(() =>
   import('../../../shared/platform/SharedPublicAboutContactPage').then((m) => ({
     default: m.SharedPublicAboutContactPage,
   })),
 );
-const MobilePoliciesView = React.lazy(() => import('../components/MobilePoliciesView'));
+const MobilePoliciesView = lazyWithRetry(() => import('../components/MobilePoliciesView'));
 
 export interface MobilePublicLandingAppProps {
   initialRoute: PublicStorefrontRouteMatch;
@@ -362,31 +363,37 @@ export const MobilePublicLandingApp: React.FC<MobilePublicLandingAppProps> = ({
         />
 
         {portalTab === 'home' && (
-          <React.Suspense fallback={landingSplashFallback}>
-            <MobileLandingHomeView ctx={landingCtx} />
-          </React.Suspense>
+          <ErrorBoundary sectionName="Beranda Platform">
+            <React.Suspense fallback={landingSplashFallback}>
+              <MobileLandingHomeView ctx={landingCtx} />
+            </React.Suspense>
+          </ErrorBoundary>
         )}
 
         {portalTab === 'help' && (
-          <React.Suspense fallback={landingSplashFallback}>
-            <SharedPublicHelpPage
-              formFactor="mobile"
-              platformSettings={platformSettings}
-              faqs={dynamicFaqs}
-              onNavigate={handleSubpageNavigate}
-            />
-          </React.Suspense>
+          <ErrorBoundary sectionName="Pusat Bantuan">
+            <React.Suspense fallback={landingSplashFallback}>
+              <SharedPublicHelpPage
+                formFactor="mobile"
+                platformSettings={platformSettings}
+                faqs={dynamicFaqs}
+                onNavigate={handleSubpageNavigate}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
         )}
 
         {(portalTab === 'about' || portalTab === 'contact') && (
-          <React.Suspense fallback={landingSplashFallback}>
-            <SharedPublicAboutContactPage
-              mode={portalTab === 'contact' ? 'contact' : 'about'}
-              formFactor="mobile"
-              platformSettings={platformSettings}
-              onNavigate={handleSubpageNavigate}
-            />
-          </React.Suspense>
+          <ErrorBoundary sectionName={portalTab === 'contact' ? 'Kontak Resmi' : 'Tentang Kami'}>
+            <React.Suspense fallback={landingSplashFallback}>
+              <SharedPublicAboutContactPage
+                mode={portalTab === 'contact' ? 'contact' : 'about'}
+                formFactor="mobile"
+                platformSettings={platformSettings}
+                onNavigate={handleSubpageNavigate}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
         )}
 
         {PUBLIC_LANDING_POLICY_TABS.has(portalTab) && (

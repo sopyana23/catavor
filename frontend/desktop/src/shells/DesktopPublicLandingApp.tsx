@@ -9,30 +9,31 @@ import {
   usePublicLandingData,
 } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
+import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
 import type { PolicyKey } from '../components/PlatformPoliciesView';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 
-const DesktopLandingHomeView = React.lazy(() =>
+const DesktopLandingHomeView = lazyWithRetry(() =>
   import('../views/DesktopLandingHomeView').then((m) => ({ default: m.DesktopLandingHomeView })),
 );
-const CookieConsentBanner = React.lazy(() =>
+const CookieConsentBanner = lazyWithRetry(() =>
   import('../../../shared/monetization/CookieConsentBanner').then((m) => ({
     default: m.CookieConsentBanner,
   })),
 );
-const SharedPublicHelpPage = React.lazy(() =>
+const SharedPublicHelpPage = lazyWithRetry(() =>
   import('../../../shared/support/SharedPublicHelpPage').then((m) => ({
     default: m.SharedPublicHelpPage,
   })),
 );
-const SharedPublicAboutContactPage = React.lazy(() =>
+const SharedPublicAboutContactPage = lazyWithRetry(() =>
   import('../../../shared/platform/SharedPublicAboutContactPage').then((m) => ({
     default: m.SharedPublicAboutContactPage,
   })),
 );
-const PlatformPoliciesView = React.lazy(() => import('../components/PlatformPoliciesView'));
+const PlatformPoliciesView = lazyWithRetry(() => import('../components/PlatformPoliciesView'));
 
 export interface DesktopPublicLandingAppProps {
   initialRoute: PublicStorefrontRouteMatch;
@@ -289,43 +290,49 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
         </header>
 
         {portalTab === 'home' && (
-          <React.Suspense fallback={landingGateFallback}>
-            <DesktopLandingHomeView
-              desktopIdentity={identity}
-              dynamicFaqs={dynamicFaqs}
-              dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-              expandedFaq={expandedFaq}
-              getCleanDomain={getCleanDomain}
-              handleLandingPlanSelect={handleLandingPlanSelect}
-              platformSettings={platformSettings}
-              safeRekberHref={safeRekberHref}
-              setExpandedFaq={setExpandedFaq}
-              setPortalTab={setPortalTab}
-              subscriptionPlans={subscriptionPlans}
-            />
-          </React.Suspense>
+          <ErrorBoundary sectionName="Beranda Platform">
+            <React.Suspense fallback={landingGateFallback}>
+              <DesktopLandingHomeView
+                desktopIdentity={identity}
+                dynamicFaqs={dynamicFaqs}
+                dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+                expandedFaq={expandedFaq}
+                getCleanDomain={getCleanDomain}
+                handleLandingPlanSelect={handleLandingPlanSelect}
+                platformSettings={platformSettings}
+                safeRekberHref={safeRekberHref}
+                setExpandedFaq={setExpandedFaq}
+                setPortalTab={setPortalTab}
+                subscriptionPlans={subscriptionPlans}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
         )}
 
         {portalTab === 'help' && (
-          <React.Suspense fallback={landingGateFallback}>
-            <SharedPublicHelpPage
-              formFactor="desktop"
-              platformSettings={platformSettings}
-              faqs={dynamicFaqs}
-              onNavigate={handleSubpageNavigate}
-            />
-          </React.Suspense>
+          <ErrorBoundary sectionName="Pusat Bantuan">
+            <React.Suspense fallback={landingGateFallback}>
+              <SharedPublicHelpPage
+                formFactor="desktop"
+                platformSettings={platformSettings}
+                faqs={dynamicFaqs}
+                onNavigate={handleSubpageNavigate}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
         )}
 
         {(portalTab === 'about' || portalTab === 'contact') && (
-          <React.Suspense fallback={landingGateFallback}>
-            <SharedPublicAboutContactPage
-              mode={portalTab === 'contact' ? 'contact' : 'about'}
-              formFactor="desktop"
-              platformSettings={platformSettings}
-              onNavigate={handleSubpageNavigate}
-            />
-          </React.Suspense>
+          <ErrorBoundary sectionName={portalTab === 'contact' ? 'Kontak Resmi' : 'Tentang Kami'}>
+            <React.Suspense fallback={landingGateFallback}>
+              <SharedPublicAboutContactPage
+                mode={portalTab === 'contact' ? 'contact' : 'about'}
+                formFactor="desktop"
+                platformSettings={platformSettings}
+                onNavigate={handleSubpageNavigate}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
         )}
 
         {PUBLIC_LANDING_POLICY_TABS.has(portalTab) && (
