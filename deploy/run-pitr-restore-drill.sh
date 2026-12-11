@@ -14,6 +14,7 @@ DRILL_PORT="${DRILL_PORT:-55432}"
 PG_BIN_DIR="${PG_BIN_DIR:-/usr/lib/postgresql/17/bin}"
 PITR_R2_BIN="${PITR_R2_BIN:-/usr/local/sbin/catavor-pitr-r2.py}"
 PG_DB="${PG_DB:-catavor}"
+PROMOTE_WAIT_TIMEOUT_SEC="${PROMOTE_WAIT_TIMEOUT_SEC:-600}"
 INTERNAL_BACKUP_EVENT_URL="${CATAVOR_INTERNAL_BACKUP_EVENT_URL:-http://127.0.0.1:8000/internal/ops/backup-event}"
 
 report_drill_event() {
@@ -116,8 +117,11 @@ else
   sudo -u postgres psql -d "$PG_DB" -tAc "SELECT pg_switch_wal();" >/dev/null
   sleep 2
   "$PITR_R2_BIN" ship-spool
-  TARGET_TIME_UTC="$(date -u '+%Y-%m-%d %H:%M:%S+00')"
-  echo "PITR_TARGET_TIME_UTC=${TARGET_TIME_UTC}"
+  # Tanpa --inject-pit-markers, DB produksi mungkin idle sebelum timestamp saat ini sehingga
+  # recovery_target_time=<now> memicu FATAL recovery ended before target was reached.
+  # Kosongkan TARGET_TIME_UTC agar PG17 memutar seluruh WAL arsip hingga akhir lalu promote.
+  TARGET_TIME_UTC=""
+  echo "PITR_TARGET_TIME_UTC=(latest_archived_wal)"
 fi
 
 echo "=== 2. Staging encrypted basebackup + WAL segments DIRECTLY from Cloudflare R2 ==="
@@ -151,9 +155,11 @@ logging_collector = off
 archive_mode = off
 archive_command = ''
 restore_command = 'cp "${DRILL_WAL_DIR}/%f" "%p"'
-recovery_target_time = '${TARGET_TIME_UTC}'
 recovery_target_action = 'promote'
 EOF
+if [ -n "$TARGET_TIME_UTC" ]; then
+  echo "recovery_target_time = '${TARGET_TIME_UTC}'" >> "${DRILL_PGDATA}/postgresql.conf"
+fi
 rm -f "${DRILL_PGDATA}/postgresql.auto.conf"
 chown postgres:postgres "${DRILL_PGDATA}/postgresql.conf" "${DRILL_PGDATA}/pg_hba.conf" "${DRILL_PGDATA}/pg_ident.conf"
 chmod 0600 "${DRILL_PGDATA}/postgresql.conf" "${DRILL_PGDATA}/pg_hba.conf" "${DRILL_PGDATA}/pg_ident.conf"
@@ -167,13 +173,18 @@ if ! sudo -u postgres PGHOST="$DRILL_SOCK_DIR" "${PG_BIN_DIR}/pg_ctl" -D "$DRILL
 fi
 
 PROMOTED=0
-for _ in $(seq 1 60); do
+for _ in $(seq 1 "$PROMOTE_WAIT_TIMEOUT_SEC"); do
+  if ! sudo -u postgres "${PG_BIN_DIR}/pg_ctl" -D "$DRILL_PGDATA" status >/dev/null 2>&1; then
+    echo "ERROR: ephemeral PG17 process stopped before promotion; log tail:" >&2
+    tail -n 60 "$DRILL_LOG" >&2 || true
+    exit 1
+  fi
   IN_REC="$(sudo -u postgres psql -h "$DRILL_SOCK_DIR" -p "$DRILL_PORT" -d "$PG_DB" -tAc "SELECT pg_is_in_recovery();" 2>/dev/null || echo "t")"
   if [ "$IN_REC" = "f" ]; then
     PROMOTED=1
     break
   fi
-  sleep 0.5
+  sleep 1
 done
 if [ "$PROMOTED" -ne 1 ]; then
   echo "ERROR: ephemeral PG17 drill instance did not finish promotion within timeout" >&2

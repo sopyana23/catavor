@@ -149,14 +149,21 @@ if [[ "$PROXY_TYPE" == "nginx" ]]; then
 fi
 
 if [[ "$PROXY_TYPE" == "caddy" ]]; then
-    TARGET="$DEPLOY_DIR/cloudflare-ips.caddy"
+    CADDY_DIR="${CADDY_DIR:-$DEPLOY_DIR}"
+    CADDYFILE="$CADDY_DIR/Caddyfile"
+    TARGET="$CADDY_DIR/cloudflare-ips.caddy"
     TMP_FILE="$TARGET.tmp"
     BAK_FILE="$TARGET.bak"
-    HARNESS="$DEPLOY_DIR/.Caddyfile.harness.tmp"
+    HARNESS="$CADDY_DIR/.Caddyfile.harness.tmp"
+
+    if [[ ! -f "$CADDYFILE" ]]; then
+        echo "[ABORT] Caddyfile tidak ditemukan: $CADDYFILE" >&2
+        exit 1
+    fi
 
     generate_snippets "" "$TMP_FILE"
-    sed 's/import cloudflare-ips\.caddy/import cloudflare-ips.caddy.tmp/g' "$DEPLOY_DIR/Caddyfile" > "$HARNESS"
-    if ! caddy validate --config "$HARNESS"; then
+    sed 's/import cloudflare-ips\.caddy/import cloudflare-ips.caddy.tmp/g' "$CADDYFILE" > "$HARNESS"
+    if ! caddy validate --adapter caddyfile --config "$HARNESS"; then
         rm -f "$HARNESS" "$TMP_FILE"
         echo "[ABORT] Validasi caddy validate gagal." >&2
         exit 1
@@ -165,17 +172,28 @@ if [[ "$PROXY_TYPE" == "caddy" ]]; then
 
     [[ -f "$TARGET" ]] && cp -f "$TARGET" "$BAK_FILE"
     mv -f "$TMP_FILE" "$TARGET"
+    if [[ "$CADDY_DIR" != "$DEPLOY_DIR" && -d "$DEPLOY_DIR" ]]; then
+        cp -f "$TARGET" "$DEPLOY_DIR/cloudflare-ips.caddy"
+    fi
 
-    if timeout 10s caddy reload --config "$DEPLOY_DIR/Caddyfile" && curl -fsS -m 5 "$HEALTH_URL" >/dev/null; then
+    reload_caddy() {
+        if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet caddy; then
+            timeout 15s systemctl reload caddy
+        else
+            timeout 15s caddy reload --config "$CADDYFILE" --force
+        fi
+    }
+
+    if reload_caddy && curl -fsS -m 5 "$HEALTH_URL" >/dev/null; then
         rm -f "$BAK_FILE"
-        echo "[OK] Caddy Cloudflare IPs berhasil dimutakhirkan."
+        echo "[OK] Caddy Cloudflare IPs berhasil dimutakhirkan ($TARGET)."
         exit 0
     fi
 
     TS="$(date +%s)"
     mv -f "$TARGET" "$TARGET.quarantine.$TS"
     [[ -f "$BAK_FILE" ]] && mv -f "$BAK_FILE" "$TARGET"
-    if ! timeout 10s caddy reload --config "$DEPLOY_DIR/Caddyfile"; then
+    if ! reload_caddy; then
         echo "CRITICAL: Caddy reload & rollback gagal pada $TS" > "$DEPLOY_DIR/PROXY_CONFIG_ERROR.alert"
         exit 3
     fi
