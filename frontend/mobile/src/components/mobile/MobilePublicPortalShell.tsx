@@ -1,11 +1,11 @@
 import { type UserStoreSummary, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { CookieConsentBanner } from '../../../../shared/monetization/CookieConsentBanner';
 import { SwipeableToast } from '../SwipeableToast';
-import { MessageCircle, X, ChevronLeft, Store, ShieldCheck, Layers, ArrowRight, Menu, ChevronRight, HelpCircle, Loader2, Lock, AlertCircle, Home, AlertTriangle, Trash2 } from 'lucide-react';
+import { MessageCircle, X, ChevronLeft, Store, ShieldCheck, Layers, ArrowRight, Menu, Loader2, Lock, AlertCircle, Home, AlertTriangle, Trash2 } from 'lucide-react';
 import type { PolicyKey } from '../MobilePoliciesView';
 import { isPlatformAdmin } from '../../utils/rbac';
-import { scrollToStickyAnchor } from '../../../../shared/navigation/scrollAnchor';
 import React from 'react';
+import { MobileLandingNavOverlay } from './MobileLandingNavOverlay';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
@@ -27,6 +27,8 @@ export interface MobilePublicPortalShellProps {
 
 export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = ({ ctx }) => {
   const { adminDataTheme: merchantAdminDataTheme } = useMerchantAdminTheme(false);
+  const mobilePortalHeaderRef = React.useRef<HTMLElement | null>(null);
+  const [headerBottomPx, setHeaderBottomPx] = React.useState(64);
   const {
     POLICY_TAB_LABELS,
     adminUser,
@@ -110,6 +112,18 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
     userStores,
   } = ctx;
 
+  React.useLayoutEffect(() => {
+    const syncHeaderBottom = () => {
+      const bottom = mobilePortalHeaderRef.current?.getBoundingClientRect().bottom;
+      if (typeof bottom === 'number' && bottom > 0) {
+        setHeaderBottomPx(Math.round(bottom));
+      }
+    };
+    syncHeaderBottom();
+    window.addEventListener('resize', syncHeaderBottom, { passive: true });
+    return () => window.removeEventListener('resize', syncHeaderBottom);
+  }, [showMobilePortalMenu, portalTab]);
+
     return (
       <>
         <CookieConsentBanner
@@ -156,11 +170,15 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
 
           {/* Mobile Header (Shown on Home, Help, About, Contact, and Policy Pages) */}
           {(portalTab === 'home' || portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) && (
-            <header className={`portal-mobile-header${
-              (portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab))
-                ? ' portal-mobile-header--policy'
-                : ''
-            }`}>
+            <>
+            <header
+              ref={mobilePortalHeaderRef}
+              className={`portal-mobile-header${
+                (portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab))
+                  ? ' portal-mobile-header--policy'
+                  : ''
+              }`}
+            >
               <div className="container">
                 {(portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) ? (
                   <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -369,158 +387,22 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                   </div>
                 )}
               </div>
-              {portalTab === 'home' && showMobilePortalMenu && (
-                <nav
-                  aria-label="Navigasi Halaman Mobile"
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    zIndex: 95,
-                    borderTop: '1px solid #e2e8f0',
-                    backgroundColor: 'rgba(255, 255, 255, 0.98)',
-                    backdropFilter: 'blur(16px)',
-                    WebkitBackdropFilter: 'blur(16px)',
-                    padding: '0.5rem 1.125rem 1rem',
-                    maxHeight: 'calc(100dvh - 60px)',
-                    overflowY: 'auto',
-                    overscrollBehavior: 'contain',
-                    boxShadow: '0 14px 28px -8px rgba(15, 23, 42, 0.14)',
-                  }}
-                >
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    {[
-                      { id: 'catalog-types-mobile', label: 'Tipe Katalog' },
-                      { id: 'features-mobile', label: 'Keunggulan' },
-                      { id: 'steps-mobile', label: 'Cara Kerja' },
-                      ...(platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'
-                        ? [{ id: 'escrow-partner-mobile', label: 'Transaksi Aman' }]
-                        : []),
-                      { id: 'pricing-mobile', label: 'Paket & Harga' },
-                      { id: 'faq-mobile', label: 'FAQ' },
-                    ].map((item) => (
-                      <a
-                        key={item.id}
-                        href={`#${item.id}`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setShowMobilePortalMenu(false);
-                          requestAnimationFrame(() => {
-                            scrollToStickyAnchor({
-                              sectionId: item.id,
-                              headerSelectorOrEl: '.portal-mobile-header',
-                              breathingGapPx: 20,
-                            });
-                          });
-                        }}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0.5rem 0.25rem',
-                          borderBottom: '1px solid #f1f5f9',
-                          color: '#0f172a',
-                          fontSize: '0.86rem',
-                          fontWeight: 600,
-                          textDecoration: 'none',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          boxSizing: 'border-box',
-                        }}
-                      >
-                        <span>{item.label}</span>
-                        <ChevronRight size={15} style={{ color: '#94a3b8', flexShrink: 0 }} />
-                      </a>
-                    ))}
-                    <a
-                      href="/bantuan"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setShowMobilePortalMenu(false);
-                        setPortalTab('help');
-                        window.history.pushState({ tab: 'help' }, '', '/bantuan');
-                      }}
-                      style={{
-                        minHeight: '44px',
-                        padding: '0.5rem 0.25rem',
-                        color: '#2563eb',
-                        fontSize: '0.86rem',
-                        fontWeight: 700,
-                        textDecoration: 'none',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        boxSizing: 'border-box',
-                      }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                        <HelpCircle size={15} />
-                        <span>Pusat Bantuan</span>
-                      </span>
-                      <ChevronRight size={15} style={{ color: '#60a5fa', flexShrink: 0 }} />
-                    </a>
-                  </div>
-                  {!token && (
-                    <div
-                      style={{
-                        marginTop: '0.75rem',
-                        paddingTop: '0.75rem',
-                        borderTop: '1px solid #e2e8f0',
-                        display: 'grid',
-                        gridTemplateColumns: 'auto minmax(0, 1fr)',
-                        gap: '0.6rem',
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowMobilePortalMenu(false);
-                          setPortalTab('login');
-                        }}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0 1.15rem',
-                          borderRadius: '0.55rem',
-                          border: '1px solid #cbd5e1',
-                          backgroundColor: '#ffffff',
-                          color: '#0f172a',
-                          fontSize: '0.82rem',
-                          fontWeight: 700,
-                          whiteSpace: 'nowrap',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Masuk
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-portal-primary"
-                        onClick={() => {
-                          setShowMobilePortalMenu(false);
-                          handleLandingPlanSelect('free');
-                        }}
-                        style={{
-                          minHeight: '44px',
-                          padding: '0 0.9rem',
-                          borderRadius: '0.55rem',
-                          fontSize: '0.82rem',
-                          fontWeight: 800,
-                          whiteSpace: 'nowrap',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.35rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <span>Buat Katalog Gratis</span>
-                        <ArrowRight size={14} style={{ flexShrink: 0 }} />
-                      </button>
-                    </div>
-                  )}
-                </nav>
-              )}
             </header>
+            <div className="portal-mobile-header-spacer" aria-hidden="true" />
+            <MobileLandingNavOverlay
+              isOpen={portalTab === 'home' && showMobilePortalMenu}
+              onClose={() => setShowMobilePortalMenu(false)}
+              headerBottomPx={headerBottomPx}
+              rekberEnabled={platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'}
+              showGuestAuthActions={!token}
+              onOpenHelp={() => {
+                setPortalTab('help');
+                window.history.pushState({ tab: 'help' }, '', '/bantuan');
+              }}
+              onOpenLogin={() => setPortalTab('login')}
+              onStartFree={() => handleLandingPlanSelect('free')}
+            />
+            </>
           )}
 
           {portalTab === 'home' && (

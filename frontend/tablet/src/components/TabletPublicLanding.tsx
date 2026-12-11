@@ -381,9 +381,22 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         setShowFloatingMenu(false);
       }
     };
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (!isMiniTablet) return;
+      const targetNode = e.target as Node | null;
+      if (targetNode && stickyContainerRef.current && !stickyContainerRef.current.contains(targetNode)) {
+        setShowFloatingMenu(false);
+      }
+    };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showFloatingMenu]);
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [showFloatingMenu, isMiniTablet]);
 
   const handleScrollTo = (e: React.MouseEvent, sectionId: string) => {
     e.preventDefault();
@@ -391,6 +404,9 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
     if (target) {
       // 1. Immediately highlight target tab for immediate fluid feedback
       setActiveSection(sectionId);
+      if (isMiniTablet) {
+        setShowFloatingMenu(false);
+      }
 
       // 2. Lock scrollspy during smooth scroll to prevent intermediate tab flickering
       isManualScrollRef.current = true;
@@ -421,6 +437,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
       className="portal-container"
       style={{
         minHeight: '100vh',
+        overflowX: 'clip',
         backgroundColor: '#f8fafc',
         backgroundImage: 'radial-gradient(at top center, #eff6ff 0%, #f8fafc 55%), radial-gradient(at bottom right, #f1f5f9 0%, transparent 600px)',
         color: '#0f172a',

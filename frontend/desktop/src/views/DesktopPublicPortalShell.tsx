@@ -331,7 +331,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
         />
       <SwipeableToast toast={toast} onClose={() => setToast(null)} position="top" />
 
-        <div className="portal-container" style={{ minHeight: '100vh', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", position: 'relative' }}>
+        <div className="portal-container" style={{ minHeight: '100vh', overflowX: 'clip', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", position: 'relative' }}>
         {/* Toast Notification for WhatsApp Simulator */}
         {simulatedOrderToast && (
           <div style={{ position: 'fixed', bottom: '2rem', right: '2rem', zIndex: 99999, background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', color: '#ffffff', padding: '1rem 1.4rem', borderRadius: '0.85rem', boxShadow: '0 20px 40px rgba(0,0,0,0.15)', display: 'flex', alignItems: 'center', gap: '0.85rem', border: '1px solid rgba(255,255,255,0.25)', animation: 'slideUpBottomSheet 0.3s ease' }}>

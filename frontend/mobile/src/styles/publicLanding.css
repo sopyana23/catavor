@@ -1,10 +1,13 @@
 /* Portal Mobile Header - Clean Commerce Crisp Light Mode */
 .portal-mobile-header {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 90;
-  background: rgba(255, 255, 255, 0.94) !important;
-  background-color: rgba(255, 255, 255, 0.94) !important;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 95;
+  background: rgba(255, 255, 255, 0.96) !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
@@ -13,9 +16,51 @@
   box-sizing: border-box;
 }
 
+.portal-mobile-header-spacer {
+  height: 64px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.portal-mobile-header--policy + .portal-mobile-header-spacer {
+  height: 61px;
+}
+
+@keyframes portalNavBackdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes portalNavSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.portal-mobile-nav-backdrop {
+  animation: portalNavBackdropFadeIn 0.2s ease-out;
+}
+
+.portal-mobile-nav-drawer {
+  animation: portalNavSlideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-mobile-nav-backdrop,
+  .portal-mobile-nav-drawer {
+    animation: none !important;
+  }
+}
+
 /* Landing Portal Page Styling Mobile - Clean Modern Commerce Palette */
 .portal-container {
   min-height: 100vh;
+  overflow-x: clip;
   background-color: #f8fafc;
   background-image:
     radial-gradient(at top center, #eff6ff 0%, #f8fafc 55%),

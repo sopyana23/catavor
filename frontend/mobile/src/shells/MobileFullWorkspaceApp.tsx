@@ -2449,6 +2449,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   useModalBackHandler({ isOpen: Boolean(deleteMasterModalData), onClose: () => setDeleteMasterModalData(null), modalId: 'mobile-master-delete-confirm' });
   useModalBackHandler({ isOpen: Boolean(renameMasterModalData), onClose: () => setRenameMasterModalData(null), modalId: 'mobile-master-rename-sheet' });
   useModalBackHandler({ isOpen: Boolean(presetModalData), onClose: () => setPresetModalData(null), modalId: 'mobile-master-preset-sheet' });
+  useModalBackHandler({ isOpen: showMobilePortalMenu && !storeSlug, onClose: () => setShowMobilePortalMenu(false), modalId: 'mobile-portal-landing-drawer', lockScroll: false });
 
   // Shared Mobile Bottom Sheet Drag State for Admin Confirmation Sheets
   const [adminSheetDragY, setAdminSheetDragY] = useState(0);

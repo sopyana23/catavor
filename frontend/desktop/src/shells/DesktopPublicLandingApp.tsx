@@ -138,6 +138,7 @@ export const DesktopPublicLandingApp: React.FC<DesktopPublicLandingAppProps> = (
         className="portal-container"
         style={{
           minHeight: '100vh',
+          overflowX: 'clip',
           color: '#0f172a',
           fontFamily: "'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           position: 'relative',
