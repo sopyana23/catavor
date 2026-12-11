@@ -46,6 +46,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
     hasDistinctThumb ? 'thumb' : 'original',
   );
   const [imgHidden, setImgHidden] = useState<boolean>(!preferredSrc);
+  const [imgLoaded, setImgLoaded] = useState<boolean>(false);
 
   const [prevImgKey, setPrevImgKey] = useState({ preferredSrc, hasDistinctThumb });
   if (prevImgKey.preferredSrc !== preferredSrc || prevImgKey.hasDistinctThumb !== hasDistinctThumb) {
@@ -53,6 +54,7 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
     setImgSrc(preferredSrc);
     setFallbackStage(hasDistinctThumb ? 'thumb' : 'original');
     setImgHidden(!preferredSrc);
+    setImgLoaded(false);
   }
 
   const statusBg = getCatalogStatusBadgeBg(item.conservation_status);
@@ -81,10 +83,14 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
     >
       {/* Media Region: Strict 1:1 Aspect Ratio Across All Form-Factors */}
       <div className="catavor-product-card__media">
-        <div className="catavor-product-card__fallback" aria-hidden="true">
-          <Compass size={24} />
-          <span>Tanpa Foto</span>
-        </div>
+        {(imgHidden || !imgSrc) ? (
+          <div className="catavor-product-card__fallback" aria-hidden="true">
+            <Compass size={24} />
+            <span>Tanpa Foto</span>
+          </div>
+        ) : (
+          !imgLoaded && <div className="catavor-product-card__skeleton" aria-hidden="true" />
+        )}
 
         {!imgHidden && imgSrc && (
           <img
@@ -96,12 +102,15 @@ export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogC
             decoding="async"
             fetchPriority={imagePriority === 'high' ? 'high' : undefined}
             className="catavor-product-card__img"
+            onLoad={() => setImgLoaded(true)}
             onError={() => {
               if (fallbackStage === 'thumb' && originalSrc && imgSrc !== originalSrc) {
                 setFallbackStage('original');
+                setImgLoaded(false);
                 setImgSrc(originalSrc);
               } else if (fallbackImageUrl && fallbackStage !== 'fallback' && imgSrc !== fallbackImageUrl) {
                 setFallbackStage('fallback');
+                setImgLoaded(false);
                 setImgSrc(fallbackImageUrl);
               } else {
                 setImgHidden(true);

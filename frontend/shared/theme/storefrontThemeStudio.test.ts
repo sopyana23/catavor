@@ -773,3 +773,13 @@ test('detail_surface presets normalize cleanly and sync data-detail-surface attr
     (globalThis as any).document = prevDoc;
   }
 });
+
+test('normalizeHexColorInput normalizes 3-char and 6-char hex values with or without #', async () => {
+  const { normalizeHexColorInput } = await import('./storefrontThemeStudio.ts');
+  assert.equal(normalizeHexColorInput('#0EA5E9'), '#0ea5e9');
+  assert.equal(normalizeHexColorInput('0ea5e9'), '#0ea5e9');
+  assert.equal(normalizeHexColorInput('#f3a'), '#ff33aa');
+  assert.equal(normalizeHexColorInput(' f3a '), '#ff33aa');
+  assert.equal(normalizeHexColorInput('#12'), null);
+  assert.equal(normalizeHexColorInput('not-hex'), null);
+});

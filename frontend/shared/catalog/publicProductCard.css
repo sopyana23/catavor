@@ -62,6 +62,26 @@
   flex-shrink: 0;
 }
 
+.catavor-product-card__skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--text-primary) 5%, var(--bg-deep)) 0%,
+    color-mix(in oklab, var(--text-primary) 11%, var(--bg-deep)) 50%,
+    color-mix(in oklab, var(--text-primary) 5%, var(--bg-deep)) 100%
+  );
+  background-size: 200% 100%;
+  animation: catavorCardImgShimmer 1.35s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes catavorCardImgShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .catavor-product-card__fallback {
   position: absolute;
   inset: 0;

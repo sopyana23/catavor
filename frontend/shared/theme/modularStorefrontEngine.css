@@ -4494,12 +4494,12 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
 
 .catavor-catalog-loading-track {
   position: relative;
-  height: 2px;
+  height: 3px;
   width: 100%;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.6rem;
   border-radius: 999px;
   overflow: hidden;
-  background-color: color-mix(in oklab, var(--primary) 16%, transparent);
+  background-color: color-mix(in oklab, var(--primary) 22%, transparent);
 }
 
 .catavor-catalog-loading-track::after {

@@ -2948,6 +2948,22 @@ export function resolveStoreLogoRadius(
   }
 }
 
+export function normalizeHexColorInput(raw: string): string | null {
+  const cleaned = String(raw || '').trim().replace(/^#+/, '');
+  if (/^[0-9a-f]{3}$/i.test(cleaned)) {
+    const expanded = cleaned
+      .split('')
+      .map((ch) => `${ch}${ch}`)
+      .join('')
+      .toLowerCase();
+    return `#${expanded}`;
+  }
+  if (/^[0-9a-f]{6}$/i.test(cleaned)) {
+    return `#${cleaned.toLowerCase()}`;
+  }
+  return null;
+}
+
 export function writeServerInjectedStoreThemeConfig(slug: string, cfg: StorefrontThemeConfig): void {
   if (typeof document === 'undefined') return;
   try {

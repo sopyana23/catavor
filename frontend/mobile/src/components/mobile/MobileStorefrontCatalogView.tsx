@@ -7,6 +7,7 @@ import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload'
 import { resolveCatalogFilterDockState } from '../../../../shared/navigation/smartScrollReveal';
 import { useSmoothCatalogTransition } from '../../../../shared/navigation/useSmoothCatalogTransition';
 import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
+import { SharedAboutTabSkeleton } from '../../../../shared/theme/SharedAboutTabSkeleton';
 import React, { useState } from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
 import { useModalBackHandler } from '../../utils/navigation';
@@ -101,6 +102,19 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
   }
   const isMobileCatalogBusy = Boolean(isCatalogLoading) || String(search || '').trim() !== String(debouncedSearch || '').trim();
   const filterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
+  React.useEffect(() => {
+    if (loading || error) return;
+    const warmAboutChunk = () => {
+      void import('./MobileStorefrontAboutTab');
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmAboutChunk, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmAboutChunk, 180);
+    return () => window.clearTimeout(timer);
+  }, [loading, error]);
   const { isSettling } = useSmoothCatalogTransition({
     resultsStageRef: mobileResultsStageRef,
     inlineFilterRef: inlineFilterSectionRef,
@@ -1085,7 +1099,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
            TAB 2: TENTANG KAMI (Lazy-loaded so initial catalog route skips About/QR/Share chunks)
            ========================================================== */}
                     {activeTab === 'about' && (
-                      <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
+                      <React.Suspense fallback={<SharedAboutTabSkeleton variant="mobile" />}>
                         <MobileStorefrontAboutTab
                           aboutSubView={aboutSubView}
                           setAboutSubView={setAboutSubView}

@@ -63,6 +63,7 @@ import {
   generateRandomThemeInspiration,
   getCuratedAccentSwatches,
   hasAdvancedCardCustomizations,
+  normalizeHexColorInput,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
   resolveCardRatioDisplayLabel,
@@ -272,6 +273,13 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
     () => (draft.accent_color ? resolveAccessibleAccent(draft.accent_color, draft.palette) : null),
     [draft.accent_color, draft.palette],
   );
+  const [accentHexDraft, setAccentHexDraft] = useState<string>(() => (draft.accent_color || '').toUpperCase());
+  const [prevAccentSyncKey, setPrevAccentSyncKey] = useState<string>(draft.accent_color);
+  if (prevAccentSyncKey !== draft.accent_color) {
+    setPrevAccentSyncKey(draft.accent_color);
+    setAccentHexDraft((draft.accent_color || '').toUpperCase());
+  }
+  const hasIncompleteHexDraft = Boolean(accentHexDraft.trim()) && normalizeHexColorInput(accentHexDraft) === null;
 
   const previewPrimary = resolvedAccent ? resolvedAccent.primary : palette.primary;
   const previewOnPrimary = resolvedAccent ? resolvedAccent.onPrimary : palette.onPrimary;
@@ -2351,38 +2359,94 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     );
                   })}
 
-                  <label
+                  <div
                     style={{
-                      minHeight: '36px',
-                      padding: '0.2rem 0.65rem',
-                      borderRadius: '999px',
-                      border: '1px solid var(--border-light)',
-                      backgroundColor: 'var(--bg-deep)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.74rem',
-                      fontWeight: 700,
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '0.4rem',
-                      cursor: 'pointer',
+                      gap: '0.45rem',
+                      flexWrap: 'wrap',
                     }}
                   >
-                    <input
-                      type="color"
-                      aria-label="Pilih warna aksen bebas"
-                      value={draft.accent_color || palette.primary}
-                      onChange={(e) => updateAxis('accent_color', e.target.value.toLowerCase())}
+                    <label
                       style={{
-                        width: '20px',
-                        height: '20px',
-                        border: 'none',
-                        background: 'none',
-                        padding: 0,
+                        minHeight: isMobile ? '44px' : '36px',
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '999px',
+                        border: '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-deep)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
                         cursor: 'pointer',
                       }}
+                    >
+                      <input
+                        type="color"
+                        aria-label="Pilih warna aksen bebas"
+                        value={draft.accent_color || palette.primary}
+                        onChange={(e) => updateAxis('accent_color', e.target.value.toLowerCase())}
+                        style={{
+                          width: '20px',
+                          height: '20px',
+                          border: 'none',
+                          background: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                        }}
+                      />
+                      <span>Warna Kustom</span>
+                    </label>
+                    <input
+                      type="text"
+                      aria-label="Kode hex warna aksen"
+                      placeholder={palette.primary.toUpperCase()}
+                      maxLength={7}
+                      spellCheck={false}
+                      autoCapitalize="characters"
+                      value={accentHexDraft}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/[^#0-9a-fA-F]/g, '').slice(0, 7).toUpperCase();
+                        setAccentHexDraft(raw);
+                        if (!raw.trim()) {
+                          updateAxis('accent_color', '');
+                          return;
+                        }
+                        if (/^#?[0-9A-F]{6}$/.test(raw)) {
+                          const normalized = normalizeHexColorInput(raw);
+                          if (normalized) updateAxis('accent_color', normalized);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (!accentHexDraft.trim()) {
+                          updateAxis('accent_color', '');
+                          return;
+                        }
+                        const normalized = normalizeHexColorInput(accentHexDraft);
+                        if (normalized) {
+                          updateAxis('accent_color', normalized);
+                          setAccentHexDraft(normalized.toUpperCase());
+                        } else {
+                          setAccentHexDraft((draft.accent_color || '').toUpperCase());
+                        }
+                      }}
+                      style={{
+                        minHeight: isMobile ? '44px' : '36px',
+                        width: '104px',
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '999px',
+                        border: hasIncompleteHexDraft ? '1px solid #f59e0b' : '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-deep)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        outline: 'none',
+                      }}
                     />
-                    <span>{draft.accent_color ? draft.accent_color.toUpperCase() : 'Warna Kustom'}</span>
-                  </label>
+                  </div>
                 </div>
 
                 {resolvedAccent && (

@@ -289,11 +289,13 @@ export function useStorefrontCatalog(ctx: {
       return Array.from(new Set(scoped.map(f => f.habitat).filter(Boolean)));
     }, [catalogMetrics, serverCatalogItems, productTypeFilter]);
   useEffect(() => {
+      if (search === debouncedSearch) return;
       const handler = setTimeout(() => {
+        if (view === 'catalog') setIsCatalogLoading(true);
         setDebouncedSearch(search);
       }, 180);
       return () => clearTimeout(handler);
-    }, [search]);
+    }, [search, debouncedSearch, view]);
   const fetchServerCatalog = useCallback(async (page: number, append: boolean = false) => {
       const slug = storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
       if (!slug || isReservedStoreSlug(slug) || view !== 'catalog') return;

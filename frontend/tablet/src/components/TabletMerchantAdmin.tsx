@@ -4431,7 +4431,173 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               </div>
             </div>
 
-            {/* Table Container with sticky first column freeze panes for tablet */}
+            {/* Item Presentation: Responsive Card List on Tablet Mini (<880px, prevents AKSI column clipping) & Sticky Table on Wide Tablet (>=880px) */}
+            {isNarrowScreen ? (
+              <div
+                className={`catavor-catalog-results-stage${isAdminProductsFiltering && products.length > 0 ? ' is-refining' : ''}`}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', width: '100%' }}
+              >
+                {isAdminProductsFiltering && products.length > 0 && (
+                  <div className="catavor-catalog-loading-track" aria-hidden="true" />
+                )}
+                {isAdminProductsFiltering && products.length === 0 ? (
+                  <div style={{ padding: '2.5rem 1.25rem', textAlign: 'center', borderRadius: '0.85rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                    <Loader size={18} className="animate-spin" style={{ color: 'var(--primary)' }} />
+                    <span>Memuat data katalog...</span>
+                  </div>
+                ) : products.length === 0 ? (
+                  <div style={{ padding: '2.5rem 1.25rem', textAlign: 'center', borderRadius: '0.85rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem' }}>
+                    <Package size={26} style={{ color: 'var(--primary)' }} />
+                    <div style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--text-primary)' }}>
+                      {isCatalogCompletelyEmpty ? 'Belum Ada Item Terdaftar' : 'Item Tidak Ditemukan'}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', maxWidth: '340px', lineHeight: 1.5 }}>
+                      {isCatalogCompletelyEmpty
+                        ? 'Katalog toko Anda masih kosong. Mulai tambahkan item pertama Anda.'
+                        : 'Tidak ada item yang sesuai dengan kata kunci atau filter yang Anda pilih.'}
+                    </div>
+                    {isCatalogCompletelyEmpty ? (
+                      <button
+                        type="button"
+                        id="btn-tambah-item-pertama"
+                        onClick={() => handleCancelToProductTypeSelection()}
+                        style={{ minHeight: '44px', padding: '0.55rem 1.25rem', borderRadius: '0.55rem', backgroundColor: 'var(--primary)', color: 'var(--on-primary, #ffffff)', border: 'none', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
+                      >
+                        Tambah Item Pertama
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleResetAllFilters}
+                        style={{ minHeight: '44px', padding: '0.45rem 1rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)', color: 'var(--primary)', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        Reset Filter
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  products.map((item) => {
+                    const itemType = (item.product_type || 'physical') as ItemCategoryType;
+                    const typeOpt = CATALOG_TYPE_OPTIONS.find(t => t.id === itemType) || CATALOG_TYPE_OPTIONS[0];
+                    const rawAttrs = typeof item.attributes === 'string' ? JSON.parse(item.attributes || '{}') : (item.attributes || {});
+                    const modMeta = getItemModerationMeta((item as any).moderation_status);
+                    const isItemActive = (item as any).is_active !== false;
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: '0.85rem',
+                          borderRadius: '0.85rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-card)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.75rem',
+                          width: '100%',
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                          <div style={{ width: '54px', height: '54px', borderRadius: '0.55rem', overflow: 'hidden', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            {item.image_url ? (
+                              <img
+                                src={toProductCardThumbnailUrl(item.image_url)}
+                                alt={item.name}
+                                loading="lazy"
+                                decoding="async"
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                onError={(e) => applyThumbnailErrorFallback(e.currentTarget, item.image_url, DEFAULT_PRODUCT_PLACEHOLDER)}
+                              />
+                            ) : (
+                              <Package size={22} color="var(--text-muted)" />
+                            )}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {item.name}
+                            </div>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.12rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {formatCatalogCardSpecLine({ ...item, attributes: rawAttrs }) || item.class || '-'}
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+                              <span style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.86rem' }}>
+                                {formatCatalogPrice(item.price)}
+                              </span>
+                              <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.14rem 0.48rem', borderRadius: '6px', backgroundColor: typeOpt.bgColor, color: typeOpt.color, border: `1px solid ${typeOpt.borderColor}` }}>
+                                {item.class || item.category_name || typeOpt.name}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  padding: '0.14rem 0.48rem',
+                                  borderRadius: '6px',
+                                  backgroundColor: modMeta ? modMeta.bg : (isItemActive ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)'),
+                                  color: modMeta ? modMeta.color : (isItemActive ? 'var(--status-success-text, #047857)' : 'var(--status-warning-text, #b45309)'),
+                                  border: `1px solid ${modMeta ? modMeta.border : (isItemActive ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)')}`,
+                                }}
+                              >
+                                {modMeta ? modMeta.label : (isItemActive ? 'Aktif' : 'Diarsipkan')}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--border-light)', paddingTop: '0.65rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenProductDetail(item)}
+                            style={{ minHeight: '44px', flex: '1 1 110px', padding: '0.4rem 0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)', color: 'var(--text-primary)', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'pointer' }}
+                          >
+                            <Eye size={14} />
+                            <span>Detail</span>
+                          </button>
+                          {isItemActive ? (
+                            <button
+                              type="button"
+                              onClick={() => openArchiveConfirmModal(item, false)}
+                              style={{ minHeight: '44px', flex: '1 1 110px', padding: '0.4rem 0.75rem', borderRadius: '0.5rem', border: '1px solid rgba(245, 158, 11, 0.3)', backgroundColor: 'rgba(245, 158, 11, 0.08)', color: 'var(--status-warning-text, #b45309)', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'pointer' }}
+                            >
+                              <Archive size={14} />
+                              <span>Arsipkan</span>
+                            </button>
+                          ) : modMeta && modMeta.status === 'needs_fix' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectProduct(item)}
+                              style={{ minHeight: '44px', flex: '1 1 110px', padding: '0.4rem 0.75rem', borderRadius: '0.5rem', border: `1px solid ${modMeta.border}`, backgroundColor: modMeta.bg, color: modMeta.color, fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'pointer' }}
+                            >
+                              <Edit3 size={14} />
+                              <span>Perbaiki</span>
+                            </button>
+                          ) : modMeta && modMeta.isLocked ? (
+                            <button
+                              type="button"
+                              disabled
+                              aria-disabled="true"
+                              style={{ minHeight: '44px', flex: '1 1 110px', padding: '0.4rem 0.75rem', borderRadius: '0.5rem', border: `1px solid ${modMeta.border}`, backgroundColor: modMeta.bg, color: modMeta.color, fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'not-allowed', opacity: 0.65 }}
+                            >
+                              <Lock size={14} />
+                              <span>{modMeta.shortLabel}</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openArchiveConfirmModal(item, true)}
+                              style={{ minHeight: '44px', flex: '1 1 110px', padding: '0.4rem 0.75rem', borderRadius: '0.5rem', border: '1px solid rgba(16, 185, 129, 0.3)', backgroundColor: 'rgba(16, 185, 129, 0.08)', color: 'var(--status-open-text, #065f46)', fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'pointer' }}
+                            >
+                              <CheckCircle2 size={14} />
+                              <span>Aktifkan</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+            /* Table Container with sticky first column freeze panes for tablet wide (>=880px) */
             <div
               className={`tablet-sticky-table-container catavor-table-scrollbar catavor-catalog-results-stage${isAdminProductsFiltering && products.length > 0 ? ' is-refining' : ''}`}
               style={{
@@ -4977,6 +5143,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 </tbody>
               </table>
             </div>
+            )}
 
             {/* Pagination Bar */}
             <div style={{

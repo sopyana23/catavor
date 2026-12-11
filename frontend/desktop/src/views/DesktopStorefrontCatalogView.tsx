@@ -8,6 +8,7 @@ import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightb
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { useSmoothCatalogTransition } from '../../../shared/navigation/useSmoothCatalogTransition';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
+import { SharedAboutTabSkeleton } from '../../../shared/theme/SharedAboutTabSkeleton';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
 import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
@@ -155,6 +156,19 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
   const isDesktopSearchPending = String(search || '').trim() !== String(debouncedSearch || '').trim();
   const isDesktopCatalogBusy = Boolean(isCatalogLoading) || isDesktopSearchPending;
   const desktopFilterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
+  React.useEffect(() => {
+    if (loading || error) return;
+    const warmAboutChunk = () => {
+      void import('../views/DesktopStorefrontAboutTab');
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmAboutChunk, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmAboutChunk, 180);
+    return () => window.clearTimeout(timer);
+  }, [loading, error]);
   const { isSettling: isDesktopResultsSettling } = useSmoothCatalogTransition({
     resultsStageRef: desktopResultsStageRef,
     inlineFilterRef: desktopToolbarRef,
@@ -361,17 +375,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
 
             {/* Public Tab Active View */}
             {activePublicTab === 'about' ? <React.Suspense
-              fallback={
-                <DesktopLoadingGate
-                  storeSlug={storeSlug}
-                  settings={settings}
-                  settingsForm={settings}
-                  platformBranding={{ siteTitle: 'Catavor' }}
-                  dynamicPlatformLightLogo=""
-                  getStoreSlug={getStoreSlug}
-                  isMerchantAdmin={false}
-                />
-              }
+              fallback={<SharedAboutTabSkeleton variant="desktop" />}
             >
   <DesktopStorefrontAboutTab
     getStoreSlug={getStoreSlug}

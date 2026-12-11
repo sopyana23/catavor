@@ -594,13 +594,15 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const publicCategoryCounts = publicFacets.categoryCounts;
   const productTypeCounts = publicFacets.productTypeCounts;
 
-  // Debounce search input (180ms) to ensure snappy typing response without spamming Redis
+  // Debounce search input (180ms) to ensure snappy typing response without frame gaps
   useEffect(() => {
+    if (search === debouncedSearch) return;
     const handler = setTimeout(() => {
+      if (view === 'tabs' && activeTab === 'catalog') setIsCatalogLoading(true);
       setDebouncedSearch(search);
     }, 180);
     return () => clearTimeout(handler);
-  }, [search]);
+  }, [search, debouncedSearch, view, activeTab]);
 
   // Fetch Server-Side Catalog with Redis Caching + AbortController + sequence guard + shared LRU SWR
   const fetchServerCatalog = useCallback(async (page: number, append: boolean = false) => {

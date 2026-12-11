@@ -58,6 +58,7 @@ import {
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { useSmoothCatalogTransition } from '../../../shared/navigation/useSmoothCatalogTransition';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
+import { SharedAboutTabSkeleton } from '../../../shared/theme/SharedAboutTabSkeleton';
 import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import {
   deriveCatalogFacets,
@@ -288,13 +289,15 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     hasPrev: false
   });
 
-  // Debounce search input by 180ms
+  // Debounce search input by 180ms and bridge loading state synchronously into fetch
   useEffect(() => {
+    if (search === debouncedSearch) return;
     const timer = setTimeout(() => {
+      if (activePublicTab === 'catalog') setIsCatalogLoading(true);
       setDebouncedSearch(search);
     }, 180);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, debouncedSearch, activePublicTab]);
   const isTabletCatalogBusy = Boolean(isCatalogLoading) || String(search || '').trim() !== String(debouncedSearch || '').trim();
 
   // Overlays
@@ -2231,7 +2234,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {/* 4. TAB CONTENT: TENTANG KAMI (PARITY WITH DESKTOP + TABLET RESPONSIVE ADAPTATION) */}
       {/* 4. TAB CONTENT: TENTANG KAMI (LAZY CHUNK) */}
       {!isStoreSuspended && activePublicTab === 'about' && (
-        <React.Suspense fallback={tabletGateNode}>
+        <React.Suspense fallback={<SharedAboutTabSkeleton variant="tablet" />}>
           <TabletStoreAboutView
             slug={slug}
             settings={settings}
