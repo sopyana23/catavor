@@ -54,6 +54,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
+import { useSmoothCatalogTransition } from '../../../shared/navigation/useSmoothCatalogTransition';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import {
@@ -240,6 +241,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const tabletInlineToolbarRef = useRef<HTMLDivElement | null>(null);
   const tabletStickySearchInputRef = useRef<HTMLInputElement | null>(null);
   const tabletInlineSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const tabletResultsStageRef = useRef<HTMLDivElement | null>(null);
+  const hasTabletLoadedOnceRef = useRef<boolean>(false);
   const wasTabletStickySearchFocusedRef = useRef<boolean>(false);
   const tabletQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
   const [showStickyFilterBar, setShowStickyFilterBar] = useState<boolean>(false);
@@ -863,8 +866,20 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
   // Filtered & Sorted Products (Authoritative Server Catalog)
   const filteredFaunas = serverCatalogItems;
-
+  if (!isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
+    hasTabletLoadedOnceRef.current = true;
+  }
   const isTabletStoreSuspended = Boolean(settings?.is_suspended || settings?.dormancy_status === 'suspended');
+  const tabletFilterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
+  const { isSettling: isTabletResultsSettling } = useSmoothCatalogTransition({
+    resultsStageRef: tabletResultsStageRef,
+    inlineFilterRef: tabletInlineToolbarRef,
+    isCatalogLoading,
+    resultCount: filteredFaunas.length,
+    filterSignature: tabletFilterSignature,
+    topOffsetPx: tabletHeaderHeight + 16,
+    enabled: !isTabletStoreSuspended && activePublicTab === 'catalog' && !isDetailActive,
+  });
 
   useEffect(() => {
     if (!onAdContextChange) return;
@@ -2483,7 +2498,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               })()}
 
               {/* Product Grid (Tablet 3-Column Native) */}
-              {isCatalogLoading && serverCatalogItems.length === 0 ? (
+              <div
+                ref={tabletResultsStageRef}
+                className={`catavor-catalog-results-stage${isCatalogLoading && hasTabletLoadedOnceRef.current ? ' is-refining' : ''}${isTabletResultsSettling ? ' is-settling' : ''}`}
+              >
+                {isCatalogLoading && hasTabletLoadedOnceRef.current && (
+                  <div className="catavor-catalog-loading-track" aria-hidden="true" />
+                )}
+              {isCatalogLoading && !hasTabletLoadedOnceRef.current && serverCatalogItems.length === 0 ? (
                 <div className="tablet-catalog-grid">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div key={idx} className="tablet-catalog-card" style={{ opacity: 0.6, pointerEvents: 'none' }}>
@@ -2717,6 +2739,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               )}
               </>
             )}
+              </div>
 
               {/* Tablet Native Server-Side Pagination Bar (Rule 7.C: Touch-Segmented Page Bar) */}
               {serverPagination.totalPages > 1 && (

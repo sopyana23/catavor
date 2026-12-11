@@ -179,6 +179,25 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     hasCatalogFilterBarInDom && hasScrolledPastCatalogFilter && !isDetailActive;
   const isHeaderSearchOpen = isHeaderSearchExpanded && isMorphingCatalogHeaderActive;
 
+  // Latch morph header visual for 260ms when deferred top stack glides upward off-screen,
+  // preventing a 1-frame flash of Brand Header during upward exit animation.
+  const [isExitingDeferredMorph, setIsExitingDeferredMorph] = React.useState(false);
+  const prevMorphActiveRef = React.useRef(isMorphingCatalogHeaderActive);
+  React.useEffect(() => {
+    const wasMorph = prevMorphActiveRef.current;
+    prevMorphActiveRef.current = isMorphingCatalogHeaderActive;
+    if (isMorphingCatalogHeaderActive) {
+      setIsExitingDeferredMorph(false);
+      return;
+    }
+    if (wasMorph && isDeferredMobileTopHeader && !isDetailActive) {
+      setIsExitingDeferredMorph(true);
+      const timer = window.setTimeout(() => setIsExitingDeferredMorph(false), 260);
+      return () => window.clearTimeout(timer);
+    }
+    setIsExitingDeferredMorph(false);
+  }, [isMorphingCatalogHeaderActive, isDeferredMobileTopHeader, isDetailActive]);
+
   const handleCatalogFilterPassedChange = React.useCallback((passed: boolean) => {
     setHasScrolledPastCatalogFilter(passed);
   }, []);
@@ -827,7 +846,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       const isDeferredBarHidden = isCompactDeferredBar && !isDeferredCompactHeaderVisible;
 
                       // Unified Morphing Header Capsule (Opsi 1): Active when user has scrolled past in-flow catalog filter
-                      if (isMorphingCatalogHeaderActive) {
+                      if (isMorphingCatalogHeaderActive || (isExitingDeferredMorph && !isDeferredCompactHeaderVisible)) {
                         const trimmedQuery = (search || '').trim();
                         const hasAnyActiveFilter = Boolean(trimmedQuery) || activeCatalogFilterCount > 0;
                         const capsuleText = trimmedQuery

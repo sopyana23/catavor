@@ -123,3 +123,45 @@ export function handoffSearchInputFocus(
     return false;
   }
 }
+
+export interface FilterGlideTargetInput {
+  scrollY: number;
+  prevHeight: number;
+  nextHeight: number;
+  inlineFilterTopViewport: number | null;
+  topOffsetPx: number;
+}
+
+export interface FilterGlideDecision {
+  shouldGlide: boolean;
+  targetScrollY: number;
+  cushionHeightPx: number;
+}
+
+/**
+ * Computes whether a filter update initiated while scrolled down should
+ * smoothly glide back to frame the inline filter & result #1, holding a brief
+ * height cushion so the browser does not instantaneously clamp scrollY to 0.
+ */
+export function computeFilterGlideTarget(input: FilterGlideTargetInput): FilterGlideDecision {
+  const scrollY = Math.max(0, input.scrollY);
+  if (scrollY <= 36 || input.inlineFilterTopViewport === null) {
+    return { shouldGlide: false, targetScrollY: scrollY, cushionHeightPx: 0 };
+  }
+
+  const isInlineFilterAboveView = input.inlineFilterTopViewport < input.topOffsetPx - 4;
+  if (!isInlineFilterAboveView) {
+    return { shouldGlide: false, targetScrollY: scrollY, cushionHeightPx: 0 };
+  }
+
+  const rawInlineTop = Math.max(0, Math.round(scrollY + input.inlineFilterTopViewport - input.topOffsetPx));
+  const targetScrollY = rawInlineTop <= 96 ? 0 : rawInlineTop;
+  const didShrink = input.prevHeight > 0 && input.nextHeight < input.prevHeight - 24;
+  const cushionHeightPx = didShrink ? Math.ceil(input.prevHeight) : 0;
+
+  return {
+    shouldGlide: true,
+    targetScrollY,
+    cushionHeightPx,
+  };
+}

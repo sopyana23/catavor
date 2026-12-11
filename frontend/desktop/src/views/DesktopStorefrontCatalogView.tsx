@@ -6,6 +6,7 @@ import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEm
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
+import { useSmoothCatalogTransition } from '../../../shared/navigation/useSmoothCatalogTransition';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
@@ -145,6 +146,21 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
 }) => {
   const storeCoverUrl = (settings?.store_cover_url || '').trim();
   const hasStoreCover = Boolean(storeCoverUrl);
+  const desktopResultsStageRef = React.useRef<HTMLDivElement | null>(null);
+  const hasDesktopLoadedOnceRef = React.useRef<boolean>(false);
+  if (!isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
+    hasDesktopLoadedOnceRef.current = true;
+  }
+  const desktopFilterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
+  const { isSettling: isDesktopResultsSettling } = useSmoothCatalogTransition({
+    resultsStageRef: desktopResultsStageRef,
+    inlineFilterRef: desktopToolbarRef,
+    isCatalogLoading,
+    resultCount: filteredFaunas.length,
+    filterSignature: desktopFilterSignature,
+    topOffsetPx: 56,
+    enabled: activePublicTab === 'catalog' && !loading && !error && !isStoreSuspended,
+  });
   const storeLogoUrl = (settings?.store_logo_url || '').trim();
   const hasStoreLogo = Boolean(storeLogoUrl);
   const coverObjectPosition = resolveCoverObjectPosition(settings?.store_cover_position);
@@ -766,7 +782,15 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                       );
                     })()}
 
-                    {isCatalogLoading ? (
+                    <div
+                      ref={desktopResultsStageRef}
+                      className={`catavor-catalog-results-stage${isCatalogLoading && hasDesktopLoadedOnceRef.current ? ' is-refining' : ''}${isDesktopResultsSettling ? ' is-settling' : ''}`}
+                    >
+                      {isCatalogLoading && hasDesktopLoadedOnceRef.current && (
+                        <div className="catavor-catalog-loading-track" aria-hidden="true" />
+                      )}
+
+                    {isCatalogLoading && !hasDesktopLoadedOnceRef.current ? (
                       /* Initial Server Fetch Skeleton Loader */
                       <div className="fauna-grid">
                         {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
@@ -1057,6 +1081,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     )}
                       </>
                     )}
+                    </div>
                   </>
                 )}
               </>

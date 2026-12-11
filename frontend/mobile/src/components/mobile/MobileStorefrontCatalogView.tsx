@@ -5,6 +5,7 @@ import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublic
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';
 import { resolveCatalogFilterDockState } from '../../../../shared/navigation/smartScrollReveal';
+import { useSmoothCatalogTransition } from '../../../../shared/navigation/useSmoothCatalogTransition';
 import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
 import React, { useState } from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
@@ -93,6 +94,21 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
   const [aboutProfileHeroEl, setAboutProfileHeroEl] = useState<HTMLDivElement | null>(null);
   const [catalogSentinelEl, setCatalogSentinelEl] = useState<HTMLDivElement | null>(null);
   const inlineFilterSectionRef = React.useRef<HTMLElement | null>(null);
+  const mobileResultsStageRef = React.useRef<HTMLDivElement | null>(null);
+  const hasLoadedCatalogOnceRef = React.useRef<boolean>(false);
+  if (!isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
+    hasLoadedCatalogOnceRef.current = true;
+  }
+  const filterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
+  const { isSettling } = useSmoothCatalogTransition({
+    resultsStageRef: mobileResultsStageRef,
+    inlineFilterRef: inlineFilterSectionRef,
+    isCatalogLoading,
+    resultCount: filteredFaunas.length,
+    filterSignature,
+    topOffsetPx: isPublicPreviewMode ? 48 : 14,
+    enabled: activeTab === 'catalog' && !error && !loading,
+  });
   const bindCatalogSentinelRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       if (catalogStickySentinelRef) {
@@ -905,7 +921,15 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                 })()}
                                 <div ref={bindCatalogSentinelRef} aria-hidden="true" style={{ height: 0, width: '100%', pointerEvents: 'none' }} />
 
-                                {isCatalogLoading ? (
+                                <div
+                                  ref={mobileResultsStageRef}
+                                  className={`catavor-catalog-results-stage${isCatalogLoading && hasLoadedCatalogOnceRef.current ? ' is-refining' : ''}${isSettling ? ' is-settling' : ''}`}
+                                >
+                                  {isCatalogLoading && hasLoadedCatalogOnceRef.current && (
+                                    <div className="catavor-catalog-loading-track" aria-hidden="true" />
+                                  )}
+
+                                {isCatalogLoading && !hasLoadedCatalogOnceRef.current ? (
                                   <div className="mobile-list-grid" style={{ marginTop: '0.75rem' }}>
                                     {[1, 2, 3, 4].map((i) => (
                                       <div
@@ -1044,6 +1068,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     )}
                                   </>
                                 )}
+                                </div>
                               </>
                             )}
                           </>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   INITIAL_SMART_SCROLL_REVEAL_STATE,
+  computeFilterGlideTarget,
   resolveCatalogFilterDockState,
   stepSmartScrollReveal,
 } from './smartScrollReveal.ts';
@@ -142,4 +143,36 @@ test('resolveCatalogFilterDockState enforces mutual exclusion with hysteresis wh
     }),
     false,
   );
+});
+
+test('computeFilterGlideTarget holds cushion and computes smooth scroll target only when scrolled past inline filter', () => {
+  const noGlide = computeFilterGlideTarget({
+    scrollY: 12,
+    prevHeight: 1600,
+    nextHeight: 320,
+    inlineFilterTopViewport: 240,
+    topOffsetPx: 56,
+  });
+  assert.equal(noGlide.shouldGlide, false);
+
+  const glideTop = computeFilterGlideTarget({
+    scrollY: 720,
+    prevHeight: 1900,
+    nextHeight: 280,
+    inlineFilterTopViewport: -420,
+    topOffsetPx: 56,
+  });
+  assert.equal(glideTop.shouldGlide, true);
+  assert.equal(glideTop.targetScrollY, 244);
+  assert.equal(glideTop.cushionHeightPx, 1900);
+
+  const glideNearHero = computeFilterGlideTarget({
+    scrollY: 320,
+    prevHeight: 1400,
+    nextHeight: 260,
+    inlineFilterTopViewport: -210,
+    topOffsetPx: 56,
+  });
+  assert.equal(glideNearHero.shouldGlide, true);
+  assert.equal(glideNearHero.targetScrollY, 0);
 });

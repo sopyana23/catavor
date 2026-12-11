@@ -4467,6 +4467,69 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
   }
 }
 
+.catavor-catalog-results-stage {
+  position: relative;
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.catavor-catalog-results-stage.is-refining {
+  opacity: 0.64;
+  pointer-events: none;
+}
+
+@keyframes catavorResultsSettle {
+  from {
+    opacity: 0.72;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.catavor-catalog-results-stage.is-settling {
+  animation: catavorResultsSettle 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.catavor-catalog-loading-track {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  margin-bottom: 0.55rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: color-mix(in oklab, var(--primary) 16%, transparent);
+}
+
+.catavor-catalog-loading-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  animation: catavorRefineSlide 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes catavorRefineSlide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catavor-catalog-results-stage,
+  .catavor-catalog-results-stage.is-settling,
+  .catavor-catalog-loading-track::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 
 
 
