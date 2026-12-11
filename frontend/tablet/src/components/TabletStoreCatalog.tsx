@@ -25,6 +25,7 @@ import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightb
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { TabletPreviewBar } from './TabletPreviewBar';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
+import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import {
   Store as StoreIcon,
   Search,
@@ -52,6 +53,7 @@ import {
   Compass,
   SlidersHorizontal,
   RotateCcw,
+  Loader,
 } from 'lucide-react';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { useSmoothCatalogTransition } from '../../../shared/navigation/useSmoothCatalogTransition';
@@ -286,13 +288,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     hasPrev: false
   });
 
-  // Debounce search input by 300ms
+  // Debounce search input by 180ms
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
-    }, 300);
+    }, 180);
     return () => clearTimeout(timer);
   }, [search]);
+  const isTabletCatalogBusy = Boolean(isCatalogLoading) || String(search || '').trim() !== String(debouncedSearch || '').trim();
 
   // Overlays
   const [showShareModal, setShowShareModal] = useState<boolean>(() => {
@@ -1786,7 +1789,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 display: 'flex',
                 alignItems: 'center'
               }}>
-                <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
+                {isTabletCatalogBusy ? (
+                  <Loader size={15} className="animate-spin" color="var(--primary-strong, var(--primary))" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} aria-hidden="true" />
+                ) : (
+                  <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
+                )}
                 <input
                   ref={tabletStickySearchInputRef}
                   type="text"
@@ -1999,7 +2006,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', maxWidth: '100%' }}>
                       <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)', flexShrink: 0 }} />
                       <span style={{ overflowWrap: 'break-word', lineHeight: 1.35 }}>
-                        {settings.about_location}
+                        {decodeHtmlEntities(settings.about_location)}
                       </span>
                     </span>
                   )}
@@ -2308,7 +2315,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     >
                       {isTabletMini ? (
                         <div className="catavor-command-capsule">
-                          <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
+                          {isTabletCatalogBusy ? (
+                            <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
+                          ) : (
+                            <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
+                          )}
                           <input
                             ref={tabletInlineSearchInputRef}
                             type="text"
@@ -2349,7 +2360,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         /* Tablet Wide Tier 1: Seamless Search + Divider + Category/Subtype/Sort */
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                           <div style={{ flex: 1, minWidth: '220px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
+                            {isTabletCatalogBusy ? (
+                              <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
+                            ) : (
+                              <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
+                            )}
                             <input
                               ref={tabletInlineSearchInputRef}
                               type="text"
@@ -2500,9 +2515,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               {/* Product Grid (Tablet 3-Column Native) */}
               <div
                 ref={tabletResultsStageRef}
-                className={`catavor-catalog-results-stage${isCatalogLoading && hasTabletLoadedOnceRef.current ? ' is-refining' : ''}${isTabletResultsSettling ? ' is-settling' : ''}`}
+                className={`catavor-catalog-results-stage${isTabletCatalogBusy && hasTabletLoadedOnceRef.current ? ' is-refining' : ''}${isTabletResultsSettling ? ' is-settling' : ''}`}
               >
-                {isCatalogLoading && hasTabletLoadedOnceRef.current && (
+                {isTabletCatalogBusy && hasTabletLoadedOnceRef.current && (
                   <div className="catavor-catalog-loading-track" aria-hidden="true" />
                 )}
               {isCatalogLoading && !hasTabletLoadedOnceRef.current && serverCatalogItems.length === 0 ? (

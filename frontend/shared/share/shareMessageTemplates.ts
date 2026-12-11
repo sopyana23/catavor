@@ -1,6 +1,8 @@
 import { resolveStorefrontBrandingPolicy } from '../branding/storefrontBrandingTier.ts';
 import { formatShareDisplayHost } from '../custom-domain/qrPosterTemplate.ts';
 
+import { decodeHtmlEntities } from '../text/htmlEntities.ts';
+
 export interface ShareStoreContext {
   storeSlug: string;
   storeTitle?: string;
@@ -94,7 +96,7 @@ const PRODUCT_TYPE_LABELS: Record<string, string> = {
 };
 
 function cleanSingleLine(raw?: string | null): string {
-  return String(raw || '').replace(/\s+/g, ' ').trim();
+  return decodeHtmlEntities(String(raw || '')).replace(/\s+/g, ' ').trim();
 }
 
 function truncateClean(raw: string, maxChars: number): string {

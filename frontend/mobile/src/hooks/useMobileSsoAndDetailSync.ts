@@ -13,6 +13,7 @@ import apiClient, { API_BASE } from '../utils/apiClient';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { restoreTypeDraft } from '../utils/catalogDraftBuffer';
 import { resolveRecommendationsList } from '../../../shared/catalog/catalogMetricsFacets';
+import { processBatchProductPhotoSelections } from '../../../shared/upload/batchProductPhotos';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { createSmartHeaderScrollState, stepSmartHeaderScroll } from '../utils/mobileSmartHeaderScroll';
 
@@ -73,6 +74,7 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     setCustomClass,
     setDeleteMasterModalData,
     setDetailRecommendations,
+    setIsBatchUploading,
     setIsChangingTypeInEditor,
     setIsDetailActive,
     setIsDetailHeaderHidden,
@@ -1088,41 +1090,42 @@ useEffect(() => {
   }
 
   // Handle Multiple Files Selection at once with Instant Local Previews (Deferred Upload: 0 Network, 0 Storage Leak)
-  const handleBatchImageUpload = (files: FileList) => {
-    if (!files || files.length === 0) return
+  const handleBatchImageUpload = async (files: FileList | File[]) => {
+    const selectedList = Array.isArray(files) ? files : Array.from(files || [])
+    if (selectedList.length === 0) return
     setCrudError(null)
 
-    const fileArray = Array.from(files)
-    if (fileArray.length > MAX_PRODUCT_PHOTOS) {
-      showToast(`Maksimal ${MAX_PRODUCT_PHOTOS} foto. Hanya ${MAX_PRODUCT_PHOTOS} foto pertama yang akan diproses.`, 'info')
-    }
-    const filesToUpload = fileArray.slice(0, MAX_PRODUCT_PHOTOS)
-
-    const newBlobUrls: string[] = []
-    const newFiles: File[] = []
-    filesToUpload.forEach(f => {
-      newBlobUrls.push(URL.createObjectURL(f))
-      newFiles.push(f)
-    })
-
-    // Combine with existing non-empty images
     const existingPairs: { url: string; file: File | null }[] = []
     crudImages.forEach((u: any, i: any) => {
-      if (u.trim()) {
+      if (String(u || '').trim()) {
         existingPairs.push({ url: u, file: crudImageFiles[i] || null })
       }
     })
 
-    const combinedPairs = [...existingPairs, ...newBlobUrls.map((u, i) => ({ url: u, file: newFiles[i] }))].slice(0, MAX_PRODUCT_PHOTOS)
-    if (combinedPairs.length === 0) {
-      setCrudImages([''])
-      setCrudImageFiles([null])
-    } else {
-      setCrudImages(combinedPairs.map(p => p.url))
-      setCrudImageFiles(combinedPairs.map(p => p.file))
-    }
+    setIsBatchUploading?.(true)
+    try {
+      const result = await processBatchProductPhotoSelections({
+        files: selectedList,
+        existingValidCount: existingPairs.length,
+        maxPhotos: MAX_PRODUCT_PHOTOS,
+      })
 
-    showToast(`${filesToUpload.length} foto dipilih (preview instan, siap disimpan saat Anda klik Simpan Item)!`, 'info')
+      if (result.accepted.length > 0) {
+        const combinedPairs = [
+          ...existingPairs,
+          ...result.accepted.map((sel) => ({ url: sel.previewUrl, file: sel.file })),
+        ].slice(0, MAX_PRODUCT_PHOTOS)
+        setCrudImages(combinedPairs.map((p) => p.url))
+        setCrudImageFiles(combinedPairs.map((p) => p.file))
+      }
+
+      if (result.feedbackTone === 'error') {
+        setCrudError(result.feedbackMessage)
+      }
+      showToast(result.feedbackMessage, result.feedbackTone)
+    } finally {
+      setIsBatchUploading?.(false)
+    }
   }
 
   const parseRupiahInput = (val: string) => {

@@ -50,8 +50,8 @@ test('parseAboutPreviewCards handles JSON strings, arrays, malformed input, and 
 });
 
 test('stripPlainTextExcerpt strips HTML and markdown cleanly and enforces max length', () => {
-  const html = '<p><strong>Halo</strong> <em>Dzik</em> &nbsp; ## Deskripsi   toko   kami!</p>';
-  assert.equal(stripPlainTextExcerpt(html, 80), 'Halo Dzik &nbsp; Deskripsi toko kami!');
+  const html = '<p><strong>Halo</strong> <em>Dzik</em> &nbsp; ## Deskripsi   toko &amp; kami!</p>';
+  assert.equal(stripPlainTextExcerpt(html, 80), 'Halo Dzik Deskripsi toko & kami!');
 
   const longText = 'Ini adalah cerita panjang tentang toko katalog digital terpercaya di Indonesia.';
   const clipped = stripPlainTextExcerpt(longText, 24);

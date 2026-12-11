@@ -1,4 +1,4 @@
-import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, Eye, BookOpen, Info, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, Eye, BookOpen, Info, Loader, Search, SlidersHorizontal, X } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
 import { resolveActiveStoreSlug, appendViewParam } from '../../utils/mobileLightRouteUtils';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -856,19 +856,34 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                             : 'Cari di katalog...';
 
                         if (isHeaderSearchOpen) {
+                          const isHeaderSearchBusy = Boolean(isCatalogLoading) || String(search || '').trim() !== String(debouncedSearch || '').trim();
                           return (
                             <div className="morph-expanded-search-shell">
                               <div className="morph-expanded-row">
                                 <div className="morph-expanded-input-wrap">
-                                  <Search
-                                    size={15}
-                                    style={{
-                                      position: 'absolute',
-                                      left: '0.8rem',
-                                      color: 'var(--primary-strong, var(--primary))',
-                                      pointerEvents: 'none',
-                                    }}
-                                  />
+                                  {isHeaderSearchBusy ? (
+                                    <Loader
+                                      size={15}
+                                      className="animate-spin"
+                                      style={{
+                                        position: 'absolute',
+                                        left: '0.8rem',
+                                        color: 'var(--primary-strong, var(--primary))',
+                                        pointerEvents: 'none',
+                                      }}
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <Search
+                                      size={15}
+                                      style={{
+                                        position: 'absolute',
+                                        left: '0.8rem',
+                                        color: 'var(--primary-strong, var(--primary))',
+                                        pointerEvents: 'none',
+                                      }}
+                                    />
+                                  )}
                                   <input
                                     ref={headerSearchInputRef}
                                     type="text"

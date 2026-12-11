@@ -99,6 +99,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
   if (!isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
     hasLoadedCatalogOnceRef.current = true;
   }
+  const isMobileCatalogBusy = Boolean(isCatalogLoading) || String(search || '').trim() !== String(debouncedSearch || '').trim();
   const filterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
   const { isSettling } = useSmoothCatalogTransition({
     resultsStageRef: mobileResultsStageRef,
@@ -800,7 +801,11 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     <section ref={inlineFilterSectionRef} className="mobile-search-section">
                                       {/* Row 1: Unified Editorial Command Capsule */}
                                       <div className="catavor-command-capsule">
-                                        <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
+                                        {isMobileCatalogBusy ? (
+                                          <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
+                                        ) : (
+                                          <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
+                                        )}
                                         <input
                                           ref={inlineSearchInputRef}
                                           type="text"
@@ -923,9 +928,9 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
 
                                 <div
                                   ref={mobileResultsStageRef}
-                                  className={`catavor-catalog-results-stage${isCatalogLoading && hasLoadedCatalogOnceRef.current ? ' is-refining' : ''}${isSettling ? ' is-settling' : ''}`}
+                                  className={`catavor-catalog-results-stage${isMobileCatalogBusy && hasLoadedCatalogOnceRef.current ? ' is-refining' : ''}${isSettling ? ' is-settling' : ''}`}
                                 >
-                                  {isCatalogLoading && hasLoadedCatalogOnceRef.current && (
+                                  {isMobileCatalogBusy && hasLoadedCatalogOnceRef.current && (
                                     <div className="catavor-catalog-loading-track" aria-hidden="true" />
                                   )}
 

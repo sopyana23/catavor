@@ -1467,6 +1467,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     handleSelectProductRef.current = handleSelectProduct;
   });
 
+  const tabletProductsAbortRef = useRef<AbortController | null>(null);
+  const tabletProductsReqSeqRef = useRef<number>(0);
+
   const fetchProducts = useCallback(async (
     page: number,
     search: string = '',
@@ -1477,6 +1480,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     stock: string = 'all',
     perPage: number = 10
   ) => {
+    const reqSeq = ++tabletProductsReqSeqRef.current;
+    tabletProductsAbortRef.current?.abort();
+    const controller = new AbortController();
+    tabletProductsAbortRef.current = controller;
+
     setLoading(true);
     try {
       const query = new URLSearchParams({
@@ -1506,11 +1514,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         headers: {
           'X-Store-Slug': storeSlug,
           'Accept': 'application/json'
-        }
+        },
+        signal: controller.signal
       });
+      if (reqSeq !== tabletProductsReqSeqRef.current) return;
 
       if (res.ok) {
         const json = await res.json();
+        if (reqSeq !== tabletProductsReqSeqRef.current) return;
         const rawList = json.data ?? json.products;
         const list = Array.isArray(rawList) ? rawList : Array.isArray(rawList?.items) ? rawList.items : [];
         const pagination = json.pagination;
@@ -1534,12 +1545,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 headers: {
                   'X-Store-Slug': storeSlug,
                   'Accept': 'application/json'
-                }
+                },
+                signal: controller.signal
               });
               if (singleRes.ok) {
                 const sJson = await singleRes.json();
                 const singleProd = sJson.data || sJson.product;
-                if (singleProd) {
+                if (singleProd && reqSeq === tabletProductsReqSeqRef.current) {
                   void handleSelectProductRef.current(singleProd);
                 }
               }
@@ -1547,10 +1559,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           }
         }
       }
-    } catch {
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       // safe fallback
     } finally {
-      setLoading(false);
+      if (reqSeq === tabletProductsReqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [fetch, storeSlug]);
 
@@ -3102,9 +3117,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedProductSearch(productSearch);
-    }, 350);
+    }, 180);
     return () => clearTimeout(timer);
   }, [productSearch]);
+  const isAdminProductsFiltering = loading || productSearch.trim() !== debouncedProductSearch.trim();
 
   const fetchProductsRef = useRef(fetchProducts);
   useEffect(() => {
@@ -3318,7 +3334,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             toast={toast}
             onCloseToast={() => setToast(null)}
             openStoreChooserModal={openStoreChooserModal}
-            showStoreChooserModal={showStoreChooserModal && !showCreateStoreModal}
+            showStoreChooserModal={showStoreChooserModal}
             handleCloseStoreChooserModal={handleCloseStoreChooserModal}
             handleSwitchStore={handleSwitchStore}
             onCreateNewStore={handleOpenCreateStoreFromChooser}
@@ -4013,7 +4029,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               }}>
                 {/* Search Input */}
                 <div style={{ position: 'relative', width: '100%', minWidth: 0 }}>
-                  <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  {isAdminProductsFiltering ? (
+                    <Loader size={16} className="animate-spin" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--primary)' }} aria-hidden="true" />
+                  ) : (
+                    <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  )}
                   <input
                     type="text"
                     aria-label="Cari produk katalog"
@@ -4413,7 +4433,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
             {/* Table Container with sticky first column freeze panes for tablet */}
             <div
-              className="tablet-sticky-table-container catavor-table-scrollbar"
+              className={`tablet-sticky-table-container catavor-table-scrollbar catavor-catalog-results-stage${isAdminProductsFiltering && products.length > 0 ? ' is-refining' : ''}`}
               style={{
                 width: '100%',
                 maxWidth: '100%',
@@ -4428,6 +4448,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
               }}
             >
+              {isAdminProductsFiltering && products.length > 0 && (
+                <div className="catavor-catalog-loading-track" aria-hidden="true" />
+              )}
               <table
                 className="tablet-sticky-table"
                 style={{
@@ -4565,7 +4588,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {loading && products.length === 0 ? (
+                  {isAdminProductsFiltering && products.length === 0 ? (
                     <tr>
                       <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '3.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>

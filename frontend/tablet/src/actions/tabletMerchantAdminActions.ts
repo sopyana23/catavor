@@ -1,4 +1,5 @@
 import { stageDeferredImageFile } from '../../../shared/upload/deferredImageUpload';
+import { processBatchProductPhotoSelections } from '../../../shared/upload/batchProductPhotos';
 import { CATALOG_TYPE_OPTIONS } from '../utils/tabletMerchantAdminHelpers';
 import { validateProfileNameField } from '../../../shared/validation/commonFormValidation';
 import type React from 'react';
@@ -1202,44 +1203,36 @@ export async function runHandleExportCatalog(format: 'csv' | 'json' | undefined,
   
 }
 
-export async function runHandleBatchPhotoUpload(files: FileList, ctx: any) {
+export async function runHandleBatchPhotoUpload(files: FileList | File[], ctx: any) {
   const { clearProductFieldError, productPhotos, setIsBatchUploading, setPendingProductPhotoFiles, setProductPhotos, showToast } = ctx;
 
-    if (!files || files.length === 0) return;
+    const selectedList = Array.isArray(files) ? files : Array.from(files || []);
+    if (selectedList.length === 0) return;
     setIsBatchUploading(true);
     try {
-      const currentValid = productPhotos.filter((p: any) => p && p.trim() !== '');
-      const remainingSlots = 10 - currentValid.length;
-      if (remainingSlots <= 0) {
-        showToast('Maksimal 10 foto produk telah tercapai', 'error');
-        return;
-      }
-      const filesToStage = Array.from(files).slice(0, remainingSlots);
-      const previewUrls: string[] = [];
-      const stagedAdditions: Record<string, File> = {};
+      const currentValid = productPhotos.filter((p: any) => p && String(p).trim() !== '');
+      const result = await processBatchProductPhotoSelections({
+        files: selectedList,
+        existingValidCount: currentValid.length,
+        maxPhotos: 10,
+      });
 
-      for (const file of filesToStage) {
-        const staged = await stageDeferredImageFile(file, {
-          maxSizeBytes: 10 * 1024 * 1024,
-          maxSizeLabel: 'Ukuran file maksimal 10MB',
-        });
-        if (staged.ok) {
-          previewUrls.push(staged.selection.previewUrl);
-          stagedAdditions[staged.selection.previewUrl] = staged.selection.file;
-        } else {
-          showToast(staged.error, 'error');
+      if (result.accepted.length > 0) {
+        const previewUrls: string[] = [];
+        const stagedAdditions: Record<string, File> = {};
+        for (const sel of result.accepted) {
+          previewUrls.push(sel.previewUrl);
+          stagedAdditions[sel.previewUrl] = sel.file;
         }
-      }
-
-      if (previewUrls.length > 0) {
         setPendingProductPhotoFiles((prev: any) => ({ ...prev, ...stagedAdditions }));
         setProductPhotos(() => {
           const combined = [...currentValid, ...previewUrls].slice(0, 10);
           return combined.length > 0 ? combined : [''];
         });
         clearProductFieldError('photos');
-        showToast(`${previewUrls.length} foto siap. Klik Simpan Item`, 'info');
       }
+
+      showToast(result.feedbackMessage, result.feedbackTone === 'error' ? 'error' : 'info');
     } finally {
       setIsBatchUploading(false);
     }

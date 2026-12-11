@@ -263,7 +263,8 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                               placeholder="Contoh: Catavor Digital"
                               value={settingsForm.store_title || ''}
                               onChange={(e) => {
-                                setSettingsForm({ ...settingsForm, store_title: e.target.value });
+                                const nextTitle = e.target.value;
+                                setSettingsForm((prev: any) => ({ ...prev, store_title: nextTitle }));
                                 if (settingsFieldErrors.settings_store_title) {
                                   setSettingsFieldErrors(prev => ({ ...prev, settings_store_title: undefined }));
                                 }
@@ -914,6 +915,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                       </div>
                     </form>
                     <DesktopSettingsLivePreview
+                      settings={settings}
                       settingsForm={settingsForm}
                       settingsSlug={settingsSlug}
                       storeSlug={storeSlug}

@@ -15,6 +15,7 @@ import {
 import { analyzeAboutContent } from '../../../shared/theme/aboutLayoutIntelligence';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { buildStorefrontNavigationPath, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
+import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import { useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import type { BrandMediaKind } from '../../../shared/media/brandMediaLightbox';
 import { smartBack } from '../utils/navigation';
@@ -167,7 +168,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
               className="catavor-about-title"
               style={{ fontSize: '1.42rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}
             >
-              {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
+              {hasTitle ? decodeHtmlEntities(settings.about_title) : `Tentang ${decodeHtmlEntities(settings.store_title || 'Catavor')}`}
             </h1>
             <span className="catavor-about-meta-badge" style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem' }}>
               <CheckCircle2 size={12} /> Resmi
@@ -175,7 +176,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
           </div>
           {hasSlogan && (
             <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.28rem 0 0 0', lineHeight: 1.5 }}>
-              {settings.about_slogan}
+              {decodeHtmlEntities(settings.about_slogan)}
             </p>
           )}
         </div>
@@ -343,7 +344,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                     className="catavor-about-title"
                     style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}
                   >
-                    {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
+                    {hasTitle ? decodeHtmlEntities(settings.about_title) : `Tentang ${decodeHtmlEntities(settings.store_title || 'Catavor')}`}
                   </h1>
                   <span className="catavor-about-meta-badge" style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem' }}>
                     <CheckCircle2 size={12} /> Resmi
@@ -351,7 +352,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                 </div>
                 {hasSlogan && (
                   <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
-                    {settings.about_slogan}
+                    {decodeHtmlEntities(settings.about_slogan)}
                   </p>
                 )}
               </div>
@@ -364,7 +365,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                   data-prose-length={analysis.isLongEditorialProse ? 'long' : 'short'}
                   style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75' }}
                 >
-                  <React.Suspense fallback={<span>{settings.about_description || ''}</span>}>
+                  <React.Suspense fallback={<span>{decodeHtmlEntities(settings.about_description || '')}</span>}>
                     <FormattedText text={settings.about_description || ''} />
                   </React.Suspense>
                 </div>
@@ -554,7 +555,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                           Lokasi / Alamat Resmi
                         </span>
                         <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.5' }}>
-                          <React.Suspense fallback={<span>{settings.about_location || ''}</span>}>
+                          <React.Suspense fallback={<span>{decodeHtmlEntities(settings.about_location || '')}</span>}>
                             <FormattedText text={settings.about_location || ''} />
                           </React.Suspense>
                         </div>
@@ -696,7 +697,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                           Lokasi / Alamat Resmi
                         </span>
                         <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.5' }}>
-                          <React.Suspense fallback={<span>{settings.about_location || ''}</span>}>
+                          <React.Suspense fallback={<span>{decodeHtmlEntities(settings.about_location || '')}</span>}>
                             <FormattedText text={settings.about_location || ''} />
                           </React.Suspense>
                         </div>

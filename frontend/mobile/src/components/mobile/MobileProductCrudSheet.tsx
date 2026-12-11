@@ -19,6 +19,7 @@ import {
   parseMeasuredValue,
 } from '../../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../../shared/catalog/itemFormValidation';
+import { snapshotSelectedFiles } from '../../../../shared/upload/batchProductPhotos';
 import { VideoPreviewInput } from '../VideoEmbed';
 import { applyPhoneInputWithCaret, formatPhoneInputText, getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { LazyRichTextarea as RichTextarea } from '../LazyRichTextarea';
@@ -1870,10 +1871,11 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                                 disabled={isBatchUploading}
                                 style={{ display: 'none' }}
                                 onChange={(e) => {
-                                  if (e.target.files && e.target.files.length > 0) {
-                                    handleBatchImageUpload(e.target.files);
+                                  const selectedFiles = snapshotSelectedFiles(e.target.files);
+                                  e.target.value = '';
+                                  if (selectedFiles.length > 0) {
+                                    void handleBatchImageUpload(selectedFiles);
                                     clearCrudFieldError('photos');
-                                    e.target.value = '';
                                   }
                                 }}
                               />

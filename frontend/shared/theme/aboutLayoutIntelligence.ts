@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from '../text/htmlEntities.ts';
+
 export interface ParsedAboutCard {
   icon?: string;
   title: string;
@@ -114,7 +116,7 @@ export function parseSocialLinks(raw: unknown): ParsedSocialLink[] {
 
 export function stripAboutProseForMeasure(raw?: string | null): string {
   if (!raw || typeof raw !== 'string') return '';
-  return raw
+  return decodeHtmlEntities(raw)
     .replace(/<[^>]+>/g, ' ')
     .replace(/[*_`~#>-]/g, '')
     .replace(/[ \t]+/g, ' ')

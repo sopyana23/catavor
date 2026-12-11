@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, ExternalLink, MousePointer } from 'lucide-react';
+import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import { checkUrlSecurity } from '../utils/urlSecurity';
 import { ExternalLinkWarningModal, type ExternalLinkWarningModalProps } from './ExternalLinkWarningModal';
 
@@ -29,7 +30,7 @@ export const FormattedText: React.FC<FormattedTextProps> = ({
 
   if (!text) return null;
 
-  const normalizedText = (text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const normalizedText = decodeHtmlEntities(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   const lines = normalizedText.split('\n');
   const elements: React.ReactNode[] = [];
   let currentList: { type: 'ul' | 'ol'; items: string[] } | null = null;

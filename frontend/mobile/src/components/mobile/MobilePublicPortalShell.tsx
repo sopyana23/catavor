@@ -742,9 +742,9 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
         {/* ==========================================================
          STORE CHOOSER & SWITCHER BOTTOM SHEET (PORTAL / FRESH LOGIN)
          ========================================================== */}
-        {Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal && (
+        {Boolean(token) && showStoreSwitcherModal && (
           <React.Suspense fallback={null}><StoreChooserSheet
-            isOpen={Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal}
+            isOpen={Boolean(token) && showStoreSwitcherModal}
           user={adminUser}
           stores={userStores}
           activeSlug={(() => {

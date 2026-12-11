@@ -594,11 +594,11 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const publicCategoryCounts = publicFacets.categoryCounts;
   const productTypeCounts = publicFacets.productTypeCounts;
 
-  // Debounce search input (300ms) to ensure smooth performance without spamming Redis
+  // Debounce search input (180ms) to ensure snappy typing response without spamming Redis
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
-    }, 300);
+    }, 180);
     return () => clearTimeout(handler);
   }, [search]);
 
@@ -904,18 +904,33 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [serverAdminTotal, setServerAdminTotal] = useState<number>(0);
   const [serverAdminTotalPages, setServerAdminTotalPages] = useState<number>(1);
   const [isServerAdminFiltering, setIsServerAdminFiltering] = useState<boolean>(false);
+  const mobileAdminAbortRef = useRef<AbortController | null>(null);
+  const mobileAdminReqSeqRef = useRef<number>(0);
 
   useEffect(() => {
     void token;
     void adminItemsRefreshKey;
-    if (view !== 'tabs' || activeTab !== 'admin' || adminSubTab !== 'items') return;
+    if (view !== 'tabs' || activeTab !== 'admin' || adminSubTab !== 'items') {
+      mobileAdminAbortRef.current?.abort();
+      setIsServerAdminFiltering(false);
+      return;
+    }
     const c = latestCtxRef.current.ctx;
     const slug = storeSlug || c.getStoreSlug();
-    if (!slug || c.isReservedStoreSlug(slug)) return;
-    if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
+    if (!slug || c.isReservedStoreSlug(slug) || settings.dormancy_status === 'suspended' || settings.is_suspended) {
+      setIsServerAdminFiltering(false);
+      return;
+    }
+
+    let cancelled = false;
+    const reqSeq = ++mobileAdminReqSeqRef.current;
+    // Tampilkan indikator loading segera saat merchant mengetik atau mengganti filter
+    setIsServerAdminFiltering(true);
 
     const timer = setTimeout(async () => {
-      setIsServerAdminFiltering(true);
+      mobileAdminAbortRef.current?.abort();
+      const controller = new AbortController();
+      mobileAdminAbortRef.current = controller;
       try {
         const queryParams = new URLSearchParams({
           view: 'merchant',
@@ -929,9 +944,12 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
 
         const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
-          credentials: 'include', headers: { 'Accept': 'application/json' }
+          credentials: 'include',
+          headers: { 'Accept': 'application/json' },
+          signal: controller.signal,
         });
         const data = await res.json();
+        if (cancelled || reqSeq !== mobileAdminReqSeqRef.current) return;
         if (data && data.success && Array.isArray(data.data)) {
           setServerAdminItems(data.data);
           if (data.pagination) {
@@ -943,15 +961,22 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
             setServerAdminTotalPages(1);
           }
         }
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || cancelled) return;
         console.warn('Failed to fetch mobile server-side admin items:', err);
       } finally {
-        setIsServerAdminFiltering(false);
+        if (!cancelled && reqSeq === mobileAdminReqSeqRef.current) {
+          setIsServerAdminFiltering(false);
+        }
       }
-    }, 220);
+    }, 180);
 
     fetchCatalogMetrics(slug);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      mobileAdminAbortRef.current?.abort();
+    };
   }, [view, activeTab, adminSubTab, storeSlug, itemsPage, adminItemsPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, settings.dormancy_status, settings.is_suspended, fetchCatalogMetrics]);
 
   // Admin category options & counts from SQL CatalogMetrics

@@ -1971,7 +1971,11 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       {/* Row 1: Search Input + Unified Advanced Filter Trigger Button */}
                                       <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%' }}>
                                         <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-                                          <Search className="search-icon" />
+                                          {isServerAdminFiltering ? (
+                                            <Loader size={16} className="search-icon animate-spin" style={{ color: 'var(--primary)' }} aria-hidden="true" />
+                                          ) : (
+                                            <Search className="search-icon" />
+                                          )}
                                           <input
                                             type="text"
                                             aria-label="Cari nama item, kategori, atau deskripsi"
@@ -2147,6 +2151,11 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         + Tambah Item Pertama
                                       </button>
                                     </div>
+                                  ) : isServerAdminFiltering && paginatedAdminItems.length === 0 ? (
+                                    <div className="glass-panel" style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '0.85rem', background: 'var(--card-bg-gradient)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                                      <Loader size={18} className="animate-spin" style={{ color: 'var(--primary)' }} />
+                                      <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Mencari item katalog...</span>
+                                    </div>
                                   ) : paginatedAdminItems.length === 0 ? (
                                     <div className="glass-panel" style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '0.85rem', background: 'var(--card-bg-gradient)', border: '1px solid var(--border-light)' }}>
                                       <Search size={32} style={{ marginBottom: '0.5rem', color: 'var(--primary)' }} />
@@ -2168,7 +2177,13 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       </button>
                                     </div>
                                   ) : (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                                    <div
+                                      className={`catavor-catalog-results-stage${isServerAdminFiltering ? ' is-refining' : ''}`}
+                                      style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}
+                                    >
+                                      {isServerAdminFiltering && (
+                                        <div className="catavor-catalog-loading-track" aria-hidden="true" />
+                                      )}
                                       {paginatedAdminItems.map((item: any) => {
                                         return (
                                           <div

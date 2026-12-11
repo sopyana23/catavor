@@ -19,6 +19,7 @@ import {
 } from '../../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../../shared/catalog/itemFormValidation';
 import { isPendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
+import { snapshotSelectedFiles } from '../../../../shared/upload/batchProductPhotos';
 import { applyPhoneInputWithCaret, formatPhoneInputText, getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { LazyRichTextarea as RichTextarea } from '../../components/LazyRichTextarea';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
@@ -1984,9 +1985,10 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               disabled={isBatchUploading}
                               style={{ display: 'none' }}
                               onChange={(e) => {
-                                if (e.target.files && e.target.files.length > 0) {
-                                  handleBatchPhotoUpload(e.target.files);
-                                  e.target.value = '';
+                                const selectedFiles = snapshotSelectedFiles(e.target.files);
+                                e.target.value = '';
+                                if (selectedFiles.length > 0) {
+                                  void handleBatchPhotoUpload(selectedFiles);
                                 }
                               }}
                             />

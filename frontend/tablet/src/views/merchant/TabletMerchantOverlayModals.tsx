@@ -557,10 +557,10 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
       />
 </React.Suspense>
 )}
-      {Boolean(showStoreChooserModal) && !showCreateStoreModal && (
+      {Boolean(showStoreChooserModal) && (
 <React.Suspense fallback={null}>
 <StoreChooserModal
-        isOpen={Boolean(showStoreChooserModal) && !showCreateStoreModal}
+        isOpen={Boolean(showStoreChooserModal)}
         onClose={handleCloseStoreChooserModal}
         user={currentUser}
         stores={userStores}
@@ -589,7 +589,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
             backdropFilter: 'blur(6px)',
             WebkitBackdropFilter: 'blur(6px)',
             fontFamily: createAdminTheme.fontFamily,
-            zIndex: 9999,
+            zIndex: 100005,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

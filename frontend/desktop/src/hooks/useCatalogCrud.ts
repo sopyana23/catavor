@@ -191,7 +191,7 @@ export function useCatalogCrudState(ctx: {
   const [uploadProgressText, setUploadProgressText] = useState<string | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0)
   const [uploadingIndex] = useState<number | null>(null)
-  const [isBatchUploading] = useState<boolean>(false)
+  const [isBatchUploading, setIsBatchUploading] = useState<boolean>(false)
   const [isModalShaking, setIsModalShaking] = useState<boolean>(false)
   const [isFreePrice, setIsFreePrice] = useState<boolean>(false)
   const lastPaidPriceRef = useRef<number>(0)
@@ -686,6 +686,7 @@ export function useCatalogCrudState(ctx: {
     setFirstPasswordLoading,
     setInlineStoreWaError,
     setInlineStoreWaNumber,
+    setIsBatchUploading,
     setIsDeletingItem,
     setIsFreePrice,
     setItemToDelete,
@@ -815,6 +816,7 @@ export function useCatalogCrudActions(ctx: {
   setEditingModerationMeta: FlexibleSetter;
   setInlineStoreWaError: FlexibleSetter;
   setInlineStoreWaNumber: FlexibleSetter;
+  setIsBatchUploading: FlexibleSetter;
   setIsDeletingItem: FlexibleSetter;
   setIsDetailActive: FlexibleSetter;
   setIsFreePrice: FlexibleSetter;
@@ -848,7 +850,7 @@ export function useCatalogCrudActions(ctx: {
   typeDraftsRef: React.MutableRefObject<any>;
   view: any;
 }, _fwdRef: React.MutableRefObject<any>) {
-  const { activeDetailItemIdRef, activeDetailRequestIdRef, activeEditHydrateIdRef, adminTab, catalogMetrics, checkAuthResponse, crudForm, crudImageFiles, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, detailActionDropdownRef, detailRecommendations, editId, faunas, fetchMyQuota, getAuthHeaders, getStoreSlug, handleCloseDetail, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, isStoreOwner, itemToDelete, lastPaidPriceRef, loadData, masterCategories, masterCategoryContextTab, masterHabitats, masterShippingCoverages, masterStatuses, openCardActionMenuId, pendingStoreCover, pendingStoreLogo, platformSettings, resetCrudState, selectedFauna, serverAdminItems, serverCatalogItems, setActiveImageIndex, setAdminItemsRefreshKey, setAdminTab, setArchiveConfirmModal, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudLoading, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setDeleteMasterModalData, setDetailRecommendations, setEditId, setEditingModerationMeta, setInlineStoreWaError, setInlineStoreWaNumber, setIsDeletingItem, setIsDetailActive, setIsFreePrice, setItemToDelete, setOpenCardActionMenuId, setPendingStoreCover, setPendingStoreLogo, setRenameMasterModalData, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setShowDetailActionDropdown, setUploadProgressText, setView, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showDetailActionDropdown, showToast, storeQuota, storeSlug, storefrontWA, syncMasterOptionsFromStore, token, typeDraftsRef, view } = ctx;
+  const { activeDetailItemIdRef, activeDetailRequestIdRef, activeEditHydrateIdRef, adminTab, catalogMetrics, checkAuthResponse, crudForm, crudImageFiles, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, detailActionDropdownRef, detailRecommendations, editId, faunas, fetchMyQuota, getAuthHeaders, getStoreSlug, handleCloseDetail, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, isStoreOwner, itemToDelete, lastPaidPriceRef, loadData, masterCategories, masterCategoryContextTab, masterHabitats, masterShippingCoverages, masterStatuses, openCardActionMenuId, pendingStoreCover, pendingStoreLogo, platformSettings, resetCrudState, selectedFauna, serverAdminItems, serverCatalogItems, setActiveImageIndex, setAdminItemsRefreshKey, setAdminTab, setArchiveConfirmModal, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudLoading, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setDeleteMasterModalData, setDetailRecommendations, setEditId, setEditingModerationMeta, setInlineStoreWaError, setInlineStoreWaNumber, setIsBatchUploading, setIsDeletingItem, setIsDetailActive, setIsFreePrice, setItemToDelete, setOpenCardActionMenuId, setPendingStoreCover, setPendingStoreLogo, setRenameMasterModalData, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setShowDetailActionDropdown, setUploadProgressText, setView, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showDetailActionDropdown, showToast, storeQuota, storeSlug, storefrontWA, syncMasterOptionsFromStore, token, typeDraftsRef, view } = ctx;
 
   const handleThemeSelect = async (themeId: string, themeName: string, themeConfig?: any) => {
       const { runHandleThemeSelect } = await import('../actions/desktopDeferredActions');
@@ -1053,9 +1055,9 @@ export function useCatalogCrudActions(ctx: {
         return next
       })
     }
-  const handleBatchImageUpload = async (files: FileList) => {
+  const handleBatchImageUpload = async (files: FileList | File[]) => {
       const { runHandleBatchImageUpload } = await import('../actions/desktopDeferredActions');
-      return runHandleBatchImageUpload(files, { crudImageFiles, crudImages, setCrudError, setCrudImageFiles, setCrudImages, showToast });
+      return runHandleBatchImageUpload(files, { crudImageFiles, crudImages, setCrudError, setCrudImageFiles, setCrudImages, setIsBatchUploading, showToast });
     };
   const parseRupiahInput = (val: string) => {
       const clean = val.replace(/\D/g, '')

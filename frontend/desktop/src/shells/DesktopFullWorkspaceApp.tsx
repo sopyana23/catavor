@@ -1573,6 +1573,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setFirstPasswordLoading,
     setInlineStoreWaError,
     setInlineStoreWaNumber,
+    setIsBatchUploading,
     setIsDeletingItem,
     setIsFreePrice,
     setItemToDelete,
@@ -2045,6 +2046,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setEditingModerationMeta,
     setInlineStoreWaError,
     setInlineStoreWaNumber,
+    setIsBatchUploading,
     setIsDeletingItem,
     setIsDetailActive,
     setIsFreePrice,
@@ -2780,10 +2782,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             catalogMetrics={catalogMetrics}
             categoryCounts={categoryCounts}
             classFilter={classFilter}
+            debouncedSearch={debouncedSearch}
             faunas={faunas}
             filteredFaunas={filteredFaunas}
             getSubtypeLabel={getSubtypeLabel}
             habitatFilter={habitatFilter}
+            isCatalogLoading={isCatalogLoading}
             isPublicPreviewMode={isPublicPreviewMode}
             productTypeCounts={productTypeCounts}
             productTypeFilter={productTypeFilter}
@@ -3479,10 +3483,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       
 
       {/* Multi-Catalog Store Chooser Hub Modal */}
-      {Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal && (
+      {Boolean(token) && showStoreSwitcherModal && (
       <React.Suspense fallback={null}>
       <StoreChooserModal
-        isOpen={Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal}
+        isOpen={Boolean(token) && showStoreSwitcherModal}
         onClose={handleCloseStoreChooserModal}
         user={adminUser}
         stores={userStores}

@@ -13,6 +13,7 @@ import { DEFAULT_MASTER_CATEGORIES } from '../constants/catalogCoreDefaults';
 import type { TicketAttachment } from '../constants/catalogCoreDefaults';
 import { isCatalogChooserRoute, isReservedStoreSlug, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
 import { MAX_PRODUCT_PHOTOS, getChatFirstName, type Fauna, type ItemCategoryType, type SupportTicket } from '../constants/catalogCoreDefaults';
+import { processBatchProductPhotoSelections } from '../../../shared/upload/batchProductPhotos';
 import { isPlatformAdmin } from '../utils/rbac';
 import { getSavedUserSlug } from '../utils/authSync';
 import { persistSafeRegistrationDraft, resolveMatchingLocalGoogleId } from '../../../shared/auth/ephemeralRegistrationCredentials';
@@ -662,7 +663,7 @@ export async function runHandleSettingsSave(
           localStorage.setItem('catavor_active_slug', newSlug);
           sessionStorage.setItem('catavor_active_slug_selected', newSlug);
           const currentPath = window.location.pathname;
-          const updatedPath = currentPath.replace(new RegExp(`^/${currentNormalized}\\b`), `/${newSlug}`);
+          const updatedPath = currentPath.replace(new RegExp(`^/(?:u/)?${currentNormalized}\\b`), `/${newSlug}`);
           window.history.replaceState({}, '', updatedPath || `/${newSlug}/admin?tab=settings`);
         } catch {}
         ctx.showToast(`Tautan katalog berhasil diperbarui ke catavor.com/${newSlug}!`);
@@ -1067,6 +1068,7 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
             setIsFirstTimeLogin(true);
             setShowStoreSwitcherModal(true);
             setStoreChooserComplianceAlert(null);
+            setPortalTab('home');
             applyPublicStoreTheme('navy', { forcePublic: true });
             window.history.pushState({}, '', '/catalogs');
             fetchMyStores();
@@ -1767,6 +1769,7 @@ export async function runFinalizeLogin(data: any, currentRequestedSlug: string |
         setIsFirstTimeLogin(true);
         setShowStoreSwitcherModal(true);
         setStoreChooserComplianceAlert(null);
+        setPortalTab('home');
         applyPublicStoreTheme('navy', { forcePublic: true });
         window.history.pushState({}, '', '/catalogs');
         fetchMyStores();
@@ -3669,41 +3672,46 @@ export async function runHandleCloseStoreChooserModal(ctx: any) {
     
 }
 
-export async function runHandleBatchImageUpload(files: FileList, ctx: any) {
-  const { crudImageFiles, crudImages, setCrudError, setCrudImageFiles, setCrudImages, showToast } = ctx;
+export async function runHandleBatchImageUpload(files: FileList | File[], ctx: any) {
+  const { crudImageFiles, crudImages, setCrudError, setCrudImageFiles, setCrudImages, setIsBatchUploading, showToast } = ctx;
 
-      if (!files || files.length === 0) return
-      setCrudError(null)
-  
-      const fileArray = Array.from(files)
-      if (fileArray.length > MAX_PRODUCT_PHOTOS) {
-        showToast(`Maksimal ${MAX_PRODUCT_PHOTOS} foto. Hanya ${MAX_PRODUCT_PHOTOS} foto pertama yang akan diproses.`, 'info')
-      }
-      const filesToAdd = fileArray.slice(0, MAX_PRODUCT_PHOTOS)
-  
-      const existingPairs: { url: string; file: File | null }[] = []
+      const selectedList = Array.isArray(files) ? files : Array.from(files || []);
+      if (selectedList.length === 0) return;
+      setCrudError(null);
+
+      const existingPairs: { url: string; file: File | null }[] = [];
       crudImages.forEach((u: any, i: number) => {
-        const trimmed = u.trim()
+        const trimmed = String(u || '').trim();
         if (trimmed) {
-          existingPairs.push({ url: trimmed, file: crudImageFiles[i] || null })
+          existingPairs.push({ url: trimmed, file: crudImageFiles[i] || null });
         }
-      })
-  
-      const newPairs = filesToAdd.map(file => ({
-        url: URL.createObjectURL(file),
-        file
-      }))
-  
-      const combinedPairs = [...existingPairs, ...newPairs].slice(0, MAX_PRODUCT_PHOTOS)
-      if (combinedPairs.length === 0) {
-        setCrudImages([''])
-        setCrudImageFiles([null])
-      } else {
-        setCrudImages(combinedPairs.map(p => p.url))
-        setCrudImageFiles(combinedPairs.map(p => p.file))
+      });
+
+      setIsBatchUploading?.(true);
+      try {
+        const result = await processBatchProductPhotoSelections({
+          files: selectedList,
+          existingValidCount: existingPairs.length,
+          maxPhotos: MAX_PRODUCT_PHOTOS,
+        });
+
+        if (result.accepted.length > 0) {
+          const newPairs = result.accepted.map((sel) => ({
+            url: sel.previewUrl,
+            file: sel.file,
+          }));
+          const combinedPairs = [...existingPairs, ...newPairs].slice(0, MAX_PRODUCT_PHOTOS);
+          setCrudImages(combinedPairs.map((p) => p.url));
+          setCrudImageFiles(combinedPairs.map((p) => p.file));
+        }
+
+        if (result.feedbackTone === 'error') {
+          setCrudError(result.feedbackMessage);
+        }
+        showToast(result.feedbackMessage, result.feedbackTone);
+      } finally {
+        setIsBatchUploading?.(false);
       }
-      showToast(`${filesToAdd.length} foto berhasil dipilih! Klik "Simpan Item" untuk mengunggah.`)
-    
 }
 
 export async function runHandleAccountBanned(msg: any | undefined, ctx: any) {

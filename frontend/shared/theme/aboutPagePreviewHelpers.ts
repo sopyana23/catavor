@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { decodeHtmlEntities } from '../text/htmlEntities.ts';
 import {
   ABOUT_LAYOUTS,
   resolveCanvasIntensityMultiplier,
@@ -117,7 +118,7 @@ export function buildStorefrontCanvasPreviewStyle(
 }
 
 export function stripPlainTextExcerpt(raw?: string, maxLen = 118): string {
-  const cleaned = String(raw || '')
+  const cleaned = decodeHtmlEntities(String(raw || ''))
     .replace(/<[^>]+>/g, ' ')
     .replace(/[*_`#>[\]]+/g, ' ')
     .replace(/\s+/g, ' ')

@@ -2338,7 +2338,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [uploadProgressText, setUploadProgressText] = useState<string | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0)
   const [uploadingIndex] = useState<number | null>(null)
-  const [isBatchUploading] = useState<boolean>(false)
+  const [isBatchUploading, setIsBatchUploading] = useState<boolean>(false)
   const [isFreePrice, setIsFreePrice] = useState<boolean>(false)
   const lastPaidPriceRef = useRef<number>(0)
   const [crudFieldErrors, setCrudFieldErrors] = useState<Record<string, string>>({})
@@ -2988,7 +2988,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudLoading,
     setCrudMode, setCustomClass, setCustomConservationStatus, setCustomDomainLoading, setCustomHabitat, setCustomShippingCoverage,
     setEditId, setEditingModerationMeta, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading,
-    setInlineStoreWaError, setInlineStoreWaNumber, setIsCreatingTicket, setIsDetailActive, setIsFirstTimeLogin, setIsFreePrice,
+    setInlineStoreWaError, setInlineStoreWaNumber, setIsBatchUploading, setIsCreatingTicket, setIsDetailActive, setIsFirstTimeLogin, setIsFreePrice,
     setIsPasswordChanged, setIsStartingAppeal, setIsSubmittingCSAT, setIsUploadingAttachment, setLoadingTickets, setLoginError,
     setLoginFieldErrors, setLoginLoading, setLoginRedirectPortal, setCoverUploading, setLogoUploading, setMfaChallenge, setMfaSetupPending,
     setMfaStepUpAction, setMobileGatewayDisruption, setMobileGatewayPhase, setMobileGatewayRedirectUrl, setMobileSettingsTab, setNewTicketForm,

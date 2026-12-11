@@ -17,7 +17,7 @@ import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, hasValidS
 import { isPlatformAdmin } from '../utils/rbac';
 import { checkUrlSecurity } from '../utils/urlSecurity';
 import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
-import { AlertCircle, ArrowRight, ChevronLeft, Eye, EyeOff, Home, Layers, Lock, MessageCircle, ShieldCheck, Store, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, ChevronLeft, Eye, EyeOff, Home, Layers, Loader2, Lock, MessageCircle, ShieldCheck, Store, X } from 'lucide-react';
 
 const DesktopLandingHomeView = lazyWithRetry(() => import('../views/DesktopLandingHomeView').then(m => ({ default: m.DesktopLandingHomeView })))
 const DesktopRegisterWizardView = lazyWithRetry(() => import('../views/DesktopRegisterWizardView').then(m => ({ default: m.DesktopRegisterWizardView })))
@@ -580,6 +580,14 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
 
         {portalTab === 'login' && (
           <ErrorBoundary sectionName="Halaman Masuk">
+          {Boolean(token) ? (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '5rem 1.5rem', minHeight: 'calc(100vh - 120px)', alignItems: 'center' }}>
+            <div style={{ textAlign: 'center', color: '#475569' }}>
+              <Loader2 size={32} className="animate-spin" style={{ color: '#2563eb', margin: '0 auto 0.85rem' }} />
+              <p style={{ margin: 0, fontSize: '0.88rem', fontWeight: 600 }}>Menyiapkan daftar profil katalog Anda...</p>
+            </div>
+          </div>
+          ) : (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '5rem 1.5rem', minHeight: 'calc(100vh - 120px)', alignItems: 'center' }}>
             <div style={{ width: '100%', maxWidth: '420px', padding: '2.5rem 2.25rem', borderRadius: '1.25rem', background: '#ffffff', border: '1px solid #e2e8f0', boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.1), 0 0 1px rgba(15, 23, 42, 0.08)' }} className="animate-fade-in">
               <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
@@ -806,6 +814,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               </div>
             </div>
           </div>
+          )}
           </ErrorBoundary>
         )}
 
@@ -986,11 +995,11 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
         </div>
 
         {/* Multi-Catalog Store Chooser Hub Modal (Desktop Portal) */}
-        {Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal && (
+        {Boolean(token) && showStoreSwitcherModal && (
         <ErrorBoundary sectionName="Pemilih Katalog">
         <React.Suspense fallback={null}>
         <StoreChooserModal
-          isOpen={Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal}
+          isOpen={Boolean(token) && showStoreSwitcherModal}
           onClose={handleCloseStoreChooserModal}
           user={adminUser}
           stores={userStores}

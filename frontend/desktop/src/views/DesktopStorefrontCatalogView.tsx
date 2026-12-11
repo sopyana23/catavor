@@ -10,6 +10,7 @@ import { useSmoothCatalogTransition } from '../../../shared/navigation/useSmooth
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
+import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
@@ -151,6 +152,8 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
   if (!isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
     hasDesktopLoadedOnceRef.current = true;
   }
+  const isDesktopSearchPending = String(search || '').trim() !== String(debouncedSearch || '').trim();
+  const isDesktopCatalogBusy = Boolean(isCatalogLoading) || isDesktopSearchPending;
   const desktopFilterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
   const { isSettling: isDesktopResultsSettling } = useSmoothCatalogTransition({
     resultsStageRef: desktopResultsStageRef,
@@ -236,7 +239,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
               <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', maxWidth: '100%' }}>
                 <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)', flexShrink: 0 }} />
                 <span style={{ overflowWrap: 'break-word', lineHeight: 1.35 }}>
-                  {settings.about_location}
+                  {decodeHtmlEntities(settings.about_location)}
                 </span>
               </span>
             )}
@@ -600,7 +603,11 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                             {/* Tier 1: Seamless Search + Divider + Filter Dropdowns */}
                             <div className="desktop-toolbar-main-row">
                               <div className="desktop-command-search">
-                                <Search className="catavor-command-capsule__icon" size={16} aria-hidden="true" />
+                                {isDesktopCatalogBusy ? (
+                                  <Loader className="catavor-command-capsule__icon animate-spin" size={16} style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
+                                ) : (
+                                  <Search className="catavor-command-capsule__icon" size={16} aria-hidden="true" />
+                                )}
                                 <input
                                   ref={inlineSearchInputRef}
                                   type="text"
@@ -784,9 +791,9 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
 
                     <div
                       ref={desktopResultsStageRef}
-                      className={`catavor-catalog-results-stage${isCatalogLoading && hasDesktopLoadedOnceRef.current ? ' is-refining' : ''}${isDesktopResultsSettling ? ' is-settling' : ''}`}
+                      className={`catavor-catalog-results-stage${isDesktopCatalogBusy && hasDesktopLoadedOnceRef.current ? ' is-refining' : ''}${isDesktopResultsSettling ? ' is-settling' : ''}`}
                     >
-                      {isCatalogLoading && hasDesktopLoadedOnceRef.current && (
+                      {isDesktopCatalogBusy && hasDesktopLoadedOnceRef.current && (
                         <div className="catavor-catalog-loading-track" aria-hidden="true" />
                       )}
 

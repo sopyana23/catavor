@@ -1,5 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Circle, ExternalLink, Globe, LayoutTemplate, MapPin, MessageCircle, Palette, Sparkles, Store } from 'lucide-react';
+import { computeStoreProfileCompleteness } from '../../../shared/store/storeProfileCompleteness';
+import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import {
   PALETTE_MAP,
   normalizeStorefrontThemeConfig,
@@ -11,6 +13,7 @@ import { SharedAboutPagePreviewCanvas } from '../../../shared/theme/SharedAboutP
 import { getAboutLayoutMeta } from '../../../shared/theme/aboutPagePreviewHelpers';
 
 export interface DesktopSettingsLivePreviewProps {
+  settings?: any;
   settingsForm: any;
   settingsSlug: string;
   storeSlug: string | null;
@@ -18,12 +21,17 @@ export interface DesktopSettingsLivePreviewProps {
 }
 
 export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProps> = ({
+  settings,
   settingsForm,
   settingsSlug,
   storeSlug,
   settingsSubTab,
 }) => {
-  const title = (settingsForm?.store_title || '').trim() || 'Nama Katalog Anda';
+  // Decouple catalog display name from slug draft: keep persisted title if draft field hasn't been hydrated yet.
+  const rawTitle = settingsForm?.store_title !== undefined && String(settingsForm.store_title).trim() !== ''
+    ? settingsForm.store_title
+    : (settingsForm?.store_title === '' ? '' : settings?.store_title);
+  const title = (rawTitle || settings?.store_title || '').trim() || 'Nama Katalog Anda';
   const slogan = (settingsForm?.store_slogan || '').trim() || 'Tambahkan slogan singkat untuk memperkenalkan katalog Anda.';
   const slugDisplay = (settingsSlug || storeSlug || 'tautan-katalog').trim();
   const logoUrl = (settingsForm?.store_logo_url || '').trim();
@@ -54,19 +62,15 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
       normalizedTheme.font_pairing === 'classic',
   };
 
-  const hasIdentity = Boolean((settingsForm?.store_title || '').trim() && (settingsForm?.store_slogan || '').trim());
-  const hasContact = Boolean((settingsForm?.whatsapp_number || '').trim() || (settingsForm?.official_website || '').trim());
-  const hasAbout = Boolean((settingsForm?.about_description || '').trim() || (settingsForm?.about_location || '').trim());
-  const hasTheme = Boolean(settingsForm?.store_theme);
-
-  const checklist = [
-    { label: 'Identitas & Slogan Utama', done: hasIdentity, icon: Store },
-    { label: 'Saluran WhatsApp / Kontak', done: hasContact, icon: MessageCircle },
-    { label: 'Profil & Lokasi Tentang Kami', done: hasAbout, icon: MapPin },
-    { label: `Tema Visual (${themeMeta.label})`, done: hasTheme, icon: Palette }
-  ];
-  const completedCount = checklist.filter((c) => c.done).length;
-  const progressPct = Math.round((completedCount / checklist.length) * 100);
+  const completeness = computeStoreProfileCompleteness({
+    savedSettings: settings,
+    draftSettings: settingsForm,
+    themeLabel: themeMeta.label,
+  });
+  const checklist = completeness.items;
+  const completedCount = completeness.completedCount;
+  const progressPct = completeness.progressPct;
+  const hasUnsavedDraftChanges = completeness.hasUnsavedDraftChanges;
 
   const initials = title
     .split(/\s+/)
@@ -300,7 +304,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                   }}
                 >
                   <MapPin size={10} />
-                  {String(settingsForm.about_location).split('\n')[0]}
+                  {decodeHtmlEntities(String(settingsForm.about_location).split('\n')[0])}
                 </span>
               )}
             </div>
@@ -349,12 +353,24 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
           gap: '0.75rem'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
           <strong style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>Kelengkapan Profil</strong>
-          <span style={{ fontSize: '0.74rem', fontWeight: 800, color: completedCount === checklist.length ? 'var(--status-open-text, #065f46)' : 'var(--primary-strong, var(--primary))' }}>
-            {completedCount}/{checklist.length} ({progressPct}%)
-          </span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            {hasUnsavedDraftChanges && (
+              <span style={{ fontSize: '0.66rem', fontWeight: 700, padding: '0.1rem 0.42rem', borderRadius: '999px', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: 'var(--status-warning-text, #b45309)' }}>
+                Belum disimpan
+              </span>
+            )}
+            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: completedCount === checklist.length ? 'var(--status-open-text, #065f46)' : 'var(--primary-strong, var(--primary))' }}>
+              {completedCount}/{checklist.length} ({progressPct}%)
+            </span>
+          </div>
         </div>
+        {hasUnsavedDraftChanges && (
+          <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+            Meter dihitung berdasarkan data yang sudah disimpan. Klik Simpan Pengaturan untuk memperbarui skor.
+          </p>
+        )}
 
         <div style={{ height: '6px', borderRadius: '999px', backgroundColor: 'var(--bg-deep)', overflow: 'hidden' }}>
           <div

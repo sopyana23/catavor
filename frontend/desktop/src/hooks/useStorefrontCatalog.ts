@@ -122,6 +122,8 @@ export function useStorefrontCatalog(ctx: {
   const [requestedPage, setRequestedPage] = useState<number>(initialFilterState.page);
   const catalogAbortRef = useRef<AbortController | null>(null);
   const catalogReqSeqRef = useRef<number>(0);
+  const adminAbortRef = useRef<AbortController | null>(null);
+  const adminReqSeqRef = useRef<number>(0);
   const hasMountedFilterSyncRef = useRef<boolean>(false);
   const isPopstateFilterSyncRef = useRef<boolean>(false);
   const lastCommittedSearchRef = useRef<string>(initialFilterState.search);
@@ -289,7 +291,7 @@ export function useStorefrontCatalog(ctx: {
   useEffect(() => {
       const handler = setTimeout(() => {
         setDebouncedSearch(search);
-      }, 300);
+      }, 180);
       return () => clearTimeout(handler);
     }, [search]);
   const fetchServerCatalog = useCallback(async (page: number, append: boolean = false) => {
@@ -732,12 +734,26 @@ export function useStorefrontCatalog(ctx: {
       } catch {}
     }, []);
   useEffect(() => {
-      if (view !== 'admin' || adminTab !== 'items') return;
+      if (view !== 'admin' || adminTab !== 'items') {
+        adminAbortRef.current?.abort();
+        setIsServerFiltering(false);
+        return;
+      }
       const slug = storeSlug || catalogLatestRef.current.ctx.getStoreSlug();
-      if (!slug || isReservedStoreSlug(slug)) return;
-  
+      if (!slug || isReservedStoreSlug(slug)) {
+        setIsServerFiltering(false);
+        return;
+      }
+
+      let cancelled = false;
+      const reqSeq = ++adminReqSeqRef.current;
+      // Tampilkan indikator loading segera saat user mengetik atau mengganti filter
+      setIsServerFiltering(true);
+
       const timer = setTimeout(async () => {
-        setIsServerFiltering(true);
+        adminAbortRef.current?.abort();
+        const controller = new AbortController();
+        adminAbortRef.current = controller;
         try {
           const queryParams = new URLSearchParams({
             view: 'merchant',
@@ -749,11 +765,14 @@ export function useStorefrontCatalog(ctx: {
           if (adminProductTypeFilter !== 'all') queryParams.set('product_type', adminProductTypeFilter);
           if (adminClassFilter !== 'all') queryParams.set('class', adminClassFilter);
           if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
-  
+
           const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
-            credentials: 'include', headers: { 'Accept': 'application/json' }
+            credentials: 'include',
+            headers: { 'Accept': 'application/json' },
+            signal: controller.signal,
           });
           const data = await res.json();
+          if (cancelled || reqSeq !== adminReqSeqRef.current) return;
           if (data && data.success && Array.isArray(data.data)) {
             setServerAdminItems(data.data);
             if (data.pagination) {
@@ -761,20 +780,23 @@ export function useStorefrontCatalog(ctx: {
               setServerAdminTotalPages(data.pagination.total_pages ?? Math.max(1, Math.ceil((data.pagination.total_items ?? data.data.length) / adminPerPage)));
             }
           }
-        } catch (err) {
+        } catch (err: any) {
+          if (err?.name === 'AbortError' || cancelled) return;
           console.warn('Failed to fetch server-side admin items:', err);
         } finally {
-          setIsServerFiltering(false);
+          if (!cancelled && reqSeq === adminReqSeqRef.current) {
+            setIsServerFiltering(false);
+          }
         }
-      }, 250);
-  
-      let cancelled = false;
+      }, 180);
+
       void Promise.resolve().then(() => {
         if (!cancelled) void fetchCatalogMetrics(slug);
       });
       return () => {
         cancelled = true;
         clearTimeout(timer);
+        adminAbortRef.current?.abort();
       };
     }, [view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, fetchCatalogMetrics]);
   const [adminUser, setAdminUser] = useState<{id?: number, name: string, email: string, payment_status?: string, store_slug?: string, store_title?: string, store_theme?: string, store_plan?: string, platform_role?: string, is_superadmin?: boolean, is_admin?: boolean, permissions?: string[], has_custom_password?: boolean, is_password_changed?: boolean} | null>(

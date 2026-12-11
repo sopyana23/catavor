@@ -2396,7 +2396,11 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                           
                           {/* Search Input */}
                           <div style={{ position: 'relative' }}>
-                            <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                            {isServerFiltering ? (
+                              <Loader size={16} className="animate-spin" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--primary)' }} aria-hidden="true" />
+                            ) : (
+                              <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                            )}
                             <input 
                               type="text" 
                               className="desktop-filter-search-input"
@@ -2693,7 +2697,13 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     )}
 
                     {/* Table Container */}
-                    <div className="admin-table-container" style={{ background: 'var(--card-bg-gradient)' }}>
+                    <div
+                      className={`admin-table-container catavor-catalog-results-stage${isServerFiltering && displayedAdminItems.length > 0 ? ' is-refining' : ''}`}
+                      style={{ background: 'var(--card-bg-gradient)' }}
+                    >
+                      {isServerFiltering && displayedAdminItems.length > 0 && (
+                        <div className="catavor-catalog-loading-track" aria-hidden="true" />
+                      )}
                       <table className="admin-table">
                         <thead>
                           <tr>

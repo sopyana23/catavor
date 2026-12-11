@@ -2,7 +2,7 @@ import React from 'react';
 import { CATALOG_PRODUCT_TYPE_DEFS, type CatalogProductTypeKey, countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogCoreDefaults';
-import { Building2, FileCode, Layers, MessageCircle, Package, PawPrint, RotateCcw, Search, Sprout, Utensils, Wrench, X } from 'lucide-react';
+import { Building2, FileCode, Layers, Loader, MessageCircle, Package, PawPrint, RotateCcw, Search, Sprout, Utensils, Wrench, X } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -16,10 +16,12 @@ export interface DesktopStorefrontQuickFilterBarProps {
   catalogMetrics: any;
   categoryCounts: any;
   classFilter: any;
+  debouncedSearch?: string;
   faunas: any[];
   filteredFaunas: any[];
   getSubtypeLabel: any;
   habitatFilter: any;
+  isCatalogLoading?: boolean;
   isPublicPreviewMode: any;
   productTypeCounts: any;
   productTypeFilter: any;
@@ -46,10 +48,12 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
   catalogMetrics,
   categoryCounts,
   classFilter,
+  debouncedSearch,
   faunas,
   filteredFaunas,
   getSubtypeLabel,
   habitatFilter,
+  isCatalogLoading,
   isPublicPreviewMode,
   productTypeCounts,
   productTypeFilter,
@@ -94,6 +98,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
             : faunas.filter(f => (f.product_type || 'physical') === typeKey).length
         );
         const visibleStickyItemCount = serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length;
+        const isQuickSearchBusy = Boolean(isCatalogLoading) || String(search || '').trim() !== String(debouncedSearch ?? search ?? '').trim();
         return (
         <aside 
           className={`desktop-sticky-quick-search-bar ${showStickyQuickSearch ? 'visible' : 'hidden'}`}
@@ -125,7 +130,11 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
             </div>
 
             <div style={{ position: 'relative', flex: '1 1 200px', minWidth: '170px', maxWidth: '300px' }}>
-              <Search size={14} className="search-icon" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+              {isQuickSearchBusy ? (
+                <Loader size={14} className="search-icon animate-spin" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--primary-strong, var(--primary))', pointerEvents: 'none' }} aria-hidden="true" />
+              ) : (
+                <Search size={14} className="search-icon" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+              )}
               <input 
                 ref={stickySearchInputRef}
                 type="text" 
