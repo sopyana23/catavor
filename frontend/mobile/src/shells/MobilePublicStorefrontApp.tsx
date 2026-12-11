@@ -420,7 +420,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     themeMode: 'light',
   };
 
-  if (!ctrl.error && (ctrl.loading || (ctrl.isDetailActive && !ctrl.selectedFauna))) {
+  if (!ctrl.error && ctrl.isDetailActive && !ctrl.selectedFauna) {
     return <MobileSplashGate ctx={splashCtx} />;
   }
 

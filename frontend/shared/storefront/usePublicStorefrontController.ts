@@ -13,7 +13,10 @@ import { scrollPageToTop, useScrollToTopOnNavigation } from '../navigation/scrol
 import { fetchStoreProfileDeduped } from '../store/storeProfileFetcher';
 import { applyPublicStoreTheme } from '../theme/merchantAdminTheme';
 import {
+  readCachedPublicStoreLogo,
   readCachedPublicStoreTheme,
+  readCachedPublicStoreThemeConfig,
+  readCachedPublicStoreTitle,
   readServerInjectedStoreLogo,
   readServerInjectedStoreTheme,
   readServerInjectedStoreTitle,
@@ -207,21 +210,29 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
   const [activeTab, setActiveTab] = useState<'catalog' | 'about'>(initialRoute.initialTab);
   const [aboutSubView, setAboutSubView] = useState<'main' | 'qrcode'>(initialRoute.initialAboutSubView);
 
-  const initialSsrTitle = initialRoute.slug ? readServerInjectedStoreTitle(initialRoute.slug) : null;
-  const initialSsrLogo = initialRoute.slug ? (readServerInjectedStoreLogo(initialRoute.slug)?.url || null) : null;
+  const initialSsrTitle = initialRoute.slug
+    ? (readServerInjectedStoreTitle(initialRoute.slug) || readCachedPublicStoreTitle(initialRoute.slug))
+    : null;
+  const initialSsrLogo = initialRoute.slug
+    ? (readServerInjectedStoreLogo(initialRoute.slug)?.url || readCachedPublicStoreLogo(initialRoute.slug) || null)
+    : null;
   const initialSsrTheme = initialRoute.slug
     ? (readServerInjectedStoreTheme(initialRoute.slug) || readCachedPublicStoreTheme(initialRoute.slug) || 'navy')
     : 'navy';
+  const initialSsrThemeConfig = initialRoute.slug
+    ? readCachedPublicStoreThemeConfig(initialRoute.slug)
+    : null;
 
   const [settings, setSettings] = useState<any>(() => ({
-    store_title: initialSsrTitle || 'Catavor',
+    store_title: initialSsrTitle || (initialRoute.slug || 'Catavor'),
     store_slogan: '',
     store_logo_url: initialSsrLogo || '',
     store_cover_url: '',
     store_cover_position: 'center',
     store_theme: initialSsrTheme,
+    theme_config: initialSsrThemeConfig || undefined,
     slug: initialRoute.slug || '',
-    plan: 'free',
+    plan: '',
     whatsapp_number: '',
     about_title: '',
     about_slogan: '',

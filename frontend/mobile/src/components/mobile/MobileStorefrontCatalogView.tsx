@@ -1099,31 +1099,35 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
            TAB 2: TENTANG KAMI (Lazy-loaded so initial catalog route skips About/QR/Share chunks)
            ========================================================== */}
                     {activeTab === 'about' && (
-                      <React.Suspense fallback={<SharedAboutTabSkeleton variant="mobile" />}>
-                        <MobileStorefrontAboutTab
-                          aboutSubView={aboutSubView}
-                          setAboutSubView={setAboutSubView}
-                          storeSlug={storeSlug}
-                          getStoreSlug={getStoreSlug}
-                          settings={settings}
-                          storeQuota={storeQuota}
-                          showToast={showToast}
-                          storefrontWA={storefrontWA}
-                          resolvedAboutLayout={resolvedAboutLayout}
-                          isDeferredAboutHero={isDeferredAboutHero}
-                          storeCoverUrl={storeCoverUrl}
-                          coverObjectPosition={coverObjectPosition}
-                          storeDisplayTitle={storeDisplayTitle}
-                          canShowStoreActionMenu={canShowStoreActionMenu}
-                          setActionMenuData={setActionMenuData}
-                          openBrandMediaPreview={openBrandMediaPreview}
-                          aboutShowcaseHeroRef={setAboutShowcaseHeroEl}
-                          aboutProfileHeroRef={setAboutProfileHeroEl}
-                          handleSafeExternalRedirect={handleSafeExternalRedirect}
-                        />
-                      </React.Suspense>
+                      loading ? (
+                        <SharedAboutTabSkeleton variant="mobile" />
+                      ) : (
+                        <React.Suspense fallback={<SharedAboutTabSkeleton variant="mobile" />}>
+                          <MobileStorefrontAboutTab
+                            aboutSubView={aboutSubView}
+                            setAboutSubView={setAboutSubView}
+                            storeSlug={storeSlug}
+                            getStoreSlug={getStoreSlug}
+                            settings={settings}
+                            storeQuota={storeQuota}
+                            showToast={showToast}
+                            storefrontWA={storefrontWA}
+                            resolvedAboutLayout={resolvedAboutLayout}
+                            isDeferredAboutHero={isDeferredAboutHero}
+                            storeCoverUrl={storeCoverUrl}
+                            coverObjectPosition={coverObjectPosition}
+                            storeDisplayTitle={storeDisplayTitle}
+                            canShowStoreActionMenu={canShowStoreActionMenu}
+                            setActionMenuData={setActionMenuData}
+                            openBrandMediaPreview={openBrandMediaPreview}
+                            aboutShowcaseHeroRef={setAboutShowcaseHeroEl}
+                            aboutProfileHeroRef={setAboutProfileHeroEl}
+                            handleSafeExternalRedirect={handleSafeExternalRedirect}
+                          />
+                        </React.Suspense>
+                      )
                     )}
-      {!error && settings && !isStoreSuspended && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && !(activeTab === 'about' && aboutSubView === 'qrcode') && (
+      {!loading && !error && settings && !isStoreSuspended && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && !(activeTab === 'about' && aboutSubView === 'qrcode') && (
         <StorefrontAttributionFooter
           plan={settings.plan}
           storeTitle={settings.store_title}

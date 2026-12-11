@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import '../styles/tabletPublicStorefront.css';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
-import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
+import {
+  readCachedPublicStoreLogo,
+  readCachedPublicStoreTheme,
+  readCachedPublicStoreThemeConfig,
+  readCachedPublicStoreTitle,
+  readServerInjectedStoreLogo,
+  readServerInjectedStoreTheme,
+  readServerInjectedStoreTitle,
+  writeCachedPublicStoreTheme,
+} from '../../../shared/theme/loadingGateTheme';
 import { TabletAppInitializingGate } from './TabletAppShellGates';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
@@ -156,7 +165,34 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   onAdContextChange,
   onStoreInfoLoaded,
 }) => {
-  const [settings, setSettings] = useState<any>(null);
+  const [settings, setSettings] = useState<any>(() => {
+    const initTitle = slug
+      ? (readServerInjectedStoreTitle(slug) || readCachedPublicStoreTitle(slug))
+      : null;
+    const initLogo = slug
+      ? (readServerInjectedStoreLogo(slug)?.url || readCachedPublicStoreLogo(slug) || null)
+      : null;
+    const initTheme = slug
+      ? (readServerInjectedStoreTheme(slug) || readCachedPublicStoreTheme(slug) || 'navy')
+      : 'navy';
+    const initThemeCfg = slug ? readCachedPublicStoreThemeConfig(slug) : null;
+    return {
+      store_title: initTitle || slug || 'Katalog Resmi',
+      store_slogan: '',
+      store_logo_url: initLogo || '',
+      store_cover_url: '',
+      store_cover_position: 'center',
+      store_theme: initTheme,
+      theme_config: initThemeCfg || undefined,
+      slug: slug || '',
+      plan: '',
+      whatsapp_number: '',
+      dormancy_status: 'active',
+      is_suspended: false,
+      suspension_reason: 'none',
+      is_blacklisted: false,
+    };
+  });
   const [platformSettings, setPlatformSettings] = useState<any>({});
   const [catalogMetrics, setCatalogMetrics] = useState<CatalogMetricsFacetsPayload | null>(null);
   const [detailRecommendations, setDetailRecommendations] = useState<any[] | null>(null);
@@ -1213,7 +1249,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // -------------------------------------------------------------
   // RENDER: Loading State (unified dynamic themed loading gate)
   // -------------------------------------------------------------
-  if (!error && (loading || (isDetailActive && !selectedFauna))) {
+  if (!error && isDetailActive && !selectedFauna) {
     return tabletGateNode;
   }
 
@@ -2234,30 +2270,34 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {/* 4. TAB CONTENT: TENTANG KAMI (PARITY WITH DESKTOP + TABLET RESPONSIVE ADAPTATION) */}
       {/* 4. TAB CONTENT: TENTANG KAMI (LAZY CHUNK) */}
       {!isStoreSuspended && activePublicTab === 'about' && (
-        <React.Suspense fallback={<SharedAboutTabSkeleton variant="tablet" />}>
-          <TabletStoreAboutView
-            slug={slug}
-            settings={settings}
-            isTabletMini={isTabletMini}
-            storefrontWA={storefrontWA}
-            onBackToCatalog={() => {
-              React.startTransition(() => {
-                setActivePublicTab('catalog');
-              });
-              const activeSlug = slug || settings?.slug || '';
-              if (activeSlug) {
-                const qs = buildCatalogFilterSearch(
-                  { search: debouncedSearch, productType: productTypeFilter, category: classFilter, subtype: habitatFilter, sortBy, page: requestedPage },
-                  window.location.search,
-                  { preserveItem: false },
-                );
-                window.history.pushState({}, '', `${buildStorefrontNavigationPath(activeSlug, '', { isPreview: isPreviewMode })}${qs}`);
-              }
-            }}
-            onOpenBrandMediaPreview={openBrandMediaPreview}
-            onSafeExternalRedirect={handleSafeExternalRedirect}
-          />
-        </React.Suspense>
+        loading ? (
+          <SharedAboutTabSkeleton variant="tablet" />
+        ) : (
+          <React.Suspense fallback={<SharedAboutTabSkeleton variant="tablet" />}>
+            <TabletStoreAboutView
+              slug={slug}
+              settings={settings}
+              isTabletMini={isTabletMini}
+              storefrontWA={storefrontWA}
+              onBackToCatalog={() => {
+                React.startTransition(() => {
+                  setActivePublicTab('catalog');
+                });
+                const activeSlug = slug || settings?.slug || '';
+                if (activeSlug) {
+                  const qs = buildCatalogFilterSearch(
+                    { search: debouncedSearch, productType: productTypeFilter, category: classFilter, subtype: habitatFilter, sortBy, page: requestedPage },
+                    window.location.search,
+                    { preserveItem: false },
+                  );
+                  window.history.pushState({}, '', `${buildStorefrontNavigationPath(activeSlug, '', { isPreview: isPreviewMode })}${qs}`);
+                }
+              }}
+              onOpenBrandMediaPreview={openBrandMediaPreview}
+              onSafeExternalRedirect={handleSafeExternalRedirect}
+            />
+          </React.Suspense>
+        )
       )}
       {/* 5. TAB CONTENT: KATALOG PRODUK */}
       {!isStoreSuspended && activePublicTab === 'catalog' && (
@@ -2888,7 +2928,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         </section>
       )}
 
-      {!isStoreSuspended && settings && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && (
+      {!loading && !isStoreSuspended && settings && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && (
         <div style={{ maxWidth: '1024px', margin: '0 auto', padding: isTabletMini ? '0 1rem 1.5rem' : '0 1.5rem 2rem' }}>
           <StorefrontAttributionFooter
             plan={settings.plan}

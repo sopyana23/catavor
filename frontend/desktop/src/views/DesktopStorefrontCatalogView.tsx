@@ -374,20 +374,24 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             )}
 
             {/* Public Tab Active View */}
-            {activePublicTab === 'about' ? <React.Suspense
-              fallback={<SharedAboutTabSkeleton variant="desktop" />}
-            >
-  <DesktopStorefrontAboutTab
-    getStoreSlug={getStoreSlug}
-    handleSafeExternalRedirect={handleSafeExternalRedirect}
-    handleShareStore={handleShareStore}
-    onPreviewBrandMedia={openBrandMediaPreview}
-    setActivePublicTab={setActivePublicTab}
-    settings={settings}
-    storeSlug={storeSlug}
-    storefrontWA={storefrontWA}
-  />
-</React.Suspense> : (
+            {activePublicTab === 'about' ? (
+              loading ? (
+                <SharedAboutTabSkeleton variant="desktop" />
+              ) : (
+                <React.Suspense fallback={<SharedAboutTabSkeleton variant="desktop" />}>
+                  <DesktopStorefrontAboutTab
+                    getStoreSlug={getStoreSlug}
+                    handleSafeExternalRedirect={handleSafeExternalRedirect}
+                    handleShareStore={handleShareStore}
+                    onPreviewBrandMedia={openBrandMediaPreview}
+                    setActivePublicTab={setActivePublicTab}
+                    settings={settings}
+                    storeSlug={storeSlug}
+                    storefrontWA={storefrontWA}
+                  />
+                </React.Suspense>
+              )
+            ) : (
           <>
             {/* Free Plan Branding Banner (Desktop) */}
             {settings.plan === 'free' && settings.dormancy_status !== 'suspended' && (
@@ -1099,7 +1103,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             )}
           </>
         )}
-        {!error && settings && !isStoreSuspended && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && (
+        {!loading && !error && settings && !isStoreSuspended && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && (
           <StorefrontAttributionFooter
             plan={settings.plan}
             storeTitle={settings.store_title}

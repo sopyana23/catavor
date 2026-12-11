@@ -7,11 +7,13 @@ import {
 } from '../../shared/storefront/publicStorefrontRoute';
 import { lazyWithRetry } from '../../shared/feedback/lazyWithRetry';
 import { LightweightBootGate } from '../../shared/theme/LightweightBootGate';
+import { StorefrontSkeletonGate } from '../../shared/theme/StorefrontSkeletonGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { extractSlugFromPath } from './utils/tabletRouteHelpers';
 
 const TabletPublicStorefrontApp = lazyWithRetry(() => import('./shells/TabletPublicStorefrontApp'));
 const TabletPublicLandingApp = lazyWithRetry(() => import('./shells/TabletPublicLandingApp'));
+const TabletPublicAuthApp = lazyWithRetry(() => import('./shells/TabletPublicAuthApp'));
 const TabletFullWorkspaceApp = lazyWithRetry(() => import('./shells/TabletFullWorkspaceApp'));
 
 const POLICY_BOOT_RE = /^\/(terms|privacy|acceptable-use|acceptable_use|prohibited|subscription|transactions|moderation|syarat-ketentuan|kebijakan-privasi|ketentuan-penggunaan|barang-terlarang|ketentuan-langganan|langganan|pedoman-transaksi|standar-moderasi|policies|kebijakan|legal)(?:\/|$)/;
@@ -21,6 +23,10 @@ function evaluateTabletRoute(): PublicStorefrontRouteMatch {
     return {
       isPublicStorefront: false,
       isPublicLanding: false,
+      isPublicAuth: false,
+      authMode: 'login',
+      initialRecoveryEmail: '',
+      initialRecoveryOtp: '',
       initialLandingTab: 'home',
       slug: null,
       initialTab: 'catalog',
@@ -71,6 +77,8 @@ if (typeof window !== 'undefined') {
     } else {
       void import('./components/TabletPoliciesView');
     }
+  } else if (INITIAL_TABLET_ROUTE.isPublicAuth) {
+    void import('./shells/TabletPublicAuthApp');
   } else {
     void import('./shells/TabletFullWorkspaceApp');
     const bootSlug = extractSlugFromPath(bootPath);
@@ -108,13 +116,30 @@ if (typeof window !== 'undefined') {
 export const App: React.FC = () => {
   const [routeMatch, setRouteMatch] = useState<PublicStorefrontRouteMatch>(INITIAL_TABLET_ROUTE);
   const [forceFullWorkspace, setForceFullWorkspace] = useState<boolean>(
-    !INITIAL_TABLET_ROUTE.isPublicStorefront && !INITIAL_TABLET_ROUTE.isPublicLanding,
+    !INITIAL_TABLET_ROUTE.isPublicStorefront &&
+      !INITIAL_TABLET_ROUTE.isPublicLanding &&
+      !INITIAL_TABLET_ROUTE.isPublicAuth,
   );
 
   const handleSwitchToFullWorkspace = useCallback(() => {
     void import('./shells/TabletFullWorkspaceApp');
     startTransition(() => {
       setForceFullWorkspace(true);
+    });
+  }, []);
+
+  const handleNavigateInApp = useCallback((targetPath: string) => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', targetPath);
+    }
+    const next = evaluateTabletRoute();
+    startTransition(() => {
+      if (!next.isPublicStorefront && !next.isPublicLanding && !next.isPublicAuth) {
+        void import('./shells/TabletFullWorkspaceApp');
+        setForceFullWorkspace(true);
+      } else {
+        setRouteMatch(next);
+      }
     });
   }, []);
 
@@ -138,7 +163,7 @@ export const App: React.FC = () => {
     const onPopState = () => {
       const next = evaluateTabletRoute();
       startTransition(() => {
-        if (!next.isPublicStorefront && !next.isPublicLanding) {
+        if (!next.isPublicStorefront && !next.isPublicLanding && !next.isPublicAuth) {
           setForceFullWorkspace(true);
         } else {
           setRouteMatch(next);
@@ -156,11 +181,17 @@ export const App: React.FC = () => {
   const currentBootPath = typeof window !== 'undefined' ? window.location.pathname : '/';
   const activeSlug = routeMatch.slug || extractSlugFromPath(currentBootPath);
   const unifiedBootFallback = <LightweightBootGate slug={activeSlug} formFactor="tablet" />;
+  const storefrontBootFallback =
+    routeMatch.isPublicStorefront && routeMatch.initialItemId === null ? (
+      <StorefrontSkeletonGate slug={activeSlug} formFactor="tablet" />
+    ) : (
+      unifiedBootFallback
+    );
 
   if (!forceFullWorkspace && routeMatch.isPublicStorefront && routeMatch.slug) {
     return (
       <ErrorBoundary sectionName="Etalase Katalog">
-        <React.Suspense fallback={unifiedBootFallback}>
+        <React.Suspense fallback={storefrontBootFallback}>
           <TabletPublicStorefrontApp
             slug={routeMatch.slug}
             onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
@@ -177,6 +208,20 @@ export const App: React.FC = () => {
           <TabletPublicLandingApp
             initialRoute={routeMatch}
             onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
+    );
+  }
+
+  if (!forceFullWorkspace && routeMatch.isPublicAuth) {
+    return (
+      <ErrorBoundary sectionName="Halaman Masuk">
+        <React.Suspense fallback={unifiedBootFallback}>
+          <TabletPublicAuthApp
+            initialRoute={routeMatch}
+            onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+            onNavigateInApp={handleNavigateInApp}
           />
         </React.Suspense>
       </ErrorBoundary>

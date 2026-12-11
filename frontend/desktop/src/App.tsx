@@ -7,11 +7,13 @@ import {
 } from '../../shared/storefront/publicStorefrontRoute';
 import { lazyWithRetry } from '../../shared/feedback/lazyWithRetry';
 import { LightweightBootGate } from '../../shared/theme/LightweightBootGate';
+import { StorefrontSkeletonGate } from '../../shared/theme/StorefrontSkeletonGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { getStoreSlug } from './utils/appRouteHelpers';
 
 const DesktopPublicStorefrontApp = lazyWithRetry(() => import('./shells/DesktopPublicStorefrontApp'));
 const DesktopPublicLandingApp = lazyWithRetry(() => import('./shells/DesktopPublicLandingApp'));
+const DesktopPublicAuthApp = lazyWithRetry(() => import('./shells/DesktopPublicAuthApp'));
 const DesktopFullWorkspaceApp = lazyWithRetry(() => import('./shells/DesktopFullWorkspaceApp'));
 
 const POLICY_BOOT_RE = /^\/(terms|privacy|acceptable-use|acceptable_use|prohibited|subscription|transactions|moderation|syarat-ketentuan|kebijakan-privasi|ketentuan-penggunaan|barang-terlarang|ketentuan-langganan|langganan|pedoman-transaksi|standar-moderasi|policies|kebijakan|legal)(?:\/|$)/;
@@ -21,6 +23,10 @@ function evaluateDesktopRoute(): PublicStorefrontRouteMatch {
     return {
       isPublicStorefront: false,
       isPublicLanding: false,
+      isPublicAuth: false,
+      authMode: 'login',
+      initialRecoveryEmail: '',
+      initialRecoveryOtp: '',
       initialLandingTab: 'home',
       slug: null,
       initialTab: 'catalog',
@@ -77,6 +83,8 @@ if (typeof window !== 'undefined') {
     } else {
       void import('./components/PlatformPoliciesView');
     }
+  } else if (INITIAL_DESKTOP_ROUTE.isPublicAuth) {
+    void import('./shells/DesktopPublicAuthApp');
   } else {
     void import('./shells/DesktopFullWorkspaceApp');
     const resolvedSlug = INITIAL_DESKTOP_ROUTE.slug || getStoreSlug();
@@ -114,13 +122,30 @@ if (typeof window !== 'undefined') {
 function App() {
   const [routeMatch, setRouteMatch] = useState<PublicStorefrontRouteMatch>(INITIAL_DESKTOP_ROUTE);
   const [forceFullWorkspace, setForceFullWorkspace] = useState<boolean>(
-    !INITIAL_DESKTOP_ROUTE.isPublicStorefront && !INITIAL_DESKTOP_ROUTE.isPublicLanding,
+    !INITIAL_DESKTOP_ROUTE.isPublicStorefront &&
+      !INITIAL_DESKTOP_ROUTE.isPublicLanding &&
+      !INITIAL_DESKTOP_ROUTE.isPublicAuth,
   );
 
   const handleSwitchToFullWorkspace = useCallback(() => {
     void import('./shells/DesktopFullWorkspaceApp');
     startTransition(() => {
       setForceFullWorkspace(true);
+    });
+  }, []);
+
+  const handleNavigateInApp = useCallback((targetPath: string) => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', targetPath);
+    }
+    const next = evaluateDesktopRoute();
+    startTransition(() => {
+      if (!next.isPublicStorefront && !next.isPublicLanding && !next.isPublicAuth) {
+        void import('./shells/DesktopFullWorkspaceApp');
+        setForceFullWorkspace(true);
+      } else {
+        setRouteMatch(next);
+      }
     });
   }, []);
 
@@ -144,7 +169,7 @@ function App() {
     const onPopState = () => {
       const next = evaluateDesktopRoute();
       startTransition(() => {
-        if (!next.isPublicStorefront && !next.isPublicLanding) {
+        if (!next.isPublicStorefront && !next.isPublicLanding && !next.isPublicAuth) {
           setForceFullWorkspace(true);
         } else {
           setRouteMatch(next);
@@ -161,11 +186,17 @@ function App() {
 
   const activeSlug = routeMatch.slug || getStoreSlug();
   const unifiedBootFallback = <LightweightBootGate slug={activeSlug} formFactor="desktop" />;
+  const storefrontBootFallback =
+    routeMatch.isPublicStorefront && routeMatch.initialItemId === null ? (
+      <StorefrontSkeletonGate slug={activeSlug} formFactor="desktop" />
+    ) : (
+      unifiedBootFallback
+    );
 
   if (!forceFullWorkspace && routeMatch.isPublicStorefront) {
     return (
       <ErrorBoundary sectionName="Etalase Katalog">
-        <React.Suspense fallback={unifiedBootFallback}>
+        <React.Suspense fallback={storefrontBootFallback}>
           <DesktopPublicStorefrontApp
             initialRoute={routeMatch}
             onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
@@ -182,6 +213,20 @@ function App() {
           <DesktopPublicLandingApp
             initialRoute={routeMatch}
             onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+          />
+        </React.Suspense>
+      </ErrorBoundary>
+    );
+  }
+
+  if (!forceFullWorkspace && routeMatch.isPublicAuth) {
+    return (
+      <ErrorBoundary sectionName="Halaman Masuk">
+        <React.Suspense fallback={unifiedBootFallback}>
+          <DesktopPublicAuthApp
+            initialRoute={routeMatch}
+            onSwitchToFullWorkspace={handleSwitchToFullWorkspace}
+            onNavigateInApp={handleNavigateInApp}
           />
         </React.Suspense>
       </ErrorBoundary>

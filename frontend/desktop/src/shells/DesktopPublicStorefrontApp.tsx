@@ -370,7 +370,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     />
   );
 
-  if (!ctrl.error && (ctrl.loading || (ctrl.isDetailActive && !ctrl.selectedFauna))) {
+  if (!ctrl.error && ctrl.isDetailActive && !ctrl.selectedFauna) {
     return desktopGateNode;
   }
 

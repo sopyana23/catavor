@@ -118,3 +118,28 @@ test('Root App entrypoints use zero-bloat LightweightBootGate, deep t=0 leaf pre
   assert.equal(mobilePortal.includes('Memuat halaman...'), false);
   assert.equal(mobilePortal.includes('Memuat pendaftaran...'), false);
 });
+
+test('Public catalog cold boot uses in-flow StorefrontSkeletonGate instead of full-page splash across Desktop, Tablet, and Mobile', () => {
+  const skeletonGate = readRepoFile('frontend/shared/theme/StorefrontSkeletonGate.tsx');
+  assert.equal(skeletonGate.includes('loadingGateTheme'), false);
+  assert.equal(skeletonGate.includes('storefrontThemeStudio'), false);
+  assert.equal(skeletonGate.includes('lucide-react'), false);
+  assert.equal(skeletonGate.includes('position: \'fixed\''), false);
+  assert.ok(skeletonGate.includes('data-storefront-skeleton-gate="true"'));
+
+  for (const [label, path] of [
+    ['mobile/App.tsx', 'frontend/mobile/src/App.tsx'],
+    ['desktop/App.tsx', 'frontend/desktop/src/App.tsx'],
+    ['tablet/App.tsx', 'frontend/tablet/src/App.tsx'],
+  ]) {
+    const src = readRepoFile(path);
+    assert.ok(src.includes('StorefrontSkeletonGate'), `${label} must use StorefrontSkeletonGate for public catalog Suspense fallback`);
+  }
+
+  const mobileStore = readRepoFile('frontend/mobile/src/shells/MobilePublicStorefrontApp.tsx');
+  const desktopStore = readRepoFile('frontend/desktop/src/shells/DesktopPublicStorefrontApp.tsx');
+  const tabletStore = readRepoFile('frontend/tablet/src/components/TabletStoreCatalog.tsx');
+  assert.equal(mobileStore.includes('ctrl.loading || (ctrl.isDetailActive'), false);
+  assert.equal(desktopStore.includes('ctrl.loading || (ctrl.isDetailActive'), false);
+  assert.equal(tabletStore.includes('loading || (isDetailActive'), false);
+});

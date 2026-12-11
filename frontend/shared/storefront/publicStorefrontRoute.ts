@@ -1,8 +1,10 @@
+import { resolveForgotPasswordEntryRoute } from '../auth/forgotPassword.ts';
+
 /**
- * Lightweight, zero-dependency route classifier used by Desktop and Mobile
+ * Lightweight, zero-dependency route classifier used by Desktop, Tablet, and Mobile
  * thin router shells to decide synchronously at boot whether the current page
- * can be served by the lightweight PublicStorefrontApp or requires the full
- * authenticated / platform portal workspace bundle.
+ * can be served by PublicStorefrontApp, PublicLandingApp, or PublicAuthApp
+ * without downloading the full authenticated workspace bundle.
  */
 
 export const RESERVED_PUBLIC_SLUGS = new Set<string>([
@@ -37,9 +39,15 @@ export type PublicLandingTab =
   | 'transactions'
   | 'moderation';
 
+export type PublicAuthMode = 'login' | 'forgot' | 'reset';
+
 export interface PublicStorefrontRouteMatch {
   isPublicStorefront: boolean;
   isPublicLanding: boolean;
+  isPublicAuth: boolean;
+  authMode: PublicAuthMode;
+  initialRecoveryEmail: string;
+  initialRecoveryOtp: string;
   initialLandingTab: PublicLandingTab;
   slug: string | null;
   initialTab: 'catalog' | 'about';
@@ -134,9 +142,19 @@ export function resolvePublicStorefrontRoute(
     isPublicLanding = false,
     initialLandingTab: PublicLandingTab = 'home',
     isPreviewRoute = false,
+    authOverrides?: {
+      isPublicAuth: boolean;
+      authMode?: PublicAuthMode;
+      initialRecoveryEmail?: string;
+      initialRecoveryOtp?: string;
+    },
   ): PublicStorefrontRouteMatch => ({
     isPublicStorefront: false,
     isPublicLanding,
+    isPublicAuth: Boolean(authOverrides?.isPublicAuth),
+    authMode: authOverrides?.authMode || 'login',
+    initialRecoveryEmail: authOverrides?.initialRecoveryEmail || '',
+    initialRecoveryOtp: authOverrides?.initialRecoveryOtp || '',
     initialLandingTab,
     slug,
     initialTab: 'catalog',
@@ -159,9 +177,33 @@ export function resolvePublicStorefrontRoute(
     return noMatch();
   }
 
-  // Root platform landing & public informational pages (home, about, contact, help, policies).
-  // Authenticated users visiting platform landing still hand off to full workspace.
+  // Root platform landing, public informational pages, and anonymous auth routes.
+  // Authenticated users visiting platform landing or login still hand off to full workspace.
   if (!customSlug) {
+    const recoveryEntry = resolveForgotPasswordEntryRoute(normalizedPath, search);
+    if (recoveryEntry.isRecoveryRoute && !input.hasSessionMarker) {
+      return noMatch(null, false, 'home', false, {
+        isPublicAuth: true,
+        authMode: recoveryEntry.initialStep === 2 ? 'reset' : 'forgot',
+        initialRecoveryEmail: recoveryEntry.prefillEmail,
+        initialRecoveryOtp: recoveryEntry.prefillOtp,
+      });
+    }
+
+    if (normalizedPath === '/login' && !input.hasSessionMarker) {
+      let queryTab = '';
+      try {
+        queryTab = (new URLSearchParams(search).get('tab') || '').trim().toLowerCase();
+      } catch {}
+      if (!queryTab || queryTab === 'login') {
+        return noMatch(null, false, 'home', false, {
+          isPublicAuth: true,
+          authMode: 'login',
+        });
+      }
+      return noMatch();
+    }
+
     const matchedLandingTab = PUBLIC_LANDING_PATH_TO_TAB[normalizedPath];
     if (matchedLandingTab) {
       if (input.hasSessionMarker || input.savedAdminView) {
@@ -169,15 +211,24 @@ export function resolvePublicStorefrontRoute(
       }
       let resolvedLandingTab: PublicLandingTab = matchedLandingTab;
       let requiresFullWorkspace = false;
+      let isQueryLogin = false;
       try {
         const params = new URLSearchParams(search);
         const rawTab = (params.get('tab') || '').trim().toLowerCase();
-        if (rawTab === 'login' || rawTab === 'register' || rawTab === 'checkout' || ADMIN_TAB_PARAMS.has(rawTab)) {
+        if (rawTab === 'login') {
+          isQueryLogin = true;
+        } else if (rawTab === 'register' || rawTab === 'checkout' || ADMIN_TAB_PARAMS.has(rawTab)) {
           requiresFullWorkspace = true;
         } else if (normalizedPath === '/' && rawTab && PUBLIC_LANDING_QUERY_TABS.has(rawTab as PublicLandingTab)) {
           resolvedLandingTab = rawTab as PublicLandingTab;
         }
       } catch {}
+      if (isQueryLogin) {
+        return noMatch(null, false, 'home', false, {
+          isPublicAuth: true,
+          authMode: 'login',
+        });
+      }
       if (!requiresFullWorkspace) {
         return noMatch(null, true, resolvedLandingTab);
       }
@@ -191,7 +242,13 @@ export function resolvePublicStorefrontRoute(
   const parts = normalizedPath.split('/').filter(Boolean);
 
   if (customSlug && !isReservedPublicSlug(customSlug)) {
-    // On custom domain, /admin, /login, or /preview never render inside thin public storefront
+    // On custom domain, anonymous /login routes to thin public auth shell; /admin & /preview stay in full workspace
+    if (parts[0] === 'login' && !input.hasSessionMarker) {
+      return noMatch(customSlug, false, 'home', false, {
+        isPublicAuth: true,
+        authMode: 'login',
+      });
+    }
     if (parts[0] === 'admin' || parts[0] === 'login' || parts[0] === 'preview') {
       return noMatch(customSlug, false, 'home', parts[0] === 'preview');
     }
@@ -217,7 +274,15 @@ export function resolvePublicStorefrontRoute(
 
   const isPreviewRoute = restPath === 'preview' || restPath.startsWith('preview/');
 
-  // Any store-scoped preview, admin, login, or unknown deep path goes to full workspace
+  // Anonymous store-scoped login renders inside thin public auth shell
+  if ((restPath === 'login' || restPath.startsWith('login/')) && !input.hasSessionMarker) {
+    return noMatch(slug, false, 'home', false, {
+      isPublicAuth: true,
+      authMode: 'login',
+    });
+  }
+
+  // Any store-scoped preview, admin, authenticated login, or unknown deep path goes to full workspace
   if (
     isPreviewRoute ||
     restPath === 'admin' ||
@@ -265,6 +330,10 @@ export function resolvePublicStorefrontRoute(
   return {
     isPublicStorefront: true,
     isPublicLanding: false,
+    isPublicAuth: false,
+    authMode: 'login',
+    initialRecoveryEmail: '',
+    initialRecoveryOtp: '',
     initialLandingTab: 'home',
     slug,
     initialTab,

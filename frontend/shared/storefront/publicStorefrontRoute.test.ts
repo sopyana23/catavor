@@ -93,3 +93,43 @@ test('classifies anonymous root landing and public informational routes for thin
   assert.equal(resolvePublicStorefrontRoute({ pathname: '/', customDomainSlug: 'dfunny' }).isPublicLanding, false);
   assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny' }).isPublicLanding, false);
 });
+
+test('classifies anonymous /login, /:slug/login, and recovery routes for thin public auth shell', () => {
+  const rootLogin = resolvePublicStorefrontRoute({ pathname: '/login' });
+  assert.equal(rootLogin.isPublicAuth, true);
+  assert.equal(rootLogin.authMode, 'login');
+  assert.equal(rootLogin.slug, null);
+
+  const queryLogin = resolvePublicStorefrontRoute({ pathname: '/', search: '?tab=login' });
+  assert.equal(queryLogin.isPublicAuth, true);
+  assert.equal(queryLogin.authMode, 'login');
+
+  const storeLogin = resolvePublicStorefrontRoute({ pathname: '/dfunny/login' });
+  assert.equal(storeLogin.isPublicAuth, true);
+  assert.equal(storeLogin.authMode, 'login');
+  assert.equal(storeLogin.slug, 'dfunny');
+
+  const customDomainLogin = resolvePublicStorefrontRoute({ pathname: '/login', customDomainSlug: 'dfunny' });
+  assert.equal(customDomainLogin.isPublicAuth, true);
+  assert.equal(customDomainLogin.slug, 'dfunny');
+
+  const forgot = resolvePublicStorefrontRoute({ pathname: '/forgot-password', search: '?email=user%40catavor.com' });
+  assert.equal(forgot.isPublicAuth, true);
+  assert.equal(forgot.authMode, 'forgot');
+  assert.equal(forgot.initialRecoveryEmail, 'user@catavor.com');
+
+  const reset = resolvePublicStorefrontRoute({ pathname: '/reset-password', search: '?email=user%40catavor.com&otp=123456' });
+  assert.equal(reset.isPublicAuth, true);
+  assert.equal(reset.authMode, 'reset');
+  assert.equal(reset.initialRecoveryEmail, 'user@catavor.com');
+  assert.equal(reset.initialRecoveryOtp, '123456');
+
+  // Authenticated sessions and platform admin portals MUST NOT use thin public auth shell
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/login', hasSessionMarker: true }).isPublicAuth, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/dfunny/login', hasSessionMarker: true }).isPublicAuth, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/admin' }).isPublicAuth, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/platform' }).isPublicAuth, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/ops' }).isPublicAuth, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/register' }).isPublicAuth, false);
+  assert.equal(resolvePublicStorefrontRoute({ pathname: '/catalogs' }).isPublicAuth, false);
+});
