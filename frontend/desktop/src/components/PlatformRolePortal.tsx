@@ -355,7 +355,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleCloseTicketChat = () => {
     setSelectedTicket(null);
     updatePlatformUrl(activeView || 'support', null);
-    scrollPageToTop();
   };
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -3518,17 +3517,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     void selectedTicketScrollMsgCount;
     if (hasSelectedTicketForScroll) {
       const timer = setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }, 100);
       return () => clearTimeout(timer);
-    } else {
+    } else if (activeView !== 'support') {
       try {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       } catch {
         window.scrollTo(0, 0);
       }
     }
-  }, [hasSelectedTicketForScroll, selectedTicketScrollId, selectedTicketScrollMsgCount]);
+  }, [activeView, hasSelectedTicketForScroll, selectedTicketScrollId, selectedTicketScrollMsgCount]);
 
   // Specialized Platform & System Management Modules on Dashboard Grid
   const dashboardGridItems = [

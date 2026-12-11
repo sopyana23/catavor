@@ -1266,6 +1266,13 @@ input.dark-input:focus {
   height: clamp(540px, calc(100vh - 182px), 840px);
 }
 
+.desktop-platform-help-split {
+  display: grid;
+  grid-template-columns: minmax(360px, 415px) minmax(0, 1fr);
+  gap: 1rem;
+  height: clamp(560px, calc(100vh - 208px), 860px);
+}
+
 @media (max-width: 1360px) {
   .desktop-settings-tab-btn {
     padding: 0.48rem 0.65rem !important;
@@ -1285,6 +1292,11 @@ input.dark-input:focus {
 
   .desktop-help-split {
     grid-template-columns: minmax(295px, 330px) minmax(0, 1fr);
+  }
+
+  .desktop-platform-help-split {
+    grid-template-columns: minmax(305px, 345px) minmax(0, 1fr);
+    gap: 0.85rem;
   }
 }
 
