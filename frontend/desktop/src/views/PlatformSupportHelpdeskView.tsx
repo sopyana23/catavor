@@ -655,11 +655,11 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                     gap: '0.5rem',
                   }}
                 >
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.35rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
                     <DesktopCustomSelect
                       value={activeTriageFilter}
                       onChange={handleTriageFilterChange}
-                      icon={<Filter size={11} />}
+                      icon={<Filter size={12} />}
                       highlight={activeTriageFilter !== 'all'}
                       options={supportTriageStatusOptions.map((opt) => ({
                         value: opt.value,
@@ -669,9 +669,9 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                       placeholder="Status"
                       style={{ width: '100%', minWidth: 0 }}
                       triggerStyle={{
-                        height: '30px',
-                        padding: '0 0.45rem',
-                        fontSize: '0.69rem',
+                        height: '34px',
+                        padding: '0 0.65rem',
+                        fontSize: '0.73rem',
                         fontWeight: 700,
                         background: activeTriageFilter !== 'all' ? 'var(--primary-glow)' : theme.surface,
                         backgroundColor: activeTriageFilter !== 'all' ? 'var(--primary-glow)' : theme.surface,
@@ -679,7 +679,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                         color: activeTriageFilter !== 'all' ? 'var(--primary)' : theme.textPrimary,
                       }}
                       dropdownStyle={{
-                        minWidth: '195px',
+                        minWidth: '220px',
                         background: theme.surface,
                         backgroundColor: theme.surface,
                         borderColor: theme.border,
@@ -687,59 +687,61 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                       }}
                     />
 
-                    <DesktopCustomSelect
-                      value={ticketCategoryFilter}
-                      onChange={(val) => setTicketCategoryFilter(val)}
-                      icon={<Tag size={11} />}
-                      highlight={ticketCategoryFilter !== 'all'}
-                      options={desktopTicketCategoryOptions}
-                      placeholder="Kategori"
-                      style={{ width: '100%', minWidth: 0 }}
-                      triggerStyle={{
-                        height: '30px',
-                        padding: '0 0.45rem',
-                        fontSize: '0.69rem',
-                        fontWeight: 700,
-                        background: ticketCategoryFilter !== 'all' ? 'var(--primary-glow)' : theme.surface,
-                        backgroundColor: ticketCategoryFilter !== 'all' ? 'var(--primary-glow)' : theme.surface,
-                        borderColor: ticketCategoryFilter !== 'all' ? 'var(--primary)' : theme.border,
-                        color: ticketCategoryFilter !== 'all' ? 'var(--primary)' : theme.textPrimary,
-                      }}
-                      dropdownStyle={{
-                        minWidth: '190px',
-                        background: theme.surface,
-                        backgroundColor: theme.surface,
-                        borderColor: theme.border,
-                        color: theme.textPrimary,
-                      }}
-                    />
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.42rem' }}>
+                      <DesktopCustomSelect
+                        value={ticketCategoryFilter}
+                        onChange={(val) => setTicketCategoryFilter(val)}
+                        icon={<Tag size={12} />}
+                        highlight={ticketCategoryFilter !== 'all'}
+                        options={desktopTicketCategoryOptions}
+                        placeholder="Kategori"
+                        style={{ width: '100%', minWidth: 0 }}
+                        triggerStyle={{
+                          height: '34px',
+                          padding: '0 0.6rem',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          background: ticketCategoryFilter !== 'all' ? 'var(--primary-glow)' : theme.surface,
+                          backgroundColor: ticketCategoryFilter !== 'all' ? 'var(--primary-glow)' : theme.surface,
+                          borderColor: ticketCategoryFilter !== 'all' ? 'var(--primary)' : theme.border,
+                          color: ticketCategoryFilter !== 'all' ? 'var(--primary)' : theme.textPrimary,
+                        }}
+                        dropdownStyle={{
+                          minWidth: '200px',
+                          background: theme.surface,
+                          backgroundColor: theme.surface,
+                          borderColor: theme.border,
+                          color: theme.textPrimary,
+                        }}
+                      />
 
-                    <DesktopCustomSelect
-                      value={ticketPriorityFilter}
-                      onChange={(val) => setTicketPriorityFilter(val)}
-                      icon={<AlertCircle size={11} />}
-                      highlight={ticketPriorityFilter !== 'all'}
-                      options={desktopTicketPriorityOptions}
-                      placeholder="Prioritas"
-                      style={{ width: '100%', minWidth: 0 }}
-                      triggerStyle={{
-                        height: '30px',
-                        padding: '0 0.45rem',
-                        fontSize: '0.69rem',
-                        fontWeight: 700,
-                        background: ticketPriorityFilter !== 'all' ? (isDark ? 'rgba(239,68,68,0.18)' : 'rgba(239,68,68,0.1)') : theme.surface,
-                        backgroundColor: ticketPriorityFilter !== 'all' ? (isDark ? 'rgba(239,68,68,0.18)' : 'rgba(239,68,68,0.1)') : theme.surface,
-                        borderColor: ticketPriorityFilter !== 'all' ? '#ef4444' : theme.border,
-                        color: ticketPriorityFilter !== 'all' ? '#ef4444' : theme.textPrimary,
-                      }}
-                      dropdownStyle={{
-                        minWidth: '175px',
-                        background: theme.surface,
-                        backgroundColor: theme.surface,
-                        borderColor: theme.border,
-                        color: theme.textPrimary,
-                      }}
-                    />
+                      <DesktopCustomSelect
+                        value={ticketPriorityFilter}
+                        onChange={(val) => setTicketPriorityFilter(val)}
+                        icon={<AlertCircle size={12} />}
+                        highlight={ticketPriorityFilter !== 'all'}
+                        options={desktopTicketPriorityOptions}
+                        placeholder="Prioritas"
+                        style={{ width: '100%', minWidth: 0 }}
+                        triggerStyle={{
+                          height: '34px',
+                          padding: '0 0.6rem',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          background: ticketPriorityFilter !== 'all' ? (isDark ? 'rgba(239,68,68,0.18)' : 'rgba(239,68,68,0.1)') : theme.surface,
+                          backgroundColor: ticketPriorityFilter !== 'all' ? (isDark ? 'rgba(239,68,68,0.18)' : 'rgba(239,68,68,0.1)') : theme.surface,
+                          borderColor: ticketPriorityFilter !== 'all' ? '#ef4444' : theme.border,
+                          color: ticketPriorityFilter !== 'all' ? '#ef4444' : theme.textPrimary,
+                        }}
+                        dropdownStyle={{
+                          minWidth: '185px',
+                          background: theme.surface,
+                          backgroundColor: theme.surface,
+                          borderColor: theme.border,
+                          color: theme.textPrimary,
+                        }}
+                      />
+                    </div>
                   </div>
 
                   <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>

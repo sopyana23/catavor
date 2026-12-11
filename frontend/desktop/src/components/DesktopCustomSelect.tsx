@@ -188,7 +188,10 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
     >
       {/* Trigger Button */}
       {(() => {
-        const compactHeight = Boolean(style?.height && Number(style.height) <= 36);
+        const rawExplicitHeight = triggerStyle?.height ?? style?.height;
+        const parsedHeightPx = rawExplicitHeight !== undefined ? parseFloat(String(rawExplicitHeight)) : NaN;
+        const hasFixedHeight = rawExplicitHeight !== undefined && !Number.isNaN(parsedHeightPx);
+        const compactHeight = hasFixedHeight && parsedHeightPx <= 38;
         const resolvedHeight = triggerStyle?.height ? String(triggerStyle.height) : style?.height ? String(style.height) : label ? '46px' : '40px';
         return (
       <button
@@ -206,7 +209,7 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
           justifyContent: 'space-between',
           width: '100%',
           minWidth: 0,
-          ...(compactHeight ? { height: resolvedHeight } : { minHeight: resolvedHeight }),
+          ...(compactHeight || hasFixedHeight ? { height: resolvedHeight } : { minHeight: resolvedHeight }),
           padding: triggerStyle?.padding ? String(triggerStyle.padding) : style?.padding ? String(style.padding) : compactHeight ? '0 0.6rem' : '0.45rem 0.75rem',
           borderRadius: '0.6rem',
           border: isOpen
@@ -216,7 +219,7 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
               : '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
           background: 'var(--bg-card, #0f172a)',
           color: 'var(--text-primary, #ffffff)',
-          fontSize: style?.height && Number(style.height) <= 34 ? '0.78rem' : '0.84rem',
+          fontSize: compactHeight ? '0.76rem' : '0.84rem',
           fontWeight: 500,
           cursor: disabled ? 'not-allowed' : 'pointer',
           outline: 'none',
@@ -228,25 +231,26 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
           transition: 'border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease',
           opacity: disabled ? 0.6 : 1,
           boxSizing: 'border-box',
-          gap: '0.45rem',
+          gap: '0.4rem',
+          overflow: 'hidden',
           ...triggerStyle,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0, flex: 1, overflow: 'hidden' }}>
           {icon && (
             <span style={{ color: highlight || isOpen ? 'var(--primary, #10b981)' : 'var(--text-secondary, #94a3b8)', display: 'flex', alignItems: 'center', flexShrink: 0, transition: 'color 0.2s ease' }}>
               {icon}
             </span>
           )}
           {label ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, flex: 1, textAlign: 'left' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, flex: 1, textAlign: 'left', overflow: 'hidden' }}>
               <span style={{ fontSize: '0.64rem', color: highlight ? 'var(--primary, #10b981)' : 'var(--text-muted, #94a3b8)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', lineHeight: 1, marginBottom: '2px' }}>
                 {label}
               </span>
               <span
                 style={{
-                  ...(compactHeight
-                    ? { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }
+                  ...(compactHeight || hasFixedHeight
+                    ? { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const, width: '100%' }
                     : { whiteSpace: 'normal' as const, overflowWrap: 'break-word' as const, width: '100%' }),
                   lineHeight: 1.25,
                   fontSize: '0.8rem',
@@ -260,8 +264,8 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
           ) : (
             <span
               style={{
-                ...(compactHeight
-                  ? { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }
+                ...(compactHeight || hasFixedHeight
+                  ? { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const, minWidth: 0, flex: 1, textAlign: 'left' as const }
                   : { whiteSpace: 'normal' as const, overflowWrap: 'break-word' as const, textAlign: 'left' as const, width: '100%' }),
                 lineHeight: 1.35,
                 color: triggerStyle?.color || (selectedOption ? 'var(--text-primary, #ffffff)' : 'var(--text-muted, #94a3b8)'),
@@ -273,13 +277,14 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
           {selectedOption && typeof selectedOption.count === 'number' && (
             <span
               style={{
-                fontSize: '0.72rem',
-                fontWeight: 600,
+                fontSize: '0.68rem',
+                fontWeight: 700,
                 color: triggerStyle?.color ? 'inherit' : 'var(--text-secondary, #94a3b8)',
                 backgroundColor: 'rgba(148, 163, 184, 0.16)',
-                padding: '0.1rem 0.4rem',
+                padding: '0.08rem 0.38rem',
                 borderRadius: '999px',
                 flexShrink: 0,
+                lineHeight: 1.25,
               }}
             >
               {selectedOption.count}
@@ -293,7 +298,8 @@ export const DesktopCustomSelect: React.FC<DesktopCustomSelectProps> = ({
             color: isOpen ? 'var(--primary, #10b981)' : 'var(--text-secondary, #94a3b8)',
             transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: 'transform 0.2s ease, color 0.2s ease',
-          flexShrink: 0,
+            flexShrink: 0,
+            marginLeft: '0.1rem',
           }}
         />
       </button>
