@@ -333,16 +333,10 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
 
   useEffect(() => {
     if (ctrl.loading || ctrl.error) return;
-    const warmSiblings = () => {
+    const timer = window.setTimeout(() => {
       void import('../views/DesktopStorefrontAboutTab');
       void import('../views/DesktopProductDetailView');
-    };
-    const w = window as any;
-    if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(warmSiblings, { timeout: 1200 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(warmSiblings, 180);
+    }, 5000);
     return () => window.clearTimeout(timer);
   }, [ctrl.loading, ctrl.error]);
 

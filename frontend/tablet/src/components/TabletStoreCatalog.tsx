@@ -1210,16 +1210,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
   useEffect(() => {
     if (loading || error) return;
-    const warmSiblings = () => {
+    const timer = window.setTimeout(() => {
       void import('./TabletStoreAboutView');
       void import('./TabletProductDetailView');
-    };
-    const w = window as any;
-    if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(warmSiblings, { timeout: 1200 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(warmSiblings, 180);
+    }, 5000);
     return () => window.clearTimeout(timer);
   }, [loading, error]);
 

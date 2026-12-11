@@ -1,4 +1,4 @@
-import React, { lazy, useCallback, useEffect, useLayoutEffect } from 'react';
+import React, { lazy, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -90,18 +90,17 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
     modalId: 'mobile_public_auth_forgot_password',
   });
 
-  useEffect(() => {
-    const w = window as any;
-    const warmWorkspace = () => {
-      void import('./MobileFullWorkspaceApp');
-    };
-    if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(warmWorkspace, { timeout: 1800 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(warmWorkspace, 500);
-    return () => window.clearTimeout(timer);
+  const warmedWorkspaceRef = useRef(false);
+  const warmWorkspaceOnce = useCallback(() => {
+    if (warmedWorkspaceRef.current) return;
+    warmedWorkspaceRef.current = true;
+    void import('./MobileFullWorkspaceApp');
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(warmWorkspaceOnce, 6000);
+    return () => window.clearTimeout(timer);
+  }, [warmWorkspaceOnce]);
 
   const storeTitle =
     String(auth.storeInfo?.store_title || auth.storeInfo?.title || '').trim() ||
@@ -119,6 +118,7 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
     <ErrorBoundary sectionName="Halaman Masuk">
       <div
         className={isStoreScoped ? undefined : 'portal-container'}
+        onFocusCapture={warmWorkspaceOnce}
         style={{
           minHeight: '100vh',
           display: 'flex',
