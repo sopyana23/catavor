@@ -73,10 +73,16 @@ test('Store profile share templates match exact Dzik copy format with zero dupli
   ].join('\n');
   assert.equal(freeBundle.copyMessageText, expectedExact);
   assert.equal(
+    freeBundle.nativeShareData.title,
+    'DFauna Studio & Kurasi — Katalog Resmi',
+  );
+  assert.equal(
     freeBundle.nativeShareData.text,
     [
       'DFauna Studio & Kurasi',
       'Standar kurasi lintas kategori dengan transparansi spesifikasi, dokumentasi foto asli, dan proteksi transaksi aman.',
+      '',
+      'Buka katalog resmi:',
     ].join('\n'),
   );
   assert.equal(freeBundle.nativeShareData.url, 'https://catavor.com/dfauna');
@@ -197,8 +203,11 @@ test('buildNativeSharePayload emits exactly one url field and keeps text free of
     shareUrl: itemBundle.canonicalUrl,
   });
   assert.equal(itemNative.url, 'https://catavor.com/dfauna?item=99');
+  assert.equal(itemNative.title, 'Monstera Thai Constellation (Rp 450.000) — DFauna Studio & Kurasi');
   assert.equal(itemNative.text.includes('http://') || itemNative.text.includes('https://'), false);
-  assert.match(itemNative.text, /Monstera Thai Constellation/);
+  assert.match(itemNative.text, /Harga: Rp 450\.000 · Kategori: Tanaman Hias/);
+  assert.match(itemNative.text, /Katalog: DFauna Studio & Kurasi/);
+  assert.match(itemNative.text, /Lihat detail lengkap & pemesanan:$/);
 
   const storeBundle = buildSocialShareBundle(BASE_STORE, { kind: 'store' });
   const catalogNative = buildNativeSharePayload({
@@ -208,6 +217,7 @@ test('buildNativeSharePayload emits exactly one url field and keeps text free of
   });
   assert.equal(catalogNative.url, 'https://catavor.com/dfauna');
   assert.equal(catalogNative.text.includes('catavor.com'), false);
+  assert.match(catalogNative.text, /Buka katalog resmi:$/);
 
   const aboutNative = buildNativeSharePayload({
     bundle: storeBundle,
@@ -215,6 +225,7 @@ test('buildNativeSharePayload emits exactly one url field and keeps text free of
     shareUrl: 'https://catavor.com/dfauna/about',
   });
   assert.equal(aboutNative.url, 'https://catavor.com/dfauna/about');
+  assert.equal(aboutNative.title, 'Tentang DFauna Studio & Kurasi — Profil Resmi');
   assert.equal(aboutNative.text.includes('https://'), false);
   assert.match(aboutNative.text, /DFauna Studio & Kurasi/);
 
@@ -225,8 +236,9 @@ test('buildNativeSharePayload emits exactly one url field and keeps text free of
     filterSummaryText: 'Tipe: Tanaman',
   });
   assert.equal(filteredNative.url, 'https://catavor.com/dfauna?type=plant');
+  assert.equal(filteredNative.title, 'DFauna Studio & Kurasi — Pilihan Terkurasi');
   assert.equal(filteredNative.text.includes('https://'), false);
-  assert.match(filteredNative.text, /Tipe: Tanaman/);
+  assert.match(filteredNative.text, /Filter aktif: Tipe: Tanaman/);
 });
 
 test('resolveShareCardTheme maps storefront palette, custom accent, and surface style radii accurately', () => {

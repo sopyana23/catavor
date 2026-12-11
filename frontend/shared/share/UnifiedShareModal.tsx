@@ -415,10 +415,20 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const effectiveCopyMessageText = useMemo(() => {
     if (!isStoreMode || shareScope === 'catalog') return bundle.copyMessageText;
     if (shareScope === 'about') {
-      return `Kenali profil dan informasi lengkap *${bundle.storeTitle}*:\n${effectiveShareUrl}`;
+      return [
+        `Tentang ${bundle.storeTitle}`,
+        'Kenali profil bisnis, jam operasional, lokasi, dan informasi resmi kami.',
+        '',
+        `Lihat informasi lengkap: ${effectiveShareUrl}`,
+      ].join('\n');
     }
-    const label = filterSummaryText ? ` (${filterSummaryText})` : '';
-    return `Lihat pilihan terkurasi${label} di *${bundle.storeTitle}*:\n${effectiveShareUrl}`;
+    const cleanFilter = filterSummaryText.trim();
+    return [
+      `Pilihan Terkurasi — ${bundle.storeTitle}`,
+      ...(cleanFilter ? [`Filter aktif: ${cleanFilter}`] : []),
+      '',
+      `Lihat hasil pilihan: ${effectiveShareUrl}`,
+    ].join('\n');
   }, [isStoreMode, shareScope, bundle.copyMessageText, bundle.storeTitle, effectiveShareUrl, filterSummaryText]);
 
   if (!isOpen) return null;

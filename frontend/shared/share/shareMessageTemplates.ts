@@ -294,9 +294,23 @@ export function buildSocialShareBundle(
     if (descExcerpt) {
       copyLines.push(descExcerpt);
     }
-    const nativeShareText = copyLines.join('\n');
     copyLines.push('', `Lihat detail item: ${canonicalUrl}`);
     const copyMessageText = copyLines.join('\n');
+
+    const nativeLines: string[] = [
+      itemName,
+      `Harga: ${priceLabel}${categoryLabel ? ` · Kategori: ${categoryLabel}` : ''}`,
+      `Katalog: ${storeTitle}`,
+    ];
+    if (descExcerpt) {
+      nativeLines.push('', descExcerpt);
+    }
+    nativeLines.push('', 'Lihat detail lengkap & pemesanan:');
+    const nativeShareText = nativeLines.join('\n');
+    const nativeShareTitle =
+      priceLabel && priceLabel !== 'Hubungi Penjual'
+        ? `${itemName} (${priceLabel}) — ${storeTitle}`
+        : `${itemName} — ${storeTitle}`;
 
     const telegramText = `${itemName} (${priceLabel}) — ${storeTitle}${descExcerpt ? `\n${descExcerpt}` : ''}${attribution.chatFooter ? `\n${attribution.chatFooter}` : ''}`;
     const xBase = `${itemName} (${priceLabel}) dari ${storeTitle}`;
@@ -326,7 +340,7 @@ export function buildSocialShareBundle(
       copyMessageText,
       storyCaption,
       nativeShareData: {
-        title: `${itemName} — ${storeTitle}`,
+        title: nativeShareTitle,
         text: nativeShareText,
         url: canonicalUrl,
       },
@@ -354,9 +368,15 @@ export function buildSocialShareBundle(
   if (descriptionLine) {
     copyLines.push(descriptionLine);
   }
-  const nativeShareText = copyLines.join('\n');
   copyLines.push('', `Buka katalog resmi: ${canonicalUrl}`);
   const copyMessageText = copyLines.join('\n');
+
+  const nativeShareText = [
+    storeTitle,
+    subtitle,
+    '',
+    'Buka katalog resmi:',
+  ].join('\n');
 
   const telegramText = `${storeTitle}${descriptionLine ? `\n${descriptionLine}` : ''}`;
   const xBase = `${storeTitle}${descriptionLine ? ` — ${descriptionLine}` : ' — Katalog Digital Resmi'}`;
@@ -386,7 +406,7 @@ export function buildSocialShareBundle(
     copyMessageText,
     storyCaption,
     nativeShareData: {
-      title: storeTitle,
+      title: `${storeTitle} — Katalog Resmi`,
       text: nativeShareText,
       url: canonicalUrl,
     },
@@ -417,12 +437,22 @@ export function buildNativeSharePayload(params: {
   let rawText = bundle.nativeShareData.text;
 
   if (bundle.kind === 'store' && shareScope === 'about') {
-    title = `${bundle.storeTitle} — Tentang Kami`;
-    rawText = `Kenali profil dan informasi lengkap ${bundle.storeTitle}.`;
+    title = `Tentang ${bundle.storeTitle} — Profil Resmi`;
+    rawText = [
+      `Tentang ${bundle.storeTitle}`,
+      'Kenali profil bisnis, jam operasional, lokasi, dan informasi resmi kami.',
+      '',
+      'Lihat informasi lengkap:',
+    ].join('\n');
   } else if (bundle.kind === 'store' && shareScope === 'filtered') {
-    const label = filterSummaryText ? ` (${filterSummaryText})` : '';
-    title = bundle.storeTitle;
-    rawText = `Lihat pilihan terkurasi${label} di ${bundle.storeTitle}.`;
+    const cleanFilter = cleanSingleLine(filterSummaryText);
+    title = `${bundle.storeTitle} — Pilihan Terkurasi`;
+    rawText = [
+      `Pilihan Terkurasi — ${bundle.storeTitle}`,
+      ...(cleanFilter ? [`Filter aktif: ${cleanFilter}`] : []),
+      '',
+      'Telusuri item yang sudah disaring sesuai kebutuhan Anda:',
+    ].join('\n');
   }
 
   let sanitizedText = String(rawText || '');
@@ -432,7 +462,6 @@ export function buildNativeSharePayload(params: {
     sanitizedText = sanitizedText.replace(new RegExp(escapeRegExp(trimmed), 'g'), '');
   }
   sanitizedText = sanitizedText
-    .replace(/^(?:Lihat detail item|Buka katalog resmi)\s*:\s*$/gim, '')
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
