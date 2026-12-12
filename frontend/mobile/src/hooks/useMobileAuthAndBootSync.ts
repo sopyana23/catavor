@@ -217,6 +217,12 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
     const isPlatformAdminPath = curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath === '/ops';
     const targetUrl = customRedirectUrl || (isPlatformAdminPath ? '/admin' : (storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login'));
+    if (targetUrl === '/login' || isAlreadyOnPublicAuthEntry) {
+      if (targetUrl === '/login') {
+        setStoreSlug(null);
+      }
+      setPortalTab('login');
+    }
     if (typeof window !== 'undefined' && window.location.pathname !== targetUrl) {
       window.history.pushState({}, '', targetUrl);
     }

@@ -3342,7 +3342,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const isLoginRoute = portalTab === 'login' || currentPath === '/login' || currentPath.endsWith('/login');
   if (isLoginRoute) {
     const curToken = token || (getClientSessionMarker());
-    if (curToken && !isTokenExpired(curToken)) {
+    if (curToken && !isTokenExpired(curToken) && adminUser) {
       const redirectUrl = resolveAuthenticatedRedirect(adminUser, storeSlug);
       window.location.replace(redirectUrl);
       return (

@@ -1081,7 +1081,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 </span>
               )}
               <span style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.35rem', display: 'block', lineHeight: 1.4 }}>
-                Link website resmi toko Anda yang dapat dibagikan langsung ke WhatsApp &amp; Instagram.
+                Tautan publik resmi katalog Anda (huruf kecil, angka, dan tanda hubung). Masih dapat diubah kapan saja nanti di Pengaturan Katalog.
               </span>
             </div>
 

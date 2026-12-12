@@ -2004,6 +2004,7 @@ export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: 
       };
       const res = await fetch(`${API_BASE}/profile`, {
         method: 'POST',
+        credentials: 'include',
         headers: getAuthHeaders(),
         body: JSON.stringify(payload)
       });
@@ -2017,6 +2018,7 @@ export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: 
           execute: async (mfaCode: any, factorType: any) => {
             const stepRes = await fetch(`${API_BASE}/profile`, {
               method: 'POST',
+              credentials: 'include',
               headers: getAuthHeaders(),
               body: JSON.stringify({ ...payload, mfa_code: mfaCode, factor_type: factorType })
             });

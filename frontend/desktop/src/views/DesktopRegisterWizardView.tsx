@@ -673,6 +673,9 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                         {fieldErrors.store_slug}
                       </div>
                     )}
+                    <p style={{ fontSize: '0.74rem', color: '#64748b', margin: '0.38rem 0 0 0', lineHeight: 1.45 }}>
+                      Tautan publik resmi katalog Anda (huruf kecil, angka, dan tanda hubung). Masih dapat diubah kapan saja nanti di Pengaturan Katalog.
+                    </p>
                   </div>
 
                   <StoreWhatsAppField

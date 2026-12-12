@@ -2862,6 +2862,9 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 			}
 		}
 
+		if claims != nil && claims.ID != "" {
+			services.GetNotificationHub().UpdateClientSessionToken(claims.ID, candidateTokenID)
+		}
 		services.BlacklistTokenIDs(revoked, 72*time.Hour)
 		services.BlacklistTokenIDs(evicted, 72*time.Hour)
 

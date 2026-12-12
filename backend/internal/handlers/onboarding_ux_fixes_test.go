@@ -7,6 +7,7 @@ import (
 
 	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v5"
@@ -133,5 +134,110 @@ func TestUpdateProfile_ReturnsStoreAndRoleMetadata(t *testing.T) {
 	}
 	if userMap["has_custom_password"] != true {
 		t.Fatalf("expected has_custom_password=true, got %v", userMap["has_custom_password"])
+	}
+}
+
+func TestUpdateProfile_MigratesSelfSSEWithoutSessionRevoked(t *testing.T) {
+	db := openStepUpTestDB(t)
+	user := models.User{
+		Name:              "SSO Migrate Owner",
+		Email:             "sso-sse@example.com",
+		PlatformRole:      "merchant",
+		HasCustomPassword: false,
+		IsPasswordChanged: true,
+	}
+	if err := user.SetPassword("SeedHash!123"); err != nil {
+		t.Fatalf("set password: %v", err)
+	}
+	if err := db.Create(&user).Error; err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	store := models.Store{
+		UserID:     user.ID,
+		Slug:       "toko-sse",
+		StoreTitle: "Toko SSE",
+		StoreTheme: "navy",
+		Plan:       "free",
+	}
+	if err := db.Create(&store).Error; err != nil {
+		t.Fatalf("create store: %v", err)
+	}
+	if err := db.Create(&models.UserSession{
+		UserID:    user.ID,
+		TokenID:   "jti-self-sse",
+		ExpiresAt: time.Now().UTC().Add(time.Hour),
+	}).Error; err != nil {
+		t.Fatalf("create self session: %v", err)
+	}
+	if err := db.Create(&models.UserSession{
+		UserID:    user.ID,
+		TokenID:   "jti-other-sse",
+		ExpiresAt: time.Now().UTC().Add(time.Hour),
+	}).Error; err != nil {
+		t.Fatalf("create other session: %v", err)
+	}
+
+	hub := services.GetNotificationHub()
+	selfClient := hub.RegisterWithSession(user.ID, store.ID, "free", "merchant", "jti-self-sse")
+	if selfClient == nil {
+		t.Fatal("failed to register self SSE client")
+	}
+	defer hub.Unregister(selfClient)
+
+	otherClient := hub.RegisterWithSession(user.ID, store.ID, "free", "merchant", "jti-other-sse")
+	if otherClient == nil {
+		t.Fatal("failed to register other SSE client")
+	}
+	defer hub.Unregister(otherClient)
+
+	cfg := testCfg()
+	ah := NewAuthHandler(cfg, db)
+	app := fiber.New()
+	app.Post("/api/profile", func(c *fiber.Ctx) error {
+		var u models.User
+		if err := db.Preload("Store").First(&u, user.ID).Error; err != nil {
+			return err
+		}
+		c.Locals("user", &u)
+		c.Locals("claims", &middleware.JWTClaims{
+			UserID: u.ID,
+			RegisteredClaims: jwt.RegisteredClaims{
+				ID:       "jti-self-sse",
+				IssuedAt: jwt.NewNumericDate(time.Now().UTC()),
+			},
+		})
+		return ah.UpdateProfile(c)
+	})
+
+	reauthTok, _, err := IssueGoogleReauthToken(cfg, &user)
+	if err != nil {
+		t.Fatalf("issue reauth token: %v", err)
+	}
+
+	code, body, raw := doStepUpJSONReq(t, app, http.MethodPost, "/api/profile", map[string]any{
+		"name":                "SSO Migrate Owner",
+		"password":            "NewBackup!1234",
+		"confirm_password":    "NewBackup!1234",
+		"google_reauth_token": reauthTok,
+	})
+	if code != http.StatusOK || body["success"] != true {
+		t.Fatalf("UpdateProfile status=%d body=%s", code, raw)
+	}
+
+	select {
+	case <-selfClient.Done:
+		t.Fatal("self SSE client was disconnected on password save; expected seamless token migration")
+	default:
+	}
+	select {
+	case msg := <-selfClient.Send:
+		t.Fatalf("expected no session_revoked frame on self SSE client, got %s", string(msg))
+	default:
+	}
+
+	select {
+	case <-otherClient.Done:
+	case <-time.After(time.Second):
+		t.Fatal("expected other session SSE client to be disconnected on password save")
 	}
 }

@@ -499,6 +499,9 @@ func (h *MFAHandler) ConfirmEnrollment(c *fiber.Ctx) error {
 		return h.fail(c, fiber.StatusServiceUnavailable, "MFA_SAVE_ERROR", "Gagal mengaktifkan faktor kedua.")
 	}
 
+	if existingClaims != nil && existingClaims.ID != "" {
+		services.GetNotificationHub().UpdateClientSessionToken(existingClaims.ID, candidateTokenID)
+	}
 	services.BlacklistTokenIDs(revoked, 72*time.Hour)
 	services.BlacklistTokenIDs(evicted, 72*time.Hour)
 
@@ -848,6 +851,9 @@ func (h *MFAHandler) Disable(c *fiber.Ctx) error {
 		}
 	}
 
+	if existingClaims != nil && existingClaims.ID != "" {
+		services.GetNotificationHub().UpdateClientSessionToken(existingClaims.ID, candidateTokenID)
+	}
 	services.BlacklistTokenIDs(revoked, 72*time.Hour)
 	services.BlacklistTokenIDs(evicted, 72*time.Hour)
 

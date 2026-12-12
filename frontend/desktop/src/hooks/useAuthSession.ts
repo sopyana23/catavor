@@ -282,6 +282,12 @@ export function useAuthSession(ctx: {
       setLoginForm({ email: '', password: '' });
       setLoginError(silentPublicBootUnauth ? null : safeMsg);
       const targetUrl = customRedirectUrl || (storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login');
+      if (targetUrl === '/login' || isAlreadyOnPublicAuthEntry) {
+        if (targetUrl === '/login') {
+          setStoreSlug(null);
+        }
+        setPortalTab('login');
+      }
       if (typeof window !== 'undefined' && window.location.pathname !== targetUrl) {
         window.history.pushState({}, '', targetUrl);
       }
@@ -656,7 +662,8 @@ export function useAuthSession(ctx: {
                     prevPerms === nextPerms &&
                     prev.store_slug === data.user.store_slug &&
                     prev.store_plan === data.user.store_plan &&
-                    prev.is_password_changed === data.user.is_password_changed
+                    prev.is_password_changed === data.user.is_password_changed &&
+                    Boolean(prev.has_custom_password) === Boolean(data.user.has_custom_password)
                   ) {
                     return prev;
                   }

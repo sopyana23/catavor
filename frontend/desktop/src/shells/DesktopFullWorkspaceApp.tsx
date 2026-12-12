@@ -211,7 +211,7 @@ function App() {
       }
 
       if (path === '/login' || path === '/forgot-password' || path === '/reset-password') {
-        pathTab = isAuthenticated ? 'home' : 'login';
+        pathTab = 'login';
       } else if (path === '/checkout') {
         if (isAuthenticated) {
           pathTab = 'home';

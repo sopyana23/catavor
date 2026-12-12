@@ -334,6 +334,7 @@ export async function runHandleSaveBackupPassword(e: React.FormEvent | undefined
     };
     const res = await fetch(`${API_BASE}/profile`, {
       method: 'POST',
+      credentials: 'include',
       headers: ctx.getAuthHeaders(),
       body: JSON.stringify(pwdPayload),
     });
@@ -347,6 +348,7 @@ export async function runHandleSaveBackupPassword(e: React.FormEvent | undefined
         execute: async (mfaCode: string, factorType: string) => {
           const stepRes = await fetch(`${API_BASE}/profile`, {
             method: 'POST',
+            credentials: 'include',
             headers: ctx.getAuthHeaders(),
             body: JSON.stringify({ ...pwdPayload, mfa_code: mfaCode, factor_type: factorType }),
           });
@@ -488,6 +490,7 @@ export async function runHandleResetProfileBackupPassword(e: React.FormEvent | u
     };
     const res = await fetch(`${API_BASE}/profile`, {
       method: 'POST',
+      credentials: 'include',
       headers: ctx.getAuthHeaders(),
       body: JSON.stringify(otpPayload),
     });
@@ -500,6 +503,7 @@ export async function runHandleResetProfileBackupPassword(e: React.FormEvent | u
         execute: async (mfaCode: string, factorType: string) => {
           const stepRes = await fetch(`${API_BASE}/profile`, {
             method: 'POST',
+            credentials: 'include',
             headers: ctx.getAuthHeaders(),
             body: JSON.stringify({ ...otpPayload, mfa_code: mfaCode, factor_type: factorType }),
           });
