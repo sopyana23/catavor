@@ -1,5 +1,9 @@
 import { isPlatformAdmin, isSuperAdmin, getRoleBadge } from '../../utils/rbac';
-import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Database, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, Star, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
+import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, Star, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
+import {
+  MerchantComplianceWidget,
+  MerchantSuspendTimelineCard,
+} from '../../../../shared/compliance/MerchantComplianceComponents';
 import { isProductFeatured, resolvePrimaryImageFocus, resolveProductPromoDisplay } from '../../../../shared/catalog/productFocusAndPromo';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
@@ -712,6 +716,14 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   </div>
                                 </div>
 
+                                {/* Countdown Suspend + 3-Stage Appeal Timeline + SLA Estimate */}
+                                <div style={{ width: '100%', textAlign: 'left' }}>
+                                  <MerchantSuspendTimelineCard
+                                    storeSlug={storeSlug || getStoreSlug?.() || settings?.slug}
+                                    isDark={themeMode === 'dark'}
+                                  />
+                                </div>
+
                                 {/* Resolution CTA Action Area */}
                                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
                                   {suspendedAppealInfo.activeAppeal ? (
@@ -956,6 +968,13 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                             </div>
                           ) : (
                             <>
+                              <MerchantComplianceWidget
+                                storeSlug={storeSlug || getStoreSlug?.() || settings?.slug}
+                                device="mobile"
+                                isDark={themeMode === 'dark'}
+                                mode="banner"
+                                onToast={showToast}
+                              />
                               {adminSubTab === 'menu' && (
                                 /* CLEAN NATIVE MOBILE MERCHANT ADMIN DASHBOARD */
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -1131,7 +1150,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                         <Package size={13} style={{ color: 'var(--primary)' }} />
                                         <span>
-                                          Item: <strong style={{ color: 'var(--text-primary)' }}>{catalogMetrics?.total_items ?? totalCatalogItemsCount}</strong> / {(storeQuota?.max_items === -1 || (storeQuota?.max_items || 0) < 0) ? '∞ (Tanpa Batas)' : (storeQuota?.max_items || 100)}
+                                          Item: <strong style={{ color: 'var(--text-primary)' }}>{catalogMetrics?.total_items ?? totalCatalogItemsCount}</strong> / {(storeQuota?.max_items === -1 || (storeQuota?.max_items || 0) < 0) ? '∞ (Tanpa Batas)' : (storeQuota?.max_items ?? 15)}
                                         </span>
                                       </div>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -1969,9 +1988,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   {/* 1. TOP SEARCH BAR & FILTERS (Menggunakan konsep yang sama dengan Public Catalog) */}
                                   {(totalCatalogItemsCount > 0 || paginatedAdminItems.length > 0 || Boolean(adminSearch || adminProductTypeFilter !== 'all' || adminClassFilter !== 'all' || adminActiveFilter !== 'all')) && (
                                     <>
-                                      {/* Row 1: Search Input + Unified Advanced Filter Trigger Button */}
-                                      <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%' }}>
-                                        <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                                      {/* Row 1: Full-Width Search Input on top + Ekspor & Filter below (anti-truncation on 360px-390px) */}
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', width: '100%' }}>
+                                        <div className="search-wrapper" style={{ position: 'relative', width: '100%', minWidth: 0 }}>
                                           {isServerAdminFiltering ? (
                                             <Loader size={16} className="search-icon animate-spin" style={{ color: 'var(--primary)' }} aria-hidden="true" />
                                           ) : (
@@ -1979,14 +1998,15 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           )}
                                           <input
                                             type="text"
-                                            aria-label="Cari nama item, kategori, atau deskripsi"
+                                            aria-label="Cari item katalog"
                                             className="search-input"
-                                            placeholder="Cari nama item, kategori, atau deskripsi..."
+                                            placeholder="Cari item..."
                                             value={adminSearch}
                                             onChange={(e) => {
                                               setAdminSearch(e.target.value);
                                               setItemsPage(1);
                                             }}
+                                            style={{ width: '100%', boxSizing: 'border-box' }}
                                           />
                                           {adminSearch && (
                                             <button
@@ -2000,39 +2020,50 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           )}
                                         </div>
 
-                                        {/* Ekspor Catalog Trigger Button */}
-                                        <button
-                                          type="button"
-                                          className="advanced-filter-trigger-btn"
-                                          onClick={() => setShowExportSheet(true)}
-                                          title="Ekspor Data Katalog (CSV / JSON)"
-                                          style={{
-                                            minHeight: '44px',
-                                            minWidth: '44px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: '0.3rem',
-                                            padding: '0 0.65rem'
-                                          }}
-                                        >
-                                          <HardDriveDownload size={14} />
-                                          <span>Ekspor</span>
-                                        </button>
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem', width: '100%' }}>
+                                          {/* Ekspor Catalog Trigger Button */}
+                                          <button
+                                            type="button"
+                                            className="advanced-filter-trigger-btn"
+                                            onClick={() => setShowExportSheet(true)}
+                                            title="Ekspor Data Katalog (CSV / JSON)"
+                                            style={{
+                                              width: '100%',
+                                              minHeight: '44px',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              gap: '0.35rem',
+                                              padding: '0 0.75rem'
+                                            }}
+                                          >
+                                            <HardDriveDownload size={14} />
+                                            <span>Ekspor</span>
+                                          </button>
 
-                                        {/* Unified Industry-Standard Filter Lanjutan & Urutkan Trigger Button */}
-                                        <button
-                                          type="button"
-                                          className={`advanced-filter-trigger-btn ${(adminClassFilter !== 'all' || adminSortBy !== 'newest' || adminActiveFilter !== 'all' || adminProductTypeFilter !== 'all') ? 'active' : ''}`}
-                                          onClick={() => setShowAdminFilterSheet(true)}
-                                          title="Filter Kategori & Urutan Inventaris"
-                                        >
-                                          <SlidersHorizontal size={14} />
-                                          <span>Filter</span>
-                                          {(adminClassFilter !== 'all' || adminSortBy !== 'newest' || adminActiveFilter !== 'all' || adminProductTypeFilter !== 'all') && (
-                                            <span className="filter-badge-dot" />
-                                          )}
-                                        </button>
+                                          {/* Unified Industry-Standard Filter Lanjutan & Urutkan Trigger Button */}
+                                          <button
+                                            type="button"
+                                            className={`advanced-filter-trigger-btn ${(adminClassFilter !== 'all' || adminSortBy !== 'newest' || adminActiveFilter !== 'all' || adminProductTypeFilter !== 'all') ? 'active' : ''}`}
+                                            onClick={() => setShowAdminFilterSheet(true)}
+                                            title="Filter Kategori & Urutan Inventaris"
+                                            style={{
+                                              width: '100%',
+                                              minHeight: '44px',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              gap: '0.35rem',
+                                              padding: '0 0.75rem'
+                                            }}
+                                          >
+                                            <SlidersHorizontal size={14} />
+                                            <span>Filter</span>
+                                            {(adminClassFilter !== 'all' || adminSortBy !== 'newest' || adminActiveFilter !== 'all' || adminProductTypeFilter !== 'all') && (
+                                              <span className="filter-badge-dot" />
+                                            )}
+                                          </button>
+                                        </div>
                                       </div>
 
                                       {/* Row 2: Status & Type Quick Filter Pills (Horizontal Scrollable) */}
@@ -2140,7 +2171,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   {/* 5. ITEM CARDS LIST */}
                                   {(totalCatalogItemsCount === 0 && paginatedAdminItems.length === 0 && !isServerAdminFiltering && catalogMetrics !== null && !adminSearch.trim() && adminProductTypeFilter === 'all' && adminClassFilter === 'all' && adminActiveFilter === 'all') ? (
                                     <div className="glass-panel" style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '0.85rem', background: 'var(--card-bg-gradient)', border: '1px solid var(--border-light)' }}>
-                                      <Database size={36} style={{ marginBottom: '0.65rem', color: 'var(--primary)' }} />
+                                      <Package size={36} style={{ marginBottom: '0.65rem', color: 'var(--primary)' }} />
                                       <h4 style={{ color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 800, margin: '0 0 0.25rem 0' }}>Belum Ada Item Terdaftar</h4>
                                       <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0 0 1rem 0' }}>Mulai tambahkan barang, menu, jasa, atau file digital pertama Anda.</p>
                                       <button
@@ -2169,6 +2200,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                           setAdminSearch('');
                                           setAdminProductTypeFilter('all');
                                           setAdminClassFilter('all');
+                                          setAdminActiveFilter('all');
                                           setAdminSortBy('newest');
                                           setItemsPage(1);
                                         }}

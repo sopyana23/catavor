@@ -43,6 +43,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     availableAdminCategories,
     availableCategories,
     availableProductTypes,
+    bannedStores,
+    canCreateStore,
     catalogMetrics,
     categorySearch,
     checkAuthResponse,
@@ -2631,6 +2633,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
         isOpen={Boolean(token) && showStoreSwitcherModal}
         user={adminUser}
         stores={userStores}
+        bannedStores={bannedStores}
+        canCreateStore={canCreateStore}
         activeSlug={(() => {
           if (storeChooserComplianceAlert) return null;
           const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));

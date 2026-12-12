@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import type { PendingNotificationDeleteAction } from '../../../shared/broadcast/notificationDeleteConfirm';
-import type { NotificationCategoryFilterKey } from '../../../shared/broadcast/notificationHelpers';
+import { classifyMerchantNotificationBucket, type NotificationCategoryFilterKey } from '../../../shared/broadcast/notificationHelpers';
 import { useModalBackHandler } from '../utils/navigation';
 import { isPlatformAdminPathname, resolveActiveStoreSlug } from '../utils/mobileAppConstants';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
@@ -590,12 +590,22 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
                 if (existed) {
                   if (!existed.read) setNotifUnreadCount(cnt => Math.max(0, cnt - 1));
                   setNotifTotal(cnt => Math.max(0, cnt - 1));
+                  const bucket = classifyMerchantNotificationBucket(existed);
+                  if (bucket === 'security') setNotifSecurityCountState(cnt => cnt === null ? null : Math.max(0, cnt - 1));
+                  else if (bucket === 'support') setNotifSupportCountState(cnt => cnt === null ? null : Math.max(0, cnt - 1));
+                  else if (bucket === 'billing') setNotifBillingCountState(cnt => cnt === null ? null : Math.max(0, cnt - 1));
+                  else if (bucket === 'system') setNotifSystemCountState(cnt => cnt === null ? null : Math.max(0, cnt - 1));
                 }
                 return prev.filter((n: any) => String(n.id) !== delId);
               });
               c.setSelectedNotification((prev: any) => (prev && String(prev.id) === delId ? null : prev));
             } else if (payload && payload.notification) {
               const newNotif = payload.notification;
+              const activeSlugLower = String(storeSlug || c.getStoreSlug?.() || '').trim().toLowerCase();
+              const eventNotifSlug = String(newNotif.store_slug || payload.store_slug || '').trim().toLowerCase();
+              if (eventNotifSlug && activeSlugLower && eventNotifSlug !== activeSlugLower) {
+                return;
+              }
               const notifIdStr = String(newNotif.id || '');
 
               // Deduplicate rapid re-broadcasts or multi-connection delivery
@@ -633,6 +643,11 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
                 if (!isAlreadyPresent) {
                   setNotifUnreadCount(cnt => cnt + 1);
                   setNotifTotal(cnt => cnt + 1);
+                  const bucket = classifyMerchantNotificationBucket(newNotif);
+                  if (bucket === 'security') setNotifSecurityCountState(cnt => cnt === null ? null : cnt + 1);
+                  else if (bucket === 'support') setNotifSupportCountState(cnt => cnt === null ? null : cnt + 1);
+                  else if (bucket === 'billing') setNotifBillingCountState(cnt => cnt === null ? null : cnt + 1);
+                  else if (bucket === 'system') setNotifSystemCountState(cnt => cnt === null ? null : cnt + 1);
                 }
                 return [newNotif, ...filtered];
               });

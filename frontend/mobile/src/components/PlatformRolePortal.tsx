@@ -12,6 +12,8 @@ import { revokeAttachmentBlobUrls, revokePendingBlobUrl, revokeRemovedAttachment
 import type { AuditChainVerifyReport } from '../../../shared/audit/auditHelpers';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { compactToastMessage } from '../../../shared/feedback/toastHelpers';
+import { formatTicketStatusLabel } from '../../../shared/admin/humanLabels';
+import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { Shield, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, CreditCard, Activity, TrendingUp, Users, Plus, RefreshCw, RotateCcw, ExternalLink, ArrowLeft, Megaphone, DollarSign, AlertCircle, HelpCircle, Copy, Store, Zap, LayoutDashboard, Bot, Send, ArrowUp, Database, Headphones } from 'lucide-react';
 
 import { type UserRBACInfo, hasPermission, isSuperAdmin, getRoleBadge, derivePortalCapabilities, isViewPermitted, getDefaultViewForCapabilities } from '../utils/rbac';
@@ -896,6 +898,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   // States: Division Data
   const [reports, setReports] = useState<any[]>([]);
+  const [reportsLoading, setReportsLoading] = useState<boolean>(true);
   const [reportsFilter, setReportsFilter] = useState<'all' | 'pending' | 'investigating' | 're_review' | 'action_taken' | 'banned' | 'resolved' | 'dismissed'>('all');
   const [reportsTargetFilter, setReportsTargetFilter] = useState<'all' | 'item' | 'catalog'>('all');
   const [reportsSearchQuery, setReportsSearchQuery] = useState<string>('');
@@ -903,6 +906,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [moderationStatus, setModerationStatus] = useState<string>('investigating');
   const [moderationAction, setModerationAction] = useState<string>('none');
   const [moderationNotes, setModerationNotes] = useState<string>('');
+  const [moderationOfficialReason, setModerationOfficialReason] = useState<string>('');
+  const [moderationSuspendDays, setModerationSuspendDays] = useState<number>(7);
   const [isSubmittingModeration, setIsSubmittingModeration] = useState<boolean>(false);
   const isSubmittingModerationRef = useRef<boolean>(false);
   const [showModerationConfirmModal, setShowModerationConfirmModal] = useState<boolean>(false);
@@ -1033,7 +1038,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     total_pages: 1,
     has_more: false
   });
-  const [, setTicketsLoading] = useState(false);
+  const [ticketsLoading, setTicketsLoading] = useState(true);
   const [ticketsLoadingMore, setTicketsLoadingMore] = useState(false);
   const [debouncedTicketSearch, setDebouncedTicketSearch] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -1352,7 +1357,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [auditRoleFilter, setAuditRoleFilter] = useState<string>('all');
   const [auditSearchInput, setAuditSearchInput] = useState<string>('');
   const [debouncedAuditSearch, setDebouncedAuditSearch] = useState<string>('');
-  const [isLoadingAudit, setIsLoadingAudit] = useState<boolean>(false);
+  const [isLoadingAudit, setIsLoadingAudit] = useState<boolean>(true);
   const [isLoadingMoreAudit, setIsLoadingMoreAudit] = useState<boolean>(false);
   const [selectedAuditLog, setSelectedAuditLog] = useState<any | null>(null);
   const [showAuditDetailSheet, setShowAuditDetailSheet] = useState<boolean>(false);
@@ -1474,6 +1479,19 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [syncingOrderId, setSyncingOrderId] = useState<number | null>(null);
   const [rejectingOrder, setRejectingOrder] = useState<any | null>(null);
   const [rejectReasonInput, setRejectReasonInput] = useState('Dana belum masuk ke mutasi rekening / QRIS platform');
+  const [pendingOrderConfirm, setPendingOrderConfirm] = useState<{
+    order: any;
+    status: 'active' | 'pending_verification';
+  } | null>(null);
+  const [orderConfirmBusy, setOrderConfirmBusy] = useState<boolean>(false);
+
+  useModalBackHandler({
+    isOpen: Boolean(pendingOrderConfirm),
+    onClose: () => {
+      if (!orderConfirmBusy) setPendingOrderConfirm(null);
+    },
+    modalId: 'mobile_finance_impact_confirm',
+  });
 
   // Deteksi status seluruh overlay/modal aktif (baik global modal stack maupun modal lokal)
   const isGlobalModalOpen = useIsAnyModalOpen();
@@ -1487,7 +1505,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     Boolean(activeFilterModal) ||
     Boolean(docPreview?.isOpen) ||
     Boolean(selectedProofOrder) ||
-    Boolean(rejectingOrder);
+    Boolean(rejectingOrder) ||
+    Boolean(pendingOrderConfirm);
 
   // Swipe & Drag Bottom Sheet State for Proof Order Modal
   const [proofSheetDragY, setProofSheetDragY] = useState(0);
@@ -1699,8 +1718,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   });
 
   const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
-    setToastMsg({ text: compactToastMessage(text), type });
-    setTimeout(() => setToastMsg(null), 3000);
+    setToastMsg({ text: type === 'error' ? text : compactToastMessage(text), type });
+    setTimeout(() => setToastMsg(null), type === 'error' ? 4500 : 3000);
   };
 
   // 300ms Debounced Ticket Search
@@ -2064,6 +2083,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   // Compliance Reports List Server-Side Fetcher
   const fetchReportsList = async (page = 1, status = reportsFilter, target = reportsTargetFilter, search = reportsSearchQuery) => {
     if (!token) return;
+    setReportsLoading(true);
     try {
       const q = new URLSearchParams({
         page: String(page),
@@ -2088,6 +2108,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     } catch (e: any) {
       if (e?.name === 'AbortError') return;
       console.warn('Gagal memuat daftar laporan:', e?.message || e);
+    } finally {
+      setReportsLoading(false);
     }
   };
 
@@ -2512,16 +2534,33 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleUpdateTicketStatus = async (ticketId: number | string, status: string) => {
     const { runHandleUpdateTicketStatus } = await import('../actions/mobilePlatformDeferredActions');
     return runHandleUpdateTicketStatus(
-      { fetch, loadData, selectedTicket, setSelectedTicket, showToast },
+      { fetch, fetchTickets, handleOpenTicketChat, loadData, selectedTicket, setSelectedTicket, setTickets, showToast },
       ticketId,
       status
     );
   };
 
   // Compliance Status & Moderation Action Update
-  const handleUpdateReportStatus = async (reportId: number, status: string, actionTaken: string = 'none', adminNotes: string = '', applyEnforcement: boolean = true) => {
+  const handleUpdateReportStatus = async (
+    reportId: number,
+    status: string,
+    actionTaken: string = 'none',
+    adminNotes: string = '',
+    applyEnforcement: boolean = true,
+    officialReason: string = '',
+    suspendDurationDays?: number
+  ) => {
     const { runHandleUpdateReportStatus } = await import('../actions/mobilePlatformDeferredActions');
-    return runHandleUpdateReportStatus(prpActionCtxRef.current, reportId, status, actionTaken, adminNotes, applyEnforcement);
+    return runHandleUpdateReportStatus(
+      prpActionCtxRef.current,
+      reportId,
+      status,
+      actionTaken,
+      adminNotes,
+      applyEnforcement,
+      officialReason,
+      suspendDurationDays
+    );
   };
 
   const handleCopyReportWarning = (rep: any) => {
@@ -2540,7 +2579,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setModerationModalReport(report);
     setModerationStatus(report.status === 'pending' ? 'investigating' : report.status);
     setModerationAction(report.action_taken || 'none');
-    setModerationNotes(report.admin_notes || '');
+    setModerationNotes(report.internal_notes || report.admin_notes || '');
+    setModerationOfficialReason(report.official_reason || '');
+    setModerationSuspendDays(Number(report.suspend_duration_days) || 7);
     setReportActiveEvidence([]);
     setReportPriorHistory([]);
     setIsLoadingReportDetail(true);
@@ -2556,7 +2597,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setModerationModalReport(json.data);
             setModerationStatus(json.data.status === 'pending' ? 'investigating' : json.data.status);
             setModerationAction(json.data.action_taken || 'none');
-            setModerationNotes(json.data.admin_notes || '');
+            setModerationNotes(json.data.internal_notes || json.data.admin_notes || '');
+            setModerationOfficialReason(json.data.official_reason || '');
+            setModerationSuspendDays(Number(json.data.suspend_duration_days) || 7);
           }
           if (json.active_reports || json.active_evidence) {
             setReportActiveEvidence(json.active_reports || json.active_evidence);
@@ -2694,7 +2737,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     const customerName = o?.user?.name || o?.sender_account_name || 'Merchant Catavor';
     const customerEmail = o?.user?.email || '-';
     const senderAccountName = o?.sender_account_name || o?.user?.name || '-';
-    const senderPhone = o?.sender_phone || o?.store?.whatsapp_number || o?.user?.phone || '';
+    const rawSenderPhone = o?.sender_phone || o?.store?.whatsapp_number || o?.user?.phone || '';
+    const resolvedWa = resolveStoreDisplayWhatsApp(rawSenderPhone);
+    const senderPhone = resolvedWa?.displayText || '';
+    const senderPhoneDigits = resolvedWa?.cleanDigits || '';
     const rawProof = (o?.payment_proof_url || o?.transfer_proof_url || '').trim();
     let proofUrl = '';
     if (rawProof) {
@@ -2764,6 +2810,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       customerEmail,
       senderAccountName,
       senderPhone,
+      senderPhoneRaw: rawSenderPhone,
+      senderPhoneDigits,
       proofUrl,
       notes,
       rejectionReason,
@@ -2969,7 +3017,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  const pendingReportsCount = reports.filter(r => r.status === 'pending').length;
+  const pendingReportsCount = Number(reportMetrics?.pending ?? 0);
   const actionRequiredTicketsCount = (ticketsMetrics && typeof ticketsMetrics.action_required === 'number' && ticketsMetrics.action_required > 0)
     ? ticketsMetrics.action_required
     : tickets.filter(t => (t.status === 'open' || t.status === 'waiting_agent')).length;
@@ -3137,7 +3185,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           color: '#06b6d4',
           bg: isDark ? 'rgba(6, 182, 212, 0.15)' : 'rgba(6, 182, 212, 0.1)',
           border: isDark ? 'rgba(6, 182, 212, 0.3)' : 'rgba(6, 182, 212, 0.25)',
-          badge: urgentTicketsCount + actionRequiredTicketsCount,
+          badge: actionRequiredTicketsCount,
           visible: canAccessSupport
         },
         {
@@ -3383,14 +3431,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         break;
       }
       case 'approve_payment':
-        if (selectedProofOrder) handleUpdateOrderStatus(selectedProofOrder.id, 'active');
+        if (selectedProofOrder) setPendingOrderConfirm({ order: selectedProofOrder, status: 'active' });
         break;
       case 'reject_payment':
-        if (selectedProofOrder) handleUpdateOrderStatus(selectedProofOrder.id, 'rejected');
+        if (selectedProofOrder) setRejectingOrder(selectedProofOrder);
         break;
       case 'copy_order_info':
         if (selectedProofOrder) {
-          const text = `Order #${selectedProofOrder.id} - ${selectedProofOrder.store_name}: Rp ${(selectedProofOrder.amount || 99000).toLocaleString('id-ID')}`;
+          const text = `Order #${selectedProofOrder.id} - ${selectedProofOrder.store_name || selectedProofOrder.store?.store_title || ''}: Rp ${Number(selectedProofOrder.final_amount ?? selectedProofOrder.amount ?? 0).toLocaleString('id-ID')}`;
           navigator.clipboard.writeText(text);
           showToast('Detail pesanan disalin', 'success');
         }
@@ -3676,7 +3724,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return {
           showMenu: true,
           title: `Tiket #${selectedTicket.ticket_number || ('TCK-' + selectedTicket.id)}`,
-          subtitle: `${getStoreDisplayName(selectedTicket)} • Status: ${String(selectedTicket.status || 'open').toUpperCase()}`,
+          subtitle: `${getStoreDisplayName(selectedTicket)} • Status: ${formatTicketStatusLabel(selectedTicket.status)}`,
           items: [
             ...(selectedTicket.status !== 'resolved' && selectedTicket.status !== 'closed' && canReplySupport ? [{
               id: 'resolve_ticket',
@@ -4201,19 +4249,19 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     isTemplateSheetDragging, isTestingAulaa, isUploadingQRISImage, isUploadingRekberLogo, isUploadingTicketAttachment, isVerifyingAudit,
     loadingCouponPlans, loadingCoupons, loadingTemplates, masterSubView, messagesEndRef, mobileReportStatusOptions,
     mobileReportTargetOptions, mobileTemplateCategoryOptions, mobileTicketCategoryOptions, mobileTicketPriorityOptions, mobileTicketTextareaRef, mobileTriageStatusOptions,
-    moderationAction, moderationModalReport, moderationNotes, moderationStatus, onLogout, openAttachmentLightbox,
-    openDocumentPreview, openTicketsCount, orderPage, orders, ordersFilter, ordersSearchQuery,
-    pendingOrdersCount, pendingQRISImage, pendingRekberLogo, pendingReportsCount, platformBranding, platformNotifRefreshSignal,
+    moderationAction, moderationModalReport, moderationNotes, moderationOfficialReason, moderationStatus, moderationSuspendDays, onLogout, openAttachmentLightbox,
+    openDocumentPreview, openTicketsCount, orderConfirmBusy, orderPage, orders, ordersFilter, ordersSearchQuery,
+    pendingOrderConfirm, pendingOrdersCount, pendingQRISImage, pendingRekberLogo, pendingReportsCount, platformBranding, platformNotifRefreshSignal,
     proofSheetDragY, rejectReasonInput, rejectingOrder, rekberActiveTemplateTab, rekberLogoInputRef, replyText,
-    reportActiveEvidence, reportMetrics, reportPriorHistory, reports, reportsFilter, reportsPagination,
+    reportActiveEvidence, reportMetrics, reportPriorHistory, reports, reportsFilter, reportsLoading, reportsPagination,
     reportsSearchQuery, reportsTargetFilter, resetRekberSheetDragY, resetRekberStartYRef, resolvedTimeRangeFilter, roleBadge,
     roleSlug, savedQrisImage, savingCoupon, savingSettings, savingTemplate, selectedAuditLog,
     selectedProofOrder, selectedTicket, setActiveFilterModal, setAdminSyncFeedback, setAuditCategoryFilter, setAuditRoleFilter,
     setAuditSearchInput, setAuditVerifyReport, setBannedConfirmAcknowledged, setBannedConfirmModalReport, setConfirmPortalAction, setCopiedAuditPayload,
     setCopiedWebhookUrl, setCouponDragY, setCouponForm, setCouponSearchFilter, setCrudDropdownPicker, setDocPreview,
     setFilterSearchQuery, setFinanceSubTab, setGoogleSettings, setIsDraggingCoupon, setIsExportingAudit, setIsInternalNote,
-    setIsResetRekberDragging, setIsVerifyingAudit, setMasterSubView, setModerationAction, setModerationNotes, setModerationStatus,
-    setOrdersFilter, setOrdersSearchQuery, setPendingQRISImage, setPendingRekberLogo, setRejectReasonInput, setRejectingOrder,
+    setIsResetRekberDragging, setIsVerifyingAudit, setMasterSubView, setModerationAction, setModerationNotes, setModerationOfficialReason, setModerationStatus, setModerationSuspendDays,
+    setOrderConfirmBusy, setOrdersFilter, setOrdersSearchQuery, setPendingOrderConfirm, setPendingQRISImage, setPendingRekberLogo, setRejectReasonInput, setRejectingOrder,
     setRekberActiveTemplateTab, setReplyText, setReportsFilter, setReportsSearchQuery, setReportsTargetFilter, setResetRekberSheetDragY,
     setResolvedTimeRangeFilter, setSelectedAuditLog, setSelectedProofOrder, setSheetDragY, setShowAuditDetailSheet, setShowAulaaSecrets,
     setShowCouponModal, setShowFooterStatusMenu, setShowModerationConfirmModal, setShowOptionsMenu, setShowResetRekberConfirmModal, setShowTemplateFormModal,
@@ -4224,7 +4272,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     showTemplateModal, showToast, statusSheetDragY, syncingOrderId, templateCategoryFilter, templateForm,
     templateFormDragY, templateLimit, templatePage, templatePagination, templateSearchQuery, templateSheetDragY,
     theme, themeMode, ticketAssignedFilter, ticketCategoryFilter, ticketDetailsLoading, ticketPriorityFilter,
-    ticketReplyAttachments, ticketSearchQuery, ticketSlaFilter, tickets, ticketsFilter, ticketsLoadingMore,
+    ticketReplyAttachments, ticketSearchQuery, ticketSlaFilter, tickets, ticketsFilter, ticketsLoading, ticketsLoadingMore,
     ticketsMetrics, ticketsPagination, toggleTheme, togglingCouponCode, token, updatePlatformUrl,
   };
 
@@ -4234,6 +4282,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     crudDropdownPicker ||
     selectedProofOrder ||
     rejectingOrder ||
+    pendingOrderConfirm ||
     activeFilterModal ||
     (showFooterStatusMenu && selectedTicket) ||
     showTemplateModal ||

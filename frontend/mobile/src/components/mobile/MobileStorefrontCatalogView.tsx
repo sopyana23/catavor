@@ -10,6 +10,7 @@ import { createPreloadableLazy } from '../../../../shared/navigation/preloadable
 import { useSmoothCatalogTransition } from '../../../../shared/navigation/useSmoothCatalogTransition';
 import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
 import { SharedAboutTabSkeleton } from '../../../../shared/theme/SharedAboutTabSkeleton';
+import { PublicVerifiedBadge } from '../../../../shared/compliance/PublicVerifiedBadge';
 import React, { useState } from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
 import { useModalBackHandler } from '../../utils/navigation';
@@ -533,20 +534,35 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
               )}
             </div>
 
-            <h1
-              className="mobile-storefront-hero-title"
+            <div
               style={{
-                margin: 0,
-                fontSize: 'clamp(1.2rem, 5.2vw, 1.46rem)',
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                lineHeight: 1.18,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: isMobileCoverCentered || !hasMobileCatalogCover ? 'center' : 'flex-start',
+                gap: '0.32rem',
+                flexWrap: 'wrap',
                 maxWidth: '100%',
-                wordBreak: 'break-word',
               }}
             >
-              {storeDisplayTitle}
-            </h1>
+              <h1
+                className="mobile-storefront-hero-title"
+                style={{
+                  margin: 0,
+                  fontSize: 'clamp(1.2rem, 5.2vw, 1.46rem)',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  lineHeight: 1.18,
+                  maxWidth: '100%',
+                  wordBreak: 'break-word',
+                }}
+              >
+                {storeDisplayTitle}
+              </h1>
+              <PublicVerifiedBadge
+                isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
+                size="sm"
+              />
+            </div>
 
             {storeDisplaySlogan && (
               <p
@@ -689,6 +705,36 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                   Ajukan Permohonan Banding
                                 </button>
                               )}
+                              {!token && (() => {
+                                const appealSlug = storeSlug || settings?.slug || getStoreSlug?.() || '';
+                                const loginAppealHref = appealSlug
+                                  ? `/login?redirect=${encodeURIComponent(`/${appealSlug}/admin/help`)}`
+                                  : '/login';
+                                return (
+                                  <a
+                                    href={loginAppealHref}
+                                    style={{
+                                      padding: '0.78rem 1.25rem',
+                                      minHeight: '44px',
+                                      borderRadius: '0.75rem',
+                                      fontSize: '0.84rem',
+                                      fontWeight: 700,
+                                      width: '100%',
+                                      backgroundColor: 'var(--primary)',
+                                      color: 'var(--on-primary, #ffffff)',
+                                      textDecoration: 'none',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      gap: '0.45rem',
+                                      boxSizing: 'border-box',
+                                    }}
+                                  >
+                                    <ShieldAlert size={15} />
+                                    <span>Ini toko saya? Masuk untuk banding</span>
+                                  </a>
+                                );
+                              })()}
                               <button
                                 type="button"
                                 onClick={() => { window.location.href = window.location.origin; }}

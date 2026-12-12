@@ -5,6 +5,7 @@ import React from 'react';
 import { SafeImage } from '../SafeImage';
 import { MobileCustomSelect } from '../MobileCustomSelect';
 import { resolveTicketStoreTitle, resolveTicketMessageCount } from '../../../../shared/support/supportHelpers';
+import { formatTicketPriorityLabel, formatTicketCategoryLabel } from '../../../../shared/admin/humanLabels';
 
 export interface MobilePlatformSupportViewProps {
   ctx: Record<string, any>;
@@ -63,6 +64,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
     ticketSlaFilter,
     tickets,
     ticketsFilter,
+    ticketsLoading,
     ticketsLoadingMore,
     ticketsMetrics,
     ticketsPagination,
@@ -204,7 +206,9 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                     selectedTicket.category === 'billing' ? 'Keuangan & Langganan' :
                       selectedTicket.category === 'technical' ? 'Kendala Teknis & Bug' :
                         selectedTicket.category === 'catalog_help' ? 'Bantuan Katalog & Produk' :
-                          selectedTicket.category === 'account' ? 'Akun & Keamanan' : 'Pertanyaan Umum'
+                          selectedTicket.category === 'account' ? 'Akun & Keamanan' :
+                            (selectedTicket.category === 'compliance' || selectedTicket.category === 'appeal') ? 'Banding & Kepatuhan' :
+                              formatTicketCategoryLabel(selectedTicket.category)
                   }
                 </span>
 
@@ -217,7 +221,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   color: selectedTicket.priority === 'urgent' || selectedTicket.priority === 'high' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#22d3ee' : '#0e7490'),
                   border: `1px solid ${selectedTicket.priority === 'urgent' || selectedTicket.priority === 'high' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(6, 182, 212, 0.25)'}`
                 }}>
-                  Urgensi: {String(selectedTicket.priority || 'medium').toUpperCase()}
+                  Urgensi: {formatTicketPriorityLabel(selectedTicket.priority)}
                 </span>
 
                 {/* Status Badge Chip (Clean, compact & opens standard bottom sheet) */}
@@ -1531,7 +1535,21 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
             </div>
 
             {/* Tickets Feed List */}
-            {tickets.length === 0 ? (
+            {ticketsLoading && tickets.length === 0 ? (
+              <div style={{
+                padding: '2.5rem 1rem',
+                textAlign: 'center',
+                backgroundColor: theme.surface,
+                borderRadius: '1.15rem',
+                border: `1px solid ${theme.border}`,
+                boxShadow: theme.cardShadow
+              }}>
+                <RefreshCw size={28} color="var(--primary)" className="animate-spin" style={{ margin: '0 auto 0.65rem' }} />
+                <div style={{ color: theme.textSecondary, fontSize: '0.82rem', fontWeight: 700 }}>
+                  Memuat daftar tiket bantuan...
+                </div>
+              </div>
+            ) : tickets.length === 0 ? (
               <div style={{
                 padding: '2.5rem 1rem',
                 textAlign: 'center',
@@ -1555,7 +1573,13 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                 const msgs = Array.isArray(t.messages) ? t.messages : [];
                 const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
                 const messageCount = resolveTicketMessageCount(t);
-                const lastSenderName = lastMsg ? (lastMsg.sender_type === 'user' ? (lastMsg.sender_name || 'Merchant') : (lastMsg.sender_name || 'CS Agent')) : '';
+                const lastSenderName = lastMsg
+                  ? (lastMsg.sender_type === 'system'
+                    ? 'Sistem Catavor'
+                    : lastMsg.sender_type === 'user'
+                      ? (lastMsg.sender_name || 'Merchant')
+                      : (lastMsg.sender_name || 'CS Agent'))
+                  : '';
 
                 return (
                   <div

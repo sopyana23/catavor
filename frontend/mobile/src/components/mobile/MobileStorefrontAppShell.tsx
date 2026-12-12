@@ -3,6 +3,8 @@ import { smartBack } from '../../utils/navigation';
 import { resolveActiveStoreSlug, appendViewParam } from '../../utils/mobileLightRouteUtils';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
+import { PublicVerifiedBadge } from '../../../../shared/compliance/PublicVerifiedBadge';
+import { getLastStoreProfileError } from '../../../../shared/store/storeProfileFetcher';
 import React from 'react';
 import { buildPreviewStorePath, buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { handoffSearchInputFocus } from '../../../../shared/navigation/smartScrollReveal';
@@ -849,6 +851,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
                       // Standard Store Header (Shown on Store Catalog, About, Articles, etc.)
                       const titleText = settings.store_title || 'Catavor';
+                      const isStoreVerified = Boolean(settings?.is_verified || settings?.has_verified_badge);
                       const isCompactDeferredBar = isDeferredMobileTopHeader;
                       const isDeferredBarHidden = isCompactDeferredBar && !isDeferredCompactHeaderVisible;
 
@@ -1027,30 +1030,33 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
                         return (
                           <div className="mobile-header-bar mobile-header-bar--public mobile-header-bar--morph">
-                            <button
-                              type="button"
-                              className="morph-brand-anchor"
-                              tabIndex={isDeferredBarHidden ? -1 : 0}
-                              aria-label={`Kembali ke puncak katalog ${titleText}`}
-                              title={titleText}
-                              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                            >
-                              <span className="morph-brand-emblem" aria-hidden="true">
-                                {settings.store_logo_url ? (
-                                  <img
-                                    src={settings.store_logo_url}
-                                    alt=""
-                                    width={32}
-                                    height={32}
-                                    decoding="async"
-                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                  />
-                                ) : (
-                                  titleText.charAt(0).toUpperCase()
-                                )}
-                              </span>
-                              <span className="morph-brand-title">{titleText}</span>
-                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', minWidth: 0, maxWidth: '46%' }}>
+                              <button
+                                type="button"
+                                className="morph-brand-anchor"
+                                tabIndex={isDeferredBarHidden ? -1 : 0}
+                                aria-label={`Kembali ke puncak katalog ${titleText}`}
+                                title={titleText}
+                                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                              >
+                                <span className="morph-brand-emblem" aria-hidden="true">
+                                  {settings.store_logo_url ? (
+                                    <img
+                                      src={settings.store_logo_url}
+                                      alt=""
+                                      width={32}
+                                      height={32}
+                                      decoding="async"
+                                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                    />
+                                  ) : (
+                                    titleText.charAt(0).toUpperCase()
+                                  )}
+                                </span>
+                                <span className="morph-brand-title">{titleText}</span>
+                              </button>
+                              <PublicVerifiedBadge isVerified={isStoreVerified} size="sm" />
+                            </div>
 
                             <div
                               className={`morph-header-capsule ${hasAnyActiveFilter ? 'is-filtered' : ''}`}
@@ -1129,29 +1135,35 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       return (
                         <div className="mobile-header-bar mobile-header-bar--public mobile-header-bar--public-brand">
                           {useScrollToTopBrandButton ? (
-                            <button
-                              type="button"
-                              className="public-header-brand-anchor"
-                              tabIndex={isDeferredBarHidden ? -1 : 0}
-                              aria-label={`Kembali ke puncak halaman ${titleText}`}
-                              title={titleText}
-                              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                            >
-                              {brandEmblemNode}
-                              <span className="public-header-title-stack">
-                                <span className="public-header-store-name">{titleText}</span>
-                                {isAboutMainHeader && (
-                                  <span className="public-header-eyebrow">Tentang Kami</span>
-                                )}
-                              </span>
-                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', minWidth: 0, flex: 1 }}>
+                              <button
+                                type="button"
+                                className="public-header-brand-anchor"
+                                tabIndex={isDeferredBarHidden ? -1 : 0}
+                                aria-label={`Kembali ke puncak halaman ${titleText}`}
+                                title={titleText}
+                                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                              >
+                                {brandEmblemNode}
+                                <span className="public-header-title-stack">
+                                  <span className="public-header-store-name">{titleText}</span>
+                                  {isAboutMainHeader && (
+                                    <span className="public-header-eyebrow">Tentang Kami</span>
+                                  )}
+                                </span>
+                              </button>
+                              <PublicVerifiedBadge isVerified={isStoreVerified} size="sm" />
+                            </div>
                           ) : (
                             <div className="public-header-brand-anchor">
                               {brandEmblemNode}
                               <div className="public-header-title-stack">
-                                <h1 className="public-header-store-name" title={titleText}>
-                                  {titleText}
-                                </h1>
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', minWidth: 0 }}>
+                                  <h1 className="public-header-store-name" title={titleText}>
+                                    {titleText}
+                                  </h1>
+                                  <PublicVerifiedBadge isVerified={isStoreVerified} size="sm" />
+                                </div>
                               </div>
                             </div>
                           )}
@@ -1205,6 +1217,9 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                   >
                     {/* Status Badge */}
                     {(() => {
+                      const activeErrorSlug = storeSlug || getStoreSlug?.() || '';
+                      const lastStoreErr = getLastStoreProfileError(activeErrorSlug);
+                      const isStoreBannedPublic = lastStoreErr?.code === 'STORE_BANNED';
                       const notFoundCopy = getNotFoundCopy({
                         storeSlug,
                         host: typeof window !== 'undefined' ? window.location.host : 'catavor.com',
@@ -1227,7 +1242,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                             textTransform: 'uppercase'
                           }}>
                             <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary, #1e3a8a)' }} />
-                            {notFoundCopy.badge}
+                            {isStoreBannedPublic ? 'Katalog Tidak Tersedia' : notFoundCopy.badge}
                           </div>
 
                           {/* Premium Icon Badge */}
@@ -1245,7 +1260,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                               boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(30, 58, 138, 0.05)'
                             }}
                           >
-                            {notFoundCopy.isCatalogContext ? <Store size={36} strokeWidth={1.75} /> : <Compass size={36} strokeWidth={1.75} />}
+                            {(isStoreBannedPublic || notFoundCopy.isCatalogContext) ? <Store size={36} strokeWidth={1.75} /> : <Compass size={36} strokeWidth={1.75} />}
                           </div>
 
                           {/* Text Content */}
@@ -1258,7 +1273,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                               letterSpacing: '-0.02em',
                               fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
                             }}>
-                              {notFoundCopy.title}
+                              {isStoreBannedPublic ? 'Katalog Tidak Lagi Tersedia' : notFoundCopy.title}
                             </h3>
                             <p style={{
                               fontSize: '0.85rem',
@@ -1266,9 +1281,15 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                               lineHeight: 1.6,
                               margin: 0
                             }}>
-                              {notFoundCopy.prefix}
-                              <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>{notFoundCopy.highlightTarget}</strong>
-                              {notFoundCopy.suffix}
+                              {isStoreBannedPublic ? (
+                                'Katalog ini tidak lagi tersedia di Catavor.'
+                              ) : (
+                                <>
+                                  {notFoundCopy.prefix}
+                                  <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>{notFoundCopy.highlightTarget}</strong>
+                                  {notFoundCopy.suffix}
+                                </>
+                              )}
                             </p>
                           </div>
                         </>

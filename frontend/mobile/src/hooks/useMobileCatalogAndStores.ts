@@ -415,7 +415,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   // Context-Aware Action Menu (Three-Dots) & Report Sheet State
   const [actionMenuData, setActionMenuData] = useState<{ type: 'store' | 'item' | 'admin_menu'; item?: any } | null>(null)
   const [reportModalData, setReportModalData] = useState<{ type: 'store' | 'item' | 'admin_menu'; item?: any } | null>(null)
-  const [reportReason, setReportReason] = useState<string>('fraud')
+  const [reportReason, setReportReason] = useState<string>('fraud_scam')
   const [reportNotes, setReportNotes] = useState<string>('')
   const [reportEmail, setReportEmail] = useState<string>('')
   const [reportFormError, setReportFormError] = useState<string | null>(null)
@@ -1156,6 +1156,20 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         }
       });
       const data = await res.json();
+      if (data.success) {
+        if (Array.isArray(data.banned_stores)) {
+          ctx.setBannedStores?.(data.banned_stores);
+          try {
+            localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores));
+          } catch { }
+        }
+        if (typeof data.can_create_store === 'boolean') {
+          ctx.setCanCreateStore?.(data.can_create_store);
+          try {
+            localStorage.setItem('catavor_can_create_store', data.can_create_store ? 'true' : 'false');
+          } catch { }
+        }
+      }
       if (data.success && Array.isArray(data.stores)) {
         const normalizedStores: UserStoreSummary[] = data.stores.map((st: any) => ({
           ...st,

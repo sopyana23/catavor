@@ -5,7 +5,8 @@ import { UninitializedGatewayOrderNotice, GatewaySyncFeedbackBanner } from '../.
 import { AuthenticatedProofImage } from '../../../../shared/finance/AuthenticatedProofImage';
 import { MobileCustomSelect, MobileSheetStack } from '../MobileCustomSelect';
 import { SUPPORT_TEMPLATE_CATEGORIES } from '../../../../shared/support/supportHelpers';
-import { formatPhoneNumber } from '../../utils/mobileAppConstants';
+import { resolveStoreDisplayWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
+import { ImpactConfirmDialog } from '../../../../shared/admin/ImpactConfirmDialog';
 
 const DocumentPreviewModal = React.lazy(() => import('../DocumentPreviewModal').then((m) => ({ default: m.DocumentPreviewModal })));
 
@@ -85,9 +86,13 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
     moderationAction,
     moderationModalReport,
     moderationNotes,
+    moderationOfficialReason,
     moderationStatus,
+    moderationSuspendDays,
     onLogout,
     openAttachmentLightbox,
+    orderConfirmBusy,
+    pendingOrderConfirm,
     proofSheetDragY,
     rejectReasonInput,
     rejectingOrder,
@@ -104,6 +109,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
     setDocPreview,
     setFilterSearchQuery,
     setIsResetRekberDragging,
+    setOrderConfirmBusy,
+    setPendingOrderConfirm,
     setRejectReasonInput,
     setRejectingOrder,
     setResetRekberSheetDragY,
@@ -745,7 +752,9 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
         const statusColor = d.isPaid ? (isDark ? '#34d399' : '#047857') : d.isPending ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#fca5a5' : '#b91c1c');
         const statusBg = d.isPaid ? 'rgba(16, 185, 129, 0.14)' : d.isPending ? 'rgba(245, 158, 11, 0.14)' : 'rgba(239, 68, 68, 0.14)';
         const configAccent = d.isAulaaGateway ? (isDark ? '#34d399' : '#047857') : d.isManualQRIS ? (isDark ? '#38bdf8' : '#0369a1') : d.isFreeCoupon ? (isDark ? '#d8b4fe' : '#7e22ce') : (isDark ? '#93c5fd' : '#1d4ed8');
-        const cleanWaPhone = d.senderPhone.replace(/[^0-9]/g, '').replace(/^0/, '62');
+        const resolvedWa = resolveStoreDisplayWhatsApp(d.senderPhoneRaw || d.senderPhone);
+        const cleanWaPhone = resolvedWa?.cleanDigits || '';
+        const displayWaPhone = resolvedWa?.displayText || '';
 
         return (
           <div style={{
@@ -994,7 +1003,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         }}
                       >
                         <MessageSquare size={13} />
-                        <span>Hubungi WA ({formatPhoneNumber(d.senderPhone)})</span>
+                        <span>Hubungi WA ({displayWaPhone})</span>
                       </a>
                     )}
                     {d.storeSlug && (
@@ -1153,7 +1162,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         </div>
                         <div>
                           <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nomor WhatsApp Pengirim</span>
-                          <strong style={{ color: theme.textPrimary }}>{d.senderPhone ? formatPhoneNumber(d.senderPhone) : '-'}</strong>
+                          <strong style={{ color: theme.textPrimary }}>{displayWaPhone || '-'}</strong>
                         </div>
                       </div>
                       {d.notes && (
@@ -1183,7 +1192,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                         </div>
                         <div>
                           <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nomor WhatsApp Pengirim</span>
-                          <strong style={{ color: theme.textPrimary }}>{d.senderPhone ? formatPhoneNumber(d.senderPhone) : '-'}</strong>
+                          <strong style={{ color: theme.textPrimary }}>{displayWaPhone || '-'}</strong>
                         </div>
                       </div>
                       {d.notes && (
@@ -1350,7 +1359,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       {!d.isGatewayUninitialized && (
                         <button
                           type="button"
-                          onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'active')}
+                          onClick={() => setPendingOrderConfirm({ order: selectedProofOrder, status: 'active' })}
                           style={{
                             minHeight: '44px',
                             padding: '0.6rem',
@@ -1377,7 +1386,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                       <button
                         type="button"
-                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'pending_verification')}
+                        onClick={() => setPendingOrderConfirm({ order: selectedProofOrder, status: 'pending_verification' })}
                         style={{
                           minHeight: '44px',
                           padding: '0.6rem',
@@ -1429,7 +1438,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                       <button
                         type="button"
-                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'pending_verification')}
+                        onClick={() => setPendingOrderConfirm({ order: selectedProofOrder, status: 'pending_verification' })}
                         style={{
                           minHeight: '44px',
                           padding: '0.6rem',
@@ -1452,7 +1461,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'active')}
+                        onClick={() => setPendingOrderConfirm({ order: selectedProofOrder, status: 'active' })}
                         style={{
                           minHeight: '44px',
                           padding: '0.6rem',
@@ -1500,7 +1509,10 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
         );
       })()}
 
-{rejectingOrder && (
+{rejectingOrder && (() => {
+        const rejectingStatusRaw = String(rejectingOrder.payment_status || rejectingOrder.status || '').toLowerCase();
+        const isRevokingActivePlan = rejectingStatusRaw === 'paid' || rejectingStatusRaw === 'active';
+        return (
         <div
           style={{
             position: 'fixed',
@@ -1531,7 +1543,7 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
               borderTopRightRadius: '1.5rem',
               border: `1px solid ${theme.borderStrong}`,
               borderBottom: 'none',
-              padding: '0.85rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px))',
+              padding: '0.85rem 1.25rem calc(20px + env(safe-area-inset-bottom, 0px))',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.85rem',
@@ -1554,18 +1566,44 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
               <div style={{ width: '44px', height: '5px', borderRadius: '3px', backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : '#cbd5e1' }} />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div style={{ width: '36px', height: '36px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: isDark ? '#fca5a5' : '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <AlertTriangle size={18} />
               </div>
               <div>
                 <h4 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800, color: theme.textPrimary }}>
-                  Tolak / Batalkan Pesanan #{rejectingOrder.order_number || rejectingOrder.id}
+                  {isRevokingActivePlan ? 'Cabut Paket Aktif & Batalkan Pesanan' : 'Tolak / Batalkan Pesanan'} #{rejectingOrder.order_number || rejectingOrder.id}
                 </h4>
                 <span style={{ fontSize: '0.72rem', color: theme.textSecondary }}>
                   Pilih atau tulis alasan penolakan untuk diinformasikan ke merchant
                 </span>
               </div>
             </div>
+
+            {isRevokingActivePlan && (
+              <div
+                role="alert"
+                style={{
+                  padding: '0.75rem 0.9rem',
+                  borderRadius: '0.75rem',
+                  backgroundColor: 'rgba(225, 29, 72, 0.12)',
+                  border: '1px solid rgba(225, 29, 72, 0.4)',
+                  color: isDark ? '#fecdd3' : '#9f1239',
+                  fontSize: '0.74rem',
+                  lineHeight: 1.5,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.25rem'
+                }}
+              >
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: isDark ? '#fda4af' : '#be123c' }}>
+                  <ShieldAlert size={14} />
+                  <span>Peringatan Dampak: Cabut Paket Aktif</span>
+                </strong>
+                <span>
+                  Transaksi ini berstatus <strong>LUNAS &amp; AKTIF</strong>. Menolak atau membatalkan transaksi ini akan langsung mencabut paket Pro aktif pada katalog terkait, mengembalikan kuota ke Free, dan mengirim notifikasi pembatalan ke merchant.
+                </span>
+              </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               {[
@@ -1647,12 +1685,69 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                   cursor: 'pointer'
                 }}
               >
-                Konfirmasi Tolak
+                {isRevokingActivePlan ? 'Ya, Cabut Paket & Tolak' : 'Konfirmasi Tolak'}
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
+
+      {pendingOrderConfirm && (() => {
+        const ord = pendingOrderConfirm.order;
+        const d = describeSubscriptionOrder(ord);
+        const isApprove = pendingOrderConfirm.status === 'active';
+        return (
+          <ImpactConfirmDialog
+            open={true}
+            device="mobile"
+            isDark={isDark}
+            tone={isApprove ? 'success' : 'warning'}
+            title={
+              isApprove
+                ? 'Terima Pembayaran & Aktifkan Paket?'
+                : 'Kembalikan Pesanan ke Status Pending?'
+            }
+            subtitle={`Invoice #${d.orderNumber} • ${d.storeTitle}`}
+            details={[
+              { label: 'Katalog', value: d.storeSlug ? `${d.storeTitle} (@${d.storeSlug})` : d.storeTitle },
+              { label: 'Paket & Siklus', value: `${d.planLabel} (${d.billingCycle})` },
+              { label: 'Total Tagihan', value: `Rp ${d.finalAmount.toLocaleString('id-ID')}`, tone: isApprove ? 'success' : 'neutral' },
+              { label: 'Status Saat Ini', value: d.statusLabel, tone: d.isPaid ? 'warning' : 'neutral' },
+            ]}
+            impactList={
+              isApprove
+                ? [
+                    'Status pesanan langsung berubah menjadi LUNAS & AKTIF.',
+                    `Paket ${d.planLabel} dan lencana Terverifikasi Pro langsung aktif pada katalog merchant.`,
+                    'Notifikasi aktivasi & email invoice lunas dikirim otomatis ke merchant.',
+                  ]
+                : [
+                    'Status pesanan dikembalikan ke antrean Menunggu Verifikasi (Pending).',
+                    ...(d.isPaid
+                      ? ['Perhatian: transaksi ini sebelumnya berstatus Lunas & Aktif — pastikan status paket katalog ikut ditinjau ulang.']
+                      : []),
+                    'Perubahan status dicatat ke Audit Trail keuangan platform.',
+                  ]
+            }
+            confirmLabel={isApprove ? 'Ya, Terima & Aktifkan' : 'Ya, Set Pending'}
+            busy={orderConfirmBusy}
+            onConfirm={async () => {
+              if (orderConfirmBusy) return;
+              setOrderConfirmBusy(true);
+              try {
+                await handleUpdateOrderStatus(ord.id, pendingOrderConfirm.status);
+                setPendingOrderConfirm(null);
+              } finally {
+                setOrderConfirmBusy(false);
+              }
+            }}
+            onCancel={() => {
+              if (!orderConfirmBusy) setPendingOrderConfirm(null);
+            }}
+          />
+        );
+      })()}
 
 {activeFilterModal && (
         <div
@@ -2304,11 +2399,14 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                 { id: 'closed', label: 'Tutup (Closed)', desc: 'Tiket ditutup permanen dan diarsipkan secara Read-Only.', color: '#64748b' }
               ].map(st => {
                 const isSelected = selectedTicket.status === st.id;
+                const isResolvedLocked = st.id === 'resolved' && selectedTicket.status === 'resolved';
                 return (
                   <button
                     key={st.id}
                     type="button"
+                    disabled={isResolvedLocked}
                     onClick={async () => {
+                      if (isResolvedLocked) return;
                       setShowFooterStatusMenu(false);
                       setStatusSheetDragY(0);
                       await handleUpdateTicketStatus(selectedTicket.id, st.id);
@@ -2328,7 +2426,8 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       border: isSelected
                         ? `1.5px solid ${isDark ? '#38bdf8' : '#0369a1'}`
                         : `1px solid ${theme.border}`,
-                      cursor: 'pointer',
+                      cursor: isResolvedLocked ? 'not-allowed' : 'pointer',
+                      opacity: isResolvedLocked ? 0.6 : 1,
                       transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
                       gap: '0.75rem'
                     }}
@@ -3440,7 +3539,9 @@ export const MobilePlatformOverlaySheets: React.FC<MobilePlatformOverlaySheetsPr
                       moderationStatus,
                       moderationAction,
                       moderationNotes,
-                      true
+                      true,
+                      moderationOfficialReason,
+                      moderationSuspendDays
                     );
                   }
                 }}

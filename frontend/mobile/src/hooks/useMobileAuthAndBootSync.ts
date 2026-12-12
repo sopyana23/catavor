@@ -142,6 +142,8 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       clearClientSessionMarker();
       localStorage.removeItem('catavor_user');
       localStorage.removeItem('catavor_stores');
+      localStorage.removeItem('catavor_banned_stores');
+      localStorage.removeItem('catavor_can_create_store');
       localStorage.removeItem('catavor_password_changed');
       localStorage.removeItem('catavor_settings');
       localStorage.removeItem('catavor_active_slug');
@@ -159,6 +161,8 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     setToken(null);
     setAdminUser(null);
     setUserStores([]);
+    ctx.setBannedStores?.([]);
+    ctx.setCanCreateStore?.(true);
     setStoreQuota(null);
     setStoreSlug(null);
     setIsPasswordChanged(true);
@@ -209,6 +213,12 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     setToken(null);
     setAdminUser(null);
     setUserStores([]);
+    ctx.setBannedStores?.([]);
+    ctx.setCanCreateStore?.(true);
+    try {
+      localStorage.removeItem('catavor_banned_stores');
+      localStorage.removeItem('catavor_can_create_store');
+    } catch { }
     setStoreQuota(null);
     setIsPasswordChanged(true);
     setActiveTab('admin');
@@ -622,6 +632,18 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                   return;
                 }
               }
+            }
+            if (Array.isArray(data.banned_stores)) {
+              c.setBannedStores?.(data.banned_stores);
+              try {
+                localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores));
+              } catch { }
+            }
+            if (typeof data.can_create_store === 'boolean') {
+              c.setCanCreateStore?.(data.can_create_store);
+              try {
+                localStorage.setItem('catavor_can_create_store', data.can_create_store ? 'true' : 'false');
+              } catch { }
             }
             if (data.user) {
               c.setAdminUser((prev: any) => {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import '../../../../shared/theme/storefrontAboutLayouts.css';
-import { CheckCircle2, ChevronDown, ChevronUp, MapPin, MessageCircle, MoreVertical } from 'lucide-react';
+import { ChevronDown, ChevronUp, MapPin, MessageCircle, MoreVertical } from 'lucide-react';
+import { PublicVerifiedBadge } from '../../../../shared/compliance/PublicVerifiedBadge';
 import type { BrandMediaKind } from '../../../../shared/media/brandMediaLightbox';
 import { analyzeAboutContent } from '../../../../shared/theme/aboutLayoutIntelligence';
 import { useScrollToTopOnNavigation } from '../../../../shared/navigation/scrollToPageTop';
@@ -224,9 +225,12 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
                       {aboutDisplayTitle}
                     </h2>
                   )}
-                  <span className="catavor-about-meta-badge" style={{ fontSize: '0.64rem', padding: '0.12rem 0.45rem' }}>
-                    <CheckCircle2 size={10} /> Resmi
-                  </span>
+                  <PublicVerifiedBadge
+                    isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
+                    showLabel
+                    labelText="Terverifikasi Pro"
+                    compact
+                  />
                 </div>
                 {hasSlogan && (
                   <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', lineHeight: 1.45 }}>

@@ -98,6 +98,47 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
   const [isCloseSheetDragging, setIsCloseSheetDragging] = React.useState(false);
   const closeDragStartYRef = React.useRef(0);
 
+  const isAppealFormContext = Boolean(
+    settings?.dormancy_status === 'suspended' ||
+    settings?.is_suspended ||
+    newTicketForm?.category === 'compliance'
+  );
+  const activeAppealSlug = String(storeSlug || getStoreSlug?.() || settings?.slug || 'default').toLowerCase();
+  const appealDraftStorageKey = `catavor_appeal_draft_${activeAppealSlug}`;
+  const [appealDraftSavedLocal, setAppealDraftSavedLocal] = React.useState(false);
+  const restoredAppealDraftRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!isCreatingTicket) {
+      restoredAppealDraftRef.current = false;
+      setAppealDraftSavedLocal(false);
+      return;
+    }
+    if (!isAppealFormContext || restoredAppealDraftRef.current) return;
+    restoredAppealDraftRef.current = true;
+    try {
+      const savedDraft = localStorage.getItem(appealDraftStorageKey);
+      if (savedDraft && savedDraft.trim()) {
+        setNewTicketForm((prev: any) => ({ ...prev, message: savedDraft }));
+        setAppealDraftSavedLocal(true);
+      }
+    } catch { }
+  }, [isCreatingTicket, isAppealFormContext, appealDraftStorageKey, setNewTicketForm]);
+
+  React.useEffect(() => {
+    if (!isCreatingTicket || !isAppealFormContext) return;
+    const msg = String(newTicketForm?.message || '');
+    try {
+      if (msg.trim().length > 0) {
+        localStorage.setItem(appealDraftStorageKey, msg);
+        setAppealDraftSavedLocal(true);
+      } else {
+        localStorage.removeItem(appealDraftStorageKey);
+        setAppealDraftSavedLocal(false);
+      }
+    } catch { }
+  }, [isCreatingTicket, isAppealFormContext, newTicketForm?.message, appealDraftStorageKey]);
+
   const triggerCloseTicketSheetDismiss = React.useCallback(() => {
     if (isClosingTicket || closeSheetClosing) return;
     setCloseSheetClosing(true);
@@ -207,7 +248,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                               <Headphones size={11} color="var(--primary)" />
                                               <span>Kontak Resmi</span>
                                             </button>
-                                            {selectedTicket.status !== 'closed' && (
+                                            {selectedTicket.status !== 'closed' && selectedTicket.status !== 'resolved' && (
                                               <button
                                                 type="button"
                                                 onClick={() => {
@@ -1094,6 +1135,10 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                 const data = await res.json();
                                                 if (res.ok && data.success && data.data) {
                                                   supportCreateIdemRef.current = generateSupportIdempotencyKey('tk');
+                                                  try {
+                                                    localStorage.removeItem(appealDraftStorageKey);
+                                                  } catch { }
+                                                  setAppealDraftSavedLocal(false);
                                                   const normalizedCreated = normalizeSupportTicket(data.data, adminUser?.name, { isViewed: true });
                                                   showToast(isSuspendedAccount ? 'Permohonan banding berhasil dikirim!' : 'Tiket berhasil dibuat!');
                                                   setIsCreatingTicket(false);
@@ -1316,19 +1361,32 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                               )}
 
                                               <div className="form-group" style={{ marginBottom: 0 }} data-field-key="ticket_message">
-                                                <label className="form-label" style={{ fontSize: '0.74rem', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-secondary)', marginBottom: '0.45rem', display: 'block' }}>
-                                                  DETAIL PESAN & PERTANYAAN *
-                                                </label>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
+                                                  <label className="form-label" style={{ fontSize: '0.74rem', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-secondary)', margin: 0 }}>
+                                                    DETAIL PESAN &amp; PERTANYAAN *
+                                                  </label>
+                                                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                                                    {isAppealFormContext && appealDraftSavedLocal && (
+                                                      <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#059669', backgroundColor: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.28)', padding: '0.1rem 0.45rem', borderRadius: '999px' }}>
+                                                        Draf tersimpan lokal
+                                                      </span>
+                                                    )}
+                                                    <span style={{ fontSize: '0.68rem', fontWeight: 600, color: (newTicketForm.message?.length || 0) > 1900 ? '#d97706' : 'var(--text-secondary)' }}>
+                                                      {newTicketForm.message?.length || 0} / 2000 karakter
+                                                    </span>
+                                                  </div>
+                                                </div>
                                                 <textarea
-                                                  rows={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 6 : 4}
+                                                  rows={isAppealFormContext ? 6 : 4}
+                                                  maxLength={2000}
                                                   className="form-input"
-                                                  placeholder={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? "Tuliskan rincian klarifikasi atau kronologi banding Anda..." : "Jelaskan detail kendala Anda selengkap mungkin..."}
+                                                  placeholder={isAppealFormContext ? "Tuliskan rincian klarifikasi atau kronologi banding Anda..." : "Jelaskan detail kendala Anda selengkap mungkin..."}
                                                   value={newTicketForm.message}
                                                   onChange={(e) => {
                                                     setNewTicketForm({ ...newTicketForm, message: e.target.value });
                                                     if (ticketFieldErrors.message) setTicketFieldErrors((prev: any) => ({ ...prev, message: undefined }));
                                                   }}
-                                                  style={{ fontSize: '0.84rem', resize: 'vertical', minHeight: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? '120px' : '100px', borderRadius: '0.65rem', padding: '0.75rem 0.85rem', ...catalogInvalidInputStyle(ticketFieldErrors.message) }}
+                                                  style={{ fontSize: '0.84rem', resize: 'vertical', minHeight: isAppealFormContext ? '140px' : '100px', borderRadius: '0.65rem', padding: '0.75rem 0.85rem', ...catalogInvalidInputStyle(ticketFieldErrors.message) }}
                                                 />
                                                 <CatalogFieldError message={ticketFieldErrors.message} />
                                                 {(settings.dormancy_status === 'suspended' || settings.is_suspended) && (

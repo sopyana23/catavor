@@ -409,11 +409,24 @@ export async function runHandleAssignTicket(ctx: Record<string, any>, ticketId: 
 export async function runHandleUpdateTicketStatus(ctx: Record<string, any>, ticketId: number | string, status: string) {
   const {
     fetch,
+    fetchTickets,
+    handleOpenTicketChat,
     loadData,
     selectedTicket,
     setSelectedTicket,
+    setTickets,
     showToast,
   } = ctx;
+
+    const prevStatus = selectedTicket && String(selectedTicket.id) === String(ticketId) ? selectedTicket.status : undefined;
+    if (selectedTicket && String(selectedTicket.id) === String(ticketId)) {
+      setSelectedTicket((prev: any) => (prev ? { ...prev, status } : prev));
+    }
+    if (typeof setTickets === 'function') {
+      setTickets((prev: any[]) =>
+        prev.map((t: any) => (String(t.id) === String(ticketId) ? { ...t, status } : t))
+      );
+    }
 
     try {
       const res = await fetch(`/api/admin/support/tickets/${ticketId}/status`, {
@@ -423,27 +436,59 @@ export async function runHandleUpdateTicketStatus(ctx: Record<string, any>, tick
       });
       if (res.ok) {
         const statusLabel =
-          status === 'open' ? 'OPEN' :
-            status === 'in_progress' ? 'SEDANG DIPROSES' :
-              status === 'waiting_user' ? 'MENUNGGU MERCHANT' :
-                status === 'resolved' ? 'TERSELESAIKAN' :
-                  status === 'closed' ? 'DITUTUP' : status.toUpperCase();
+          status === 'open' ? 'Baru Masuk' :
+            status === 'waiting_agent' ? 'Menunggu Agen' :
+              status === 'in_progress' ? 'Sedang Ditangani' :
+                status === 'waiting_user' ? 'Menunggu Merchant' :
+                  status === 'resolved' ? 'Selesai' :
+                    status === 'closed' ? 'Ditutup' : status.toUpperCase();
         showToast(`Status tiket diubah ke ${statusLabel}`, 'success');
-        loadData();
-        if (selectedTicket && selectedTicket.id === ticketId) {
-          setSelectedTicket((prev: any) => ({ ...prev, status }));
+        if (typeof fetchTickets === 'function') {
+          void fetchTickets(1, false);
+        } else {
+          loadData();
+        }
+        if (selectedTicket && String(selectedTicket.id) === String(ticketId)) {
+          if (typeof handleOpenTicketChat === 'function') {
+            await handleOpenTicketChat({ ...selectedTicket, status }, false);
+          } else {
+            const detailRes = await fetch(`/api/admin/support/tickets/${ticketId}`, { credentials: 'include' });
+            if (detailRes.ok) {
+              const d = await detailRes.json().catch(() => null);
+              if (d?.data) {
+                const ticketObj = d.data.ticket || d.data;
+                const messagesList = d.data.messages || ticketObj.messages || [];
+                setSelectedTicket({ ...ticketObj, unread_count: 0, has_unread: false, messages: messagesList });
+              }
+            }
+          }
         }
       } else {
+        if (prevStatus !== undefined && selectedTicket && String(selectedTicket.id) === String(ticketId)) {
+          setSelectedTicket((prev: any) => (prev ? { ...prev, status: prevStatus } : prev));
+        }
         const errJson = await res.json().catch(() => null);
         showToast(errJson?.message || 'Gagal memperbarui status tiket', 'error');
       }
     } catch {
+      if (prevStatus !== undefined && selectedTicket && String(selectedTicket.id) === String(ticketId)) {
+        setSelectedTicket((prev: any) => (prev ? { ...prev, status: prevStatus } : prev));
+      }
       showToast('Gagal memperbarui tiket', 'error');
     }
   
 }
 
-export async function runHandleUpdateReportStatus(ctx: Record<string, any>, reportId: number, status: string, actionTaken: string = 'none', adminNotes: string = '', applyEnforcement: boolean = true) {
+export async function runHandleUpdateReportStatus(
+  ctx: Record<string, any>,
+  reportId: number,
+  status: string,
+  actionTaken: string = 'none',
+  internalNotes: string = '',
+  applyEnforcement: boolean = true,
+  officialReason: string = '',
+  suspendDurationDays?: number
+) {
   const {
     fetch,
     fetchReportsList,
@@ -460,15 +505,21 @@ export async function runHandleUpdateReportStatus(ctx: Record<string, any>, repo
     isSubmittingModerationRef.current = true;
     setIsSubmittingModeration(true);
     try {
+      const payload: Record<string, any> = {
+        status,
+        action_taken: actionTaken,
+        official_reason: officialReason,
+        internal_notes: internalNotes,
+        admin_notes: internalNotes,
+        apply_enforcement: applyEnforcement,
+      };
+      if (actionTaken === 'catalog_suspended' && typeof suspendDurationDays === 'number' && suspendDurationDays > 0) {
+        payload.suspend_duration_days = suspendDurationDays;
+      }
       const res = await fetch(`/api/admin/reports/${reportId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status,
-          action_taken: actionTaken,
-          admin_notes: adminNotes,
-          apply_enforcement: applyEnforcement
-        })
+        body: JSON.stringify(payload)
       });
       if (res.ok) {
         showToast('Tindakan moderasi berhasil diterapkan dan audit trail tercatat', 'success');
@@ -479,17 +530,17 @@ export async function runHandleUpdateReportStatus(ctx: Record<string, any>, repo
           }
           localStorage.removeItem('catavor_settings');
         } catch { }
-        fetchReportsList(reportsPagination.page);
+        await fetchReportsList(reportsPagination.page);
         handleDismissBannedConfirmModal();
         handleCloseModerationPage();
       } else {
         const errData = await res.json().catch(() => ({}));
         if (errData?.message) console.error('Update report error:', errData.message);
-        showToast('laporan gagal diperbaharui', 'error');
+        showToast(errData?.message || 'Laporan gagal diperbarui', 'error');
       }
     } catch (err) {
       console.error('Update report error:', err);
-      showToast('laporan gagal diperbaharui', 'error');
+      showToast('Laporan gagal diperbarui', 'error');
     } finally {
       setIsSubmittingModeration(false);
       isSubmittingModerationRef.current = false;

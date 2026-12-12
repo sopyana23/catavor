@@ -56,6 +56,8 @@ export interface AdminStoreItem {
   is_suspended: boolean;
   is_blacklisted: boolean;
   suspension_reason: string;
+  suspended_until?: string | null;
+  strike_count?: number;
   last_activity_at?: string;
   created_at: string;
   updated_at: string;
@@ -127,6 +129,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   const [customDomainFilter, setCustomDomainFilter] = useState('all');
   const [storageFilter, setStorageFilter] = useState('all');
   const [violationTypeFilter, setViolationTypeFilter] = useState('all');
+  const [complianceFilter, setComplianceFilter] = useState<'all' | 'has_strike' | 'clean'>('all');
   const [sortFilter, setSortFilter] = useState('created_at_desc');
 
   // Filter Bottom Sheet state
@@ -138,6 +141,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   const [tempCustomDomain, setTempCustomDomain] = useState('all');
   const [tempStorageFilter, setTempStorageFilter] = useState('all');
   const [tempViolationType, setTempViolationType] = useState('all');
+  const [tempComplianceFilter, setTempComplianceFilter] = useState<'all' | 'has_strike' | 'clean'>('all');
   const [tempSort, setTempSort] = useState('created_at_desc');
 
   // Server-Side Numbered Pagination state
@@ -164,7 +168,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     total_fup_alert: 0,
     total_heavy_storage: 0
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [, setErrorMsg] = useState('');
 
   // Detail Bottom Sheet inspection
@@ -283,7 +287,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
         product_filter: productFilter,
         custom_domain: customDomainFilter,
         storage_filter: storageFilter,
-        violation_type: violationTypeFilter
+        violation_type: violationTypeFilter,
+        compliance_filter: complianceFilter
       });
       if (debouncedSearch) {
         queryParams.set('q', debouncedSearch);
@@ -341,6 +346,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     customDomainFilter,
     storageFilter,
     violationTypeFilter,
+    complianceFilter,
     debouncedSearch
   ]);
 
@@ -363,6 +369,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
       customDomainFilter,
       storageFilter,
       violationTypeFilter,
+      complianceFilter,
       debouncedSearch,
     ].join('|');
     if (lastStoresKeyRef.current === queryKey) return;
@@ -384,6 +391,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     customDomainFilter,
     storageFilter,
     violationTypeFilter,
+    complianceFilter,
     debouncedSearch,
     fetchStores
   ]);
@@ -434,6 +442,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     if (newTab === subTab) return;
     setSubTab(newTab);
     setPage(1);
+    setStores([]);
+    setPagination((prev) => ({ ...prev, page: 1, total: 0, total_pages: 1 }));
     setSearchQuery('');
     setPlanFilter('all');
     setPlanStatusFilter('all');
@@ -442,6 +452,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setCustomDomainFilter('all');
     setStorageFilter('all');
     setViolationTypeFilter('all');
+    setComplianceFilter('all');
     setSortFilter('created_at_desc');
   };
 
@@ -453,6 +464,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setTempCustomDomain(customDomainFilter);
     setTempStorageFilter(storageFilter);
     setTempViolationType(violationTypeFilter);
+    setTempComplianceFilter(complianceFilter);
     setTempSort(sortFilter);
     setIsFilterSheetOpen(true);
   };
@@ -465,6 +477,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setCustomDomainFilter(tempCustomDomain);
     setStorageFilter(tempStorageFilter);
     setViolationTypeFilter(tempViolationType);
+    setComplianceFilter(tempComplianceFilter);
     setSortFilter(tempSort);
     setPage(1);
     setIsFilterSheetOpen(false);
@@ -478,6 +491,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setTempCustomDomain('all');
     setTempStorageFilter('all');
     setTempViolationType('all');
+    setTempComplianceFilter('all');
     setTempSort('created_at_desc');
   };
 
@@ -489,6 +503,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setCustomDomainFilter('all');
     setStorageFilter('all');
     setViolationTypeFilter('all');
+    setComplianceFilter('all');
     setSortFilter('created_at_desc');
     setPage(1);
   };
@@ -502,6 +517,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
       if (productFilter !== 'all') count++;
       if (customDomainFilter !== 'all') count++;
       if (storageFilter !== 'all') count++;
+      if (complianceFilter !== 'all') count++;
       if (sortFilter !== 'created_at_desc') count++;
     } else {
       if (violationTypeFilter !== 'all') count++;
@@ -895,6 +911,56 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
         </button>
       </div>
 
+      {/* Quick Compliance Filter Pills on Active Tab (#8) */}
+      {subTab === 'active' && (
+        <div style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '0.15rem' }}>
+          {(
+            [
+              { key: 'all', label: 'Semua' },
+              { key: 'has_strike', label: 'Memiliki Strike' },
+              { key: 'clean', label: 'Bersih' },
+            ] as const
+          ).map((opt) => {
+            const selected = complianceFilter === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => {
+                  setComplianceFilter(opt.key);
+                  setPage(1);
+                }}
+                style={{
+                  minHeight: '40px',
+                  padding: '0 0.85rem',
+                  borderRadius: '9999px',
+                  fontSize: '0.74rem',
+                  fontWeight: selected ? 800 : 600,
+                  border: selected
+                    ? `1.5px solid ${opt.key === 'has_strike' ? '#d97706' : '#10b981'}`
+                    : `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'}`,
+                  backgroundColor: selected
+                    ? opt.key === 'has_strike'
+                      ? 'rgba(245, 158, 11, 0.16)'
+                      : 'rgba(16, 185, 129, 0.16)'
+                    : isDark ? 'rgba(255,255,255,0.03)' : '#ffffff',
+                  color: selected
+                    ? opt.key === 'has_strike'
+                      ? (isDark ? '#fbbf24' : '#92400e')
+                      : (isDark ? '#34d399' : '#047857')
+                    : (isDark ? '#cbd5e1' : '#475569'),
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* 4.B Active Filter Chips Row (If filters are active) */}
       {activeFilterCount > 0 && (
         <div style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '0.2rem', alignItems: 'center' }}>
@@ -1054,6 +1120,34 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                 type="button"
                 aria-label="Hapus filter domain"
                 onClick={() => { setCustomDomainFilter('all'); setPage(1); }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
+              >
+                <X size={13} />
+              </button>
+            </span>
+          )}
+
+          {complianceFilter !== 'all' && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.15rem',
+                minHeight: '44px',
+                padding: '0 0.25rem 0 0.7rem',
+                borderRadius: '9999px',
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                backgroundColor: complianceFilter === 'has_strike' ? (isDark ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7') : (isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5'),
+                color: complianceFilter === 'has_strike' ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#34d399' : '#047857'),
+                flexShrink: 0
+              }}
+            >
+              Kepatuhan: {complianceFilter === 'has_strike' ? 'Memiliki Strike' : 'Bersih'}
+              <button
+                type="button"
+                aria-label="Hapus filter kepatuhan"
+                onClick={() => { setComplianceFilter('all'); setPage(1); }}
                 style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
               >
                 <X size={13} />
@@ -1256,6 +1350,21 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                     >
                       {item.plan || 'Free'}
                     </span>
+                    {Number(item.strike_count || 0) > 0 && (
+                      <span
+                        style={{
+                          padding: '0.12rem 0.45rem',
+                          borderRadius: '0.35rem',
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7',
+                          color: isDark ? '#fbbf24' : '#92400e',
+                          border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.35)' : '#fcd34d'}`
+                        }}
+                      >
+                        Strike {item.strike_count}
+                      </span>
+                    )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.15rem' }}>
                     <a
@@ -1321,15 +1430,53 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                     {item.products_count} Item
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                   <span style={{ color: isDark ? '#94a3b8' : '#475569' }}>Status:</span>
                   {subTab === 'active' ? (
                     <span style={{ color: isDark ? '#34d399' : '#047857', fontWeight: 700 }}>Aktif Normal</span>
-                  ) : (
-                    <span style={{ color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 700 }}>
-                      {item.is_suspended ? 'Ditangguhkan' : 'Banned'}
-                    </span>
-                  )}
+                  ) : (() => {
+                    const isPermBanned = Boolean(item.is_blacklisted || item.dormancy_status === 'banned');
+                    if (isPermBanned) {
+                      return (
+                        <span
+                          style={{
+                            padding: '0.12rem 0.5rem',
+                            borderRadius: '999px',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            backgroundColor: isDark ? 'rgba(225, 29, 72, 0.18)' : '#ffe4e6',
+                            color: isDark ? '#fda4af' : '#be123c',
+                            border: `1px solid ${isDark ? 'rgba(225, 29, 72, 0.38)' : '#fda4af'}`
+                          }}
+                        >
+                          Diblokir Permanen
+                        </span>
+                      );
+                    }
+                    let daysRemainingText = '';
+                    if (item.suspended_until) {
+                      const untilMs = new Date(item.suspended_until).getTime();
+                      if (!Number.isNaN(untilMs)) {
+                        const daysLeft = Math.max(0, Math.ceil((untilMs - Date.now()) / 86400000));
+                        daysRemainingText = daysLeft > 0 ? ` (${daysLeft} hr tersisa)` : ' (berakhir hari ini)';
+                      }
+                    }
+                    return (
+                      <span
+                        style={{
+                          padding: '0.12rem 0.5rem',
+                          borderRadius: '999px',
+                          fontSize: '0.7rem',
+                          fontWeight: 800,
+                          backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7',
+                          color: isDark ? '#fbbf24' : '#92400e',
+                          border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.38)' : '#fcd34d'}`
+                        }}
+                      >
+                        Ditangguhkan{daysRemainingText}
+                      </span>
+                    );
+                  })()}
                 </div>
                 {(() => {
                   const fup = resolveStoreFupMetrics(item);
@@ -1932,6 +2079,68 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                     </div>
                   </div>
 
+                  {/* SECTION: STATUS KEPATUHAN (STRIKE) */}
+                  <div>
+                    <span
+                      style={{
+                        fontSize: '0.76rem',
+                        fontWeight: 800,
+                        color: isDark ? '#9ca3af' : '#4b5563',
+                        display: 'block',
+                        marginBottom: '0.5rem',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em'
+                      }}
+                    >
+                      Status Kepatuhan (Strike)
+                    </span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
+                      {(
+                        [
+                          { key: 'all', label: 'Semua' },
+                          { key: 'has_strike', label: 'Memiliki Strike' },
+                          { key: 'clean', label: 'Bersih' }
+                        ] as const
+                      ).map((opt) => {
+                        const isSelected = tempComplianceFilter === opt.key;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => setTempComplianceFilter(opt.key)}
+                            style={{
+                              padding: '0.5rem 0.5rem',
+                              borderRadius: '0.65rem',
+                              fontSize: '0.76rem',
+                              fontWeight: isSelected ? 800 : 500,
+                              minHeight: '44px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              textAlign: 'center',
+                              border: isSelected
+                                ? `1.5px solid ${opt.key === 'has_strike' ? '#d97706' : '#10b981'}`
+                                : `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'}`,
+                              backgroundColor: isSelected
+                                ? opt.key === 'has_strike'
+                                  ? 'rgba(245, 158, 11, 0.15)'
+                                  : (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)')
+                                : (isDark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
+                              color: isSelected
+                                ? opt.key === 'has_strike'
+                                  ? (isDark ? '#fbbf24' : '#92400e')
+                                  : (isDark ? '#34d399' : '#047857')
+                                : (isDark ? '#e5e7eb' : '#374151'),
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* SECTION: CUSTOM DOMAIN */}
                   <div>
                     <span
@@ -2449,7 +2658,12 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               ) : storeDetail?.data ? (
                 (() => {
                   const s = storeDetail.data;
-                  const owner = s.User || {};
+                  const fallbackItem = stores.find((st) => st.id === selectedStoreID);
+                  const rawOwner = s.user || s.User || {};
+                  const owner = {
+                    name: rawOwner.name || storeDetail?.user_name || s.user_name || fallbackItem?.user_name || '',
+                    email: rawOwner.email || storeDetail?.user_email || s.user_email || fallbackItem?.user_email || '',
+                  };
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                       {/* Brand Info */}

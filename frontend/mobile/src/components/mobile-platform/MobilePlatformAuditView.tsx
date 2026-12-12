@@ -1,5 +1,6 @@
 import { RefreshCw, ShieldCheck, Download, CheckCircle2, AlertTriangle, X, Search, History, Shield, ShoppingBag, Store, CreditCard, ShieldAlert, TrendingUp, Server, Activity, User, Loader2, ArrowDown, Check, Copy } from 'lucide-react';
 import { verifyAuditChainApi, exportAuditLogsFile, PLATFORM_AUDIT_CATEGORIES, PLATFORM_AUDIT_ROLES } from '../../../../shared/audit/auditHelpers';
+import { formatAuditActionLabel, formatAuditRoleLabel, formatAuditEntityTypeLabel } from '../../../../shared/admin/humanLabels';
 import { useModalBackHandler } from '../../utils/navigation';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 
@@ -282,7 +283,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
               type="text"
               value={auditSearchInput}
               onChange={(e) => setAuditSearchInput(e.target.value)}
-              placeholder="Cari aksi, deskripsi, atau email aktor..."
+              placeholder="Cari slug, katalog, ID, aktor, aksi..."
               style={{
                 width: '100%',
                 minHeight: '44px',
@@ -546,10 +547,9 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                         <span style={{
                           fontSize: '0.74rem',
                           fontWeight: 800,
-                          color: bluText,
-                          fontFamily: 'monospace'
+                          color: bluText
                         }}>
-                          {log.action || 'system.activity'}
+                          {formatAuditActionLabel(log.action)}
                         </span>
                       </div>
                       <span style={{ fontSize: '0.66rem', color: theme.textMuted, whiteSpace: 'nowrap', fontFamily: 'monospace' }}>
@@ -576,7 +576,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                         width: 'fit-content'
                       }}>
                         <span style={{ fontWeight: 700, color: theme.textMuted }}>Target:</span>
-                        <span style={{ fontWeight: 600 }}>{log.entity_title || log.entity_type}</span>
+                        <span style={{ fontWeight: 600 }}>{log.entity_title || formatAuditEntityTypeLabel(log.entity_type)}</span>
                         {log.entity_id ? <span style={{ color: theme.textMuted }}>#{log.entity_id}</span> : null}
                       </div>
                     )}
@@ -605,7 +605,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                           backgroundColor: log.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(59, 130, 246, 0.12)',
                           color: log.actor_role === 'superadmin' ? redText : bluText
                         }}>
-                          {log.actor_role || 'staf'}
+                          {formatAuditRoleLabel(log.actor_role)}
                         </span>
                       </div>
                       {log.ip_address && (
@@ -767,10 +767,9 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                         <span style={{
                           fontSize: '0.85rem',
                           fontWeight: 800,
-                          color: bluText,
-                          fontFamily: 'monospace'
+                          color: bluText
                         }}>
-                          [{selectedAuditLog.action || 'system.log'}]
+                          {formatAuditActionLabel(selectedAuditLog.action)}
                         </span>
                         <span style={{
                           fontSize: '0.64rem',
@@ -839,7 +838,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                           backgroundColor: selectedAuditLog.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
                           color: selectedAuditLog.actor_role === 'superadmin' ? redText : bluText
                         }}>
-                          {selectedAuditLog.actor_role || 'staf'}
+                          {formatAuditRoleLabel(selectedAuditLog.actor_role)}
                         </span>
                       </div>
                     </div>
@@ -880,7 +879,7 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                           backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#d1fae5',
                           color: isDark ? '#34d399' : '#065f46'
                         }}>
-                          {selectedAuditLog.entity_type || 'Entity'}
+                          {formatAuditEntityTypeLabel(selectedAuditLog.entity_type)}
                         </span>
                         <span style={{ fontSize: '0.78rem', fontWeight: 700, color: theme.textPrimary }}>
                           {selectedAuditLog.entity_title || `ID #${selectedAuditLog.entity_id}`}

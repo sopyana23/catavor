@@ -73,6 +73,7 @@ import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive 
 
 import { createInitialTypeDrafts, type MultiTypeDraftBuffer } from '../utils/catalogDraftBuffer'
 
+import type { BannedStoreSummary } from '../../../shared/compliance/MerchantComplianceComponents'
 import { type UserStoreSummary, isCatalogChooserRoute, isPlatformAdminPathname, checkIsStoreSuspended, getSuspensionCaseId, getFastStoreLogo, isTokenExpired, type ShopSettings, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, getInitialCrudForm, type Fauna, parseWAContacts, getStorefrontDefaultWA } from '../utils/mobileAppConstants'
 
 import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry'
@@ -1260,6 +1261,23 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       return [];
     }
   });
+  const [bannedStores, setBannedStores] = useState<BannedStoreSummary[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem('catavor_banned_stores');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [canCreateStore, setCanCreateStore] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return localStorage.getItem('catavor_can_create_store') !== 'false';
+    } catch {
+      return true;
+    }
+  });
 
   const isSuspendedAccountState = useMemo(() => {
     if (checkIsStoreSuspended(storeSlug)) return true;
@@ -1649,7 +1667,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     notifSecurityCountState, notifSupportCountState, notifBillingCountState, notifSystemCountState, notifTotal, notifUnreadCount, notifications, platformSettings,
     registerPlan, selectedFauna, setActiveTab, setAdminSubTab, setAppliedCoupon, setCouponMsg,
     setGatewayActivationSuccess, setGatewayOrderTerminal, setPortalTab, setSettings, setStoreSlug, setUserStores,
-    setView, settings, showToast, storeSlug, token, userStores,
+    setBannedStores, setCanCreateStore, setView, settings, showToast, storeSlug, token, userStores,
     view,
   }, hookFwdRef);
 
@@ -2915,7 +2933,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setLoginError, setLoginForm, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages,
     setMasterStatuses, setMobileAulaaChannel, setPaymentMethod, setPortalTab, setSelectedFauna, setServerAdminItems, setServerCatalogItems, setSettings,
     setSettingsForm, setShowDiscardConfirmSheet, setShowLightbox, setShowPurchaseOptions, setShareSheetTarget, setShowStoreSwitcherModal, setStoreChooserComplianceAlert,
-    setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setView,
+    setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setBannedStores, setCanCreateStore, setView,
     settings, showStoreSwitcherModal, showToast, sortBy, storeSlug, storeSlugRef,
     ticketPage, token, userStores, view,
   }, hookFwdRef);
@@ -3141,7 +3159,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     adminProductTypeFilter, adminSearch, adminSheetDragY, adminSortBy, adminSubTab, adminUser,
     agreeTerms, agreeTermsError, analyticsData, analyticsLoading, analyticsPeriod, appliedCoupon,
     archiveConfirmModal, attachmentLightbox, aulaaGatewayReady, aulaaGatewayStatus, availableAdminCategories, availableCategories,
-    availableProductTypes, backupPasswordError, backupPasswordForm, backupPasswordLoading, backupPasswordSuccess, cancelDragY,
+    availableProductTypes, backupPasswordError, backupPasswordForm, backupPasswordLoading, backupPasswordSuccess, bannedStores, canCreateStore, cancelDragY,
     catalogMetrics, catalogStickySentinelRef, categorySearch, checkAuthResponse, checkCreateStoreSlug, classFilter,
     clearCrudFieldError, closeAttachmentLightbox, closeCancelModalWithAnimation, closeQuickPolicySheet, closeSheetWithAnimation, closingSheet,
     couponInput, couponMsg, couponValidating, createAdminSheetDragHandlers, createStoreError, createStoreFieldErrors,

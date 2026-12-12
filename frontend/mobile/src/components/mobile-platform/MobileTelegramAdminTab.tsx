@@ -40,6 +40,7 @@ export const MobileTelegramAdminTab: React.FC<MobileTelegramAdminTabProps> = ({
             title={title}
             placeholder={placeholder}
             ariaLabel={ariaLabel}
+            isDark={isDark}
           />
         )}
       />

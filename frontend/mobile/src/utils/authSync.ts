@@ -513,6 +513,12 @@ export async function trySilentCookieRefresh(options?: { forceFresh?: boolean })
             if (Array.isArray(data?.stores) && (!hadSessionBefore || localStorage.getItem('catavor_stores') === null)) {
               localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
             }
+            if (Array.isArray(data?.banned_stores)) {
+              localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores));
+            }
+            if (typeof data?.can_create_store === 'boolean') {
+              localStorage.setItem('catavor_can_create_store', data.can_create_store ? 'true' : 'false');
+            }
           } catch {}
           if (!hadSessionBefore || Boolean(res.headers.get('X-Refreshed-Token'))) {
             broadcastAuthEvent({

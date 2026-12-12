@@ -34,6 +34,8 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
   const {
     POLICY_TAB_LABELS,
     adminUser,
+    bannedStores,
+    canCreateStore,
     cancelDragY,
     checkCreateStoreSlug,
     closeCancelModalWithAnimation,
@@ -747,6 +749,8 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
             isOpen={Boolean(token) && showStoreSwitcherModal}
           user={adminUser}
           stores={userStores}
+          bannedStores={bannedStores}
+          canCreateStore={canCreateStore}
           activeSlug={(() => {
             if (storeChooserComplianceAlert) return null;
             const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));

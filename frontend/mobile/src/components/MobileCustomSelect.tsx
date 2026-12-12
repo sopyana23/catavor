@@ -33,6 +33,7 @@ export interface MobileCustomSelectProps {
   ariaLabel?: string;
   interceptBack?: boolean;
   zIndex?: number;
+  isDark?: boolean;
 }
 
 interface SheetPickerRequest {
@@ -90,12 +91,13 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
     );
   }, [options, searchQuery]);
 
-  const inputBg = isDark ? 'var(--bg-deep, #090d16)' : '#f8fafc';
+  const inputBg = isDark ? '#090d16' : '#f8fafc';
   const inputBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1';
-  const idleRowBg = isDark ? 'rgba(255, 255, 255, 0.02)' : '#ffffff';
+  const idleRowBg = isDark ? 'rgba(255, 255, 255, 0.03)' : '#ffffff';
   const idleRowBorder = isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0';
-  const primaryText = isDark ? 'var(--text-primary, #f8fafc)' : '#0f172a';
-  const mutedText = isDark ? 'var(--text-muted, #94a3b8)' : '#64748b';
+  const primaryText = isDark ? '#f8fafc' : '#0f172a';
+  const mutedText = isDark ? '#94a3b8' : '#64748b';
+  const selectedText = isDark ? '#60a5fa' : '#1d4ed8';
 
   return (
     <>
@@ -185,7 +187,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                   backgroundColor: isSelected
                     ? 'rgba(37, 99, 235, 0.12)'
                     : idleRowBg,
-                  color: isSelected ? 'var(--primary-strong, #1d4ed8)' : primaryText,
+                  color: isSelected ? selectedText : primaryText,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -223,7 +225,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                         padding: '0.12rem 0.5rem',
                         borderRadius: '999px',
                         backgroundColor: isSelected ? 'rgba(37, 99, 235, 0.18)' : (isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9'),
-                        color: isSelected ? 'var(--primary-strong, #1d4ed8)' : mutedText
+                        color: isSelected ? selectedText : mutedText
                       }}
                     >
                       {opt.count}
@@ -469,6 +471,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
   ariaLabel,
   interceptBack = true,
   zIndex = 200000,
+  isDark,
 }) => {
   const sheetStack = useContext(MobileSheetStackContext);
   const [isOpen, setIsOpen] = useState(false);
@@ -480,6 +483,24 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
   const dragYRef = useRef(0);
   const isClosingRef = useRef(false);
   const selectId = useId();
+
+  const resolvedIsDark = useMemo(() => {
+    void isOpen;
+    if (typeof isDark === 'boolean') return isDark;
+    if (typeof document !== 'undefined') {
+      const portalEl = document.querySelector('[data-portal-theme]');
+      if (portalEl) {
+        return portalEl.getAttribute('data-portal-theme') === 'dark';
+      }
+      const docTheme = document.documentElement.getAttribute('data-theme');
+      if (docTheme === 'dark') return true;
+      if (docTheme === 'light') return false;
+      if (document.documentElement.classList.contains('dark') || document.body.classList.contains('dark')) {
+        return true;
+      }
+    }
+    return false;
+  }, [isDark, isOpen]);
 
   // Find currently selected option
   const selectedOption = useMemo(
@@ -692,12 +713,12 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
               margin: '0 auto',
               maxHeight: '90dvh',
               overflow: 'visible',
-              backgroundColor: 'var(--bg-card, #0f172a)',
+              backgroundColor: resolvedIsDark ? '#0f172a' : '#ffffff',
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
-              border: '1px solid var(--border-strong, rgba(255, 255, 255, 0.15))',
+              border: `1px solid ${resolvedIsDark ? 'rgba(148, 163, 184, 0.22)' : '#e2e8f0'}`,
               borderBottom: 'none',
-              boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.5)',
+              boxShadow: resolvedIsDark ? '0 -10px 40px rgba(0, 0, 0, 0.55)' : '0 -10px 36px rgba(15, 23, 42, 0.16)',
               display: 'flex',
               flexDirection: 'column',
               paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
@@ -716,7 +737,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
                 right: 0,
                 bottom: '-64px',
                 height: '65px',
-                backgroundColor: 'var(--bg-card, #0f172a)',
+                backgroundColor: resolvedIsDark ? '#0f172a' : '#ffffff',
                 pointerEvents: 'none'
               }}
             />
@@ -754,7 +775,9 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
                      translucent-white bar sat at 1.00:1 contrast — literally
                      invisible. Use a slate tone that clears 3:1 against white and
                      darkens while the finger is down to signal the grab. */
-                  backgroundColor: isDragging ? 'rgba(51, 65, 85, 0.92)' : 'rgba(71, 85, 105, 0.78)',
+                  backgroundColor: resolvedIsDark
+                    ? (isDragging ? 'rgba(203, 213, 225, 0.85)' : 'rgba(148, 163, 184, 0.45)')
+                    : (isDragging ? 'rgba(51, 65, 85, 0.92)' : 'rgba(71, 85, 105, 0.78)'),
                   transition: 'background-color 0.15s ease, transform 0.15s ease',
                   transform: isDragging ? 'scaleX(1.12)' : 'scaleX(1)'
                 }}
@@ -772,7 +795,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
                 alignItems: 'center',
                 gap: '0.3rem',
                 padding: '0 1.25rem 0.75rem 1.25rem',
-                borderBottom: '1px solid var(--border-light, rgba(255, 255, 255, 0.08))',
+                borderBottom: `1px solid ${resolvedIsDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'}`,
                 touchAction: 'none'
               }}
               onTouchStart={(e) => handleDragStart(e.touches[0].clientY)}
@@ -810,7 +833,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
                     fontWeight: 750,
                     lineHeight: 1.25,
                     textAlign: 'center',
-                    color: 'var(--text-primary, #0f172a)',
+                    color: resolvedIsDark ? '#f8fafc' : '#0f172a',
                     letterSpacing: '-0.011em'
                   }}
                 >
@@ -822,7 +845,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
                       fontSize: '0.75rem',
                       lineHeight: 1.35,
                       textAlign: 'center',
-                      color: 'var(--text-muted, #64748b)',
+                      color: resolvedIsDark ? '#94a3b8' : '#64748b',
                       maxWidth: '30ch'
                     }}
                   >
@@ -840,7 +863,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               onSelect={handleSelect}
-              isDark={true}
+              isDark={resolvedIsDark}
             />
           </div>
         </div>,

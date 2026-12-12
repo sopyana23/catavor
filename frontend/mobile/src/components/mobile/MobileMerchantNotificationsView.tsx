@@ -1,5 +1,6 @@
 import { Copy, ArrowRight, Check, MessageSquare, Scale, Trash2, Bell, RefreshCw, Clock, Search, X, Loader, Edit3, FileText, ChevronRight, Layers, ExternalLink, ChevronDown } from 'lucide-react';
 import { normalizeNotification, getMobileNotificationDescription } from '../../utils/notificationHelpers';
+import { classifyMerchantNotificationBucket } from '../../../../shared/broadcast/notificationHelpers';
 import { FormattedText } from '../FormattedText';
 import React from 'react';
 
@@ -1285,8 +1286,8 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                           <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                                           <input
                                             type="text"
-                                            aria-label="Cari judul, pesan, atau topik notifikasi"
-                                            placeholder="Cari judul, pesan, atau topik notifikasi..."
+                                            aria-label="Cari notifikasi"
+                                            placeholder="Cari notifikasi..."
                                             value={notifSearchQuery}
                                             onChange={(e) => setNotifSearchQuery(e.target.value)}
                                             style={{
@@ -1317,15 +1318,34 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                         {/* Action Bar / High-Contrast Filter Tabs */}
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                                           <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', overflowX: 'auto', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
-                                            {[
-                                              { id: 'all', label: 'Semua', count: totalNotificationsCount },
-                                              { id: 'unread', label: 'Belum Dibaca', count: unreadCount, badgeColor: '#ef4444', badgeText: 'var(--status-danger-text, #b91c1c)' },
-                                              { id: 'security', label: 'Keamanan', count: notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
-                                              { id: 'support', label: 'Bantuan', count: notifSupportCount, badgeColor: '#0284c7', badgeText: 'var(--status-info-text, #0369a1)' },
-                                              { id: 'billing', label: 'Tagihan', count: notifBillingCount, badgeColor: '#b45309', badgeText: 'var(--status-warning-text, #b45309)' },
-                                              { id: 'system', label: 'Info & Panduan', count: notifSystemCount },
-                                              { id: 'read', label: 'Terbaca', count: readCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' }
-                                            ].map((tab) => {
+                                            {(() => {
+                                              const trimmedSearch = notifSearchQuery.trim().toLowerCase();
+                                              const searchMatched = trimmedSearch
+                                                ? notifications.filter((n: any) =>
+                                                    (n.title && n.title.toLowerCase().includes(trimmedSearch)) ||
+                                                    (n.message && n.message.toLowerCase().includes(trimmedSearch)) ||
+                                                    (n.category && n.category.toLowerCase().includes(trimmedSearch)) ||
+                                                    (n.store_title && n.store_title.toLowerCase().includes(trimmedSearch)) ||
+                                                    (n.store_slug && n.store_slug.toLowerCase().includes(trimmedSearch))
+                                                  )
+                                                : null;
+                                              const tabAllCount = searchMatched ? searchMatched.length : totalNotificationsCount;
+                                              const tabUnreadCount = searchMatched ? searchMatched.filter((n: any) => !n.read).length : unreadCount;
+                                              const tabReadCount = searchMatched ? searchMatched.filter((n: any) => Boolean(n.read)).length : readCount;
+                                              const tabSecurityCount = searchMatched ? searchMatched.filter((n: any) => classifyMerchantNotificationBucket(n) === 'security').length : notifSecurityCount;
+                                              const tabSupportCount = searchMatched ? searchMatched.filter((n: any) => classifyMerchantNotificationBucket(n) === 'support').length : notifSupportCount;
+                                              const tabBillingCount = searchMatched ? searchMatched.filter((n: any) => classifyMerchantNotificationBucket(n) === 'billing').length : notifBillingCount;
+                                              const tabSystemCount = searchMatched ? searchMatched.filter((n: any) => classifyMerchantNotificationBucket(n) === 'system').length : notifSystemCount;
+                                              return [
+                                                { id: 'all', label: 'Semua', count: tabAllCount },
+                                                { id: 'unread', label: 'Belum Dibaca', count: tabUnreadCount, badgeColor: '#ef4444', badgeText: 'var(--status-danger-text, #b91c1c)' },
+                                                { id: 'security', label: 'Keamanan', count: tabSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
+                                                { id: 'support', label: 'Bantuan', count: tabSupportCount, badgeColor: '#0284c7', badgeText: 'var(--status-info-text, #0369a1)' },
+                                                { id: 'billing', label: 'Tagihan', count: tabBillingCount, badgeColor: '#b45309', badgeText: 'var(--status-warning-text, #b45309)' },
+                                                { id: 'system', label: 'Info & Panduan', count: tabSystemCount },
+                                                { id: 'read', label: 'Terbaca', count: tabReadCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' }
+                                              ];
+                                            })().map((tab) => {
                                               const isActive = (tab.id === 'all' && notifFilter === 'all' && notifCategoryFilter === 'all') ||
                                                 (tab.id === 'unread' && (notifFilter === 'unread' || notifCategoryFilter === 'unread')) ||
                                                 (tab.id === 'read' && (notifFilter === 'read' || notifCategoryFilter === 'read')) ||
@@ -1561,7 +1581,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                 <div style={{ flex: 1, minWidth: 0 }}>
                                                   {/* Top Meta Line: Category Badge & Timestamp */}
                                                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', minWidth: 0 }}>
                                                       {!item.read && (
                                                         <span style={{
                                                           width: '7px',
@@ -1585,6 +1605,23 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                       }}>
                                                         {isBannedNotif ? 'KEAMANAN • SANKSI FATAL' : norm.category}
                                                       </span>
+                                                      {(item.store_title || item.store_slug) && (
+                                                        <span style={{
+                                                          fontSize: '0.62rem',
+                                                          fontWeight: 700,
+                                                          padding: '0.12rem 0.45rem',
+                                                          borderRadius: '0.35rem',
+                                                          backgroundColor: 'var(--bg-deep)',
+                                                          color: 'var(--text-secondary)',
+                                                          border: '1px solid var(--border-light)',
+                                                          maxWidth: '140px',
+                                                          overflow: 'hidden',
+                                                          textOverflow: 'ellipsis',
+                                                          whiteSpace: 'nowrap'
+                                                        }}>
+                                                          {item.store_title || `@${item.store_slug}`}
+                                                        </span>
+                                                      )}
                                                     </div>
 
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>

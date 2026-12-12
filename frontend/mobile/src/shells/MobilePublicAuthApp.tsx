@@ -1,8 +1,9 @@
-import React, { lazy, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Ban,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -15,6 +16,11 @@ import '../styles/publicLanding.css';
 import { COOKIE_SESSION_MARKER } from '../../../shared/auth/cookieSession';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
+import {
+  MerchantBannedExplanationModal,
+  type BannedStoreSummary,
+} from '../../../shared/compliance/MerchantComplianceComponents';
+import { focusFieldByKey, validateLoginFields } from '../../../shared/validation/commonFormValidation';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import { usePublicLoginController } from '../../../shared/auth/usePublicLoginController';
@@ -84,11 +90,108 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
     onSwitchToFullWorkspace,
   });
 
+  const [bannedLoginStores, setBannedLoginStores] = useState<BannedStoreSummary[]>([]);
+  const [inspectingBannedStore, setInspectingBannedStore] = useState<BannedStoreSummary | null>(null);
+  const [localLoginBusy, setLocalLoginBusy] = useState(false);
+
   useModalBackHandler({
     isOpen: auth.showForgotModal,
     onClose: () => auth.setShowForgotModal(false),
     modalId: 'mobile_public_auth_forgot_password',
   });
+
+  useModalBackHandler({
+    isOpen: Boolean(inspectingBannedStore),
+    onClose: () => setInspectingBannedStore(null),
+    modalId: 'mobile_public_auth_banned_explanation',
+  });
+
+  const handleMobileLoginSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      auth.setLoginError(null);
+      auth.setLoginNotice(null);
+      auth.setLoginRedirectPortal(null);
+      setBannedLoginStores([]);
+
+      const validation = validateLoginFields({ email: auth.email, password: auth.password });
+      if (!validation.valid) {
+        auth.setFieldErrors(validation.errors);
+        if (validation.firstErrorKey) {
+          focusFieldByKey(`login_${validation.firstErrorKey}`, document);
+        }
+        return;
+      }
+
+      auth.setFieldErrors({});
+      setLocalLoginBusy(true);
+      try {
+        const res = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-Auth-Portal': 'merchant',
+            ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
+          },
+          body: JSON.stringify({
+            email: auth.email,
+            password: auth.password,
+            portal: 'merchant',
+            store_slug: storeSlug || '',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.success && data?.mfa_required) {
+          auth.setMfaChallenge({
+            challenge: data.challenge,
+            email: auth.email,
+            slug: storeSlug || '',
+          });
+          return;
+        }
+        if (
+          res.ok &&
+          data?.success &&
+          (data?.mfa_setup_required || data?.requires_2fa_setup) &&
+          data?.setup_token
+        ) {
+          auth.setMfaSetupPending({
+            setupToken: data.setup_token,
+            email: auth.email,
+            slug: storeSlug || '',
+          });
+          return;
+        }
+        if (res.ok && data?.success && data?.user) {
+          if (Array.isArray(data?.banned_stores)) {
+            try { localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores)); } catch {}
+          }
+          if (typeof data?.can_create_store === 'boolean') {
+            try { localStorage.setItem('catavor_can_create_store', data.can_create_store ? 'true' : 'false'); } catch {}
+          }
+          auth.finalizeAuthenticatedSession(data);
+          return;
+        }
+        if (
+          res.status === 403 &&
+          (data?.code === 'ACCOUNT_BANNED' || data?.code === 'ALL_STORES_BANNED' || data?.code === 'USER_BLACKLISTED') &&
+          Array.isArray(data?.banned_stores) &&
+          data.banned_stores.length > 0
+        ) {
+          setBannedLoginStores(data.banned_stores);
+        }
+        auth.setLoginError(data?.message || 'Email atau password tidak sesuai.');
+        auth.setLoginRedirectPortal(data?.redirect_portal || null);
+      } catch {
+        auth.setLoginError('Gagal menghubungi server. Periksa koneksi internet Anda.');
+      } finally {
+        setLocalLoginBusy(false);
+      }
+    },
+    [auth, storeSlug],
+  );
 
   const warmedWorkspaceRef = useRef(false);
   const warmWorkspaceOnce = useCallback(() => {
@@ -277,6 +380,42 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
               >
                 <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
                 <span>{auth.loginNotice}</span>
+                {bannedLoginStores.length > 0 && (
+                  <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px dashed rgba(239, 68, 68, 0.3)', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {bannedLoginStores.map((bStore) => (
+                      <button
+                        key={`login-banned-${bStore.id}-${bStore.slug}`}
+                        type="button"
+                        onClick={() => setInspectingBannedStore(bStore)}
+                        style={{
+                          width: '100%',
+                          minHeight: '44px',
+                          padding: '0.55rem 0.8rem',
+                          borderRadius: '0.55rem',
+                          backgroundColor: isStoreScoped ? 'rgba(225, 29, 72, 0.18)' : '#ffffff',
+                          color: isStoreScoped ? '#fda4af' : '#be123c',
+                          border: '1px solid rgba(225, 29, 72, 0.4)',
+                          fontWeight: 700,
+                          fontSize: '0.76rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.5rem',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                          <Ban size={14} style={{ flexShrink: 0 }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            Penjelasan: {bStore.store_title || bStore.slug} (@{bStore.slug})
+                          </span>
+                        </span>
+                        <ArrowRight size={14} style={{ flexShrink: 0 }} />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -329,6 +468,42 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
                     </button>
                   </div>
                 )}
+                {bannedLoginStores.length > 0 && (
+                  <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px dashed rgba(239, 68, 68, 0.3)', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {bannedLoginStores.map((bStore) => (
+                      <button
+                        key={`login-banned-${bStore.id}-${bStore.slug}`}
+                        type="button"
+                        onClick={() => setInspectingBannedStore(bStore)}
+                        style={{
+                          width: '100%',
+                          minHeight: '44px',
+                          padding: '0.55rem 0.8rem',
+                          borderRadius: '0.55rem',
+                          backgroundColor: isStoreScoped ? 'rgba(225, 29, 72, 0.18)' : '#ffffff',
+                          color: isStoreScoped ? '#fda4af' : '#be123c',
+                          border: '1px solid rgba(225, 29, 72, 0.4)',
+                          fontWeight: 700,
+                          fontSize: '0.76rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.5rem',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                          <Ban size={14} style={{ flexShrink: 0 }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            Penjelasan: {bStore.store_title || bStore.slug} (@{bStore.slug})
+                          </span>
+                        </span>
+                        <ArrowRight size={14} style={{ flexShrink: 0 }} />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -373,7 +548,7 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
               <div style={{ flex: 1, height: '1px', backgroundColor: isStoreScoped ? 'var(--border-light)' : '#e2e8f0' }} />
             </div>
 
-            <form noValidate onSubmit={auth.handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form noValidate onSubmit={handleMobileLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div data-field-key="login_email">
                 <label
                   htmlFor="mobile-portal-login-email"
@@ -505,7 +680,7 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
 
               <button
                 type="submit"
-                disabled={auth.loginLoading}
+                disabled={auth.loginLoading || localLoginBusy}
                 style={{
                   width: '100%',
                   minHeight: '48px',
@@ -516,14 +691,14 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
                   fontWeight: 800,
                   fontSize: '0.88rem',
                   border: 'none',
-                  cursor: auth.loginLoading ? 'not-allowed' : 'pointer',
+                  cursor: (auth.loginLoading || localLoginBusy) ? 'not-allowed' : 'pointer',
                   boxShadow: isStoreScoped
                     ? '0 4px 14px var(--primary-glow)'
                     : '0 4px 14px rgba(37, 99, 235, 0.3)',
                   transition: 'all 0.15s ease',
                 }}
               >
-                {auth.loginLoading ? 'Memproses...' : 'Masuk Dashboard'}
+                {(auth.loginLoading || localLoginBusy) ? 'Memproses...' : 'Masuk Dashboard'}
               </button>
 
               <button
@@ -577,6 +752,42 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
                 >
                   Daftar Gratis
                 </button>
+                {bannedLoginStores.length > 0 && (
+                  <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px dashed rgba(239, 68, 68, 0.3)', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {bannedLoginStores.map((bStore) => (
+                      <button
+                        key={`login-banned-${bStore.id}-${bStore.slug}`}
+                        type="button"
+                        onClick={() => setInspectingBannedStore(bStore)}
+                        style={{
+                          width: '100%',
+                          minHeight: '44px',
+                          padding: '0.55rem 0.8rem',
+                          borderRadius: '0.55rem',
+                          backgroundColor: isStoreScoped ? 'rgba(225, 29, 72, 0.18)' : '#ffffff',
+                          color: isStoreScoped ? '#fda4af' : '#be123c',
+                          border: '1px solid rgba(225, 29, 72, 0.4)',
+                          fontWeight: 700,
+                          fontSize: '0.76rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.5rem',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                          <Ban size={14} style={{ flexShrink: 0 }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            Penjelasan: {bStore.store_title || bStore.slug} (@{bStore.slug})
+                          </span>
+                        </span>
+                        <ArrowRight size={14} style={{ flexShrink: 0 }} />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -627,6 +838,12 @@ export const MobilePublicAuthApp: React.FC<MobilePublicAuthAppProps> = ({
           />
         </React.Suspense>
       )}
+      <MerchantBannedExplanationModal
+        store={inspectingBannedStore}
+        onClose={() => setInspectingBannedStore(null)}
+        device="mobile"
+        isDark={false}
+      />
     </ErrorBoundary>
   );
 };
