@@ -422,11 +422,14 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="mobile" mode="detail" />
   );
 
-  if (!ctrl.error && ctrl.isDetailActive && !ctrl.selectedFauna) {
+  const hasPendingDetailParam =
+    typeof window !== 'undefined' && /[?&]item=\d+/i.test(window.location.search);
+
+  if (!ctrl.error && (ctrl.isDetailActive || (ctrl.loading && hasPendingDetailParam)) && !ctrl.selectedFauna) {
     return mobileDetailSkeletonNode;
   }
 
-  if (!ctrl.error && ctrl.loading && ctrl.activeTab === 'catalog') {
+  if (!ctrl.error && ctrl.loading && ctrl.activeTab === 'catalog' && !hasPendingDetailParam) {
     return mobileCatalogSkeletonNode;
   }
 

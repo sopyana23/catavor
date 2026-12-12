@@ -358,11 +358,14 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="desktop" mode="detail" />
   );
 
-  if (!ctrl.error && ctrl.isDetailActive && !ctrl.selectedFauna) {
+  const hasPendingDetailParam =
+    typeof window !== 'undefined' && /[?&]item=\d+/i.test(window.location.search);
+
+  if (!ctrl.error && (ctrl.isDetailActive || (ctrl.loading && hasPendingDetailParam)) && !ctrl.selectedFauna) {
     return desktopDetailSkeletonNode;
   }
 
-  if (!ctrl.error && ctrl.loading && ctrl.activeTab === 'catalog') {
+  if (!ctrl.error && ctrl.loading && ctrl.activeTab === 'catalog' && !hasPendingDetailParam) {
     return desktopCatalogSkeletonNode;
   }
 
