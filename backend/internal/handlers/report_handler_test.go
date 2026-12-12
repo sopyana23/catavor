@@ -188,13 +188,15 @@ func TestReportUpdateStatus_LongAdminNotesBoundedActionURL(t *testing.T) {
 	mustCreate(t, db, &rpt)
 
 	longNotes := strings.Repeat("Catatan peninjauan sangat panjang dengan simbol & ? = dan spasi. ", 40) // >2500 chars
+	internalOnlyNote := "INTERNAL_AUDIT_ONLY_DO_NOT_LEAK_TO_MERCHANT"
 	res := call(t, app, "PUT", fmt.Sprintf("/api/admin/reports/%d", rpt.ID), map[string]any{
-		"status":       "action_taken",
-		"action_taken": "item_needs_fix",
-		"admin_notes":  longNotes,
+		"status":          "action_taken",
+		"action_taken":    "item_needs_fix",
+		"official_reason": longNotes,
+		"admin_notes":     internalOnlyNote,
 	})
 	if res.Status != http.StatusOK {
-		t.Fatalf("UpdateStatus with long admin_notes failed: status=%d raw=%s", res.Status, res.Raw)
+		t.Fatalf("UpdateStatus with long official_reason failed: status=%d raw=%s", res.Status, res.Raw)
 	}
 
 	var notif models.Notification
@@ -208,7 +210,10 @@ func TestReportUpdateStatus_LongAdminNotesBoundedActionURL(t *testing.T) {
 		t.Fatalf("action_url must not embed notes query param: %s", notif.ActionURL)
 	}
 	if !strings.Contains(notif.DetailContent, "Catatan peninjauan sangat panjang") {
-		t.Fatalf("expected full reviewer notes preserved in detail_content")
+		t.Fatalf("expected full official_reason preserved in detail_content")
+	}
+	if strings.Contains(notif.DetailContent, internalOnlyNote) {
+		t.Fatalf("internal admin_notes leaked into merchant detail_content")
 	}
 }
 

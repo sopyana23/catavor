@@ -48,7 +48,12 @@ func RunSupportLifecycle(db *gorm.DB, strg storage.StorageService, origin, actor
 			if err := tx.Model(&ticket).Updates(updates).Error; err != nil {
 				return err
 			}
-			if err := tx.Create(&models.SupportMessage{TicketID: ticket.ID, SenderID: ticket.UserID, SenderType: "system", Message: message, CreatedAt: start}).Error; err != nil {
+			var systemSenderID uint = ticket.UserID
+			var firstAdmin models.User
+			if err := tx.Select("id").Where("platform_role IN ?", []string{"superadmin", "support"}).Order("id ASC").First(&firstAdmin).Error; err == nil && firstAdmin.ID > 0 {
+				systemSenderID = firstAdmin.ID
+			}
+			if err := tx.Create(&models.SupportMessage{TicketID: ticket.ID, SenderID: systemSenderID, SenderType: "system", Message: message, CreatedAt: start}).Error; err != nil {
 				return err
 			}
 		}

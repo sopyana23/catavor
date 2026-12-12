@@ -55,11 +55,11 @@ type CreateReportRequest struct {
 
 // GenerateReportNumber generates a unique, human-readable ticket reference e.g. RPT-20260829-AB12C
 func GenerateReportNumber() string {
-	now := time.Now().UTC()
+	nowWIB := services.NowWIB()
 	b := make([]byte, 3)
 	_, _ = rand.Read(b)
 	randHex := strings.ToUpper(hex.EncodeToString(b))
-	return fmt.Sprintf("RPT-%s-%s", now.Format("20060102"), randHex)
+	return fmt.Sprintf("RPT-%s-%s", nowWIB.Format("20060102"), randHex)
 }
 
 // InvalidateReportMetricsCache purges cached moderation counts in Redis on new reports or status updates
@@ -107,8 +107,8 @@ func GetReportMetrics(db *gorm.DB) map[string]int64 {
 	db.Model(&models.Report{}).Where("status = ?", "pending").Count(&pendingCount)
 	db.Model(&models.Report{}).Where("status = ?", "investigating").Count(&investigatingCount)
 	db.Model(&models.Report{}).Where("status = ?", "re_review").Count(&reReviewCount)
-	db.Model(&models.Report{}).Where("status = ? AND COALESCE(action_taken, '') != 'catalog_banned'", "action_taken").Count(&actionCount)
-	db.Model(&models.Report{}).Where("status = ? OR action_taken = 'catalog_banned'", "banned").Count(&bannedCount)
+	db.Model(&models.Report{}).Where("status = ? AND COALESCE(action_taken, '') NOT IN ('catalog_banned', 'account_banned')", "action_taken").Count(&actionCount)
+	db.Model(&models.Report{}).Where("status = ? OR action_taken IN ('catalog_banned', 'account_banned')", "banned").Count(&bannedCount)
 	db.Model(&models.Report{}).Where("status = ?", "dismissed").Count(&dismissedCount)
 	db.Model(&models.Report{}).Where("status = ?", "resolved").Count(&resolvedCount)
 	db.Model(&models.Report{}).Where("target_type NOT IN ?", []string{"catalog", "store"}).Count(&itemCount)
@@ -505,7 +505,7 @@ func (h *ReportHandler) CreateReport(c *fiber.Ctx) error {
 		if report.TargetType == "item" && report.ItemName != "" {
 			targetName = report.ItemName
 		}
-		reportedAtStr := report.CreatedAt.Format("02 Jan 2006 15:04 WIB")
+		reportedAtStr := services.FormatWIB(report.CreatedAt, "02 Jan 2006 15:04") + " WIB"
 		repSubject, repHTML := services.BuildReporterReceivedEmail(
 			report.ReportNumber,
 			report.TargetType,
@@ -558,7 +558,13 @@ func (h *ReportHandler) Index(c *fiber.Ctx) error {
 
 	status := strings.TrimSpace(c.Query("status"))
 	if status != "" && status != "all" {
-		query = query.Where("status = ?", status)
+		if status == "banned" {
+			query = query.Where("(status = ? OR action_taken IN ('catalog_banned', 'account_banned'))", "banned")
+		} else if status == "action_taken" {
+			query = query.Where("status = ? AND COALESCE(action_taken, '') NOT IN ('catalog_banned', 'account_banned')", "action_taken")
+		} else {
+			query = query.Where("status = ?", status)
+		}
 	}
 
 	reasonCat := strings.TrimSpace(c.Query("reason_category"))
@@ -785,10 +791,13 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 	}
 
 	var req struct {
-		Status           string `json:"status"`
-		AdminNotes       string `json:"admin_notes"`
-		ActionTaken      string `json:"action_taken"`
-		ApplyEnforcement *bool  `json:"apply_enforcement"`
+		Status              string `json:"status"`
+		AdminNotes          string `json:"admin_notes"`
+		InternalNotes       string `json:"internal_notes"`
+		OfficialReason      string `json:"official_reason"`
+		SuspendDurationDays int    `json:"suspend_duration_days"`
+		ActionTaken         string `json:"action_taken"`
+		ApplyEnforcement    *bool  `json:"apply_enforcement"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -798,6 +807,8 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		})
 	}
 
+	prevActionTaken := report.ActionTaken
+	prevStatus := report.Status
 	newStatus := report.Status
 	if req.Status != "" {
 		newStatus = strings.ToLower(strings.TrimSpace(security.SanitizePlainText(req.Status, 50)))
@@ -810,9 +821,26 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		}
 	}
 
+	// Strict separation (#14): admin_notes / internal_notes is strictly for internal audit trail and NEVER sent to merchant emails/notifications.
+	// Only official_reason is delivered to merchant-facing channels.
 	adminNotes := report.AdminNotes
-	if req.AdminNotes != "" {
+	if strings.TrimSpace(req.InternalNotes) != "" {
+		adminNotes = security.SanitizeRichText(req.InternalNotes, 5000)
+	} else if strings.TrimSpace(req.AdminNotes) != "" {
 		adminNotes = security.SanitizeRichText(req.AdminNotes, 5000)
+	}
+
+	officialReason := report.OfficialReason
+	if strings.TrimSpace(req.OfficialReason) != "" {
+		officialReason = security.SanitizeRichText(req.OfficialReason, 2000)
+	}
+
+	suspendDurationDays := req.SuspendDurationDays
+	if suspendDurationDays < 0 {
+		suspendDurationDays = 0
+	}
+	if suspendDurationDays > 365 {
+		suspendDurationDays = 365
 	}
 
 	actionTaken := report.ActionTaken
@@ -919,8 +947,8 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		}
 	}
 
-	// Idempotency guard: If this report was already processed with identical status, action_taken, and admin_notes, prevent duplicate execution
-	if report.Status == newStatus && report.ActionTaken == actionTaken && report.AdminNotes == adminNotes && report.ReviewedAt != nil {
+	// Idempotency guard: If this report was already processed with identical status, action_taken, notes, and official_reason, prevent duplicate execution
+	if report.Status == newStatus && report.ActionTaken == actionTaken && report.AdminNotes == adminNotes && report.OfficialReason == officialReason && report.ReviewedAt != nil {
 		return c.JSON(fiber.Map{
 			"success": true,
 			"message": "Tindakan moderasi telah diproses sebelumnya.",
@@ -968,14 +996,21 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		}
 	}
 
-	// Capture all unique reporter emails for post-decision resolution dispatch (including multi-reporters)
-	reporterMap := make(map[string]string) // email -> reportNumber
+	// Capture all unique reporter emails with each report's ORIGINAL reason_label so multi-report resolution never mutates case categories (#15)
+	type reporterOutcomeTarget struct {
+		ReportNumber string
+		ReasonLabel  string
+	}
+	reporterMap := make(map[string]reporterOutcomeTarget) // email -> {reportNumber, reasonLabel}
 	if strings.TrimSpace(report.ReporterEmail) != "" {
-		reporterMap[strings.ToLower(strings.TrimSpace(report.ReporterEmail))] = report.ReportNumber
+		reporterMap[strings.ToLower(strings.TrimSpace(report.ReporterEmail))] = reporterOutcomeTarget{
+			ReportNumber: report.ReportNumber,
+			ReasonLabel:  report.ReasonLabel,
+		}
 	}
 
 	var relatedReports []models.Report
-	relQ := h.db.Select("id, report_number, reporter_email").
+	relQ := h.db.Select("id, report_number, reporter_email, reason_label").
 		Where("store_id = ? AND id != ? AND status IN ('pending', 'investigating', 're_review')", report.StoreID, report.ID)
 	if report.TargetType == "item" && targetProductID != nil && *targetProductID > 0 {
 		relQ = relQ.Where("target_type = 'item' AND (product_id = ? OR fauna_id = ?)", *targetProductID, *targetProductID)
@@ -989,10 +1024,27 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 			em := strings.ToLower(strings.TrimSpace(rr.ReporterEmail))
 			if em != "" {
 				if _, exists := reporterMap[em]; !exists {
-					reporterMap[em] = rr.ReportNumber
+					rrReason := strings.TrimSpace(rr.ReasonLabel)
+					if rrReason == "" {
+						rrReason = report.ReasonLabel
+					}
+					reporterMap[em] = reporterOutcomeTarget{
+						ReportNumber: rr.ReportNumber,
+						ReasonLabel:  rrReason,
+					}
 				}
 			}
 		}
+	}
+
+	effectiveSuspendDays := suspendDurationDays
+	if actionTaken == "catalog_suspended" && effectiveSuspendDays <= 0 {
+		effectiveSuspendDays = 7
+	}
+	merchantFacingReason := strings.TrimSpace(officialReason)
+	productModReason := merchantFacingReason
+	if productModReason == "" {
+		productModReason = report.ReasonLabel
 	}
 
 	// 1. ACID DATABASE TRANSACTION (TRY - CATCH - AUTO-ROLLBACK)
@@ -1000,6 +1052,10 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		// A. Update current report
 		report.Status = newStatus
 		report.AdminNotes = adminNotes
+		report.OfficialReason = merchantFacingReason
+		if effectiveSuspendDays > 0 {
+			report.SuspendDurationDays = effectiveSuspendDays
+		}
 		report.ActionTaken = actionTaken
 		report.ReviewedAt = &now
 		report.ReviewedBy = actorUserID
@@ -1019,11 +1075,12 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 			bulkUpdateQ = bulkUpdateQ.Where("target_type = 'catalog'")
 		}
 		if err := bulkUpdateQ.Updates(map[string]interface{}{
-			"status":       newStatus,
-			"action_taken": actionTaken,
-			"reviewed_at":  &now,
-			"reviewed_by":  actorUserID,
-			"admin_notes":  adminNotes,
+			"status":          newStatus,
+			"action_taken":    actionTaken,
+			"reviewed_at":     &now,
+			"reviewed_by":     actorUserID,
+			"admin_notes":     adminNotes,
+			"official_reason": merchantFacingReason,
 		}).Error; err != nil {
 			return err
 		}
@@ -1060,7 +1117,7 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 					updates := map[string]interface{}{
 						"is_active":             false,
 						"moderation_status":     "banned",
-						"moderation_reason":     adminNotes,
+						"moderation_reason":     productModReason,
 						"moderated_at":          &now,
 						"deleted_at":            &now,
 						"is_shipping_available": false,
@@ -1072,12 +1129,21 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 						return err
 					}
 				}
+			case "warning_issued":
+				if report.StoreID > 0 && prevActionTaken != "warning_issued" {
+					if err := tx.Model(&models.Store{}).Where("id = ?", report.StoreID).Updates(map[string]interface{}{
+						"strike_count":   gorm.Expr("COALESCE(strike_count, 0) + 1"),
+						"last_strike_at": &now,
+					}).Error; err != nil {
+						return err
+					}
+				}
 			case "item_needs_fix":
 				if targetProductID != nil && *targetProductID > 0 {
 					updates := map[string]interface{}{
 						"is_active":             false,
 						"moderation_status":     "needs_fix",
-						"moderation_reason":     adminNotes,
+						"moderation_reason":     productModReason,
 						"moderated_at":          &now,
 						"is_shipping_available": false,
 					}
@@ -1093,7 +1159,7 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 					updates := map[string]interface{}{
 						"is_active":             false,
 						"moderation_status":     "locked",
-						"moderation_reason":     adminNotes,
+						"moderation_reason":     productModReason,
 						"moderated_at":          &now,
 						"is_shipping_available": false,
 					}
@@ -1121,25 +1187,35 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 						return err
 					}
 				}
+				if report.StoreID > 0 {
+					_ = tx.Model(&models.SupportTicket{}).
+						Where("store_id = ? AND status IN ('open', 'in_progress', 'waiting_user', 'waiting_agent') AND (category IN ('compliance', 'appeal') OR LOWER(subject) LIKE '%banding%')", report.StoreID).
+						Updates(map[string]interface{}{
+							"status":      "resolved",
+							"resolved_at": now,
+							"updated_at":  now,
+						}).Error
+				}
 			case "catalog_suspended":
 				if report.StoreID > 0 {
+					suspendedUntil := now.AddDate(0, 0, effectiveSuspendDays)
 					if err := tx.Model(&models.Store{}).Where("id = ?", report.StoreID).Updates(map[string]interface{}{
 						"dormancy_status":       "suspended",
 						"is_suspended":          true,
 						"suspension_reason":     "moderation_violation",
 						"dormancy_suspended_at": &now,
+						"suspended_until":       &suspendedUntil,
 						"reactivation_token":    "",
 					}).Error; err != nil {
 						return err
 					}
-					// Historical compliance audit standard: retain all prior notifications intact
 				}
 			case "catalog_banned", "account_banned":
 				if report.StoreID > 0 {
 					if err := tx.Model(&models.Store{}).Where("id = ?", report.StoreID).Update("reactivation_token", "").Error; err != nil {
 						return err
 					}
-					if err := purgeBannedStore(tx, report.StoreID, report.StoreSlug, report.StoreTitle, report.ReportNumber, report.ReasonLabel, actorName); err != nil {
+					if err := purgeBannedStore(tx, report.StoreID, report.StoreSlug, report.StoreTitle, report.ReportNumber, report.ReasonLabel, actorName, actionTaken == "account_banned"); err != nil {
 						return err
 					}
 				}
@@ -1150,18 +1226,19 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 						"is_suspended":          false,
 						"suspension_reason":     "none",
 						"dormancy_suspended_at": nil,
+						"suspended_until":       nil,
 						"reactivation_token":    "",
 					}).Error; err != nil {
 						return err
 					}
-					// Historical compliance audit standard: retain all prior notifications intact
 
-					// Mark any active appeal/compliance tickets from the past suspension as resolved
+					// Mark any active appeal/compliance tickets from the past suspension as resolved (including category='appeal' & case-insensitive subjects)
 					if err := tx.Model(&models.SupportTicket{}).
-						Where("store_id = ? AND status IN ('open', 'in_progress', 'waiting_user', 'waiting_agent') AND (category = 'compliance' OR category = 'catalog_help' OR subject LIKE '%Banding%' OR subject LIKE '%Pembekuan%')", report.StoreID).
+						Where("store_id = ? AND status IN ('open', 'in_progress', 'waiting_user', 'waiting_agent') AND (category IN ('compliance', 'appeal', 'catalog_help') OR LOWER(subject) LIKE '%banding%' OR LOWER(subject) LIKE '%pembekuan%')", report.StoreID).
 						Updates(map[string]interface{}{
 							"status":      "resolved",
 							"resolved_at": now,
+							"updated_at":  now,
 						}).Error; err != nil {
 						return err
 					}
@@ -1192,9 +1269,9 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 				itemTypeLabel = mapProductTypeLabel(rawItemType)
 			}
 
-			notifTitle, notifMsg, notifType, notifActionLabel := buildModerationNotificationContent(actionTaken, targetEntityName, report.ReportNumber, report.TargetType, adminNotes)
+			notifTitle, notifMsg, notifType, notifActionLabel := buildModerationNotificationContent(actionTaken, targetEntityName, report.ReportNumber, report.TargetType, merchantFacingReason)
 			if notifTitle != "" {
-				detailArticle := buildModerationDetailArticle(actionTaken, report.StoreTitle, targetEntityName, report.TargetType, itemTypeLabel, report.ReportNumber, report.ReasonLabel, adminNotes, now)
+				detailArticle := buildModerationDetailArticle(actionTaken, report.StoreTitle, targetEntityName, report.TargetType, itemTypeLabel, report.ReportNumber, report.ReasonLabel, merchantFacingReason, now)
 				actionURL := buildBoundedModerationActionURL(
 					fmt.Sprintf("/%s/admin/help", report.StoreSlug),
 					[2]string{"action", "appeal"},
@@ -1285,7 +1362,7 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 					actionType = "detail"
 					actionEnabled = true
 				} else if actionTaken == "catalog_reactivated" || actionTaken == "item_restored" {
-					notifCategory = "PEMULIHAN"
+					notifCategory = "KEAMANAN"
 					actionURL = buildBoundedModerationActionURL(
 						fmt.Sprintf("/%s/admin", report.StoreSlug),
 						[2]string{"action", "restored"},
@@ -1382,7 +1459,10 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		}
 
 		// E. Create Enterprise Activity Log (Audit Trail)
-		auditDesc := fmt.Sprintf("Laporan #%s (%s) diputuskan: Status '%s', Sanksi '%s'. Catatan: %s", report.ReportNumber, report.ReasonLabel, report.Status, report.ActionTaken, adminNotes)
+		auditDesc := fmt.Sprintf("Laporan #%s (%s) diputuskan: Status %s, Tindakan %s.", report.ReportNumber, report.ReasonLabel, humanReportStatusLabel(report.Status), humanModerationActionLabel(report.ActionTaken))
+		if strings.TrimSpace(adminNotes) != "" {
+			auditDesc += " Catatan internal: " + adminNotes
+		}
 		if err := services.RecordActivityErr(services.RecordActivityParams{
 			DB:          tx,
 			StoreID:     &report.StoreID,
@@ -1446,11 +1526,12 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 				"slug":            report.StoreSlug,
 				"is_suspended":    false,
 				"dormancy_status": "active",
-				"admin_notes":     adminNotes,
+				"official_reason": merchantFacingReason,
 				"message":         "Akun toko Anda telah dipulihkan oleh Tim Kepatuhan platform.",
 			}, report.StoreID, merchantOwnerUserID)
 		})
 	} else if applyEnforcement && actionTaken == "catalog_suspended" && report.StoreID > 0 {
+		suspendedUntilISO := now.AddDate(0, 0, effectiveSuspendDays).Format(time.RFC3339)
 		services.SafeGo("report_store_suspended_sse", func() {
 			services.GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
 				"store_id":          report.StoreID,
@@ -1458,7 +1539,8 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 				"is_suspended":      true,
 				"dormancy_status":   "suspended",
 				"suspension_reason": "moderation_violation",
-				"admin_notes":       adminNotes,
+				"suspended_until":   suspendedUntilISO,
+				"official_reason":   merchantFacingReason,
 				"message":           "Akun toko Anda telah ditangguhkan sementara oleh Tim Kepatuhan platform.",
 			}, report.StoreID, merchantOwnerUserID)
 		})
@@ -1474,7 +1556,7 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 				"is_banned":         true,
 				"dormancy_status":   "banned",
 				"suspension_reason": "moderation_violation",
-				"admin_notes":       adminNotes,
+				"official_reason":   merchantFacingReason,
 				"message":           fmt.Sprintf("Profil katalog '%s' telah dinonaktifkan secara permanen karena pelanggaran pedoman platform.", storeName),
 			}, report.StoreID, merchantOwnerUserID)
 		})
@@ -1488,33 +1570,55 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		})
 	}
 
-	// B. Dispatch Transactional Email via SMTP (in background goroutine)
+	// B. Dispatch Transactional Email via SMTP (strictly using officialReason, NEVER internal adminNotes!)
 	targetRecipientEmail := merchantOwnerEmail
 	if targetRecipientEmail == "" && report.Store != nil && report.Store.User != nil {
 		targetRecipientEmail = report.Store.User.Email
 	}
-	if applyEnforcement && targetRecipientEmail != "" && actionTaken != "none" {
+	if targetRecipientEmail != "" {
 		targetEntityName := report.StoreTitle
 		if report.TargetType == "item" && report.ItemName != "" {
 			targetEntityName = report.ItemName
 		}
-		itemTypeLabel := mapProductTypeLabel(report.ItemType)
-		sendModerationEmail(targetRecipientEmail, report.StoreTitle, targetEntityName, actionTaken, adminNotes, report.ReportNumber, report.ReasonLabel, report.StoreSlug, itemTypeLabel)
+		if applyEnforcement && actionTaken != "none" {
+			itemTypeLabel := mapProductTypeLabel(report.ItemType)
+			sendModerationEmail(targetRecipientEmail, report.StoreTitle, targetEntityName, actionTaken, merchantFacingReason, report.ReportNumber, report.ReasonLabel, report.StoreSlug, itemTypeLabel)
+		} else if newStatus == "investigating" && prevStatus != "investigating" {
+			invSubj, invHTML := services.BuildInvestigationNoticeEmail(report.StoreTitle, targetEntityName, report.ReasonLabel, merchantFacingReason, report.ReportNumber, report.StoreSlug)
+			_, _ = services.EnqueueEmail(targetRecipientEmail, report.StoreTitle, "Catavor Trust & Safety", invSubj, invHTML, "compliance_investigating", report.ReportNumber)
+		}
 	}
 
-	// C. Dispatch Resolution / Outcome Notification to Reporter(s) via persistent queue
-	if len(reporterMap) > 0 {
+	// B2. Dispatch Telegram Moderation Decision Log (#13)
+	telegramDecisionAction := actionTaken
+	if telegramDecisionAction == "none" || telegramDecisionAction == "" {
+		telegramDecisionAction = newStatus
+	}
+	services.NotifyTelegramModerationDecision(
+		report.ReportNumber,
+		report.StoreTitle,
+		report.StoreSlug,
+		report.TargetType,
+		report.ItemName,
+		telegramDecisionAction,
+		report.ReasonLabel,
+		actorName,
+	)
+
+	// C. Dispatch Resolution / Outcome Notification to Reporter(s) ONLY when report reaches a final state (never while investigating/pending/re_review)
+	isFinalReporterOutcome := newStatus == "action_taken" || newStatus == "resolved" || newStatus == "dismissed" || newStatus == "rejected" || newStatus == "banned"
+	if isFinalReporterOutcome && len(reporterMap) > 0 {
 		targetEntityName := report.StoreTitle
 		if report.TargetType == "item" && report.ItemName != "" {
 			targetEntityName = report.ItemName
 		}
-		for repEmail, repNumber := range reporterMap {
+		for repEmail, repTarget := range reporterMap {
 			repSubject, repHTML := services.BuildReporterOutcomeEmail(
-				repNumber,
+				repTarget.ReportNumber,
 				report.TargetType,
 				targetEntityName,
 				report.StoreTitle,
-				report.ReasonLabel,
+				repTarget.ReasonLabel,
 				actionTaken,
 			)
 			category := "reporter_dismissed"
@@ -1528,7 +1632,7 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 				repSubject,
 				repHTML,
 				category,
-				repNumber,
+				repTarget.ReportNumber,
 			)
 		}
 	}
@@ -1627,9 +1731,57 @@ func buildModerationNotificationContent(actionTaken, targetName, reportNumber, t
 	}
 }
 
+func humanReportStatusLabel(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "pending":
+		return "Menunggu Peninjauan"
+	case "investigating":
+		return "Investigasi Aktif"
+	case "re_review":
+		return "Tinjauan Ulang"
+	case "action_taken":
+		return "Sanksi Diterapkan"
+	case "resolved":
+		return "Selesai / Dipulihkan"
+	case "dismissed", "rejected":
+		return "Ditolak (Tanpa Sanksi)"
+	case "banned":
+		return "Diblokir Permanen"
+	default:
+		return s
+	}
+}
+
+func humanModerationActionLabel(a string) string {
+	switch strings.ToLower(strings.TrimSpace(a)) {
+	case "none", "":
+		return "Tanpa Sanksi"
+	case "warning_issued":
+		return "Peringatan Resmi (Strike)"
+	case "item_needs_fix":
+		return "Perlu Perbaikan Item"
+	case "item_locked", "item_hidden":
+		return "Sembunyikan & Kunci Item"
+	case "item_banned":
+		return "Blokir Permanen Item"
+	case "item_restored":
+		return "Pulihkan Item"
+	case "catalog_suspended":
+		return "Tangguhkan Sementara Katalog"
+	case "catalog_banned":
+		return "Blokir Permanen Katalog"
+	case "account_banned":
+		return "Blokir Permanen Akun & Katalog"
+	case "catalog_reactivated":
+		return "Pulihkan Katalog"
+	default:
+		return a
+	}
+}
+
 // buildModerationDetailArticle formats a professional, official compliance decision document in Markdown
 func buildModerationDetailArticle(actionTaken, storeTitle, targetName, targetType, itemTypeLabel, reportNumber, reasonLabel, adminNotes string, issuedAt time.Time) string {
-	dateStr := issuedAt.Format("02 Jan 2006, 15:04 WIB")
+	dateStr := services.FormatWIB(issuedAt, "02 Jan 2006, 15:04") + " WIB"
 
 	actionHeadline := ""
 	actionExplanation := ""
@@ -1870,7 +2022,7 @@ func extractStorageKeyFromURL(rawURL string) string {
 // purgeBannedStore safely and permanently bans a catalog store, deactivates all products,
 // secures the slug in blacklisted_slugs, and cleans media files while preserving database integrity
 // and relational foreign keys (reports, activity_logs, support_tickets).
-func purgeBannedStore(tx *gorm.DB, storeID uint, storeSlug, storeTitle, reportNumber, reasonLabel, reviewerName string) error {
+func purgeBannedStore(tx *gorm.DB, storeID uint, storeSlug, storeTitle, reportNumber, reasonLabel, reviewerName string, forceAccountBan ...bool) error {
 	if storeID == 0 {
 		return nil
 	}
@@ -1941,16 +2093,55 @@ func purgeBannedStore(tx *gorm.DB, storeID uint, storeSlug, storeTitle, reportNu
 		return err
 	}
 
-	// 5. Update User Status if owner has no other active stores
+	// 5. Update User Status: force blacklist & ban all owned stores for account_banned, or blacklist when no active stores remain
+	isAccountBan := len(forceAccountBan) > 0 && forceAccountBan[0]
 	if store.UserID > 0 {
-		var remainingActiveCount int64
-		_ = tx.Model(&models.Store{}).
-			Where("user_id = ? AND id != ? AND dormancy_status != 'banned' AND is_blacklisted = false", store.UserID, storeID).
-			Count(&remainingActiveCount).Error
-		if remainingActiveCount == 0 {
+		if isAccountBan {
+			var otherStores []models.Store
+			_ = tx.Where("user_id = ? AND id != ? AND dormancy_status != 'banned'", store.UserID, storeID).Find(&otherStores).Error
+			for _, os := range otherStores {
+				oSlug := strings.ToLower(strings.TrimSpace(os.Slug))
+				if oSlug != "" {
+					var cnt int64
+					_ = tx.Model(&models.BlacklistedSlug{}).Where("LOWER(slug) = ?", oSlug).Count(&cnt).Error
+					if cnt == 0 {
+						_ = tx.Create(&models.BlacklistedSlug{
+							Slug:         oSlug,
+							StoreTitle:   os.StoreTitle,
+							OwnerEmail:   ownerEmail,
+							Reason:       reasonLabel,
+							BannedBy:     reviewerName,
+							ReportNumber: reportNumber,
+							BannedAt:     now,
+							CreatedAt:    now,
+						}).Error
+					}
+				}
+				_ = tx.Model(&models.Store{}).Where("id = ?", os.ID).Updates(map[string]interface{}{
+					"dormancy_status":    "banned",
+					"is_suspended":       true,
+					"is_blacklisted":     true,
+					"dormancy_banned_at": &now,
+					"suspension_reason":  "moderation_violation",
+				}).Error
+				_ = tx.Model(&models.Product{}).Where("store_id = ?", os.ID).Updates(map[string]interface{}{
+					"is_active":             false,
+					"moderation_status":     "banned",
+					"moderation_reason":     reasonLabel,
+					"is_shipping_available": false,
+				}).Error
+			}
 			_ = tx.Model(&models.User{}).Where("id = ?", store.UserID).Update("is_blacklisted", true).Error
-			// Enterprise Best Practice: Immediately revoke all active sessions & JWT tokens for banned user
 			_ = services.RevokeAllSessionsForUser(tx, store.UserID)
+		} else {
+			var remainingActiveCount int64
+			_ = tx.Model(&models.Store{}).
+				Where("user_id = ? AND id != ? AND dormancy_status != 'banned' AND is_blacklisted = false", store.UserID, storeID).
+				Count(&remainingActiveCount).Error
+			if remainingActiveCount == 0 {
+				_ = tx.Model(&models.User{}).Where("id = ?", store.UserID).Update("is_blacklisted", true).Error
+				_ = services.RevokeAllSessionsForUser(tx, store.UserID)
+			}
 		}
 	}
 

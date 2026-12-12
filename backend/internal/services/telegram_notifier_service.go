@@ -801,6 +801,124 @@ func NotifyTelegramReportCreated(report *models.Report, totalForTarget int64) {
 	enqueueTelegramJob(target, msg)
 }
 
+// NotifyTelegramModerationDecision alerts the Compliance/Moderation Telegram room whenever a moderation enforcement or automated escalation is applied.
+func NotifyTelegramModerationDecision(reportNumber, storeTitle, storeSlug, targetType, itemName, actionTaken, reasonLabel, actorName string) {
+	if strings.TrimSpace(actionTaken) == "" && strings.TrimSpace(reportNumber) == "" {
+		return
+	}
+	targetSummary := fmt.Sprintf("%s (@%s)", storeTitle, storeSlug)
+	if targetType == "item" && strings.TrimSpace(itemName) != "" {
+		targetSummary = fmt.Sprintf("Item %s (%s)", truncateTextForAlert(itemName, 60), targetSummary)
+	}
+	actionLabel := actionTaken
+	severity := "info"
+	switch actionTaken {
+	case "warning_issued":
+		actionLabel = "Peringatan Resmi (Strike)"
+		severity = "warning"
+	case "item_needs_fix":
+		actionLabel = "Perlu Perbaikan Item"
+		severity = "warning"
+	case "item_locked", "item_hidden":
+		actionLabel = "Sembunyikan / Kunci Item"
+		severity = "warning"
+	case "item_banned":
+		actionLabel = "Blokir Permanen Item"
+		severity = "critical"
+	case "item_restored":
+		actionLabel = "Pulihkan Item"
+		severity = "info"
+	case "catalog_suspended":
+		actionLabel = "Suspend Sementara Katalog"
+		severity = "warning"
+	case "catalog_banned":
+		actionLabel = "Blokir Permanen Katalog"
+		severity = "critical"
+	case "account_banned":
+		actionLabel = "Blokir Permanen Akun & Katalog"
+		severity = "critical"
+	case "catalog_reactivated":
+		actionLabel = "Pulihkan Katalog"
+		severity = "info"
+	case "investigating":
+		actionLabel = "Masuk Investigasi"
+		severity = "info"
+	case "dismissed", "rejected":
+		actionLabel = "Laporan Ditolak / Tanpa Sanksi"
+		severity = "info"
+	}
+	actor := strings.TrimSpace(actorName)
+	if actor == "" {
+		actor = "Tim Kepatuhan"
+	}
+	dedupKey := fmt.Sprintf("mod-decision:%s:%s:%d", reportNumber, actionTaken, time.Now().UTC().Unix()/30)
+	msg := fmt.Sprintf(
+		"[KEPUTUSAN MODERASI]\nNomor: %s\nTarget: %s\nKeputusan: %s\nKategori: %s\nPelaksana: %s\nWaktu: %s",
+		reportNumber, targetSummary, actionLabel,
+		truncateTextForAlert(reasonLabel, 80), actor, wibTimestampNow(),
+	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatModeration,
+		EventKey:     "moderation.decision." + truncateTextForAlert(actionTaken, 40),
+		Severity:     severity,
+		DedupKey:     dedupKey,
+		DedupWindow:  30 * time.Second,
+		Title:        fmt.Sprintf("Keputusan Moderasi · %s", actionLabel),
+		ShortSummary: fmt.Sprintf("%s (%s) — %s oleh %s", reportNumber, truncateTextForAlert(targetSummary, 50), actionLabel, actor),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("REPORT")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 30*time.Second) {
+		return
+	}
+	enqueueTelegramJob(target, msg)
+}
+
+// NotifyTelegramAppealDecision alerts the Moderation room when a merchant compliance appeal is approved or rejected.
+func NotifyTelegramAppealDecision(ticketNumber, caseNumber, storeTitle, storeSlug, decision, actorName, officialReason string) {
+	decLabel := "Ditolak"
+	sev := "warning"
+	if strings.EqualFold(strings.TrimSpace(decision), "approve") || strings.EqualFold(strings.TrimSpace(decision), "approved") {
+		decLabel = "Diterima (Katalog Dipulihkan)"
+		sev = "info"
+	}
+	actor := strings.TrimSpace(actorName)
+	if actor == "" {
+		actor = "Tim Kepatuhan"
+	}
+	dedupKey := fmt.Sprintf("appeal-decision:%s:%s:%d", ticketNumber, decision, time.Now().UTC().Unix()/30)
+	msg := fmt.Sprintf(
+		"[KEPUTUSAN BANDING]\nTiket: %s\nKasus: %s\nKatalog: %s (@%s)\nKeputusan: %s\nPelaksana: %s\nAlasan: %s\nWaktu: %s",
+		ticketNumber, caseNumber, storeTitle, storeSlug, decLabel, actor,
+		truncateTextForAlert(officialReason, 120), wibTimestampNow(),
+	)
+	if DispatchTelegramEvent(TelegramEventInput{
+		Category:     TelegramCatModeration,
+		EventKey:     "appeal.decision." + strings.ToLower(strings.TrimSpace(decision)),
+		Severity:     sev,
+		DedupKey:     dedupKey,
+		DedupWindow:  30 * time.Second,
+		Title:        fmt.Sprintf("Keputusan Banding · %s", decLabel),
+		ShortSummary: fmt.Sprintf("%s (@%s) — Banding %s oleh %s", storeTitle, storeSlug, decLabel, actor),
+		MessageText:  msg,
+	}) {
+		return
+	}
+	target := loadTelegramTarget("REPORT")
+	if !target.isConfigured() {
+		return
+	}
+	if !claimTelegramDedup(dedupKey, 30*time.Second) {
+		return
+	}
+	enqueueTelegramJob(target, msg)
+}
+
 // NotifyTelegramSystemError emits deduplicated runtime/system failure alerts to the private Telegram Error room.
 func NotifyTelegramSystemError(source string, detail string) {
 	src := strings.TrimSpace(source)

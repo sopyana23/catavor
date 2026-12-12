@@ -290,6 +290,20 @@ func (h *NotificationHandler) resolveStoreContext(c *fiber.Ctx, user *models.Use
 	if requestedSlug == "" {
 		requestedSlug = strings.TrimSpace(c.Get("X-Store-Slug"))
 	}
+	requestedStoreID, _ := strconv.ParseUint(strings.TrimSpace(c.Query("store_id")), 10, 64)
+	if requestedStoreID > 0 && user != nil && h != nil && h.DB != nil {
+		var matchedStore models.Store
+		if err := h.DB.Where("id = ? AND user_id = ?", uint(requestedStoreID), user.ID).First(&matchedStore).Error; err == nil {
+			storeID = matchedStore.ID
+			storeCreatedAt = matchedStore.CreatedAt
+			if matchedStore.Plan != "" {
+				storePlan = strings.ToLower(strings.TrimSpace(matchedStore.Plan))
+			}
+			isSuspended = matchedStore.IsSuspended || matchedStore.DormancyStatus == "suspended"
+			dormancySuspendedAt = matchedStore.DormancySuspendedAt
+			return
+		}
+	}
 	if requestedSlug != "" && user != nil && h != nil && h.DB != nil {
 		var matchedStore models.Store
 		if err := h.DB.Where("LOWER(slug) = ? AND user_id = ?", strings.ToLower(requestedSlug), user.ID).First(&matchedStore).Error; err == nil {
@@ -645,8 +659,49 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 
 	hasMore := (offset + len(pagedData)) < totalFiltered
 
+	// Enrich single_store notifications with store_slug and store_title in a single batch query (zero N+1)
+	storeMetaMap := make(map[uint]struct {
+		Slug  string
+		Title string
+	})
+	singleStoreIDs := make([]uint, 0)
+	seenStoreID := make(map[uint]bool)
+	for _, n := range pagedData {
+		if n.TargetType == "single_store" && n.TargetID > 0 && !seenStoreID[n.TargetID] {
+			seenStoreID[n.TargetID] = true
+			singleStoreIDs = append(singleStoreIDs, n.TargetID)
+		}
+	}
+	if len(singleStoreIDs) > 0 && h.DB != nil {
+		var metaStores []models.Store
+		if err := h.DB.Select("id, slug, store_title").Where("id IN ?", singleStoreIDs).Find(&metaStores).Error; err == nil {
+			for _, ms := range metaStores {
+				storeMetaMap[ms.ID] = struct {
+					Slug  string
+					Title string
+				}{Slug: ms.Slug, Title: ms.StoreTitle}
+			}
+		}
+	}
+	type enrichedNotif struct {
+		models.Notification
+		StoreSlug  string `json:"store_slug,omitempty"`
+		StoreTitle string `json:"store_title,omitempty"`
+	}
+	enrichedData := make([]enrichedNotif, 0, len(pagedData))
+	for _, n := range pagedData {
+		item := enrichedNotif{Notification: n}
+		if n.TargetType == "single_store" {
+			if sm, ok := storeMetaMap[n.TargetID]; ok {
+				item.StoreSlug = sm.Slug
+				item.StoreTitle = sm.Title
+			}
+		}
+		enrichedData = append(enrichedData, item)
+	}
+
 	return c.JSON(fiber.Map{
-		"data":           pagedData,
+		"data":           enrichedData,
 		"unread_count":   unreadCount,
 		"read_count":     totalAll - unreadCount,
 		"security_count": securityCount,

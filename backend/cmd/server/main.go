@@ -933,6 +933,10 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		// "Merchant Analytics" di atas).
 		// ===================================================================
 
+		// Store Compliance Status & Strike Acknowledgement (merchant own-store)
+		guarded.Get("/stores/compliance", storeHandler.GetStoreComplianceStatus)
+		guarded.Post("/stores/compliance/acknowledge-strike", storeHandler.AcknowledgeStoreStrikes)
+
 		// Store Activity Extension (guarded by Auth + StoreOwnerRequired so dormant-suspended stores can self-reactivate;
 		// handler rejects moderation_violation / banned / blacklisted stores).
 		guarded.Post("/stores/extend-activity", dormancyHandler.HandleExtendStoreActivity)
@@ -1006,6 +1010,10 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		adminApi.Delete("/notifications/:id", middleware.RequirePermission(cfg, "content:broadcast:send"), notificationHandler.SuperadminDelete)
 		adminApi.Get("/stores/search", middleware.RequireAnyPermission(cfg, "content:broadcast:send", "support:tickets:read", "finance:orders:read", "compliance:reports:manage", "system:admins:manage"), notificationHandler.SearchStores)
 		adminApi.Get("/users/search", middleware.RequireAnyPermission(cfg, "content:broadcast:send", "support:tickets:read", "finance:orders:read", "compliance:reports:manage", "system:admins:manage"), notificationHandler.SearchUsers)
+
+		// Dedicated Appeals Queue & Atomic Decision Endpoints (#12)
+		adminApi.Get("/appeals", middleware.RequireAnyPermission(cfg, "compliance:reports:manage", "compliance:stores:suspend", "support:tickets:read"), supportHandler.AdminListAppeals)
+		adminApi.Post("/appeals/:id/decide", middleware.RequirePermission(cfg, "compliance:stores:suspend"), supportHandler.AdminDecideAppeal)
 
 		// Store Management / Directory Catalog Profiles (Server-Side Paginated & Filtered)
 		adminApi.Get("/stores", middleware.RequireAnyPermission(cfg, "compliance:reports:manage", "compliance:dormancy:manage", "support:tickets:read", "finance:orders:read", "system:settings:manage"), storeHandler.AdminListStores)

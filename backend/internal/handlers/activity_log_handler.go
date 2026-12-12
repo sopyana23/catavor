@@ -170,21 +170,48 @@ func applyActivityLogFilters(query *gorm.DB, p activityLogFilterParams, includeA
 	if p.SearchQuery != "" {
 		escapedQuery := escapeLikePattern(p.SearchQuery)
 		likePattern := "%" + escapedQuery + "%"
-		if query.Statement != nil && query.Statement.Dialector != nil && query.Statement.Dialector.Name() == "postgres" {
+		cleanIDStr := strings.TrimPrefix(strings.TrimSpace(p.SearchQuery), "#")
+		parsedID, idErr := strconv.ParseUint(cleanIDStr, 10, 64)
+		hasNumericID := idErr == nil && parsedID > 0
+
+		isPG := query.Statement != nil && query.Statement.Dialector != nil && query.Statement.Dialector.Name() == "postgres"
+		if isPG {
+			storeMatchSQL := "EXISTS (SELECT 1 FROM stores s WHERE s.id = activity_logs.store_id AND (s.slug ILIKE ? ESCAPE '\\' OR s.store_title ILIKE ? ESCAPE '\\'))"
 			if includeActorEmailInSearch {
-				query = query.Where("(description ILIKE ? ESCAPE '\\' OR entity_title ILIKE ? ESCAPE '\\' OR actor_name ILIKE ? ESCAPE '\\' OR actor_email ILIKE ? ESCAPE '\\' OR action ILIKE ? ESCAPE '\\' OR ip_address ILIKE ? ESCAPE '\\')",
-					likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
+				if hasNumericID {
+					query = query.Where("(activity_logs.id = ? OR activity_logs.store_id = ? OR activity_logs.entity_id = ? OR activity_logs.description ILIKE ? ESCAPE '\\' OR activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_name ILIKE ? ESCAPE '\\' OR activity_logs.actor_email ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.ip_address ILIKE ? ESCAPE '\\' OR "+storeMatchSQL+")",
+						parsedID, parsedID, parsedID, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
+				} else {
+					query = query.Where("(activity_logs.description ILIKE ? ESCAPE '\\' OR activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_name ILIKE ? ESCAPE '\\' OR activity_logs.actor_email ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.ip_address ILIKE ? ESCAPE '\\' OR "+storeMatchSQL+")",
+						likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
+				}
 			} else {
-				query = query.Where("(description ILIKE ? ESCAPE '\\' OR entity_title ILIKE ? ESCAPE '\\' OR actor_name ILIKE ? ESCAPE '\\' OR action ILIKE ? ESCAPE '\\' OR ip_address ILIKE ? ESCAPE '\\')",
-					likePattern, likePattern, likePattern, likePattern, likePattern)
+				if hasNumericID {
+					query = query.Where("(activity_logs.id = ? OR activity_logs.entity_id = ? OR activity_logs.description ILIKE ? ESCAPE '\\' OR activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_name ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.ip_address ILIKE ? ESCAPE '\\')",
+						parsedID, parsedID, likePattern, likePattern, likePattern, likePattern, likePattern)
+				} else {
+					query = query.Where("(activity_logs.description ILIKE ? ESCAPE '\\' OR activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_name ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.ip_address ILIKE ? ESCAPE '\\')",
+						likePattern, likePattern, likePattern, likePattern, likePattern)
+				}
 			}
 		} else {
+			storeMatchSQL := "EXISTS (SELECT 1 FROM stores s WHERE s.id = activity_logs.store_id AND (LOWER(s.slug) LIKE LOWER(?) ESCAPE '\\' OR LOWER(s.store_title) LIKE LOWER(?) ESCAPE '\\'))"
 			if includeActorEmailInSearch {
-				query = query.Where("(LOWER(description) LIKE LOWER(?) ESCAPE '\\' OR LOWER(entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(actor_email) LIKE LOWER(?) ESCAPE '\\' OR LOWER(action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(ip_address) LIKE LOWER(?) ESCAPE '\\')",
-					likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
+				if hasNumericID {
+					query = query.Where("(activity_logs.id = ? OR activity_logs.store_id = ? OR activity_logs.entity_id = ? OR LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_email) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.ip_address) LIKE LOWER(?) ESCAPE '\\' OR "+storeMatchSQL+")",
+						parsedID, parsedID, parsedID, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
+				} else {
+					query = query.Where("(LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_email) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.ip_address) LIKE LOWER(?) ESCAPE '\\' OR "+storeMatchSQL+")",
+						likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
+				}
 			} else {
-				query = query.Where("(LOWER(description) LIKE LOWER(?) ESCAPE '\\' OR LOWER(entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(ip_address) LIKE LOWER(?) ESCAPE '\\')",
-					likePattern, likePattern, likePattern, likePattern, likePattern)
+				if hasNumericID {
+					query = query.Where("(activity_logs.id = ? OR activity_logs.entity_id = ? OR LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.ip_address) LIKE LOWER(?) ESCAPE '\\')",
+						parsedID, parsedID, likePattern, likePattern, likePattern, likePattern, likePattern)
+				} else {
+					query = query.Where("(LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.ip_address) LIKE LOWER(?) ESCAPE '\\')",
+						likePattern, likePattern, likePattern, likePattern, likePattern)
+				}
 			}
 		}
 	}

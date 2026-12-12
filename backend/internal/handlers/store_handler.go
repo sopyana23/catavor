@@ -92,9 +92,25 @@ type PublicStoreDTO struct {
 	MasterStatuses          datatypes.JSON `json:"master_statuses"`
 	MasterShippingCoverages datatypes.JSON `json:"master_shipping_coverages"`
 	Plan                    string         `json:"plan"`
+	IsVerified              bool           `json:"is_verified"`
+	HasVerifiedBadge        bool           `json:"has_verified_badge"`
 	DormancyStatus          string         `json:"dormancy_status"`
 	DormancySuspendedAt     *time.Time     `json:"dormancy_suspended_at,omitempty"`
+	SuspendedUntil          *time.Time     `json:"suspended_until,omitempty"`
 	CreatedAt               time.Time      `json:"created_at"`
+}
+
+func resolveStoreVerifiedBadge(db *gorm.DB, store *models.Store) bool {
+	if store == nil || !store.HasActiveVerifiedBadge() {
+		return false
+	}
+	if db != nil && db.Migrator().HasTable(&models.SubscriptionPlan{}) {
+		var planRec models.SubscriptionPlan
+		if err := db.Select("has_verified_badge").Where("LOWER(code) = ?", strings.ToLower(strings.TrimSpace(store.Plan))).First(&planRec).Error; err == nil {
+			return planRec.HasVerifiedBadge
+		}
+	}
+	return true
 }
 
 func isPublicScopeExplicit(c *fiber.Ctx) bool {
@@ -450,6 +466,7 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 	}
 
 	_, storeTz := services.ResolveStoreLocation(&store)
+	isVerifiedBadge := resolveStoreVerifiedBadge(h.db, &store)
 
 	publicStore := PublicStoreDTO{
 		ID:                      store.ID,
@@ -484,8 +501,11 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		MasterStatuses:          store.MasterStatuses,
 		MasterShippingCoverages: store.MasterShippingCoverages,
 		Plan:                    store.Plan,
+		IsVerified:              isVerifiedBadge,
+		HasVerifiedBadge:        isVerifiedBadge,
 		DormancyStatus:          publicDormancyStatus,
 		DormancySuspendedAt:     store.DormancySuspendedAt,
+		SuspendedUntil:          store.SuspendedUntil,
 		CreatedAt:               store.CreatedAt,
 	}
 
@@ -1373,6 +1393,8 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 		CustomDomain       *string `json:"custom_domain,omitempty"`
 		CustomDomainStatus string  `json:"custom_domain_status,omitempty"`
 		IsFeatured         bool    `json:"is_featured"`
+		IsVerified         bool    `json:"is_verified"`
+		HasVerifiedBadge   bool    `json:"has_verified_badge"`
 	}
 
 	result := make([]StoreCard, 0, len(stores))
@@ -1384,6 +1406,7 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 			pubDomain = &clean
 			pubStatus = "active"
 		}
+		verified := resolveStoreVerifiedBadge(h.db, &s)
 		result = append(result, StoreCard{
 			ID:                 s.ID,
 			Slug:               s.Slug,
@@ -1400,6 +1423,8 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 			CustomDomain:       pubDomain,
 			CustomDomainStatus: pubStatus,
 			IsFeatured:         s.IsFeatured,
+			IsVerified:         verified,
+			HasVerifiedBadge:   verified,
 		})
 	}
 
@@ -2651,27 +2676,109 @@ func buildUserStoreSummaries(db *gorm.DB, userID uint) ([]fiber.Map, []models.St
 		db.Model(&models.Product{}).Where("store_id = ?", s.ID).Count(&itemCount)
 		_, storeTz := services.ResolveStoreLocation(&s)
 		result = append(result, fiber.Map{
-			"id":                s.ID,
-			"slug":              s.Slug,
-			"store_title":       s.StoreTitle,
-			"store_slogan":      s.StoreSlogan,
-			"store_theme":          theme,
-			"store_logo_url":       s.StoreLogoURL,
-			"store_cover_url":      s.StoreCoverURL,
-			"store_cover_position": sanitizeStoreCoverPosition(s.StoreCoverPosition),
-			"plan":                 s.Plan,
-			"payment_status":    s.PaymentStatus,
-			"whatsapp_number":   s.WhatsappNumber,
-			"timezone":          storeTz,
-			"item_count":        itemCount,
-			"dormancy_status":   s.DormancyStatus,
-			"is_suspended":      s.IsSuspended || s.DormancyStatus == "suspended",
-			"suspension_reason": s.SuspensionReason,
-			"last_activity_at":  s.LastActivityAt,
-			"created_at":        s.CreatedAt,
+			"id":                        s.ID,
+			"slug":                      s.Slug,
+			"store_title":               s.StoreTitle,
+			"store_slogan":              s.StoreSlogan,
+			"store_theme":               theme,
+			"store_logo_url":            s.StoreLogoURL,
+			"store_cover_url":           s.StoreCoverURL,
+			"store_cover_position":      sanitizeStoreCoverPosition(s.StoreCoverPosition),
+			"plan":                      s.Plan,
+			"plan_status":               s.PlanStatus,
+			"plan_expires_at":           s.PlanExpiresAt,
+			"payment_status":            s.PaymentStatus,
+			"whatsapp_number":           s.WhatsappNumber,
+			"timezone":                  storeTz,
+			"item_count":                itemCount,
+			"dormancy_status":           s.DormancyStatus,
+			"dormancy_suspended_at":     s.DormancySuspendedAt,
+			"suspended_until":           s.SuspendedUntil,
+			"strike_count":              s.StrikeCount,
+			"strike_acknowledged_count": s.StrikeAcknowledgedCount,
+			"has_unacknowledged_strike": s.StrikeCount > s.StrikeAcknowledgedCount,
+			"last_strike_at":            s.LastStrikeAt,
+			"is_suspended":              s.IsSuspended || s.DormancyStatus == "suspended",
+			"suspension_reason":         s.SuspensionReason,
+			"last_activity_at":          s.LastActivityAt,
+			"created_at":                s.CreatedAt,
 		})
 	}
 	return result, stores, nil
+}
+
+// buildBannedStoreSummaries returns merchant-safe read-only metadata for permanently banned stores (#3)
+// without exposing internal moderation flags (like is_blacklisted) or admin_notes.
+func buildBannedStoreSummaries(db *gorm.DB, userID uint) []fiber.Map {
+	if db == nil || userID == 0 {
+		return []fiber.Map{}
+	}
+	var banned []models.Store
+	if err := db.Where("user_id = ? AND (dormancy_status = 'banned' OR is_blacklisted = true)", userID).
+		Order("COALESCE(dormancy_banned_at, updated_at, created_at) DESC").Find(&banned).Error; err != nil || len(banned) == 0 {
+		return []fiber.Map{}
+	}
+
+	out := make([]fiber.Map, 0, len(banned))
+	for _, s := range banned {
+		caseNum := ""
+		reasonCat := ""
+		reasonLabel := "Pelanggaran berat pedoman komunitas platform Catavor"
+		officialReason := ""
+		if db.Migrator().HasTable(&models.Report{}) {
+			var rpt models.Report
+			if err := db.Where("store_id = ? AND (status = 'banned' OR action_taken IN ('catalog_banned', 'account_banned'))", s.ID).
+				Order("COALESCE(reviewed_at, updated_at, created_at) DESC").First(&rpt).Error; err == nil {
+				caseNum = rpt.ReportNumber
+				reasonCat = rpt.ReasonCategory
+				if strings.TrimSpace(rpt.ReasonLabel) != "" {
+					reasonLabel = rpt.ReasonLabel
+				}
+				officialReason = strings.TrimSpace(rpt.OfficialReason)
+			}
+		}
+		if caseNum == "" && db.Migrator().HasTable(&models.BlacklistedSlug{}) {
+			var bl models.BlacklistedSlug
+			if err := db.Where("LOWER(slug) = ?", strings.ToLower(strings.TrimSpace(s.Slug))).First(&bl).Error; err == nil {
+				caseNum = bl.ReportNumber
+				if strings.TrimSpace(bl.Reason) != "" {
+					reasonLabel = bl.Reason
+				}
+			}
+		}
+		out = append(out, fiber.Map{
+			"id":              s.ID,
+			"slug":            s.Slug,
+			"store_title":     s.StoreTitle,
+			"store_logo_url":  s.StoreLogoURL,
+			"plan":            s.Plan,
+			"plan_status":     s.PlanStatus,
+			"plan_expires_at": s.PlanExpiresAt,
+			"dormancy_status": "banned",
+			"is_banned":       true,
+			"banned_at":       s.DormancyBannedAt,
+			"case_number":     caseNum,
+			"reason_category": reasonCat,
+			"reason_label":    reasonLabel,
+			"official_reason": officialReason,
+			"data_impact":     "Etalase publik dinonaktifkan permanen (404), slug katalog dikunci permanen, dan paket berbayar (bila ada) dihentikan otomatis sesuai Kebijakan Kepatuhan. Data bukti disimpan dalam retensi audit 90 hari.",
+			"appeal_email":    "hello@catavor.com",
+			"appeal_guidance": "Kirim keberatan resmi dengan menyertakan nomor berkas dan bukti klarifikasi ke hello@catavor.com.",
+			"created_at":      s.CreatedAt,
+		})
+	}
+	return out
+}
+
+func userHasBannedStore(db *gorm.DB, userID uint) bool {
+	if db == nil || userID == 0 {
+		return false
+	}
+	var cnt int64
+	_ = db.Model(&models.Store{}).
+		Where("user_id = ? AND (dormancy_status = 'banned' OR is_blacklisted = true)", userID).
+		Count(&cnt).Error
+	return cnt > 0
 }
 
 // GetMyStores returns all store catalog profiles owned by the logged-in user
@@ -2699,6 +2806,13 @@ func (h *StoreHandler) GetMyStores(c *fiber.Ctx) error {
 		})
 	}
 
+	bannedStores := buildBannedStoreSummaries(h.db, user.ID)
+	canCreateStore := !user.IsBlacklisted && len(bannedStores) == 0
+	blockedReason := ""
+	if !canCreateStore {
+		blockedReason = "Pembuatan katalog baru diblokir karena akun ini memiliki katalog yang dinonaktifkan secara permanen akibat pelanggaran kepatuhan."
+	}
+
 	activeSlug := ""
 	if activeStore, ok := c.Locals("store").(*models.Store); ok && activeStore != nil {
 		activeSlug = activeStore.Slug
@@ -2707,10 +2821,13 @@ func (h *StoreHandler) GetMyStores(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"success":     true,
-		"stores":      result,
-		"data":        result,
-		"active_slug": activeSlug,
+		"success":                     true,
+		"stores":                      result,
+		"data":                        result,
+		"banned_stores":               bannedStores,
+		"can_create_store":            canCreateStore,
+		"create_store_blocked_reason": blockedReason,
+		"active_slug":                 activeSlug,
 	})
 }
 
@@ -2739,6 +2856,15 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
+		})
+	}
+
+	// Enforcement (#2): Owners with any permanently banned catalog (or blacklisted account) are blocked from creating new catalogs.
+	if user.IsBlacklisted || userHasBannedStore(h.db, user.ID) {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "ACCOUNT_CREATE_STORE_BLOCKED",
+			"message": "Pembuatan katalog baru diblokir karena akun ini memiliki riwayat katalog yang dinonaktifkan secara permanen akibat pelanggaran kepatuhan. Hubungi hello@catavor.com untuk keberatan resmi.",
 		})
 	}
 
@@ -2919,20 +3045,34 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		})
 	}
 
-	storeSummaries, _, _ := buildUserStoreSummaries(h.db, user.ID)
+	storeSummaries, allActiveStores, _ := buildUserStoreSummaries(h.db, user.ID)
+
+	// Transactional welcome email for additional catalog creation (#17)
+	if strings.TrimSpace(user.Email) != "" && len(allActiveStores) > 1 {
+		maxItems := 15
+		planName := "Gratis Terbatas"
+		if planRec, err := services.GetPlanByCode(h.db, newStore.Plan); err == nil && planRec != nil {
+			maxItems = planRec.MaxItems
+			if strings.TrimSpace(planRec.Name) != "" {
+				planName = planRec.Name
+			}
+		}
+		subj, bodyHTML := services.BuildAdditionalStoreWelcomeEmail(user.Name, newStore.StoreTitle, newStore.Slug, planName, maxItems)
+		_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Onboarding", subj, bodyHTML, "additional_store_welcome", fmt.Sprintf("store_%d", newStore.ID))
+	}
 
 	activeStoreSummary := fiber.Map{
-		"id":              newStore.ID,
-		"slug":            newStore.Slug,
-		"store_title":     newStore.StoreTitle,
-		"store_slogan":    newStore.StoreSlogan,
+		"id":                   newStore.ID,
+		"slug":                 newStore.Slug,
+		"store_title":          newStore.StoreTitle,
+		"store_slogan":         newStore.StoreSlogan,
 		"store_theme":          newStore.StoreTheme,
 		"store_logo_url":       newStore.StoreLogoURL,
 		"store_cover_url":      newStore.StoreCoverURL,
 		"store_cover_position": sanitizeStoreCoverPosition(newStore.StoreCoverPosition),
 		"plan":                 newStore.Plan,
-		"payment_status":  newStore.PaymentStatus,
-		"whatsapp_number": newStore.WhatsappNumber,
+		"payment_status":       newStore.PaymentStatus,
+		"whatsapp_number":      newStore.WhatsappNumber,
 	}
 
 	return c.JSON(fiber.Map{
@@ -3041,36 +3181,39 @@ func (h *StoreHandler) SwitchStore(c *fiber.Ctx) error {
 	}
 
 	storeSummaries, _, _ := buildUserStoreSummaries(h.db, user.ID)
+	bannedStores := buildBannedStoreSummaries(h.db, user.ID)
 
 	return c.JSON(fiber.Map{
-		"success":       true,
-		"authenticated": true,
-		"message":       "Berhasil beralih profil katalog.",
-		"user":          buildSwitchUserPayload(h.db, user, &targetStore),
-		"stores":        storeSummaries,
-		"data":          storeSummaries,
+		"success":          true,
+		"authenticated":    true,
+		"message":          "Berhasil beralih profil katalog.",
+		"user":             buildSwitchUserPayload(h.db, user, &targetStore),
+		"stores":           storeSummaries,
+		"data":             storeSummaries,
+		"banned_stores":    bannedStores,
+		"can_create_store": !user.IsBlacklisted && len(bannedStores) == 0,
 		"active_store": fiber.Map{
-			"id":              targetStore.ID,
-			"slug":            targetStore.Slug,
-			"store_title":     targetStore.StoreTitle,
-			"store_slogan":    targetStore.StoreSlogan,
+			"id":                   targetStore.ID,
+			"slug":                 targetStore.Slug,
+			"store_title":          targetStore.StoreTitle,
+			"store_slogan":         targetStore.StoreSlogan,
 			"store_theme":          theme,
 			"store_logo_url":       targetStore.StoreLogoURL,
 			"store_cover_url":      targetStore.StoreCoverURL,
 			"store_cover_position": sanitizeStoreCoverPosition(targetStore.StoreCoverPosition),
 			"plan":                 targetStore.Plan,
-			"payment_status":  targetStore.PaymentStatus,
-			"whatsapp_number": targetStore.WhatsappNumber,
+			"payment_status":       targetStore.PaymentStatus,
+			"whatsapp_number":      targetStore.WhatsappNumber,
 		},
 	})
 }
 
 type DeleteStoreRequest struct {
-	ConfirmSlug string `json:"confirm_slug"`
-	Slug        string `json:"slug,omitempty"`
-	Password    string `json:"password"`
-	MFACode     string `json:"mfa_code,omitempty"`
-	Code        string `json:"code,omitempty"`
+	ConfirmSlug       string `json:"confirm_slug"`
+	Slug              string `json:"slug,omitempty"`
+	Password          string `json:"password"`
+	MFACode           string `json:"mfa_code,omitempty"`
+	Code              string `json:"code,omitempty"`
 	FactorType        string `json:"factor_type,omitempty"`
 	GoogleReauthToken string `json:"google_reauth_token,omitempty"`
 }
@@ -3487,6 +3630,11 @@ type AdminStoreListItem struct {
 	StorageUsagePercent float64    `json:"storage_usage_percent"`
 	StorageFUPStatus    string     `json:"storage_fup_status"`
 	DormancyStatus      string     `json:"dormancy_status"`
+	DormancySuspendedAt *time.Time `json:"dormancy_suspended_at,omitempty"`
+	SuspendedUntil      *time.Time `json:"suspended_until,omitempty"`
+	DormancyBannedAt    *time.Time `json:"dormancy_banned_at,omitempty"`
+	StrikeCount         int        `json:"strike_count"`
+	LastStrikeAt        *time.Time `json:"last_strike_at,omitempty"`
 	IsSuspended         bool       `json:"is_suspended"`
 	IsBlacklisted       bool       `json:"is_blacklisted"`
 	SuspensionReason    string     `json:"suspension_reason"`
@@ -3527,6 +3675,7 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 	productFilter := strings.ToLower(strings.TrimSpace(c.Query("product_filter", "all")))
 	customDomainFilter := strings.ToLower(strings.TrimSpace(c.Query("custom_domain", "all")))
 	violationTypeFilter := strings.ToLower(strings.TrimSpace(c.Query("violation_type", "all")))
+	complianceFilter := strings.ToLower(strings.TrimSpace(c.Query("compliance_filter", "all")))
 	storageFilter := strings.ToLower(strings.TrimSpace(c.Query("storage_filter", "all")))
 	sortFilter := strings.ToLower(strings.TrimSpace(c.Query("sort", "created_at_desc")))
 	searchQuery := strings.TrimSpace(c.Query("q", ""))
@@ -3559,6 +3708,11 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 			stores.storage_used_bytes,
 			(%s) as storage_limit_bytes,
 			stores.dormancy_status,
+			stores.dormancy_suspended_at,
+			stores.suspended_until,
+			stores.dormancy_banned_at,
+			COALESCE(stores.strike_count, 0) as strike_count,
+			stores.last_strike_at,
 			stores.is_suspended,
 			stores.is_blacklisted,
 			stores.suspension_reason,
@@ -3585,16 +3739,21 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 			if dormancyLevelFilter != "" && dormancyLevelFilter != "all" {
 				tx = tx.Where("stores.dormancy_status = ?", dormancyLevelFilter)
 			}
+			if complianceFilter == "has_strike" || complianceFilter == "strike" {
+				tx = tx.Where("COALESCE(stores.strike_count, 0) > 0")
+			} else if complianceFilter == "clean" {
+				tx = tx.Where("COALESCE(stores.strike_count, 0) = 0")
+			}
 		} else if statusFilter == "banned" {
 			tx = tx.Where("(stores.dormancy_status IN ('banned', 'suspended', 'purged') OR stores.is_suspended = true OR stores.is_blacklisted = true)")
 			if violationTypeFilter == "moderation" {
 				tx = tx.Where("stores.suspension_reason = 'moderation_violation'")
 			} else if violationTypeFilter == "dormancy" {
-				tx = tx.Where("(stores.suspension_reason = 'dormancy' OR stores.dormancy_status IN ('suspended', 'purged'))")
-			} else if violationTypeFilter == "blacklisted" {
-				tx = tx.Where("stores.is_blacklisted = true")
+				tx = tx.Where("(stores.suspension_reason = 'dormancy' OR (stores.dormancy_status = 'purged' AND COALESCE(stores.suspension_reason, '') != 'moderation_violation'))")
+			} else if violationTypeFilter == "blacklisted" || violationTypeFilter == "banned" {
+				tx = tx.Where("(stores.is_blacklisted = true OR stores.dormancy_status = 'banned')")
 			} else if violationTypeFilter == "suspended" {
-				tx = tx.Where("(stores.is_suspended = true OR stores.dormancy_status = 'suspended')")
+				tx = tx.Where("(stores.is_suspended = true OR stores.dormancy_status = 'suspended') AND stores.is_blacklisted = false AND COALESCE(stores.dormancy_status, '') != 'banned'")
 			} else if violationTypeFilter == "purged" {
 				tx = tx.Where("stores.dormancy_status = 'purged'")
 			}
@@ -3702,22 +3861,26 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 
 	// 7. Calculate Global Statistics for Status Badges & Internal FUP Storage Monitoring
 	var stats struct {
-		TotalActive           int64 `json:"total_active"`
-		TotalBanned           int64 `json:"total_banned"`
-		TotalSuspended        int64 `json:"total_suspended"`
-		TotalFree             int64 `json:"total_free"`
-		TotalProStarter       int64 `json:"total_pro_starter"`
-		TotalProBusiness      int64 `json:"total_pro_business"`
-		TotalStorageUsedBytes int64 `json:"total_storage_used_bytes"`
-		TotalFUPWarning       int64 `json:"total_fup_warning"`
-		TotalFUPCritical      int64 `json:"total_fup_critical"`
-		TotalFUPAlert         int64 `json:"total_fup_alert"`
-		TotalHeavyStorage     int64 `json:"total_heavy_storage"`
+		TotalActive            int64 `json:"total_active"`
+		TotalBanned            int64 `json:"total_banned"`
+		TotalPermanentlyBanned int64 `json:"total_permanently_banned"`
+		TotalSuspended         int64 `json:"total_suspended"`
+		TotalWithStrikes       int64 `json:"total_with_strikes"`
+		TotalFree              int64 `json:"total_free"`
+		TotalProStarter        int64 `json:"total_pro_starter"`
+		TotalProBusiness       int64 `json:"total_pro_business"`
+		TotalStorageUsedBytes  int64 `json:"total_storage_used_bytes"`
+		TotalFUPWarning        int64 `json:"total_fup_warning"`
+		TotalFUPCritical       int64 `json:"total_fup_critical"`
+		TotalFUPAlert          int64 `json:"total_fup_alert"`
+		TotalHeavyStorage      int64 `json:"total_heavy_storage"`
 	}
 	activeCond := "COALESCE(NULLIF(stores.dormancy_status, ''), 'active') NOT IN ('banned', 'suspended', 'purged') AND stores.is_suspended = false AND stores.is_blacklisted = false"
 	h.db.Table("stores").Where(activeCond).Count(&stats.TotalActive)
 	h.db.Table("stores").Where("COALESCE(stores.dormancy_status, '') IN ('banned', 'suspended', 'purged') OR stores.is_suspended = true OR stores.is_blacklisted = true").Count(&stats.TotalBanned)
+	h.db.Table("stores").Where("COALESCE(stores.dormancy_status, '') = 'banned' OR stores.is_blacklisted = true").Count(&stats.TotalPermanentlyBanned)
 	h.db.Table("stores").Where("COALESCE(stores.dormancy_status, '') = 'suspended' OR (stores.is_suspended = true AND stores.is_blacklisted = false AND COALESCE(stores.dormancy_status, '') != 'banned')").Count(&stats.TotalSuspended)
+	h.db.Table("stores").Where("COALESCE(stores.strike_count, 0) > 0 AND " + activeCond).Count(&stats.TotalWithStrikes)
 	h.db.Table("stores").Where("stores.plan = 'free' AND " + activeCond).Count(&stats.TotalFree)
 	h.db.Table("stores").Where("stores.plan = 'pro_starter' AND " + activeCond).Count(&stats.TotalProStarter)
 	h.db.Table("stores").Where("stores.plan = 'pro_business' AND " + activeCond).Count(&stats.TotalProBusiness)
@@ -3817,14 +3980,205 @@ func (h *StoreHandler) AdminGetStoreDetail(c *fiber.Ctx) error {
 	// Cache-Control Header (always fresh with validation)
 	c.Set("Cache-Control", "private, no-cache, must-revalidate")
 
+	ownerName := ""
+	ownerEmail := ""
+	if store.User != nil {
+		ownerName = store.User.Name
+		ownerEmail = store.User.Email
+	}
+
 	return c.JSON(fiber.Map{
 		"success":               true,
 		"data":                  store,
+		"user_name":             ownerName,
+		"user_email":            ownerEmail,
+		"strike_count":          store.StrikeCount,
+		"suspended_until":       store.SuspendedUntil,
 		"products_count":        productsCount,
 		"categories_count":      categoriesCount,
 		"storage_limit_bytes":   storageLimitBytes,
 		"storage_usage_percent": storageUsagePercent,
 		"storage_fup_status":    storageFupStatus,
 		"top_products":          topProducts,
+	})
+}
+
+// GetStoreComplianceStatus returns sanitized compliance status, strike counter, suspension countdown,
+// compliance history, and active appeal timeline for the logged-in merchant's active store (#8).
+func (h *StoreHandler) GetStoreComplianceStatus(c *fiber.Ctx) error {
+	c.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+	store, ok := c.Locals("store").(*models.Store)
+	if !ok || store == nil {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"message": "Konteks katalog toko tidak ditemukan.",
+		})
+	}
+
+	var freshStore models.Store
+	if err := h.db.First(&freshStore, store.ID).Error; err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Katalog tidak ditemukan.",
+		})
+	}
+
+	type complianceHistoryEntry struct {
+		ID                  uint       `json:"id"`
+		CaseNumber          string     `json:"case_number"`
+		TargetType          string     `json:"target_type"`
+		EntityName          string     `json:"entity_name"`
+		ReasonCategory      string     `json:"reason_category"`
+		ReasonLabel         string     `json:"reason_label"`
+		OfficialReason      string     `json:"official_reason"`
+		ActionTaken         string     `json:"action_taken"`
+		ActionLabel         string     `json:"action_label"`
+		Status              string     `json:"status"`
+		SuspendDurationDays int        `json:"suspend_duration_days,omitempty"`
+		IssuedAt            time.Time  `json:"issued_at"`
+		ReviewedAt          *time.Time `json:"reviewed_at,omitempty"`
+	}
+
+	history := make([]complianceHistoryEntry, 0)
+	if h.db.Migrator().HasTable(&models.Report{}) {
+		var reports []models.Report
+		_ = h.db.Where("store_id = ? AND (action_taken != 'none' OR status IN ('investigating', 'action_taken', 'resolved', 'banned'))", freshStore.ID).
+			Order("COALESCE(reviewed_at, updated_at, created_at) DESC").
+			Limit(50).
+			Find(&reports).Error
+		for _, r := range reports {
+			ent := r.StoreTitle
+			if r.TargetType == "item" && strings.TrimSpace(r.ItemName) != "" {
+				ent = r.ItemName
+			}
+			issued := r.CreatedAt
+			if r.ReviewedAt != nil {
+				issued = *r.ReviewedAt
+			}
+			history = append(history, complianceHistoryEntry{
+				ID:                  r.ID,
+				CaseNumber:          r.ReportNumber,
+				TargetType:          r.TargetType,
+				EntityName:          ent,
+				ReasonCategory:      r.ReasonCategory,
+				ReasonLabel:         r.ReasonLabel,
+				OfficialReason:      strings.TrimSpace(r.OfficialReason),
+				ActionTaken:         r.ActionTaken,
+				ActionLabel:         humanModerationActionLabel(r.ActionTaken),
+				Status:              r.Status,
+				SuspendDurationDays: r.SuspendDurationDays,
+				IssuedAt:            issued,
+				ReviewedAt:          r.ReviewedAt,
+			})
+		}
+	}
+
+	var activeAppeal fiber.Map
+	if h.db.Migrator().HasTable(&models.SupportTicket{}) {
+		var appealTicket models.SupportTicket
+		if err := h.db.Where("store_id = ? AND (category IN ('appeal', 'compliance') OR LOWER(subject) LIKE '%banding%')", freshStore.ID).
+			Order("created_at DESC").First(&appealTicket).Error; err == nil {
+			stage := "submitted"
+			if appealTicket.Status == "resolved" || appealTicket.Status == "closed" {
+				stage = "decided"
+			} else if appealTicket.FirstResponseAt != nil || appealTicket.Status == "in_progress" || appealTicket.Status == "waiting_user" {
+				stage = "reviewing"
+			}
+			activeAppeal = fiber.Map{
+				"id":            appealTicket.ID,
+				"ticket_number": appealTicket.TicketNumber,
+				"subject":       appealTicket.Subject,
+				"status":        appealTicket.Status,
+				"stage":         stage,
+				"sla_estimate":  "Maksimal 2x24 jam kerja",
+				"created_at":    appealTicket.CreatedAt,
+				"updated_at":    appealTicket.UpdatedAt,
+				"resolved_at":   appealTicket.ResolvedAt,
+			}
+		}
+	}
+
+	daysRemaining := 0
+	if freshStore.SuspendedUntil != nil {
+		rem := time.Until(*freshStore.SuspendedUntil)
+		if rem > 0 {
+			daysRemaining = int((rem + 24*time.Hour - time.Second) / (24 * time.Hour))
+		}
+	} else if freshStore.DormancySuspendedAt != nil && (freshStore.IsSuspended || freshStore.DormancyStatus == "suspended") {
+		deadline := freshStore.DormancySuspendedAt.AddDate(0, 0, 30)
+		if freshStore.SuspensionReason == "dormancy" {
+			deadline = freshStore.DormancySuspendedAt.AddDate(0, 0, 15)
+		}
+		rem := time.Until(deadline)
+		if rem > 0 {
+			daysRemaining = int((rem + 24*time.Hour - time.Second) / (24 * time.Hour))
+		}
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data": fiber.Map{
+			"store_id":                  freshStore.ID,
+			"slug":                      freshStore.Slug,
+			"store_title":               freshStore.StoreTitle,
+			"dormancy_status":           freshStore.DormancyStatus,
+			"is_suspended":              freshStore.IsSuspended || freshStore.DormancyStatus == "suspended",
+			"suspension_reason":         freshStore.SuspensionReason,
+			"dormancy_suspended_at":     freshStore.DormancySuspendedAt,
+			"suspended_until":           freshStore.SuspendedUntil,
+			"suspend_days_remaining":    daysRemaining,
+			"strike_count":              freshStore.StrikeCount,
+			"strike_max":                3,
+			"strike_acknowledged_count": freshStore.StrikeAcknowledgedCount,
+			"has_unacknowledged_strike": freshStore.StrikeCount > freshStore.StrikeAcknowledgedCount,
+			"last_strike_at":            freshStore.LastStrikeAt,
+			"history":                   history,
+			"active_appeal":             activeAppeal,
+			"sla_estimate":              "Maksimal 2x24 jam kerja",
+		},
+	})
+}
+
+// AcknowledgeStoreStrikes marks current strike warnings as acknowledged by the merchant so the persistent banner can be dismissed (#8).
+func (h *StoreHandler) AcknowledgeStoreStrikes(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+	store, ok := c.Locals("store").(*models.Store)
+	if !ok || store == nil {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"message": "Konteks katalog toko tidak ditemukan.",
+		})
+	}
+	var freshStore models.Store
+	if err := h.db.First(&freshStore, store.ID).Error; err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Katalog tidak ditemukan.",
+		})
+	}
+	if err := h.db.Model(&models.Store{}).Where("id = ?", freshStore.ID).
+		Update("strike_acknowledged_count", freshStore.StrikeCount).Error; err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menyimpan konfirmasi peringatan.",
+		})
+	}
+	return c.JSON(fiber.Map{
+		"success":                   true,
+		"message":                   "Peringatan kepatuhan telah dikonfirmasi.",
+		"strike_count":              freshStore.StrikeCount,
+		"strike_acknowledged_count": freshStore.StrikeCount,
+		"has_unacknowledged_strike": false,
 	})
 }

@@ -292,7 +292,7 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 				sendDormancyEmail(
 					store.ID, store.User.Email,
 					store.StoreTitle,
-					"Peringatan Awal: Katalog Anda Terdeteksi Tidak Aktif",
+					"[Catavor Pengingat] Katalog Anda Terdeteksi Tidak Aktif",
 					1,
 					15,
 					reactivateURL,
@@ -350,7 +350,7 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 				sendDormancyEmail(
 					store.ID, store.User.Email,
 					store.StoreTitle,
-					"7 Hari Tersisa: Pertahankan Katalog & Data Anda",
+					"[Catavor Pengingat] 7 Hari Tersisa: Pertahankan Katalog & Data Anda",
 					2,
 					7,
 					reactivateURL,
@@ -418,14 +418,14 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 				sendDormancyEmail(
 					store.ID, store.User.Email,
 					store.StoreTitle,
-					"Katalog Anda Dinonaktifkan Sementara (Masa Tenggang 15 Hari)",
+					"[Catavor Kepatuhan] Katalog Anda Dinonaktifkan Sementara (Masa Tenggang 15 Hari)",
 					3,
 					15,
 					reactivateURL,
 				)
 			}
 			log.Warn().Uint("store_id", store.ID).Str("slug", store.Slug).Msg("Store soft suspended due to 45-day inactivity")
-			NotifyTelegramSystemError("compliance_suspend", fmt.Sprintf("Toko #%d (@%s) disuspend otomatis (inaktivitas 45 hari)", store.ID, store.Slug))
+			NotifyTelegramModerationDecision(fmt.Sprintf("DORM-%d", store.ID), store.StoreTitle, store.Slug, "catalog", "", "catalog_suspended", "Inaktivitas 45 hari (Dormansi)", "Dormancy Bot")
 
 			// Broadcast real-time store lifecycle event to connected clients
 			go GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
@@ -489,7 +489,7 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 			database.InvalidateCustomDomainCache(ctx, *store.CustomDomain)
 		}
 		if store.User != nil && store.User.Email != "" {
-			sendDormancyEmail(store.ID, store.User.Email, store.StoreTitle, "Pemberitahuan penghapusan katalog "+store.StoreTitle, 4, 0, baseURL)
+			sendDormancyEmail(store.ID, store.User.Email, store.StoreTitle, "[Catavor Kepatuhan] Pemberitahuan Penghapusan Katalog "+store.StoreTitle, 4, 0, baseURL)
 		}
 		GetAutomationTracker().RecordLog(AutomationLogEntry{BotName: "dormancy_worker", BotTitle: "Dormansi toko Free", Target: store.StoreTitle, TargetID: store.ID, Action: "purged_records", Status: status, ErrorMessage: fault, Details: fmt.Sprintf("Katalog %s dihapus setelah 60 hari inaktif.", store.StoreTitle), Timestamp: now})
 	}
@@ -549,7 +549,7 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 			// Check if there is any active support ticket (appeal) for this user/store
 			var activeAppealCount int64
 			if err := db.Model(&models.SupportTicket{}).
-				Where("store_id = ? AND status IN ('open', 'in_progress')", store.ID).
+				Where("store_id = ? AND status IN ('open', 'in_progress', 'waiting_agent', 'waiting_user')", store.ID).
 				Count(&activeAppealCount).Error; err != nil {
 				observeCycle("moderation_escalator", time.Hour, 0, err)
 				cycleErrs = append(cycleErrs, err)
@@ -580,14 +580,43 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 				"is_blacklisted":     true,
 			})
 
-			// Mark User as blacklisted ONLY if no other active stores remain
+			// Load original moderation report BEFORE dispatching email/blacklist so case number & category stay 100% consistent (#15)
+			var existingReport models.Report
+			hasReport := false
+			if err := db.Where("store_id = ? AND action_taken = 'catalog_suspended'", store.ID).Order("id desc").First(&existingReport).Error; err == nil {
+				hasReport = true
+			}
+
+			reportNum := fmt.Sprintf("RPT-AUTO-%d", store.ID)
+			reasonLabel := "Pelanggaran Pedoman Komunitas (Masa Tenggang Berakhir)"
+			officialReason := "Masa tenggang banding (30 hari) telah kedaluwarsa tanpa adanya permohonan sanggahan dari pemilik toko."
+			if hasReport {
+				if existingReport.ReportNumber != "" {
+					reportNum = existingReport.ReportNumber
+				}
+				if existingReport.ReasonLabel != "" {
+					reasonLabel = existingReport.ReasonLabel
+				}
+				if strings.TrimSpace(existingReport.OfficialReason) != "" {
+					officialReason = strings.TrimSpace(existingReport.OfficialReason)
+				}
+			}
+
+			// Mark User as blacklisted ONLY if no other active stores remain (#2)
 			var ownerEmail string
 			if store.UserID > 0 {
 				var u models.User
-				if err := db.Select("email").Where("id = ?", store.UserID).First(&u).Error; err == nil {
+				if err := db.Select("id, email").Where("id = ?", store.UserID).First(&u).Error; err == nil {
 					ownerEmail = u.Email
 				}
-
+				var remainingActiveCount int64
+				_ = db.Model(&models.Store{}).
+					Where("user_id = ? AND id != ? AND dormancy_status != 'banned' AND is_blacklisted = false", store.UserID, store.ID).
+					Count(&remainingActiveCount).Error
+				if remainingActiveCount == 0 {
+					_ = db.Model(&models.User{}).Where("id = ?", store.UserID).Update("is_blacklisted", true).Error
+					_ = RevokeAllSessionsForUser(db, store.UserID)
+				}
 			}
 
 			// Register store slug into blacklisted_slugs table
@@ -600,9 +629,9 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 						Slug:         cleanSlug,
 						StoreTitle:   store.StoreTitle,
 						OwnerEmail:   ownerEmail,
-						Reason:       "Masa tenggang banding 30 hari berakhir tanpa respon (eskalasi bot)",
+						Reason:       reasonLabel,
 						BannedBy:     "moderation_escalator_bot",
-						ReportNumber: "BOT-ESCALATION",
+						ReportNumber: reportNum,
 						BannedAt:     bannedAt,
 						CreatedAt:    bannedAt,
 					}
@@ -611,14 +640,14 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 			}
 
 			if ownerEmail != "" {
-				go SendSingleCatalogBannedEmail(ownerEmail, store.StoreTitle, cleanSlug, "BOT-ESCALATION", "Masa tenggang banding 30 hari berakhir tanpa respon", "Eskalasi bot kepatuhan otomatis")
+				go SendSingleCatalogBannedEmail(ownerEmail, store.StoreTitle, cleanSlug, reportNum, reasonLabel, officialReason)
 			}
 
 			// Invalidate cache
 			activityCacheMutex.Lock()
 			delete(activityCache, store.ID)
 			activityCacheMutex.Unlock()
-			NotifyTelegramSystemError("compliance_ban", fmt.Sprintf("Toko #%d (@%s) auto-banned permanen oleh Bot Eskalasi", store.ID, store.Slug))
+			NotifyTelegramModerationDecision(reportNum, store.StoreTitle, store.Slug, "catalog", "", "catalog_banned", reasonLabel, "Bot Eskalasi Kepatuhan")
 			ctx := context.Background()
 			database.InvalidateStoreProfileCache(ctx, store.Slug)
 			database.InvalidateStoreProductsCache(ctx, store.ID)
@@ -627,11 +656,8 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 				database.InvalidateCustomDomainCache(ctx, *store.CustomDomain)
 			}
 
-			// Check and sync any existing moderation report for this store
-			var existingReport models.Report
-			hasReport := false
-			if err := db.Where("store_id = ? AND action_taken = 'catalog_suspended'", store.ID).Order("id desc").First(&existingReport).Error; err == nil {
-				hasReport = true
+			// Sync existing moderation report for this store
+			if hasReport {
 				escalationNote := "[Eskalasi Sistem: Masa tenggang banding 30 hari telah berakhir tanpa sanggahan. Status dinaikkan menjadi Banned Permanen oleh Bot]."
 				notes := existingReport.AdminNotes
 				if notes != "" {
@@ -640,10 +666,11 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 					notes = escalationNote
 				}
 				db.Model(&models.Report{}).Where("id = ?", existingReport.ID).Updates(map[string]interface{}{
-					"status":       "banned",
-					"action_taken": "catalog_banned",
-					"admin_notes":  notes,
-					"reviewed_at":  &now,
+					"status":          "banned",
+					"action_taken":    "catalog_banned",
+					"admin_notes":     notes,
+					"official_reason": officialReason,
+					"reviewed_at":     &now,
 				})
 				database.InvalidateReportMetricsCache(ctx)
 				existingReport.Status = "banned"
@@ -651,20 +678,7 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 				existingReport.AdminNotes = notes
 			}
 
-			reportNum := fmt.Sprintf("RPT-AUTO-%d", store.ID)
-			reasonLabel := "Pelanggaran Pedoman Komunitas (Masa Tenggang Berakhir)"
-			adminNotes := "Masa tenggang banding (30 hari) telah kedaluwarsa tanpa adanya permohonan sanggahan dari pemilik toko."
-			if hasReport {
-				if existingReport.ReportNumber != "" {
-					reportNum = existingReport.ReportNumber
-				}
-				if existingReport.ReasonLabel != "" {
-					reasonLabel = existingReport.ReasonLabel
-				}
-				if existingReport.AdminNotes != "" {
-					adminNotes = existingReport.AdminNotes
-				}
-			}
+			adminNotes := officialReason
 
 			actionURL := fmt.Sprintf("/%s/admin/help?action=appeal&report=%s&target_type=%s&target_name=%s&item_type=%s&reason=%s&notes=%s",
 				store.Slug,

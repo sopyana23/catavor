@@ -204,9 +204,9 @@ type telegramOutboxLogDTO struct {
 }
 
 type entityCounters struct {
-	sent24h     int64
-	queued      int64
-	failed24h   int64
+	sent24h   int64
+	queued    int64
+	failed24h int64
 }
 
 func (h *TelegramAdminHandler) GetOverview(c *fiber.Ctx) error {
@@ -1160,16 +1160,16 @@ func (h *TelegramAdminHandler) UpdateTopic(c *fiber.Ctx) error {
 	}
 
 	var req struct {
-		GroupID         *uint     `json:"group_id"`
-		BotOverrideID   *uint     `json:"bot_override_id"`
-		ClearBotOverride bool     `json:"clear_bot_override"`
-		Name            *string   `json:"name"`
-		ThreadID        *int      `json:"thread_id"`
-		EventCategories *[]string `json:"event_categories"`
-		DispatchMode    *string   `json:"dispatch_mode"`
-		BurstWindowSec  *int      `json:"burst_window_sec"`
-		MinSeverity     *string   `json:"min_severity"`
-		IsActive        *bool     `json:"is_active"`
+		GroupID          *uint     `json:"group_id"`
+		BotOverrideID    *uint     `json:"bot_override_id"`
+		ClearBotOverride bool      `json:"clear_bot_override"`
+		Name             *string   `json:"name"`
+		ThreadID         *int      `json:"thread_id"`
+		EventCategories  *[]string `json:"event_categories"`
+		DispatchMode     *string   `json:"dispatch_mode"`
+		BurstWindowSec   *int      `json:"burst_window_sec"`
+		MinSeverity      *string   `json:"min_severity"`
+		IsActive         *bool     `json:"is_active"`
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "Format payload ubah topik tidak valid."})
@@ -1366,7 +1366,13 @@ func (h *TelegramAdminHandler) ListOutboxLogs(c *fiber.Ctx) error {
 	topicID, _ := strconv.ParseUint(strings.TrimSpace(c.Query("topic_id")), 10, 64)
 	status := strings.ToLower(strings.TrimSpace(c.Query("status")))
 	category := strings.ToLower(strings.TrimSpace(c.Query("event_category")))
+	if category == "" {
+		category = strings.ToLower(strings.TrimSpace(c.Query("category")))
+	}
 	q := strings.TrimSpace(c.Query("q"))
+	if q == "" {
+		q = strings.TrimSpace(c.Query("search"))
+	}
 
 	applyEntityScope := func(tx *gorm.DB) *gorm.DB {
 		if botID > 0 {
@@ -1381,13 +1387,35 @@ func (h *TelegramAdminHandler) ListOutboxLogs(c *fiber.Ctx) error {
 		return tx
 	}
 
-	// Summary by status scoped to active Bot/Group/Topic tab
+	applyCategoryAndSearch := func(tx *gorm.DB) *gorm.DB {
+		if category != "" && category != "all" {
+			tx = tx.Where("LOWER(event_category) = ?", category)
+		}
+		if q != "" {
+			escaped := "%" + escapeLikePattern(strings.ToLower(q)) + "%"
+			cleanNum := strings.TrimPrefix(q, "#")
+			if parsedID, err := strconv.ParseUint(cleanNum, 10, 64); err == nil && parsedID > 0 {
+				tx = tx.Where(
+					"(id = ? OR LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(message_text) LIKE ? ESCAPE '\\' OR LOWER(event_key) LIKE ? ESCAPE '\\' OR LOWER(event_category) LIKE ? ESCAPE '\\' OR LOWER(group_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(topic_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(bot_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(bot_username_snapshot) LIKE ? ESCAPE '\\' OR LOWER(chat_id_snapshot) LIKE ? ESCAPE '\\' OR LOWER(dedup_key) LIKE ? ESCAPE '\\' OR LOWER(severity) LIKE ? ESCAPE '\\' OR LOWER(last_error) LIKE ? ESCAPE '\\')",
+					parsedID, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped,
+				)
+			} else {
+				tx = tx.Where(
+					"(LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(message_text) LIKE ? ESCAPE '\\' OR LOWER(event_key) LIKE ? ESCAPE '\\' OR LOWER(event_category) LIKE ? ESCAPE '\\' OR LOWER(group_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(topic_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(bot_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(bot_username_snapshot) LIKE ? ESCAPE '\\' OR LOWER(chat_id_snapshot) LIKE ? ESCAPE '\\' OR LOWER(dedup_key) LIKE ? ESCAPE '\\' OR LOWER(severity) LIKE ? ESCAPE '\\' OR LOWER(last_error) LIKE ? ESCAPE '\\')",
+					escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped,
+				)
+			}
+		}
+		return tx
+	}
+
+	// Summary by status scoped to active Bot/Group/Topic + active Category & Search filters (#13)
 	type statusCountRow struct {
 		Status string
 		Cnt    int64
 	}
 	var statusRows []statusCountRow
-	_ = applyEntityScope(h.db.Model(&models.TelegramOutboxLog{})).
+	_ = applyCategoryAndSearch(applyEntityScope(h.db.Model(&models.TelegramOutboxLog{}))).
 		Select("status, COUNT(*) AS cnt").
 		Group("status").
 		Scan(&statusRows).Error
@@ -1406,19 +1434,13 @@ func (h *TelegramAdminHandler) ListOutboxLogs(c *fiber.Ctx) error {
 		summary["total"] += sr.Cnt
 	}
 
-	query := applyEntityScope(h.db.Model(&models.TelegramOutboxLog{}))
+	query := applyCategoryAndSearch(applyEntityScope(h.db.Model(&models.TelegramOutboxLog{})))
 	if status != "" && status != "all" {
-		query = query.Where("status = ?", status)
-	}
-	if category != "" && category != "all" {
-		query = query.Where("event_category = ?", category)
-	}
-	if q != "" {
-		like := "%" + strings.ToLower(q) + "%"
-		query = query.Where(
-			"LOWER(title) LIKE ? OR LOWER(message_text) LIKE ? OR LOWER(event_key) LIKE ? OR LOWER(group_name_snapshot) LIKE ? OR LOWER(topic_name_snapshot) LIKE ? OR LOWER(bot_name_snapshot) LIKE ? OR LOWER(last_error) LIKE ?",
-			like, like, like, like, like, like, like,
-		)
+		if status == "queued" {
+			query = query.Where("status IN ('queued', 'processing')")
+		} else {
+			query = query.Where("status = ?", status)
+		}
 	}
 
 	var total int64

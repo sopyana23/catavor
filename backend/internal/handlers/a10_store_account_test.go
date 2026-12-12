@@ -92,10 +92,6 @@ func TestCreateAndSwitchStore_MultiStoreDTOAndBannedFilter(t *testing.T) {
 	}
 
 	u, st := merchantFixtures(t, db)
-	bannedStore := &models.Store{
-		UserID: u.ID, Slug: "toko-banned-u", StoreTitle: "Banned", Plan: "free", PlanStatus: "active", DormancyStatus: "banned", IsBlacklisted: true,
-	}
-	mustCreate(t, db, bannedStore)
 
 	cfg := testCfg()
 	tok, tokID, exp, err := middleware.GenerateTokenWithOptions(u, st, cfg, middleware.TokenOptions{})
@@ -119,6 +115,7 @@ func TestCreateAndSwitchStore_MultiStoreDTOAndBannedFilter(t *testing.T) {
 	app.Post("/user/stores/create", inject, sh.CreateStore)
 	app.Post("/user/stores/switch", inject, sh.SwitchStore)
 
+	// 1. Clean user without banned catalogs can create a second store
 	cr := call(t, app, "POST", "/user/stores/create", map[string]any{
 		"store_name":      "Toko Baru Kedua",
 		"store_slug":      "toko-kedua-a10",
@@ -126,9 +123,6 @@ func TestCreateAndSwitchStore_MultiStoreDTOAndBannedFilter(t *testing.T) {
 	})
 	if cr.Status != 200 {
 		t.Fatalf("create store status = %d; body=%s", cr.Status, cr.Raw)
-	}
-	if strings.Contains(cr.Raw, "toko-banned-u") {
-		t.Fatalf("banned store leaked in CreateStore response: %s", cr.Raw)
 	}
 
 	var crBody struct {
@@ -153,6 +147,46 @@ func TestCreateAndSwitchStore_MultiStoreDTOAndBannedFilter(t *testing.T) {
 	})
 	if dup.Status != 422 {
 		t.Fatalf("duplicate slug status = %d, want 422; body=%s", dup.Status, dup.Raw)
+	}
+
+	// 2. Once user has a permanently banned store, QA #2 blocks new store creation and QA #3 exposes banned_stores cleanly
+	bannedStore := &models.Store{
+		UserID: u.ID, Slug: "toko-banned-u", StoreTitle: "Banned", Plan: "free", PlanStatus: "active", DormancyStatus: "banned", IsBlacklisted: true,
+	}
+	mustCreate(t, db, bannedStore)
+
+	crBlocked := call(t, app, "POST", "/user/stores/create", map[string]any{
+		"store_name":      "Toko Ketiga Terblokir",
+		"store_slug":      "toko-ketiga-blocked",
+		"whatsapp_number": "081234567890",
+	})
+	if crBlocked.Status != 403 || !strings.Contains(crBlocked.Raw, "ACCOUNT_CREATE_STORE_BLOCKED") {
+		t.Fatalf("expected 403 ACCOUNT_CREATE_STORE_BLOCKED for user with banned store, got %d body=%s", crBlocked.Status, crBlocked.Raw)
+	}
+
+	ms := call(t, app, "GET", "/user/stores", nil)
+	if ms.Status != 200 {
+		t.Fatalf("get my stores status = %d; body=%s", ms.Status, ms.Raw)
+	}
+	var msBody struct {
+		Stores         []map[string]any `json:"stores"`
+		BannedStores   []map[string]any `json:"banned_stores"`
+		CanCreateStore bool             `json:"can_create_store"`
+	}
+	_ = json.Unmarshal([]byte(ms.Raw), &msBody)
+	if msBody.CanCreateStore {
+		t.Fatalf("expected can_create_store=false for owner with banned store")
+	}
+	if len(msBody.BannedStores) != 1 || msBody.BannedStores[0]["slug"] != "toko-banned-u" {
+		t.Fatalf("expected banned_stores to contain toko-banned-u, got %#v", msBody.BannedStores)
+	}
+	if _, leaked := msBody.BannedStores[0]["is_blacklisted"]; leaked {
+		t.Fatalf("banned_stores leaked internal is_blacklisted: %#v", msBody.BannedStores[0])
+	}
+	for _, s := range msBody.Stores {
+		if s["slug"] == "toko-banned-u" {
+			t.Fatalf("banned store leaked into active stores array: %#v", msBody.Stores)
+		}
 	}
 
 	// Switch to banned store rejected cleanly with 403

@@ -21,10 +21,10 @@ import (
 )
 
 const (
-	TelegramCatTransaction   = "transaction"
-	TelegramCatRegistration  = "registration"
-	TelegramCatSupport       = "support"
-	TelegramCatModeration    = "moderation"
+	TelegramCatTransaction    = "transaction"
+	TelegramCatRegistration   = "registration"
+	TelegramCatSupport        = "support"
+	TelegramCatModeration     = "moderation"
 	TelegramCatSystemError    = "system_error"
 	TelegramCatSecurityAudit  = "security_audit"
 	TelegramCatDatabaseBackup = "database_backup"
@@ -77,7 +77,7 @@ func TelegramEventCatalog() []TelegramEventCategoryMeta {
 		{
 			Code:        TelegramCatModeration,
 			Label:       "Laporan & Moderasi",
-			Description: "Laporan pelanggaran katalog atau item yang masuk dari pengunjung.",
+			Description: "Laporan pelanggaran, keputusan moderasi (peringatan/suspend/banned/pulihkan), dan hasil banding kepatuhan.",
 		},
 		{
 			Code:        TelegramCatSystemError,
@@ -94,19 +94,25 @@ func TelegramEventCatalog() []TelegramEventCategoryMeta {
 			Label:       "Backup Database",
 			Description: "Laporan kritis eksekusi backup database terjadwal (sukses maupun gagal), verifikasi enkripsi GPG/R2/PITR, dan peringatan keterlambatan jadwal backup.",
 		},
+		{
+			Code:        TelegramCatTest,
+			Label:       "Pesan Uji Coba",
+			Description: "Pesan uji koneksi dan verifikasi pengiriman bot/grup/topik Telegram dari panel admin.",
+		},
 	}
 }
 
 // NormalizeTelegramEventCategories filters and deduplicates category codes against the canonical catalog.
 func NormalizeTelegramEventCategories(raw []string) []string {
 	allowed := map[string]bool{
-		TelegramCatTransaction:   true,
-		TelegramCatRegistration:  true,
-		TelegramCatSupport:       true,
-		TelegramCatModeration:    true,
+		TelegramCatTransaction:    true,
+		TelegramCatRegistration:   true,
+		TelegramCatSupport:        true,
+		TelegramCatModeration:     true,
 		TelegramCatSystemError:    true,
 		TelegramCatSecurityAudit:  true,
 		TelegramCatDatabaseBackup: true,
+		TelegramCatTest:           true,
 	}
 	seen := make(map[string]bool, len(raw))
 	out := make([]string, 0, len(raw))
@@ -213,10 +219,10 @@ type telegramOutboxEngine struct {
 	db          *gorm.DB
 	keyMaterial string
 
-	routeMu        sync.RWMutex
-	routeLoadedAt  time.Time
-	hasAnyBots     bool
-	routesByCat    map[string][]resolvedTelegramRoute
+	routeMu       sync.RWMutex
+	routeLoadedAt time.Time
+	hasAnyBots    bool
+	routesByCat   map[string][]resolvedTelegramRoute
 
 	paceMu          sync.Mutex
 	lastGroupSentAt map[string]time.Time
@@ -1598,6 +1604,8 @@ func isCriticalPlatformAuditForTelegram(entry *models.ActivityLog) bool {
 		"mfa.",
 		"security.",
 		"moderation.",
+		"report.",
+		"appeal.",
 		"store.suspend",
 		"store.ban",
 		"store.blacklist",

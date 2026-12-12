@@ -55,7 +55,7 @@ func NewSupportHandler(cfg *config.Config, strg storage.StorageService, db *gorm
 }
 
 func generateTicketNumber() string {
-	dateStr := time.Now().UTC().Format("20060102")
+	dateStr := services.NowWIB().Format("20060102")
 	var rnd [3]byte
 	if _, err := rand.Read(rnd[:]); err != nil {
 		n, _ := rand.Int(rand.Reader, big.NewInt(0xFFFFFF))
@@ -543,6 +543,7 @@ func (h *SupportHandler) GetTicketDetails(c *fiber.Ctx) error {
 		Preload("Sender").
 		Order("created_at ASC, id ASC").
 		Find(&messages)
+	sanitizeSystemMessageSenders(messages)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -1006,6 +1007,33 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 	go services.GetNotificationHub().BroadcastTicketEvent("ticket_created", ticket, 0, targetStoreID, "superadmin")
 	services.NotifyTelegramSupportTicketCreated(&ticket)
 
+	// Send transactional email confirmation for new appeal or support ticket (#17)
+	if strings.TrimSpace(user.Email) != "" {
+		storeTitleForEmail := "Katalog Anda"
+		storeSlugForEmail := ""
+		if ticket.Store != nil {
+			if strings.TrimSpace(ticket.Store.StoreTitle) != "" {
+				storeTitleForEmail = ticket.Store.StoreTitle
+			}
+			storeSlugForEmail = ticket.Store.Slug
+		}
+		isAppealTicket := ticket.Category == "appeal" || ticket.Category == "compliance" || strings.Contains(strings.ToLower(ticket.Subject), "banding")
+		if isAppealTicket {
+			caseNum := ""
+			if targetStoreID > 0 && h.db.Migrator().HasTable(&models.Report{}) {
+				var rpt models.Report
+				if err := h.db.Select("report_number").Where("store_id = ? AND action_taken IN ('catalog_suspended', 'item_locked', 'item_hidden')", targetStoreID).Order("id DESC").First(&rpt).Error; err == nil {
+					caseNum = rpt.ReportNumber
+				}
+			}
+			subj, bodyHTML := services.BuildAppealReceivedEmail(user.Name, storeTitleForEmail, ticket.TicketNumber, caseNum, storeSlugForEmail)
+			_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Trust & Safety", subj, bodyHTML, "appeal_received", ticket.TicketNumber)
+		} else {
+			subj, bodyHTML := services.BuildTicketCreatedEmail(user.Name, storeTitleForEmail, ticket.TicketNumber, ticket.Subject, humanSupportCategoryLabel(ticket.Category), storeSlugForEmail)
+			_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Support", subj, bodyHTML, "ticket_created", ticket.TicketNumber)
+		}
+	}
+
 	respBody := fiber.Map{
 		"success": true,
 		"message": "Tiket bantuan berhasil dibuat.",
@@ -1299,7 +1327,7 @@ func (h *SupportHandler) CloseMyTicket(c *fiber.Ctx) error {
 		}
 		closeMsg := models.SupportMessage{
 			TicketID:       ticket.ID,
-			SenderID:       user.ID,
+			SenderID:       resolveSupportSystemSenderID(tx, user.ID),
 			SenderType:     "system",
 			Message:        fmt.Sprintf("Tiket #%s ditandai selesai dan ditutup oleh %s.", ticket.TicketNumber, actorName),
 			IsInternalNote: false,
@@ -1679,6 +1707,7 @@ func (h *SupportHandler) GetAdminTicketDetails(c *fiber.Ctx) error {
 		Preload("Sender").
 		Order("created_at ASC, id ASC").
 		Find(&messages)
+	sanitizeSystemMessageSenders(messages)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -1809,7 +1838,7 @@ func (h *SupportHandler) ReplyAsAdmin(c *fiber.Ctx) error {
 			TargetID:    notifTargetID,
 			Title:       "Balasan Baru dari CS Catavor",
 			Message:     fmt.Sprintf("Tim Customer Support Catavor telah menjawab tiket kendala Anda #%s: \"%s\".", ticket.TicketNumber, ticket.Subject),
-			Category:    "SISTEM",
+			Category:    "BANTUAN",
 			Type:        "ticket",
 			ActionType:  "navigate",
 			LinkSubTab:  "help",
@@ -2249,7 +2278,7 @@ func (h *SupportHandler) UpdateTicketStatus(c *fiber.Ctx) error {
 
 			resolutionMsg := models.SupportMessage{
 				TicketID:       ticket.ID,
-				SenderID:       ticket.UserID,
+				SenderID:       resolveSupportSystemSenderID(tx, ticket.UserID),
 				SenderType:     "system",
 				Message:        fmt.Sprintf("Halo %s, kendala pada tiket #%s telah dinyatakan selesai oleh tim Customer Support kami. Jika kendala masih berlanjut atau ada pertanyaan tambahan, Anda dapat membalas pesan ini kapan saja untuk membuka kembali tiket. Terima kasih telah menggunakan Catavor!", merchantName, ticket.TicketNumber),
 				IsInternalNote: false,
@@ -2260,17 +2289,23 @@ func (h *SupportHandler) UpdateTicketStatus(c *fiber.Ctx) error {
 			}
 
 			actionURL := "/admin/help?ticket=" + ticket.TicketNumber
+			notifTargetType := "single_user"
+			notifTargetID := ticket.UserID
+			if ticket.StoreID != nil && *ticket.StoreID > 0 {
+				notifTargetType = "single_store"
+				notifTargetID = *ticket.StoreID
+			}
 			if ticketStoreSlug != "" {
 				actionURL = "/" + ticketStoreSlug + actionURL
 			}
 			resolvedNotif = &models.Notification{
 				ID:          fmt.Sprintf("notif-supp-res-%d-%d", ticket.ID, time.Now().UnixNano()),
 				Title:       fmt.Sprintf("Tiket #%s Dinyatakan Selesai", ticket.TicketNumber),
-				Category:    "support",
+				Category:    "BANTUAN",
 				Message:     fmt.Sprintf("Kendala '%s' telah selesai ditangani. Anda dapat memberi rating atau membalas dalam 7 hari bila masih butuh bantuan.", ticket.Subject),
 				Type:        "ticket",
-				TargetType:  "single_user",
-				TargetID:    ticket.UserID,
+				TargetType:  notifTargetType,
+				TargetID:    notifTargetID,
 				ActionType:  "navigate",
 				LinkSubTab:  "help",
 				ActionLabel: "Lihat Tiket",
@@ -2283,17 +2318,23 @@ func (h *SupportHandler) UpdateTicketStatus(c *fiber.Ctx) error {
 			}
 		} else if ticket.Status == "closed" && oldStatus != "closed" && oldStatus != "resolved" {
 			actionURL := "/admin/help?ticket=" + ticket.TicketNumber
+			notifTargetType := "single_user"
+			notifTargetID := ticket.UserID
+			if ticket.StoreID != nil && *ticket.StoreID > 0 {
+				notifTargetType = "single_store"
+				notifTargetID = *ticket.StoreID
+			}
 			if ticketStoreSlug != "" {
 				actionURL = "/" + ticketStoreSlug + actionURL
 			}
 			resolvedNotif = &models.Notification{
 				ID:          fmt.Sprintf("notif-supp-cls-%d-%d", ticket.ID, time.Now().UnixNano()),
 				Title:       fmt.Sprintf("Tiket #%s Ditutup", ticket.TicketNumber),
-				Category:    "support",
+				Category:    "BANTUAN",
 				Message:     fmt.Sprintf("Tiket kendala '%s' telah ditutup. Anda dapat memberikan penilaian layanan atau membuka tiket baru bila diperlukan.", ticket.Subject),
 				Type:        "ticket",
-				TargetType:  "single_user",
-				TargetID:    ticket.UserID,
+				TargetType:  notifTargetType,
+				TargetID:    notifTargetID,
 				ActionType:  "navigate",
 				LinkSubTab:  "help",
 				ActionLabel: "Lihat Tiket",

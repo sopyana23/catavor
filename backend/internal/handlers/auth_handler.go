@@ -138,23 +138,23 @@ type UpdateProfileRequest struct {
 }
 
 type StoreSummary struct {
-	ID               uint   `json:"id"`
-	Slug             string `json:"slug"`
-	StoreTitle       string `json:"store_title"`
-	StoreSlogan      string `json:"store_slogan"`
-	StoreTheme       string `json:"store_theme"`
+	ID                 uint   `json:"id"`
+	Slug               string `json:"slug"`
+	StoreTitle         string `json:"store_title"`
+	StoreSlogan        string `json:"store_slogan"`
+	StoreTheme         string `json:"store_theme"`
 	StoreLogoURL       string `json:"store_logo_url"`
 	StoreCoverURL      string `json:"store_cover_url"`
 	StoreCoverPosition string `json:"store_cover_position"`
 	Plan               string `json:"plan"`
-	PaymentStatus    string `json:"payment_status"`
-	WhatsappNumber   string `json:"whatsapp_number"`
-	Timezone         string `json:"timezone"`
-	ItemCount        int64  `json:"item_count"`
-	DormancyStatus   string `json:"dormancy_status,omitempty"`
-	SuspensionReason string `json:"suspension_reason,omitempty"`
-	IsSuspended      bool   `json:"is_suspended"`
-	IsBlacklisted    bool   `json:"is_blacklisted"`
+	PaymentStatus      string `json:"payment_status"`
+	WhatsappNumber     string `json:"whatsapp_number"`
+	Timezone           string `json:"timezone"`
+	ItemCount          int64  `json:"item_count"`
+	DormancyStatus     string `json:"dormancy_status,omitempty"`
+	SuspensionReason   string `json:"suspension_reason,omitempty"`
+	IsSuspended        bool   `json:"is_suspended"`
+	IsBlacklisted      bool   `json:"is_blacklisted"`
 }
 
 // preloadUserStores memuat relasi Stores dengan urutan yang DETERMINISTIK.
@@ -200,23 +200,23 @@ func buildStoreSummaries(db *gorm.DB, stores []models.Store, singleStore *models
 		_, sTz := services.ResolveStoreLocation(&s)
 
 		list = append(list, StoreSummary{
-			ID:               s.ID,
-			Slug:             s.Slug,
-			StoreTitle:       s.StoreTitle,
-			StoreSlogan:      s.StoreSlogan,
-			StoreTheme:       theme,
+			ID:                 s.ID,
+			Slug:               s.Slug,
+			StoreTitle:         s.StoreTitle,
+			StoreSlogan:        s.StoreSlogan,
+			StoreTheme:         theme,
 			StoreLogoURL:       s.StoreLogoURL,
 			StoreCoverURL:      s.StoreCoverURL,
 			StoreCoverPosition: sanitizeStoreCoverPosition(s.StoreCoverPosition),
 			Plan:               s.Plan,
-			PaymentStatus:    s.PaymentStatus,
-			WhatsappNumber:   s.WhatsappNumber,
-			Timezone:         sTz,
-			ItemCount:        itemCount,
-			DormancyStatus:   s.DormancyStatus,
-			SuspensionReason: s.SuspensionReason,
-			IsSuspended:      s.IsSuspended || s.DormancyStatus == "suspended",
-			IsBlacklisted:    s.IsBlacklisted,
+			PaymentStatus:      s.PaymentStatus,
+			WhatsappNumber:     s.WhatsappNumber,
+			Timezone:           sTz,
+			ItemCount:          itemCount,
+			DormancyStatus:     s.DormancyStatus,
+			SuspensionReason:   s.SuspensionReason,
+			IsSuspended:        s.IsSuspended || s.DormancyStatus == "suspended",
+			IsBlacklisted:      s.IsBlacklisted,
 		})
 	}
 	if len(list) == 0 && singleStore != nil && singleStore.DormancyStatus != "banned" && !singleStore.IsBlacklisted {
@@ -229,23 +229,23 @@ func buildStoreSummaries(db *gorm.DB, stores []models.Store, singleStore *models
 		_, sTz := services.ResolveStoreLocation(singleStore)
 
 		summary := StoreSummary{
-			ID:               singleStore.ID,
-			Slug:             singleStore.Slug,
-			StoreTitle:       singleStore.StoreTitle,
-			StoreSlogan:      singleStore.StoreSlogan,
-			StoreTheme:       theme,
+			ID:                 singleStore.ID,
+			Slug:               singleStore.Slug,
+			StoreTitle:         singleStore.StoreTitle,
+			StoreSlogan:        singleStore.StoreSlogan,
+			StoreTheme:         theme,
 			StoreLogoURL:       singleStore.StoreLogoURL,
 			StoreCoverURL:      singleStore.StoreCoverURL,
 			StoreCoverPosition: sanitizeStoreCoverPosition(singleStore.StoreCoverPosition),
 			Plan:               singleStore.Plan,
-			PaymentStatus:    singleStore.PaymentStatus,
-			WhatsappNumber:   singleStore.WhatsappNumber,
-			Timezone:         sTz,
-			ItemCount:        itemCount,
-			DormancyStatus:   singleStore.DormancyStatus,
-			SuspensionReason: singleStore.SuspensionReason,
-			IsSuspended:      singleStore.IsSuspended || singleStore.DormancyStatus == "suspended",
-			IsBlacklisted:    singleStore.IsBlacklisted,
+			PaymentStatus:      singleStore.PaymentStatus,
+			WhatsappNumber:     singleStore.WhatsappNumber,
+			Timezone:           sTz,
+			ItemCount:          itemCount,
+			DormancyStatus:     singleStore.DormancyStatus,
+			SuspensionReason:   singleStore.SuspensionReason,
+			IsSuspended:        singleStore.IsSuspended || singleStore.DormancyStatus == "suspended",
+			IsBlacklisted:      singleStore.IsBlacklisted,
 		}
 		list = append(list, summary)
 		return list, summary
@@ -625,9 +625,11 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 
 	if !isPlatformAdmin && len(storeList) == 0 && (len(user.Stores) > 0 || user.Store != nil) {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"success": false,
-			"code":    "ALL_STORES_BANNED",
-			"message": "Akun dan seluruh profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan.",
+			"success":       false,
+			"code":          "ALL_STORES_BANNED",
+			"message":       "Akun dan seluruh profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan.",
+			"banned_stores": buildBannedStoreSummaries(h.db, user.ID),
+			"appeal_email":  "hello@catavor.com",
 		})
 	}
 
@@ -938,10 +940,15 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	// Check if email or slug is blacklisted due to permanent moderation ban
 	var blacklistedUserCount int64
 	h.db.Model(&models.User{}).Where("LOWER(email) = ? AND is_blacklisted = true", req.Email).Count(&blacklistedUserCount)
-	if blacklistedUserCount > 0 {
+	var blacklistedEmailOwnerCount int64
+	if h.db.Migrator().HasTable(&models.BlacklistedSlug{}) {
+		h.db.Model(&models.BlacklistedSlug{}).Where("LOWER(owner_email) = ?", strings.ToLower(strings.TrimSpace(req.Email))).Count(&blacklistedEmailOwnerCount)
+	}
+	if blacklistedUserCount > 0 || blacklistedEmailOwnerCount > 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
-			"message": "Pendaftaran ditolak: Alamat email ini telah ditangguhkan secara permanen karena pelanggaran pedoman platform Catavor.",
+			"code":    "ACCOUNT_BANNED",
+			"message": "Pendaftaran ditolak: Alamat email ini memiliki catatan penonaktifan permanen karena pelanggaran pedoman platform Catavor. Hubungi hello@catavor.com untuk keberatan resmi.",
 		})
 	}
 
@@ -1295,7 +1302,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			}
 		}
 
-		orderNumber := fmt.Sprintf("INV-SUB-%s-%04d-%s", now.Format("20060102150405"), newStore.ID%10000, strings.ToUpper(uuid.New().String()[:6]))
+		orderNumber := fmt.Sprintf("INV-SUB-%s-%04d-%s", services.FormatWIB(now, "20060102150405"), newStore.ID%10000, strings.ToUpper(uuid.New().String()[:6]))
 		senderName := strings.TrimSpace(req.SenderAccountName)
 		if senderName == "" && resolvedFamily == "manual" {
 			senderName = strings.TrimSpace(req.Name)
@@ -2279,19 +2286,24 @@ func (h *AuthHandler) VerifyToken(c *fiber.Ctx) error {
 		h.db.Model(&models.Store{}).Where("user_id = ?", user.ID).Count(&totalStoresCount)
 		if totalStoresCount > 0 {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-				"success": false,
-				"code":    "ACCOUNT_BANNED",
-				"message": "Seluruh profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.",
+				"success":       false,
+				"code":          "ACCOUNT_BANNED",
+				"message":       "Seluruh profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.",
+				"banned_stores": buildBannedStoreSummaries(h.db, user.ID),
+				"appeal_email":  "hello@catavor.com",
 			})
 		}
 	}
 
+	verifyBannedStores := buildBannedStoreSummaries(h.db, user.ID)
 	return c.JSON(fiber.Map{
 		"success":             true,
 		"valid":               true,
 		"message":             "Sesi token valid dan aktif.",
 		"is_password_changed": user.IsPasswordChanged,
 		"stores":              storeList,
+		"banned_stores":       verifyBannedStores,
+		"can_create_store":    !user.IsBlacklisted && len(verifyBannedStores) == 0,
 		"active_store":        activeStore,
 		"user": fiber.Map{
 			"id":                  user.ID,
