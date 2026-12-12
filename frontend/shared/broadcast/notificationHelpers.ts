@@ -380,6 +380,7 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
   const titleLower = String(item.title || norm.title || '').toLowerCase();
   const typeLower = String(item.type || norm.type || '').toLowerCase();
 
+  // 1. Evaluasi kategori eksplisit & moderasi terlebih dahulu
   if (
     norm.isModerationNotif ||
     catUpper === 'KEAMANAN' ||
@@ -391,7 +392,44 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
     catUpper === 'PEMULIHAN' ||
     catUpper === 'PEMULIHAN AKUN' ||
     catUpper === 'BAHAYA' ||
-    catUpper === 'DANGER' ||
+    catUpper === 'DANGER'
+  ) {
+    return 'security';
+  }
+
+  if (
+    norm.isTicketNotif ||
+    catUpper === 'BANTUAN' ||
+    catUpper === 'BANTUAN CS' ||
+    catUpper === 'TIKET' ||
+    catUpper === 'DUKUNGAN' ||
+    typeLower === 'ticket'
+  ) {
+    return 'support';
+  }
+
+  if (
+    catUpper === 'TAGIHAN' ||
+    catUpper === 'KEUANGAN' ||
+    catUpper === 'PEMBAYARAN' ||
+    catUpper === 'LANGGANAN'
+  ) {
+    return 'billing';
+  }
+
+  if (
+    catUpper === 'PANDUAN' ||
+    catUpper === 'PENGUMUMAN' ||
+    catUpper === 'PROMOSI' ||
+    catUpper === 'INVENTARIS' ||
+    catUpper === 'SISTEM' ||
+    catUpper === 'PEMELIHARAAN'
+  ) {
+    return 'system';
+  }
+
+  // 2. Fallback berbasis sinyal terstruktur saat kategori kosong/custom
+  if (
     typeLower === 'danger' ||
     typeLower === 'warning' ||
     titleLower.includes('keamanan') ||
@@ -408,13 +446,7 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
   }
 
   if (
-    norm.isTicketNotif ||
-    catUpper === 'BANTUAN' ||
-    catUpper === 'BANTUAN CS' ||
-    catUpper === 'TIKET' ||
-    catUpper === 'DUKUNGAN' ||
     norm.subTab === 'help' ||
-    typeLower === 'ticket' ||
     titleLower.includes('cs catavor') ||
     titleLower.includes('tiket') ||
     titleLower.includes('balasan baru')
@@ -422,13 +454,7 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
     return 'support';
   }
 
-  if (
-    catUpper === 'TAGIHAN' ||
-    catUpper === 'KEUANGAN' ||
-    catUpper === 'PEMBAYARAN' ||
-    catUpper === 'LANGGANAN' ||
-    norm.subTab === 'subscription'
-  ) {
+  if (norm.subTab === 'subscription') {
     return 'billing';
   }
 

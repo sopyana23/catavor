@@ -77,8 +77,8 @@ test('getCatalogReportReasons includes explicit spam_abuse option for store and 
 });
 
 test('classifyMerchantNotificationBucket aligns filter tabs with item category badges', () => {
-  assert.equal(classifyMerchantNotificationBucket({ category: 'TAGIHAN', title: 'Pembayaran Diverifikasi' }), 'billing');
-  assert.equal(classifyMerchantNotificationBucket({ category: 'PANDUAN', title: 'Selamat Datang di Catavor' }), 'system');
+  assert.equal(classifyMerchantNotificationBucket({ category: 'TAGIHAN', type: 'warning', link_sub_tab: 'subscription', title: 'Pembayaran Diverifikasi' }), 'billing');
+  assert.equal(classifyMerchantNotificationBucket({ category: 'PANDUAN', type: 'info', link_sub_tab: 'subscription', title: 'Selamat Datang di Catavor (Paket Gratis Terbatas)' }), 'system');
   assert.equal(classifyMerchantNotificationBucket({ category: 'BANTUAN', type: 'info', link_sub_tab: 'help', title: 'Tiket Terkirim' }), 'support');
   assert.equal(classifyMerchantNotificationBucket({ category: 'BANTUAN CS', type: 'ticket', title: 'Balasan Baru' }), 'support');
   assert.equal(classifyMerchantNotificationBucket({ category: 'MODERASI', type: 'warning', title: 'Peringatan Kepatuhan' }), 'security');

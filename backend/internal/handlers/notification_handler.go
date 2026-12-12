@@ -410,15 +410,28 @@ func (h *NotificationHandler) visiblePredicateAndArgs(storeID, userID uint, stor
 }
 
 // classifyMerchantNotificationBucket mengelompokkan notifikasi secara konsisten agar tab filter dan lencana item selaras.
+// Kategori eksplisit selalu menang di atas link_sub_tab/type generik (misal PANDUAN + link_sub_tab="subscription"
+// tetap "system", dan TAGIHAN + type="warning" tetap "billing").
 func classifyMerchantNotificationBucket(notif models.Notification) string {
 	catUpper := strings.ToUpper(strings.TrimSpace(notif.Category))
 	titleLower := strings.ToLower(strings.TrimSpace(notif.Title))
 	subTabLower := strings.ToLower(strings.TrimSpace(notif.LinkSubTab))
 	typeLower := strings.ToLower(strings.TrimSpace(notif.Type))
 
-	if catUpper == "KEAMANAN" || catUpper == "MODERASI" || catUpper == "KEPATUHAN" || catUpper == "SUSPEND" ||
-		catUpper == "PERBAIKAN" || catUpper == "PERINGATAN" || catUpper == "PEMULIHAN" || catUpper == "BAHAYA" || catUpper == "DANGER" ||
-		typeLower == "danger" || typeLower == "warning" ||
+	// 1. Evaluasi kategori eksplisit terlebih dahulu agar tidak ter-override metadata CTA/urgency
+	switch catUpper {
+	case "KEAMANAN", "MODERASI", "KEPATUHAN", "SUSPEND", "PERBAIKAN", "PERINGATAN", "PEMULIHAN", "PEMULIHAN AKUN", "BAHAYA", "DANGER":
+		return "security"
+	case "BANTUAN", "BANTUAN CS", "TIKET", "DUKUNGAN":
+		return "support"
+	case "TAGIHAN", "KEUANGAN", "PEMBAYARAN", "LANGGANAN":
+		return "billing"
+	case "PANDUAN", "PENGUMUMAN", "PROMOSI", "INVENTARIS", "SISTEM", "PEMELIHARAAN":
+		return "system"
+	}
+
+	// 2. Fallback berbasis sinyal terstruktur saat kategori kosong atau non-standar
+	if typeLower == "danger" || typeLower == "warning" ||
 		strings.Contains(titleLower, "keamanan") || strings.Contains(titleLower, "moderasi") ||
 		strings.Contains(titleLower, "suspend") || strings.Contains(titleLower, "banding") ||
 		strings.Contains(titleLower, "peringatan") || strings.Contains(titleLower, "perbaikan") ||
@@ -426,14 +439,12 @@ func classifyMerchantNotificationBucket(notif models.Notification) string {
 		return "security"
 	}
 
-	if catUpper == "BANTUAN" || catUpper == "BANTUAN CS" || catUpper == "TIKET" || catUpper == "DUKUNGAN" ||
-		typeLower == "ticket" || subTabLower == "help" || subTabLower == "support" ||
+	if typeLower == "ticket" || subTabLower == "help" || subTabLower == "support" ||
 		strings.Contains(titleLower, "cs catavor") || strings.Contains(titleLower, "tiket") || strings.Contains(titleLower, "balasan baru") {
 		return "support"
 	}
 
-	if catUpper == "TAGIHAN" || catUpper == "KEUANGAN" || catUpper == "PEMBAYARAN" || catUpper == "LANGGANAN" ||
-		subTabLower == "subscription" {
+	if subTabLower == "subscription" {
 		return "billing"
 	}
 

@@ -315,13 +315,13 @@ func TestCategoryMasterOptionAuditLogsAndNotificationBuckets(t *testing.T) {
 		}
 	}
 
-	// 3. Notification bucket filtering separates KEAMANAN, BANTUAN CS, TAGIHAN, and PANDUAN strictly
+	// 3. Notification bucket filtering separates KEAMANAN, BANTUAN CS, TAGIHAN (even with type=warning), and PANDUAN (even with LinkSubTab=subscription) strictly
 	now := time.Now().UTC()
 	seedNotifs := []models.Notification{
 		{ID: "n_sec_1", TargetType: "single_store", TargetID: store.ID, Title: "Peringatan Keamanan Akun", Category: "KEAMANAN", Message: "Deteksi akses baru", Type: "warning", Status: "published", CreatedAt: now, UpdatedAt: now},
 		{ID: "n_sup_1", TargetType: "single_store", TargetID: store.ID, Title: "Tiket Bantuan #TCK-1", Category: "BANTUAN CS", Message: "Terkirim", Type: "ticket", LinkSubTab: "help", Status: "published", CreatedAt: now, UpdatedAt: now},
-		{ID: "n_bil_1", TargetType: "single_store", TargetID: store.ID, Title: "Pembayaran Diverifikasi", Category: "TAGIHAN", Message: "Invoice INV-1", Type: "info", LinkSubTab: "subscription", Status: "published", CreatedAt: now, UpdatedAt: now},
-		{ID: "n_sys_1", TargetType: "single_store", TargetID: store.ID, Title: "Panduan Memulai", Category: "PANDUAN", Message: "Selamat datang", Type: "info", Status: "published", CreatedAt: now, UpdatedAt: now},
+		{ID: "n_bil_1", TargetType: "single_store", TargetID: store.ID, Title: "Pembayaran Diverifikasi", Category: "TAGIHAN", Message: "Invoice INV-1", Type: "warning", LinkSubTab: "subscription", Status: "published", CreatedAt: now, UpdatedAt: now},
+		{ID: "n_sys_1", TargetType: "single_store", TargetID: store.ID, Title: "Selamat Datang di Catavor (Paket Gratis Terbatas)", Category: "PANDUAN", Message: "Selamat datang", Type: "info", LinkSubTab: "subscription", Status: "published", CreatedAt: now, UpdatedAt: now},
 	}
 	for _, n := range seedNotifs {
 		if err := db.Create(&n).Error; err != nil {
