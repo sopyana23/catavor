@@ -627,7 +627,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                             {/* Tier 1: Seamless Search + Divider + Filter Dropdowns */}
                             <div className="desktop-toolbar-main-row">
                               <div className="desktop-command-search">
-                                {isDesktopCatalogBusy ? (
+                                {isDesktopCatalogBusy && hasDesktopLoadedOnceRef.current ? (
                                   <Loader className="catavor-command-capsule__icon animate-spin" size={16} style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
                                 ) : (
                                   <Search className="catavor-command-capsule__icon" size={16} aria-hidden="true" />

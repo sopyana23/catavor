@@ -1814,7 +1814,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 display: 'flex',
                 alignItems: 'center'
               }}>
-                {isTabletCatalogBusy ? (
+                {isTabletCatalogBusy && hasTabletLoadedOnceRef.current ? (
                   <Loader size={15} className="animate-spin" color="var(--primary-strong, var(--primary))" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} aria-hidden="true" />
                 ) : (
                   <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
@@ -2344,7 +2344,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     >
                       {isTabletMini ? (
                         <div className="catavor-command-capsule">
-                          {isTabletCatalogBusy ? (
+                          {isTabletCatalogBusy && hasTabletLoadedOnceRef.current ? (
                             <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
                           ) : (
                             <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
@@ -2389,7 +2389,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         /* Tablet Wide Tier 1: Seamless Search + Divider + Category/Subtype/Sort */
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                           <div style={{ flex: 1, minWidth: '220px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            {isTabletCatalogBusy ? (
+                            {isTabletCatalogBusy && hasTabletLoadedOnceRef.current ? (
                               <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
                             ) : (
                               <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />

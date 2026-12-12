@@ -829,7 +829,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     <section ref={inlineFilterSectionRef} className="mobile-search-section">
                                       {/* Row 1: Unified Editorial Command Capsule */}
                                       <div className="catavor-command-capsule">
-                                        {isMobileCatalogBusy ? (
+                                        {isMobileCatalogBusy && hasLoadedCatalogOnceRef.current ? (
                                           <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
                                         ) : (
                                           <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
