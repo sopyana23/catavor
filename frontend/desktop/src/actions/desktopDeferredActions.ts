@@ -251,7 +251,14 @@ export async function runHandleSaveBackupPassword(e: React.FormEvent | undefined
     const msg = 'Kata sandi saat ini wajib diisi.';
     ctx.setBackupPasswordError(msg);
     ctx.showToast(msg, 'error');
-    return;
+    return { ok: false };
+  }
+  const googleReauthToken = String(ctx.googleReauthToken || '').trim();
+  if (!hasCustomPassword && !googleReauthToken) {
+    const msg = 'Verifikasi ulang akun Google wajib diselesaikan sebelum menyetel kata sandi cadangan pertama.';
+    ctx.setBackupPasswordError(msg);
+    ctx.showToast(msg, 'error');
+    return { ok: false, reauthRequired: true };
   }
   const pass = ctx.backupPasswordForm.password || '';
   if (pass.length < 10) {
@@ -292,12 +299,15 @@ export async function runHandleSaveBackupPassword(e: React.FormEvent | undefined
   ctx.setBackupPasswordError(null);
   ctx.setBackupPasswordSuccess(null);
   try {
-    const pwdPayload = {
+    const pwdPayload: Record<string, string> = {
       name: ctx.profileForm.name || (ctx.adminUser as any)?.name || 'Admin',
       current_password: ctx.backupPasswordForm.current_password || '',
       password: ctx.backupPasswordForm.password,
       confirm_password: ctx.backupPasswordForm.confirm_password,
     };
+    if (!hasCustomPassword && googleReauthToken) {
+      pwdPayload.google_reauth_token = googleReauthToken;
+    }
     const applyBackupPwdSuccess = (data: any) => {
       if (!data.mfa_required && !data.mfa_setup_required) {
         markClientSessionActive();
@@ -325,6 +335,7 @@ export async function runHandleSaveBackupPassword(e: React.FormEvent | undefined
     const data = await res.json();
     if (res.ok && data.success) {
       applyBackupPwdSuccess(data);
+      return { ok: true };
     } else if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
       ctx.setMfaStepUpAction({
         email: (ctx.adminUser as any)?.email || 'akun Anda',
@@ -342,10 +353,17 @@ export async function runHandleSaveBackupPassword(e: React.FormEvent | undefined
           applyBackupPwdSuccess(stepData);
         },
       });
+      return { ok: false };
+    } else if (res.status === 401 && data.code === 'REAUTH_REQUIRED') {
+      const errorMsg = data.message || 'Sesi Google kedaluwarsa. Silakan verifikasi ulang dengan Google.';
+      ctx.setBackupPasswordError(errorMsg);
+      ctx.showToast(errorMsg, 'error');
+      return { ok: false, reauthRequired: true };
     } else {
       const errorMsg = data.message || 'Gagal menyimpan kata sandi.';
       ctx.setBackupPasswordError(errorMsg);
       ctx.showToast(errorMsg, 'error');
+      return { ok: false };
     }
   } catch {
     const netErrorMsg = 'Gagal menghubungi server. Periksa koneksi internet Anda.';

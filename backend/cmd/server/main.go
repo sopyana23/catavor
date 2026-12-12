@@ -757,6 +757,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	{
 		authOnly.Get("/auth/verify", authHandler.VerifyToken)
 		authOnly.Get("/auth/me", authHandler.VerifyToken)
+		authOnly.Post("/auth/reauth/google", middleware.AuthRateLimiter(), authHandler.GoogleReauth)
 		// Manajemen faktor kedua: penonaktifan wajib sesi penuh aktif (bukan setup_token).
 		authOnly.Post("/auth/mfa/disable", middleware.AuthRateLimiter(), mfaHandler.Disable)
 		authOnly.Post("/auth/refresh", authHandler.RefreshToken)

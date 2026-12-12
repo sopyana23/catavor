@@ -3027,7 +3027,8 @@ type DeleteStoreRequest struct {
 	Password    string `json:"password"`
 	MFACode     string `json:"mfa_code,omitempty"`
 	Code        string `json:"code,omitempty"`
-	FactorType  string `json:"factor_type,omitempty"`
+	FactorType        string `json:"factor_type,omitempty"`
+	GoogleReauthToken string `json:"google_reauth_token,omitempty"`
 }
 
 // DeleteStore handles single store deletion with safe multi-tenant storage cleanup
@@ -3130,16 +3131,23 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 		cfg = config.LoadConfig()
 	}
 
-	// 2a. Enforce fresh re-authentication for OAuth accounts without password & non-MFA
+	// 2a. Enforce explicit Google step-up re-authentication for OAuth accounts without password & non-MFA
 	now := time.Now().UTC()
-	if (!user.HasCustomPassword || user.Password == "") && !mfa.RequiresMFAWithDB(h.db, user, cfg != nil && cfg.MFAEnabled) {
+	isPureSSO := !user.HasCustomPassword || user.Password == ""
+	requiresMFA := mfa.RequiresMFAWithDB(h.db, user, cfg != nil && cfg.MFAEnabled)
+	if isPureSSO && !requiresMFA {
 		claims, _ := c.Locals("claims").(*middleware.JWTClaims)
 		sessionFresh := claims != nil && !claims.GetAuthTime().IsZero() && now.Sub(claims.GetAuthTime()) <= mfa.FreshReauthMaxAge
-		if !sessionFresh {
+		if !PeekGoogleReauthToken(cfg, user, req.GoogleReauthToken) {
+			msg := "Akun Google SSO memerlukan verifikasi ulang dengan Google sebelum menghapus profil katalog secara permanen."
+			if !sessionFresh {
+				msg = "Sesi autentikasi Google telah melewati batas 10 menit. Silakan verifikasi ulang dengan Google terlebih dahulu."
+			}
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"success": false,
-				"code":    "REAUTH_REQUIRED",
-				"message": "Penghapusan profil katalog memerlukan autentikasi segar (<= 10 menit). Silakan masuk ulang terlebih dahulu.",
+				"success":                false,
+				"code":                   "REAUTH_REQUIRED",
+				"requires_google_reauth": true,
+				"message":                msg,
 			})
 		}
 	}
@@ -3197,6 +3205,17 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 					"message": "Kode verifikasi faktor kedua salah.",
 				})
 			}
+		}
+	}
+
+	if isPureSSO && !requiresMFA {
+		if !ConsumeGoogleReauthToken(cfg, user, req.GoogleReauthToken) {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"success":                false,
+				"code":                   "REAUTH_REQUIRED",
+				"requires_google_reauth": true,
+				"message":                "Token verifikasi ulang Google tidak valid atau sudah digunakan. Silakan verifikasi ulang dengan Google.",
+			})
 		}
 	}
 

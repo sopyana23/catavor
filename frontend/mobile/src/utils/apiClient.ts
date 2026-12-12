@@ -584,6 +584,7 @@ const NON_SESSION_EVICTING_401_CODES = new Set([
   'MFA_CHALLENGE_REDEEMED',
   'GOOGLE_VERIFICATION_REQUIRED',
   'GOOGLE_IDENTITY_MISMATCH',
+  'GOOGLE_EMAIL_MISMATCH',
 ]);
 
 function isAuthOrStepUpEndpoint(urlStr: string): boolean {
@@ -593,6 +594,7 @@ function isAuthOrStepUpEndpoint(urlStr: string): boolean {
     urlStr.includes('/api/register') ||
     urlStr.includes('/api/auth/register') ||
     urlStr.includes('/api/auth/google') ||
+    urlStr.includes('/api/auth/reauth/google') ||
     urlStr.includes('/api/auth/refresh') ||
     urlStr.includes('/api/auth/verify') ||
     urlStr.includes('/api/auth/me') ||

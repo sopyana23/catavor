@@ -3091,10 +3091,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const [updatingProfileName, setUpdatingProfileName] = useState<boolean>(false);
 
-  const handleChangePassword = async (e?: React.FormEvent) => {
+  const handleChangePassword = async (e?: React.FormEvent, googleReauthToken?: string) => {
     if (e) e.preventDefault();
     const { runHandleChangePassword } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleChangePassword(e, { adminUser, currentUser, fetch, getHeaders, hasCustomPassword, onTokenUpdate, passwordForm, profileName, profileOtpCode, profilePasswordMode, setAdminUser, setBackupPasswordError, setBackupPasswordSuccess, setHasCustomPassword, setMfaStepUpAction, setPasswordFieldErrors, setPasswordForm, setProfileOtpCode, setProfileOtpError, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setSaving, setShowConfirmPassword, setShowNewPassword, setShowOldPassword, showToast });
+    return runHandleChangePassword(e, { adminUser, currentUser, fetch, getHeaders, googleReauthToken, hasCustomPassword, onTokenUpdate, passwordForm, profileName, profileOtpCode, profilePasswordMode, setAdminUser, setBackupPasswordError, setBackupPasswordSuccess, setHasCustomPassword, setMfaStepUpAction, setPasswordFieldErrors, setPasswordForm, setProfileOtpCode, setProfileOtpError, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setSaving, setShowConfirmPassword, setShowNewPassword, setShowOldPassword, showToast });
   };
 
   const handleUpdateProfileName = async (e: React.FormEvent) => {

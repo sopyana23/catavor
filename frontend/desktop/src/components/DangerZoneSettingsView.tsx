@@ -11,6 +11,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
+import { GoogleStepUpReauthCard } from '../../../shared/auth/GoogleStepUpReauthCard';
 
 export interface DangerZoneSettingsViewProps {
   currentStore: {
@@ -58,6 +59,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   const [storeMfaCode, setStoreMfaCode] = useState<string>('');
   const [isDeletingStore, setIsDeletingStore] = useState<boolean>(false);
   const [storeDeleteError, setStoreDeleteError] = useState<string | null>(null);
+  const [storeGoogleReauthToken, setStoreGoogleReauthToken] = useState<string>('');
 
   // Form states for Account Deletion
   const [accountPhraseConfirmation, setAccountPhraseConfirmation] = useState<string>('');
@@ -66,6 +68,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   const [accountMfaCode, setAccountMfaCode] = useState<string>('');
   const [isDeletingAccount, setIsDeletingAccount] = useState<boolean>(false);
   const [accountDeleteError, setAccountDeleteError] = useState<string | null>(null);
+  const [accountGoogleReauthToken, setAccountGoogleReauthToken] = useState<string>('');
   const requiresPassword = currentUser?.has_custom_password !== false;
 
   // Catalog Export State
@@ -123,10 +126,13 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         setShowStoreDeleteModal(false);
         setStoreSlugConfirmation('');
         setStorePassword('');
+        setStoreGoogleReauthToken('');
         setStoreMfaRequired(false);
         setStoreMfaCode('');
         setStoreDeleteError(null);
       });
+    } else {
+      setStoreGoogleReauthToken('');
     }
   }, [showStoreDeleteModal]);
 
@@ -136,10 +142,13 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         setShowAccountDeleteModal(false);
         setAccountPhraseConfirmation('');
         setAccountPassword('');
+        setAccountGoogleReauthToken('');
         setAccountMfaRequired(false);
         setAccountMfaCode('');
         setAccountDeleteError(null);
       });
+    } else {
+      setAccountGoogleReauthToken('');
     }
   }, [showAccountDeleteModal]);
 
@@ -163,6 +172,10 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       setStoreDeleteError('Kata sandi akun wajib diisi untuk verifikasi keamanan.');
       return;
     }
+    if (!requiresPassword && !storeGoogleReauthToken.trim()) {
+      setStoreDeleteError('Verifikasi ulang akun Google wajib diselesaikan sebelum menghapus profil katalog.');
+      return;
+    }
 
     if (storeMfaRequired && !storeMfaCode.trim()) {
       setStoreDeleteError('Masukkan kode 6 digit authenticator atau kode cadangan untuk konfirmasi akhir.');
@@ -178,6 +191,9 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         slug: storeSlugConfirmation.trim(),
         password: storePassword
       };
+      if (!requiresPassword && storeGoogleReauthToken.trim()) {
+        payload.google_reauth_token = storeGoogleReauthToken.trim();
+      }
       if (storeMfaCode.trim()) {
         payload.mfa_code = storeMfaCode.trim();
       }
@@ -196,6 +212,11 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         setStoreDeleteError(data.message || 'Masukkan kode 6 digit authenticator atau kode cadangan untuk melanjutkan.');
         return;
       }
+      if (res.status === 401 && data.code === 'REAUTH_REQUIRED') {
+        setStoreGoogleReauthToken('');
+        setStoreDeleteError(data.message || 'Silakan verifikasi ulang dengan Google terlebih dahulu.');
+        return;
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Gagal menghapus profil katalog');
       }
@@ -203,6 +224,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       setShowStoreDeleteModal(false);
       setStoreSlugConfirmation('');
       setStorePassword('');
+      setStoreGoogleReauthToken('');
       setStoreMfaRequired(false);
       setStoreMfaCode('');
 
@@ -233,6 +255,10 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       setAccountDeleteError('Kata sandi akun wajib diisi untuk otentikasi penghapusan akun.');
       return;
     }
+    if (!requiresPassword && !accountGoogleReauthToken.trim()) {
+      setAccountDeleteError('Verifikasi ulang akun Google wajib diselesaikan sebelum menutup akun permanen.');
+      return;
+    }
 
     if (accountMfaRequired && !accountMfaCode.trim()) {
       setAccountDeleteError('Masukkan kode 6 digit authenticator atau kode cadangan untuk konfirmasi akhir.');
@@ -248,6 +274,9 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         confirmation: accountPhraseConfirmation.trim(),
         password: accountPassword
       };
+      if (!requiresPassword && accountGoogleReauthToken.trim()) {
+        payload.google_reauth_token = accountGoogleReauthToken.trim();
+      }
       if (accountMfaCode.trim()) {
         payload.mfa_code = accountMfaCode.trim();
       }
@@ -266,6 +295,11 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         setAccountDeleteError(data.message || 'Masukkan kode 6 digit authenticator atau kode cadangan untuk melanjutkan.');
         return;
       }
+      if (res.status === 401 && data.code === 'REAUTH_REQUIRED') {
+        setAccountGoogleReauthToken('');
+        setAccountDeleteError(data.message || 'Silakan verifikasi ulang dengan Google terlebih dahulu.');
+        return;
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Gagal menghapus akun pengguna');
       }
@@ -273,6 +307,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       setShowAccountDeleteModal(false);
       setAccountPhraseConfirmation('');
       setAccountPassword('');
+      setAccountGoogleReauthToken('');
       setAccountMfaRequired(false);
       setAccountMfaCode('');
 
@@ -336,7 +371,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 </h3>
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.81rem', margin: '0.45rem 0 0 0', lineHeight: 1.55 }}>
-                Bagian ini memungkinkan Anda menghapus profil katalog yang sudah tidak digunakan atau mengajukan penutupan akun pengguna secara permanen. Seluruh tindakan memerlukan verifikasi kata sandi demi keamanan kepemilikan akun Anda.
+                Bagian ini memungkinkan Anda menghapus profil katalog yang sudah tidak digunakan atau mengajukan penutupan akun pengguna secara permanen. Seluruh tindakan memerlukan verifikasi kata sandi atau autentikasi ulang Google demi keamanan kepemilikan akun Anda.
               </p>
             </div>
           </div>
@@ -758,8 +793,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 />
               </div>
 
-              {/* Form Input 2: Password */}
-              {requiresPassword && (
+              {/* Form Input 2: Password atau Re-Auth Google */}
+              {requiresPassword ? (
                 <div style={{ marginBottom: '1.25rem' }}>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                     Kata Sandi Akun Anda
@@ -786,6 +821,18 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     <Lock size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                   </div>
                 </div>
+              ) : (
+                <GoogleStepUpReauthCard
+                  userEmail={currentUser?.email}
+                  apiBase={apiBase}
+                  reauthToken={storeGoogleReauthToken}
+                  onTokenChange={(tok) => {
+                    setStoreGoogleReauthToken(tok);
+                    if (tok) setStoreDeleteError(null);
+                  }}
+                  disabled={isDeletingStore}
+                  actionLabel="menghapus profil katalog permanen"
+                />
               )}
 
               {storeMfaRequired && (
@@ -852,18 +899,18 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore}
+                  disabled={!isStoreSlugMatched || (requiresPassword ? !storePassword : !storeGoogleReauthToken.trim()) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore}
                   style={{
                     padding: '0.6rem 1.25rem',
                     borderRadius: '0.55rem',
                     border: 'none',
-                    background: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore)
+                    background: (!isStoreSlugMatched || (requiresPassword ? !storePassword : !storeGoogleReauthToken.trim()) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore)
                       ? 'rgba(220, 38, 38, 0.35)'
                       : '#dc2626',
                     color: '#ffffff',
                     fontWeight: 700,
                     fontSize: '0.85rem',
-                    cursor: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'not-allowed' : 'pointer',
+                    cursor: (!isStoreSlugMatched || (requiresPassword ? !storePassword : !storeGoogleReauthToken.trim()) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'not-allowed' : 'pointer',
                     boxShadow: '0 4px 12px rgba(239, 68, 68, 0.3)',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1019,8 +1066,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 />
               </div>
 
-              {/* Form Input 2: Password */}
-              {requiresPassword && (
+              {/* Form Input 2: Password atau Re-Auth Google */}
+              {requiresPassword ? (
                 <div style={{ marginBottom: '1.25rem' }}>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                     Kata Sandi Akun untuk Konfirmasi Akhir
@@ -1047,6 +1094,18 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     <Lock size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                   </div>
                 </div>
+              ) : (
+                <GoogleStepUpReauthCard
+                  userEmail={currentUser?.email}
+                  apiBase={apiBase}
+                  reauthToken={accountGoogleReauthToken}
+                  onTokenChange={(tok) => {
+                    setAccountGoogleReauthToken(tok);
+                    if (tok) setAccountDeleteError(null);
+                  }}
+                  disabled={isDeletingAccount}
+                  actionLabel="menutup akun secara permanen"
+                />
               )}
 
               {accountMfaRequired && (
@@ -1112,21 +1171,21 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount}
+                  disabled={!isAccountPhraseMatched || (requiresPassword ? !accountPassword : !accountGoogleReauthToken.trim()) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount}
                   style={{
                     padding: '0.65rem 1.35rem',
                     borderRadius: '0.55rem',
                     border: 'none',
-                    background: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount)
+                    background: (!isAccountPhraseMatched || (requiresPassword ? !accountPassword : !accountGoogleReauthToken.trim()) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount)
                       ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))'
                       : '#dc2626',
-                    color: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount)
+                    color: (!isAccountPhraseMatched || (requiresPassword ? !accountPassword : !accountGoogleReauthToken.trim()) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount)
                       ? 'var(--text-muted)'
                       : '#ffffff',
                     fontWeight: 700,
                     fontSize: '0.85rem',
-                    cursor: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'not-allowed' : 'pointer',
-                    boxShadow: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'none' : '0 2px 8px rgba(239, 68, 68, 0.25)',
+                    cursor: (!isAccountPhraseMatched || (requiresPassword ? !accountPassword : !accountGoogleReauthToken.trim()) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'not-allowed' : 'pointer',
+                    boxShadow: (!isAccountPhraseMatched || (requiresPassword ? !accountPassword : !accountGoogleReauthToken.trim()) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'none' : '0 2px 8px rgba(239, 68, 68, 0.25)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.45rem',

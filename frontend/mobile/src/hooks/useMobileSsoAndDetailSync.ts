@@ -556,10 +556,10 @@ useEffect(() => {
   };
 
   // Mobile Backup Password Handler
-  const handleSaveBackupPassword = async (e?: React.FormEvent) => {
+  const handleSaveBackupPassword = async (e?: React.FormEvent, googleReauthToken?: string) => {
     if (e) e.preventDefault();
     const { runHandleSaveBackupPassword } = await import('../actions/mobileDeferredActions');
-    return runHandleSaveBackupPassword(actionCtxRef.current, e);
+    return runHandleSaveBackupPassword(actionCtxRef.current, e, googleReauthToken);
   };
 
   // Dedicated Navigation for Multi-Step Registration & Checkout Flow

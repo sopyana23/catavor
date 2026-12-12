@@ -1879,7 +1879,7 @@ Mohon bantuan peninjauan ulang (re-evaluation) agar status visibilitas dapat seg
   
 }
 
-export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: React.FormEvent) {
+export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: React.FormEvent, googleReauthTokenArg?: string) {
   const {
     adminUser,
     backupPasswordForm,
@@ -1953,6 +1953,13 @@ export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: 
       showToast(msg, 'error');
       return;
     }
+    const googleReauthToken = String(googleReauthTokenArg || '').trim();
+    if (!isUpdating && !googleReauthToken) {
+      const msg = 'Verifikasi ulang akun Google wajib diselesaikan sebelum menyetel kata sandi cadangan pertama.';
+      setBackupPasswordError(msg);
+      showToast(msg, 'error');
+      return { ok: false, reauthRequired: true };
+    }
     setBackupPasswordLoading(true);
     setBackupPasswordError(null);
     setBackupPasswordSuccess(null);
@@ -1968,6 +1975,8 @@ export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: 
         } else {
           payload.current_password = backupPasswordForm.current_password;
         }
+      } else if (googleReauthToken) {
+        payload.google_reauth_token = googleReauthToken;
       }
       const applyMobilePwdSuccess = (data: any) => {
         if (!data.mfa_required && !data.mfa_setup_required) {
@@ -1983,8 +1992,14 @@ export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: 
         setShowBackupConfirmPasswordText(false);
         setProfileOtpCode('');
         setProfilePasswordMode('standard');
-        if (adminUser) {
-          setAdminUser({ ...adminUser, has_custom_password: true });
+        if (data.user) {
+          const updatedUser = { ...(adminUser || {}), ...data.user, has_custom_password: true };
+          setAdminUser(updatedUser);
+          localStorage.setItem('catavor_user', JSON.stringify(updatedUser));
+        } else if (adminUser) {
+          const updatedUser = { ...adminUser, has_custom_password: true };
+          setAdminUser(updatedUser);
+          localStorage.setItem('catavor_user', JSON.stringify(updatedUser));
         }
       };
       const res = await fetch(`${API_BASE}/profile`, {
@@ -1995,6 +2010,7 @@ export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: 
       const data = await res.json();
       if (res.ok && data.success) {
         applyMobilePwdSuccess(data);
+        return { ok: true };
       } else if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
         setMfaStepUpAction({
           email: (adminUser as any)?.email || 'akun Anda',
@@ -2012,10 +2028,17 @@ export async function runHandleSaveBackupPassword(ctx: Record<string, any>, e?: 
             applyMobilePwdSuccess(stepData);
           }
         });
+        return { ok: false };
+      } else if (res.status === 401 && data.code === 'REAUTH_REQUIRED') {
+        const errorMsg = data.message || 'Sesi Google kedaluwarsa. Silakan verifikasi ulang dengan Google.';
+        setBackupPasswordError(errorMsg);
+        showToast(errorMsg, 'error');
+        return { ok: false, reauthRequired: true };
       } else {
         const errorMsg = data.message || (isUpdating ? 'Gagal memperbarui kata sandi.' : 'Gagal menyimpan kata sandi cadangan.');
         setBackupPasswordError(errorMsg);
         showToast(errorMsg, 'error');
+        return { ok: false };
       }
     } catch {
       const netErrorMsg = 'Gagal menghubungi server. Periksa koneksi internet Anda.';

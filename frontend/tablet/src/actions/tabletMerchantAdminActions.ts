@@ -582,6 +582,13 @@ export async function runHandleChangePassword(e: React.FormEvent | undefined, ct
       showToast(firstMsg, 'error');
       return;
     }
+    const googleReauthToken = String(ctx.googleReauthToken || '').trim();
+    if (!hasCustomPassword && !googleReauthToken) {
+      const msg = 'Verifikasi ulang akun Google wajib diselesaikan sebelum menyetel kata sandi cadangan pertama.';
+      setBackupPasswordError(msg);
+      showToast(msg, 'error');
+      return { ok: false, reauthRequired: true };
+    }
     setPasswordFieldErrors({});
 
     setSaving(true);
@@ -601,6 +608,8 @@ export async function runHandleChangePassword(e: React.FormEvent | undefined, ct
         } else {
           payload.current_password = oldPass;
         }
+      } else if (googleReauthToken) {
+        payload.google_reauth_token = googleReauthToken;
       }
       const applyTabletPasswordSuccess = (data: any) => {
         if (!data.mfa_required && !data.mfa_setup_required) {
@@ -639,6 +648,7 @@ export async function runHandleChangePassword(e: React.FormEvent | undefined, ct
       const data = await res.json();
       if (res.ok && data.success) {
         applyTabletPasswordSuccess(data);
+        return { ok: true };
       } else if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
         setMfaStepUpAction({
           email: adminUser?.email || currentUser?.email || 'akun Anda',
@@ -656,6 +666,12 @@ export async function runHandleChangePassword(e: React.FormEvent | undefined, ct
             applyTabletPasswordSuccess(stepData);
           }
         });
+        return { ok: false };
+      } else if (res.status === 401 && data.code === 'REAUTH_REQUIRED') {
+        const errMsg = data.message || 'Sesi Google kedaluwarsa. Silakan verifikasi ulang dengan Google.';
+        setBackupPasswordError(errMsg);
+        showToast(errMsg, 'error');
+        return { ok: false, reauthRequired: true };
       } else {
         const errMsg = data.message || 'Gagal menyimpan kata sandi';
         setBackupPasswordError(errMsg);
@@ -663,6 +679,7 @@ export async function runHandleChangePassword(e: React.FormEvent | undefined, ct
           setProfileOtpError(errMsg);
         }
         showToast(errMsg, 'error');
+        return { ok: false };
       }
     } catch {
       const netErr = 'Terjadi kesalahan sistem saat menghubungi server';

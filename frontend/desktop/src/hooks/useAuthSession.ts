@@ -2240,13 +2240,14 @@ export function useAuthSession(ctx: {
       const { runHandleProfileUpdate } = await import('../actions/desktopDeferredActions');
       return runHandleProfileUpdate(e, { adminUser, getAuthHeaders, handleUnauthorized, profileForm, setAdminUser, setIsPasswordChanged, setMfaStepUpAction, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileSuccess, setToken, showToast });
     };
-  const handleSaveBackupPassword = async (e?: React.FormEvent) => {
+  const handleSaveBackupPassword = async (e?: React.FormEvent, googleReauthToken?: string) => {
       if (e) e.preventDefault();
       const { runHandleSaveBackupPassword } = await import('../actions/desktopDeferredActions');
       return runHandleSaveBackupPassword(e, {
         adminUser,
         backupPasswordForm,
         profileForm,
+        googleReauthToken,
         getAuthHeaders,
         showToast,
         setToken,

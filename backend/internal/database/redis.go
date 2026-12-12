@@ -1161,6 +1161,19 @@ func GetAndDeleteKey(ctx context.Context, key string) (string, bool, error) {
 	return val, true, nil
 }
 
+// HasExpiringKey memeriksa keberadaan key sementara di Redis tanpa mengonsumsinya.
+func HasExpiringKey(ctx context.Context, key string) bool {
+	client := activeRedisClient()
+	if client == nil || key == "" {
+		return false
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	n, err := client.Exists(ctx, key).Result()
+	return err == nil && n > 0
+}
+
 // PublishEvent mempublikasikan payload JSON ke channel Redis Pub/Sub untuk fan-out SSE multi-instance.
 func PublishEvent(ctx context.Context, channel, payload string) error {
 	client := activeRedisClient()

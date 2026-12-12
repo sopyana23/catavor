@@ -1,6 +1,7 @@
 import React from 'react';
 import { exportAuditLogsFile, formatAuditDateTimeWIB, MERCHANT_AUDIT_CATEGORIES } from '../../../shared/audit/auditHelpers';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
+import { GoogleStepUpReauthCard } from '../../../shared/auth/GoogleStepUpReauthCard';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
@@ -172,6 +173,14 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
   token,
   userStores
 }) => {
+  const [backupGoogleReauthToken, setBackupGoogleReauthToken] = React.useState<string>('');
+  const hasCustomPassword = Boolean((adminUser as any)?.has_custom_password);
+  const submitBackupPasswordWithReauth = async (e?: React.FormEvent) => {
+    const res = await handleSaveBackupPassword(e, backupGoogleReauthToken);
+    if (res?.ok || res?.reauthRequired) {
+      setBackupGoogleReauthToken('');
+    }
+  };
   return (
     (
                 <div style={{ marginTop: '0.5rem', minWidth: 0, maxWidth: '100%' }}>
@@ -1174,14 +1183,31 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                     </div>
                                   </div>
                                 </div>
+                                {!hasCustomPassword && (
+                                  <GoogleStepUpReauthCard
+                                    userEmail={(adminUser as any)?.email}
+                                    apiBase={API_BASE}
+                                    reauthToken={backupGoogleReauthToken}
+                                    onTokenChange={(tok) => setBackupGoogleReauthToken(tok)}
+                                    disabled={backupPasswordLoading}
+                                    actionLabel="menyetel kata sandi cadangan pertama"
+                                  />
+                                )}
                                 <button
                                   type="button"
-                                  onClick={handleSaveBackupPassword}
-                                  disabled={backupPasswordLoading}
+                                  onClick={submitBackupPasswordWithReauth}
+                                  disabled={backupPasswordLoading || (!hasCustomPassword && !backupGoogleReauthToken.trim())}
                                   className="btn-primary"
-                                  style={{ padding: '0.55rem 1.35rem', fontSize: '0.8rem', borderRadius: '0.5rem', fontWeight: 800 }}
+                                  style={{
+                                    padding: '0.55rem 1.35rem',
+                                    fontSize: '0.8rem',
+                                    borderRadius: '0.5rem',
+                                    fontWeight: 800,
+                                    opacity: (backupPasswordLoading || (!hasCustomPassword && !backupGoogleReauthToken.trim())) ? 0.6 : 1,
+                                    cursor: (backupPasswordLoading || (!hasCustomPassword && !backupGoogleReauthToken.trim())) ? 'not-allowed' : 'pointer'
+                                  }}
                                 >
-                                  {backupPasswordLoading ? 'Menyimpan...' : ((adminUser as any)?.has_custom_password ? 'Perbarui Kata Sandi' : 'Simpan Kata Sandi Cadangan')}
+                                  {backupPasswordLoading ? 'Menyimpan...' : (hasCustomPassword ? 'Perbarui Kata Sandi' : 'Simpan Kata Sandi Cadangan')}
                                 </button>
                               </>
                             )}

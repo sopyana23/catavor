@@ -123,17 +123,18 @@ type GoogleAuthRequest struct {
 }
 
 type UpdateProfileRequest struct {
-	Name            string `json:"name"`
-	Email           string `json:"email"`
-	NewEmailToken   string `json:"new_email_token,omitempty"`
-	NewEmailOTP     string `json:"new_email_otp,omitempty"`
-	CurrentPassword string `json:"current_password"`
-	Password        string `json:"password"`
-	ConfirmPassword string `json:"confirm_password"`
-	OTP             string `json:"otp"`
-	MFACode         string `json:"mfa_code"`
-	Code            string `json:"code"`
-	FactorType      string `json:"factor_type"`
+	Name              string `json:"name"`
+	Email             string `json:"email"`
+	NewEmailToken     string `json:"new_email_token,omitempty"`
+	NewEmailOTP       string `json:"new_email_otp,omitempty"`
+	CurrentPassword   string `json:"current_password"`
+	Password          string `json:"password"`
+	ConfirmPassword   string `json:"confirm_password"`
+	OTP               string `json:"otp"`
+	MFACode           string `json:"mfa_code"`
+	Code              string `json:"code"`
+	FactorType        string `json:"factor_type"`
+	GoogleReauthToken string `json:"google_reauth_token,omitempty"`
 }
 
 type StoreSummary struct {
@@ -2578,6 +2579,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 		}
 	}
 
+	hadCustomPassword := user.HasCustomPassword && user.Password != ""
 	passwordWasChanged := false
 	otpReauthed := false
 	passwordReauthed := false
@@ -2658,14 +2660,6 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 			})
 		}
 
-		if err := user.SetPassword(req.Password); err != nil {
-			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"success": false,
-				"message": "Gagal mengenkripsi kata sandi.",
-			})
-		}
-		user.HasCustomPassword = true
-		user.IsPasswordChanged = true
 		passwordWasChanged = true
 	}
 
@@ -2673,8 +2667,21 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	var newToken string
 
 	if credentialChanged {
+		mfaActive := mfa.RequiresMFAWithDB(h.db, user, h.cfg != nil && h.cfg.MFAEnabled)
+		settingFirstBackupPasswordSSO := passwordWasChanged && !hadCustomPassword
 		sessionFresh := claims != nil && !claims.GetAuthTime().IsZero() && now.Sub(claims.GetAuthTime()) <= mfa.FreshReauthMaxAge
-		if !sessionFresh && !passwordReauthed && !otpReauthed {
+		googleReauthPeeked := PeekGoogleReauthToken(h.cfg, user, req.GoogleReauthToken)
+
+		if settingFirstBackupPasswordSSO && !mfaActive && !otpReauthed {
+			if !googleReauthPeeked {
+				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+					"success":                false,
+					"code":                   "REAUTH_REQUIRED",
+					"requires_google_reauth": true,
+					"message":                "Penyetelan kata sandi cadangan pertama pada akun Google SSO memerlukan verifikasi ulang dengan Google terlebih dahulu.",
+				})
+			}
+		} else if !sessionFresh && !passwordReauthed && !otpReauthed && !googleReauthPeeked {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"success": false,
 				"code":    "REAUTH_REQUIRED",
@@ -2703,13 +2710,36 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 			user.EmailVerifiedAt = &nowUTC
 		}
 
-		mfaActive := mfa.RequiresMFAWithDB(h.db, user, h.cfg != nil && h.cfg.MFAEnabled)
 		if mfaActive && !user.TwoFactorEnabled {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,
 				"code":    "MFA_SETUP_REQUIRED",
 				"message": "Wajib mengaktifkan MFA sebelum mengubah kredensial akun.",
 			})
+		}
+
+		if settingFirstBackupPasswordSSO && !mfaActive && !otpReauthed {
+			if !ConsumeGoogleReauthToken(h.cfg, user, req.GoogleReauthToken) {
+				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+					"success":                false,
+					"code":                   "REAUTH_REQUIRED",
+					"requires_google_reauth": true,
+					"message":                "Token verifikasi ulang Google tidak valid atau sudah digunakan. Silakan verifikasi ulang dengan Google.",
+				})
+			}
+		} else if googleReauthPeeked {
+			_ = ConsumeGoogleReauthToken(h.cfg, user, req.GoogleReauthToken)
+		}
+
+		if passwordWasChanged {
+			if err := user.SetPassword(req.Password); err != nil {
+				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+					"success": false,
+					"message": "Gagal mengenkripsi kata sandi.",
+				})
+			}
+			user.HasCustomPassword = true
+			user.IsPasswordChanged = true
 		}
 
 		candidateTokenID := uuid.New().String()
@@ -3431,12 +3461,148 @@ func cleanSlug(s string) string {
 }
 
 type DeleteAccountRequest struct {
-	ConfirmPhrase string `json:"confirm_phrase"`
-	Confirmation  string `json:"confirmation,omitempty"`
-	Password      string `json:"password"`
-	MFACode       string `json:"mfa_code,omitempty"`
-	Code          string `json:"code,omitempty"`
-	FactorType    string `json:"factor_type,omitempty"`
+	ConfirmPhrase     string `json:"confirm_phrase"`
+	Confirmation      string `json:"confirmation,omitempty"`
+	Password          string `json:"password"`
+	MFACode           string `json:"mfa_code,omitempty"`
+	Code              string `json:"code,omitempty"`
+	FactorType        string `json:"factor_type,omitempty"`
+	GoogleReauthToken string `json:"google_reauth_token,omitempty"`
+}
+
+// GoogleReauth memverifikasi ulang kepemilikan akun Google pada sesi aktif dan menerbitkan
+// token step-up sekali pakai berumur singkat untuk tindakan berisiko tinggi (hapus akun, hapus katalog,
+// atau penyetelan kata sandi cadangan pertama pada akun SSO murni).
+func (h *AuthHandler) GoogleReauth(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"message": "Autentikasi diperlukan.",
+		})
+	}
+	if sseAuth, _ := c.Locals("sse_ticket_auth").(bool); sseAuth {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"code":    "SSE_TICKET_SCOPE_VIOLATION",
+			"message": "Tiket stream notifikasi tidak dapat digunakan untuk verifikasi ulang akun.",
+		})
+	}
+
+	var req GoogleAuthRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Format data tidak valid.",
+		})
+	}
+
+	credentialStr := strings.TrimSpace(req.Credential)
+	if credentialStr == "" {
+		credentialStr = strings.TrimSpace(req.IDToken)
+	}
+	if credentialStr == "" {
+		credentialStr = strings.TrimSpace(req.Token)
+	}
+	if credentialStr == "" {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"code":    "GOOGLE_VERIFICATION_REQUIRED",
+			"message": "Kredensial verifikasi Google wajib disertakan.",
+		})
+	}
+
+	verifier := h.googleVerifier
+	if verifier == nil {
+		verifier = verifyGoogleCredential
+	}
+	var expectedGoogleClientID string
+	if h.cfg != nil {
+		expectedGoogleClientID = h.cfg.GoogleClientID
+	}
+	verifiedEmail, _, verifiedGoogleID, _, err := verifier(credentialStr, expectedGoogleClientID)
+	if err != nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"code":    "GOOGLE_VERIFICATION_REQUIRED",
+			"message": "Verifikasi ulang akun Google gagal. Silakan coba kembali.",
+		})
+	}
+
+	if verifiedEmail == "" || !strings.EqualFold(strings.TrimSpace(verifiedEmail), strings.TrimSpace(user.Email)) {
+		logAuthEvent(h.db, c, "AUTH_GOOGLE_REAUTH_EMAIL_MISMATCH", "Percobaan re-auth Google dengan email berbeda ditolak", user, map[string]interface{}{
+			"method":         "google_reauth",
+			"stored_email":   user.Email,
+			"incoming_email": verifiedEmail,
+		})
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"code":    "GOOGLE_EMAIL_MISMATCH",
+			"message": "Akun Google yang dipilih tidak cocok dengan email akun yang sedang login.",
+		})
+	}
+
+	if user.GoogleID != nil && *user.GoogleID != "" && verifiedGoogleID != "" && *user.GoogleID != verifiedGoogleID {
+		logAuthEvent(h.db, c, "AUTH_GOOGLE_REAUTH_IDENTITY_MISMATCH", "Percobaan re-auth Google dengan Google ID berbeda ditolak", user, map[string]interface{}{
+			"method":             "google_reauth",
+			"stored_google_id":   *user.GoogleID,
+			"incoming_google_id": verifiedGoogleID,
+		})
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"code":    "GOOGLE_IDENTITY_MISMATCH",
+			"message": "Identitas akun Google tidak cocok dengan akun yang terhubung.",
+		})
+	}
+
+	if user.IsBlacklisted {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "USER_BLACKLISTED",
+			"message": "Akun Anda dinonaktifkan secara permanen.",
+		})
+	}
+
+	cfg := h.cfg
+	if cfg == nil {
+		cfg = config.LoadConfig()
+	}
+	reauthToken, ttlSec, err := IssueGoogleReauthToken(cfg, user)
+	if err != nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menerbitkan token verifikasi ulang Google.",
+		})
+	}
+
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          h.db,
+		UserID:      &user.ID,
+		ActorRole:   "merchant",
+		ActorName:   user.Name,
+		ActorEmail:  user.Email,
+		Action:      "auth.reauth_google",
+		Category:    "security",
+		EntityType:  "user",
+		EntityID:    &user.ID,
+		EntityTitle: user.Email,
+		Description: fmt.Sprintf("Pengguna %s (%s) melakukan verifikasi ulang Google untuk tindakan sensitif.", user.Name, user.Email),
+		IPAddress:   c.IP(),
+		UserAgent:   c.Get("User-Agent"),
+	})
+
+	return c.JSON(fiber.Map{
+		"success":             true,
+		"google_reauth_token": reauthToken,
+		"expires_in_seconds":  ttlSec,
+		"message":             "Verifikasi ulang akun Google berhasil.",
+	})
 }
 
 // DeleteAccount handles permanent deletion of user account and all owned catalogs (Right to Erasure)
@@ -3520,16 +3686,23 @@ func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 		cfg = config.LoadConfig()
 	}
 
-	// 2a. Enforce fresh re-authentication for OAuth accounts without password & non-MFA
+	// 2a. Enforce explicit Google step-up re-authentication for OAuth accounts without password & non-MFA
 	now := time.Now().UTC()
-	if (!user.HasCustomPassword || user.Password == "") && !mfa.RequiresMFAWithDB(h.db, user, cfg != nil && cfg.MFAEnabled) {
+	isPureSSO := !user.HasCustomPassword || user.Password == ""
+	requiresMFA := mfa.RequiresMFAWithDB(h.db, user, cfg != nil && cfg.MFAEnabled)
+	if isPureSSO && !requiresMFA {
 		claims, _ := c.Locals("claims").(*middleware.JWTClaims)
 		sessionFresh := claims != nil && !claims.GetAuthTime().IsZero() && now.Sub(claims.GetAuthTime()) <= mfa.FreshReauthMaxAge
-		if !sessionFresh {
+		if !PeekGoogleReauthToken(cfg, user, req.GoogleReauthToken) {
+			msg := "Akun Google SSO memerlukan verifikasi ulang dengan Google sebelum menghapus akun secara permanen."
+			if !sessionFresh {
+				msg = "Sesi autentikasi Google telah melewati batas 10 menit. Silakan verifikasi ulang dengan Google terlebih dahulu."
+			}
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"success": false,
-				"code":    "REAUTH_REQUIRED",
-				"message": "Penghapusan akun memerlukan autentikasi segar (<= 10 menit). Silakan masuk ulang terlebih dahulu.",
+				"success":                false,
+				"code":                   "REAUTH_REQUIRED",
+				"requires_google_reauth": true,
+				"message":                msg,
 			})
 		}
 	}
@@ -3587,6 +3760,17 @@ func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 					"message": "Kode verifikasi faktor kedua salah.",
 				})
 			}
+		}
+	}
+
+	if isPureSSO && !requiresMFA {
+		if !ConsumeGoogleReauthToken(cfg, user, req.GoogleReauthToken) {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"success":                false,
+				"code":                   "REAUTH_REQUIRED",
+				"requires_google_reauth": true,
+				"message":                "Token verifikasi ulang Google tidak valid atau sudah digunakan. Silakan verifikasi ulang dengan Google.",
+			})
 		}
 	}
 

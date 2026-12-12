@@ -1,5 +1,6 @@
 import React from 'react';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../../shared/auth/cookieSession';
+import { GoogleStepUpReauthCard } from '../../../../shared/auth/GoogleStepUpReauthCard';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { AlertCircle, ArrowLeft, Check, CheckCircle2, Eye, EyeOff, FolderMinus, History, Info, Key, Lock, Mail, RefreshCw, Shield, ShieldCheck, Smartphone, UserCheck, X } from 'lucide-react';
@@ -124,6 +125,13 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
   updatingProfileName,
   userStores,
 }) => {
+  const [backupGoogleReauthToken, setBackupGoogleReauthToken] = React.useState<string>('');
+  const submitBackupPasswordWithReauth = async (e?: React.FormEvent) => {
+    const res = await handleChangePassword(e, backupGoogleReauthToken);
+    if (res?.ok || res?.reauthRequired) {
+      setBackupGoogleReauthToken('');
+    }
+  };
   return (
     (
           <div style={{
@@ -984,7 +992,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                           )}
                         </div>
                       ) : (
-                        <form noValidate onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '0.75rem' }}>
+                        <form noValidate onSubmit={submitBackupPasswordWithReauth} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '0.75rem' }}>
                           {hasCustomPassword && (
                             <div style={{ maxWidth: '460px' }} data-field-key="pwd_old_password">
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.4rem' }}>
@@ -1134,16 +1142,28 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                             </div>
                           </div>
 
+                          {!hasCustomPassword && (
+                            <GoogleStepUpReauthCard
+                              userEmail={adminUser?.email || currentUser?.email}
+                              apiBase="/api"
+                              reauthToken={backupGoogleReauthToken}
+                              onTokenChange={(tok) => setBackupGoogleReauthToken(tok)}
+                              disabled={saving}
+                              actionLabel="menyetel kata sandi cadangan pertama"
+                            />
+                          )}
+
                           <div style={{ marginTop: '0.45rem' }}>
                             <button
                               type="submit"
-                              disabled={saving}
+                              disabled={saving || (!hasCustomPassword && !backupGoogleReauthToken.trim())}
                               className="btn-primary"
                               style={{
                                 minHeight: '44px',
                                 padding: '0.6rem 1.4rem',
                                 fontSize: '0.82rem',
-                                cursor: saving ? 'not-allowed' : 'pointer'
+                                cursor: (saving || (!hasCustomPassword && !backupGoogleReauthToken.trim())) ? 'not-allowed' : 'pointer',
+                                opacity: (saving || (!hasCustomPassword && !backupGoogleReauthToken.trim())) ? 0.6 : 1
                               }}
                             >
                               {saving ? (

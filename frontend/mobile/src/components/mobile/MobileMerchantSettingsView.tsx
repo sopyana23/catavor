@@ -5,6 +5,7 @@ import { SharedStoreCoverField } from '../../../../shared/theme/SharedStoreCover
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
 import { getClientSessionMarker, markClientSessionActive, COOKIE_SESSION_MARKER } from '../../../../shared/auth/cookieSession';
+import { GoogleStepUpReauthCard } from '../../../../shared/auth/GoogleStepUpReauthCard';
 import { exportAuditLogsFile, MERCHANT_AUDIT_CATEGORIES, formatAuditShortDateTimeWIB } from '../../../../shared/audit/auditHelpers';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
 import { MobileCustomSelect } from '../MobileCustomSelect';
@@ -130,6 +131,14 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
   } = ctx;
 
   const [studioFocusRequest, setStudioFocusRequest] = React.useState<ThemeStudioFocusRequest | null>(null);
+  const [backupGoogleReauthToken, setBackupGoogleReauthToken] = React.useState<string>('');
+  const hasCustomPassword = Boolean((adminUser as any)?.has_custom_password);
+  const submitBackupPasswordWithReauth = async (e?: React.FormEvent) => {
+    const res = await handleSaveBackupPassword(e, backupGoogleReauthToken);
+    if (res?.ok || res?.reauthRequired) {
+      setBackupGoogleReauthToken('');
+    }
+  };
 
   const openAboutLayoutStudio = React.useCallback(() => {
     const slug = getStoreSlug();
@@ -493,14 +502,32 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                 </button>
               </div>
             </div>
+            {!hasCustomPassword && (
+              <GoogleStepUpReauthCard
+                compact
+                userEmail={(adminUser as any)?.email}
+                apiBase={API_BASE}
+                reauthToken={backupGoogleReauthToken}
+                onTokenChange={(tok) => setBackupGoogleReauthToken(tok)}
+                disabled={backupPasswordLoading}
+                actionLabel="menyetel kata sandi cadangan pertama"
+              />
+            )}
             <button
               type="button"
-              onClick={handleSaveBackupPassword}
-              disabled={backupPasswordLoading}
+              onClick={submitBackupPasswordWithReauth}
+              disabled={backupPasswordLoading || (!hasCustomPassword && !backupGoogleReauthToken.trim())}
               className="btn-full btn-primary"
-              style={{ minHeight: '46px', padding: '0.65rem', fontSize: '0.8rem', fontWeight: 800 }}
+              style={{
+                minHeight: '46px',
+                padding: '0.65rem',
+                fontSize: '0.8rem',
+                fontWeight: 800,
+                opacity: (backupPasswordLoading || (!hasCustomPassword && !backupGoogleReauthToken.trim())) ? 0.6 : 1,
+                cursor: (backupPasswordLoading || (!hasCustomPassword && !backupGoogleReauthToken.trim())) ? 'not-allowed' : 'pointer'
+              }}
             >
-              {backupPasswordLoading ? 'Menyimpan...' : ((adminUser as any)?.has_custom_password ? 'Perbarui Kata Sandi' : 'Simpan Sandi')}
+              {backupPasswordLoading ? 'Menyimpan...' : (hasCustomPassword ? 'Perbarui Kata Sandi' : 'Simpan Sandi')}
             </button>
           </div>
         )}
