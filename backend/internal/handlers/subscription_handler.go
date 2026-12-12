@@ -379,6 +379,11 @@ func (h *SubscriptionHandler) ScheduleDowngrade(c *fiber.Ctx) error {
 		})
 	}
 
+	recordMerchantBillingActivity(h.db, c, storeID, nil,
+		"billing.plan_downgrade_scheduled", "plan", nil, targetCode,
+		fmt.Sprintf("Menjadwalkan penurunan paket ke %s di akhir periode berjalan.", services.ResolveFriendlyPlanName(h.db, targetCode)),
+		map[string]interface{}{"target_plan_code": targetCode})
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": "Perubahan paket berhasil dijadwalkan pada akhir periode langganan saat ini.",
@@ -1045,6 +1050,22 @@ func (h *SubscriptionHandler) CreateOrder(c *fiber.Ctx) error {
 		})
 	}
 
+	if order != nil {
+		uid := userID
+		eid := order.ID
+		channelLabel := services.FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
+		recordMerchantBillingActivity(h.db, c, storeID, &uid,
+			"billing.subscription_order_created", "subscription_order", &eid, order.OrderNumber,
+			fmt.Sprintf("Membuat pesanan langganan %s (%s) via %s.", order.OrderNumber, services.ResolveFriendlyPlanName(h.db, order.PlanCode), channelLabel),
+			map[string]interface{}{
+				"plan_code":      order.PlanCode,
+				"payment_mode":   order.PaymentMode,
+				"payment_method": order.PaymentMethod,
+				"payment_status": order.PaymentStatus,
+				"final_amount":   order.FinalAmount,
+			})
+	}
+
 	msg := "Transaksi langganan berhasil diproses dan paket Anda telah aktif."
 	if order.PaymentStatus != "paid" {
 		msg = "Pesanan langganan berhasil dibuat. Silakan selesaikan pembayaran agar paket dapat diverifikasi dan diaktifkan."
@@ -1405,6 +1426,10 @@ func (h *SubscriptionHandler) CancelDowngrade(c *fiber.Ctx) error {
 		})
 	}
 
+	recordMerchantBillingActivity(h.db, c, storeID, nil,
+		"billing.plan_downgrade_cancelled", "plan", nil, "downgrade_schedule",
+		"Membatalkan jadwal penurunan paket langganan.", nil)
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": "Jadwal downgrade berhasil dibatalkan. Paket langganan Anda tetap berlanjut.",
@@ -1470,11 +1495,89 @@ func (h *SubscriptionHandler) CancelOrder(c *fiber.Ctx) error {
 		}
 	}
 
+	if order != nil {
+		eid := order.ID
+		recordMerchantBillingActivity(h.db, c, storeID, nil,
+			"billing.subscription_order_cancelled", "subscription_order", &eid, order.OrderNumber,
+			fmt.Sprintf("Membatalkan tagihan langganan %s (%s).", order.OrderNumber, services.ResolveFriendlyPlanName(h.db, order.PlanCode)),
+			map[string]interface{}{
+				"plan_code":      order.PlanCode,
+				"payment_status": order.PaymentStatus,
+			})
+	}
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": "Tagihan berhasil dibatalkan. Anda kini dapat memilih paket lain.",
 		"order":   order,
 		"quota":   quota,
+	})
+}
+
+func recordMerchantBillingActivity(db *gorm.DB, c *fiber.Ctx, storeID uint, explicitUID *uint, action, entityType string, entityID *uint, entityTitle, description string, changes interface{}) {
+	if db == nil {
+		return
+	}
+	var actorUID *uint
+	if explicitUID != nil && *explicitUID > 0 {
+		v := *explicitUID
+		actorUID = &v
+	} else if c != nil {
+		if uid, ok := security.UserIDFromLocals(c.Locals("user_id")); ok && uid > 0 {
+			actorUID = &uid
+		}
+	}
+	actorName := ""
+	actorEmail := ""
+	actorRole := "merchant"
+	if c != nil {
+		if u, ok := c.Locals("user").(*models.User); ok && u != nil {
+			if actorUID == nil && u.ID > 0 {
+				v := u.ID
+				actorUID = &v
+			}
+			actorName = strings.TrimSpace(u.Name)
+			actorEmail = strings.TrimSpace(u.Email)
+			if u.IsPlatformStaff() {
+				actorRole = u.PlatformStaffRoleLabel()
+			}
+		}
+	}
+	if actorEmail == "" && actorUID != nil && *actorUID > 0 {
+		var u models.User
+		if err := db.Select("name, email").First(&u, *actorUID).Error; err == nil {
+			if actorName == "" {
+				actorName = strings.TrimSpace(u.Name)
+			}
+			actorEmail = strings.TrimSpace(u.Email)
+		}
+	}
+	var sid *uint
+	if storeID > 0 {
+		v := storeID
+		sid = &v
+	}
+	var ip, ua string
+	if c != nil {
+		ip = c.IP()
+		ua = c.Get("User-Agent")
+	}
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          db,
+		StoreID:     sid,
+		UserID:      actorUID,
+		ActorRole:   actorRole,
+		ActorName:   actorName,
+		ActorEmail:  actorEmail,
+		Action:      action,
+		Category:    "billing",
+		EntityType:  entityType,
+		EntityID:    entityID,
+		EntityTitle: entityTitle,
+		Description: description,
+		Changes:     changes,
+		IPAddress:   ip,
+		UserAgent:   ua,
 	})
 }
 

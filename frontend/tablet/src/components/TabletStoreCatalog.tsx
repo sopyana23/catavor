@@ -1763,30 +1763,32 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               <span>Bagikan</span>
             </button>
 
-            <button
-              type="button"
-              className="catavor-header-action-btn"
-              onClick={handleReportStore}
-              style={{
-                minHeight: '44px',
-                padding: '0 0.85rem',
-                borderRadius: '0.55rem',
-                backgroundColor: 'var(--bg-card-hover)',
-                border: '1px solid var(--border-light)',
-                color: 'var(--text-secondary)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-              title="Laporkan Profil / Katalog Toko Ini"
-            >
-              <Flag size={14} />
-              <span>Laporkan</span>
-            </button>
+            {!isPreviewMode && (
+              <button
+                type="button"
+                className="catavor-header-action-btn"
+                onClick={handleReportStore}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 0.85rem',
+                  borderRadius: '0.55rem',
+                  backgroundColor: 'var(--bg-card-hover)',
+                  border: '1px solid var(--border-light)',
+                  color: 'var(--text-secondary)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+                title="Laporkan Profil / Katalog Toko Ini"
+              >
+                <Flag size={14} />
+                <span>Laporkan</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -2768,33 +2770,35 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                                   <span>Bagikan Item</span>
                                 </button>
 
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setOpenCardActionMenuId(null);
-                                    handleReportItem(fauna);
-                                  }}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.55rem',
-                                    width: '100%',
-                                    minHeight: '44px',
-                                    padding: '0.5rem 0.65rem',
-                                    fontSize: '0.82rem',
-                                    fontWeight: 600,
-                                    color: 'var(--status-closed-text, #991b1b)',
-                                    background: 'none',
-                                    border: 'none',
-                                    borderRadius: '0.4rem',
-                                    cursor: 'pointer',
-                                    textAlign: 'left'
-                                  }}
-                                >
-                                  <Flag size={14} />
-                                  <span>Laporkan Item</span>
-                                </button>
+                                {!isPreviewMode && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setOpenCardActionMenuId(null);
+                                      handleReportItem(fauna);
+                                    }}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '0.55rem',
+                                      width: '100%',
+                                      minHeight: '44px',
+                                      padding: '0.5rem 0.65rem',
+                                      fontSize: '0.82rem',
+                                      fontWeight: 600,
+                                      color: 'var(--status-closed-text, #991b1b)',
+                                      background: 'none',
+                                      border: 'none',
+                                      borderRadius: '0.4rem',
+                                      cursor: 'pointer',
+                                      textAlign: 'left'
+                                    }}
+                                  >
+                                    <Flag size={14} />
+                                    <span>Laporkan Item</span>
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>

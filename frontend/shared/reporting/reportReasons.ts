@@ -20,6 +20,12 @@ export interface ReportingSectorMeta {
   color: string;
 }
 
+const SPAM_ABUSE_REASON: CatalogReportReason = {
+  id: 'spam_abuse',
+  title: 'Spam, Promosi Mengganggu, atau Duplikasi Listing Berlebihan',
+  desc: 'Konten atau profil melakukan spam berulang, duplikasi massal tanpa nilai informasi, atau promosi mengganggu',
+};
+
 export function getCatalogReportReasons(
   targetType: 'store' | 'item',
   item?: any,
@@ -49,8 +55,9 @@ export function getCatalogReportReasons(
       {
         id: 'community_violation',
         title: 'Pelanggaran Ketentuan Komunitas & Etika Berbisnis',
-        desc: 'Perilaku kasar, diskriminasi, spamming, atau pelanggaran tata tertib platform lainnya',
+        desc: 'Perilaku kasar, diskriminasi, atau pelanggaran tata tertib platform lainnya',
       },
+      SPAM_ABUSE_REASON,
     ];
   }
 
@@ -87,6 +94,7 @@ export function getCatalogReportReasons(
         title: 'Indikasi Phishing / Akses Akun Pribadi Ilegal',
         desc: 'Meminta kredensial akun pribadi pengguna atau metode pengiriman file mencurigakan',
       },
+      SPAM_ABUSE_REASON,
       {
         id: 'other',
         title: 'Pelanggaran Lainnya pada Produk Digital',
@@ -122,6 +130,7 @@ export function getCatalogReportReasons(
         title: 'Ingkar Garansi / Menolak Revisi Sesuai Perjanjian',
         desc: 'Mengabaikan komitmen purnajual, revisi kerja yang dijanjikan, atau menolak pertanggungjawaban garansi',
       },
+      SPAM_ABUSE_REASON,
       {
         id: 'other',
         title: 'Pelanggaran Lainnya pada Layanan Jasa',
@@ -157,6 +166,7 @@ export function getCatalogReportReasons(
         title: 'Tanpa Izin Edar P-IRT / BPOM pada Produk Tertentu',
         desc: 'Produk olahan kemasan/pabrikan yang diedarkan tanpa sertifikasi izin kesehatan wajib',
       },
+      SPAM_ABUSE_REASON,
       {
         id: 'other',
         title: 'Pelanggaran Lainnya pada Menu Kuliner',
@@ -192,6 +202,7 @@ export function getCatalogReportReasons(
         title: 'Indikasi Penipuan Uang Muka (DP) / Booking Fee',
         desc: 'Memaksa transfer DP sebelum survey lokasi fisik atau skema pembayaran mencurigakan',
       },
+      SPAM_ABUSE_REASON,
       {
         id: 'other',
         title: 'Pelanggaran Lainnya pada Listing Properti',
@@ -227,6 +238,7 @@ export function getCatalogReportReasons(
         title: 'Metode Pengiriman Membahayakan Keselamatan Hidup',
         desc: 'Pengiriman lewat kurir non-khusus tanpa standar keselamatan hewan hidup',
       },
+      SPAM_ABUSE_REASON,
       {
         id: 'other',
         title: 'Pelanggaran Lainnya pada Hewan Peliharaan',
@@ -262,6 +274,7 @@ export function getCatalogReportReasons(
         title: 'Metode Packing Sembarangan / Tanpa Pelindung',
         desc: 'Pengiriman bibit hidup tanpa pengaman batang/akar memadai sehingga tanaman hancur',
       },
+      SPAM_ABUSE_REASON,
       {
         id: 'other',
         title: 'Pelanggaran Lainnya pada Tanaman',
@@ -296,6 +309,7 @@ export function getCatalogReportReasons(
       title: 'Barang Cacat Fatal, Rekondisi Diam-diam, atau Berbahaya',
       desc: 'Produk rusak parah, barang rekondisi dijual sebagai baru, atau membahayakan keselamatan',
     },
+    SPAM_ABUSE_REASON,
     {
       id: 'other',
       title: 'Pelanggaran Lainnya pada Item Fisik',

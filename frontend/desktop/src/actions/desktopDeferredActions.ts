@@ -1,4 +1,5 @@
 import { cacheLogoAsBase64, isPlatformAdminPathname } from '../utils/appRouteHelpers';
+import { normalizeSupportMessage } from '../../../shared/support/supportHelpers';
 import { canManageDetailItem, sanitizeInternalNextPath } from '../../../shared/auth/storeOwnership';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import type { UserStoreSummary } from '../constants/catalogCoreDefaults';
@@ -12,7 +13,7 @@ import { parseModerationCase } from '../utils/notificationHelpers';
 import { DEFAULT_MASTER_CATEGORIES } from '../constants/catalogCoreDefaults';
 import type { TicketAttachment } from '../constants/catalogCoreDefaults';
 import { isCatalogChooserRoute, isReservedStoreSlug, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
-import { MAX_PRODUCT_PHOTOS, getChatFirstName, type Fauna, type ItemCategoryType, type SupportTicket } from '../constants/catalogCoreDefaults';
+import { MAX_PRODUCT_PHOTOS, type Fauna, type ItemCategoryType, type SupportTicket } from '../constants/catalogCoreDefaults';
 import { processBatchProductPhotoSelections } from '../../../shared/upload/batchProductPhotos';
 import { isPlatformAdmin } from '../utils/rbac';
 import { getSavedUserSlug } from '../utils/authSync';
@@ -813,17 +814,7 @@ export async function runFetchSupportTickets(silent: boolean | undefined, pageTo
             created_at: new Date(t.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
             updated_at: new Date(t.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
             last_message_at: t.last_message_at ? new Date(t.last_message_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : undefined,
-            messages: msgs.map((m: any) => ({
-              id: m.id,
-              sender: m.sender_type || 'user',
-              sender_name: m.sender_type === 'agent' 
-                ? 'Catavor Official Support' 
-                : getChatFirstName(m.sender?.name || adminUser?.name || 'Pengelola'),
-              message: m.message,
-              timestamp: new Date(m.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-              read_at: m.read_at,
-              attachments: Array.isArray(m.attachments) ? m.attachments : []
-            }))
+            messages: msgs.map((m: any) => normalizeSupportMessage(m, adminUser?.name))
           };
         });
 
@@ -2543,17 +2534,7 @@ export async function runFetchTicketDetails(ticketId: number | string, ctx: any)
           created_at: new Date(t.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
           updated_at: new Date(t.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
           last_message_at: t.last_message_at ? new Date(t.last_message_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : undefined,
-          messages: msgList.map((m: any) => ({
-            id: m.id,
-            sender: m.sender_type || 'user',
-            sender_name: m.sender_type === 'agent' 
-              ? 'Catavor Official Support' 
-              : getChatFirstName(m.sender?.name || adminUser?.name || 'Pengelola'),
-            message: m.message,
-            timestamp: new Date(m.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-            read_at: m.read_at,
-            attachments: Array.isArray(m.attachments) ? m.attachments : []
-          }))
+          messages: msgList.map((m: any) => normalizeSupportMessage(m, adminUser?.name))
         };
         setSelectedTicket((prev: any) => {
           if (!prev || prev.id !== mapped.id) return mapped;

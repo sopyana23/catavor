@@ -90,3 +90,107 @@ export function generateSupportIdempotencyKey(prefix: string = 'sup'): string {
   }
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
+
+export function getSupportSenderFirstName(rawName?: string | null, fallback: string = 'Pengelola'): string {
+  const cleaned = String(rawName || '').trim();
+  if (!cleaned) return fallback;
+  const first = cleaned.split(/\s+/)[0];
+  return first || fallback;
+}
+
+export function formatSupportDateTime(raw?: string | null): string {
+  if (!raw) return '';
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return String(raw);
+  return dt.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/**
+ * Normalizes a support ticket message payload from backend DTOs (`sender_type`, `sender`)
+ * so `system` auto-replies, `agent` support messages, and `user` merchant messages
+ * are consistently attributed across list previews, optimistic creates, and full threads.
+ */
+export function normalizeSupportMessage(m: any, fallbackMerchantName?: string): {
+  id: any;
+  sender: string;
+  sender_name: string;
+  message: string;
+  timestamp: string;
+  read_at?: any;
+  attachments: any[];
+} {
+  const sender = String(m?.sender || m?.sender_type || 'user').trim().toLowerCase() || 'user';
+  let senderName: string;
+  if (sender === 'agent' || sender === 'support') {
+    senderName = 'Catavor Official Support';
+  } else if (sender === 'system') {
+    senderName = 'Sistem Otomatis Catavor';
+  } else {
+    senderName = getSupportSenderFirstName(
+      m?.sender?.name || m?.sender_name || fallbackMerchantName,
+      'Pengelola',
+    );
+  }
+  return {
+    id: m?.id,
+    sender,
+    sender_name: senderName,
+    message: String(m?.message || ''),
+    timestamp: m?.timestamp || formatSupportDateTime(m?.created_at),
+    read_at: m?.read_at,
+    attachments: Array.isArray(m?.attachments) ? m.attachments : [],
+  };
+}
+
+/**
+ * Normalizes a support ticket DTO returned by list/detail/create endpoints.
+ */
+export function normalizeSupportTicket(
+  t: any,
+  fallbackMerchantName?: string,
+  options?: { isViewed?: boolean },
+) {
+  const msgs = Array.isArray(t?.messages) ? t.messages : [];
+  const normalizedMsgs = msgs.map((m: any) => normalizeSupportMessage(m, fallbackMerchantName));
+  const unreadAgentCount = normalizedMsgs.filter(
+    (m: any) => (m.sender === 'agent' || m.sender === 'support') && !m.read_at,
+  ).length;
+  const isViewed = Boolean(options?.isViewed);
+  const unreadCount = isViewed
+    ? 0
+    : typeof t?.unread_count === 'number'
+      ? t.unread_count
+      : unreadAgentCount;
+
+  return {
+    id: t?.id,
+    ticket_number: t?.ticket_number,
+    store_id: t?.store_id,
+    store_slug: t?.store?.slug || (typeof t?.store_slug === 'string' ? t.store_slug : undefined),
+    store: t?.store,
+    subject: t?.subject,
+    category: t?.category,
+    priority: t?.priority,
+    status: t?.status,
+    raw_updated_at: t?.updated_at,
+    raw_last_message_at: t?.last_message_at || t?.updated_at,
+    unread_count: unreadCount,
+    has_unread: unreadCount > 0,
+    message_count: typeof t?.message_count === 'number' ? t.message_count : normalizedMsgs.length,
+    rating: t?.rating,
+    rating_comment: t?.rating_comment,
+    rated_at: t?.rated_at,
+    sla_due_at: t?.sla_due_at,
+    sla_breached: t?.sla_breached,
+    created_at: formatSupportDateTime(t?.created_at),
+    updated_at: formatSupportDateTime(t?.updated_at),
+    last_message_at: t?.last_message_at ? formatSupportDateTime(t.last_message_at) : undefined,
+    messages: normalizedMsgs,
+  };
+}

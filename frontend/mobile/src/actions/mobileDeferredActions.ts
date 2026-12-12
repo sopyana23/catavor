@@ -1,9 +1,10 @@
 import React from 'react';
+import { normalizeSupportMessage } from '../../../shared/support/supportHelpers';
 import { validateCatalogItemForm, focusCatalogFieldError } from '../../../shared/catalog/itemFormValidation';
 import { isPlatformAdmin } from '../utils/rbac';
 import { isAnyWAChannelActive, normalizeQuickWANumber, saveQuickStoreWhatsApp, validateQuickWANumber, validateStoreWhatsAppNumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import apiClient, { API_BASE } from '../utils/apiClient';
-import { getAvailabilityStatusOptions, type Fauna, type ItemCategoryType, getItemTypeFormConfig, type SupportTicket, getChatFirstName, cacheLogoAsBase64, isTokenExpired, isCatalogChooserRoute, type TicketAttachment, DEFAULT_MASTER_CATEGORIES, checkIsStoreSuspended } from '../utils/mobileAppConstants';
+import { getAvailabilityStatusOptions, type Fauna, type ItemCategoryType, getItemTypeFormConfig, type SupportTicket, cacheLogoAsBase64, isTokenExpired, isCatalogChooserRoute, type TicketAttachment, DEFAULT_MASTER_CATEGORIES, checkIsStoreSuspended } from '../utils/mobileAppConstants';
 import { appendViewParam, broadcastAuthEvent, saveUserActiveSlug, getSavedUserSlug, clearRegistrationDrafts, trySilentCookieRefresh } from '../utils/authSync';
 import { detectBrowserTimezone, DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { COOKIE_SESSION_MARKER, markClientSessionActive, getClientSessionMarker } from '../../../shared/auth/cookieSession';
@@ -995,17 +996,7 @@ export async function runFetchSupportTickets(ctx: Record<string, any>, silent: b
             created_at: new Date(t.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
             updated_at: new Date(t.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
             last_message_at: t.last_message_at ? new Date(t.last_message_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : undefined,
-            messages: msgs.map((m: any) => ({
-              id: m.id,
-              sender: m.sender_type || 'user',
-              sender_name: m.sender_type === 'agent'
-                ? 'Catavor Official Support'
-                : getChatFirstName(m.sender?.name || adminUser?.name || 'Pengelola'),
-              message: m.message,
-              timestamp: new Date(m.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-              read_at: m.read_at,
-              attachments: Array.isArray(m.attachments) ? m.attachments : []
-            }))
+            messages: msgs.map((m: any) => normalizeSupportMessage(m, adminUser?.name))
           };
         });
 
@@ -2250,17 +2241,7 @@ export async function runFetchTicketDetails(ctx: Record<string, any>, ticketId: 
           created_at: new Date(t.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
           updated_at: new Date(t.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
           last_message_at: t.last_message_at ? new Date(t.last_message_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : undefined,
-          messages: msgList.map((m: any) => ({
-            id: m.id,
-            sender: m.sender_type || 'user',
-            sender_name: m.sender_type === 'agent'
-              ? 'Catavor Official Support'
-              : getChatFirstName(m.sender?.name || adminUser?.name || 'Pengelola'),
-            message: m.message,
-            timestamp: new Date(m.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-            read_at: m.read_at,
-            attachments: Array.isArray(m.attachments) ? m.attachments : []
-          }))
+          messages: msgList.map((m: any) => normalizeSupportMessage(m, adminUser?.name))
         };
         try {
           sessionStorage.setItem('catavor_merchant_active_ticket_id', String(mapped.id));

@@ -17,6 +17,7 @@ import { SOCIAL_MEDIA_OPTIONS, ABOUT_ICONS_OPTIONS, DEFAULT_MASTER_CATEGORIES, t
 import { API_BASE } from '../../utils/apiClient';
 import { appendViewParam } from '../../utils/authSync';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { VerifiedBadgeStatusCard } from '../../../../shared/subscription/VerifiedBadgeStatusCard';
 import React from 'react';
 
 const MobileAuditDiffSheet = React.lazy(() => import('../MobileAuditDiffSheet').then((m) => ({ default: m.MobileAuditDiffSheet })));
@@ -1048,6 +1049,18 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                           {/* SUB-TAB 1: PROFIL & IDENTITAS UTAMA */}
                                           {mobileSettingsTab === 'general' && (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                              <VerifiedBadgeStatusCard
+                                                compact
+                                                planCode={storeQuota?.plan?.code || settings?.plan}
+                                                planName={storeQuota?.plan?.name}
+                                                hasVerifiedBadge={storeQuota?.plan?.has_verified_badge}
+                                                onOpenPlans={() => {
+                                                  setAdminSubTab('subscription');
+                                                  const slug = getStoreSlug();
+                                                  if (slug) window.history.pushState({}, '', `/${slug}/admin/subscription`);
+                                                }}
+                                              />
+
                                               <div className="form-group" data-field-key="settings_store_title">
                                                 <label className="form-label">Nama / Judul Katalog *</label>
                                                 <input

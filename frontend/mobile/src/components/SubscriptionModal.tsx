@@ -3078,7 +3078,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
 
                     let badgeColor = '#f59e0b';
                     let badgeBg = 'rgba(245, 158, 11, 0.12)';
-                    let badgeLabel = 'Menunggu';
+                    let badgeLabel = 'Menunggu Bayar';
 
                     let badgeBorder = sem.amberBorder;
                     if (isPaid) {
@@ -3090,7 +3090,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                       badgeColor = sem.blue;
                       badgeBg = sem.blueBg;
                       badgeBorder = sem.blueBorder;
-                      badgeLabel = 'Verifikasi';
+                      badgeLabel = 'Menunggu Verifikasi';
                     } else if (isRejected) {
                       badgeColor = sem.red;
                       badgeBg = sem.redBg;

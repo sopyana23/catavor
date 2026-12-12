@@ -452,7 +452,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                       : isPending
                       ? 'Menunggu Pembayaran'
                       : isPendingVerification
-                      ? 'Verifikasi Admin'
+                      ? 'Menunggu Verifikasi Admin'
                       : isRejected
                       ? 'Ditolak'
                       : isFailed

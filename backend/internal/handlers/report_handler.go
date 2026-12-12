@@ -11,7 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
+	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
@@ -22,11 +24,18 @@ import (
 )
 
 type ReportHandler struct {
-	db *gorm.DB
+	db  *gorm.DB
+	cfg *config.Config
 }
 
-func NewReportHandler(db *gorm.DB) *ReportHandler {
-	return &ReportHandler{db: db}
+func NewReportHandler(db *gorm.DB, opts ...interface{}) *ReportHandler {
+	h := &ReportHandler{db: db}
+	for _, opt := range opts {
+		if cfg, ok := opt.(*config.Config); ok {
+			h.cfg = cfg
+		}
+	}
+	return h
 }
 
 type CreateReportRequest struct {
@@ -299,6 +308,21 @@ func (h *ReportHandler) CreateReport(c *fiber.Ctx) error {
 		})
 	}
 
+	// 3b. Block self-reporting when requester is authenticated as store owner
+	effectiveCfg := h.cfg
+	if effectiveCfg == nil {
+		effectiveCfg = config.AppConfig
+	}
+	if claims := middleware.ExtractVerifiedOptionalClaims(c, h.db, effectiveCfg); claims != nil && claims.UserID > 0 {
+		if store.UserID == claims.UserID {
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"success": false,
+				"code":    "SELF_REPORT_FORBIDDEN",
+				"message": "Anda tidak dapat melaporkan profil katalog atau item milik Anda sendiri.",
+			})
+		}
+	}
+
 	// 4. Resolve & Verify Product/Item if TargetType == 'item'
 	var product *models.Product
 	var itemName string
@@ -433,6 +457,47 @@ func (h *ReportHandler) CreateReport(c *fiber.Ctx) error {
 	}
 	countQ.Count(&totalForTarget)
 	services.NotifyTelegramReportCreated(&report, totalForTarget)
+
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          h.db,
+		StoreID:     nil,
+		ActorRole:   "public",
+		ActorName:   "Pelapor Publik",
+		Action:      "report.submitted",
+		Category:    "moderation",
+		EntityType:  "report",
+		EntityID:    &report.ID,
+		EntityTitle: report.ReportNumber,
+		Description: fmt.Sprintf("Laporan %s #%s diterima terhadap '%s' (%s).", report.TargetType, report.ReportNumber, report.StoreTitle, report.ReasonLabel),
+		Changes: map[string]interface{}{
+			"store_id":        report.StoreID,
+			"store_slug":      report.StoreSlug,
+			"target_type":     report.TargetType,
+			"reason_category": report.ReasonCategory,
+		},
+		IPAddress: clientIP,
+		UserAgent: userAgent,
+	})
+
+	notifTargetLabel := report.StoreTitle
+	if report.TargetType == "item" && report.ItemName != "" {
+		notifTargetLabel = fmt.Sprintf("%s (%s)", report.ItemName, report.StoreTitle)
+	}
+	_, _ = services.CreatePlatformSystemNotification(h.db, models.Notification{
+		ID:             fmt.Sprintf("notif_admin_report_%d", report.ID),
+		Title:          fmt.Sprintf("Laporan Baru #%s", report.ReportNumber),
+		Category:       "MODERASI",
+		Message:        fmt.Sprintf("Laporan pelanggaran baru terhadap %s: %s.", notifTargetLabel, report.ReasonLabel),
+		Type:           "warning",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "reports",
+		ActionLabel:    "Tinjau Laporan",
+		ActionURL:      "/admin?tab=reports",
+		RetentionHours: 720,
+		CreatedAt:      report.CreatedAt,
+		UpdatedAt:      report.CreatedAt,
+	}, true)
 
 	// Dispatch Transactional Confirmation Email to Reporter (if email was provided)
 	if reporterEmail != "" {

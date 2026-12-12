@@ -1,13 +1,15 @@
 import { ErrorBoundary } from '../ErrorBoundary';
-import { Headphones, Store, User, Tag, Bot, ShieldCheck, Paperclip, FileText, Image, Eye, Download, Star, Loader, Send, Scale, MessageSquare, ShieldAlert, HelpCircle, ChevronDown, AlertCircle, Info, Upload, Search, Plus, Check, X } from 'lucide-react';
+import { Headphones, Store, User, Tag, Bot, ShieldCheck, Paperclip, FileText, Image, Eye, Download, Star, Loader, Send, Scale, MessageSquare, ShieldAlert, HelpCircle, ChevronDown, AlertCircle, Info, Upload, Search, Plus, Check, CheckCircle2, X } from 'lucide-react';
 import { getChatFirstName, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { API_BASE } from '../../utils/apiClient';
+import { useModalBackHandler } from '../../utils/navigation';
 import { HelpDeflectionSuggestions, SharedHelpKnowledgeBase } from '../../../../shared/support/SharedHelpKnowledgeBase';
 import { validateSupportTicketFields, focusFieldByKey } from '../../../../shared/validation/commonFormValidation';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
-import { generateSupportIdempotencyKey, resolveTicketStoreTitle, resolveTicketMessageCount } from '../../../../shared/support/supportHelpers';
+import { generateSupportIdempotencyKey, normalizeSupportTicket, resolveTicketStoreTitle, resolveTicketMessageCount } from '../../../../shared/support/supportHelpers';
 import React from 'react';
+import { createPortal } from 'react-dom';
 
 const OfficialContactSheet = React.lazy(() => import('../OfficialContactSheet').then((m) => ({ default: m.OfficialContactSheet })));
 
@@ -88,6 +90,58 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
     ticketTotalPages,
     tickets,
   } = ctx;
+
+  const [confirmCloseTicketOpen, setConfirmCloseTicketOpen] = React.useState(false);
+  const [isClosingTicket, setIsClosingTicket] = React.useState(false);
+  const [closeSheetClosing, setCloseSheetClosing] = React.useState(false);
+  const [closeSheetDragY, setCloseSheetDragY] = React.useState(0);
+  const [isCloseSheetDragging, setIsCloseSheetDragging] = React.useState(false);
+  const closeDragStartYRef = React.useRef(0);
+
+  const triggerCloseTicketSheetDismiss = React.useCallback(() => {
+    if (isClosingTicket || closeSheetClosing) return;
+    setCloseSheetClosing(true);
+    window.setTimeout(() => {
+      setConfirmCloseTicketOpen(false);
+      setCloseSheetClosing(false);
+      setCloseSheetDragY(0);
+    }, 260);
+  }, [isClosingTicket, closeSheetClosing]);
+
+  useModalBackHandler({
+    isOpen: confirmCloseTicketOpen,
+    onClose: triggerCloseTicketSheetDismiss,
+    modalId: 'mobile-close-ticket-sheet'
+  });
+
+  const handleConfirmCloseTicketMobile = React.useCallback(async () => {
+    if (!selectedTicket?.id || isClosingTicket) return;
+    setIsClosingTicket(true);
+    try {
+      const res = await fetch(`${API_BASE}/support/tickets/${selectedTicket.id}/close`, {
+        method: 'POST',
+        headers: getAuthHeaders()
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast('Tiket bantuan berhasil ditandai selesai dan ditutup.');
+        setConfirmCloseTicketOpen(false);
+        setCloseSheetClosing(false);
+        setCloseSheetDragY(0);
+        setSelectedTicket((prev: any) => prev ? { ...prev, status: 'closed' } : null);
+        setTickets((prev: any[]) => prev.map((t: any) => t.id === selectedTicket.id ? { ...t, status: 'closed' } : t));
+        fetchTicketDetails(selectedTicket.id);
+        fetchSupportTickets(true);
+      } else {
+        showToast(data.message || 'Gagal menutup tiket bantuan.', 'error');
+      }
+    } catch {
+      showToast('Koneksi terputus. Gagal menutup tiket bantuan.', 'error');
+    } finally {
+      setIsClosingTicket(false);
+    }
+  }, [selectedTicket?.id, isClosingTicket, getAuthHeaders, showToast, setSelectedTicket, setTickets, fetchTicketDetails, fetchSupportTickets]);
+
   return (
     <>
       {adminSubTab === 'help' && (
@@ -153,6 +207,34 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                               <Headphones size={11} color="var(--primary)" />
                                               <span>Kontak Resmi</span>
                                             </button>
+                                            {selectedTicket.status !== 'closed' && (
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setCloseSheetDragY(0);
+                                                  setCloseSheetClosing(false);
+                                                  setConfirmCloseTicketOpen(true);
+                                                }}
+                                                style={{
+                                                  padding: '0.2rem 0.55rem',
+                                                  borderRadius: '999px',
+                                                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                                                  color: 'var(--status-success-text, #047857)',
+                                                  fontSize: '0.66rem',
+                                                  fontWeight: 700,
+                                                  display: 'inline-flex',
+                                                  alignItems: 'center',
+                                                  gap: '0.25rem',
+                                                  cursor: 'pointer'
+                                                }}
+                                                title="Tandai tiket selesai & tutup"
+                                              >
+                                                <CheckCircle2 size={11} />
+                                                <span>Tandai Selesai</span>
+                                              </button>
+                                            )}
+
                                             {/* Priority Badge */}
                                             {(() => {
                                               const pMeta = getTicketPriorityMeta(selectedTicket.priority);
@@ -1012,18 +1094,21 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                 const data = await res.json();
                                                 if (res.ok && data.success && data.data) {
                                                   supportCreateIdemRef.current = generateSupportIdempotencyKey('tk');
+                                                  const normalizedCreated = normalizeSupportTicket(data.data, adminUser?.name, { isViewed: true });
                                                   showToast(isSuspendedAccount ? 'Permohonan banding berhasil dikirim!' : 'Tiket berhasil dibuat!');
                                                   setIsCreatingTicket(false);
                                                   setNewTicketForm({ subject: '', category: 'technical', priority: 'medium', message: '' });
                                                   setTicketNewAttachments([]);
+                                                  setTickets((prev: any[]) => [normalizedCreated, ...prev.filter((t: any) => t.id !== normalizedCreated.id)]);
                                                   fetchSupportTickets();
                                                   if (isSuspendedAccount) {
-                                                    setSelectedTicket(data.data);
-                                                    fetchTicketDetails(data.data.id);
+                                                    setSelectedTicket(normalizedCreated);
+                                                    fetchTicketDetails(normalizedCreated.id);
                                                     const slug = storeSlug || getStoreSlug();
                                                     if (slug) window.history.pushState({}, '', `/${slug}/admin/appeal`);
                                                   } else {
-                                                    fetchTicketDetails(data.data.id);
+                                                    setSelectedTicket(normalizedCreated);
+                                                    fetchTicketDetails(normalizedCreated.id);
                                                   }
                                                 } else {
                                                   showToast(data.message || 'Gagal membuat tiket bantuan.', 'error');
@@ -1825,10 +1910,12 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
 
                                                   {lastMsg && (
                                                     <p style={{ fontSize: '0.76rem', color: isUnread ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: isUnread ? 700 : 400, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                      <strong style={{ color: lastMsg.sender === 'user' ? 'var(--primary)' : 'var(--status-info-text, #0369a1)' }}>
+                                                      <strong style={{ color: lastMsg.sender === 'user' ? 'var(--primary)' : lastMsg.sender === 'system' ? '#0284c7' : 'var(--status-info-text, #0369a1)' }}>
                                                         {lastMsg.sender === 'user'
                                                           ? getChatFirstName(lastMsg.sender_name || adminUser?.name || 'Pengelola')
-                                                          : (lastMsg.sender_name || (lastMsg.sender === 'agent' ? 'CS Support' : 'User'))}:
+                                                          : lastMsg.sender === 'system'
+                                                            ? 'Sistem Otomatis Catavor'
+                                                            : (lastMsg.sender_name || (lastMsg.sender === 'agent' || lastMsg.sender === 'support' ? 'Catavor Official Support' : 'User'))}:
                                                       </strong> {lastMsg.message}
                                                     </p>
                                                   )}
@@ -1970,6 +2057,148 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                     showToast={showToast}
                                     platformSettings={platformSettings}
                                   /></React.Suspense>
+
+                                  {/* Mobile Slide-Up Bottom Sheet: Confirm Close Ticket (Rule 7.A Compliant) */}
+                                  {(confirmCloseTicketOpen || closeSheetClosing) && selectedTicket && createPortal(
+                                    <div
+                                      onClick={(e) => { if (e.target === e.currentTarget) triggerCloseTicketSheetDismiss(); }}
+                                      style={{
+                                        position: 'fixed',
+                                        inset: 0,
+                                        zIndex: 99999,
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        justifyContent: 'flex-end',
+                                        backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                                        backdropFilter: 'blur(6px)',
+                                        WebkitBackdropFilter: 'blur(6px)',
+                                        opacity: closeSheetClosing ? 0 : 1,
+                                        transition: 'opacity 0.26s ease',
+                                        touchAction: 'none'
+                                      }}
+                                    >
+                                      <div
+                                        role="dialog"
+                                        aria-modal="true"
+                                        aria-labelledby="mobile-close-ticket-title"
+                                        onClick={(e) => e.stopPropagation()}
+                                        style={{
+                                          width: '100%',
+                                          maxHeight: '90dvh',
+                                          backgroundColor: 'var(--bg-card, #1e293b)',
+                                          borderRadius: '1.5rem 1.5rem 0 0',
+                                          border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
+                                          borderBottom: 'none',
+                                          boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.45)',
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          position: 'relative',
+                                          color: 'var(--text-primary, #ffffff)',
+                                          transform: closeSheetClosing ? 'translateY(100%)' : `translateY(${closeSheetDragY}px)`,
+                                          transition: isCloseSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+                                          boxSizing: 'border-box',
+                                          overflow: 'hidden'
+                                        }}
+                                      >
+                                        {/* Drag Header (Clean: NO X button per Rule 7.A) */}
+                                        <div
+                                          onTouchStart={(e) => {
+                                            closeDragStartYRef.current = e.touches[0].clientY;
+                                            setIsCloseSheetDragging(true);
+                                          }}
+                                          onTouchMove={(e) => {
+                                            if (!isCloseSheetDragging) return;
+                                            const delta = e.touches[0].clientY - closeDragStartYRef.current;
+                                            if (delta > 0) setCloseSheetDragY(delta);
+                                            else setCloseSheetDragY(Math.max(-24, delta * 0.18));
+                                          }}
+                                          onTouchEnd={() => {
+                                            setIsCloseSheetDragging(false);
+                                            if (closeSheetDragY >= 70) triggerCloseTicketSheetDismiss();
+                                            else setCloseSheetDragY(0);
+                                          }}
+                                          onMouseDown={(e) => {
+                                            closeDragStartYRef.current = e.clientY;
+                                            setIsCloseSheetDragging(true);
+                                          }}
+                                          onMouseMove={(e) => {
+                                            if (!isCloseSheetDragging) return;
+                                            const delta = e.clientY - closeDragStartYRef.current;
+                                            if (delta > 0) setCloseSheetDragY(delta);
+                                            else setCloseSheetDragY(Math.max(-24, delta * 0.18));
+                                          }}
+                                          onMouseUp={() => {
+                                            setIsCloseSheetDragging(false);
+                                            if (closeSheetDragY >= 70) triggerCloseTicketSheetDismiss();
+                                            else setCloseSheetDragY(0);
+                                          }}
+                                          style={{
+                                            flexShrink: 0,
+                                            padding: '0.65rem 1.25rem 0.9rem',
+                                            borderBottom: '1px solid var(--border-light)',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: '0.7rem',
+                                            touchAction: 'none'
+                                          }}
+                                        >
+                                          <div style={{ display: 'flex', justifyContent: 'center', cursor: 'grab' }}>
+                                            <div style={{ width: '44px', height: '4px', backgroundColor: 'var(--border-light, rgba(255, 255, 255, 0.25))', borderRadius: '9999px' }} />
+                                          </div>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                            <div style={{ width: '40px', height: '40px', borderRadius: '0.7rem', backgroundColor: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                              <CheckCircle2 size={20} />
+                                            </div>
+                                            <div>
+                                              <h4 id="mobile-close-ticket-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                                Tandai Tiket Selesai?
+                                              </h4>
+                                              <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                                                #{selectedTicket.ticket_number || selectedTicket.id}
+                                              </span>
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        <div style={{ padding: '1.1rem 1.25rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
+                                          <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                                            Tiket ini akan ditutup permanen (Read-Only). Setelah ditutup, Anda bisa langsung memberikan rating pelayanan CS.
+                                          </p>
+                                        </div>
+
+                                        <div style={{
+                                          padding: '0.85rem 1.25rem',
+                                          paddingBottom: 'max(20px, calc(20px + env(safe-area-inset-bottom, 0px)))',
+                                          borderTop: '1px solid var(--border-light)',
+                                          display: 'grid',
+                                          gridTemplateColumns: '1fr 1.25fr',
+                                          gap: '0.75rem',
+                                          flexShrink: 0
+                                        }}>
+                                          <button
+                                            type="button"
+                                            className="btn-secondary"
+                                            disabled={isClosingTicket}
+                                            onClick={triggerCloseTicketSheetDismiss}
+                                            style={{ minHeight: '44px', borderRadius: '0.65rem', fontSize: '0.84rem', fontWeight: 700 }}
+                                          >
+                                            Batal
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="btn-primary"
+                                            disabled={isClosingTicket}
+                                            onClick={handleConfirmCloseTicketMobile}
+                                            style={{ minHeight: '44px', borderRadius: '0.65rem', fontSize: '0.84rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', backgroundColor: '#059669' }}
+                                          >
+                                            {isClosingTicket ? <Loader size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
+                                            <span>Ya, Tutup Tiket</span>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>,
+                                    document.body
+                                  )}
 
                                 </div>
                                 </ErrorBoundary>

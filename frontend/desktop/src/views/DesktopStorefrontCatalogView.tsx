@@ -888,47 +888,51 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                           <span>Bagikan Item</span>
                                         </button>
 
-                                        <div style={{ height: '1px', backgroundColor: 'var(--border-light)', margin: '0.2rem 0' }} />
+                                        {!isStoreOwner && (
+                                          <>
+                                            <div style={{ height: '1px', backgroundColor: 'var(--border-light)', margin: '0.2rem 0' }} />
 
-                                        {/* Opsi 2: Laporkan Item */}
-                                        <button
-                                          type="button"
-                                          onClick={async (e) => {
-                                            e.stopPropagation();
-                                            setOpenCardActionMenuId(null);
-                                            let defaultReason = 'other';
-                                            try {
-                                              const { getCatalogReportReasons } = await import('../../../shared/reporting/reportReasons');
-                                              const initialReasons = getCatalogReportReasons('item', fauna);
-                                              defaultReason = initialReasons[0]?.id || 'other';
-                                            } catch {}
-                                            setReportReason(defaultReason);
-                                            setReportNotes('');
-                                            setReportEmail('');
-                                            setReportModalData({ type: 'item', item: fauna });
-                                          }}
-                                          style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '0.65rem',
-                                            width: '100%',
-                                            padding: '0.55rem 0.75rem',
-                                            fontSize: '0.84rem',
-                                            fontWeight: 500,
-                                            color: 'var(--status-closed-text, #991b1b)',
-                                            background: 'none',
-                                            border: 'none',
-                                            borderRadius: '0.45rem',
-                                            cursor: 'pointer',
-                                            textAlign: 'left',
-                                            transition: 'all 0.15s ease'
-                                          }}
-                                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))'; }}
-                                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                                        >
-                                          <Flag size={15} style={{ color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }} />
-                                          <span>Laporkan Item</span>
-                                        </button>
+                                            {/* Opsi 2: Laporkan Item */}
+                                            <button
+                                              type="button"
+                                              onClick={async (e) => {
+                                                e.stopPropagation();
+                                                setOpenCardActionMenuId(null);
+                                                let defaultReason = 'other';
+                                                try {
+                                                  const { getCatalogReportReasons } = await import('../../../shared/reporting/reportReasons');
+                                                  const initialReasons = getCatalogReportReasons('item', fauna);
+                                                  defaultReason = initialReasons[0]?.id || 'other';
+                                                } catch {}
+                                                setReportReason(defaultReason);
+                                                setReportNotes('');
+                                                setReportEmail('');
+                                                setReportModalData({ type: 'item', item: fauna });
+                                              }}
+                                              style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '0.65rem',
+                                                width: '100%',
+                                                padding: '0.55rem 0.75rem',
+                                                fontSize: '0.84rem',
+                                                fontWeight: 500,
+                                                color: 'var(--status-closed-text, #991b1b)',
+                                                background: 'none',
+                                                border: 'none',
+                                                borderRadius: '0.45rem',
+                                                cursor: 'pointer',
+                                                textAlign: 'left',
+                                                transition: 'all 0.15s ease'
+                                              }}
+                                              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))'; }}
+                                              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                                            >
+                                              <Flag size={15} style={{ color: 'var(--status-closed-text, #991b1b)', flexShrink: 0 }} />
+                                              <span>Laporkan Item</span>
+                                            </button>
+                                          </>
+                                        )}
                                       </div>
                                     )}
                                   </div>

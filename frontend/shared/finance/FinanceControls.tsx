@@ -154,7 +154,7 @@ export function OrderFilters({ Picker, facets, ready, status, channel, onStatus,
   Picker: ComponentType<PickerProps>, facets: Record<string, Record<string, number>>, ready: boolean,
   status: string, channel: string, onStatus: ChangeFilter, onChannel: ChangeFilter
 }) {
-  const statuses = { all: 'Semua status', pending: 'Menunggu', paid: 'Lunas', rejected: 'Ditolak atau batal' }
+  const statuses = { all: 'Semua status', pending: 'Menunggu Bayar / Verifikasi', paid: 'Lunas', rejected: 'Ditolak atau batal' }
   return <div className="finance-filters">
     <CountedFilter Picker={Picker} title="Status transaksi" value={status} onChange={onStatus} ready={ready} options={countedOptions(statuses,facets.status)}/>
     <CountedFilter Picker={Picker} title="Metode pembayaran" value={channel} onChange={onChannel} ready={ready} options={countedOptions({all:'Semua metode',...channels},facets.channel)}/>

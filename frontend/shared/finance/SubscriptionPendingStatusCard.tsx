@@ -115,7 +115,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
 
   const step2Label = isStacked
     ? (isGatewayBroken ? 'Sesi Gagal' : isVerifying ? 'Verifikasi' : 'Pembayaran')
-    : (isGatewayBroken ? 'Sesi Gagal Terbit' : isVerifying ? 'Verifikasi Finance' : 'Menunggu Bayar');
+    : (isGatewayBroken ? 'Sesi Gagal Terbit' : isVerifying ? 'Verifikasi Admin' : 'Menunggu Bayar');
 
   const outerMargin =
     device === 'desktop'

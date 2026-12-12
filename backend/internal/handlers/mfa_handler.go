@@ -131,6 +131,7 @@ func createSecurityAuditTx(tx *gorm.DB, c *fiber.Ctx, user *models.User, action,
 	}
 	return services.RecordActivityErr(services.RecordActivityParams{
 		DB:          tx,
+		StoreID:     resolveUserAuditStoreID(tx, c, user),
 		UserID:      &uid,
 		ActorRole:   user.PlatformStaffRoleLabel(),
 		ActorName:   actorName,

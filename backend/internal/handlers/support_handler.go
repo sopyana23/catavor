@@ -605,6 +605,58 @@ func (h *SupportHandler) MarkTicketAsRead(c *fiber.Ctx) error {
 	})
 }
 
+func recordSupportMerchantActivity(db *gorm.DB, c *fiber.Ctx, user *models.User, ticket *models.SupportTicket, action, desc string, changes interface{}) {
+	if db == nil {
+		return
+	}
+	var userID *uint
+	actorRole := "merchant"
+	actorName := ""
+	actorEmail := ""
+	if user != nil {
+		if user.ID > 0 {
+			uid := user.ID
+			userID = &uid
+		}
+		if user.IsPlatformStaff() {
+			actorRole = user.PlatformStaffRoleLabel()
+		}
+		actorName = strings.TrimSpace(user.Name)
+		actorEmail = strings.TrimSpace(user.Email)
+	}
+	var storeID *uint
+	var entityID *uint
+	entityTitle := ""
+	if ticket != nil {
+		storeID = ticket.StoreID
+		if ticket.ID > 0 {
+			tid := ticket.ID
+			entityID = &tid
+		}
+		entityTitle = ticket.TicketNumber
+	}
+	if storeID == nil {
+		storeID = resolveUserAuditStoreID(db, c, user)
+	}
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          db,
+		StoreID:     storeID,
+		UserID:      userID,
+		ActorRole:   actorRole,
+		ActorName:   actorName,
+		ActorEmail:  actorEmail,
+		Action:      action,
+		Category:    "moderation",
+		EntityType:  "support_ticket",
+		EntityID:    entityID,
+		EntityTitle: entityTitle,
+		Description: desc,
+		Changes:     changes,
+		IPAddress:   c.IP(),
+		UserAgent:   c.Get("User-Agent"),
+	})
+}
+
 // CreateTicket opens a new support inquiry ticket and adds the initial merchant message.
 func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 	if h.db == nil {
@@ -845,9 +897,63 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 	h.db.Preload("User").Preload("Store").Preload("AssignedAgent").Preload("Messages.Attachments").First(&ticket, ticket.ID)
 
 	targetStoreID := uint(0)
+	var targetStoreSlug string
+	var targetStoreTitle string
+	if ticket.Store != nil {
+		targetStoreSlug = ticket.Store.Slug
+		targetStoreTitle = ticket.Store.StoreTitle
+	}
 	if ticket.StoreID != nil {
 		targetStoreID = *ticket.StoreID
 	}
+
+	recordSupportMerchantActivity(h.db, c, user, &ticket, "support.ticket_created",
+		fmt.Sprintf("Membuat tiket bantuan #%s: %s", ticket.TicketNumber, ticket.Subject),
+		map[string]interface{}{
+			"category": ticket.Category,
+			"priority": ticket.Priority,
+			"status":   ticket.Status,
+		})
+
+	merchantNotifActionURL := "/admin/help?ticket=" + ticket.TicketNumber
+	if targetStoreSlug != "" {
+		merchantNotifActionURL = "/" + targetStoreSlug + merchantNotifActionURL
+	}
+	if targetStoreID > 0 {
+		_, _ = services.CreateStoreSystemNotification(h.db, models.Notification{
+			ID:             fmt.Sprintf("notif_ticket_created_%d", ticket.ID),
+			TargetType:     "single_store",
+			TargetID:       targetStoreID,
+			TargetName:     targetStoreTitle,
+			Title:          fmt.Sprintf("Tiket Bantuan #%s Terkirim", ticket.TicketNumber),
+			Category:       "BANTUAN",
+			Message:        fmt.Sprintf("Tiket \"%s\" telah diterima tim Customer Support kami (target respon %s).", ticket.Subject, slaTargetLabel),
+			Type:           "info",
+			ActionEnabled:  true,
+			ActionType:     "navigate",
+			LinkSubTab:     "help",
+			ActionLabel:    "Lihat Tiket",
+			ActionURL:      merchantNotifActionURL,
+			RetentionHours: 720,
+			CreatedAt:      now,
+			UpdatedAt:      now,
+		}, true)
+	}
+	_, _ = services.CreatePlatformSystemNotification(h.db, models.Notification{
+		ID:             fmt.Sprintf("notif_admin_ticket_created_%d", ticket.ID),
+		Title:          fmt.Sprintf("Tiket Bantuan Baru #%s", ticket.TicketNumber),
+		Category:       "BANTUAN",
+		Message:        fmt.Sprintf("%s mengajukan tiket baru: \"%s\" (%s).", merchantName, ticket.Subject, ticket.Priority),
+		Type:           "ticket",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "tickets",
+		ActionLabel:    "Buka Tiket",
+		ActionURL:      "/admin?tab=tickets",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
 
 	// Broadcast real-time ticket event to all Superadmin & Support staff via SSE
 	go services.GetNotificationHub().BroadcastTicketEvent("ticket_created", ticket, 0, targetStoreID, "superadmin")
@@ -1016,6 +1122,29 @@ func (h *SupportHandler) ReplyTicket(c *fiber.Ctx) error {
 		}
 	}
 
+	recordSupportMerchantActivity(h.db, c, user, &ticket, "support.ticket_reply",
+		fmt.Sprintf("Mengirim balasan pada tiket bantuan #%s.", ticket.TicketNumber),
+		map[string]interface{}{
+			"message_id": msg.ID,
+			"status":     ticket.Status,
+		})
+
+	_, _ = services.CreatePlatformSystemNotification(h.db, models.Notification{
+		ID:             fmt.Sprintf("notif_admin_ticket_reply_%d_%d", ticket.ID, msg.ID),
+		Title:          fmt.Sprintf("Balasan Merchant #%s", ticket.TicketNumber),
+		Category:       "BANTUAN",
+		Message:        fmt.Sprintf("%s membalas tiket \"%s\".", user.Name, ticket.Subject),
+		Type:           "ticket",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "tickets",
+		ActionLabel:    "Lihat Balasan",
+		ActionURL:      "/admin?tab=tickets",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+
 	// Broadcast real-time ticket reply event to all Superadmin & Support staff via SSE
 	go services.GetNotificationHub().BroadcastTicketEvent("ticket_reply_from_user", map[string]interface{}{
 		"ticket_id":     ticket.ID,
@@ -1039,6 +1168,133 @@ func (h *SupportHandler) ReplyTicket(c *fiber.Ctx) error {
 	idemCompleted = true
 
 	return c.Status(fiber.StatusCreated).JSON(respBody)
+}
+
+// CloseMyTicket allows the ticket owner (merchant) to mark their own ticket as closed/resolved.
+func (h *SupportHandler) CloseMyTicket(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"message": "Autentikasi diperlukan.",
+		})
+	}
+
+	id := c.Params("id")
+	var ticket models.SupportTicket
+	q := h.db.Where("user_id = ?", user.ID)
+	if num, err := strconv.ParseUint(strings.TrimSpace(id), 10, 64); err == nil && num > 0 {
+		q = q.Where("id = ? OR ticket_number = ?", num, id)
+	} else {
+		q = q.Where("ticket_number = ?", id)
+	}
+	if err := q.First(&ticket).Error; err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Tiket tidak ditemukan atau Anda tidak memiliki izin.",
+		})
+	}
+
+	if ticket.Status == "closed" {
+		return c.JSON(fiber.Map{
+			"success": true,
+			"message": "Tiket bantuan sudah ditutup sebelumnya.",
+			"data":    ticket,
+		})
+	}
+
+	oldStatus := ticket.Status
+	now := time.Now().UTC()
+	actorName := strings.TrimSpace(user.Name)
+	if actorName == "" {
+		actorName = "Pengelola Katalog"
+	}
+
+	if txErr := h.db.Transaction(func(tx *gorm.DB) error {
+		ticket.Status = "closed"
+		ticket.ClosedAt = &now
+		if ticket.ResolvedAt == nil {
+			ticket.ResolvedAt = &now
+		}
+		ticket.LastMessageAt = now
+		ticket.UpdatedAt = now
+		if err := tx.Save(&ticket).Error; err != nil {
+			return err
+		}
+		closeMsg := models.SupportMessage{
+			TicketID:       ticket.ID,
+			SenderID:       user.ID,
+			SenderType:     "system",
+			Message:        fmt.Sprintf("Tiket #%s ditandai selesai dan ditutup oleh %s.", ticket.TicketNumber, actorName),
+			IsInternalNote: false,
+			CreatedAt:      now,
+		}
+		return tx.Create(&closeMsg).Error
+	}); txErr != nil {
+		log.Error().Err(txErr).Uint("ticket_id", ticket.ID).Msg("support: gagal menutup tiket oleh merchant")
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menutup tiket bantuan.",
+		})
+	}
+
+	database.InvalidateTicketCache(c.Context(), ticket.ID)
+
+	targetStoreID := uint(0)
+	ticketStoreSlug := ""
+	if ticket.StoreID != nil && *ticket.StoreID > 0 {
+		targetStoreID = *ticket.StoreID
+		var st models.Store
+		if err := h.db.Select("slug").Where("id = ?", targetStoreID).First(&st).Error; err == nil {
+			ticketStoreSlug = st.Slug
+		}
+	}
+
+	recordSupportMerchantActivity(h.db, c, user, &ticket, "support.ticket_closed",
+		fmt.Sprintf("Menandai selesai dan menutup tiket #%s secara mandiri.", ticket.TicketNumber),
+		map[string]interface{}{
+			"old_status": oldStatus,
+			"new_status": "closed",
+		})
+
+	_, _ = services.CreatePlatformSystemNotification(h.db, models.Notification{
+		ID:             fmt.Sprintf("notif_admin_ticket_closed_%d_%d", ticket.ID, now.UnixNano()),
+		Title:          fmt.Sprintf("Tiket #%s Ditutup Merchant", ticket.TicketNumber),
+		Category:       "BANTUAN",
+		Message:        fmt.Sprintf("%s menutup tiket \"%s\" karena kendala telah selesai.", actorName, ticket.Subject),
+		Type:           "ticket",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "tickets",
+		ActionLabel:    "Lihat Tiket",
+		ActionURL:      "/admin?tab=tickets",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+
+	go services.GetNotificationHub().BroadcastTicketEvent("ticket_status_updated", map[string]interface{}{
+		"ticket_id":     ticket.ID,
+		"ticket_number": ticket.TicketNumber,
+		"store_id":      ticket.StoreID,
+		"store_slug":    ticketStoreSlug,
+		"status":        ticket.Status,
+		"priority":      ticket.Priority,
+		"old_status":    oldStatus,
+		"closed_by":     "merchant",
+	}, ticket.UserID, targetStoreID, "superadmin")
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"message": "Tiket bantuan berhasil ditandai selesai dan ditutup.",
+		"data":    ticket,
+	})
 }
 
 // -----------------------------------------------------------------------------
@@ -1920,6 +2176,29 @@ func (h *SupportHandler) UpdateTicketStatus(c *fiber.Ctx) error {
 				Title:       fmt.Sprintf("Tiket #%s Dinyatakan Selesai", ticket.TicketNumber),
 				Category:    "support",
 				Message:     fmt.Sprintf("Kendala '%s' telah selesai ditangani. Anda dapat memberi rating atau membalas dalam 7 hari bila masih butuh bantuan.", ticket.Subject),
+				Type:        "ticket",
+				TargetType:  "single_user",
+				TargetID:    ticket.UserID,
+				ActionType:  "navigate",
+				LinkSubTab:  "help",
+				ActionLabel: "Lihat Tiket",
+				ActionURL:   actionURL,
+				CreatedAt:   now,
+				UpdatedAt:   now,
+			}
+			if err := tx.Create(resolvedNotif).Error; err != nil {
+				return err
+			}
+		} else if ticket.Status == "closed" && oldStatus != "closed" && oldStatus != "resolved" {
+			actionURL := "/admin/help?ticket=" + ticket.TicketNumber
+			if ticketStoreSlug != "" {
+				actionURL = "/" + ticketStoreSlug + actionURL
+			}
+			resolvedNotif = &models.Notification{
+				ID:          fmt.Sprintf("notif-supp-cls-%d-%d", ticket.ID, time.Now().UnixNano()),
+				Title:       fmt.Sprintf("Tiket #%s Ditutup", ticket.TicketNumber),
+				Category:    "support",
+				Message:     fmt.Sprintf("Tiket kendala '%s' telah ditutup. Anda dapat memberikan penilaian layanan atau membuka tiket baru bila diperlukan.", ticket.Subject),
 				Type:        "ticket",
 				TargetType:  "single_user",
 				TargetID:    ticket.UserID,

@@ -1511,6 +1511,79 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	}
 	services.DispatchRegistrationOnboarding(h.db, &targetUser, &newStore, onboardingOrderPtr)
 
+	regMethod := "password"
+	if isGoogleAuth {
+		regMethod = "google_sso"
+	}
+	storeIDForAudit := newStore.ID
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          h.db,
+		StoreID:     &storeIDForAudit,
+		UserID:      &targetUser.ID,
+		ActorRole:   "merchant",
+		ActorName:   targetUser.Name,
+		ActorEmail:  targetUser.Email,
+		Action:      "auth.register",
+		Category:    "security",
+		EntityType:  "user",
+		EntityID:    &targetUser.ID,
+		EntityTitle: targetUser.Email,
+		Description: fmt.Sprintf("Akun %s mendaftar (%s) dan mulai sesi admin katalog.", targetUser.Email, regMethod),
+		Changes: map[string]interface{}{
+			"auth_method": regMethod,
+			"store_slug":  newStore.Slug,
+			"plan":        requestedPlan,
+		},
+		IPAddress: c.IP(),
+		UserAgent: c.Get("User-Agent"),
+	})
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          h.db,
+		StoreID:     &storeIDForAudit,
+		UserID:      &targetUser.ID,
+		ActorRole:   "merchant",
+		ActorName:   targetUser.Name,
+		ActorEmail:  targetUser.Email,
+		Action:      "store.create",
+		Category:    "store",
+		EntityType:  "store",
+		EntityID:    &storeIDForAudit,
+		EntityTitle: newStore.StoreTitle,
+		Description: fmt.Sprintf("Membuat profil katalog baru '%s' (catavor.com/%s).", newStore.StoreTitle, newStore.Slug),
+		Changes: map[string]interface{}{
+			"slug": newStore.Slug,
+			"plan": requestedPlan,
+		},
+		IPAddress: c.IP(),
+		UserAgent: c.Get("User-Agent"),
+	})
+	if createdSubOrder.ID > 0 && requestedPlan != "free" {
+		orderIDForAudit := createdSubOrder.ID
+		services.RecordActivity(services.RecordActivityParams{
+			DB:          h.db,
+			StoreID:     &storeIDForAudit,
+			UserID:      &targetUser.ID,
+			ActorRole:   "merchant",
+			ActorName:   targetUser.Name,
+			ActorEmail:  targetUser.Email,
+			Action:      "billing.subscription_order_created",
+			Category:    "billing",
+			EntityType:  "subscription_order",
+			EntityID:    &orderIDForAudit,
+			EntityTitle: createdSubOrder.OrderNumber,
+			Description: fmt.Sprintf("Membuat tagihan langganan %s (%s) via %s.", createdSubOrder.OrderNumber, services.ResolveFriendlyPlanName(h.db, createdSubOrder.PlanCode), services.FormatOrderPaymentChannelLabel(createdSubOrder.PaymentMode, createdSubOrder.PaymentMethod, createdSubOrder.GatewayProvider)),
+			Changes: map[string]interface{}{
+				"plan_code":      createdSubOrder.PlanCode,
+				"payment_mode":   createdSubOrder.PaymentMode,
+				"payment_method": createdSubOrder.PaymentMethod,
+				"payment_status": createdSubOrder.PaymentStatus,
+				"final_amount":   createdSubOrder.FinalAmount,
+			},
+			IPAddress: c.IP(),
+			UserAgent: c.Get("User-Agent"),
+		})
+	}
+
 	setSessionCookie(c, h.cfg, token)
 
 	respPayload := fiber.Map{
@@ -2917,8 +2990,26 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 		desc = fmt.Sprintf("Pengguna %s mengubah alamat email akun menjadi %s.", user.Name, user.Email)
 	}
 
+	activeProfileStore, _ := c.Locals("store").(*models.Store)
+	if activeProfileStore == nil {
+		activeProfileStore = user.Store
+	}
+	if activeProfileStore == nil && h.db != nil {
+		var fallbackStore models.Store
+		if err := h.db.Where("user_id = ? AND dormancy_status != 'banned' AND is_blacklisted = false", user.ID).
+			Order("id ASC").First(&fallbackStore).Error; err == nil {
+			activeProfileStore = &fallbackStore
+		}
+	}
+	profileAuditStoreID := resolveUserAuditStoreID(h.db, c, user)
+	if profileAuditStoreID == nil && activeProfileStore != nil && activeProfileStore.ID > 0 && !user.IsPlatformStaff() {
+		sid := activeProfileStore.ID
+		profileAuditStoreID = &sid
+	}
+
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
+		StoreID:     profileAuditStoreID,
 		UserID:      &user.ID,
 		ActorRole:   actorRole,
 		ActorName:   user.Name,
@@ -2940,18 +3031,6 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	if emailChanging && originalEmail != "" {
 		alertSubj, alertBody := services.BuildEmailChangedSecurityEmail(user.Name, originalEmail, user.Email, c.Get("User-Agent"), c.IP())
 		_, _ = services.EnqueueEmail(originalEmail, user.Name, "Catavor Keamanan", alertSubj, alertBody, "security_alert", fmt.Sprintf("email_change_%d_%d", user.ID, time.Now().Unix()))
-	}
-
-	activeProfileStore, _ := c.Locals("store").(*models.Store)
-	if activeProfileStore == nil {
-		activeProfileStore = user.Store
-	}
-	if activeProfileStore == nil && h.db != nil {
-		var fallbackStore models.Store
-		if err := h.db.Where("user_id = ? AND dormancy_status != 'banned' AND is_blacklisted = false", user.ID).
-			Order("id ASC").First(&fallbackStore).Error; err == nil {
-			activeProfileStore = &fallbackStore
-		}
 	}
 
 	userPayload := fiber.Map{
@@ -3329,8 +3408,10 @@ func (h *AuthHandler) ForgotPasswordReset(c *fiber.Ctx) error {
 	subj, body := services.BuildPasswordChangedSecurityEmail(user.Name, user.Email, c.Get("User-Agent"), c.IP())
 	_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Keamanan", subj, body, "security_alert", fmt.Sprintf("pwd_reset_%d_%d", user.ID, time.Now().Unix()))
 
+	_ = preloadUserStores(h.db.Preload("Store")).First(&user, user.ID).Error
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
+		StoreID:     resolveUserAuditStoreID(h.db, c, &user),
 		UserID:      &user.ID,
 		ActorRole:   user.PlatformStaffRoleLabel(),
 		ActorName:   user.Name,
@@ -3345,7 +3426,6 @@ func (h *AuthHandler) ForgotPasswordReset(c *fiber.Ctx) error {
 		UserAgent:   c.Get("User-Agent"),
 	})
 
-	_ = preloadUserStores(h.db.Preload("Store")).First(&user, user.ID).Error
 	storeList, activeStore := buildStoreSummaries(h.db, user.Stores, user.Store, "")
 
 	// Reset kata sandi melalui OTP email TIDAK boleh menerbitkan sesi penuh
@@ -3614,6 +3694,7 @@ func (h *AuthHandler) GoogleReauth(c *fiber.Ctx) error {
 
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
+		StoreID:     resolveUserAuditStoreID(h.db, c, user),
 		UserID:      &user.ID,
 		ActorRole:   "merchant",
 		ActorName:   user.Name,

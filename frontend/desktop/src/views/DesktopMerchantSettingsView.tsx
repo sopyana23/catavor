@@ -8,6 +8,7 @@ import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/uplo
 import { SharedThemeStudioPanel, type ThemeStudioFocusRequest } from '../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutSummaryCard } from '../../../shared/theme/SharedAboutPagePreview';
 import { SharedStoreCoverField } from '../../../shared/theme/SharedStoreCoverField';
+import { VerifiedBadgeStatusCard } from '../../../shared/subscription/VerifiedBadgeStatusCard';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { DesktopCustomDomainGuidePanel } from '../components/DesktopCustomDomainGuidePanel';
 import { DesktopSettingsLivePreview } from '../components/DesktopSettingsLivePreview';
@@ -254,6 +255,13 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                       {/* SUB-TAB 1: PROFIL & IDENTITAS UTAMA */}
                       {settingsSubTab === 'general' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                          <VerifiedBadgeStatusCard
+                            planCode={storeQuota?.plan?.code || settings?.plan}
+                            planName={storeQuota?.plan?.name}
+                            hasVerifiedBadge={storeQuota?.plan?.has_verified_badge}
+                            onOpenPlans={() => setShowSubscriptionModal(true)}
+                          />
+
                           <div className="form-group" data-field-key="settings_store_title">
                             <label className="form-label">Nama / Judul Katalog *</label>
                             <input 

@@ -1,16 +1,17 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import { HelpDeflectionSuggestions, SharedHelpKnowledgeBase } from '../../../shared/support/SharedHelpKnowledgeBase';
-import { generateSupportIdempotencyKey, SUPPORT_TICKET_CATEGORIES, SUPPORT_TICKET_PRIORITIES } from '../../../shared/support/supportHelpers';
+import { generateSupportIdempotencyKey, normalizeSupportTicket, SUPPORT_TICKET_CATEGORIES, SUPPORT_TICKET_PRIORITIES } from '../../../shared/support/supportHelpers';
 import { focusFieldByKey, validateSupportTicketFields } from '../../../shared/validation/commonFormValidation';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { OfficialContactModal } from '../components/OfficialContactModal';
 import { getChatFirstName } from '../constants/catalogDomainConstants';
 import { API_BASE } from '../utils/apiClient';
-import { smartBack } from '../utils/navigation';
-import { ArrowLeft, BookOpen, Bot, Check, Clock, Download, Eye, FileText, Headphones, HelpCircle, Image, Info, Loader, MessageSquare, Paperclip, Plus, RefreshCw, Scale, Search, Send, ShieldAlert, ShieldCheck, Star, Store, Tag, Upload, User, X } from 'lucide-react';
+import { smartBack, useModalBackHandler } from '../utils/navigation';
+import { ArrowLeft, BookOpen, Bot, Check, CheckCircle2, Clock, Download, Eye, FileText, Headphones, HelpCircle, Image, Info, Loader, MessageSquare, Paperclip, Plus, RefreshCw, Scale, Search, Send, ShieldAlert, ShieldCheck, Star, Store, Tag, Upload, User, X } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -303,7 +304,43 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
   userStores
 }) => {
   const [showKbPanel, setShowKbPanel] = React.useState(false);
+  const [confirmCloseTicketOpen, setConfirmCloseTicketOpen] = React.useState(false);
+  const [isClosingTicket, setIsClosingTicket] = React.useState(false);
   const autoSelectedTicketRef = React.useRef<string | number | null>(null);
+
+  useModalBackHandler({
+    isOpen: confirmCloseTicketOpen,
+    onClose: () => {
+      if (!isClosingTicket) setConfirmCloseTicketOpen(false);
+    },
+    modalId: 'desktop-close-ticket-confirm'
+  });
+
+  const handleConfirmCloseTicket = React.useCallback(async () => {
+    if (!selectedTicket?.id || isClosingTicket) return;
+    setIsClosingTicket(true);
+    try {
+      const res = await fetch(`${API_BASE}/support/tickets/${selectedTicket.id}/close`, {
+        method: 'POST',
+        headers: getAuthHeaders()
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast('Tiket bantuan berhasil ditandai selesai dan ditutup.');
+        setConfirmCloseTicketOpen(false);
+        setSelectedTicket((prev: any) => prev ? { ...prev, status: 'closed' } : null);
+        setTickets((prev: any[]) => prev.map((t: any) => t.id === selectedTicket.id ? { ...t, status: 'closed' } : t));
+        fetchTicketDetails(selectedTicket.id);
+        fetchSupportTickets(true);
+      } else {
+        showToast(data.message || 'Gagal menutup tiket bantuan.', 'error');
+      }
+    } catch {
+      showToast('Koneksi terputus. Gagal menutup tiket bantuan.', 'error');
+    } finally {
+      setIsClosingTicket(false);
+    }
+  }, [selectedTicket?.id, isClosingTicket, getAuthHeaders, showToast, setSelectedTicket, setTickets, fetchTicketDetails, fetchSupportTickets]);
 
   React.useEffect(() => {
     if (selectedTicket || loadingTickets || !filteredTickets || filteredTickets.length === 0) return;
@@ -789,10 +826,12 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     textOverflow: 'ellipsis',
                                     lineHeight: 1.3
                                   }}>
-                                    <strong style={{ color: lastMsg.sender === 'user' ? 'var(--primary-strong, var(--primary))' : 'var(--primary-strong, #1d4ed8)' }}>
+                                    <strong style={{ color: lastMsg.sender === 'user' ? 'var(--primary-strong, var(--primary))' : lastMsg.sender === 'system' ? '#0284c7' : 'var(--primary-strong, #1d4ed8)' }}>
                                       {lastMsg.sender === 'user'
                                         ? getChatFirstName(lastMsg.sender_name || adminUser?.name || 'Pengelola')
-                                        : (lastMsg.sender_name || (lastMsg.sender === 'agent' ? 'CS Support' : 'User'))}:
+                                        : lastMsg.sender === 'system'
+                                          ? 'Sistem Otomatis Catavor'
+                                          : (lastMsg.sender_name || (lastMsg.sender === 'agent' || lastMsg.sender === 'support' ? 'Catavor Official Support' : 'User'))}:
                                     </strong> {lastMsg.message || 'Melampirkan berkas'}
                                   </p>
                                 ) : (
@@ -1030,6 +1069,31 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     </span>
                                   );
                                 })()}
+
+                                {selectedTicket.status !== 'closed' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmCloseTicketOpen(true)}
+                                    title="Tandai kendala sudah selesai dan tutup tiket"
+                                    style={{
+                                      background: 'rgba(16, 185, 129, 0.1)',
+                                      border: '1px solid rgba(16, 185, 129, 0.35)',
+                                      cursor: 'pointer',
+                                      color: 'var(--status-success-text, #047857)',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.35rem',
+                                      padding: '0.28rem 0.65rem',
+                                      borderRadius: '0.5rem',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 700,
+                                      transition: 'all 0.15s ease'
+                                    }}
+                                  >
+                                    <CheckCircle2 size={13} />
+                                    <span>Tandai Selesai</span>
+                                  </button>
+                                )}
 
                                 <button
                                   type="button"
@@ -2013,16 +2077,17 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                             if (res.ok && data.success && data.data) {
                               supportCreateIdemRef.current = generateSupportIdempotencyKey('tk');
                               showToast((settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Permohonan banding kepatuhan berhasil dikirim!' : 'Tiket bantuan berhasil dikirim!');
+                              const normalizedCreated = normalizeSupportTicket(data.data, adminUser?.name, { isViewed: true });
                               setShowCreateTicketModal(false);
-                              setTickets((prev: any[]) => [data.data, ...prev.filter((t: any) => t.id !== data.data.id)]);
-                              setSelectedTicket(data.data);
+                              setTickets((prev: any[]) => [normalizedCreated, ...prev.filter((t: any) => t.id !== normalizedCreated.id)]);
+                              setSelectedTicket(normalizedCreated);
                               setNewTicketForm({ subject: '', category: 'technical', priority: 'medium', message: '' });
                               setTicketNewAttachments([]);
                               setTicketPage(1);
                               fetchSupportTickets(true, 1);
-                              fetchTicketDetails(data.data.id);
+                              fetchTicketDetails(normalizedCreated.id);
                               const slug = storeSlug || getStoreSlug();
-                              if (slug) window.history.pushState({}, '', `/${slug}/admin/help?ticket=${data.data.id}`);
+                              if (slug) window.history.pushState({}, '', `/${slug}/admin/help?ticket=${normalizedCreated.id}`);
                             } else {
                               showToast(data.message || 'Gagal membuat tiket bantuan.', 'error');
                             }
@@ -2284,6 +2349,90 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                     showToast={showToast}
                     platformSettings={platformSettings}
                   />
+
+                  {/* Confirm Close Ticket Modal (Desktop) */}
+                  {confirmCloseTicketOpen && selectedTicket && createPortal(
+                    <div
+                      onClick={() => { if (!isClosingTicket) setConfirmCloseTicketOpen(false); }}
+                      style={{
+                        position: 'fixed',
+                        inset: 0,
+                        backgroundColor: 'rgba(0,0,0,0.68)',
+                        backdropFilter: 'blur(6px)',
+                        WebkitBackdropFilter: 'blur(6px)',
+                        zIndex: 99999,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '1.5rem'
+                      }}
+                    >
+                      <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="desktop-close-ticket-title"
+                        onClick={(e) => e.stopPropagation()}
+                        className="glass-panel animate-scale-up"
+                        style={{
+                          width: '100%',
+                          maxWidth: '440px',
+                          backgroundColor: 'var(--bg-card)',
+                          borderRadius: '1rem',
+                          border: '1px solid var(--border-light)',
+                          boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+                          padding: '1.5rem',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '1rem'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                            <div style={{ width: '38px', height: '38px', borderRadius: '0.65rem', backgroundColor: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <CheckCircle2 size={20} />
+                            </div>
+                            <h4 id="desktop-close-ticket-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                              Tandai Tiket Selesai?
+                            </h4>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isClosingTicket}
+                            onClick={() => setConfirmCloseTicketOpen(false)}
+                            aria-label="Tutup dialog"
+                            style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem' }}
+                          >
+                            <X size={18} />
+                          </button>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                          Tiket <strong style={{ color: 'var(--text-primary)' }}>#{selectedTicket.ticket_number || selectedTicket.id}</strong> akan ditutup permanen (Read-Only). Setelah ditutup, Anda dapat memberikan penilaian layanan.
+                        </p>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', paddingTop: '0.25rem' }}>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            disabled={isClosingTicket}
+                            onClick={() => setConfirmCloseTicketOpen(false)}
+                            style={{ padding: '0.55rem 1.1rem', borderRadius: '0.55rem', fontSize: '0.82rem', fontWeight: 700 }}
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            disabled={isClosingTicket}
+                            onClick={handleConfirmCloseTicket}
+                            style={{ padding: '0.55rem 1.15rem', borderRadius: '0.55rem', fontSize: '0.82rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: '#059669' }}
+                          >
+                            {isClosingTicket ? <Loader size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                            <span>Ya, Tutup Tiket</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>,
+                    document.body
+                  )}
                 </div>
               );
             })()}

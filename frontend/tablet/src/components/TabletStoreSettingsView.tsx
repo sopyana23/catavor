@@ -49,6 +49,7 @@ import { useModalBackHandler } from '../utils/navigation';
 import { TabletCustomSelect } from './TabletCustomSelect';
 import type { StoreQuotaData } from './TabletSubscriptionModal';
 import { CustomDomainSettingsPanel } from '../../../shared/custom-domain/CustomDomainSettingsPanel';
+import { VerifiedBadgeStatusCard } from '../../../shared/subscription/VerifiedBadgeStatusCard';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
 import {
@@ -1637,6 +1638,13 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           {/* SUB-TAB 1: PROFIL & IDENTITAS UTAMA */}
           {settingsSubTab === 'general' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <VerifiedBadgeStatusCard
+                planCode={quota?.plan?.code}
+                planName={quota?.plan?.name}
+                hasVerifiedBadge={quota?.plan?.has_verified_badge}
+                onOpenPlans={onOpenSubscriptionModal}
+              />
+
               <div data-field-key="settings_store_title">
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
                   Nama / Judul Katalog *

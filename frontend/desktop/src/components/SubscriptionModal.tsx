@@ -2976,7 +2976,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   const statusBg = isPaid ? sem.emeraldBg : isPending ? sem.amberBg : isPendingVerification ? sem.blueBg : (isRejected || isFailed) ? sem.redBg : sem.slateBg;
                   const statusColor = isPaid ? sem.emerald : isPending ? sem.amber : isPendingVerification ? sem.blue : (isRejected || isFailed) ? sem.red : sem.slate;
                   const statusBorder = isPaid ? sem.emeraldBorder : isPending ? sem.amberBorder : isPendingVerification ? sem.blueBorder : (isRejected || isFailed) ? sem.redBorder : sem.slateBorder;
-                  const statusLabel = isPaid ? 'Lunas / Aktif' : isPending ? 'Menunggu Pembayaran' : isPendingVerification ? 'Verifikasi Admin' : isRejected ? 'Ditolak' : isFailed ? 'Pembayaran Gagal' : isExpired ? 'Kedaluwarsa' : isCancelled ? 'Dibatalkan' : status;
+                  const statusLabel = isPaid ? 'Lunas / Aktif' : isPending ? 'Menunggu Pembayaran' : isPendingVerification ? 'Menunggu Verifikasi Admin' : isRejected ? 'Ditolak' : isFailed ? 'Pembayaran Gagal' : isExpired ? 'Kedaluwarsa' : isCancelled ? 'Dibatalkan' : status;
 
                   const mode = ord.payment_mode || (ord.final_amount === 0 ? 'coupon_free' : 'gateway_aulaa');
                   const isCoupon = mode === 'coupon_free' || ord.final_amount === 0;

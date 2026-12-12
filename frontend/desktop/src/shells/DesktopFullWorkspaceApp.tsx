@@ -2774,6 +2774,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           goToCatalog={goToCatalog}
           handleShareStore={handleShareStore}
           handleReportStore={handleReportStore}
+          hideReportAction={Boolean(isPublicPreviewMode && isStoreOwner)}
           setActionMenuData={setActionMenuData}
         />
       {/* DESKTOP SMART SCROLL QUICK-SEARCH & FILTER BAR (Reveal on slight scroll-up) */}

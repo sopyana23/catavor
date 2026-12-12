@@ -554,32 +554,34 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowDetailActionDropdown(false);
-                    handleReportItem(selectedFauna);
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.55rem',
-                    width: '100%',
-                    minHeight: '44px',
-                    padding: '0.55rem 0.65rem',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    color: 'var(--status-closed-text, #991b1b)',
-                    background: 'none',
-                    border: 'none',
-                    borderRadius: '0.4rem',
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  <Flag size={14} />
-                  <span>Laporkan Item</span>
-                </button>
+                {!isPreviewMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDetailActionDropdown(false);
+                      handleReportItem(selectedFauna);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.55rem',
+                      width: '100%',
+                      minHeight: '44px',
+                      padding: '0.55rem 0.65rem',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      color: 'var(--status-closed-text, #991b1b)',
+                      background: 'none',
+                      border: 'none',
+                      borderRadius: '0.4rem',
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <Flag size={14} />
+                    <span>Laporkan Item</span>
+                  </button>
+                )}
               </div>
             )}
           </div>

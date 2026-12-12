@@ -14,6 +14,7 @@ export interface DesktopStorefrontHeaderProps {
   goToCatalog: () => void;
   handleShareStore: () => void;
   handleReportStore: () => void;
+  hideReportAction?: boolean;
   setActionMenuData: (val: any) => void;
 }
 
@@ -236,6 +237,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
   goToCatalog,
   handleShareStore,
   handleReportStore,
+  hideReportAction = false,
   setActionMenuData,
 }) => {
   const brandingPolicy = resolveStorefrontBrandingPolicy({
@@ -398,25 +400,27 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                         <Share2 size={14} />
                         <span>Bagikan</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={handleReportStore}
-                        className="btn-secondary catavor-header-action-btn"
-                        style={{
-                          padding: '0.45rem 0.95rem',
-                          fontSize: '0.82rem',
-                          borderRadius: '8px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.38rem',
-                          fontWeight: 600,
-                          cursor: 'pointer'
-                        }}
-                        title="Laporkan Profil / Katalog Toko Ini"
-                      >
-                        <Flag size={14} />
-                        <span>Laporkan</span>
-                      </button>
+                      {!hideReportAction && (
+                        <button
+                          type="button"
+                          onClick={handleReportStore}
+                          className="btn-secondary catavor-header-action-btn"
+                          style={{
+                            padding: '0.45rem 0.95rem',
+                            fontSize: '0.82rem',
+                            borderRadius: '8px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.38rem',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                          title="Laporkan Profil / Katalog Toko Ini"
+                        >
+                          <Flag size={14} />
+                          <span>Laporkan</span>
+                        </button>
+                      )}
                     </>
                   ) : (
                     <>
