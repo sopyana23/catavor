@@ -5,6 +5,7 @@ import { buildCatalogFilterSearch, buildPublicAboutPath } from '../../../shared/
 import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeletonGate';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
+import { createPreloadableLazy } from '../../../shared/navigation/preloadableLazy';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import {
@@ -22,12 +23,15 @@ import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
 
-const DesktopStorefrontCatalogView = React.lazy(() =>
+const desktopCatalogViewLazy = createPreloadableLazy(() =>
   import('../views/DesktopStorefrontCatalogView').then((m) => ({ default: m.DesktopStorefrontCatalogView })),
 );
-const DesktopProductDetailView = React.lazy(() =>
+const DesktopStorefrontCatalogView = desktopCatalogViewLazy.Component;
+
+const desktopProductDetailLazy = createPreloadableLazy(() =>
   import('../views/DesktopProductDetailView').then((m) => ({ default: m.DesktopProductDetailView })),
 );
+const DesktopProductDetailView = desktopProductDetailLazy.Component;
 const DesktopStorefrontQuickFilterBar = React.lazy(() =>
   import('../views/DesktopStorefrontQuickFilterBar').then((m) => ({ default: m.DesktopStorefrontQuickFilterBar })),
 );
@@ -75,26 +79,36 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   const [showStickyQuickSearch, setShowStickyQuickSearch] = useState(false);
   const [openCardActionMenuId, setOpenCardActionMenuId] = useState<number | null>(null);
   const [showDetailActionDropdown, setShowDetailActionDropdown] = useState(false);
-  const [initialCatalogChunkReady, setInitialCatalogChunkReady] = useState<boolean>(false);
+  const [initialCatalogChunkReady, setInitialCatalogChunkReady] = useState<boolean>(() =>
+    desktopCatalogViewLazy.isLoaded(),
+  );
   const [initialAboutChunkReady, setInitialAboutChunkReady] = useState<boolean>(
     initialRoute.initialTab !== 'about',
   );
-  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(
-    initialRoute.initialItemId === null,
+  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(() =>
+    initialRoute.initialItemId === null || desktopProductDetailLazy.isLoaded(),
   );
 
   useEffect(() => {
     let active = true;
-    void import('../views/DesktopStorefrontCatalogView').finally(() => {
-      if (active) setInitialCatalogChunkReady(true);
-    });
+    const catalogPromise = desktopCatalogViewLazy.preload();
     if (initialRoute.initialTab === 'about') {
-      void import('../views/DesktopStorefrontAboutTab').finally(() => {
-        if (active) setInitialAboutChunkReady(true);
+      void Promise.all([
+        catalogPromise,
+        import('../views/DesktopStorefrontCatalogView').then((m) => m.preloadDesktopStorefrontAboutTab()),
+      ]).finally(() => {
+        if (active) {
+          setInitialCatalogChunkReady(true);
+          setInitialAboutChunkReady(true);
+        }
+      });
+    } else {
+      void catalogPromise.finally(() => {
+        if (active) setInitialCatalogChunkReady(true);
       });
     }
     if (initialRoute.initialItemId !== null) {
-      void import('../views/DesktopProductDetailView').finally(() => {
+      void desktopProductDetailLazy.preload().finally(() => {
         if (active) setInitialDetailChunkReady(true);
       });
     }

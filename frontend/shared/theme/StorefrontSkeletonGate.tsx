@@ -183,8 +183,9 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
       ? 'Memuat informasi profil katalog'
       : 'Memuat etalase katalog';
 
-  const containerClass =
-    formFactor === 'desktop'
+  const containerClass = hideHeader
+    ? ''
+    : formFactor === 'desktop'
       ? 'catavor-sk-container-desktop'
       : formFactor === 'tablet'
         ? 'catavor-sk-container-tablet'

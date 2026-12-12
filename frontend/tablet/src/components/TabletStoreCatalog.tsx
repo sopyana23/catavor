@@ -86,6 +86,7 @@ import {
 } from '../../../shared/navigation/itemDetailHistory';
 import { AdSenseUnit } from './AdSenseUnit';
 import { ErrorBoundary } from './ErrorBoundary';
+import { createPreloadableLazy } from '../../../shared/navigation/preloadableLazy';
 import {
   buildWALink,
   getCatalogItemUnit,
@@ -99,8 +100,15 @@ const TabletReportModal = React.lazy(() => import('./TabletReportModal').then((m
 const TabletImageLightbox = React.lazy(() => import('./TabletImageLightbox').then((m) => ({ default: m.TabletImageLightbox })));
 const ExternalLinkWarningModal = React.lazy(() => import('./ExternalLinkWarningModal').then((m) => ({ default: m.ExternalLinkWarningModal })));
 const CatalogAdvancedFilterPanel = React.lazy(() => import('../../../shared/catalog/CatalogAdvancedFilterPanel').then((m) => ({ default: m.CatalogAdvancedFilterPanel })));
-const TabletProductDetailView = React.lazy(() => import('./TabletProductDetailView').then((m) => ({ default: m.TabletProductDetailView })));
-const TabletStoreAboutView = React.lazy(() => import('./TabletStoreAboutView').then((m) => ({ default: m.TabletStoreAboutView })));
+const tabletProductDetailLazy = createPreloadableLazy(() =>
+  import('./TabletProductDetailView').then((m) => ({ default: m.TabletProductDetailView })),
+);
+const TabletProductDetailView = tabletProductDetailLazy.Component;
+
+const tabletStoreAboutLazy = createPreloadableLazy(() =>
+  import('./TabletStoreAboutView').then((m) => ({ default: m.TabletStoreAboutView })),
+);
+const TabletStoreAboutView = tabletStoreAboutLazy.Component;
 
 const PUBLIC_API_BASE = ((import.meta as any).env?.VITE_API_URL || '/api').replace(/\/+$/, '');
 
@@ -314,22 +322,24 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const [hasInitialCatalogSettled, setHasInitialCatalogSettled] = useState<boolean>(
     activePublicTab !== 'catalog',
   );
-  const [initialAboutChunkReady, setInitialAboutChunkReady] = useState<boolean>(
-    activePublicTab !== 'about',
+  const [initialAboutChunkReady, setInitialAboutChunkReady] = useState<boolean>(() =>
+    activePublicTab !== 'about' || tabletStoreAboutLazy.isLoaded(),
   );
-  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(
-    typeof window === 'undefined' || parseDetailItemIdFromSearch(window.location.search) === null,
+  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(() =>
+    typeof window === 'undefined' ||
+    parseDetailItemIdFromSearch(window.location.search) === null ||
+    tabletProductDetailLazy.isLoaded(),
   );
 
   useEffect(() => {
     let active = true;
     const isInitialItem = typeof window !== 'undefined' && parseDetailItemIdFromSearch(window.location.search) !== null;
     if (isInitialItem) {
-      void import('./TabletProductDetailView').finally(() => {
+      void tabletProductDetailLazy.preload().finally(() => {
         if (active) setInitialDetailChunkReady(true);
       });
     } else if (activePublicTab === 'about') {
-      void import('./TabletStoreAboutView').finally(() => {
+      void tabletStoreAboutLazy.preload().finally(() => {
         if (active) setInitialAboutChunkReady(true);
       });
     }

@@ -6,12 +6,17 @@ import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
 import React from 'react';
 import { buildPreviewStorePath, buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { handoffSearchInputFocus } from '../../../../shared/navigation/smartScrollReveal';
+import { createPreloadableLazy } from '../../../../shared/navigation/preloadableLazy';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
 import { StorefrontSkeletonGate } from '../../../../shared/theme/StorefrontSkeletonGate';
 import { SharedAboutTabSkeleton } from '../../../../shared/theme/SharedAboutTabSkeleton';
 import { MobileSplashGate } from './MobileSplashGate';
 
-const MobileStorefrontCatalogView = React.lazy(() => import('./MobileStorefrontCatalogView').then((m) => ({ default: m.MobileStorefrontCatalogView })));
+const mobileStorefrontCatalogLazy = createPreloadableLazy(() =>
+  import('./MobileStorefrontCatalogView').then((m) => ({ default: m.MobileStorefrontCatalogView })),
+);
+export const preloadMobileStorefrontCatalogView = mobileStorefrontCatalogLazy.preload;
+const MobileStorefrontCatalogView = mobileStorefrontCatalogLazy.Component;
 const MobileMerchantAdminShell = React.lazy(() => import('./MobileMerchantAdminShell').then((m) => ({ default: m.MobileMerchantAdminShell })));
 
 export interface MobileStorefrontAppShellProps {

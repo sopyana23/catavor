@@ -3,6 +3,7 @@ import '../App.css';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
+import { createPreloadableLazy } from '../../../shared/navigation/preloadableLazy';
 import { sanitizePublicRekberHref } from '../../../shared/platform/usePublicLandingData';
 import type { PublicStorefrontRouteMatch } from '../../../shared/storefront/publicStorefrontRoute';
 import {
@@ -20,12 +21,15 @@ import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { hasActiveModalOverlay, useModalBackHandler } from '../utils/navigation';
 import { createSmartHeaderScrollState, stepSmartHeaderScroll } from '../utils/mobileSmartHeaderScroll';
 
-const MobileStorefrontAppShell = React.lazy(() =>
+const mobileStorefrontAppShellLazy = createPreloadableLazy(() =>
   import('../components/mobile/MobileStorefrontAppShell').then((m) => ({ default: m.MobileStorefrontAppShell })),
 );
-const MobileProductDetailView = React.lazy(() =>
+const MobileStorefrontAppShell = mobileStorefrontAppShellLazy.Component;
+
+const mobileProductDetailLazy = createPreloadableLazy(() =>
   import('../components/mobile/MobileProductDetailView').then((m) => ({ default: m.MobileProductDetailView })),
 );
+const MobileProductDetailView = mobileProductDetailLazy.Component;
 const MobileOverlaySheets = React.lazy(() =>
   import('../components/mobile/MobileOverlaySheets').then((m) => ({ default: m.MobileOverlaySheets })),
 );
@@ -88,35 +92,48 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   const [shareSheetTarget, setShareSheetTarget] = useState<{ kind: 'store' } | { kind: 'item'; item: any } | null>(
     initialRoute.isShareRoute && initialRoute.initialAboutSubView !== 'qrcode' ? { kind: 'store' } : null,
   );
-  const [initialShellChunkReady, setInitialShellChunkReady] = useState<boolean>(false);
+  const [initialShellChunkReady, setInitialShellChunkReady] = useState<boolean>(() =>
+    mobileStorefrontAppShellLazy.isLoaded(),
+  );
   const [initialCatalogChunkReady, setInitialCatalogChunkReady] = useState<boolean>(
     initialRoute.initialItemId !== null,
   );
   const [initialAboutChunkReady, setInitialAboutChunkReady] = useState<boolean>(
     initialRoute.initialTab !== 'about',
   );
-  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(
-    initialRoute.initialItemId === null,
+  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(() =>
+    initialRoute.initialItemId === null || mobileProductDetailLazy.isLoaded(),
   );
 
   useEffect(() => {
     let active = true;
-    void import('../components/mobile/MobileStorefrontAppShell').finally(() => {
-      if (active) setInitialShellChunkReady(true);
-    });
+    void mobileStorefrontAppShellLazy
+      .preload()
+      .then(() => {
+        if (active) setInitialShellChunkReady(true);
+      })
+      .catch(() => {
+        if (active) setInitialShellChunkReady(true);
+      });
     if (initialRoute.initialItemId !== null) {
-      void import('../components/mobile/MobileProductDetailView').finally(() => {
+      void mobileProductDetailLazy.preload().finally(() => {
         if (active) setInitialDetailChunkReady(true);
       });
     } else {
-      void import('../components/mobile/MobileStorefrontCatalogView').finally(() => {
-        if (active) setInitialCatalogChunkReady(true);
-      });
+      const catImports: Array<Promise<any>> = [
+        import('../components/mobile/MobileStorefrontAppShell').then((m) => m.preloadMobileStorefrontCatalogView()),
+      ];
       if (initialRoute.initialTab === 'about') {
-        void import('../components/mobile/MobileStorefrontAboutTab').finally(() => {
-          if (active) setInitialAboutChunkReady(true);
-        });
+        catImports.push(
+          import('../components/mobile/MobileStorefrontCatalogView').then((m) => m.preloadMobileStorefrontAboutTab()),
+        );
       }
+      void Promise.all(catImports).finally(() => {
+        if (active) {
+          setInitialCatalogChunkReady(true);
+          if (initialRoute.initialTab === 'about') setInitialAboutChunkReady(true);
+        }
+      });
     }
     return () => {
       active = false;
