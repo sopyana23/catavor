@@ -7,54 +7,6 @@ export interface StorefrontSkeletonGateProps {
   hideHeader?: boolean;
 }
 
-function readFastStoreTitle(slug?: string | null): string | null {
-  if (typeof document === 'undefined' || !slug) return null;
-  const cleanSlug = slug.trim().toLowerCase();
-  try {
-    const meta = document.querySelector('meta[name="catavor-store-title"]');
-    if (meta) {
-      const mSlug = (meta.getAttribute('data-slug') || '').trim().toLowerCase();
-      if (!mSlug || mSlug === cleanSlug) {
-        const val = (meta.getAttribute('content') || '').trim();
-        if (val) return val;
-      }
-    }
-  } catch {}
-  try {
-    const raw = window.localStorage?.getItem(`catavor_store_${cleanSlug}`);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const val = String(parsed?.store_title || '').trim();
-      if (val) return val;
-    }
-  } catch {}
-  return null;
-}
-
-function readFastStoreLogo(slug?: string | null): string | null {
-  if (typeof document === 'undefined' || !slug) return null;
-  const cleanSlug = slug.trim().toLowerCase();
-  try {
-    const meta = document.querySelector('meta[name="catavor-store-logo"]');
-    if (meta) {
-      const mSlug = (meta.getAttribute('data-slug') || '').trim().toLowerCase();
-      if (!mSlug || mSlug === cleanSlug) {
-        const val = (meta.getAttribute('content') || '').trim();
-        if (val && val !== 'null' && val !== 'undefined') return val;
-      }
-    }
-  } catch {}
-  try {
-    const raw = window.localStorage?.getItem(`catavor_store_${cleanSlug}`);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const val = String(parsed?.store_logo_url || '').trim();
-      if (val && val !== 'null' && val !== 'undefined') return val;
-    }
-  } catch {}
-  return null;
-}
-
 interface FastLayoutHints {
   heroLayout: 'split' | 'centered' | 'compact';
   cardOrientation: 'vertical' | 'horizontal';
@@ -161,10 +113,7 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
   mode = 'catalog',
   hideHeader = false,
 }) => {
-  const storeTitle = readFastStoreTitle(slug);
-  const storeLogo = readFastStoreLogo(slug);
   const layoutHints = readFastLayoutHints(slug);
-  const paddingX = formFactor === 'desktop' ? '2rem' : formFactor === 'tablet' ? '1.5rem' : '0.75rem';
   const cardAspectRatio =
     layoutHints.cardRatio === 'portrait'
       ? '4 / 5'
@@ -326,40 +275,8 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
               {formFactor === 'mobile' ? (
                 <>
-                  {storeLogo ? (
-                    <img
-                      src={storeLogo}
-                      alt={storeTitle || ''}
-                      width={34}
-                      height={34}
-                      style={{
-                        width: '34px',
-                        height: '34px',
-                        borderRadius: '0.65rem',
-                        objectFit: 'cover',
-                        flexShrink: 0,
-                        border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
-                      }}
-                    />
-                  ) : (
-                    <ShimmerBlock width="34px" height="34px" borderRadius="0.65rem" flexShrink={0} />
-                  )}
-                  {storeTitle ? (
-                    <span
-                      style={{
-                        fontWeight: 800,
-                        fontSize: '0.98rem',
-                        color: 'var(--text-primary, #0f172a)',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {storeTitle}
-                    </span>
-                  ) : (
-                    <ShimmerBlock width="130px" height="18px" tone="strong" />
-                  )}
+                  <ShimmerBlock width="34px" height="34px" borderRadius="0.65rem" flexShrink={0} />
+                  <ShimmerBlock width="136px" height="18px" tone="strong" />
                 </>
               ) : (
                 <>
@@ -568,29 +485,12 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
                 width: '100%',
               }}
             >
-              {storeLogo ? (
-                <img
-                  src={storeLogo}
-                  alt={storeTitle || ''}
-                  width={formFactor === 'mobile' ? 56 : 72}
-                  height={formFactor === 'mobile' ? 56 : 72}
-                  style={{
-                    width: formFactor === 'mobile' ? '56px' : '72px',
-                    height: formFactor === 'mobile' ? '56px' : '72px',
-                    borderRadius: '1rem',
-                    objectFit: 'cover',
-                    flexShrink: 0,
-                    border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
-                  }}
-                />
-              ) : (
-                <ShimmerBlock
-                  width={formFactor === 'mobile' ? '56px' : '72px'}
-                  height={formFactor === 'mobile' ? '56px' : '72px'}
-                  borderRadius="1rem"
-                  flexShrink={0}
-                />
-              )}
+              <ShimmerBlock
+                width={formFactor === 'mobile' ? '56px' : '72px'}
+                height={formFactor === 'mobile' ? '56px' : '72px'}
+                borderRadius="1rem"
+                flexShrink={0}
+              />
               <div
                 style={{
                   flex: 1,

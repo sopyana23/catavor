@@ -180,4 +180,5 @@ test('Public catalog cold boot uses in-flow StorefrontSkeletonGate instead of fu
   assert.ok(mobileStore.includes('<React.Suspense fallback={null}>'));
   assert.ok(tabletStore.includes('hasInitialCatalogSettled'));
   assert.ok(tabletStore.includes('initialAboutChunkReady'));
+  assert.equal(skeletonGate.includes('<img'), false);
 });
