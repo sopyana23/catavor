@@ -56,6 +56,7 @@ interface StoreChooserModalProps {
   switchingSlug?: string | null;
   isFirstTimeLogin?: boolean;
   activeTheme?: string;
+  loading?: boolean;
 }
 
 export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
@@ -70,7 +71,8 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
   onLogout,
   switchingSlug,
   isFirstTimeLogin = false,
-  activeTheme
+  activeTheme,
+  loading = false
 }) => {
   const [hoveredStoreId, setHoveredStoreId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -612,7 +614,52 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
             })}
           </div>
 
-          {filteredStores.length === 0 && (
+          {loading && stores.length === 0 ? (
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Memuat daftar profil katalog"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                gap: '0.85rem',
+                padding: '0.5rem 0',
+              }}
+            >
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    padding: '1.15rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.isLight ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.03)',
+                    border: `1px solid ${theme.borderLight}`,
+                    minHeight: '148px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div
+                      style={{
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '0.75rem',
+                        backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)',
+                      }}
+                    />
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      <div style={{ height: '14px', width: '70%', borderRadius: '6px', backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)' }} />
+                      <div style={{ height: '11px', width: '48%', borderRadius: '6px', backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.05)' }} />
+                    </div>
+                  </div>
+                  <div style={{ height: '36px', width: '100%', borderRadius: '0.65rem', backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.06)' }} />
+                </div>
+              ))}
+            </div>
+          ) : filteredStores.length === 0 && (
             <div 
               style={{
                 textAlign: 'center',

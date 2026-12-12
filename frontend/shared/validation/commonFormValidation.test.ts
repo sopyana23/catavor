@@ -165,7 +165,22 @@ test('validateStoreSettingsFields routes targetTab cleanly across general, conta
   assert.equal(contactErr.valid, false);
   assert.equal(contactErr.targetTab, 'contact');
   assert.equal(contactErr.firstErrorKey, 'settings_official_website');
+  assert.match(contactErr.errors.settings_official_website || '', /http:\/\//i);
   assert.ok(contactErr.errors.settings_social_url_0);
+
+  const malformedSchemeUrl = validateStoreSettingsFields({
+    storeTitle: 'Toko Jaya',
+    slug: 'toko-jaya',
+    currentSlug: 'toko-jaya',
+    storeSlogan: 'Serba ada',
+    officialWebsite: 'https://bukan-domain',
+    socialLinks: [{ platform: 'Instagram', url: 'https://tanpa-tld' }],
+    aboutCards: [],
+  });
+  assert.equal(malformedSchemeUrl.valid, false);
+  assert.equal(malformedSchemeUrl.targetTab, 'contact');
+  assert.match(malformedSchemeUrl.errors.settings_official_website || '', /domain lengkap/i);
+  assert.match(malformedSchemeUrl.errors.settings_social_url_0 || '', /domain lengkap/i);
 
   const aboutErr = validateStoreSettingsFields({
     storeTitle: 'Toko Jaya',

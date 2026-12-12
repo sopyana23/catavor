@@ -42,6 +42,7 @@ export interface TabletSuspendedLockViewProps {
   isDarkAdmin?: boolean;
   adminDataTheme?: 'admin-light' | 'admin-dark';
   onToggleAdminTheme?: () => void;
+  isUserStoresLoading?: boolean;
 }
 
 export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = ({
@@ -68,7 +69,8 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
   onUpdateUnreadCount,
   isDarkAdmin = false,
   adminDataTheme = 'admin-light',
-  onToggleAdminTheme
+  onToggleAdminTheme,
+  isUserStoresLoading = false
 }) => {
   const suspensionCaseId = `SUSP-${storeSettings.id || '0'}-${(storeSlug || 'CAT').toUpperCase().slice(0, 8)}`;
   const isModerationViolation = storeSettings.suspension_reason === 'moderation_violation';
@@ -512,6 +514,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
             onLogout={onLogout}
             switchingSlug={switchingSlug}
             activeTheme={adminDataTheme}
+            loading={isUserStoresLoading}
           />
         </React.Suspense>
       )}

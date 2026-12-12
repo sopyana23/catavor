@@ -367,6 +367,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       return [];
     }
   });
+  const [isUserStoresLoading, setIsUserStoresLoading] = useState<boolean>(() => {
+    const hasToken = Boolean((hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token);
+    if (!hasToken) return false;
+    try {
+      const saved = localStorage.getItem('catavor_stores');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return !Array.isArray(parsed) || parsed.length === 0;
+    } catch {
+      return true;
+    }
+  });
 
   // Store Chooser & Switcher Modal State (Tablet Native)
   const [showStoreChooserModal, setShowStoreChooserModal] = useState<boolean>(() => {
@@ -562,7 +573,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const fetchUserStores = useCallback(async (forceRefresh: boolean = false) => {
     const liveToken = (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token;
-    if (!liveToken) return;
+    if (!liveToken) {
+      setIsUserStoresLoading(false);
+      return;
+    }
     const reqKey = storeSlug.toLowerCase();
     if (!forceRefresh) {
       const inFlight = tabletUserStoresInFlightRef.current;
@@ -571,8 +585,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       }
       const last = tabletUserStoresLastFetchRef.current;
       if (last && last.key === reqKey && Date.now() - last.ts < 3000) {
+        setIsUserStoresLoading(false);
         return;
       }
+    }
+    if (userStoresRef.current.length === 0) {
+      setIsUserStoresLoading(true);
     }
     const runStoresFetch = (async () => {
     try {
@@ -632,6 +650,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       if (tabletUserStoresInFlightRef.current?.key === reqKey) {
         tabletUserStoresInFlightRef.current = null;
       }
+      setIsUserStoresLoading(false);
     }
     })();
     tabletUserStoresInFlightRef.current = { key: reqKey, promise: runStoresFetch };
@@ -3370,6 +3389,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             onExtendActivity={handleExtendStoreActivity}
             extendingActivity={extendingActivity}
             onUpdateUnreadCount={(cnt) => setSupportUnreadCount(cnt)}
+            isUserStoresLoading={isUserStoresLoading}
           />
           {showCreateStoreModal && (
             <TabletMerchantOverlayModals
@@ -5599,7 +5619,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           =================================================================== */}
       {(Boolean(renameMasterModalData) || Boolean(deleteMasterModalData) || Boolean(isSubModalOpen) || Boolean(showStoreChooserModal) || showCreateStoreModal || showExportModal || Boolean(mfaStepUpAction) || Boolean(confirmDeleteProduct) || Boolean(gatewayActivationSuccess) || Boolean(gatewayOrderTerminal)) && (
         <React.Suspense fallback={null}>
-          <TabletMerchantOverlayModals adminDataTheme={adminDataTheme} confirmDeleteProduct={confirmDeleteProduct} createStoreError={createStoreError} createStoreFieldErrors={createStoreFieldErrors} createStoreForm={createStoreForm} createStoreLoading={createStoreLoading} createStoreSlugChecking={createStoreSlugChecking} createStoreSlugStatus={createStoreSlugStatus} currentUser={currentUser} deleteMasterModalData={deleteMasterModalData} executeDeleteProduct={executeDeleteProduct} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} gatewayActivationSuccess={gatewayActivationSuccess} gatewayOrderTerminal={gatewayOrderTerminal} handleCloseCreateStoreModal={handleCloseCreateStoreModal} handleCloseStoreChooserModal={handleCloseStoreChooserModal} handleConfirmDeleteMasterOption={handleConfirmDeleteMasterOption} handleCreateStoreSubmit={handleCreateStoreSubmit} handleExportCatalog={handleExportCatalog} handleOpenCreateStoreFromChooser={handleOpenCreateStoreFromChooser} handleRenameMasterOption={handleRenameMasterOption} handleSwitchStore={handleSwitchStore} isDeletingProduct={isDeletingProduct} isExportingCatalog={isExportingCatalog} isFirstTimeLogin={isFirstTimeLogin} isSubModalOpen={isSubModalOpen} mfaStepUpAction={mfaStepUpAction} onLogout={onLogout} onUnauthorized={onUnauthorized} quota={quota} renameMasterModalData={renameMasterModalData} saving={saving} setActiveTab={setActiveTab} setConfirmDeleteProduct={setConfirmDeleteProduct} setCreateStoreError={setCreateStoreError} setCreateStoreFieldErrors={setCreateStoreFieldErrors} setCreateStoreForm={setCreateStoreForm} setDeleteMasterModalData={setDeleteMasterModalData} setGatewayActivationSuccess={setGatewayActivationSuccess} setGatewayOrderTerminal={setGatewayOrderTerminal} setIsSubModalOpen={setIsSubModalOpen} setMfaStepUpAction={setMfaStepUpAction} setRenameMasterModalData={setRenameMasterModalData} setShowCreateStoreModal={setShowCreateStoreModal} setShowExportModal={setShowExportModal} setShowStoreChooserModal={setShowStoreChooserModal} showCreateStoreModal={showCreateStoreModal} showExportModal={showExportModal} showStoreChooserModal={showStoreChooserModal} showToast={showToast} storeChooserComplianceAlert={storeChooserComplianceAlert} storeSettings={storeSettings} storeSlug={storeSlug} switchingSlug={switchingSlug} token={token} userStores={userStores} />
+          <TabletMerchantOverlayModals adminDataTheme={adminDataTheme} confirmDeleteProduct={confirmDeleteProduct} createStoreError={createStoreError} createStoreFieldErrors={createStoreFieldErrors} createStoreForm={createStoreForm} createStoreLoading={createStoreLoading} createStoreSlugChecking={createStoreSlugChecking} createStoreSlugStatus={createStoreSlugStatus} currentUser={currentUser} deleteMasterModalData={deleteMasterModalData} executeDeleteProduct={executeDeleteProduct} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} gatewayActivationSuccess={gatewayActivationSuccess} gatewayOrderTerminal={gatewayOrderTerminal} handleCloseCreateStoreModal={handleCloseCreateStoreModal} handleCloseStoreChooserModal={handleCloseStoreChooserModal} handleConfirmDeleteMasterOption={handleConfirmDeleteMasterOption} handleCreateStoreSubmit={handleCreateStoreSubmit} handleExportCatalog={handleExportCatalog} handleOpenCreateStoreFromChooser={handleOpenCreateStoreFromChooser} handleRenameMasterOption={handleRenameMasterOption} handleSwitchStore={handleSwitchStore} isDeletingProduct={isDeletingProduct} isExportingCatalog={isExportingCatalog} isFirstTimeLogin={isFirstTimeLogin} isSubModalOpen={isSubModalOpen} isUserStoresLoading={isUserStoresLoading} mfaStepUpAction={mfaStepUpAction} onLogout={onLogout} onUnauthorized={onUnauthorized} quota={quota} renameMasterModalData={renameMasterModalData} saving={saving} setActiveTab={setActiveTab} setConfirmDeleteProduct={setConfirmDeleteProduct} setCreateStoreError={setCreateStoreError} setCreateStoreFieldErrors={setCreateStoreFieldErrors} setCreateStoreForm={setCreateStoreForm} setDeleteMasterModalData={setDeleteMasterModalData} setGatewayActivationSuccess={setGatewayActivationSuccess} setGatewayOrderTerminal={setGatewayOrderTerminal} setIsSubModalOpen={setIsSubModalOpen} setMfaStepUpAction={setMfaStepUpAction} setRenameMasterModalData={setRenameMasterModalData} setShowCreateStoreModal={setShowCreateStoreModal} setShowExportModal={setShowExportModal} setShowStoreChooserModal={setShowStoreChooserModal} showCreateStoreModal={showCreateStoreModal} showExportModal={showExportModal} showStoreChooserModal={showStoreChooserModal} showToast={showToast} storeChooserComplianceAlert={storeChooserComplianceAlert} storeSettings={storeSettings} storeSlug={storeSlug} switchingSlug={switchingSlug} token={token} userStores={userStores} />
         </React.Suspense>
       )}
 

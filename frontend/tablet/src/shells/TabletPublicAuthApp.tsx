@@ -215,12 +215,12 @@ export const TabletPublicAuthApp: React.FC<TabletPublicAuthAppProps> = ({
                 fontFamily: 'var(--font-heading)',
               }}
             >
-              {isStoreScoped ? 'Login Administrator' : 'Masuk Dashboard Toko'}
+              {isStoreScoped ? 'Login Administrator' : 'Masuk Administrator'}
             </h1>
             <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary, var(--text-muted))', margin: 0, lineHeight: 1.5 }}>
               {isStoreScoped
                 ? `Kelola etalase katalog & pesanan "${storeTitle}"`
-                : 'Kelola katalog produk, pesanan WhatsApp, dan profil usaha Anda'}
+                : 'Kelola profil katalog & pesanan bisnis Anda'}
             </p>
             {isStoreScoped && (
               <div style={{ marginTop: '0.65rem' }}>
@@ -363,7 +363,7 @@ export const TabletPublicAuthApp: React.FC<TabletPublicAuthAppProps> = ({
                 htmlFor="tablet-general-login-email"
                 style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}
               >
-                {isStoreScoped ? 'Email Administrator' : 'Alamat Email'}
+                Email Administrator
               </label>
               <div
                 style={{

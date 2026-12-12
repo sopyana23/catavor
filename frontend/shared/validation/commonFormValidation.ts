@@ -26,10 +26,25 @@ export function isValidEmailAddress(email: string): boolean {
 
 export function isValidHttpUrl(raw: string): boolean {
   const trimmed = (raw || '').trim();
-  if (!trimmed) return false;
+  if (!trimmed || /\s/.test(trimmed)) return false;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    const host = (parsed.hostname || '').trim();
+    if (!host || !host.includes('.') || host.startsWith('.') || host.endsWith('.') || host.includes('..')) {
+      return false;
+    }
+    if (!/^[a-z0-9.-]+$/i.test(host)) {
+      return false;
+    }
+    const labels = host.split('.');
+    const tld = labels[labels.length - 1] || '';
+    if (tld.length < 2 || !/^[a-z0-9-]+$/i.test(tld) || labels.some((label) => !label)) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -302,9 +317,12 @@ export function validateStoreSettingsFields(input: {
 
   const officialSite = (input.officialWebsite || '').trim();
   if (officialSite && !isValidHttpUrl(officialSite)) {
+    const hasHttpScheme = /^https?:\/\//i.test(officialSite);
     record(
       'settings_official_website',
-      'URL website resmi harus diawali http:// atau https://.',
+      hasHttpScheme
+        ? 'Format URL website resmi tidak valid. Gunakan domain lengkap, contoh: https://tokokami.com'
+        : 'URL website resmi harus diawali http:// atau https:// (contoh: https://tokokami.com).',
       'contact',
     );
   }
@@ -316,7 +334,14 @@ export function validateStoreSettingsFields(input: {
       if (!u) {
         record(key, 'URL tautan profil wajib diisi.', 'contact');
       } else if (!isValidHttpUrl(u)) {
-        record(key, 'Format URL harus valid dan diawali http:// atau https://.', 'contact');
+        const hasHttpScheme = /^https?:\/\//i.test(u);
+        record(
+          key,
+          hasHttpScheme
+            ? 'Format URL tautan profil tidak valid. Gunakan domain lengkap, contoh: https://instagram.com/toko'
+            : 'Format URL harus valid dan diawali http:// atau https://.',
+          'contact',
+        );
       }
     });
   }

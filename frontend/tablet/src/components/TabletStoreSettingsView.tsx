@@ -2660,15 +2660,15 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
             <div style={{
               backgroundColor: 'rgba(239, 68, 68, 0.08)',
-              border: '1px solid rgba(239, 68, 68, 0.25)',
+              border: '1px solid rgba(239, 68, 68, 0.28)',
               borderRadius: '0.75rem',
               padding: '1rem',
               marginBottom: '1.25rem',
               fontSize: '0.82rem',
               lineHeight: 1.6,
-              color: '#fca5a5'
+              color: 'var(--text-primary)'
             }}>
-              <p style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: '#f87171' }}>
+              <p style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: 'var(--status-danger-text, #b91c1c)' }}>
                 Peringatan Tautan Lama &amp; Kode QR:
               </p>
               <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
@@ -2688,7 +2688,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
               <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                 Tautan Baru Katalog Anda:
               </div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--primary)', fontFamily: 'monospace', wordBreak: 'break-all' }}>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--status-info-text, var(--primary))', fontFamily: 'monospace', wordBreak: 'break-all' }}>
                 https://catavor.com/{settingsSlug.trim().toLowerCase()}
               </div>
             </div>
@@ -2703,9 +2703,9 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   fontSize: '0.84rem',
                   fontWeight: 700,
                   borderRadius: '0.55rem',
-                  backgroundColor: 'var(--bg-deep)',
-                  border: '1px solid var(--border-light)',
-                  color: 'var(--text-primary)',
+                  backgroundColor: 'var(--btn-secondary-bg, var(--bg-deep))',
+                  border: '1px solid var(--btn-secondary-border, var(--border-light))',
+                  color: 'var(--btn-secondary-text, var(--text-primary))',
                   cursor: 'pointer'
                 }}
               >

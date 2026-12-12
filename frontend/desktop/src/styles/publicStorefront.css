@@ -153,12 +153,12 @@
 }
 
 .btn-danger {
-  background: #2b1717;
-  color: #f87171;
+  background: rgba(239, 68, 68, 0.1);
+  color: #b91c1c;
   padding: 0.65rem 1.25rem;
   border-radius: 0.75rem;
   font-weight: 600;
-  border: 1px solid #562727;
+  border: 1px solid rgba(239, 68, 68, 0.3);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -166,10 +166,16 @@
   transition: var(--transition-smooth);
 }
 
+:is([data-theme="admin-dark"], [data-theme="dark"], [data-theme="nordic"], [data-theme="velvet"], [data-theme="obsidian"], [data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="noir-ink"], [data-theme="sepia"]) .btn-danger {
+  background: #2b1717;
+  color: #f87171;
+  border-color: #562727;
+}
+
 .btn-danger:hover {
-  background: #ef4444;
-  color: white;
-  border-color: #ef4444;
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
 }
 
 

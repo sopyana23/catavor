@@ -952,9 +952,10 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                           width: '100%',
                           padding: '1.75rem',
                           borderRadius: '1.1rem',
-                          border: '1px solid rgba(239, 68, 68, 0.4)',
-                          background: 'linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(9, 9, 11, 0.99) 100%)',
-                          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.85)'
+                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                          backgroundColor: 'var(--bg-card)',
+                          color: 'var(--text-primary)',
+                          boxShadow: 'var(--shadow-lg, 0 25px 60px rgba(0, 0, 0, 0.45))'
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.15rem' }}>
@@ -962,21 +963,21 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                             width: '44px',
                             height: '44px',
                             borderRadius: '11px',
-                            backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                            border: '1px solid rgba(239, 68, 68, 0.4)',
+                            backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                            border: '1px solid rgba(239, 68, 68, 0.35)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            color: '#ef4444',
+                            color: 'var(--status-danger-text, #b91c1c)',
                             flexShrink: 0
                           }}>
                             <AlertTriangle size={24} />
                           </div>
                           <div>
-                            <h3 id="desktop-slug-confirm-title" style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: '#ffffff' }}>
+                            <h3 id="desktop-slug-confirm-title" style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                               Konfirmasi Penggantian Tautan Katalog
                             </h3>
-                            <p style={{ margin: 0, fontSize: '0.78rem', color: '#94a3b8' }}>
+                            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                               Perubahan tautan katalog publik berdampak langsung ke pelanggan
                             </p>
                           </div>
@@ -984,15 +985,15 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
 
                         <div style={{
                           backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                          border: '1px solid rgba(239, 68, 68, 0.25)',
+                          border: '1px solid rgba(239, 68, 68, 0.28)',
                           borderRadius: '0.75rem',
                           padding: '1rem',
                           marginBottom: '1.25rem',
                           fontSize: '0.82rem',
                           lineHeight: 1.6,
-                          color: '#fca5a5'
+                          color: 'var(--text-primary)'
                         }}>
-                          <p style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <p style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: 'var(--status-danger-text, #b91c1c)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                             <AlertTriangle size={14} style={{ flexShrink: 0 }} />
                             <span>Peringatan Tautan Lama &amp; Kode QR:</span>
                           </p>
@@ -1006,14 +1007,14 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                         <div style={{
                           marginBottom: '1.5rem',
                           padding: '0.85rem 1rem',
-                          background: 'rgba(255,255,255,0.03)',
+                          backgroundColor: 'var(--bg-deep)',
                           borderRadius: '0.65rem',
                           border: '1px solid var(--border-light)'
                         }}>
-                          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                             Tautan Baru Katalog Anda:
                           </div>
-                          <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#38bdf8', fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                          <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--status-info-text, var(--primary))', fontFamily: 'monospace', wordBreak: 'break-all' }}>
                             https://catavor.com/{settingsSlug.trim().toLowerCase()}
                           </div>
                         </div>
@@ -1022,8 +1023,17 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                           <button
                             type="button"
                             onClick={() => setShowSlugConfirmModal(false)}
-                            className="btn-secondary"
-                            style={{ padding: '0.6rem 1.25rem', fontSize: '0.82rem', cursor: 'pointer' }}
+                            style={{
+                              minHeight: '42px',
+                              padding: '0.6rem 1.25rem',
+                              fontSize: '0.84rem',
+                              fontWeight: 700,
+                              borderRadius: '0.55rem',
+                              backgroundColor: 'var(--btn-secondary-bg, var(--bg-deep))',
+                              border: '1px solid var(--btn-secondary-border, var(--border-light))',
+                              color: 'var(--btn-secondary-text, var(--text-primary))',
+                              cursor: 'pointer'
+                            }}
                           >
                             Batalkan
                           </button>
@@ -1033,9 +1043,19 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                               setShowSlugConfirmModal(false);
                               handleSettingsSave(undefined, true);
                             }}
-                            className="btn-danger"
                             disabled={settingsLoading}
-                            style={{ padding: '0.6rem 1.25rem', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer' }}
+                            style={{
+                              minHeight: '42px',
+                              padding: '0.6rem 1.25rem',
+                              fontSize: '0.84rem',
+                              fontWeight: 800,
+                              borderRadius: '0.55rem',
+                              backgroundColor: '#dc2626',
+                              border: 'none',
+                              color: '#ffffff',
+                              cursor: settingsLoading ? 'not-allowed' : 'pointer',
+                              opacity: settingsLoading ? 0.65 : 1
+                            }}
                           >
                             {settingsLoading ? 'Memproses...' : 'Ya, Saya Paham & Ubah Tautan'}
                           </button>

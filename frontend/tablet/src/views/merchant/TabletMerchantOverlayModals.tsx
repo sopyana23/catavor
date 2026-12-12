@@ -73,6 +73,7 @@ export interface TabletMerchantOverlayModalsProps {
   switchingSlug: any;
   token: any;
   userStores: any;
+  isUserStoresLoading?: boolean;
 }
 
 export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsProps> = ({
@@ -130,6 +131,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
   switchingSlug,
   token,
   userStores,
+  isUserStoresLoading = false,
 }) => {
   return (
     <>
@@ -572,6 +574,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
         onLogout={onLogout}
         switchingSlug={switchingSlug}
         activeTheme={adminDataTheme}
+        loading={Boolean(isUserStoresLoading)}
       />
 </React.Suspense>
 )}
