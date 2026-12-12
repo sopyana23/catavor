@@ -13,6 +13,7 @@ import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThem
 import { SharedAboutTabSkeleton } from '../../../shared/theme/SharedAboutTabSkeleton';
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
+import { resolveLoggedInReporterEmail } from '../../../shared/reporting/submitReport';
 import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
@@ -906,7 +907,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                                 } catch {}
                                                 setReportReason(defaultReason);
                                                 setReportNotes('');
-                                                setReportEmail('');
+                                                setReportEmail(resolveLoggedInReporterEmail());
                                                 setReportModalData({ type: 'item', item: fauna });
                                               }}
                                               style={{

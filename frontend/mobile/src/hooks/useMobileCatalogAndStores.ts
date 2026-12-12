@@ -4,6 +4,7 @@ import { verifyStoreOwnershipForSlug } from '../../../shared/auth/storeOwnership
 import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { describeAulaaChannelLabel, resolveEnabledPaymentFamilies, describeActiveManualChannels } from '../../../shared/finance/checkoutPaymentUtils';
 import { normalizeNotification } from '../utils/notificationHelpers';
+import { classifyMerchantNotificationBucket } from '../../../shared/broadcast/notificationHelpers';
 import { type CatalogMetricsFacetsPayload, deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
 import { isProductFeatured } from '../../../shared/catalog/productFocusAndPromo';
 import { type Fauna, type ItemCategoryType, isCatalogChooserRoute, isTokenExpired, resolveActiveStoreSlug, type UserStoreSummary, type SupportTicket, type TicketAttachment } from '../utils/mobileAppConstants';
@@ -22,6 +23,7 @@ import {
   readCatalogChooserNotice,
   type CatalogChooserNotice,
 } from '../../../shared/store/catalogLifecycleSync';
+import { resolveSubscriptionSubViewFromLocation } from '../../../shared/subscription/planHelpers';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { revokeRemovedAttachmentBlobUrls, revokeAttachmentBlobUrls } from '../../../shared/upload/deferredImageUpload';
 import type { DocumentPreviewData } from '../components/DocumentPreviewModal';
@@ -50,6 +52,8 @@ export function useMobileCatalogAndStores(ctx: Record<string, any>, fwdRef: Reac
     notifFilter,
     notifSearchQuery,
     notifSecurityCountState,
+    notifSupportCountState,
+    notifBillingCountState,
     notifSystemCountState,
     notifTotal,
     notifUnreadCount,
@@ -310,23 +314,25 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     return deduplicated;
   }, [notifications, isStoreSuspended, settings.suspension_reason, settings.store_title, storeSlug]);
 
-  const isSecurityNotificationItem = useCallback((n: any) => {
-    const norm = normalizeNotification(n);
-    if (norm.isModerationNotif || norm.isTicketNotif) return true;
-    const cat = (n.category || norm.category || '').toUpperCase();
-    const title = (n.title || '').toLowerCase();
-    return cat === 'KEAMANAN' || cat === 'MODERASI' || cat === 'KEPATUHAN' || cat === 'PEMULIHAN AKUN' || cat === 'BANTUAN CS' || title.includes('keamanan') || title.includes('moderasi') || title.includes('suspend') || title.includes('banding');
-  }, []);
-
   const notifSecurityCount = useMemo(() => {
-    if (isStoreSuspended) return suspendedFilteredList.filter((n: any) => isSecurityNotificationItem(n)).length;
-    return notifSecurityCountState > 0 ? notifSecurityCountState : suspendedFilteredList.filter((n: any) => isSecurityNotificationItem(n)).length;
-  }, [isStoreSuspended, suspendedFilteredList, isSecurityNotificationItem, notifSecurityCountState]);
+    if (isStoreSuspended) return suspendedFilteredList.filter((n: any) => classifyMerchantNotificationBucket(n) === 'security').length;
+    return typeof notifSecurityCountState === 'number' ? notifSecurityCountState : suspendedFilteredList.filter((n: any) => classifyMerchantNotificationBucket(n) === 'security').length;
+  }, [isStoreSuspended, suspendedFilteredList, notifSecurityCountState]);
+
+  const notifSupportCount = useMemo(() => {
+    if (isStoreSuspended) return suspendedFilteredList.filter((n: any) => classifyMerchantNotificationBucket(n) === 'support').length;
+    return typeof notifSupportCountState === 'number' ? notifSupportCountState : suspendedFilteredList.filter((n: any) => classifyMerchantNotificationBucket(n) === 'support').length;
+  }, [isStoreSuspended, suspendedFilteredList, notifSupportCountState]);
+
+  const notifBillingCount = useMemo(() => {
+    if (isStoreSuspended) return suspendedFilteredList.filter((n: any) => classifyMerchantNotificationBucket(n) === 'billing').length;
+    return typeof notifBillingCountState === 'number' ? notifBillingCountState : suspendedFilteredList.filter((n: any) => classifyMerchantNotificationBucket(n) === 'billing').length;
+  }, [isStoreSuspended, suspendedFilteredList, notifBillingCountState]);
 
   const notifSystemCount = useMemo(() => {
-    if (isStoreSuspended) return suspendedFilteredList.filter((n: any) => !isSecurityNotificationItem(n)).length;
-    return notifSystemCountState > 0 ? notifSystemCountState : suspendedFilteredList.filter((n: any) => !isSecurityNotificationItem(n)).length;
-  }, [isStoreSuspended, suspendedFilteredList, isSecurityNotificationItem, notifSystemCountState]);
+    if (isStoreSuspended) return suspendedFilteredList.filter((n: any) => classifyMerchantNotificationBucket(n) === 'system').length;
+    return typeof notifSystemCountState === 'number' ? notifSystemCountState : suspendedFilteredList.filter((n: any) => classifyMerchantNotificationBucket(n) === 'system').length;
+  }, [isStoreSuspended, suspendedFilteredList, notifSystemCountState]);
 
   const filteredNotifications = useMemo(() => {
     let list = suspendedFilteredList;
@@ -334,10 +340,8 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
       list = list.filter((n: any) => !n.read);
     } else if (notifFilter === 'read' || notifCategoryFilter === 'read') {
       list = list.filter((n: any) => n.read);
-    } else if (notifCategoryFilter === 'security') {
-      list = list.filter((n: any) => isSecurityNotificationItem(n));
-    } else if (notifCategoryFilter === 'system') {
-      list = list.filter((n: any) => !isSecurityNotificationItem(n));
+    } else if (notifCategoryFilter === 'security' || notifCategoryFilter === 'support' || notifCategoryFilter === 'billing' || notifCategoryFilter === 'system') {
+      list = list.filter((n: any) => classifyMerchantNotificationBucket(n) === notifCategoryFilter);
     }
 
     if (notifSearchQuery.trim()) {
@@ -350,7 +354,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     }
 
     return list;
-  }, [suspendedFilteredList, notifFilter, notifCategoryFilter, notifSearchQuery, isSecurityNotificationItem]);
+  }, [suspendedFilteredList, notifFilter, notifCategoryFilter, notifSearchQuery]);
 
   const totalNotificationsCount = useMemo(() => {
     if (isStoreSuspended) return suspendedFilteredList.length;
@@ -887,24 +891,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const [initialProofOrder, setInitialProofOrder] = useState<any | null>(null);
   const [initialProofUrl, setInitialProofUrl] = useState<string | null>(null);
   const [mobileSubPageView, setMobileSubPageView] = useState<'plans' | 'checkout' | 'downgrade_confirm' | 'orders'>(() => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      const rawView = (urlParams.get('view') || urlParams.get('sub') || '').toLowerCase();
-      if (['orders', 'riwayat', 'tagihan', 'billing'].includes(rawView) || urlParams.has('order') || urlParams.has('proof')) {
-        return 'orders';
-      }
-      if (['checkout', 'bayar'].includes(rawView)) {
-        return 'checkout';
-      }
-      if (['downgrade', 'downgrade_confirm'].includes(rawView)) {
-        return 'downgrade_confirm';
-      }
-      const path = window.location.pathname.toLowerCase();
-      if (path.includes('/admin/subscription/orders') || path.includes('/subscription/orders') || path.includes('/orders')) {
-        return 'orders';
-      }
-    }
-    return 'plans';
+    return resolveSubscriptionSubViewFromLocation();
   })
 
   // Server-Side Mobile Merchant Admin Inventory Fetching (parity with Desktop & Tablet)
@@ -1733,7 +1720,9 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     mobileIdentity,
     mobileSubPageView,
     mobileTopStackRef,
+    notifBillingCount,
     notifSecurityCount,
+    notifSupportCount,
     notifSystemCount,
     openDocumentPreview,
     openStoreChooserModal,

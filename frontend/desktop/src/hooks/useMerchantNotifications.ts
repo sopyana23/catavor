@@ -5,6 +5,7 @@ import { notifyUnauthorized } from '../utils/apiClient';
 import { checkIsStoreSuspended } from '../utils/appRouteHelpers';
 import { useModalBackHandler } from '../utils/navigation';
 import { normalizeNotification } from '../utils/notificationHelpers';
+import { classifyMerchantNotificationBucket, type NotificationCategoryFilterKey } from '../../../shared/broadcast/notificationHelpers';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 interface FlexibleSetter {
@@ -27,11 +28,11 @@ export function useMerchantNotifications(ctx: {
   const notifLatestRef = useRef({
     ctx,
     fwdRef,
-    notifCategoryFilter: 'all' as 'all' | 'unread' | 'read' | 'security' | 'system',
+    notifCategoryFilter: 'all' as NotificationCategoryFilterKey,
     fetchNotificationsFromBackend: async (
       _pageToFetch?: number,
       _append?: boolean,
-      _categoryToUse?: 'all' | 'unread' | 'read' | 'security' | 'system',
+      _categoryToUse?: NotificationCategoryFilterKey,
       _searchToUse?: string
     ) => {},
   });
@@ -54,7 +55,7 @@ export function useMerchantNotifications(ctx: {
       return null;
     });
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all');
-  const [notifCategoryFilter, setNotifCategoryFilter] = useState<'all' | 'unread' | 'read' | 'security' | 'system'>('all');
+  const [notifCategoryFilter, setNotifCategoryFilter] = useState<NotificationCategoryFilterKey>('all');
   const [notifSearchQuery, setNotifSearchQuery] = useState<string>('');
   const [notifDebouncedSearch, setNotifDebouncedSearch] = useState<string>('');
   const [notifPage, setNotifPage] = useState<number>(1);
@@ -64,8 +65,10 @@ export function useMerchantNotifications(ctx: {
   const [notifTotal, setNotifTotal] = useState<number>(0);
   const [popoverNotifications, setPopoverNotifications] = useState<any[]>([]);
   const [notifUnreadCount, setNotifUnreadCount] = useState<number>(0);
-  const [notifSecurityCountState, setNotifSecurityCountState] = useState<number>(0);
-  const [notifSystemCountState, setNotifSystemCountState] = useState<number>(0);
+  const [notifSecurityCountState, setNotifSecurityCountState] = useState<number | null>(null);
+  const [notifSupportCountState, setNotifSupportCountState] = useState<number | null>(null);
+  const [notifBillingCountState, setNotifBillingCountState] = useState<number | null>(null);
+  const [notifSystemCountState, setNotifSystemCountState] = useState<number | null>(null);
   const notifSentinelRef = useRef<HTMLDivElement | null>(null);
   const notifSearchInitialMount = useRef<boolean>(true);
   const desktopFetchingNotifIdRef = useRef<string | null>(null);
@@ -78,7 +81,7 @@ export function useMerchantNotifications(ctx: {
   const fetchNotificationsFromBackend = useCallback(async (
       pageToFetch: number = 1,
       append: boolean = false,
-      categoryToUse: 'all' | 'unread' | 'read' | 'security' | 'system' = notifCategoryFilter,
+      categoryToUse: NotificationCategoryFilterKey = notifCategoryFilter,
       searchToUse: string = notifDebouncedSearch
     ) => {
       try {
@@ -129,6 +132,12 @@ export function useMerchantNotifications(ctx: {
           if (typeof json.security_count === 'number') {
             setNotifSecurityCountState(json.security_count);
           }
+          if (typeof json.support_count === 'number') {
+            setNotifSupportCountState(json.support_count);
+          }
+          if (typeof json.billing_count === 'number') {
+            setNotifBillingCountState(json.billing_count);
+          }
           if (typeof json.system_count === 'number') {
             setNotifSystemCountState(json.system_count);
           }
@@ -153,7 +162,7 @@ export function useMerchantNotifications(ctx: {
       if (notifLoadingMore || notifInitialLoading || !notifHasMore) return;
       fetchNotificationsFromBackend(notifPage + 1, true, notifCategoryFilter, notifDebouncedSearch);
     }, [notifLoadingMore, notifInitialLoading, notifHasMore, notifPage, notifCategoryFilter, notifDebouncedSearch, fetchNotificationsFromBackend]);
-  const handleNotifFilterChange = useCallback((newCategory: 'all' | 'unread' | 'read' | 'security' | 'system') => {
+  const handleNotifFilterChange = useCallback((newCategory: NotificationCategoryFilterKey) => {
       setNotifCategoryFilter(newCategory);
       setNotifFilter((newCategory === 'unread' || newCategory === 'read') ? newCategory : 'all');
       setNotifPage(1);
@@ -804,6 +813,8 @@ export function useMerchantNotifications(ctx: {
     notifSearchQuery,
     notifSecurityCountState,
     notifSentinelRef,
+    notifSupportCountState,
+    notifBillingCountState,
     notifSystemCountState,
     notifTotal,
     notifUnreadCount,
@@ -846,6 +857,8 @@ export function useMerchantNotificationDetail(ctx: {
   notifFilter: any;
   notifSearchQuery: any;
   notifSecurityCountState: any;
+  notifSupportCountState: any;
+  notifBillingCountState: any;
   notifSystemCountState: any;
   notifTotal: any;
   notifUnreadCount: any;
@@ -867,7 +880,7 @@ export function useMerchantNotificationDetail(ctx: {
   userStores: any[];
   view: any;
 }, _fwdRef: React.MutableRefObject<any>) {
-  const { adminTab, fetchNotificationsFromBackend, getStoreSlug, notifCategoryFilter, notifDebouncedSearch, notifFilter, notifSearchQuery, notifSecurityCountState, notifSystemCountState, notifTotal, notifUnreadCount, notifications, popoverNotifications, selectedNotificationDetail, settings, storeSlug, userStores, view } = ctx;
+  const { adminTab, fetchNotificationsFromBackend, getStoreSlug, notifCategoryFilter, notifDebouncedSearch, notifFilter, notifSearchQuery, notifSecurityCountState, notifSupportCountState, notifBillingCountState, notifSystemCountState, notifTotal, notifUnreadCount, notifications, popoverNotifications, selectedNotificationDetail, settings, storeSlug, userStores, view } = ctx;
   const detailLatestRef = useRef({
     ctx,
     handleClearSelectedNotification: (_updateUrl?: boolean) => {},
@@ -1169,31 +1182,30 @@ export function useMerchantNotificationDetail(ctx: {
       // Active store: return all deduplicated notifications with full history
       return deduplicated;
     }, [notifications, isStoreSuspended, settings.suspension_reason, settings.store_title, storeSlug]);
-  const isSecurityNotificationItem = useCallback((n: any) => {
-      const norm = normalizeNotification(n);
-      if (norm.isModerationNotif || norm.isTicketNotif) return true;
-      const cat = (n.category || norm.category || '').toUpperCase();
-      const title = (n.title || '').toLowerCase();
-      return cat === 'KEAMANAN' || cat === 'MODERASI' || cat === 'KEPATUHAN' || cat === 'PEMULIHAN AKUN' || cat === 'BANTUAN CS' || title.includes('keamanan') || title.includes('moderasi') || title.includes('suspend') || title.includes('banding');
-    }, []);
   const notifSecurityCount = useMemo(() => {
-      if (isStoreSuspended) return suspendedFilteredList.filter(n => isSecurityNotificationItem(n)).length;
-      return notifSecurityCountState > 0 ? notifSecurityCountState : suspendedFilteredList.filter(n => isSecurityNotificationItem(n)).length;
-    }, [isStoreSuspended, suspendedFilteredList, isSecurityNotificationItem, notifSecurityCountState]);
+      if (isStoreSuspended) return suspendedFilteredList.filter(n => classifyMerchantNotificationBucket(n) === 'security').length;
+      return typeof notifSecurityCountState === 'number' ? notifSecurityCountState : suspendedFilteredList.filter(n => classifyMerchantNotificationBucket(n) === 'security').length;
+    }, [isStoreSuspended, suspendedFilteredList, notifSecurityCountState]);
+  const notifSupportCount = useMemo(() => {
+      if (isStoreSuspended) return suspendedFilteredList.filter(n => classifyMerchantNotificationBucket(n) === 'support').length;
+      return typeof notifSupportCountState === 'number' ? notifSupportCountState : suspendedFilteredList.filter(n => classifyMerchantNotificationBucket(n) === 'support').length;
+    }, [isStoreSuspended, suspendedFilteredList, notifSupportCountState]);
+  const notifBillingCount = useMemo(() => {
+      if (isStoreSuspended) return suspendedFilteredList.filter(n => classifyMerchantNotificationBucket(n) === 'billing').length;
+      return typeof notifBillingCountState === 'number' ? notifBillingCountState : suspendedFilteredList.filter(n => classifyMerchantNotificationBucket(n) === 'billing').length;
+    }, [isStoreSuspended, suspendedFilteredList, notifBillingCountState]);
   const notifSystemCount = useMemo(() => {
-      if (isStoreSuspended) return suspendedFilteredList.filter(n => !isSecurityNotificationItem(n)).length;
-      return notifSystemCountState > 0 ? notifSystemCountState : suspendedFilteredList.filter(n => !isSecurityNotificationItem(n)).length;
-    }, [isStoreSuspended, suspendedFilteredList, isSecurityNotificationItem, notifSystemCountState]);
+      if (isStoreSuspended) return suspendedFilteredList.filter(n => classifyMerchantNotificationBucket(n) === 'system').length;
+      return typeof notifSystemCountState === 'number' ? notifSystemCountState : suspendedFilteredList.filter(n => classifyMerchantNotificationBucket(n) === 'system').length;
+    }, [isStoreSuspended, suspendedFilteredList, notifSystemCountState]);
   const filteredNotifications = useMemo(() => {
       let list = suspendedFilteredList;
       if (notifFilter === 'unread' || notifCategoryFilter === 'unread') {
         list = list.filter(n => !n.read);
       } else if (notifFilter === 'read' || notifCategoryFilter === 'read') {
         list = list.filter(n => n.read);
-      } else if (notifCategoryFilter === 'security') {
-        list = list.filter(n => isSecurityNotificationItem(n));
-      } else if (notifCategoryFilter === 'system') {
-        list = list.filter(n => !isSecurityNotificationItem(n));
+      } else if (notifCategoryFilter === 'security' || notifCategoryFilter === 'support' || notifCategoryFilter === 'billing' || notifCategoryFilter === 'system') {
+        list = list.filter(n => classifyMerchantNotificationBucket(n) === notifCategoryFilter);
       }
   
       if (notifSearchQuery.trim()) {
@@ -1206,7 +1218,7 @@ export function useMerchantNotificationDetail(ctx: {
         });
       }
       return list;
-    }, [suspendedFilteredList, notifFilter, notifCategoryFilter, notifSearchQuery, isSecurityNotificationItem]);
+    }, [suspendedFilteredList, notifFilter, notifCategoryFilter, notifSearchQuery]);
   const totalNotificationsCount = useMemo(() => {
       if (isStoreSuspended) return suspendedFilteredList.length;
       return notifTotal > 0 ? notifTotal : suspendedFilteredList.length;
@@ -1264,7 +1276,9 @@ export function useMerchantNotificationDetail(ctx: {
     handleSelectAdminTab,
     isStoreSuspended,
     isSuspendedAccount,
+    notifBillingCount,
     notifSecurityCount,
+    notifSupportCount,
     notifSystemCount,
     readCount,
     setDesktopSuspendedView,

@@ -258,6 +258,13 @@ func (h *CategoryHandler) Store(c *fiber.Ctx) error {
 			}
 			category.IsActive = false
 		}
+		recordStoreMerchantActivity(tx, c, store, "category.create", "catalog", "category", &category.ID, category.Name,
+			fmt.Sprintf("Menambahkan kategori '%s' pada tipe katalog %s.", category.Name, category.ProductType),
+			map[string]interface{}{
+				"product_type": category.ProductType,
+				"slug":         category.Slug,
+				"is_active":    category.IsActive,
+			})
 		return nil
 	}); err != nil {
 		if isUniqueConstraintErr(err) {
@@ -320,6 +327,10 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 		})
 	}
 
+	oldName := category.Name
+	oldSort := category.SortOrder
+	oldActive := category.IsActive
+
 	if req.Name != nil {
 		cleanName := security.SanitizePlainText(*req.Name, 100)
 		if cleanName == "" {
@@ -352,7 +363,18 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 		category.IsActive = *req.IsActive
 	}
 
-	if err := h.db.Save(&category).Error; err != nil {
+	if err := h.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&category).Error; err != nil {
+			return err
+		}
+		recordStoreMerchantActivity(tx, c, store, "category.update", "catalog", "category", &category.ID, category.Name,
+			fmt.Sprintf("Memperbarui kategori '%s' (%s).", category.Name, category.ProductType),
+			map[string]interface{}{
+				"before": map[string]interface{}{"name": oldName, "sort_order": oldSort, "is_active": oldActive},
+				"after":  map[string]interface{}{"name": category.Name, "sort_order": category.SortOrder, "is_active": category.IsActive},
+			})
+		return nil
+	}); err != nil {
 		if isUniqueConstraintErr(err) {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 				"success": false,
@@ -405,7 +427,17 @@ func (h *CategoryHandler) Destroy(c *fiber.Ctx) error {
 		if err := tx.Model(&models.Product{}).Where("category_id = ?", category.ID).Update("category_id", nil).Error; err != nil {
 			return err
 		}
-		return tx.Delete(&category).Error
+		if err := tx.Delete(&category).Error; err != nil {
+			return err
+		}
+		catID := category.ID
+		recordStoreMerchantActivity(tx, c, store, "category.delete", "catalog", "category", &catID, category.Name,
+			fmt.Sprintf("Menghapus kategori '%s' (%s).", category.Name, category.ProductType),
+			map[string]interface{}{
+				"product_type": category.ProductType,
+				"slug":         category.Slug,
+			})
+		return nil
 	})
 
 	if txErr != nil {

@@ -23,6 +23,7 @@ import { focusFieldByKey, validateRegistrationStep2Fields, type FieldErrors } fr
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword'
 
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext'
+import { isBillingOrdersLocation } from '../../../shared/subscription/planHelpers'
 import { usePlatformBranding, fetchPublicPlatformSettings, resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding } from '../../../shared/branding/platformBranding'
 import { applyMerchantAdminTheme, applyPublicStoreTheme, useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme'
 import { readServerInjectedStoreLogo, readServerInjectedStoreTheme, readServerInjectedStoreTitle } from '../../../shared/theme/loadingGateTheme'
@@ -374,7 +375,7 @@ function App() {
     mobileIsFetchingTicketsRef, mobileLastLoadedSlugRef, mobileLastLoadedTimeRef, mobileLastQuotaFetchTimeRef, mobileLastStoresFetchTimeRef, mobileLastTicketsFetchTimeRef,
     mobileLastTicketsPingTimeRef, mobileLastTokenCheckTimeRef, mobileVerifiedTokenRef, notifCategoryFilter, notifDebouncedSearch, notifFilter,
     notifHasMore, notifInitialLoading, notifLoadingMore, notifPage, notifSearchQuery, notifSecurityCountState,
-    notifSentinelRef, notifSystemCountState, notifTotal, notifUnreadCount, pendingNotifDelete, portalTabRef,
+    notifSentinelRef, notifSupportCountState, notifBillingCountState, notifSystemCountState, notifTotal, notifUnreadCount, pendingNotifDelete, portalTabRef,
     setActivityCategory, setActivityPage, setActivitySearch, setActivitySearchInput, setActivitySelectedLog, setIsExportingActivity,
     setNotifCategoryFilter, setNotifFilter, setNotifPage, setNotifSearchQuery, setPendingNotifDelete, setSseAuthEpoch,
     sseAuthInitRef, storeSlugRef,
@@ -1354,14 +1355,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       }
       if (
         path.includes('/admin/subscription') ||
-        ['subscription', 'langganan', 'paket'].includes(rawTabParam) ||
-        ['subscription', 'langganan', 'paket'].includes(rawSubParam) ||
-        ['orders', 'riwayat', 'tagihan', 'billing'].includes(rawTabParam) ||
-        ['orders', 'riwayat', 'tagihan', 'billing'].includes(rawSubParam) ||
-        urlParams.get('view') === 'orders' ||
-        urlParams.get('view') === 'riwayat' ||
-        urlParams.has('order') ||
-        urlParams.has('proof')
+        ['subscription', 'langganan', 'paket', 'orders', 'riwayat', 'tagihan', 'billing', 'invoices'].includes(rawTabParam) ||
+        ['subscription', 'langganan', 'paket', 'orders', 'riwayat', 'tagihan', 'billing', 'invoices'].includes(rawSubParam) ||
+        isBillingOrdersLocation(window.location)
       ) {
         return 'subscription';
       }
@@ -1624,7 +1620,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     isServerAdminFiltering, isSheetDragging, isStoreOwner, isStoreSuspended, isSubmittingCSAT, isSubmittingReply,
     isSubmittingReport, isSubmittingTicket, isUploadingAttachment, lastDetailScrollYRef, lastFilterScrollYRef, loadingMore,
     loadingTickets, mobileAdItemCount, mobileAnalyticsCacheRef, mobileCatalogMetricsLastFetchRef, mobileIdentity, mobileSubPageView,
-    mobileTopStackRef, notifSecurityCount, notifSystemCount, openDocumentPreview, openStoreChooserModal, paginatedAdminItems,
+    mobileTopStackRef, notifBillingCount, notifSecurityCount, notifSupportCount, notifSystemCount, openDocumentPreview, openStoreChooserModal, paginatedAdminItems,
     productTypeCounts, productTypeFilter, publicCategoryCounts, readCount, reportEmail, reportFormError,
     reportModalData, reportNotes, reportReason, search, selectedTicket, serverAdminItems,
     serverAdminTotal, serverCatalogItems, serverPagination, setActionMenuData, setAdminActiveFilter, setAdminCategorySearch,
@@ -1650,7 +1646,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     actionCtxRef, activeTab, adminSubTab, adminUser, appliedCoupon, faunas,
     fetchNotificationsFromBackend, getAnonymousSessionId, getStoreSlug, isReservedStoreSlug, isSuspendedAccountState, itemsPage,
     mobileApplyQuotaSnapshotRef, mobileFetchMyQuotaRef, mobileLastStoresFetchTimeRef, notifCategoryFilter, notifFilter, notifSearchQuery,
-    notifSecurityCountState, notifSystemCountState, notifTotal, notifUnreadCount, notifications, platformSettings,
+    notifSecurityCountState, notifSupportCountState, notifBillingCountState, notifSystemCountState, notifTotal, notifUnreadCount, notifications, platformSettings,
     registerPlan, selectedFauna, setActiveTab, setAdminSubTab, setAppliedCoupon, setCouponMsg,
     setGatewayActivationSuccess, setGatewayOrderTerminal, setPortalTab, setSettings, setStoreSlug, setUserStores,
     setView, settings, showToast, storeSlug, token, userStores,
@@ -3184,7 +3180,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     mobileGatewayDisruption, mobileGatewayPhase, mobileGatewayRedirectUrl, mobileIdentity, mobilePickedFamilyRef, mobileSettingsTab,
     mobileSubPageView, newClassInput, newTicketForm, normalizeUploadedUrl, notifCategoryFilter, notifFilter,
     notifHasMore, notifInitialLoading, notifLoadingMore, notifPage, notifSearchQuery, notifSecurityCount,
-    notifSentinelRef, notifSystemCount, notifications, openArchiveConfirmModal, openCreateSheet, openDetailsSheet,
+    notifSentinelRef, notifSupportCount, notifBillingCount, notifSystemCount, notifications, openArchiveConfirmModal, openCreateSheet, openDetailsSheet,
     openDocumentPreview, openEditSheet, openForgotPasswordModal, openStoreChooserModal, paginatedAdminItems, parseModerationCase,
     parseRupiahInput, paymentMethod, paymentProofError, paymentProofNote, paymentProofPreview, pendingNotifDelete,
     pendingStoreCover, pendingStoreLogo, platformBranding, platformSettings, policies, portalTab, presetModalData,

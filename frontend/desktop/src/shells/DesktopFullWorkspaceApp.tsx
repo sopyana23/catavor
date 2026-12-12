@@ -79,6 +79,7 @@ const ExternalLinkWarningModal = React.lazy(() => import('../components/Formatte
 
 import apiClient, { API_BASE } from '../utils/apiClient';
 import { purgeDeletedCatalogClientState } from '../../../shared/store/catalogLifecycleSync';
+import { isBillingOrdersLocation } from '../../../shared/subscription/planHelpers';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { smartBack, useModalBackHandler } from '../utils/navigation'
 import { ErrorBoundary } from '../components/ErrorBoundary'
@@ -503,6 +504,8 @@ const {
     notifSearchQuery,
     notifSecurityCountState,
     notifSentinelRef,
+    notifSupportCountState,
+    notifBillingCountState,
     notifSystemCountState,
     notifTotal,
     notifUnreadCount,
@@ -1072,10 +1075,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       }
       if (
         path.includes('/admin/subscription') ||
-        ['subscription', 'langganan', 'paket', 'orders', 'riwayat', 'tagihan', 'billing'].includes(rawTabParam) ||
-        urlParams.get('view') === 'orders' ||
-        Boolean(urlParams.get('order')) ||
-        Boolean(urlParams.get('proof'))
+        ['subscription', 'langganan', 'paket', 'orders', 'riwayat', 'tagihan', 'billing', 'invoices'].includes(rawTabParam) ||
+        isBillingOrdersLocation(window.location)
       ) {
         return 'subscription';
       }
@@ -1144,7 +1145,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     handleSelectAdminTab,
     isStoreSuspended,
     isSuspendedAccount,
+    notifBillingCount,
     notifSecurityCount,
+    notifSupportCount,
     notifSystemCount,
     readCount,
     setDesktopSuspendedView,
@@ -1160,6 +1163,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     notifFilter,
     notifSearchQuery,
     notifSecurityCountState,
+    notifSupportCountState,
+    notifBillingCountState,
     notifSystemCountState,
     notifTotal,
     notifUnreadCount,
@@ -3025,6 +3030,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               notifPage={notifPage}
               notifSearchQuery={notifSearchQuery}
               notifSecurityCount={notifSecurityCount}
+              notifSupportCount={notifSupportCount}
+              notifBillingCount={notifBillingCount}
               notifSentinelRef={notifSentinelRef}
               notifSystemCount={notifSystemCount}
               notifications={notifications}

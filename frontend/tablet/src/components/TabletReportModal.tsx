@@ -18,6 +18,7 @@ import {
 import { API_BASE } from '../utils/apiClient';
 import {
   submitPublicReport,
+  resolveLoggedInReporterEmail,
   MAX_REPORT_NOTES_LENGTH,
   MAX_REPORT_EMAIL_LENGTH,
 } from '../../../shared/reporting/submitReport';
@@ -62,7 +63,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
 
   const [reportReason, setReportReason] = useState<string>(() => reasonList[0]?.id || '');
   const [reportNotes, setReportNotes] = useState<string>('');
-  const [reportEmail, setReportEmail] = useState<string>('');
+  const [reportEmail, setReportEmail] = useState<string>(() => resolveLoggedInReporterEmail());
   const [reportFormError, setReportFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -88,7 +89,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
       setReportReason(reasonList[0].id);
     }
     setReportNotes('');
-    setReportEmail('');
+    setReportEmail(resolveLoggedInReporterEmail());
     setReportFormError(null);
   }
 
@@ -122,7 +123,7 @@ export const TabletReportModal: React.FC<TabletReportModalProps> = ({
       if (result.ok) {
         onClose();
         setReportNotes('');
-        setReportEmail('');
+        setReportEmail(resolveLoggedInReporterEmail());
         onToast(result.message, result.duplicate ? 'info' : 'success');
       } else {
         setReportFormError(result.message);

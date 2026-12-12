@@ -967,7 +967,12 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     } catch {}
     setReportReason(defaultReason);
     setReportNotes('');
-    setReportEmail('');
+    try {
+      const { resolveLoggedInReporterEmail } = await import('../reporting/submitReport');
+      setReportEmail(resolveLoggedInReporterEmail());
+    } catch {
+      setReportEmail('');
+    }
     setReportFormError(null);
     setReportModalData({ type: 'store' });
   }, []);

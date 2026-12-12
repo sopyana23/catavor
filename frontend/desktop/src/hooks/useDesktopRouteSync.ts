@@ -3,6 +3,7 @@ import { clearClientSessionMarker, getClientSessionMarker } from '../../../share
 import { hasGoogleRegistrationState } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
 import { getCustomDomainMeta, isPreviewPathname, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
+import { isBillingOrdersLocation } from '../../../shared/subscription/planHelpers';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
 import { hasPendingCatalogChooserNotice, readCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
 import apiClient from '../utils/apiClient';
@@ -565,7 +566,7 @@ export function useDesktopRouteSync(ctx: {
             if (!isMatch) {
               window.history.replaceState({}, '', `/${resolvedSlug}/admin`);
               slug = resolvedSlug;
-            } else if (selectedSlug && selectedSlug.toLowerCase() !== slug!.toLowerCase()) {
+            } else if (selectedSlug && selectedSlug.toLowerCase() !== slug!.toLowerCase() && (path === `/${slug!.toLowerCase()}/admin` || path === `/${slug!.toLowerCase()}/admin/`)) {
               window.history.replaceState({}, '', `/${slug}/admin`);
             }
           }
@@ -591,7 +592,7 @@ export function useDesktopRouteSync(ctx: {
             setView('admin');
             const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
             const isSupportQuery = ['support', 'help', 'bantuan', 'tickets', 'chat'].includes(rawTabParam) || Boolean(urlParams.get('ticket'));
-            const isSubQuery = ['subscription', 'langganan', 'paket', 'orders', 'riwayat', 'tagihan', 'billing'].includes(rawTabParam) || urlParams.get('view') === 'orders' || Boolean(urlParams.get('order')) || Boolean(urlParams.get('proof'));
+            const isSubQuery = ['subscription', 'langganan', 'paket', 'orders', 'riwayat', 'tagihan', 'billing', 'invoices'].includes(rawTabParam) || isBillingOrdersLocation(window.location);
             const pageSub = parts[2] || urlParams.get('sub') || (isSupportQuery ? 'help' : null) || (isSubQuery ? 'subscription' : null) || urlParams.get('tab');
             const subSub = parts[3];
             const paramId = parts[4];
@@ -674,7 +675,7 @@ export function useDesktopRouteSync(ctx: {
             else if (pageSub === 'ads' || pageSub === 'promotions' || pageSub === 'promosi' || pageSub === 'iklan') {
               setAdminTab(FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? 'ads' : 'items');
             }
-            else if (pageSub === 'subscription' || pageSub === 'langganan' || pageSub === 'paket' || pageSub === 'orders' || pageSub === 'riwayat' || pageSub === 'tagihan') setAdminTab('subscription');
+            else if (pageSub === 'subscription' || pageSub === 'langganan' || pageSub === 'paket' || pageSub === 'orders' || pageSub === 'riwayat' || pageSub === 'tagihan' || pageSub === 'billing' || pageSub === 'invoices') setAdminTab('subscription');
             else if (pageSub === 'help' || pageSub === 'bantuan' || pageSub === 'support') {
               setAdminTab('help');
               const ticketParam = urlParams.get('ticket');
@@ -801,7 +802,7 @@ export function useDesktopRouteSync(ctx: {
             else if (pageSub === 'ads' || pageSub === 'promotions' || pageSub === 'promosi' || pageSub === 'iklan') {
               setAdminTab(FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? 'ads' : 'items');
             }
-            else if (pageSub === 'subscription' || pageSub === 'langganan' || pageSub === 'paket' || pageSub === 'orders' || pageSub === 'riwayat' || pageSub === 'tagihan') setAdminTab('subscription');
+            else if (pageSub === 'subscription' || pageSub === 'langganan' || pageSub === 'paket' || pageSub === 'orders' || pageSub === 'riwayat' || pageSub === 'tagihan' || pageSub === 'billing' || pageSub === 'invoices') setAdminTab('subscription');
             else if (pageSub === 'help' || pageSub === 'bantuan') {
               setAdminTab('help');
               const ticketParam = urlParams.get('ticket');

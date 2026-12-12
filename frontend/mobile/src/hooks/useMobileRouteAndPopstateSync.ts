@@ -5,6 +5,7 @@ import { hasGoogleRegistrationState } from '../../../shared/auth/ephemeralRegist
 import { isPlatformAdmin } from '../utils/rbac';
 import { clearRegistrationDrafts, resolveAuthenticatedRedirect, appendViewParam } from '../utils/authSync';
 import { getCustomDomainMeta, isPreviewPathname, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
+import { isBillingOrdersLocation, resolveSubscriptionSubViewFromLocation } from '../../../shared/subscription/planHelpers';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
 import apiClient from '../utils/apiClient';
 import { shouldDeferCatalogPopstateToModal } from '../../../shared/navigation/itemDetailHistory';
@@ -534,7 +535,7 @@ useEffect(() => {
               sessionStorage.setItem('catavor_active_slug_selected', slug!);
               localStorage.setItem('catavor_active_slug', slug!);
             } catch { }
-            if (selectedSlug && selectedSlug.toLowerCase() !== slug!.toLowerCase()) {
+            if (selectedSlug && selectedSlug.toLowerCase() !== slug!.toLowerCase() && (path === `/${slug!.toLowerCase()}/admin` || path === `/${slug!.toLowerCase()}/admin/`)) {
               window.history.replaceState({}, '', `/${slug}/admin`);
             }
           } else if (!slug && activeIsMatch) {
@@ -570,7 +571,7 @@ useEffect(() => {
           setActiveTab('admin');
           const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
           const isSupportQuery = ['support', 'help', 'bantuan', 'tickets', 'chat'].includes(rawTabParam) || Boolean(urlParams.get('ticket'));
-          const isSubQuery = ['subscription', 'langganan', 'paket', 'orders', 'riwayat', 'tagihan', 'billing'].includes(rawTabParam) || urlParams.get('view') === 'orders' || urlParams.has('order') || urlParams.has('proof');
+          const isSubQuery = ['subscription', 'langganan', 'paket', 'orders', 'riwayat', 'tagihan', 'billing', 'invoices'].includes(rawTabParam) || isBillingOrdersLocation(window.location);
           const pageSub = parts[2] || urlParams.get('sub') || (isSupportQuery ? 'help' : null) || (isSubQuery ? 'subscription' : null) || urlParams.get('tab');
           const subSub = parts[3];
           const paramId = parts[4];
@@ -660,19 +661,10 @@ useEffect(() => {
           } else if (pageSub === 'notifications') {
             setAdminSubTab('notifications');
             setView('tabs');
-          } else if (pageSub === 'subscription' || pageSub === 'langganan' || pageSub === 'paket' || pageSub === 'orders' || pageSub === 'riwayat' || pageSub === 'tagihan') {
+          } else if (pageSub === 'subscription' || pageSub === 'langganan' || pageSub === 'paket' || pageSub === 'orders' || pageSub === 'riwayat' || pageSub === 'tagihan' || pageSub === 'billing' || pageSub === 'invoices') {
             setAdminSubTab('subscription');
             setView('tabs');
-            const viewParam = (urlParams.get('view') || urlParams.get('sub') || (subSub ? subSub.toLowerCase() : null) || '').toLowerCase();
-            if (viewParam === 'checkout') {
-              setMobileSubPageView('checkout');
-            } else if (viewParam === 'downgrade' || viewParam === 'downgrade_confirm') {
-              setMobileSubPageView('downgrade_confirm');
-            } else if (['orders', 'history', 'tagihan', 'riwayat', 'billing'].includes(viewParam) || ['orders', 'riwayat', 'tagihan'].includes(pageSub) || urlParams.has('order') || urlParams.has('proof')) {
-              setMobileSubPageView('orders');
-            } else {
-              setMobileSubPageView('plans');
-            }
+            setMobileSubPageView(resolveSubscriptionSubViewFromLocation(window.location));
           } else if (pageSub === 'help' || pageSub === 'bantuan' || pageSub === 'support') {
             setAdminSubTab('help');
             setView('tabs');

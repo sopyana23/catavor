@@ -1990,7 +1990,19 @@ func (h *StoreHandler) AddMasterOption(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := h.db.Save(store).Error; err != nil {
+	if err := h.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(store).Error; err != nil {
+			return err
+		}
+		recordStoreMerchantActivity(tx, c, store, "master_option.create", "catalog", "master_option", nil, val,
+			fmt.Sprintf("Menambahkan opsi master kategori '%s'.", val),
+			map[string]interface{}{
+				"field":        req.Field,
+				"value":        val,
+				"product_type": prodType,
+			})
+		return nil
+	}); err != nil {
 		log.Error().Err(err).Uint("store_id", store.ID).Msg("store: gagal menyimpan opsi master data")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -2091,7 +2103,18 @@ func (h *StoreHandler) RenameMasterOption(c *fiber.Ctx) error {
 			return fiber.NewError(fiber.StatusBadRequest, "Field master data tidak dikenali.")
 		}
 
-		return tx.Save(store).Error
+		if err := tx.Save(store).Error; err != nil {
+			return err
+		}
+		recordStoreMerchantActivity(tx, c, store, "master_option.update", "catalog", "master_option", nil, newVal,
+			fmt.Sprintf("Mengubah opsi master '%s' menjadi '%s'.", oldVal, newVal),
+			map[string]interface{}{
+				"field":        req.Field,
+				"before":       oldVal,
+				"after":        newVal,
+				"product_type": prodType,
+			})
+		return nil
 	})
 
 	if txErr != nil {
@@ -2206,7 +2229,18 @@ func (h *StoreHandler) DeleteMasterOption(c *fiber.Ctx) error {
 			return fiber.NewError(fiber.StatusBadRequest, "Field master data tidak dikenali.")
 		}
 
-		return tx.Save(store).Error
+		if err := tx.Save(store).Error; err != nil {
+			return err
+		}
+		recordStoreMerchantActivity(tx, c, store, "master_option.delete", "catalog", "master_option", nil, val,
+			fmt.Sprintf("Menghapus opsi master '%s'.", val),
+			map[string]interface{}{
+				"field":        req.Field,
+				"value":        val,
+				"replacement":  replacement,
+				"product_type": prodType,
+			})
+		return nil
 	})
 
 	if txErr != nil {
@@ -2291,7 +2325,17 @@ func (h *StoreHandler) ApplyMasterPreset(c *fiber.Ctx) error {
 		}
 	}
 
-	if err := h.db.Save(store).Error; err != nil {
+	if err := h.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(store).Error; err != nil {
+			return err
+		}
+		recordStoreMerchantActivity(tx, c, store, "master_option.apply_preset", "catalog", "master_preset", nil, presetType,
+			fmt.Sprintf("Menerapkan template master kategori '%s'.", presetType),
+			map[string]interface{}{
+				"preset": presetType,
+			})
+		return nil
+	}); err != nil {
 		log.Error().Err(err).Uint("store_id", store.ID).Msg("store: gagal menerapkan master preset")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,

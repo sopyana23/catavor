@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -174,12 +175,12 @@ func TestMerchantAuditLogs_SupportCloseNotificationsAndSelfReportGuard(t *testin
 		t.Fatalf("expected >=4 store-scoped activity logs, got %d (%+v)", logsResp.Total, logsResp.Data)
 	}
 
-	// Verify ticket notifications exist for merchant & platform staff
+	// Verify ticket notifications exist for merchant (create + reply + close = 3) & platform staff
 	var merchantNotifCount, platformNotifCount int64
 	db.Model(&models.Notification{}).Where("target_type = 'single_store' AND target_id = ?", store.ID).Count(&merchantNotifCount)
 	db.Model(&models.Notification{}).Where("target_type = 'superadmin'").Count(&platformNotifCount)
-	if merchantNotifCount < 1 || platformNotifCount < 3 {
-		t.Fatalf("expected merchantNotifCount>=1 (got %d) and platformNotifCount>=3 (got %d)", merchantNotifCount, platformNotifCount)
+	if merchantNotifCount < 3 || platformNotifCount < 3 {
+		t.Fatalf("expected merchantNotifCount>=3 (got %d) and platformNotifCount>=3 (got %d)", merchantNotifCount, platformNotifCount)
 	}
 
 	// 3. ReportHandler: blocks authenticated store owner self-report (403 SELF_REPORT_FORBIDDEN), allows other user (201) + SuperAdmin log/notif
@@ -224,5 +225,152 @@ func TestMerchantAuditLogs_SupportCloseNotificationsAndSelfReportGuard(t *testin
 	db.Model(&models.Notification{}).Where("id LIKE 'notif_admin_report_%'").Count(&rptNotifCount)
 	if rptNotifCount != 1 {
 		t.Fatalf("expected 1 platform report notification, got %d", rptNotifCount)
+	}
+}
+
+func TestCategoryMasterOptionAuditLogsAndNotificationBuckets(t *testing.T) {
+	db := supportDB(t)
+	if err := db.AutoMigrate(&models.Category{}, &models.Product{}, &models.Notification{}, &models.NotificationRead{}); err != nil {
+		t.Fatalf("automigrate category/notif: %v", err)
+	}
+
+	owner := models.User{
+		Name:     "QA Merchant",
+		Email:    "qa-cat@catavor.test",
+		Password: "secret",
+	}
+	if err := db.Create(&owner).Error; err != nil {
+		t.Fatalf("create owner: %v", err)
+	}
+	store := models.Store{
+		UserID:         owner.ID,
+		Slug:           "qa-cat-store",
+		StoreTitle:     "QA Category Store",
+		WhatsappNumber: "6281111111111",
+		Plan:           "free",
+		PlanStatus:     "active",
+	}
+	if err := db.Create(&store).Error; err != nil {
+		t.Fatalf("create store: %v", err)
+	}
+
+	catH := NewCategoryHandler(db)
+	storeH := NewStoreHandler(db, &config.Config{JWTSecret: "qa-test-secret-key"})
+	notifH := NewNotificationHandler(db)
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	inject := func(c *fiber.Ctx) error {
+		c.Locals("user", &owner)
+		c.Locals("user_id", owner.ID)
+		c.Locals("store", &store)
+		c.Locals("store_id", store.ID)
+		return c.Next()
+	}
+	app.Post("/categories", inject, catH.Store)
+	app.Put("/categories/:id", inject, catH.Update)
+	app.Delete("/categories/:id", inject, catH.Destroy)
+	app.Post("/stores/add-master-option", inject, storeH.AddMasterOption)
+	app.Post("/stores/rename-master-option", inject, storeH.RenameMasterOption)
+	app.Post("/stores/delete-master-option", inject, storeH.DeleteMasterOption)
+	app.Get("/notifications", inject, notifH.GetNotifications)
+
+	// 1. Category CRUD writes category.create / category.update / category.delete into activity_logs
+	reqCatCreate := httptest.NewRequest(http.MethodPost, "/categories", strings.NewReader(`{"name":"Aksesori Gecko","product_type":"fauna"}`))
+	reqCatCreate.Header.Set("Content-Type", "application/json")
+	resCatCreate, err := app.Test(reqCatCreate, -1)
+	if err != nil || resCatCreate.StatusCode != http.StatusCreated {
+		t.Fatalf("POST /categories status=%v err=%v", resCatCreate, err)
+	}
+	var catResp struct {
+		Data models.Category `json:"data"`
+	}
+	_ = json.NewDecoder(resCatCreate.Body).Decode(&catResp)
+	if catResp.Data.ID == 0 {
+		t.Fatalf("expected created category ID > 0")
+	}
+
+	reqCatUpd := httptest.NewRequest(http.MethodPut, fmt.Sprintf("/categories/%d", catResp.Data.ID), strings.NewReader(`{"name":"Aksesori Reptil"}`))
+	reqCatUpd.Header.Set("Content-Type", "application/json")
+	if res, err := app.Test(reqCatUpd, -1); err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("PUT /categories status=%v err=%v", res, err)
+	}
+
+	reqCatDel := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/categories/%d", catResp.Data.ID), nil)
+	if res, err := app.Test(reqCatDel, -1); err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("DELETE /categories status=%v err=%v", res, err)
+	}
+
+	// 2. Store master option mutations write master_option.* audit logs
+	reqMOAdd := httptest.NewRequest(http.MethodPost, "/stores/add-master-option", strings.NewReader(`{"field":"habitat","value":"Gurun Kering"}`))
+	reqMOAdd.Header.Set("Content-Type", "application/json")
+	if res, err := app.Test(reqMOAdd, -1); err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("POST /stores/add-master-option status=%v err=%v", res, err)
+	}
+
+	for _, expectedAction := range []string{"category.create", "category.update", "category.delete", "master_option.create"} {
+		var cnt int64
+		db.Model(&models.ActivityLog{}).Where("store_id = ? AND action = ?", store.ID, expectedAction).Count(&cnt)
+		if cnt != 1 {
+			t.Fatalf("expected 1 activity_log row for action %q, got %d", expectedAction, cnt)
+		}
+	}
+
+	// 3. Notification bucket filtering separates KEAMANAN, BANTUAN CS, TAGIHAN, and PANDUAN strictly
+	now := time.Now().UTC()
+	seedNotifs := []models.Notification{
+		{ID: "n_sec_1", TargetType: "single_store", TargetID: store.ID, Title: "Peringatan Keamanan Akun", Category: "KEAMANAN", Message: "Deteksi akses baru", Type: "warning", Status: "published", CreatedAt: now, UpdatedAt: now},
+		{ID: "n_sup_1", TargetType: "single_store", TargetID: store.ID, Title: "Tiket Bantuan #TCK-1", Category: "BANTUAN CS", Message: "Terkirim", Type: "ticket", LinkSubTab: "help", Status: "published", CreatedAt: now, UpdatedAt: now},
+		{ID: "n_bil_1", TargetType: "single_store", TargetID: store.ID, Title: "Pembayaran Diverifikasi", Category: "TAGIHAN", Message: "Invoice INV-1", Type: "info", LinkSubTab: "subscription", Status: "published", CreatedAt: now, UpdatedAt: now},
+		{ID: "n_sys_1", TargetType: "single_store", TargetID: store.ID, Title: "Panduan Memulai", Category: "PANDUAN", Message: "Selamat datang", Type: "info", Status: "published", CreatedAt: now, UpdatedAt: now},
+	}
+	for _, n := range seedNotifs {
+		if err := db.Create(&n).Error; err != nil {
+			t.Fatalf("seed notif %s: %v", n.ID, err)
+		}
+	}
+
+	resAll, _ := app.Test(httptest.NewRequest(http.MethodGet, "/notifications?category=all", nil), -1)
+	var allPayload struct {
+		SecurityCount int                   `json:"security_count"`
+		SupportCount  int                   `json:"support_count"`
+		BillingCount  int                   `json:"billing_count"`
+		SystemCount   int                   `json:"system_count"`
+		Data          []models.Notification `json:"data"`
+	}
+	_ = json.NewDecoder(resAll.Body).Decode(&allPayload)
+	if allPayload.SecurityCount != 1 || allPayload.SupportCount != 1 || allPayload.BillingCount != 1 {
+		t.Fatalf("unexpected bucket counts: sec=%d sup=%d bil=%d sys=%d", allPayload.SecurityCount, allPayload.SupportCount, allPayload.BillingCount, allPayload.SystemCount)
+	}
+
+	for _, tc := range []struct {
+		cat    string
+		wantID string
+	}{
+		{"security", "n_sec_1"},
+		{"support", "n_sup_1"},
+		{"billing", "n_bil_1"},
+		{"system", "n_sys_1"},
+	} {
+		res, err := app.Test(httptest.NewRequest(http.MethodGet, "/notifications?category="+tc.cat, nil), -1)
+		if err != nil || res.StatusCode != http.StatusOK {
+			t.Fatalf("GET /notifications?category=%s status=%v err=%v", tc.cat, res, err)
+		}
+		var body struct {
+			Data []models.Notification `json:"data"`
+		}
+		_ = json.NewDecoder(res.Body).Decode(&body)
+		found := false
+		for _, item := range body.Data {
+			if item.ID == tc.wantID {
+				found = true
+			}
+			if (tc.cat == "system" && (item.Category == "TAGIHAN" || item.Category == "KEAMANAN")) ||
+				(tc.cat == "security" && (item.Category == "TAGIHAN" || item.Category == "PANDUAN")) {
+				t.Fatalf("category=%s leaked wrong item %q (%s)", tc.cat, item.ID, item.Category)
+			}
+		}
+		if !found {
+			t.Fatalf("category=%s did not return expected item %q (got %+v)", tc.cat, tc.wantID, body.Data)
+		}
 	}
 }

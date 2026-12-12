@@ -369,6 +369,72 @@ export interface NormalizedNotification {
   btnLabel: string;
 }
 
+export type NotificationCategoryFilterKey = 'all' | 'unread' | 'read' | 'security' | 'support' | 'billing' | 'system';
+
+export type MerchantNotificationBucket = 'security' | 'support' | 'billing' | 'system';
+
+export function classifyMerchantNotificationBucket(item: any): MerchantNotificationBucket {
+  if (!item) return 'system';
+  const norm = normalizeNotification(item);
+  const catUpper = String(item.category || norm.category || '').toUpperCase().trim();
+  const titleLower = String(item.title || norm.title || '').toLowerCase();
+  const typeLower = String(item.type || norm.type || '').toLowerCase();
+
+  if (
+    norm.isModerationNotif ||
+    catUpper === 'KEAMANAN' ||
+    catUpper === 'MODERASI' ||
+    catUpper === 'KEPATUHAN' ||
+    catUpper === 'SUSPEND' ||
+    catUpper === 'PERBAIKAN' ||
+    catUpper === 'PERINGATAN' ||
+    catUpper === 'PEMULIHAN' ||
+    catUpper === 'PEMULIHAN AKUN' ||
+    catUpper === 'BAHAYA' ||
+    catUpper === 'DANGER' ||
+    typeLower === 'danger' ||
+    typeLower === 'warning' ||
+    titleLower.includes('keamanan') ||
+    titleLower.includes('moderasi') ||
+    titleLower.includes('suspend') ||
+    titleLower.includes('banding') ||
+    titleLower.includes('peringatan') ||
+    titleLower.includes('perbaikan') ||
+    titleLower.includes('penonaktifan') ||
+    titleLower.includes('pemblokiran') ||
+    titleLower.includes('pelanggaran')
+  ) {
+    return 'security';
+  }
+
+  if (
+    norm.isTicketNotif ||
+    catUpper === 'BANTUAN' ||
+    catUpper === 'BANTUAN CS' ||
+    catUpper === 'TIKET' ||
+    catUpper === 'DUKUNGAN' ||
+    norm.subTab === 'help' ||
+    typeLower === 'ticket' ||
+    titleLower.includes('cs catavor') ||
+    titleLower.includes('tiket') ||
+    titleLower.includes('balasan baru')
+  ) {
+    return 'support';
+  }
+
+  if (
+    catUpper === 'TAGIHAN' ||
+    catUpper === 'KEUANGAN' ||
+    catUpper === 'PEMBAYARAN' ||
+    catUpper === 'LANGGANAN' ||
+    norm.subTab === 'subscription'
+  ) {
+    return 'billing';
+  }
+
+  return 'system';
+}
+
 export function normalizeNotification(item: any): NormalizedNotification {
   const modCase = parseModerationCase(item);
   const isModerationNotif = modCase.isModeration;
@@ -515,7 +581,7 @@ export function normalizeNotification(item: any): NormalizedNotification {
     categoryColor = 'var(--status-danger-text, #b91c1c)';
     categoryBg = 'rgba(244, 63, 94, 0.12)';
     categoryBorder = 'rgba(244, 63, 94, 0.35)';
-  } else if (isTicketNotif || rawCategory === 'BANTUAN CS') {
+  } else if (isTicketNotif || rawCategory === 'BANTUAN CS' || rawCategory === 'BANTUAN') {
     category = 'BANTUAN CS';
     categoryColor = 'var(--status-info-text, #0369a1)';
     categoryBg = 'rgba(2, 132, 199, 0.12)';

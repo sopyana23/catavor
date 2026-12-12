@@ -657,6 +657,46 @@ func recordSupportMerchantActivity(db *gorm.DB, c *fiber.Ctx, user *models.User,
 	})
 }
 
+func persistSupportMerchantNotification(db *gorm.DB, userID, targetStoreID uint, targetStoreTitle string, notif models.Notification) {
+	if db == nil {
+		return
+	}
+	if strings.TrimSpace(notif.Category) == "" {
+		notif.Category = "BANTUAN CS"
+	}
+	if strings.TrimSpace(notif.Type) == "" {
+		notif.Type = "ticket"
+	}
+	if strings.TrimSpace(notif.LinkSubTab) == "" {
+		notif.LinkSubTab = "help"
+	}
+	notif.ActionEnabled = true
+	if strings.TrimSpace(notif.ActionType) == "" {
+		notif.ActionType = "navigate"
+	}
+	if notif.RetentionHours <= 0 {
+		notif.RetentionHours = 720
+	}
+
+	if targetStoreID > 0 {
+		notif.TargetType = "single_store"
+		notif.TargetID = targetStoreID
+		notif.TargetName = targetStoreTitle
+		if _, err := services.CreateStoreSystemNotification(db, notif, true); err != nil {
+			log.Warn().Err(err).Str("notif_id", notif.ID).Uint("store_id", targetStoreID).Msg("support: gagal menyimpan notifikasi tiket toko")
+		}
+		return
+	}
+
+	if userID > 0 {
+		notif.TargetType = "single_user"
+		notif.TargetID = userID
+		if _, err := services.CreateUserSystemNotification(db, notif, true); err != nil {
+			log.Warn().Err(err).Str("notif_id", notif.ID).Uint("user_id", userID).Msg("support: gagal menyimpan notifikasi tiket akun")
+		}
+	}
+}
+
 // CreateTicket opens a new support inquiry ticket and adds the initial merchant message.
 func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 	if h.db == nil {
@@ -740,13 +780,16 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 	var store models.Store
 	var storeID *uint
 	targetSlug := strings.TrimSpace(req.StoreSlug)
+	if targetSlug == "" {
+		targetSlug = strings.TrimSpace(c.Get("X-Store-Slug"))
+	}
 
 	canScopeStaffStore := isStaff && (user.IsSuperadmin() ||
 		services.GetRBACServiceForDB(h.db).HasPermission(user, "support:tickets:reply") ||
 		services.GetRBACServiceForDB(h.db).HasPermission(user, "support:tickets:read"))
 
 	if targetSlug != "" {
-		if err := h.db.Where("slug = ?", targetSlug).First(&store).Error; err == nil && store.ID != 0 {
+		if err := h.db.Where("LOWER(slug) = ?", strings.ToLower(targetSlug)).First(&store).Error; err == nil && store.ID != 0 {
 			if store.UserID == user.ID || canScopeStaffStore {
 				storeID = &store.ID
 			}
@@ -759,9 +802,18 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 		}
 	}
 
+	if storeID == nil {
+		if ctxStore, ok := c.Locals("store").(*models.Store); ok && ctxStore != nil && ctxStore.ID != 0 {
+			if ctxStore.UserID == user.ID || canScopeStaffStore {
+				store = *ctxStore
+				storeID = &store.ID
+			}
+		}
+	}
+
 	// Fallback to user's first store only if no specific store was specified but user owns a store
 	if storeID == nil {
-		if err := h.db.Where("user_id = ?", user.ID).First(&store).Error; err == nil && store.ID != 0 {
+		if err := h.db.Where("user_id = ?", user.ID).Order("id ASC").First(&store).Error; err == nil && store.ID != 0 {
 			storeID = &store.ID
 		}
 	}
@@ -919,26 +971,21 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 	if targetStoreSlug != "" {
 		merchantNotifActionURL = "/" + targetStoreSlug + merchantNotifActionURL
 	}
-	if targetStoreID > 0 {
-		_, _ = services.CreateStoreSystemNotification(h.db, models.Notification{
-			ID:             fmt.Sprintf("notif_ticket_created_%d", ticket.ID),
-			TargetType:     "single_store",
-			TargetID:       targetStoreID,
-			TargetName:     targetStoreTitle,
-			Title:          fmt.Sprintf("Tiket Bantuan #%s Terkirim", ticket.TicketNumber),
-			Category:       "BANTUAN",
-			Message:        fmt.Sprintf("Tiket \"%s\" telah diterima tim Customer Support kami (target respon %s).", ticket.Subject, slaTargetLabel),
-			Type:           "info",
-			ActionEnabled:  true,
-			ActionType:     "navigate",
-			LinkSubTab:     "help",
-			ActionLabel:    "Lihat Tiket",
-			ActionURL:      merchantNotifActionURL,
-			RetentionHours: 720,
-			CreatedAt:      now,
-			UpdatedAt:      now,
-		}, true)
-	}
+	persistSupportMerchantNotification(h.db, user.ID, targetStoreID, targetStoreTitle, models.Notification{
+		ID:             fmt.Sprintf("notif_ticket_created_%d", ticket.ID),
+		Title:          fmt.Sprintf("Tiket Bantuan #%s Terkirim", ticket.TicketNumber),
+		Category:       "BANTUAN CS",
+		Message:        fmt.Sprintf("Tiket \"%s\" telah diterima tim Customer Support kami (target respon %s).", ticket.Subject, slaTargetLabel),
+		Type:           "ticket",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "help",
+		ActionLabel:    "Lihat Tiket",
+		ActionURL:      merchantNotifActionURL,
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	})
 	_, _ = services.CreatePlatformSystemNotification(h.db, models.Notification{
 		ID:             fmt.Sprintf("notif_admin_ticket_created_%d", ticket.ID),
 		Title:          fmt.Sprintf("Tiket Bantuan Baru #%s", ticket.TicketNumber),
@@ -1113,12 +1160,15 @@ func (h *SupportHandler) ReplyTicket(c *fiber.Ctx) error {
 		targetStoreID = *ticket.StoreID
 	}
 	var ticketStoreSlug string
+	var ticketStoreTitle string
 	if ticket.Store != nil && ticket.Store.Slug != "" {
 		ticketStoreSlug = ticket.Store.Slug
+		ticketStoreTitle = ticket.Store.StoreTitle
 	} else if targetStoreID > 0 {
 		var st models.Store
-		if err := h.db.Select("slug").Where("id = ?", targetStoreID).First(&st).Error; err == nil {
+		if err := h.db.Select("slug, store_title").Where("id = ?", targetStoreID).First(&st).Error; err == nil {
 			ticketStoreSlug = st.Slug
+			ticketStoreTitle = st.StoreTitle
 		}
 	}
 
@@ -1128,6 +1178,26 @@ func (h *SupportHandler) ReplyTicket(c *fiber.Ctx) error {
 			"message_id": msg.ID,
 			"status":     ticket.Status,
 		})
+
+	merchantReplyNotifURL := "/admin/help?ticket=" + ticket.TicketNumber
+	if ticketStoreSlug != "" {
+		merchantReplyNotifURL = "/" + ticketStoreSlug + merchantReplyNotifURL
+	}
+	persistSupportMerchantNotification(h.db, user.ID, targetStoreID, ticketStoreTitle, models.Notification{
+		ID:             fmt.Sprintf("notif_ticket_reply_user_%d_%d", ticket.ID, msg.ID),
+		Title:          fmt.Sprintf("Balasan Tiket #%s Terkirim", ticket.TicketNumber),
+		Category:       "BANTUAN CS",
+		Message:        fmt.Sprintf("Balasan Anda pada tiket \"%s\" telah diteruskan ke tim Customer Support.", ticket.Subject),
+		Type:           "ticket",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "help",
+		ActionLabel:    "Lihat Tiket",
+		ActionURL:      merchantReplyNotifURL,
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	})
 
 	_, _ = services.CreatePlatformSystemNotification(h.db, models.Notification{
 		ID:             fmt.Sprintf("notif_admin_ticket_reply_%d_%d", ticket.ID, msg.ID),
@@ -1248,11 +1318,13 @@ func (h *SupportHandler) CloseMyTicket(c *fiber.Ctx) error {
 
 	targetStoreID := uint(0)
 	ticketStoreSlug := ""
+	ticketStoreTitle := ""
 	if ticket.StoreID != nil && *ticket.StoreID > 0 {
 		targetStoreID = *ticket.StoreID
 		var st models.Store
-		if err := h.db.Select("slug").Where("id = ?", targetStoreID).First(&st).Error; err == nil {
+		if err := h.db.Select("slug, store_title").Where("id = ?", targetStoreID).First(&st).Error; err == nil {
 			ticketStoreSlug = st.Slug
+			ticketStoreTitle = st.StoreTitle
 		}
 	}
 
@@ -1262,6 +1334,26 @@ func (h *SupportHandler) CloseMyTicket(c *fiber.Ctx) error {
 			"old_status": oldStatus,
 			"new_status": "closed",
 		})
+
+	merchantCloseNotifURL := "/admin/help?ticket=" + ticket.TicketNumber
+	if ticketStoreSlug != "" {
+		merchantCloseNotifURL = "/" + ticketStoreSlug + merchantCloseNotifURL
+	}
+	persistSupportMerchantNotification(h.db, user.ID, targetStoreID, ticketStoreTitle, models.Notification{
+		ID:             fmt.Sprintf("notif_ticket_closed_user_%d_%d", ticket.ID, now.UnixNano()),
+		Title:          fmt.Sprintf("Tiket #%s Ditutup", ticket.TicketNumber),
+		Category:       "BANTUAN CS",
+		Message:        fmt.Sprintf("Tiket bantuan \"%s\" telah ditandai selesai dan ditutup.", ticket.Subject),
+		Type:           "ticket",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "help",
+		ActionLabel:    "Lihat Riwayat Tiket",
+		ActionURL:      merchantCloseNotifURL,
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	})
 
 	_, _ = services.CreatePlatformSystemNotification(h.db, models.Notification{
 		ID:             fmt.Sprintf("notif_admin_ticket_closed_%d_%d", ticket.ID, now.UnixNano()),

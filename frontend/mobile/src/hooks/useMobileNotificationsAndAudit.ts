@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import type { PendingNotificationDeleteAction } from '../../../shared/broadcast/notificationDeleteConfirm';
+import type { NotificationCategoryFilterKey } from '../../../shared/broadcast/notificationHelpers';
 import { useModalBackHandler } from '../utils/navigation';
 import { isPlatformAdminPathname, resolveActiveStoreSlug } from '../utils/mobileAppConstants';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
@@ -23,11 +24,13 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
   const [notifInitialLoading, setNotifInitialLoading] = useState<boolean>(false);
   const [notifTotal, setNotifTotal] = useState<number>(0);
   const [notifUnreadCount, setNotifUnreadCount] = useState<number>(0);
-  const [notifSecurityCountState, setNotifSecurityCountState] = useState<number>(0);
-  const [notifSystemCountState, setNotifSystemCountState] = useState<number>(0);
+  const [notifSecurityCountState, setNotifSecurityCountState] = useState<number | null>(null);
+  const [notifSupportCountState, setNotifSupportCountState] = useState<number | null>(null);
+  const [notifBillingCountState, setNotifBillingCountState] = useState<number | null>(null);
+  const [notifSystemCountState, setNotifSystemCountState] = useState<number | null>(null);
   const [notifSearchQuery, setNotifSearchQuery] = useState<string>('');
   const [notifDebouncedSearch, setNotifDebouncedSearch] = useState<string>('');
-  const [notifCategoryFilter, setNotifCategoryFilter] = useState<'all' | 'unread' | 'read' | 'security' | 'system'>('all');
+  const [notifCategoryFilter, setNotifCategoryFilter] = useState<NotificationCategoryFilterKey>('all');
   const notifSentinelRef = useRef<HTMLDivElement | null>(null);
   const notifSearchInitialMount = useRef<boolean>(true);
 
@@ -43,7 +46,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
   const fetchNotificationsFromBackend = useCallback(async (
     pageToFetch: number = 1,
     append: boolean = false,
-    categoryToUse: 'all' | 'unread' | 'read' | 'security' | 'system' = notifCategoryFilter,
+    categoryToUse: NotificationCategoryFilterKey = notifCategoryFilter,
     searchToUse: string = notifDebouncedSearch
   ) => {
     try {
@@ -90,6 +93,12 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
         if (typeof json.security_count === 'number') {
           setNotifSecurityCountState(json.security_count);
         }
+        if (typeof json.support_count === 'number') {
+          setNotifSupportCountState(json.support_count);
+        }
+        if (typeof json.billing_count === 'number') {
+          setNotifBillingCountState(json.billing_count);
+        }
         if (typeof json.system_count === 'number') {
           setNotifSystemCountState(json.system_count);
         }
@@ -116,7 +125,7 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
     fetchNotificationsFromBackend(notifPage + 1, true, notifCategoryFilter, notifDebouncedSearch);
   }, [notifLoadingMore, notifInitialLoading, notifHasMore, notifPage, notifCategoryFilter, notifDebouncedSearch, fetchNotificationsFromBackend]);
 
-  const handleNotifFilterChange = useCallback((newFilter: 'all' | 'unread' | 'read' | 'security' | 'system') => {
+  const handleNotifFilterChange = useCallback((newFilter: NotificationCategoryFilterKey) => {
     if (newFilter === 'all' || newFilter === 'unread' || newFilter === 'read') {
       setNotifFilter(newFilter);
       setNotifCategoryFilter(newFilter);
@@ -719,6 +728,8 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
     notifSearchQuery,
     notifSecurityCountState,
     notifSentinelRef,
+    notifSupportCountState,
+    notifBillingCountState,
     notifSystemCountState,
     notifTotal,
     notifUnreadCount,

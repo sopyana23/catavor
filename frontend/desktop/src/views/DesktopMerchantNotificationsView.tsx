@@ -49,6 +49,8 @@ export interface DesktopMerchantNotificationsViewProps {
   notifPage: any;
   notifSearchQuery: any;
   notifSecurityCount: any;
+  notifSupportCount: any;
+  notifBillingCount: any;
   notifSentinelRef: any;
   notifSystemCount: any;
   notifications: any[];
@@ -110,6 +112,8 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
   notifPage,
   notifSearchQuery,
   notifSecurityCount,
+  notifSupportCount,
+  notifBillingCount,
   notifSentinelRef,
   notifSystemCount,
   notifications,
@@ -210,7 +214,9 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
     { id: 'all', label: 'Semua', count: totalNotificationsCount },
     { id: 'unread', label: 'Belum Dibaca', count: unreadCount, accent: '#ef4444' },
     { id: 'security', label: 'Keamanan', count: notifSecurityCount, accent: '#f43f5e' },
-    { id: 'system', label: 'Sistem', count: notifSystemCount },
+    { id: 'support', label: 'Bantuan', count: notifSupportCount, accent: '#0284c7' },
+    { id: 'billing', label: 'Tagihan', count: notifBillingCount, accent: '#b45309' },
+    { id: 'system', label: 'Info & Panduan', count: notifSystemCount },
     { id: 'read', label: 'Terbaca', count: readCount, accent: '#10b981' }
   ];
 
@@ -221,9 +227,13 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
         ? readCount
         : notifCategoryFilter === 'security'
           ? notifSecurityCount
-          : notifCategoryFilter === 'system'
-            ? notifSystemCount
-            : totalNotificationsCount;
+          : notifCategoryFilter === 'support'
+            ? notifSupportCount
+            : notifCategoryFilter === 'billing'
+              ? notifBillingCount
+              : notifCategoryFilter === 'system'
+                ? notifSystemCount
+                : totalNotificationsCount;
 
   const hasReadItems = notifications.some((n) => n.read || n.is_read);
 

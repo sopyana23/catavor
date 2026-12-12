@@ -10,6 +10,7 @@ import { AlertCircle, Building2, Check, CheckCircle2, Clock, Copy, Crown, Extern
 import { createPortal } from 'react-dom';
 
 export interface TabletMerchantSubscriptionViewProps {
+  activeSubView?: 'plans' | 'orders';
   cancellingPendingOrderId: any;
   categories: any;
   copiedTabletRefToast: any;
@@ -24,6 +25,7 @@ export interface TabletMerchantSubscriptionViewProps {
   handleSyncOrder: any;
   isNarrowScreen: any;
   isNavExpanded: any;
+  onSubViewChange?: (next: 'plans' | 'orders') => void;
   previewTabletProofImg: any;
   productTotalRecords: any;
   quota: any;
@@ -43,6 +45,7 @@ export interface TabletMerchantSubscriptionViewProps {
 }
 
 export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscriptionViewProps> = ({
+  activeSubView = 'plans',
   cancellingPendingOrderId,
   categories,
   copiedTabletRefToast,
@@ -56,6 +59,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
   handleSyncOrder,
   isNarrowScreen,
   isNavExpanded,
+  onSubViewChange,
   previewTabletProofImg,
   productTotalRecords,
   quota,
@@ -113,40 +117,90 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
             boxSizing: 'border-box'
           }}>
             <div style={{ padding: '1.75rem 2rem 4rem 2rem', maxWidth: '960px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.85rem', marginBottom: '1.25rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 0.35rem 0' }}>
-                  Paket Berlangganan & Kuota Toko
+                  {activeSubView === 'orders' ? 'Riwayat Tagihan & Transaksi' : 'Paket Berlangganan & Kuota Toko'}
                 </h2>
                 <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', margin: 0 }}>
-                  Pantau penggunaan kuota produk dan status paket katalog Anda.
+                  {activeSubView === 'orders'
+                    ? 'Daftar invoice, status verifikasi pembayaran, dan riwayat aktivasi paket katalog Anda.'
+                    : 'Pantau penggunaan kuota produk dan status paket katalog Anda.'}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  fetchQuota(true);
-                  fetchSubscriptionOrders();
-                  showToast('Data kuota diperbarui');
-                }}
-                style={{
-                  minHeight: '44px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.5rem 0.95rem',
-                  borderRadius: '0.5rem',
-                  backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--border-light)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                <RefreshCw size={15} />
-                Segarkan
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                {onSubViewChange && (
+                  <div style={{ display: 'inline-flex', padding: '0.25rem', borderRadius: '0.7rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', gap: '0.25rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => onSubViewChange('plans')}
+                      style={{
+                        minHeight: '40px',
+                        padding: '0.4rem 0.9rem',
+                        borderRadius: '0.5rem',
+                        border: 'none',
+                        backgroundColor: activeSubView !== 'orders' ? 'var(--primary)' : 'transparent',
+                        color: activeSubView !== 'orders' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.4rem'
+                      }}
+                    >
+                      <Crown size={14} />
+                      <span>Paket &amp; Kuota</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSubViewChange('orders')}
+                      style={{
+                        minHeight: '40px',
+                        padding: '0.4rem 0.9rem',
+                        borderRadius: '0.5rem',
+                        border: 'none',
+                        backgroundColor: activeSubView === 'orders' ? 'var(--primary)' : 'transparent',
+                        color: activeSubView === 'orders' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.4rem'
+                      }}
+                    >
+                      <Receipt size={14} />
+                      <span>Riwayat Tagihan ({subscriptionOrders.length})</span>
+                    </button>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    fetchQuota(true);
+                    fetchSubscriptionOrders();
+                    showToast('Data kuota diperbarui');
+                  }}
+                  style={{
+                    minHeight: '44px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.5rem 0.95rem',
+                    borderRadius: '0.5rem',
+                    backgroundColor: 'var(--bg-card)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <RefreshCw size={15} />
+                  Segarkan
+                </button>
+              </div>
             </div>
 
             {quota?.pending_order && (
@@ -183,6 +237,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
               </div>
             )}
 
+            {activeSubView !== 'orders' && (
+              <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
               {/* Plan Card */}
               <div style={{
@@ -373,6 +429,8 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
                 </div>
               </div>
             </div>
+              </>
+            )}
 
             {/* Riwayat Tagihan / Orders */}
             <div style={{

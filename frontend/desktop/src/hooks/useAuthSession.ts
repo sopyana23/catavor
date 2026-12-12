@@ -20,6 +20,8 @@ import {
   purgeDeletedCatalogClientState,
 } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
+import { resolveSubscriptionSubViewFromLocation } from '../../../shared/subscription/planHelpers';
+import { resolveLoggedInReporterEmail } from '../../../shared/reporting/submitReport';
 import { DEFAULT_MASTER_CATEGORIES, type ItemCategoryType, type ShopSettings } from '../constants/catalogCoreDefaults';
 import apiClient, { API_BASE, onApiStoreBanned, onApiUnauthorized } from '../utils/apiClient';
 import { cacheLogoAsBase64, isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired } from '../utils/appRouteHelpers';
@@ -1403,7 +1405,7 @@ export function useAuthSession(ctx: {
   const handleReportStore = () => {
       setReportReason('');
       setReportNotes('');
-      setReportEmail('');
+      setReportEmail(resolveLoggedInReporterEmail(adminUser));
       setReportModalData({ type: 'store' });
       void import('../../../shared/reporting/reportReasons').then(({ getCatalogReportReasons }) => {
         const initialReasons = getCatalogReportReasons('store', null);
@@ -1552,18 +1554,18 @@ export function useAuthSession(ctx: {
         } else if (adminTab === 'subscription') {
           targetPath += `/admin/subscription`;
           const curQ = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-          const curV = (curQ?.get('view') || curQ?.get('sub') || '').toLowerCase();
+          const resolvedSubView = typeof window !== 'undefined' ? resolveSubscriptionSubViewFromLocation(window.location) : 'plans';
           const curOrder = curQ?.get('order');
           const curProof = curQ?.get('proof');
-          if (curV === 'orders' || curOrder || curProof) {
+          if (resolvedSubView === 'orders' || curOrder || curProof) {
             params.set('view', 'orders');
             if (curOrder) params.set('order', curOrder);
             if (curProof) params.set('proof', curProof);
-          } else if (curV === 'checkout') {
+          } else if (resolvedSubView === 'checkout') {
             params.set('view', 'checkout');
             if (curQ?.get('plan')) params.set('plan', curQ.get('plan')!);
             if (curQ?.get('type')) params.set('type', curQ.get('type')!);
-          } else if (curV === 'downgrade' || curV === 'downgrade_confirm') {
+          } else if (resolvedSubView === 'downgrade_confirm') {
             params.set('view', 'downgrade');
             if (curQ?.get('plan')) params.set('plan', curQ.get('plan')!);
           }

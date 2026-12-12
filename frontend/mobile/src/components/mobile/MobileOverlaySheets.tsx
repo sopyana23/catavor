@@ -8,7 +8,7 @@ import { DEFAULT_PRODUCT_PLACEHOLDER, resolveActiveStoreSlug } from '../../utils
 import { getClientSessionMarker } from '../../../../shared/auth/cookieSession';
 import { FormattedText, ExternalLinkWarningModal } from '../FormattedText';
 import { getCatalogReportReasons } from '../../../../shared/reporting/reportReasons';
-import { MAX_REPORT_NOTES_LENGTH, MAX_REPORT_EMAIL_LENGTH, submitPublicReport } from '../../../../shared/reporting/submitReport';
+import { MAX_REPORT_NOTES_LENGTH, MAX_REPORT_EMAIL_LENGTH, resolveLoggedInReporterEmail, submitPublicReport } from '../../../../shared/reporting/submitReport';
 import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { GatewayActivationSuccessModal, GatewayOrderTerminalModal } from '../../../../shared/finance/GatewayCheckoutExperience';
 import { MobileCreateStoreSheet } from '../MobileCreateStoreSheet';
@@ -1819,7 +1819,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                       const initialReasons = getCatalogReportReasons(savedData.type as any, savedData.item);
                       setReportReason(initialReasons[0]?.id || 'other');
                       setReportNotes('');
-                      setReportEmail('');
+                      setReportEmail(resolveLoggedInReporterEmail());
                       setTimeout(() => {
                         setReportModalData(savedData);
                       }, 80);
@@ -2107,7 +2107,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     if (result.ok) {
                       setReportModalData(null);
                       setReportNotes('');
-                      setReportEmail('');
+                      setReportEmail(resolveLoggedInReporterEmail());
                       setReportFormError(null);
                       showToast(result.message, result.duplicate ? 'info' : 'success');
                     } else {

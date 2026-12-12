@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { getCatalogReportReasons, getReportingSectorMeta } from '../../../shared/reporting/reportReasons';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
-import { MAX_REPORT_EMAIL_LENGTH, MAX_REPORT_NOTES_LENGTH, submitPublicReport } from '../../../shared/reporting/submitReport';
+import { MAX_REPORT_EMAIL_LENGTH, MAX_REPORT_NOTES_LENGTH, resolveLoggedInReporterEmail, submitPublicReport } from '../../../shared/reporting/submitReport';
 import { FormattedText } from '../components/FormattedText';
 import { buildWALink, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { API_BASE } from '../utils/apiClient';
@@ -1025,7 +1025,7 @@ Terima kasih.`;
                       const initialReasons = getCatalogReportReasons(savedData.type as any, savedData.item);
                       setReportReason(initialReasons[0]?.id || 'other');
                       setReportNotes('');
-                      setReportEmail('');
+                      setReportEmail(resolveLoggedInReporterEmail());
                       setTimeout(() => {
                         setReportModalData(savedData);
                       }, 80);
@@ -1572,7 +1572,7 @@ Terima kasih.`;
                         if (result.ok) {
                           setReportModalData(null);
                           setReportNotes('');
-                          setReportEmail('');
+                          setReportEmail(resolveLoggedInReporterEmail());
                           setReportFormError(null);
                           showToast(result.message, result.duplicate ? 'info' : 'success');
                         } else {

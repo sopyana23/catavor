@@ -33,6 +33,7 @@ import { ProofLightbox } from './ProofLightbox';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
 import { isDarkThemeName, useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
+import { resolveSubscriptionSubViewFromLocation } from '../../../shared/subscription/planHelpers';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import {
@@ -126,14 +127,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     insetSurface: isDark ? 'rgba(0, 0, 0, 0.25)' : 'var(--bg-deep, #f8fafc)',
   };
   const [modalView, setModalView] = useState<'plans' | 'checkout' | 'downgrade_confirm' | 'orders'>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const v = (params.get('view') || params.get('sub') || '').toLowerCase();
-      if (['orders', 'riwayat', 'tagihan', 'billing'].includes(v) || params.has('order') || params.has('proof')) return 'orders';
-      if (['checkout', 'bayar'].includes(v)) return 'checkout';
-      if (['downgrade', 'downgrade_confirm'].includes(v)) return 'downgrade_confirm';
-    }
-    return activeView || 'plans';
+    const resolved = resolveSubscriptionSubViewFromLocation();
+    return resolved !== 'plans' ? resolved : (activeView || 'plans');
   });
   const billingCycle = 'monthly' as const;
   const [restoringArchived, setRestoringArchived] = useState(false);
@@ -249,12 +244,12 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     const handleSubPopState = () => {
       if (typeof window === 'undefined') return;
       const params = new URLSearchParams(window.location.search);
-      const viewParam = params.get('view');
+      const resolvedSub = resolveSubscriptionSubViewFromLocation(window.location);
       const planParam = params.get('plan');
       const typeParam = params.get('type') as 'upgrade' | 'renewal' | null;
       const proofParam = params.get('proof');
 
-      if (viewParam === 'checkout') {
+      if (resolvedSub === 'checkout') {
         setModalView('checkout');
         if (onViewChange) onViewChange('checkout');
         if (planParam && plans && plans.length > 0) {
@@ -262,14 +257,14 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
           if (matched) setSelectedTargetPlan(matched);
         }
         if (typeParam) setCheckoutType(typeParam);
-      } else if (viewParam === 'downgrade' || viewParam === 'downgrade_confirm') {
+      } else if (resolvedSub === 'downgrade_confirm') {
         setModalView('downgrade_confirm');
         if (onViewChange) onViewChange('downgrade_confirm');
         if (planParam && plans && plans.length > 0) {
           const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
           if (matched) setSelectedTargetPlan(matched);
         }
-      } else if (viewParam === 'orders') {
+      } else if (resolvedSub === 'orders') {
         setModalView('orders');
         if (onViewChange) onViewChange('orders');
         if (!proofParam) {

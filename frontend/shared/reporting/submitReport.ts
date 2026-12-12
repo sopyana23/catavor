@@ -1,3 +1,5 @@
+import { getClientSessionMarker } from '../auth/cookieSession.ts';
+
 export const MAX_REPORT_NOTES_LENGTH = 5000;
 export const MAX_REPORT_EMAIL_LENGTH = 254;
 
@@ -10,6 +12,33 @@ export function validateReportEmail(email: string): string | null {
     return 'Format alamat email pelapor tidak valid.';
   }
   return null;
+}
+
+/**
+ * Mengambil email akun yang sedang login untuk prefill field identitas pelapor.
+ * Hanya membaca localStorage ketika penanda sesi aktif (cookie session marker) ada,
+ * sehingga pengunjung tamu atau akun yang sudah logout tetap mendapatkan input kosong.
+ */
+export function resolveLoggedInReporterEmail(explicitUser?: { email?: string | null } | null): string {
+  const direct = String(explicitUser?.email || '').trim();
+  if (direct && REPORT_EMAIL_REGEX.test(direct)) {
+    return direct;
+  }
+  if (!getClientSessionMarker()) {
+    return '';
+  }
+  if (typeof localStorage === 'undefined') {
+    return '';
+  }
+  try {
+    const raw = localStorage.getItem('catavor_user');
+    if (!raw) return '';
+    const parsed = JSON.parse(raw);
+    const storedEmail = String(parsed?.email || '').trim();
+    return storedEmail && REPORT_EMAIL_REGEX.test(storedEmail) ? storedEmail : '';
+  } catch {
+    return '';
+  }
 }
 
 export interface SubmitPublicReportPayload {

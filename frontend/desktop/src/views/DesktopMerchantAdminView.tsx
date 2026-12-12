@@ -176,6 +176,8 @@ export interface DesktopMerchantAdminViewProps {
   notifPage: any;
   notifSearchQuery: any;
   notifSecurityCount: any;
+  notifSupportCount: any;
+  notifBillingCount: any;
   notifSentinelRef: any;
   notifSystemCount: any;
   notifications: any[];
@@ -470,6 +472,8 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   notifPage,
   notifSearchQuery,
   notifSecurityCount,
+  notifSupportCount,
+  notifBillingCount,
   notifSentinelRef,
   notifSystemCount,
   notifications,
@@ -3350,6 +3354,8 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     notifPage={notifPage}
                     notifSearchQuery={notifSearchQuery}
                     notifSecurityCount={notifSecurityCount}
+                    notifSupportCount={notifSupportCount}
+                    notifBillingCount={notifBillingCount}
                     notifSentinelRef={notifSentinelRef}
                     notifSystemCount={notifSystemCount}
                     notifications={notifications}

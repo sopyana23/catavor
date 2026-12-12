@@ -2458,7 +2458,16 @@ func (h *ProductHandler) ResubmitForReview(c *fiber.Ctx) error {
 			}
 		}
 
-		return tx.Create(&merchantNotif).Error
+		if err := tx.Create(&merchantNotif).Error; err != nil {
+			return err
+		}
+		pid := product.ID
+		recordStoreMerchantActivity(tx, c, store, "product.resubmit_review", "catalog", "product", &pid, product.Name,
+			fmt.Sprintf("Mengajukan peninjauan ulang kepatuhan untuk produk '%s'.", product.Name),
+			map[string]interface{}{
+				"resubmit_count": product.ResubmitCount,
+			})
+		return nil
 	})
 
 	if txErr != nil {
@@ -2530,6 +2539,15 @@ func (h *ProductHandler) RestoreArchived(c *fiber.Ctx) error {
 			"success": false,
 			"message": "Gagal memulihkan produk terarsip.",
 		})
+	}
+
+	if restoredCount > 0 {
+		recordStoreMerchantActivity(h.db, c, store, "product.restore_archived", "catalog", "product", nil,
+			fmt.Sprintf("%d item dipulihkan", restoredCount),
+			fmt.Sprintf("Memulihkan %d produk terarsip ke etalase aktif.", restoredCount),
+			map[string]interface{}{
+				"restored_count": restoredCount,
+			})
 	}
 
 	InvalidateStoreProductsCache(store.ID)

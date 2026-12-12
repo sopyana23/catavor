@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeSupportMessage, normalizeSupportTicket } from './supportHelpers.ts';
 import { getCatalogReportReasons } from '../reporting/reportReasons.ts';
+import { classifyMerchantNotificationBucket } from '../broadcast/notificationHelpers.ts';
+import { resolveSubscriptionSubViewFromLocation } from '../subscription/planHelpers.ts';
+import { resolveLoggedInReporterEmail } from '../reporting/submitReport.ts';
 
 test('normalizeSupportMessage attributes system auto-reply to Sistem Otomatis Catavor, never merchant', () => {
   const sysMsg = normalizeSupportMessage(
@@ -71,4 +74,28 @@ test('getCatalogReportReasons includes explicit spam_abuse option for store and 
       `${productType} must expose explicit spam_abuse reason`,
     );
   }
+});
+
+test('classifyMerchantNotificationBucket aligns filter tabs with item category badges', () => {
+  assert.equal(classifyMerchantNotificationBucket({ category: 'TAGIHAN', title: 'Pembayaran Diverifikasi' }), 'billing');
+  assert.equal(classifyMerchantNotificationBucket({ category: 'PANDUAN', title: 'Selamat Datang di Catavor' }), 'system');
+  assert.equal(classifyMerchantNotificationBucket({ category: 'BANTUAN', type: 'info', link_sub_tab: 'help', title: 'Tiket Terkirim' }), 'support');
+  assert.equal(classifyMerchantNotificationBucket({ category: 'BANTUAN CS', type: 'ticket', title: 'Balasan Baru' }), 'support');
+  assert.equal(classifyMerchantNotificationBucket({ category: 'MODERASI', type: 'warning', title: 'Peringatan Kepatuhan' }), 'security');
+});
+
+test('resolveSubscriptionSubViewFromLocation maps direct billing history URLs to orders without landing on plans', () => {
+  assert.equal(resolveSubscriptionSubViewFromLocation({ pathname: '/qamerchant/admin/subscription', search: '?view=orders' }), 'orders');
+  assert.equal(resolveSubscriptionSubViewFromLocation({ pathname: '/qamerchant/admin/subscription', search: '?view=riwayat' }), 'orders');
+  assert.equal(resolveSubscriptionSubViewFromLocation({ pathname: '/qamerchant/admin', search: '?tab=tagihan' }), 'orders');
+  assert.equal(resolveSubscriptionSubViewFromLocation({ pathname: '/qamerchant/admin/subscription/orders', search: '' }), 'orders');
+  assert.equal(resolveSubscriptionSubViewFromLocation({ pathname: '/qamerchant/admin/orders', search: '' }), 'orders');
+  assert.equal(resolveSubscriptionSubViewFromLocation({ pathname: '/orders', search: '' }), 'plans');
+  assert.equal(resolveSubscriptionSubViewFromLocation({ pathname: '/qamerchant/admin/subscription', search: '' }), 'plans');
+});
+
+test('resolveLoggedInReporterEmail prefills explicit authenticated email and returns empty for guests', () => {
+  assert.equal(resolveLoggedInReporterEmail({ email: 'qa-merchant@catavor.test' }), 'qa-merchant@catavor.test');
+  assert.equal(resolveLoggedInReporterEmail({ email: 'not-an-email' }), '');
+  assert.equal(resolveLoggedInReporterEmail(null), '');
 });

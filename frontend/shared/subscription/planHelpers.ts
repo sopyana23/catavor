@@ -331,3 +331,57 @@ export function validatePlanEditorDraft(draft: {
 
   return null;
 }
+
+export type SubscriptionSubView = 'plans' | 'checkout' | 'downgrade_confirm' | 'orders';
+
+const BILLING_ORDERS_ROUTE_TOKENS = new Set([
+  'orders',
+  'riwayat',
+  'tagihan',
+  'billing',
+  'invoices',
+  'riwayat-tagihan',
+]);
+
+export function resolveSubscriptionSubViewFromLocation(
+  loc?: { pathname?: string; search?: string } | null
+): SubscriptionSubView {
+  const source = loc ?? (typeof window !== 'undefined' ? window.location : null);
+  if (!source) return 'plans';
+
+  const pathname = String(source.pathname || '').toLowerCase();
+  const params = new URLSearchParams(String(source.search || ''));
+  const rawView = (params.get('view') || params.get('sub') || '').trim().toLowerCase();
+  const rawTab = (params.get('tab') || '').trim().toLowerCase();
+
+  if (
+    BILLING_ORDERS_ROUTE_TOKENS.has(rawView) ||
+    BILLING_ORDERS_ROUTE_TOKENS.has(rawTab) ||
+    params.has('order') ||
+    params.has('proof')
+  ) {
+    return 'orders';
+  }
+  if (rawView === 'checkout' || rawView === 'bayar') {
+    return 'checkout';
+  }
+  if (rawView === 'downgrade' || rawView === 'downgrade_confirm') {
+    return 'downgrade_confirm';
+  }
+
+  const parts = pathname.split('/').filter(Boolean);
+  const matchesAdminOrdersPath =
+    (parts[0] === 'admin' && BILLING_ORDERS_ROUTE_TOKENS.has(parts[1] || '')) ||
+    (parts[0] === 'admin' && parts[1] === 'subscription' && BILLING_ORDERS_ROUTE_TOKENS.has(parts[2] || '')) ||
+    (parts[1] === 'admin' && BILLING_ORDERS_ROUTE_TOKENS.has(parts[2] || '')) ||
+    (parts[1] === 'admin' && parts[2] === 'subscription' && BILLING_ORDERS_ROUTE_TOKENS.has(parts[3] || '')) ||
+    (parts[0] === 'subscription' && BILLING_ORDERS_ROUTE_TOKENS.has(parts[1] || ''));
+
+  return matchesAdminOrdersPath ? 'orders' : 'plans';
+}
+
+export function isBillingOrdersLocation(
+  loc?: { pathname?: string; search?: string } | null
+): boolean {
+  return resolveSubscriptionSubViewFromLocation(loc) === 'orders';
+}

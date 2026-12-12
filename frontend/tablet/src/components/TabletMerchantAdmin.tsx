@@ -21,7 +21,9 @@ import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { DEFAULT_IMAGE_FOCUS, isProductFeatured, normalizeImageFocus, resolvePrimaryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
 const TabletAnalyticsView = React.lazy(() => import('./TabletAnalyticsView').then(m => ({ default: m.TabletAnalyticsView })));
 import type { StoreQuotaData } from './TabletSubscriptionModal';
+import type { NotificationCategoryFilterKey } from '../../../shared/broadcast/notificationHelpers';
 import { TabletQuotaWidget } from './TabletQuotaWidget';
+import { isBillingOrdersLocation } from '../../../shared/subscription/planHelpers';
 const MerchantAdsView = React.lazy(() => import('../../../shared/monetization/MerchantAdsView').then(m => ({ default: m.MerchantAdsView })));
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
 import type { MFAChallengeFactor } from './MFAChallengeView';
@@ -199,7 +201,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         return FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? 'ads' : 'items';
       }
       const v = (params.get('view') || params.get('sub') || '').toLowerCase();
-      if (['orders', 'riwayat', 'tagihan', 'billing'].includes(v) || params.get('order') || params.get('proof')) {
+      if (['orders', 'riwayat', 'tagihan', 'billing', 'invoices'].includes(v) || params.get('order') || params.get('proof') || isBillingOrdersLocation(window.location)) {
         return 'subscription';
       }
       const validTabs: TabletMerchantTab[] = [
@@ -212,6 +214,28 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
     return 'items';
   });
+
+  const [tabletSubView, setTabletSubView] = useState<'plans' | 'orders'>(() =>
+    isBillingOrdersLocation() ? 'orders' : 'plans'
+  );
+
+  const handleTabletSubViewChange = useCallback((nextView: 'plans' | 'orders') => {
+    setTabletSubView(nextView);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (nextView === 'orders') {
+        url.searchParams.set('view', 'orders');
+        if (storeSlug) {
+          url.pathname = `/${storeSlug}/admin/subscription`;
+        }
+      } else {
+        url.searchParams.delete('view');
+        url.searchParams.delete('order');
+        url.searchParams.delete('proof');
+      }
+      window.history.pushState({ tab: 'subscription', subView: nextView }, '', url.pathname + url.search + url.hash);
+    }
+  }, [storeSlug]);
 
   const [profileSubTab, setProfileSubTabState] = useState<'info' | 'devices' | 'audit_logs' | 'danger'>(() => {
     if (typeof window !== 'undefined') {
@@ -1848,8 +1872,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         setProfileSubTabState('audit_logs');
       }
       const v = (params.get('view') || params.get('sub') || '').toLowerCase();
-      if (['orders', 'riwayat', 'tagihan', 'billing'].includes(v) || params.get('order') || params.get('proof')) {
+      const isOrdersLoc = ['orders', 'riwayat', 'tagihan', 'billing', 'invoices'].includes(v) || Boolean(params.get('order')) || Boolean(params.get('proof')) || isBillingOrdersLocation(window.location);
+      if (isOrdersLoc) {
         tabParam = 'subscription';
+        setTabletSubView('orders');
+      } else if (tabParam === 'subscription') {
+        setTabletSubView('plans');
       }
       const validTabs: TabletMerchantTab[] = [
         'items', 'categories', 'analytics', ...(FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? ['ads' as TabletMerchantTab] : []), 'subscription', 'settings',
@@ -2095,13 +2123,15 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const [notifUnreadCount, setNotifUnreadCount] = useState<number>(0);
   const [notifReadCount, setNotifReadCount] = useState<number>(0);
   const [notifSecurityCount, setNotifSecurityCount] = useState<number>(0);
+  const [notifSupportCount, setNotifSupportCount] = useState<number>(0);
+  const [notifBillingCount, setNotifBillingCount] = useState<number>(0);
   const [notifSystemCount, setNotifSystemCount] = useState<number>(0);
   const [notifTotal, setNotifTotal] = useState<number>(0);
   const [notifFilteredTotal, setNotifFilteredTotal] = useState<number>(0);
   const [notifPage, setNotifPage] = useState<number>(1);
   const [notifLimit] = useState<number>(15);
   const [notifLoading, setNotifLoading] = useState<boolean>(false);
-  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read' | 'security' | 'system'>('all');
+  const [notifFilter, setNotifFilter] = useState<NotificationCategoryFilterKey>('all');
   const [notifSearchQuery, setNotifSearchQuery] = useState<string>('');
   const [notifDebouncedSearch, setNotifDebouncedSearch] = useState<string>('');
   const [selectedNotif, setSelectedNotif] = useState<any | null>(null);
@@ -2119,7 +2149,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const fetchNotifications = useCallback(async (
     pageToFetch: number = 1,
-    categoryToUse: 'all' | 'unread' | 'read' | 'security' | 'system' = notifFilter,
+    categoryToUse: NotificationCategoryFilterKey = notifFilter,
     searchToUse: string = notifDebouncedSearch,
     forceRefresh: boolean = false
   ) => {
@@ -2179,6 +2209,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         if (typeof json.security_count === 'number') {
           setNotifSecurityCount(json.security_count);
         }
+        if (typeof json.support_count === 'number') {
+          setNotifSupportCount(json.support_count);
+        }
+        if (typeof json.billing_count === 'number') {
+          setNotifBillingCount(json.billing_count);
+        }
         if (typeof json.system_count === 'number') {
           setNotifSystemCount(json.system_count);
         }
@@ -2235,7 +2271,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     };
   }, [notifDebouncedSearch]);
 
-  const handleNotifFilterChange = (f: 'all' | 'unread' | 'read' | 'security' | 'system') => {
+  const handleNotifFilterChange = (f: NotificationCategoryFilterKey) => {
     setNotifFilter(f);
     setNotifPage(1);
     fetchNotifications(1, f, notifDebouncedSearch);
@@ -5451,7 +5487,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             =================================================================== */}
         {activeTab === 'subscription' && (
         <React.Suspense fallback={<div style={{ padding: '2rem', color: 'var(--text-muted)' }}>Memuat modul...</div>}>
-          <TabletMerchantSubscriptionView cancellingPendingOrderId={cancellingPendingOrderId} categories={categories} copiedTabletRefToast={copiedTabletRefToast} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} formatBytes={formatBytes} handleCancelPendingOrder={handleCancelPendingOrder} handleCloseTabletOrder={handleCloseTabletOrder} handleCloseTabletProof={handleCloseTabletProof} handleOpenTabletOrder={handleOpenTabletOrder} handleOpenTabletProof={handleOpenTabletProof} handleSyncOrder={handleSyncOrder} isNarrowScreen={isNarrowScreen} isNavExpanded={isNavExpanded} previewTabletProofImg={previewTabletProofImg} productTotalRecords={productTotalRecords} quota={quota} selectedTabletOrder={selectedTabletOrder} setActiveTab={setActiveTab} setCopiedTabletRefToast={setCopiedTabletRefToast} setIsSubModalOpen={setIsSubModalOpen} setTabletSyncFeedback={setTabletSyncFeedback} showToast={showToast} storeSettings={storeSettings} storeSlug={storeSlug} subscriptionOrders={subscriptionOrders} syncingOrderId={syncingOrderId} tabletPlatformSettings={tabletPlatformSettings} tabletSyncFeedback={tabletSyncFeedback} token={token} />
+          <TabletMerchantSubscriptionView activeSubView={tabletSubView} cancellingPendingOrderId={cancellingPendingOrderId} categories={categories} copiedTabletRefToast={copiedTabletRefToast} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} formatBytes={formatBytes} handleCancelPendingOrder={handleCancelPendingOrder} handleCloseTabletOrder={handleCloseTabletOrder} handleCloseTabletProof={handleCloseTabletProof} handleOpenTabletOrder={handleOpenTabletOrder} handleOpenTabletProof={handleOpenTabletProof} handleSyncOrder={handleSyncOrder} isNarrowScreen={isNarrowScreen} isNavExpanded={isNavExpanded} onSubViewChange={handleTabletSubViewChange} previewTabletProofImg={previewTabletProofImg} productTotalRecords={productTotalRecords} quota={quota} selectedTabletOrder={selectedTabletOrder} setActiveTab={setActiveTab} setCopiedTabletRefToast={setCopiedTabletRefToast} setIsSubModalOpen={setIsSubModalOpen} setTabletSyncFeedback={setTabletSyncFeedback} showToast={showToast} storeSettings={storeSettings} storeSlug={storeSlug} subscriptionOrders={subscriptionOrders} syncingOrderId={syncingOrderId} tabletPlatformSettings={tabletPlatformSettings} tabletSyncFeedback={tabletSyncFeedback} token={token} />
         </React.Suspense>
       )}
 
@@ -5512,7 +5548,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             =================================================================== */}
         {activeTab === 'notifications' && (
         <React.Suspense fallback={<div style={{ padding: '2rem', color: 'var(--text-muted)' }}>Memuat modul...</div>}>
-          <TabletMerchantNotificationsView fetchNotifications={fetchNotifications} handleMarkAllNotifsRead={handleMarkAllNotifsRead} handleMarkNotifRead={handleMarkNotifRead} handleNavigateSubTabFromNotif={handleNavigateSubTabFromNotif} handleNavigateTicketFromNotif={handleNavigateTicketFromNotif} handleNotifFilterChange={handleNotifFilterChange} handleOpenAppealFromNotif={handleOpenAppealFromNotif} handleOpenFixItemFromNotif={handleOpenFixItemFromNotif} handleTrackNotifClick={handleTrackNotifClick} notifDebouncedSearch={notifDebouncedSearch} notifFilter={notifFilter} notifFilteredTotal={notifFilteredTotal} notifLimit={notifLimit} notifLoading={notifLoading} notifPage={notifPage} notifReadCount={notifReadCount} notifSearchQuery={notifSearchQuery} notifSecurityCount={notifSecurityCount} notifSystemCount={notifSystemCount} notifTotal={notifTotal} notifUnreadCount={notifUnreadCount} notifications={notifications} selectedNotif={selectedNotif} setNotifSearchQuery={setNotifSearchQuery} setPendingNotifDelete={setPendingNotifDelete} setSelectedNotif={setSelectedNotif} storeSlug={storeSlug} totalNotifUnread={totalNotifUnread} />
+          <TabletMerchantNotificationsView fetchNotifications={fetchNotifications} handleMarkAllNotifsRead={handleMarkAllNotifsRead} handleMarkNotifRead={handleMarkNotifRead} handleNavigateSubTabFromNotif={handleNavigateSubTabFromNotif} handleNavigateTicketFromNotif={handleNavigateTicketFromNotif} handleNotifFilterChange={handleNotifFilterChange} handleOpenAppealFromNotif={handleOpenAppealFromNotif} handleOpenFixItemFromNotif={handleOpenFixItemFromNotif} handleTrackNotifClick={handleTrackNotifClick} notifBillingCount={notifBillingCount} notifDebouncedSearch={notifDebouncedSearch} notifFilter={notifFilter} notifFilteredTotal={notifFilteredTotal} notifLimit={notifLimit} notifLoading={notifLoading} notifPage={notifPage} notifReadCount={notifReadCount} notifSearchQuery={notifSearchQuery} notifSecurityCount={notifSecurityCount} notifSupportCount={notifSupportCount} notifSystemCount={notifSystemCount} notifTotal={notifTotal} notifUnreadCount={notifUnreadCount} notifications={notifications} selectedNotif={selectedNotif} setNotifSearchQuery={setNotifSearchQuery} setPendingNotifDelete={setPendingNotifDelete} setSelectedNotif={setSelectedNotif} storeSlug={storeSlug} totalNotifUnread={totalNotifUnread} />
         </React.Suspense>
       )}
 

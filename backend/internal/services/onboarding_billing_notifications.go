@@ -108,6 +108,45 @@ func CreatePlatformSystemNotification(db *gorm.DB, notif models.Notification, br
 	return inserted, nil
 }
 
+// CreateUserSystemNotification persists a single-user notification idempotently and optionally pushes SSE.
+func CreateUserSystemNotification(db *gorm.DB, notif models.Notification, broadcast bool) (bool, error) {
+	if db == nil || !db.Migrator().HasTable(&models.Notification{}) {
+		return false, nil
+	}
+	if strings.TrimSpace(notif.ID) == "" {
+		return false, fmt.Errorf("notification id is required")
+	}
+	now := time.Now().UTC()
+	if notif.CreatedAt.IsZero() {
+		notif.CreatedAt = now
+	}
+	if notif.UpdatedAt.IsZero() {
+		notif.UpdatedAt = now
+	}
+	if notif.PublishedAt == nil {
+		pub := notif.CreatedAt
+		notif.PublishedAt = &pub
+	}
+	notif.TargetType = "single_user"
+	notif.Status = "published"
+	if notif.RetentionHours <= 0 {
+		notif.RetentionHours = 168
+	}
+
+	res := db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoNothing: true,
+	}).Create(&notif)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	inserted := res.RowsAffected > 0
+	if inserted && broadcast {
+		GetNotificationHub().Broadcast(&notif)
+	}
+	return inserted, nil
+}
+
 // ResolveFriendlyPlanName returns the user-facing display name for a subscription plan code.
 func ResolveFriendlyPlanName(db *gorm.DB, planCode string) string {
 	return resolveFriendlyPlanName(db, planCode)

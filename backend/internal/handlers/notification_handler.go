@@ -409,6 +409,37 @@ func (h *NotificationHandler) visiblePredicateAndArgs(storeID, userID uint, stor
 	return clause, args
 }
 
+// classifyMerchantNotificationBucket mengelompokkan notifikasi secara konsisten agar tab filter dan lencana item selaras.
+func classifyMerchantNotificationBucket(notif models.Notification) string {
+	catUpper := strings.ToUpper(strings.TrimSpace(notif.Category))
+	titleLower := strings.ToLower(strings.TrimSpace(notif.Title))
+	subTabLower := strings.ToLower(strings.TrimSpace(notif.LinkSubTab))
+	typeLower := strings.ToLower(strings.TrimSpace(notif.Type))
+
+	if catUpper == "KEAMANAN" || catUpper == "MODERASI" || catUpper == "KEPATUHAN" || catUpper == "SUSPEND" ||
+		catUpper == "PERBAIKAN" || catUpper == "PERINGATAN" || catUpper == "PEMULIHAN" || catUpper == "BAHAYA" || catUpper == "DANGER" ||
+		typeLower == "danger" || typeLower == "warning" ||
+		strings.Contains(titleLower, "keamanan") || strings.Contains(titleLower, "moderasi") ||
+		strings.Contains(titleLower, "suspend") || strings.Contains(titleLower, "banding") ||
+		strings.Contains(titleLower, "peringatan") || strings.Contains(titleLower, "perbaikan") ||
+		strings.Contains(titleLower, "penonaktifan") || strings.Contains(titleLower, "pemblokiran") || strings.Contains(titleLower, "pelanggaran") {
+		return "security"
+	}
+
+	if catUpper == "BANTUAN" || catUpper == "BANTUAN CS" || catUpper == "TIKET" || catUpper == "DUKUNGAN" ||
+		typeLower == "ticket" || subTabLower == "help" || subTabLower == "support" ||
+		strings.Contains(titleLower, "cs catavor") || strings.Contains(titleLower, "tiket") || strings.Contains(titleLower, "balasan baru") {
+		return "support"
+	}
+
+	if catUpper == "TAGIHAN" || catUpper == "KEUANGAN" || catUpper == "PEMBAYARAN" || catUpper == "LANGGANAN" ||
+		subTabLower == "subscription" {
+		return "billing"
+	}
+
+	return "system"
+}
+
 // GetNotifications returns active notifications for the authenticated store/user with pagination.
 func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 	if !h.requireDB(c) {
@@ -500,6 +531,8 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 	var filtered []models.Notification
 	unreadCount := 0
 	securityCount := 0
+	supportCount := 0
+	billingCount := 0
 	systemCount := 0
 	seenNotifIDs := make(map[string]bool)
 	seenContentKeys := make(map[string]bool)
@@ -535,11 +568,15 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 			unreadCount++
 		}
 
-		catUpper := strings.ToUpper(notif.Category)
-		isSecurity := catUpper == "KEAMANAN" || catUpper == "MODERASI" || catUpper == "KEPATUHAN" || catUpper == "SUSPEND" || catUpper == "TIKET" || catUpper == "PERBAIKAN" || catUpper == "PERINGATAN" || catUpper == "PEMULIHAN" || catUpper == "BAHAYA" || catUpper == "DANGER" || notif.Type == "ticket" || notif.Type == "danger" || notif.Type == "warning" || notif.LinkSubTab == "help" || strings.Contains(titleLower, "keamanan") || strings.Contains(titleLower, "moderasi") || strings.Contains(titleLower, "suspend") || strings.Contains(titleLower, "banding") || strings.Contains(titleLower, "cs catavor") || strings.Contains(titleLower, "balasan baru") || strings.Contains(titleLower, "peringatan") || strings.Contains(titleLower, "perbaikan") || strings.Contains(titleLower, "penonaktifan") || strings.Contains(titleLower, "pemblokiran") || strings.Contains(titleLower, "pelanggaran")
-		if isSecurity {
+		bucket := classifyMerchantNotificationBucket(notif)
+		switch bucket {
+		case "security":
 			securityCount++
-		} else {
+		case "support":
+			supportCount++
+		case "billing":
+			billingCount++
+		default:
 			systemCount++
 		}
 
@@ -551,10 +588,23 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 		if (filter == "read" || categoryParam == "read") && !notif.IsRead {
 			continue
 		}
-		if categoryParam == "security" && !isSecurity {
-			continue
-		} else if categoryParam == "system" && isSecurity {
-			continue
+		switch categoryParam {
+		case "security":
+			if bucket != "security" {
+				continue
+			}
+		case "support", "ticket", "help":
+			if bucket != "support" {
+				continue
+			}
+		case "billing", "invoice", "payment":
+			if bucket != "billing" {
+				continue
+			}
+		case "system", "info", "guide":
+			if bucket != "system" {
+				continue
+			}
 		}
 		if searchParam != "" {
 			catLower := strings.ToLower(notif.Category)
@@ -589,6 +639,8 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 		"unread_count":   unreadCount,
 		"read_count":     totalAll - unreadCount,
 		"security_count": securityCount,
+		"support_count":  supportCount,
+		"billing_count":  billingCount,
 		"system_count":   systemCount,
 		"total":          totalAll,
 		"total_all":      totalAll,

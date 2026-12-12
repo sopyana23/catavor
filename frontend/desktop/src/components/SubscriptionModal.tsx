@@ -42,7 +42,7 @@ import { useModalBackHandler } from '../utils/navigation';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
 import { isDarkThemeName, useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
-import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, resolveSubscriptionSubViewFromLocation, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import {
   fetchPublicAulaaMethods,
@@ -187,14 +187,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     subtleSurface: isDark ? 'rgba(255, 255, 255, 0.04)' : 'var(--bg-deep, #f8fafc)',
   };
   const [modalView, setModalView] = useState<'plans' | 'checkout' | 'downgrade_confirm' | 'orders'>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const v = (params.get('view') || params.get('sub') || '').toLowerCase();
-      if (['orders', 'riwayat', 'tagihan', 'billing'].includes(v) || params.get('order') || params.get('proof')) {
-        return 'orders';
-      }
-    }
-    return 'plans';
+    return resolveSubscriptionSubViewFromLocation();
   });
   const billingCycle = 'monthly' as const;
   const [restoringArchived, setRestoringArchived] = useState(false);
@@ -394,11 +387,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   if (prevIsOpen !== isOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
-      const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-      const v = (params?.get('view') || params?.get('sub') || '').toLowerCase();
-      const isOrdersUrl = ['orders', 'riwayat', 'tagihan', 'billing'].includes(v) || Boolean(params?.get('order')) || Boolean(params?.get('proof'));
-      if (!isOrdersUrl) {
+      const urlSubView = resolveSubscriptionSubViewFromLocation();
+      if (urlSubView !== 'orders') {
         setModalView('plans');
+      } else {
+        setModalView('orders');
       }
       setActionSuccess(null);
       setActionError(null);
@@ -689,8 +682,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     const handlePopState = () => {
       if (typeof window === 'undefined' || window.__catavor_is_modal_popping) return;
       const params = new URLSearchParams(window.location.search);
-      const v = (params.get('view') || params.get('sub') || '').toLowerCase();
-      const isOrdersUrl = ['orders', 'riwayat', 'tagihan', 'billing'].includes(v) || Boolean(params.get('order')) || Boolean(params.get('proof'));
+      const isOrdersUrl = resolveSubscriptionSubViewFromLocation(window.location) === 'orders';
       if (isOrdersUrl) {
         setModalView('orders');
         const proofParam = params.get('proof');

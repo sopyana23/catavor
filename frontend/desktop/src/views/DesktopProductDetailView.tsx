@@ -9,6 +9,7 @@ import { isProductFeatured, resolveGalleryImageFocus, resolveProductPromoDisplay
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
+import { resolveLoggedInReporterEmail } from '../../../shared/reporting/submitReport';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { ProductDescriptionView, ProductImportantInfoSection } from '../components/ProductDetailSections';
 import { VideoPlayerEmbed } from '../components/VideoEmbed';
@@ -540,7 +541,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           const initialReasons = getCatalogReportReasons('item', selectedFauna);
                           setReportReason(initialReasons[0]?.id || 'other');
                           setReportNotes('');
-                          setReportEmail('');
+                          setReportEmail(resolveLoggedInReporterEmail());
                           setReportModalData({ type: 'item', item: selectedFauna });
                         }}
                         style={{

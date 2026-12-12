@@ -3,9 +3,10 @@ package handlers
 import (
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/services"
-	"gorm.io/gorm"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
+	"gorm.io/gorm"
 )
 
 func resolveUserAuditStoreID(db *gorm.DB, c *fiber.Ctx, user *models.User) *uint {
@@ -99,4 +100,75 @@ func logAuthEvent(db *gorm.DB, c *fiber.Ctx, action, description string, user *m
 	}
 
 	services.RecordActivity(params)
+}
+
+// recordStoreMerchantActivity mencatat aksi CRUD toko/katalog ke activity_logs agar konsisten di semua handler.
+func recordStoreMerchantActivity(db *gorm.DB, c *fiber.Ctx, store *models.Store, action, category, entityType string, entityID *uint, entityTitle, description string, changes interface{}) {
+	if db == nil {
+		return
+	}
+
+	var storeID *uint
+	if store != nil && store.ID > 0 {
+		sid := store.ID
+		storeID = &sid
+	}
+
+	var userID *uint
+	actorRole := "merchant"
+	actorName := ""
+	actorEmail := ""
+	ipAddr := ""
+	userAgent := ""
+
+	if c != nil {
+		ipAddr = c.IP()
+		userAgent = c.Get("User-Agent")
+		if u, ok := c.Locals("user").(*models.User); ok && u != nil {
+			if u.ID > 0 {
+				uid := u.ID
+				userID = &uid
+			}
+			actorName = strings.TrimSpace(u.Name)
+			actorEmail = strings.TrimSpace(u.Email)
+			if u.IsPlatformStaff() {
+				actorRole = u.PlatformStaffRoleLabel()
+			}
+		}
+		if userID == nil {
+			if uid, ok := c.Locals("user_id").(uint); ok && uid > 0 {
+				v := uid
+				userID = &v
+			}
+		}
+		if storeID == nil {
+			if sid, ok := c.Locals("store_id").(uint); ok && sid > 0 {
+				v := sid
+				storeID = &v
+			}
+		}
+	}
+
+	if userID == nil && store != nil && store.UserID > 0 {
+		uid := store.UserID
+		userID = &uid
+	}
+
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          db,
+		StoreID:     storeID,
+		UserID:      userID,
+		ActorRole:   actorRole,
+		ActorName:   actorName,
+		ActorEmail:  actorEmail,
+		Action:      action,
+		Category:    category,
+		EntityType:  entityType,
+		EntityID:    entityID,
+		EntityTitle: entityTitle,
+		Description: description,
+		Changes:     changes,
+		IPAddress:   ipAddr,
+		UserAgent:   userAgent,
+	})
 }

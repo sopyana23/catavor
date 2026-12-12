@@ -18,6 +18,7 @@ import {
   persistSafeRegistrationDraft,
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolvePortalTabPath, hasRegistrationCheckoutDraft } from '../../../shared/navigation/portalTabRoute';
+import { resolveSubscriptionSubViewFromLocation } from '../../../shared/subscription/planHelpers';
 import { resolveAvailableManualMethods, resolveAvailableAulaaCategories, pickFallbackAulaaChannel } from '../../../shared/finance/checkoutPaymentUtils';
 import {
   hasPendingCatalogChooserNotice,
@@ -1528,18 +1529,18 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       } else if (adminSubTab === 'subscription') {
         targetPath += `/admin/subscription`;
         const curQ = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-        const curView = (curQ?.get('view') || curQ?.get('sub') || '').toLowerCase();
+        const resolvedLocView = typeof window !== 'undefined' ? resolveSubscriptionSubViewFromLocation(window.location) : 'plans';
         const curOrder = curQ?.get('order');
         const curProof = curQ?.get('proof');
-        if (mobileSubPageView === 'orders' || ['orders', 'riwayat', 'tagihan', 'billing'].includes(curView) || curOrder || curProof) {
+        if (mobileSubPageView === 'orders' || resolvedLocView === 'orders' || curOrder || curProof) {
           params.set('view', 'orders');
           if (curOrder) params.set('order', curOrder);
           if (curProof) params.set('proof', curProof);
-        } else if (mobileSubPageView === 'checkout' || ['checkout', 'bayar'].includes(curView)) {
+        } else if (mobileSubPageView === 'checkout' || resolvedLocView === 'checkout') {
           params.set('view', 'checkout');
           if (curQ?.get('plan')) params.set('plan', curQ.get('plan')!);
           if (curQ?.get('type')) params.set('type', curQ.get('type')!);
-        } else if (mobileSubPageView === 'downgrade_confirm' || ['downgrade', 'downgrade_confirm'].includes(curView)) {
+        } else if (mobileSubPageView === 'downgrade_confirm' || resolvedLocView === 'downgrade_confirm') {
           params.set('view', 'downgrade');
           if (curQ?.get('plan')) params.set('plan', curQ.get('plan')!);
         }

@@ -15,6 +15,7 @@ export interface TabletMerchantNotificationsViewProps {
   handleOpenAppealFromNotif: any;
   handleOpenFixItemFromNotif: any;
   handleTrackNotifClick: any;
+  notifBillingCount: any;
   notifDebouncedSearch: any;
   notifFilter: any;
   notifFilteredTotal: any;
@@ -24,6 +25,7 @@ export interface TabletMerchantNotificationsViewProps {
   notifReadCount: any;
   notifSearchQuery: any;
   notifSecurityCount: any;
+  notifSupportCount: any;
   notifSystemCount: any;
   notifTotal: any;
   notifUnreadCount: any;
@@ -46,6 +48,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
   handleOpenAppealFromNotif,
   handleOpenFixItemFromNotif,
   handleTrackNotifClick,
+  notifBillingCount,
   notifDebouncedSearch,
   notifFilter,
   notifFilteredTotal,
@@ -55,6 +58,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
   notifReadCount,
   notifSearchQuery,
   notifSecurityCount,
+  notifSupportCount,
   notifSystemCount,
   notifTotal,
   notifUnreadCount,
@@ -709,9 +713,11 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                     {[
                       { key: 'all', label: 'Semua', count: notifTotal || notifications.length },
                       { key: 'unread', label: 'Belum Dibaca', count: notifUnreadCount, badgeColor: '#ef4444', badgeText: 'var(--status-danger-text, #b91c1c)' },
-                      { key: 'read', label: 'Terbaca', count: notifReadCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' },
-                      { key: 'security', label: 'Keamanan & Moderasi', count: notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
-                      { key: 'system', label: 'Sistem Toko', count: notifSystemCount }
+                      { key: 'security', label: 'Keamanan', count: notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
+                      { key: 'support', label: 'Bantuan', count: notifSupportCount, badgeColor: '#0284c7', badgeText: 'var(--status-info-text, #0369a1)' },
+                      { key: 'billing', label: 'Tagihan', count: notifBillingCount, badgeColor: '#b45309', badgeText: 'var(--status-warning-text, #b45309)' },
+                      { key: 'system', label: 'Info & Panduan', count: notifSystemCount },
+                      { key: 'read', label: 'Terbaca', count: notifReadCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' }
                     ].map(f => {
                       const isActive = notifFilter === f.key;
                       return (

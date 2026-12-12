@@ -33,6 +33,8 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
     notifSearchQuery,
     notifSecurityCount,
     notifSentinelRef,
+    notifSupportCount,
+    notifBillingCount,
     notifSystemCount,
     notifications,
     parseModerationCase,
@@ -1262,9 +1264,13 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                   ? readCount
                                                   : notifCategoryFilter === 'security'
                                                     ? notifSecurityCount
-                                                    : notifCategoryFilter === 'system'
-                                                      ? notifSystemCount
-                                                      : totalNotificationsCount
+                                                    : notifCategoryFilter === 'support'
+                                                      ? notifSupportCount
+                                                      : notifCategoryFilter === 'billing'
+                                                        ? notifBillingCount
+                                                        : notifCategoryFilter === 'system'
+                                                          ? notifSystemCount
+                                                          : totalNotificationsCount
                                               } notifikasi (Gulir atau klik untuk memuat lainnya)`
                                               : `Menampilkan seluruh ${filteredNotifications.length} notifikasi aktif (30 hari terakhir)`
                                             }
@@ -1314,9 +1320,11 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                             {[
                                               { id: 'all', label: 'Semua', count: totalNotificationsCount },
                                               { id: 'unread', label: 'Belum Dibaca', count: unreadCount, badgeColor: '#ef4444', badgeText: 'var(--status-danger-text, #b91c1c)' },
-                                              { id: 'read', label: 'Terbaca', count: readCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' },
-                                              { id: 'security', label: 'Keamanan & Kepatuhan', count: notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
-                                              { id: 'system', label: 'Sistem Toko', count: notifSystemCount }
+                                              { id: 'security', label: 'Keamanan', count: notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
+                                              { id: 'support', label: 'Bantuan', count: notifSupportCount, badgeColor: '#0284c7', badgeText: 'var(--status-info-text, #0369a1)' },
+                                              { id: 'billing', label: 'Tagihan', count: notifBillingCount, badgeColor: '#b45309', badgeText: 'var(--status-warning-text, #b45309)' },
+                                              { id: 'system', label: 'Info & Panduan', count: notifSystemCount },
+                                              { id: 'read', label: 'Terbaca', count: readCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' }
                                             ].map((tab) => {
                                               const isActive = (tab.id === 'all' && notifFilter === 'all' && notifCategoryFilter === 'all') ||
                                                 (tab.id === 'unread' && (notifFilter === 'unread' || notifCategoryFilter === 'unread')) ||
@@ -1876,9 +1884,13 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                       ? readCount
                                                       : notifCategoryFilter === 'security'
                                                         ? notifSecurityCount
-                                                        : notifCategoryFilter === 'system'
-                                                          ? notifSystemCount
-                                                          : totalNotificationsCount
+                                                        : notifCategoryFilter === 'support'
+                                                          ? notifSupportCount
+                                                          : notifCategoryFilter === 'billing'
+                                                            ? notifBillingCount
+                                                            : notifCategoryFilter === 'system'
+                                                              ? notifSystemCount
+                                                              : totalNotificationsCount
                                                 } termuat)</span>
                                               </button>
                                             </div>
