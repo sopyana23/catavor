@@ -126,6 +126,30 @@ func TestEmailBuilders_EscapeUserInput(t *testing.T) {
 			adOrd := &models.AdOrder{OrderNumber: payloadXSS, FinalAmount: security.MoneyFromRupiah(75000)}
 			return BuildAdOrderExpiredOrFailedEmail(payloadXSS, payloadXSS, "slug-uji", payloadXSS, adOrd, "failed")
 		}},
+		{"InvestigationNotice", func() (string, string) {
+			return BuildInvestigationNoticeEmail(payloadXSS, payloadXSS, payloadXSS, payloadXSS, "RPT-14", "slug-uji")
+		}},
+		{"AppealReceived", func() (string, string) {
+			return BuildAppealReceivedEmail(payloadXSS, payloadXSS, "TCK-14", "RPT-14", "slug-uji")
+		}},
+		{"AppealRejected", func() (string, string) {
+			return BuildAppealRejectedEmail(payloadXSS, payloadXSS, "TCK-15", "RPT-15", payloadXSS, "slug-uji")
+		}},
+		{"TicketCreated", func() (string, string) {
+			return BuildTicketCreatedEmail(payloadXSS, payloadXSS, "TCK-16", payloadXSS, payloadXSS, "slug-uji")
+		}},
+		{"AdditionalStoreWelcome", func() (string, string) {
+			return BuildAdditionalStoreWelcomeEmail(payloadXSS, payloadXSS, "slug-uji", payloadXSS, 15)
+		}},
+		{"SubscriptionRenewalH7", func() (string, string) {
+			return BuildSubscriptionRenewalReminderEmail(payloadXSS, payloadXSS, payloadXSS, payloadXSS, "slug-uji", 7)
+		}},
+		{"SubscriptionRenewalH1", func() (string, string) {
+			return BuildSubscriptionRenewalReminderEmail(payloadXSS, payloadXSS, payloadXSS, payloadXSS, "slug-uji", 1)
+		}},
+		{"PaymentRefunded", func() (string, string) {
+			return BuildPaymentRefundedEmail(payloadXSS, payloadXSS, "INV-16", payloadXSS, payloadXSS, "slug-uji")
+		}},
 	}
 
 	for _, b := range builders {
@@ -223,13 +247,19 @@ func TestEmailUnifiedTheme_ResponsiveDarkModeAndContextualCTA(t *testing.T) {
 		wantCTABg string
 	}{
 		{
-			name:      "DangerSecurityEmail",
-			html:      func() string { _, b := BuildPasswordChangedSecurityEmail("Budi", "budi@example.com", "Chrome", "1.2.3.4"); return b }(),
+			name: "DangerSecurityEmail",
+			html: func() string {
+				_, b := BuildPasswordChangedSecurityEmail("Budi", "budi@example.com", "Chrome", "1.2.3.4")
+				return b
+			}(),
 			wantCTABg: "background-color: #b91c1c",
 		},
 		{
-			name:      "EmailChangedNotice",
-			html:      func() string { _, b := BuildEmailChangedSecurityEmail("Budi", "old@example.com", "new@example.com", "Firefox", "1.2.3.4"); return b }(),
+			name: "EmailChangedNotice",
+			html: func() string {
+				_, b := BuildEmailChangedSecurityEmail("Budi", "old@example.com", "new@example.com", "Firefox", "1.2.3.4")
+				return b
+			}(),
 			wantCTABg: "background-color: #b91c1c",
 		},
 		{
@@ -248,8 +278,11 @@ func TestEmailUnifiedTheme_ResponsiveDarkModeAndContextualCTA(t *testing.T) {
 			wantCTABg: "background-color: #047857",
 		},
 		{
-			name:      "TransitionWarningNoRGBA",
-			html:      func() string { _, b := BuildSubscriptionTransitionExecutedEmail("Toko Uji", "Gratis", 15, 4, "toko-uji"); return b }(),
+			name: "TransitionWarningNoRGBA",
+			html: func() string {
+				_, b := BuildSubscriptionTransitionExecutedEmail("Toko Uji", "Gratis", 15, 4, "toko-uji")
+				return b
+			}(),
 			wantCTABg: "background-color: #0f172a",
 		},
 		{

@@ -34,6 +34,8 @@ type Store struct {
 	PlanStatus                    string         `gorm:"size:50;default:'active'" json:"plan_status"` // active | grace_period | expired
 	PlanExpiresAt                 *time.Time     `gorm:"index:idx_stores_plan_expires_at" json:"plan_expires_at,omitempty"`
 	GracePeriodUntil              *time.Time     `json:"grace_period_until,omitempty"`
+	PlanH7RemindedAt              *time.Time     `json:"plan_h7_reminded_at,omitempty"`
+	PlanH1RemindedAt              *time.Time     `json:"plan_h1_reminded_at,omitempty"`
 	StorageUsedBytes              int64          `gorm:"default:0" json:"storage_used_bytes"`
 	ViewCount                     int64          `gorm:"default:0;index" json:"view_count"`
 	TotalActionsCount             int64          `gorm:"default:0" json:"total_actions_count"`
@@ -62,6 +64,10 @@ type Store struct {
 	DormancyWarning2SentAt        *time.Time     `json:"dormancy_warning2_sent_at,omitempty"`
 	DormancySuspendedAt           *time.Time     `json:"dormancy_suspended_at,omitempty"`
 	DormancyBannedAt              *time.Time     `json:"dormancy_banned_at,omitempty"`
+	SuspendedUntil                *time.Time     `gorm:"index:idx_stores_suspended_until" json:"suspended_until,omitempty"`
+	StrikeCount                   int            `gorm:"default:0;index:idx_stores_strike_count" json:"strike_count"`
+	StrikeAcknowledgedCount       int            `gorm:"default:0" json:"strike_acknowledged_count"`
+	LastStrikeAt                  *time.Time     `json:"last_strike_at,omitempty"`
 	SuspensionReason              string         `gorm:"size:100;default:'none';index" json:"suspension_reason,omitempty"` // none | dormancy | moderation_violation
 	IsSuspended                   bool           `gorm:"default:false;index" json:"is_suspended"`
 	IsBlacklisted                 bool           `gorm:"default:false;index" json:"is_blacklisted"`

@@ -2,6 +2,7 @@ package services
 
 import (
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"fmt"
 	"strings"
 	"time"
@@ -229,14 +230,15 @@ func EnsureStoreOnboardingNotifications(db *gorm.DB, store *models.Store, pendin
 				UpdatedAt:             now,
 			}
 		case "pro_starter":
+			starterQuotaLabel := formatEmailQuotaItems(maxItems)
 			welcomeNotif = models.Notification{
 				ID:             fmt.Sprintf("notif_welcome_%d", store.ID),
 				TargetType:     "single_store",
 				TargetID:       store.ID,
 				Title:          "Selamat Datang di Paket Pro Starter Catavor",
 				Category:       "LANGGANAN",
-				Message:        "Katalog Anda kini aktif di Pro Starter dengan kuota 150 produk, optimasi foto WebP HD otomatis, bebas iklan sponsor, dan Lencana Terverifikasi.",
-				DetailContent:  fmt.Sprintf("Selamat datang di Catavor! Toko \"%s\" Anda aktif pada paket Pro Starter.\n\nKeunggulan yang langsung terbuka:\n• Kuota Produk: 150 item aktif dengan hingga 10 foto HD per item (optimasi WebP otomatis).\n• 100%% bebas iklan sponsor di seluruh etalase katalog toko.\n• Lencana Terverifikasi dan prioritas di direktori pencarian.", store.StoreTitle),
+				Message:        fmt.Sprintf("Katalog Anda kini aktif di Pro Starter dengan kuota %s, optimasi foto WebP HD otomatis, bebas iklan sponsor, dan Lencana Terverifikasi.", starterQuotaLabel),
+				DetailContent:  fmt.Sprintf("Selamat datang di Catavor! Toko \"%s\" Anda aktif pada paket Pro Starter.\n\nKeunggulan yang langsung terbuka:\n• Kuota Produk: %s aktif dengan hingga 10 foto HD per item (optimasi WebP otomatis).\n• 100%% bebas iklan sponsor di seluruh etalase katalog toko.\n• Lencana Terverifikasi dan prioritas di direktori pencarian.", store.StoreTitle, starterQuotaLabel),
 				Type:           "success",
 				ActionEnabled:  true,
 				ActionType:     "detail",
@@ -443,9 +445,9 @@ func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionO
 	_, storeTz := ResolveStoreLocation(store)
 	validUntil := "30 hari ke depan"
 	if expiresAt != nil && !expiresAt.IsZero() {
-		validUntil = FormatTimestampInTimezone(*expiresAt, storeTz, "02 January 2006 15:04")
+		validUntil = FormatIndonesianDateTime(*expiresAt, storeTz)
 	} else if store.PlanExpiresAt != nil && !store.PlanExpiresAt.IsZero() {
-		validUntil = FormatTimestampInTimezone(*store.PlanExpiresAt, storeTz, "02 January 2006 15:04")
+		validUntil = FormatIndonesianDateTime(*store.PlanExpiresAt, storeTz)
 	}
 
 	channelLabel := FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
@@ -968,4 +970,42 @@ func DispatchSubscriptionLifecycleInApp(db *gorm.DB, storeID uint, notifID, titl
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}, true)
+}
+
+// DispatchPaymentRefunded sends a transactional refund confirmation email and in-app notification to the merchant.
+func DispatchPaymentRefunded(db *gorm.DB, storeID uint, orderNumber, itemLabel string, amount security.Money, linkSubTab string) {
+	if db == nil || storeID == 0 || strings.TrimSpace(orderNumber) == "" {
+		return
+	}
+	store, user := loadStoreAndOwner(db, storeID)
+	if store == nil {
+		return
+	}
+	now := time.Now().UTC()
+	amountStr := formatEmailRupiah(amount)
+	if strings.TrimSpace(linkSubTab) == "" {
+		linkSubTab = "subscription"
+	}
+	_, _ = CreateStoreSystemNotification(db, models.Notification{
+		ID:             fmt.Sprintf("notif_refund_%s_%d", strings.ToLower(strings.TrimSpace(orderNumber)), store.ID),
+		TargetType:     "single_store",
+		TargetID:       store.ID,
+		Title:          fmt.Sprintf("Pengembalian Dana (Refund) Invoice %s", orderNumber),
+		Category:       "TAGIHAN",
+		Message:        fmt.Sprintf("Transaksi %s sebesar %s untuk katalog \"%s\" telah diproses pengembalian dananya (Refunded).", orderNumber, amountStr, store.StoreTitle),
+		DetailContent:  fmt.Sprintf("Konfirmasi Pengembalian Dana (Refund):\n- Nomor Invoice: %s\n- Layanan: %s\n- Nominal Refund: %s\n- Status: REFUNDED\n\nEstimasi dana masuk ke metode pembayaran asal mengikuti kanal pembayaran terkait (1-7 hari kerja).", orderNumber, itemLabel, amountStr),
+		Type:           "info",
+		ActionEnabled:  true,
+		ActionType:     "detail",
+		LinkSubTab:     linkSubTab,
+		ActionLabel:    "Lihat Riwayat Tagihan ->",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+
+	if user != nil && strings.TrimSpace(user.Email) != "" {
+		subj, body := BuildPaymentRefundedEmail(user.Name, store.StoreTitle, orderNumber, itemLabel, amountStr, store.Slug)
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "payment_refunded", orderNumber)
+	}
 }

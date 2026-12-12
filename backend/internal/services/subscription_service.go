@@ -392,6 +392,25 @@ func UpdateSubscriptionPlan(db *gorm.DB, rawCode string, req AdminUpdatePlanRequ
 			},
 		}
 
+		// Sync stale numeric quota text in features/description when max_items changes (prevents 150 vs 200 desync)
+		if existing.MaxItems > 0 && req.MaxItems > 0 && existing.MaxItems != req.MaxItems {
+			oldNum := fmt.Sprintf("%d", existing.MaxItems)
+			newNum := fmt.Sprintf("%d", req.MaxItems)
+			syncedFeatures := make([]models.PlanFeatureItem, len(cleanFeatures))
+			for i, f := range cleanFeatures {
+				lowerF := strings.ToLower(f.Label)
+				if strings.Contains(f.Label, oldNum) && (strings.Contains(lowerF, "item") || strings.Contains(lowerF, "produk") || strings.Contains(lowerF, "kuota")) {
+					f.Label = strings.ReplaceAll(f.Label, oldNum, newNum)
+				}
+				syncedFeatures[i] = f
+			}
+			featuresJSON = encodeDefaultPlanFeatures(syncedFeatures)
+			lowerDesc := strings.ToLower(desc)
+			if strings.Contains(desc, oldNum) && (strings.Contains(lowerDesc, "item") || strings.Contains(lowerDesc, "produk") || strings.Contains(lowerDesc, "kuota")) {
+				desc = strings.ReplaceAll(desc, oldNum, newNum)
+			}
+		}
+
 		existing.Name = name
 		existing.BadgeLabel = badge
 		existing.Description = desc
@@ -944,7 +963,8 @@ func ScheduleStoreDowngrade(db *gorm.DB, storeID uint, targetPlanCode string) (*
 		if err := db.First(&user, store.UserID).Error; err == nil && user.Email != "" {
 			effectiveDateStr := "akhir periode aktif saat ini"
 			if store.PlanExpiresAt != nil {
-				effectiveDateStr = store.PlanExpiresAt.Format("02 January 2006")
+				_, storeTz := ResolveStoreLocation(&store)
+				effectiveDateStr = FormatIndonesianDate(*store.PlanExpiresAt, storeTz)
 			}
 
 			nowKey := time.Now().UTC().Format("2006010215")
@@ -1014,18 +1034,39 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 		}
 	}
 
-	// 1. Advance H-3 Renewal Reminder Scan (3 days before expiration — deduplicated permanently per expiry cycle!)
-	h3Threshold := now.Add(72 * time.Hour)
-	var expiringStores []models.Store
-	if err := db.Where("plan != ? AND plan_status = ? AND plan_expires_at IS NOT NULL AND plan_expires_at > ? AND plan_expires_at <= ?", "free", "active", now, h3Threshold).Find(&expiringStores).Error; err == nil {
-		for _, store := range expiringStores {
+	// 1. Advance Renewal Reminder Scans (H-7, H-3, and H-1 before expiration — deduplicated per expiry cycle!)
+	type reminderStage struct {
+		days     int
+		window   time.Duration
+		minRem   time.Duration
+		tag      string
+		category string
+		col      string
+	}
+	reminderStages := []reminderStage{
+		{days: 7, window: 7 * 24 * time.Hour, minRem: 72 * time.Hour, tag: "h7", category: "subscription_renewal_reminder_h7", col: "plan_h7_reminded_at"},
+		{days: 3, window: 72 * time.Hour, minRem: 0, tag: "h3", category: "subscription_renewal_reminder_h3", col: ""},
+		{days: 1, window: 24 * time.Hour, minRem: 0, tag: "h1", category: "subscription_renewal_reminder_h1", col: "plan_h1_reminded_at"},
+	}
+
+	for _, stg := range reminderStages {
+		upperBound := now.Add(stg.window)
+		lowerBound := now.Add(stg.minRem)
+		var stageStores []models.Store
+		q := db.Where("plan != ? AND plan_status = ? AND plan_expires_at IS NOT NULL AND plan_expires_at > ? AND plan_expires_at <= ?", "free", "active", lowerBound, upperBound)
+		if stg.col != "" {
+			q = q.Where(stg.col+" IS NULL OR "+stg.col+" < ?", now.Add(-15*24*time.Hour))
+		}
+		if err := q.Find(&stageStores).Error; err != nil {
+			continue
+		}
+		for _, store := range stageStores {
 			if store.PlanExpiresAt == nil {
 				continue
 			}
 			targetPlanCode := strings.ToLower(strings.TrimSpace(store.Plan))
 			if store.NextPlanCode != nil && strings.TrimSpace(*store.NextPlanCode) != "" {
 				cand := strings.ToLower(strings.TrimSpace(*store.NextPlanCode))
-				// Hanya tampilkan NextPlanCode bila valid dan lebih rendah dari paket saat ini.
 				currP, okCurr := planMap[targetPlanCode]
 				candP, okCand := planMap[cand]
 				if okCurr && okCand && candP.SortOrder < currP.SortOrder {
@@ -1045,15 +1086,19 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 
 			var user models.User
 			if err := db.First(&user, store.UserID).Error; err == nil && user.Email != "" {
-				expStr := store.PlanExpiresAt.Format("02 January 2006")
-				refID := fmt.Sprintf("store_%d_h3_%s", store.ID, store.PlanExpiresAt.Format("20060102"))
-				subj, body := BuildSubscriptionRenewalReminderH3Email(store.StoreTitle, targetName, targetPrice, expStr, store.Slug)
-				_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_renewal_reminder_h3", refID)
+				_, storeTz := ResolveStoreLocation(&store)
+				expStr := FormatIndonesianDate(*store.PlanExpiresAt, storeTz)
+				refID := fmt.Sprintf("store_%d_%s_%s", store.ID, stg.tag, FormatWIB(*store.PlanExpiresAt, "20060102"))
+				subj, body := BuildSubscriptionRenewalReminderEmail(store.StoreTitle, targetName, targetPrice, expStr, store.Slug, stg.days)
+				_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Billing", subj, body, stg.category, refID)
 				DispatchSubscriptionLifecycleInApp(db, store.ID, fmt.Sprintf("notif_%s", refID),
-					fmt.Sprintf("Pengingat H-3: Paket Berakhir %s", expStr), "LANGGANAN",
-					fmt.Sprintf("Masa aktif paket toko \"%s\" berakhir dalam 3 hari (%s). Lanjutkan ke %s (%s) atau biarkan berakhir tanpa auto-debit.", store.StoreTitle, expStr, targetName, targetPrice),
+					fmt.Sprintf("Pengingat H-%d: Paket Berakhir %s", stg.days, expStr), "LANGGANAN",
+					fmt.Sprintf("Masa aktif paket toko \"%s\" berakhir dalam %d hari (%s). Lanjutkan ke %s (%s) atau biarkan berakhir tanpa auto-debit.", store.StoreTitle, stg.days, expStr, targetName, targetPrice),
 					fmt.Sprintf("Masa aktif paket akan berakhir pada %s. Platform tidak melakukan auto-debit. Silakan selesaikan pembayaran melalui menu Langganan bila ingin melanjutkan.", expStr),
 					"warning", "Kelola Perpanjangan ->")
+				if stg.col != "" {
+					_ = db.Model(&models.Store{}).Where("id = ?", store.ID).Update(stg.col, now).Error
+				}
 			}
 		}
 	}
@@ -1092,9 +1137,10 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 				if cp, ok := planMap[strings.ToLower(strings.TrimSpace(store.Plan))]; ok {
 					pName = cp.Name
 				}
-				graceStr := graceEnd.Format("02 January 2006")
+				_, storeTz := ResolveStoreLocation(&store)
+				graceStr := FormatIndonesianDate(graceEnd, storeTz)
 				subj, body := BuildSubscriptionGracePeriodEmail(store.StoreTitle, pName, graceStr, store.Slug)
-				refID := fmt.Sprintf("store_%d_grace_%s", store.ID, graceEnd.Format("20060102"))
+				refID := fmt.Sprintf("store_%d_grace_%s", store.ID, FormatWIB(graceEnd, "20060102"))
 				_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_grace_period", refID)
 				DispatchSubscriptionLifecycleInApp(db, store.ID, fmt.Sprintf("notif_%s", refID),
 					"Masa Tenggang Langganan 7 Hari Dimulai", "LANGGANAN",
@@ -1546,7 +1592,8 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 	}
 	baseFinalAmount := netAfterProration.Sub(discountAmount).ClampZero()
 
-	orderNumber := fmt.Sprintf("INV-SUB-%s-%04d-%04d", time.Now().Format("20060102150405"), storeID%10000, (time.Now().Nanosecond()/1000)%10000)
+	nowWIB := NowWIB()
+	orderNumber := fmt.Sprintf("INV-SUB-%s-%04d-%04d", nowWIB.Format("20060102150405"), storeID%10000, (nowWIB.Nanosecond()/1000)%10000)
 
 	// Server-authoritative payment_mode & enabled channel enforcement
 	var serverFamily, paymentMode, paymentMethod string
@@ -2185,7 +2232,8 @@ func CancelStoreDowngrade(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
 		}
 		effectiveDateStr := "akhir periode aktif"
 		if store.PlanExpiresAt != nil {
-			effectiveDateStr = store.PlanExpiresAt.Format("02 January 2006")
+			_, storeTz := ResolveStoreLocation(&store)
+			effectiveDateStr = FormatIndonesianDate(*store.PlanExpiresAt, storeTz)
 		}
 		subj, body := BuildSubscriptionDowngradeCancelledEmail(store.StoreTitle, currName, effectiveDateStr, store.Slug)
 		nowKey := time.Now().UTC().Format("2006010215")

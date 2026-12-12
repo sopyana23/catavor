@@ -3,9 +3,11 @@ package services
 import (
 	"crypto/tls"
 	"fmt"
+	"html"
 	"net"
 	"net/smtp"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -103,8 +105,60 @@ func sanitizeHeaderValue(s string) string {
 	return strings.TrimSpace(b.String())
 }
 
-// buildEmailMessage menyusun pesan SMTP lengkap (header + body). Dipisah dari
-// SendHTMLEmail agar penyusunan header bisa diuji tanpa server SMTP.
+var (
+	reEmailStyleBlock     = regexp.MustCompile(`(?is)<style[^>]*>.*?</style>`)
+	reEmailScriptBlock    = regexp.MustCompile(`(?is)<script[^>]*>.*?</script>`)
+	reEmailCommentBlock   = regexp.MustCompile(`(?is)<!--.*?-->`)
+	reEmailPreheaderBlock = regexp.MustCompile(`(?is)<div[^>]*data-catavor-preheader[^>]*>.*?</div>`)
+	reEmailAnchor         = regexp.MustCompile(`(?is)<a[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>`)
+	reEmailBlockBreak     = regexp.MustCompile(`(?is)<(?:br\s*/?|/p|/div|/tr|/li|/h[1-6])>`)
+	reEmailAnyTag         = regexp.MustCompile(`(?s)<[^>]+>`)
+	reEmailMultiSpace     = regexp.MustCompile(`[ \t\r]+`)
+	reEmailMultiNewline   = regexp.MustCompile(`\n{3,}`)
+)
+
+// htmlToPlainText derives a clean, readable text/plain fallback from HTML email bodies.
+func htmlToPlainText(htmlBody string) string {
+	s := reEmailStyleBlock.ReplaceAllString(htmlBody, "")
+	s = reEmailScriptBlock.ReplaceAllString(s, "")
+	s = reEmailPreheaderBlock.ReplaceAllString(s, "")
+	s = reEmailCommentBlock.ReplaceAllString(s, "")
+	s = reEmailAnchor.ReplaceAllStringFunc(s, func(match string) string {
+		sub := reEmailAnchor.FindStringSubmatch(match)
+		if len(sub) < 3 {
+			return match
+		}
+		href := strings.TrimSpace(html.UnescapeString(sub[1]))
+		label := strings.TrimSpace(reEmailAnyTag.ReplaceAllString(sub[2], ""))
+		label = strings.TrimSpace(html.UnescapeString(label))
+		if label == "" {
+			return href
+		}
+		if href == "" || strings.EqualFold(label, href) {
+			return label
+		}
+		return fmt.Sprintf("%s (%s)", label, href)
+	})
+	s = reEmailBlockBreak.ReplaceAllString(s, "\n")
+	s = reEmailAnyTag.ReplaceAllString(s, " ")
+	s = html.UnescapeString(s)
+	s = strings.ReplaceAll(s, "\u00a0", " ")
+	s = strings.ReplaceAll(s, "\u200c", "")
+	s = reEmailMultiSpace.ReplaceAllString(s, " ")
+
+	lines := strings.Split(s, "\n")
+	cleanLines := make([]string, 0, len(lines))
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		cleanLines = append(cleanLines, trimmed)
+	}
+	joined := strings.Join(cleanLines, "\n")
+	joined = reEmailMultiNewline.ReplaceAllString(joined, "\n\n")
+	return strings.TrimSpace(joined)
+}
+
+// buildEmailMessage menyusun pesan SMTP multipart/alternative lengkap (header + text/plain + text/html).
+// Dipisah dari SendHTMLEmail agar penyusunan header & MIME bisa diuji tanpa server SMTP.
 func buildEmailMessage(cfg MailConfig, toEmail, subject, fromName, htmlBody string) []byte {
 	if fromName == "" {
 		fromName = cfg.FromName
@@ -119,6 +173,11 @@ func buildEmailMessage(cfg MailConfig, toEmail, subject, fromName, htmlBody stri
 	}
 	msgID := fmt.Sprintf("<%s@%s>", uuid.New().String(), msgDomain)
 	dateHdr := time.Now().UTC().Format(time.RFC1123Z)
+	boundary := "catavor-alt-" + strings.ReplaceAll(uuid.New().String(), "-", "")
+	plainBody := htmlToPlainText(htmlBody)
+	if plainBody == "" {
+		plainBody = sanitizeHeaderValue(subject)
+	}
 
 	return []byte(fmt.Sprintf("From: %s\r\n"+
 		"To: %s\r\n"+
@@ -126,8 +185,28 @@ func buildEmailMessage(cfg MailConfig, toEmail, subject, fromName, htmlBody stri
 		"Date: %s\r\n"+
 		"Message-ID: %s\r\n"+
 		"MIME-Version: 1.0\r\n"+
-		"Content-Type: text/html; charset=UTF-8\r\n\r\n"+
-		"%s", headerFrom, sanitizeHeaderValue(toEmail), sanitizeHeaderValue(subject), dateHdr, msgID, htmlBody))
+		"Content-Type: multipart/alternative; boundary=\"%s\"\r\n\r\n"+
+		"--%s\r\n"+
+		"Content-Type: text/plain; charset=UTF-8\r\n"+
+		"Content-Transfer-Encoding: 8bit\r\n\r\n"+
+		"%s\r\n\r\n"+
+		"--%s\r\n"+
+		"Content-Type: text/html; charset=UTF-8\r\n"+
+		"Content-Transfer-Encoding: 8bit\r\n\r\n"+
+		"%s\r\n"+
+		"--%s--\r\n",
+		headerFrom,
+		sanitizeHeaderValue(toEmail),
+		sanitizeHeaderValue(subject),
+		dateHdr,
+		msgID,
+		boundary,
+		boundary,
+		plainBody,
+		boundary,
+		htmlBody,
+		boundary,
+	))
 }
 
 func sendSMTPWithTimeout(addr, host, from, to string, msg []byte, auth smtp.Auth) error {

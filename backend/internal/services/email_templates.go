@@ -357,6 +357,12 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
 		subtitleBlock = fmt.Sprintf(`<p class="header-sub" style="margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.5; font-weight: 400;">%s</p>`, html.EscapeString(subtitle))
 	}
 
+	preheaderText := strings.TrimSpace(subtitle)
+	if preheaderText == "" {
+		preheaderText = strings.TrimSpace(title)
+	}
+	preheaderBlock := fmt.Sprintf(`<div data-catavor-preheader="true" style="display:none;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#f4f5f7;">%s&#847; &zwnj; &nbsp; &#8199; &shy; &#847; &zwnj; &nbsp; &#8199; &shy; &#847; &zwnj; &nbsp; &#8199; &shy; &#847; &zwnj; &nbsp; &#8199; &shy;</div>`, html.EscapeString(preheaderText))
+
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html lang="id" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
@@ -590,6 +596,7 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
   </style>
 </head>
 <body class="email-body" style="margin: 0; padding: 0; background-color: #f4f5f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #1e293b;">
+  %s
   <!-- Outer Table Container -->
   <table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" class="outer-wrap" style="background-color: #f4f5f7; padding: 24px 12px; margin: 0; width: 100%%;">
     <tr>
@@ -652,7 +659,7 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
     </tr>
   </table>
 </body>
-</html>`, html.EscapeString(title), html.EscapeString(title), subtitleBlock, pillBlock, mainContent, ctaHTML, html.EscapeString(noticeHeading), copyrightLine)
+</html>`, html.EscapeString(title), preheaderBlock, html.EscapeString(title), subtitleBlock, pillBlock, mainContent, ctaHTML, html.EscapeString(noticeHeading), copyrightLine)
 }
 
 // BuildBannedEmail creates a high-end corporate compliance notice when a single store catalog is permanently banned.
@@ -660,6 +667,16 @@ func BuildBannedEmail(storeTitle, reasonLabel, adminNotes, reportNumber, userEma
 	subject = fmt.Sprintf("[Catavor Kepatuhan] Keputusan Penonaktifan Permanen Profil Katalog '%s' - #%s", storeTitle, reportNumber)
 	title := "Penonaktifan Permanen Profil Katalog"
 	subtitle := fmt.Sprintf("Surat Keputusan Resmi Tim Kepatuhan & Keamanan #%s", reportNumber)
+
+	banRows := []emailLedgerRow{
+		{Label: "Nomor Berkas", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+		{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
+		{Label: "Kategori Pelanggaran", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b91c1c"},
+	}
+	if cleanReason := strings.TrimSpace(adminNotes); cleanReason != "" {
+		banRows = append(banRows, emailLedgerRow{Label: "Alasan Resmi", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(cleanReason))})
+	}
+	banRows = append(banRows, emailLedgerRow{Label: "Status", ValueHTML: "DIBLOKIR PERMANEN (BANNED)", ValueColor: "#be123c"})
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo Rekan Pengelola <strong>%s</strong>,</p>
@@ -669,25 +686,19 @@ func BuildBannedEmail(storeTitle, reasonLabel, adminNotes, reportNumber, userEma
 
 	%s
 
-	<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #475569;">Nama slug katalog ini telah dinonaktifkan dari akses publik demi menjaga integritas ekosistem komunitas. Jika Anda memiliki pertanyaan atau memerlukan klarifikasi, Anda dapat mengakses menu Pusat Bantuan di Portal Pengelola.</p>
+	<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #475569;">Nama slug katalog ini dikunci secara permanen dan tidak dapat digunakan kembali demi menjaga integritas ekosistem komunitas. Untuk mengajukan keberatan resmi atau klarifikasi, kirimkan nomor berkas Anda ke <strong>hello@catavor.com</strong> atau buka halaman rincian di Portal Katalog.</p>
 	`,
 		html.EscapeString(storeTitle),
 		html.EscapeString(reportNumber),
-		buildEmailLedgerCard([]emailLedgerRow{
-			{Label: "Nomor Berkas", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
-			{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
-			{Label: "Pelanggaran", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b91c1c"},
-			{Label: "Catatan Resmi", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
-			{Label: "Status", ValueHTML: "DITUTUP PERMANEN (BANNED)", ValueColor: "#be123c"},
-		}),
-		buildEmailCalloutBox("info", "Pemberitahuan Status Akun & Profil Lain Anda", fmt.Sprintf(
-			`Sanksi penonaktifan ini <strong>berlaku khusus untuk profil katalog "%s"</strong>. Akun kepemilikan Anda (<em>%s</em>) serta <strong>seluruh profil katalog bisnis Anda yang lain tetap aman, aktif, dan dapat dikelola normal</strong> tanpa hambatan di platform Catavor.`,
+		buildEmailLedgerCard(banRows),
+		buildEmailCalloutBox("warning", "Dampak pada Akun & Pembuatan Katalog Baru", fmt.Sprintf(
+			`Sanksi penonaktifan permanen berlaku pada profil katalog <strong>"%s"</strong>. Katalog aktif Anda yang lain (bila ada) tetap dapat diakses, namun <strong>pembuatan katalog baru pada akun %s diblokir</strong> selama akun tercatat memiliki katalog yang diblokir permanen.`,
 			html.EscapeString(storeTitle),
 			html.EscapeString(userEmail),
 		)),
 	)
 
-	bodyHTML = wrapEmailLayout("KEPUTUSAN KEPATUHAN", "#be123c", title, subtitle, mainContent, "Buka Portal Katalog Catavor", "/catalogs")
+	bodyHTML = wrapEmailLayout("KEPUTUSAN KEPATUHAN", "#be123c", title, subtitle, mainContent, "Lihat Rincian di Portal Katalog", "/catalogs")
 	return
 }
 
@@ -699,6 +710,14 @@ func BuildSuspendedEmail(storeTitle, reasonLabel, adminNotes, reportNumber, stor
 
 	appealURL := fmt.Sprintf("/%s/admin/help", storeSlug)
 
+	suspRows := []emailLedgerRow{
+		{Label: "Nomor Berkas", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+		{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
+		{Label: "Kategori Pelanggaran", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b45309"},
+	}
+	if cleanReason := strings.TrimSpace(adminNotes); cleanReason != "" {
+		suspRows = append(suspRows, emailLedgerRow{Label: "Alasan Resmi", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(cleanReason))})
+	}
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo Pengelola Katalog <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Kami menginformasikan bahwa profil katalog Anda saat ini sedang <strong>dinonaktifkan sementara (Suspended)</strong> oleh Tim Kepatuhan Catavor guna menindaklanjuti laporan nomor <strong>#%s</strong>.</p>
@@ -714,12 +733,7 @@ func BuildSuspendedEmail(storeTitle, reasonLabel, adminNotes, reportNumber, stor
 	`,
 		html.EscapeString(storeTitle),
 		html.EscapeString(reportNumber),
-		buildEmailLedgerCard([]emailLedgerRow{
-			{Label: "Nomor Berkas", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
-			{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
-			{Label: "Alasan", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#b45309"},
-			{Label: "Catatan", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
-		}),
+		buildEmailLedgerCard(suspRows),
 	)
 
 	bodyHTML = wrapEmailLayout("PENANGGUHAN OPERASIONAL", "#c2410c", title, subtitle, mainContent, "Ajukan Banding Kepatuhan Resmi", appealURL)
@@ -762,6 +776,14 @@ func BuildWarningEmail(storeTitle, targetEntityName, reasonLabel, adminNotes, re
 
 	reviewURL := fmt.Sprintf("/%s/admin/items", storeSlug)
 
+	warnRows := []emailLedgerRow{
+		{Label: "Nomor Berkas", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+		{Label: "Entitas", ValueHTML: html.EscapeString(targetEntityName)},
+		{Label: "Kategori Pelanggaran", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#92400e"},
+	}
+	if cleanReason := strings.TrimSpace(adminNotes); cleanReason != "" {
+		warnRows = append(warnRows, emailLedgerRow{Label: "Alasan Resmi", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(cleanReason))})
+	}
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
 	<p style="margin: 0 0 16px 0;">Tim Kepatuhan Catavor telah meninjau laporan masyarakat dan menemukan indikasi ketidaksesuaian konten pada entitas: <strong>%s</strong>.</p>
@@ -772,11 +794,7 @@ func BuildWarningEmail(storeTitle, targetEntityName, reasonLabel, adminNotes, re
 	`,
 		html.EscapeString(storeTitle),
 		html.EscapeString(targetEntityName),
-		buildEmailLedgerCard([]emailLedgerRow{
-			{Label: "Entitas", ValueHTML: html.EscapeString(targetEntityName)},
-			{Label: "Kategori Isu", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#92400e"},
-			{Label: "Catatan", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(adminNotes))},
-		}),
+		buildEmailLedgerCard(warnRows),
 	)
 
 	bodyHTML = wrapEmailLayout("PERINGATAN RESMI", "#a16207", title, subtitle, mainContent, "Tinjau Item di Inventaris", reviewURL)
@@ -856,7 +874,8 @@ func BuildReporterReceivedEmail(reportNumber, targetType, targetName, storeTitle
 			"Identitas dan alamat email Anda sepenuhnya dirahasiakan oleh sistem. Kami tidak akan pernah membagikan data pribadi Anda kepada pihak yang dilaporkan."),
 	)
 
-	bodyHTML = wrapEmailLayout("TANDA TERIMA LAPORAN", "#0284c7", title, subtitle, mainContent, "", "")
+	statusHelpURL := fmt.Sprintf("/?ref=%s#bantuan", url.QueryEscape(reportNumber))
+	bodyHTML = wrapEmailLayout("TANDA TERIMA LAPORAN", "#0284c7", title, subtitle, mainContent, "Lihat Panduan & Status Laporan", statusHelpURL)
 	return
 }
 
@@ -922,7 +941,8 @@ func BuildReporterOutcomeEmail(reportNumber, targetType, targetName, storeTitle,
 			}),
 		)
 
-		bodyHTML = wrapEmailLayout("TINDAKAN DIAMBIL", "#059669", title, subtitle, mainContent, "", "")
+		statusOutcomeURL := fmt.Sprintf("/?ref=%s", url.QueryEscape(reportNumber))
+		bodyHTML = wrapEmailLayout("TINDAKAN DIAMBIL", "#059669", title, subtitle, mainContent, "Kunjungi Portal Catavor", statusOutcomeURL)
 		return
 	}
 
@@ -955,7 +975,8 @@ func BuildReporterOutcomeEmail(reportNumber, targetType, targetName, storeTitle,
 		}),
 	)
 
-	bodyHTML = wrapEmailLayout("HASIL PENINJAUAN", "#475569", title, subtitle, mainContent, "", "")
+	statusDismissedURL := fmt.Sprintf("/?ref=%s", url.QueryEscape(reportNumber))
+	bodyHTML = wrapEmailLayout("HASIL PENINJAUAN", "#475569", title, subtitle, mainContent, "Kunjungi Portal Catavor", statusDismissedURL)
 	return
 }
 
@@ -1190,12 +1211,11 @@ func nl2br(text string) string {
 
 // BuildPasswordChangedSecurityEmail creates a transactional security alert when an account's password is created or updated.
 func BuildPasswordChangedSecurityEmail(userName, userEmail, deviceName, ipAddress string) (subject string, bodyHTML string) {
-	subject = "[Pemberitahuan Keamanan] Kata Sandi Akun Catavor Anda Telah Berhasil Diperbarui"
+	subject = "[Catavor Keamanan] Kata Sandi Akun Anda Telah Berhasil Diperbarui"
 	title := "Kata Sandi Akun Anda Berhasil Diperbarui"
 	subtitle := "Pemberitahuan resmi aktivitas keamanan kredensial akun pengelola Catavor"
 
-	wibLocation := time.FixedZone("WIB", 7*3600)
-	timeStr := time.Now().In(wibLocation).Format("02 January 2006, 15:04 WIB")
+	timeStr := FormatIndonesianDateTime(time.Now().UTC(), DefaultStoreTimezone)
 
 	if deviceName == "" {
 		deviceName = "Peramban Web / Tidak Diketahui"
@@ -1233,12 +1253,11 @@ func BuildPasswordChangedSecurityEmail(userName, userEmail, deviceName, ipAddres
 
 // BuildNewDeviceLoginSecurityEmail creates a transactional security alert when an account logs in from an unrecognized device or browser.
 func BuildNewDeviceLoginSecurityEmail(userName, userEmail, deviceName, ipAddress string) (subject string, bodyHTML string) {
-	subject = "[Pemberitahuan Keamanan] Login Baru Terdeteksi pada Akun Catavor Anda"
+	subject = "[Catavor Keamanan] Login Baru Terdeteksi pada Akun Anda"
 	title := "Aktivitas Login Baru Terdeteksi"
 	subtitle := "Sistem mendeteksi sesi masuk dari peramban atau perangkat baru"
 
-	wibLocation := time.FixedZone("WIB", 7*3600)
-	timeStr := time.Now().In(wibLocation).Format("02 January 2006, 15:04 WIB")
+	timeStr := FormatIndonesianDateTime(time.Now().UTC(), DefaultStoreTimezone)
 
 	if deviceName == "" {
 		deviceName = "Peramban Web / Tidak Diketahui"
@@ -1337,16 +1356,28 @@ func BuildSubscriptionDowngradeCancelledEmail(storeTitle, currentPlanName, effec
 	return
 }
 
-// BuildSubscriptionRenewalReminderH3Email creates an advance billing reminder email 3 days before expiration.
-func BuildSubscriptionRenewalReminderH3Email(storeTitle, targetPlanName, targetPlanPrice, expirationDateStr, storeSlug string) (subject string, bodyHTML string) {
-	subject = fmt.Sprintf("[Catavor Pengingat] Masa Aktif Langganan Toko '%s' Berakhir dalam 3 Hari", storeTitle)
-	title := "Masa Aktif Paket Berakhir dalam 3 Hari"
+// BuildSubscriptionRenewalReminderEmail creates an advance billing reminder email (H-7, H-3, or H-1) before expiration.
+func BuildSubscriptionRenewalReminderEmail(storeTitle, targetPlanName, targetPlanPrice, expirationDateStr, storeSlug string, daysRemaining int) (subject string, bodyHTML string) {
+	if daysRemaining <= 0 {
+		daysRemaining = 1
+	}
+	dayWord := fmt.Sprintf("%d Hari", daysRemaining)
+	badgeColor := "#f59e0b"
+	badgeLabel := fmt.Sprintf("PENGINGAT H-%d", daysRemaining)
+	if daysRemaining <= 1 {
+		badgeColor = "#dc2626"
+	} else if daysRemaining >= 7 {
+		badgeColor = "#0284c7"
+	}
+
+	subject = fmt.Sprintf("[Catavor Pengingat] Masa Aktif Langganan Toko '%s' Berakhir dalam %s", storeTitle, dayWord)
+	title := fmt.Sprintf("Masa Aktif Paket Berakhir dalam %s", dayWord)
 	subtitle := fmt.Sprintf("Persiapan siklus langganan berikutnya untuk '%s'", storeTitle)
 	adminSubURL := subscriptionStoreAdminURL(storeSlug)
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
-	<p style="margin: 0 0 16px 0;">Masa aktif paket langganan berbayar Anda akan berakhir pada <strong>%s</strong> (3 hari lagi).</p>
+	<p style="margin: 0 0 16px 0;">Masa aktif paket langganan berbayar Anda akan berakhir pada <strong>%s</strong> (%d hari lagi).</p>
 
 	%s
 
@@ -1354,6 +1385,7 @@ func BuildSubscriptionRenewalReminderH3Email(storeTitle, targetPlanName, targetP
 	`,
 		html.EscapeString(storeTitle),
 		html.EscapeString(expirationDateStr),
+		daysRemaining,
 		buildEmailLedgerCard([]emailLedgerRow{
 			{Label: "Paket Siklus Berikutnya", ValueHTML: html.EscapeString(targetPlanName), ValueColor: "#1d4ed8"},
 			{Label: "Biaya Tagihan", ValueHTML: html.EscapeString(targetPlanPrice)},
@@ -1366,8 +1398,13 @@ func BuildSubscriptionRenewalReminderH3Email(storeTitle, targetPlanName, targetP
 			</ul>`),
 	)
 
-	bodyHTML = wrapEmailLayout("PENGINGAT JATUH TEMPO", "#f59e0b", title, subtitle, mainContent, "Bayar Perpanjangan Langganan", adminSubURL)
+	bodyHTML = wrapEmailLayout(badgeLabel, badgeColor, title, subtitle, mainContent, "Bayar Perpanjangan Langganan", adminSubURL)
 	return
+}
+
+// BuildSubscriptionRenewalReminderH3Email creates an advance billing reminder email 3 days before expiration.
+func BuildSubscriptionRenewalReminderH3Email(storeTitle, targetPlanName, targetPlanPrice, expirationDateStr, storeSlug string) (subject string, bodyHTML string) {
+	return BuildSubscriptionRenewalReminderEmail(storeTitle, targetPlanName, targetPlanPrice, expirationDateStr, storeSlug, 3)
 }
 
 // BuildSubscriptionTransitionExecutedEmail notifies when a plan transition or auto-downgrade to free is executed.
@@ -2196,12 +2233,11 @@ func BuildOTPEmail(recipientName, purpose, subject, introText, otpCode, brandTit
 
 // BuildEmailChangedSecurityEmail creates a transactional security notice sent to the previous inbox when an account email address is changed.
 func BuildEmailChangedSecurityEmail(userName, oldEmail, newEmail, deviceName, ipAddress string) (subject string, bodyHTML string) {
-	subject = "[Pemberitahuan Keamanan] Alamat Email Akun Catavor Diubah"
+	subject = "[Catavor Keamanan] Alamat Email Akun Anda Diubah"
 	title := "Alamat Email Akun Anda Telah Diubah"
 	subtitle := "Pemberitahuan keamanan perubahan identitas masuk akun Catavor"
 
-	wibLocation := time.FixedZone("WIB", 7*3600)
-	timeStr := time.Now().In(wibLocation).Format("02 January 2006, 15:04 WIB")
+	timeStr := FormatIndonesianDateTime(time.Now().UTC(), DefaultStoreTimezone)
 
 	if strings.TrimSpace(deviceName) == "" {
 		deviceName = "Peramban Web / Tidak Diketahui"
@@ -2240,7 +2276,7 @@ func BuildEmailChangedSecurityEmail(userName, oldEmail, newEmail, deviceName, ip
 
 // BuildRegistrationExistingAccountNoticeEmail privately notifies the real owner when someone submits their already-registered email at signup.
 func BuildRegistrationExistingAccountNoticeEmail(recipientEmail string) (subject string, bodyHTML string) {
-	subject = "Informasi Akun Terdaftar Catavor"
+	subject = "[Catavor Akun] Informasi Akun Terdaftar"
 	title := "Email Ini Sudah Terdaftar di Catavor"
 	subtitle := "Pemberitahuan privasi atas permintaan pendaftaran akun"
 
@@ -2258,5 +2294,266 @@ func BuildRegistrationExistingAccountNoticeEmail(recipientEmail string) (subject
 	)
 
 	bodyHTML = wrapEmailLayout("INFORMASI AKUN", "#2563eb", title, subtitle, mainContent, "Masuk ke Akun Catavor", "/login")
+	return
+}
+
+// BuildInvestigationNoticeEmail notifies a merchant owner when a compliance report against their catalog/item enters active investigation.
+func BuildInvestigationNoticeEmail(storeTitle, targetEntityName, reasonLabel, officialNotes, reportNumber, storeSlug string) (subject string, bodyHTML string) {
+	subject = fmt.Sprintf("[Catavor Kepatuhan] Pemberitahuan Peninjauan Laporan #%s pada '%s'", reportNumber, storeTitle)
+	title := "Katalog Sedang Dalam Proses Peninjauan"
+	subtitle := fmt.Sprintf("Pemberitahuan Resmi Investigasi Berkas #%s", reportNumber)
+
+	rows := []emailLedgerRow{
+		{Label: "Nomor Berkas", ValueHTML: "#" + html.EscapeString(reportNumber), Monospace: true},
+		{Label: "Entitas Ditinjau", ValueHTML: html.EscapeString(targetEntityName)},
+		{Label: "Kategori Laporan", ValueHTML: html.EscapeString(reasonLabel), ValueColor: "#1d4ed8"},
+		{Label: "Status", ValueHTML: "Sedang Dalam Investigasi Tim Kepatuhan", ValueColor: "#0284c7"},
+	}
+	if cleanNotes := strings.TrimSpace(officialNotes); cleanNotes != "" {
+		rows = append(rows, emailLedgerRow{Label: "Catatan Resmi", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(cleanNotes))})
+	}
+
+	helpURL := "/catalogs"
+	if strings.TrimSpace(storeSlug) != "" {
+		helpURL = fmt.Sprintf("/%s/admin/help", storeSlug)
+	}
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo Pengelola <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Tim Kepatuhan Catavor menginformasikan bahwa laporan nomor <strong>#%s</strong> terkait <strong>%s</strong> saat ini sedang memasuki tahap <strong>investigasi dan verifikasi</strong>.</p>
+
+	%s
+
+	%s
+	`,
+		html.EscapeString(storeTitle),
+		html.EscapeString(reportNumber),
+		html.EscapeString(targetEntityName),
+		buildEmailLedgerCard(rows),
+		buildEmailCalloutBox("info", "Status Operasional Selama Investigasi",
+			"Selama proses peninjauan berlangsung, katalog Anda tetap beroperasi sesuai status saat ini. Pastikan informasi produk dan kepatuhan konten telah sesuai dengan Pedoman Komunitas Catavor. Anda akan menerima pemberitahuan resmi kembali setelah peninjauan selesai."),
+	)
+
+	bodyHTML = wrapEmailLayout("INVESTIGASI AKTIF", "#0284c7", title, subtitle, mainContent, "Buka Pusat Bantuan Katalog", helpURL)
+	return
+}
+
+// BuildAppealReceivedEmail confirms receipt of a merchant's formal compliance appeal submission.
+func BuildAppealReceivedEmail(recipientName, storeTitle, ticketNumber, caseNumber, storeSlug string) (subject string, bodyHTML string) {
+	subject = fmt.Sprintf("[Catavor Kepatuhan] Pengajuan Banding #%s Telah Diterima", ticketNumber)
+	title := "Pengajuan Banding Anda Telah Kami Terima"
+	subtitle := fmt.Sprintf("Konfirmasi Antrean Peninjauan Banding #%s", ticketNumber)
+
+	displayName := strings.TrimSpace(recipientName)
+	if displayName == "" {
+		displayName = "Pengelola " + storeTitle
+	}
+	rows := []emailLedgerRow{
+		{Label: "Nomor Tiket Banding", ValueHTML: "#" + html.EscapeString(ticketNumber), Monospace: true},
+		{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
+	}
+	if strings.TrimSpace(caseNumber) != "" {
+		rows = append(rows, emailLedgerRow{Label: "Referensi Kasus", ValueHTML: "#" + html.EscapeString(strings.TrimPrefix(caseNumber, "#")), Monospace: true})
+	}
+	rows = append(rows,
+		emailLedgerRow{Label: "Estimasi Peninjauan", ValueHTML: "Maksimal 2x24 jam kerja", ValueColor: "#1d4ed8"},
+		emailLedgerRow{Label: "Status Saat Ini", ValueHTML: "Diterima - Menunggu Peninjauan Tim Kepatuhan", ValueColor: "#b45309"},
+	)
+
+	ticketURL := fmt.Sprintf("/admin/help?ticket=%s", ticketNumber)
+	if strings.TrimSpace(storeSlug) != "" {
+		ticketURL = fmt.Sprintf("/%s/admin/help?ticket=%s", storeSlug, ticketNumber)
+	}
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Pengajuan banding kepatuhan untuk katalog <strong>%s</strong> telah berhasil kami catat dalam sistem dan diteruskan ke antrean Tim Kepatuhan Catavor.</p>
+
+	%s
+
+	%s
+	`,
+		html.EscapeString(displayName),
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard(rows),
+		buildEmailCalloutBox("info", "Alur Peninjauan Banding",
+			"Tim Kepatuhan akan meninjau klarifikasi dan bukti yang Anda kirimkan dalam estimasi <strong>2x24 jam kerja</strong>. Selama banding aktif, katalog Anda tidak akan terkena eskalasi otomatis. Keputusan resmi akan dikirim melalui email dan notifikasi dashboard."),
+	)
+
+	bodyHTML = wrapEmailLayout("BANDING DITERIMA", "#0284c7", title, subtitle, mainContent, "Pantau Status Banding", ticketURL)
+	return
+}
+
+// BuildAppealRejectedEmail notifies a merchant when their compliance appeal is formally rejected.
+func BuildAppealRejectedEmail(recipientName, storeTitle, ticketNumber, caseNumber, officialReason, storeSlug string) (subject string, bodyHTML string) {
+	subject = fmt.Sprintf("[Catavor Kepatuhan] Keputusan Banding #%s: Permohonan Ditolak", ticketNumber)
+	title := "Keputusan Banding Kepatuhan: Ditolak"
+	subtitle := fmt.Sprintf("Pemberitahuan Resmi Hasil Evaluasi Banding #%s", ticketNumber)
+
+	displayName := strings.TrimSpace(recipientName)
+	if displayName == "" {
+		displayName = "Pengelola " + storeTitle
+	}
+	reasonText := strings.TrimSpace(officialReason)
+	if reasonText == "" {
+		reasonText = "Klarifikasi atau bukti yang dilampirkan belum memenuhi persyaratan pemulihan berdasarkan Pedoman Komunitas Catavor."
+	}
+
+	rows := []emailLedgerRow{
+		{Label: "Nomor Tiket Banding", ValueHTML: "#" + html.EscapeString(ticketNumber), Monospace: true},
+		{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
+	}
+	if strings.TrimSpace(caseNumber) != "" {
+		rows = append(rows, emailLedgerRow{Label: "Referensi Kasus", ValueHTML: "#" + html.EscapeString(strings.TrimPrefix(caseNumber, "#")), Monospace: true})
+	}
+	rows = append(rows,
+		emailLedgerRow{Label: "Keputusan Banding", ValueHTML: "DITOLAK", ValueColor: "#be123c"},
+		emailLedgerRow{Label: "Alasan Resmi", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(reasonText))},
+	)
+
+	ticketURL := fmt.Sprintf("/admin/help?ticket=%s", ticketNumber)
+	if strings.TrimSpace(storeSlug) != "" {
+		ticketURL = fmt.Sprintf("/%s/admin/help?ticket=%s", storeSlug, ticketNumber)
+	}
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Setelah meninjau pernyataan dan dokumen pendukung pada pengajuan banding <strong>#%s</strong> untuk katalog <strong>%s</strong>, Tim Kepatuhan menetapkan bahwa <strong>permohonan banding belum dapat disetujui</strong>.</p>
+
+	%s
+
+	%s
+	`,
+		html.EscapeString(displayName),
+		html.EscapeString(ticketNumber),
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard(rows),
+		buildEmailCalloutBox("warning", "Langkah Selanjutnya",
+			"Status penangguhan katalog Anda tetap berlaku sesuai keputusan awal. Bila Anda memiliki bukti perbaikan tambahan yang konkret, Anda dapat mengajukan klarifikasi baru melalui Pusat Bantuan sebelum masa tenggang berakhir."),
+	)
+
+	bodyHTML = wrapEmailLayout("KEPUTUSAN BANDING", "#be123c", title, subtitle, mainContent, "Lihat Riwayat Banding", ticketURL)
+	return
+}
+
+// BuildTicketCreatedEmail confirms creation of a merchant support ticket.
+func BuildTicketCreatedEmail(recipientName, storeTitle, ticketNumber, ticketSubject, categoryLabel, storeSlug string) (subject string, bodyHTML string) {
+	subject = fmt.Sprintf("[Catavor Bantuan] Tiket #%s Berhasil Dibuat: %s", ticketNumber, ticketSubject)
+	title := "Tiket Bantuan Anda Berhasil Dibuat"
+	subtitle := fmt.Sprintf("Konfirmasi Penerimaan Tiket Layanan Pelanggan #%s", ticketNumber)
+
+	displayName := strings.TrimSpace(recipientName)
+	if displayName == "" {
+		displayName = "Pengelola " + storeTitle
+	}
+	ticketURL := fmt.Sprintf("/admin/help?ticket=%s", ticketNumber)
+	if strings.TrimSpace(storeSlug) != "" {
+		ticketURL = fmt.Sprintf("/%s/admin/help?ticket=%s", storeSlug, ticketNumber)
+	}
+
+	rows := []emailLedgerRow{
+		{Label: "Nomor Tiket", ValueHTML: "#" + html.EscapeString(ticketNumber), Monospace: true},
+		{Label: "Subjek", ValueHTML: html.EscapeString(ticketSubject)},
+		{Label: "Kategori", ValueHTML: html.EscapeString(categoryLabel)},
+		{Label: "Waktu Dibuat", ValueHTML: FormatIndonesianDateTime(time.Now().UTC(), DefaultStoreTimezone)},
+		{Label: "Status", ValueHTML: "Menunggu Tanggapan Tim Support", ValueColor: "#1d4ed8"},
+	}
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Terima kasih telah menghubungi Tim Dukungan Pelanggan Catavor. Tiket bantuan Anda untuk katalog <strong>%s</strong> telah kami terima dengan rincian berikut:</p>
+
+	%s
+
+	<p style="margin: 0 0 10px 0; font-size: 12.5px; color: #475569;">Tim kami akan segera meninjau dan membalas pesan Anda. Anda dapat memantau percakapan atau menambahkan lampiran kapan saja melalui tombol di bawah ini.</p>
+	`,
+		html.EscapeString(displayName),
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard(rows),
+	)
+
+	bodyHTML = wrapEmailLayout("TIKET BANTUAN", "#4f46e5", title, subtitle, mainContent, "Buka Ruang Tiket", ticketURL)
+	return
+}
+
+// BuildAdditionalStoreWelcomeEmail welcomes an existing merchant who created an additional catalog profile.
+func BuildAdditionalStoreWelcomeEmail(ownerName, storeTitle, storeSlug, planName string, maxItems int) (subject string, bodyHTML string) {
+	subject = fmt.Sprintf("[Catavor] Katalog Tambahan '%s' Berhasil Dibuat", storeTitle)
+	title := "Katalog Baru Anda Siap Digunakan"
+	subtitle := fmt.Sprintf("Selamat datang untuk profil katalog tambahan '%s'", storeTitle)
+
+	displayOwner := strings.TrimSpace(ownerName)
+	if displayOwner == "" {
+		displayOwner = "Pengelola Catavor"
+	}
+	if strings.TrimSpace(planName) == "" {
+		planName = "Gratis Terbatas"
+	}
+	adminURL := fmt.Sprintf("/%s/admin", storeSlug)
+	publicURL := fmt.Sprintf("%s/%s", getBaseURL(), storeSlug)
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Katalog tambahan Anda <strong>%s</strong> telah berhasil dibuat dan langsung aktif di akun Catavor Anda.</p>
+
+	%s
+
+	%s
+	`,
+		html.EscapeString(displayOwner),
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Nama Katalog", ValueHTML: html.EscapeString(storeTitle)},
+			{Label: "Tautan Publik", ValueHTML: html.EscapeString(publicURL), Monospace: true},
+			{Label: "Paket Awal", ValueHTML: html.EscapeString(planName), ValueColor: "#1d4ed8"},
+			{Label: "Kuota Item", ValueHTML: html.EscapeString(formatEmailQuotaItems(maxItems))},
+		}),
+		buildEmailCalloutBox("success", "Langkah Mulai Cepat",
+			`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li>Lengkapi profil, logo, dan informasi Tentang Kami untuk katalog baru ini.</li>
+				<li>Tambahkan item pertama Anda dan bagikan tautan etalase publik ke pelanggan.</li>
+				<li>Anda dapat berpindah antarkatalog kapan saja lewat menu daftar katalog di dashboard.</li>
+			</ul>`),
+	)
+
+	bodyHTML = wrapEmailLayout("KATALOG BARU AKTIF", "#059669", title, subtitle, mainContent, "Kelola Katalog Baru", adminURL)
+	return
+}
+
+// BuildPaymentRefundedEmail notifies a merchant when a subscription or ad payment has been refunded.
+func BuildPaymentRefundedEmail(recipientName, storeTitle, orderNumber, itemLabel, amountFormatted, storeSlug string) (subject string, bodyHTML string) {
+	subject = fmt.Sprintf("[Catavor Tagihan] Pengembalian Dana (Refund) untuk Invoice %s", orderNumber)
+	title := "Konfirmasi Pengembalian Dana (Refund)"
+	subtitle := fmt.Sprintf("Pembaruan Status Transaksi Invoice %s", orderNumber)
+
+	displayName := strings.TrimSpace(recipientName)
+	if displayName == "" {
+		displayName = "Pengelola " + storeTitle
+	}
+	billingURL := subscriptionStoreAdminURL(storeSlug)
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Kami menginformasikan bahwa transaksi pada invoice <strong>%s</strong> untuk katalog <strong>%s</strong> telah diproses dengan status <strong>Pengembalian Dana (Refunded)</strong>.</p>
+
+	%s
+
+	%s
+	`,
+		html.EscapeString(displayName),
+		html.EscapeString(orderNumber),
+		html.EscapeString(storeTitle),
+		buildEmailLedgerCard([]emailLedgerRow{
+			{Label: "Nomor Invoice", ValueHTML: html.EscapeString(orderNumber), Monospace: true},
+			{Label: "Layanan / Produk", ValueHTML: html.EscapeString(itemLabel)},
+			{Label: "Nominal Refund", ValueHTML: html.EscapeString(amountFormatted), ValueColor: "#047857"},
+			{Label: "Waktu Pembaruan", ValueHTML: FormatIndonesianDateTime(time.Now().UTC(), DefaultStoreTimezone)},
+			{Label: "Status Transaksi", ValueHTML: "REFUNDED (DANA DIKEMBALIKAN)", ValueColor: "#0284c7"},
+		}),
+		buildEmailCalloutBox("info", "Penyesuaian Layanan & Estimasi Pencairan",
+			"Status layanan atau paket terkait invoice ini telah disesuaikan secara otomatis. Estimasi dana masuk ke rekening atau metode pembayaran asal mengikuti ketentuan kanal pembayaran terkait (umumnya 1–7 hari kerja). Hubungi Pusat Bantuan bila memerlukan konfirmasi lebih lanjut."),
+	)
+
+	bodyHTML = wrapEmailLayout("REFUND DIPROSES", "#0284c7", title, subtitle, mainContent, "Lihat Riwayat Transaksi", billingURL)
 	return
 }

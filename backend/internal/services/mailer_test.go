@@ -58,8 +58,17 @@ func TestBuildEmailMessage_NormalSubjectIntact(t *testing.T) {
 	if !strings.Contains(s, "To: user@example.com\r\n") {
 		t.Errorf("to header salah: %q", s)
 	}
-	if !strings.HasSuffix(s, "<p>x</p>") {
-		t.Errorf("body tidak utuh: %q", s)
+	if !strings.Contains(s, "Content-Type: multipart/alternative; boundary=") {
+		t.Errorf("multipart/alternative header hilang: %q", s)
+	}
+	if !strings.Contains(s, "Content-Type: text/plain; charset=UTF-8\r\n") {
+		t.Errorf("bagian text/plain hilang: %q", s)
+	}
+	if !strings.Contains(s, "Content-Type: text/html; charset=UTF-8\r\n") {
+		t.Errorf("bagian text/html hilang: %q", s)
+	}
+	if !strings.Contains(s, "<p>x</p>") {
+		t.Errorf("body HTML tidak utuh: %q", s)
 	}
 }
 

@@ -1722,7 +1722,7 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		if wasInNeedsFix {
 			if err := tx.Where("target_type = 'item' AND (product_id = ? OR fauna_id = ?) AND status IN ('action_taken', 'investigating', 'pending')", product.ID, product.ID).Find(&itemReports).Error; err == nil {
 				for _, r := range itemReports {
-					noteUpdate := strings.TrimSpace(r.AdminNotes + fmt.Sprintf("\n[%s] Merchant telah memperbarui data produk dan mengajukan peninjauan ulang.", now.Format("02 Jan 2006 15:04 WIB")))
+					noteUpdate := strings.TrimSpace(r.AdminNotes + fmt.Sprintf("\n[%s WIB] Merchant telah memperbarui data produk dan mengajukan peninjauan ulang.", services.FormatWIB(now, "02 Jan 2006 15:04")))
 					if err := tx.Model(&r).Updates(map[string]interface{}{
 						"status":      "re_review",
 						"admin_notes": noteUpdate,
@@ -2448,7 +2448,7 @@ func (h *ProductHandler) ResubmitForReview(c *fiber.Ctx) error {
 			return err
 		}
 		for _, r := range itemReports {
-			noteUpdate := strings.TrimSpace(r.AdminNotes + fmt.Sprintf("\n[%s] Merchant telah mengajukan peninjauan ulang produk.", now.Format("02 Jan 2006 15:04 WIB")))
+			noteUpdate := strings.TrimSpace(r.AdminNotes + fmt.Sprintf("\n[%s WIB] Merchant telah mengajukan peninjauan ulang produk.", services.FormatWIB(now, "02 Jan 2006 15:04")))
 			if err := tx.Model(&r).Updates(map[string]interface{}{
 				"status":      "re_review",
 				"admin_notes": noteUpdate,

@@ -151,16 +151,12 @@ func (h *SubscriptionHandler) AdminUpdatePlan(c *fiber.Ctx) error {
 		})
 	}
 
-	adminID := uint(0)
-	adminEmail := ""
-	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
-		adminID = u.ID
-		adminEmail = u.Email
-	}
+	adminID, adminName, adminEmail, adminRole := resolveSubscriptionActor(c, h.db, 0)
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
 		UserID:      &adminID,
-		ActorRole:   resolveSubscriptionActorRole(c),
+		ActorRole:   adminRole,
+		ActorName:   adminName,
 		ActorEmail:  adminEmail,
 		Action:      "subscription_plan.update",
 		Category:    "billing",
@@ -1590,6 +1586,56 @@ func resolveSubscriptionActorRole(c *fiber.Ctx) string {
 	return "finance"
 }
 
+// resolveSubscriptionActor resolves the acting platform admin's ID, name, email, and role
+// from Fiber locals (with DB lookup fallback by adminID) so audit logs never fall back to "System".
+func resolveSubscriptionActor(c *fiber.Ctx, db *gorm.DB, fallbackID uint) (uint, string, string, string) {
+	actorID := fallbackID
+	actorName := ""
+	actorEmail := ""
+	actorRole := resolveSubscriptionActorRole(c)
+
+	if c != nil {
+		if u, ok := c.Locals("user").(*models.User); ok && u != nil {
+			if u.ID > 0 {
+				actorID = u.ID
+			}
+			actorName = strings.TrimSpace(u.Name)
+			actorEmail = strings.TrimSpace(u.Email)
+			actorRole = u.PlatformStaffRoleLabel()
+		}
+		if actorID == 0 {
+			if uid, ok := security.UserIDFromLocals(c.Locals("user_id")); ok && uid > 0 {
+				actorID = uid
+			}
+		}
+		if actorEmail == "" {
+			if em, ok := c.Locals("email").(string); ok {
+				actorEmail = strings.TrimSpace(em)
+			}
+		}
+	}
+
+	if db != nil && actorID > 0 && (actorName == "" || actorEmail == "") {
+		var u models.User
+		if err := db.Select("id, name, email, platform_role").First(&u, actorID).Error; err == nil {
+			if actorName == "" {
+				actorName = strings.TrimSpace(u.Name)
+			}
+			if actorEmail == "" {
+				actorEmail = strings.TrimSpace(u.Email)
+			}
+			if actorRole == "finance" && (u.PlatformRole != "" || u.IsSuperadmin()) {
+				actorRole = u.PlatformStaffRoleLabel()
+			}
+		}
+	}
+
+	if actorName == "" && actorEmail != "" {
+		actorName = actorEmail
+	}
+	return actorID, actorName, actorEmail, actorRole
+}
+
 // ApproveOrder allows platform admin to verify payment and activate subscription plan
 func (h *SubscriptionHandler) ApproveOrder(c *fiber.Ctx) error {
 	if h.db == nil {
@@ -1628,9 +1674,9 @@ func (h *SubscriptionHandler) ApproveOrder(c *fiber.Ctx) error {
 	// jejak siapa pelakunya. Sebelumnya hanya tercatat di stdout (zerolog)
 	// yang hilang saat rotasi log, sementara aksi katalog biasa sudah masuk
 	// activity_logs. Catat agar penyalahgunaan wewenang finance dapat ditelusuri.
-	adminEmail, _ := c.Locals("email").(string)
+	resolvedAdminID, _, resolvedEmail, _ := resolveSubscriptionActor(c, h.db, adminID)
 	catatAktivitasApprove(h.db, c, "billing.subscription_approve", "Invoice langganan disetujui",
-		order, adminID, adminEmail)
+		order, resolvedAdminID, resolvedEmail)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -1650,13 +1696,25 @@ func catatAktivitasApprove(db *gorm.DB, c *fiber.Ctx, action, deskripsi string,
 	}
 	storeID := order.StoreID
 	entityID := order.ID
-	actorID := adminID
+	actorID, actorName, resolvedEmail, actorRole := resolveSubscriptionActor(c, db, adminID)
+	if strings.TrimSpace(adminEmail) != "" {
+		resolvedEmail = strings.TrimSpace(adminEmail)
+	}
+	if actorName == "" && resolvedEmail != "" {
+		actorName = resolvedEmail
+	}
+	var ipAddr, userAgent string
+	if c != nil {
+		ipAddr = c.IP()
+		userAgent = c.Get("User-Agent")
+	}
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          db,
 		StoreID:     &storeID,
 		UserID:      &actorID,
-		ActorRole:   resolveSubscriptionActorRole(c),
-		ActorEmail:  adminEmail,
+		ActorRole:   actorRole,
+		ActorName:   actorName,
+		ActorEmail:  resolvedEmail,
 		Action:      action,
 		Category:    "billing",
 		EntityType:  "plan",
@@ -1667,10 +1725,10 @@ func catatAktivitasApprove(db *gorm.DB, c *fiber.Ctx, action, deskripsi string,
 			"plan_code":      order.PlanCode,
 			"duration_month": order.DurationMonths,
 			"payment_status": order.PaymentStatus,
-			"approved_by":    adminID,
+			"approved_by":    actorID,
 		},
-		IPAddress: c.IP(),
-		UserAgent: c.Get("User-Agent"),
+		IPAddress: ipAddr,
+		UserAgent: userAgent,
 	})
 }
 
@@ -1714,9 +1772,9 @@ func (h *SubscriptionHandler) RejectOrder(c *fiber.Ctx) error {
 		})
 	}
 
-	adminEmail, _ := c.Locals("email").(string)
+	resolvedAdminID, _, resolvedEmail, _ := resolveSubscriptionActor(c, h.db, adminID)
 	catatAktivitasReject(h.db, c, "billing.subscription_reject", "Invoice langganan ditolak",
-		order, adminID, adminEmail, finalReason)
+		order, resolvedAdminID, resolvedEmail, finalReason)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -1770,16 +1828,16 @@ func (h *SubscriptionHandler) AdminUpdateOrder(c *fiber.Ctx) error {
 				"message": safeErrMsg(err, "Gagal mengembalikan pesanan ke antrean verifikasi."),
 			})
 		}
-		adminEmail, _ := c.Locals("email").(string)
+		actorID, actorName, actorEmail, actorRole := resolveSubscriptionActor(c, h.db, adminID)
 		storeID := order.StoreID
 		entityID := order.ID
-		actorID := adminID
 		services.RecordActivity(services.RecordActivityParams{
 			DB:          h.db,
 			StoreID:     &storeID,
 			UserID:      &actorID,
-			ActorRole:   resolveSubscriptionActorRole(c),
-			ActorEmail:  adminEmail,
+			ActorRole:   actorRole,
+			ActorName:   actorName,
+			ActorEmail:  actorEmail,
 			Action:      "billing.subscription_reset_pending",
 			Category:    "billing",
 			EntityType:  "plan",
@@ -1789,7 +1847,7 @@ func (h *SubscriptionHandler) AdminUpdateOrder(c *fiber.Ctx) error {
 			Changes: map[string]interface{}{
 				"plan_code":      order.PlanCode,
 				"payment_status": order.PaymentStatus,
-				"reset_by":       adminID,
+				"reset_by":       actorID,
 			},
 			IPAddress: c.IP(),
 			UserAgent: c.Get("User-Agent"),
@@ -1814,13 +1872,25 @@ func catatAktivitasReject(db *gorm.DB, c *fiber.Ctx, action, deskripsi string,
 	}
 	storeID := order.StoreID
 	entityID := order.ID
-	actorID := adminID
+	actorID, actorName, resolvedEmail, actorRole := resolveSubscriptionActor(c, db, adminID)
+	if strings.TrimSpace(adminEmail) != "" {
+		resolvedEmail = strings.TrimSpace(adminEmail)
+	}
+	if actorName == "" && resolvedEmail != "" {
+		actorName = resolvedEmail
+	}
+	var ipAddr, userAgent string
+	if c != nil {
+		ipAddr = c.IP()
+		userAgent = c.Get("User-Agent")
+	}
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          db,
 		StoreID:     &storeID,
 		UserID:      &actorID,
-		ActorRole:   resolveSubscriptionActorRole(c),
-		ActorEmail:  adminEmail,
+		ActorRole:   actorRole,
+		ActorName:   actorName,
+		ActorEmail:  resolvedEmail,
 		Action:      action,
 		Category:    "billing",
 		EntityType:  "plan",
@@ -1831,10 +1901,10 @@ func catatAktivitasReject(db *gorm.DB, c *fiber.Ctx, action, deskripsi string,
 			"plan_code":        order.PlanCode,
 			"payment_status":   order.PaymentStatus,
 			"rejection_reason": reason,
-			"rejected_by":      adminID,
+			"rejected_by":      actorID,
 		},
-		IPAddress: c.IP(),
-		UserAgent: c.Get("User-Agent"),
+		IPAddress: ipAddr,
+		UserAgent: userAgent,
 	})
 }
 
@@ -2054,16 +2124,12 @@ func (h *SubscriptionHandler) AdminCreateCoupon(c *fiber.Ctx) error {
 		})
 	}
 
-	adminID := uint(0)
-	adminEmail := ""
-	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
-		adminID = u.ID
-		adminEmail = u.Email
-	}
+	adminID, adminName, adminEmail, adminRole := resolveSubscriptionActor(c, h.db, 0)
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
 		UserID:      &adminID,
-		ActorRole:   resolveSubscriptionActorRole(c),
+		ActorRole:   adminRole,
+		ActorName:   adminName,
 		ActorEmail:  adminEmail,
 		Action:      "coupon.create",
 		Category:    "billing",
@@ -2158,16 +2224,12 @@ func (h *SubscriptionHandler) AdminUpdateCoupon(c *fiber.Ctx) error {
 		})
 	}
 
-	adminID := uint(0)
-	adminEmail := ""
-	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
-		adminID = u.ID
-		adminEmail = u.Email
-	}
+	adminID, adminName, adminEmail, adminRole := resolveSubscriptionActor(c, h.db, 0)
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
 		UserID:      &adminID,
-		ActorRole:   resolveSubscriptionActorRole(c),
+		ActorRole:   adminRole,
+		ActorName:   adminName,
 		ActorEmail:  adminEmail,
 		Action:      "coupon.update",
 		Category:    "billing",
@@ -2217,16 +2279,12 @@ func (h *SubscriptionHandler) AdminDeleteCoupon(c *fiber.Ctx) error {
 		})
 	}
 
-	adminID := uint(0)
-	adminEmail := ""
-	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
-		adminID = u.ID
-		adminEmail = u.Email
-	}
+	adminID, adminName, adminEmail, adminRole := resolveSubscriptionActor(c, h.db, 0)
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
 		UserID:      &adminID,
-		ActorRole:   resolveSubscriptionActorRole(c),
+		ActorRole:   adminRole,
+		ActorName:   adminName,
 		ActorEmail:  adminEmail,
 		Action:      "coupon.delete",
 		Category:    "billing",
@@ -2271,16 +2329,12 @@ func (h *SubscriptionHandler) AdminToggleCoupon(c *fiber.Ctx) error {
 		})
 	}
 
-	adminID := uint(0)
-	adminEmail := ""
-	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
-		adminID = u.ID
-		adminEmail = u.Email
-	}
+	adminID, adminName, adminEmail, adminRole := resolveSubscriptionActor(c, h.db, 0)
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
 		UserID:      &adminID,
-		ActorRole:   resolveSubscriptionActorRole(c),
+		ActorRole:   adminRole,
+		ActorName:   adminName,
 		ActorEmail:  adminEmail,
 		Action:      "coupon.toggle",
 		Category:    "billing",

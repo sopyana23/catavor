@@ -317,6 +317,8 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 			})
 		}
 		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+		services.BroadcastStoreQuotaSync(h.db, order.StoreID)
+		services.DispatchPaymentRefunded(h.db, order.StoreID, order.OrderNumber, "Paket "+services.ResolveFriendlyPlanName(h.db, order.PlanCode), order.FinalAmount, "subscription")
 		services.NotifyTelegramSystemError("webhook_refunded", fmt.Sprintf("Order langganan %s (Store #%d) ditandai refunded oleh Aulaa", order.OrderNumber, order.StoreID))
 		log.Warn().
 			Uint("order_id", order.ID).
@@ -541,6 +543,8 @@ func (h *PaymentHandler) processAdOrderWebhook(
 		}
 		if cleanStatus == "expired" || cleanStatus == "failed" {
 			services.DispatchAdOrderExpiredOrFailed(h.db, adOrder, campaignName, cleanStatus)
+		} else if cleanStatus == "refunded" {
+			services.DispatchPaymentRefunded(h.db, adOrder.StoreID, adOrder.OrderNumber, "Kampanye Iklan: "+campaignName, adOrder.FinalAmount, "ads")
 		}
 		adStoreID := adOrder.StoreID
 		adOID := uint(adOrder.ID)

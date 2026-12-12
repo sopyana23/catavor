@@ -617,8 +617,9 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 		})
 	}
 	randSuffix := strings.ToUpper(hex.EncodeToString(randBytes))
-	campaignCode := fmt.Sprintf("CMP-%s-%s", now.Format("20060102"), randSuffix)
-	orderNumber := fmt.Sprintf("INV-AD-%s-%s", now.Format("20060102"), randSuffix)
+	wibDate := services.FormatWIB(now, "20060102")
+	campaignCode := fmt.Sprintf("CMP-%s-%s", wibDate, randSuffix)
+	orderNumber := fmt.Sprintf("INV-AD-%s-%s", wibDate, randSuffix)
 	var paymentURL string
 	var createdOrder models.AdOrder
 

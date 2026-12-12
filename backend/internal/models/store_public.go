@@ -45,7 +45,28 @@ type PublicStoreView struct {
 	TotalActionsCount  int64     `json:"total_actions_count"`
 	PrimaryProductType string    `json:"primary_product_type"`
 	IsFeatured         bool      `json:"is_featured"`
+	IsVerified         bool      `json:"is_verified"`
+	HasVerifiedBadge   bool      `json:"has_verified_badge"`
 	CreatedAt          time.Time `json:"created_at"`
+}
+
+// HasActiveVerifiedBadge evaluates default Pro verified-badge eligibility from the store's active plan state.
+func (s *Store) HasActiveVerifiedBadge() bool {
+	if s == nil {
+		return false
+	}
+	if s.IsSuspended || s.IsBlacklisted || strings.EqualFold(strings.TrimSpace(s.DormancyStatus), "banned") || strings.EqualFold(strings.TrimSpace(s.DormancyStatus), "suspended") {
+		return false
+	}
+	planLower := strings.ToLower(strings.TrimSpace(s.Plan))
+	if planLower == "" || planLower == "free" {
+		return false
+	}
+	statusLower := strings.ToLower(strings.TrimSpace(s.PlanStatus))
+	if statusLower == "expired" {
+		return false
+	}
+	return true
 }
 
 // ToPublicView memetakan store ke representasi publik yang aman.
@@ -61,6 +82,7 @@ func (s *Store) ToPublicView() *PublicStoreView {
 		pubDomain = &cleanDomain
 		pubDomainStatus = "active"
 	}
+	verified := s.HasActiveVerifiedBadge()
 	return &PublicStoreView{
 		ID:                 s.ID,
 		Slug:               s.Slug,
@@ -90,6 +112,8 @@ func (s *Store) ToPublicView() *PublicStoreView {
 		TotalActionsCount:  s.TotalActionsCount,
 		PrimaryProductType: s.PrimaryProductType,
 		IsFeatured:         s.IsFeatured,
+		IsVerified:         verified,
+		HasVerifiedBadge:   verified,
 		CreatedAt:          s.CreatedAt,
 	}
 }

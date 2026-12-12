@@ -136,3 +136,46 @@ func FormatTimestampInTimezone(t time.Time, tz string, layout string) string {
 	label := TimezoneShortLabel(norm, localT)
 	return fmt.Sprintf("%s %s", localT.Format(layout), label)
 }
+
+var indonesianMonths = [...]string{
+	"", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+	"Juli", "Agustus", "September", "Oktober", "November", "Desember",
+}
+
+// NowWIB returns the current wall-clock time in Asia/Jakarta (WIB, UTC+7).
+func NowWIB() time.Time {
+	loc, _ := ResolveLocationByIANA(DefaultStoreTimezone)
+	return time.Now().In(loc)
+}
+
+// FormatWIB formats t in Asia/Jakarta (WIB, UTC+7) using the supplied Go layout.
+func FormatWIB(t time.Time, layout string) string {
+	if t.IsZero() {
+		return "-"
+	}
+	loc, _ := ResolveLocationByIANA(DefaultStoreTimezone)
+	return t.In(loc).Format(layout)
+}
+
+// FormatIndonesianDate formats a timestamp as "02 Januari 2006" in the given IANA timezone (default WIB).
+func FormatIndonesianDate(t time.Time, tz string) string {
+	if t.IsZero() {
+		return "-"
+	}
+	loc, _ := ResolveLocationByIANA(tz)
+	localT := t.In(loc)
+	monthName := indonesianMonths[int(localT.Month())]
+	return fmt.Sprintf("%02d %s %04d", localT.Day(), monthName, localT.Year())
+}
+
+// FormatIndonesianDateTime formats a timestamp as "02 Januari 2006, 15:04 WIB" in the given IANA timezone (default WIB).
+func FormatIndonesianDateTime(t time.Time, tz string) string {
+	if t.IsZero() {
+		return "-"
+	}
+	loc, norm := ResolveLocationByIANA(tz)
+	localT := t.In(loc)
+	monthName := indonesianMonths[int(localT.Month())]
+	label := TimezoneShortLabel(norm, localT)
+	return fmt.Sprintf("%02d %s %04d, %02d:%02d %s", localT.Day(), monthName, localT.Year(), localT.Hour(), localT.Minute(), label)
+}
