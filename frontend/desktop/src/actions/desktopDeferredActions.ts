@@ -314,8 +314,13 @@ export async function runHandleSaveBackupPassword(e: React.FormEvent | undefined
         ctx.setToken(COOKIE_SESSION_MARKER);
       }
       if (data.user) {
-        ctx.setAdminUser(data.user);
-        localStorage.setItem('catavor_user', JSON.stringify(data.user));
+        const mergedUser = { ...(ctx.adminUser || {}), ...data.user, has_custom_password: true, is_password_changed: true };
+        ctx.setAdminUser(mergedUser);
+        localStorage.setItem('catavor_user', JSON.stringify(mergedUser));
+      } else if (ctx.adminUser) {
+        const mergedUser = { ...ctx.adminUser, has_custom_password: true, is_password_changed: true };
+        ctx.setAdminUser(mergedUser);
+        localStorage.setItem('catavor_user', JSON.stringify(mergedUser));
       }
       const successMsg = hasCustomPassword
         ? 'Kata sandi akun Anda berhasil diperbarui! Pemberitahuan keamanan telah dikirim ke email Anda.'
@@ -2055,9 +2060,12 @@ export async function runHandleProfileUpdate(e: React.FormEvent, ctx: any) {
         markClientSessionActive()
         setToken(COOKIE_SESSION_MARKER)
       }
-      localStorage.setItem('catavor_user', JSON.stringify(resData.user))
-      localStorage.setItem('catavor_password_changed', 'true')
-      setAdminUser(resData.user)
+      if (resData.user) {
+        const mergedUser = { ...(adminUser || {}), ...resData.user };
+        localStorage.setItem('catavor_user', JSON.stringify(mergedUser))
+        localStorage.setItem('catavor_password_changed', 'true')
+        setAdminUser(mergedUser)
+      }
       setIsPasswordChanged(true)
       setProfileForm((prev: any) => ({ ...prev, password: '' }))
       setProfileSuccess('Profil admin berhasil diperbarui!')
@@ -2148,9 +2156,12 @@ export async function runHandleFirstPasswordSubmit(e: React.FormEvent, ctx: any)
         markClientSessionActive()
         setToken(COOKIE_SESSION_MARKER)
       }
-      localStorage.setItem('catavor_user', JSON.stringify(resData.user))
-      localStorage.setItem('catavor_password_changed', 'true')
-      setAdminUser(resData.user)
+      if (resData.user) {
+        const mergedUser = { ...(adminUser || {}), ...resData.user };
+        localStorage.setItem('catavor_user', JSON.stringify(mergedUser))
+        localStorage.setItem('catavor_password_changed', 'true')
+        setAdminUser(mergedUser)
+      }
       setIsPasswordChanged(true)
     }
 

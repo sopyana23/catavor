@@ -196,7 +196,7 @@ export const MobileQuotaWidget: React.FC<{
             )}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.67rem', color: 'var(--text-secondary)', marginTop: '0.08rem' }}>
-            <span>Hingga {maxImagesPerItem} foto HD/item · WebP otomatis</span>
+            <span>{`Hingga ${maxImagesPerItem} foto HD/item · WebP otomatis`}</span>
             {quota.archived_items_count > 0 && (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--status-warning-text, #92400e)', fontWeight: 700 }}>
                 <Archive size={9} strokeWidth={2.4} />

@@ -3980,7 +3980,7 @@ export const QuotaDashboardWidget: React.FC<{
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.1rem' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
               <Sparkles size={11} style={{ color: 'var(--primary)' }} />
-              <span>Hingga {maxImagesPerItem} foto HD/item (kompresi WebP otomatis)</span>
+              <span>{`Hingga ${maxImagesPerItem} foto HD/item (kompresi WebP otomatis)`}</span>
             </span>
             {quota.archived_items_count > 0 && (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700, color: 'var(--status-warning-text, #92400e)' }}>

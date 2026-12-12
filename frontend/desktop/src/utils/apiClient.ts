@@ -11,6 +11,7 @@
 import { broadcastAuthEvent, trySilentCookieRefresh } from './authSync';
 import {
   COOKIE_SESSION_MARKER,
+  formatUnauthorizedSessionMessage,
   getClientSessionEpoch,
   getClientSessionMarker,
   hasClientSessionMarker,
@@ -734,9 +735,7 @@ export function setupGlobalAuthInterceptor() {
               return retryRes;
             }
             if (!NON_SESSION_EVICTING_401_CODES.has(String(retryData?.code || ''))) {
-              const msg = retryData?.code === 'TOKEN_EXPIRED'
-                ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
-                : (retryData?.message || 'Sesi login tidak valid. Silakan login kembali.');
+              const msg = formatUnauthorizedSessionMessage(retryData?.message, retryData?.code);
               notifyUnauthorized(msg);
             }
             return retryRes;
@@ -748,9 +747,7 @@ export function setupGlobalAuthInterceptor() {
           return res;
         }
 
-        const msg = data?.code === 'TOKEN_EXPIRED'
-          ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
-          : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
+        const msg = formatUnauthorizedSessionMessage(data?.message, data?.code);
         notifyUnauthorized(msg);
       }
     }

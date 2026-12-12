@@ -176,6 +176,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
   const [backupGoogleReauthToken, setBackupGoogleReauthToken] = React.useState<string>('');
   const hasCustomPassword = Boolean((adminUser as any)?.has_custom_password);
   const submitBackupPasswordWithReauth = async (e?: React.FormEvent) => {
+    e?.preventDefault?.();
     const res = await handleSaveBackupPassword(e, backupGoogleReauthToken);
     if (res?.ok || res?.reauthRequired) {
       setBackupGoogleReauthToken('');

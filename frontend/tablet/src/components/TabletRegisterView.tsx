@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ChevronRight,
   ChevronLeft,
+  Check,
   CheckCircle,
   AlertTriangle,
   AlertCircle,
@@ -1156,35 +1157,55 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
         {/* STEP 3: Pilih Paket */}
         {registerStep === 3 && (
           <div>
-            {/* Locked Billing Cycle Badge */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.45rem',
-              padding: '0.5rem 1rem',
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '0.75rem',
-              color: '#1d4ed8',
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              marginBottom: '1.25rem'
-            }}>
-              <Calendar size={15} style={{ color: '#2563eb' }} />
-              <span>Periode Sewa / Langganan: Bulanan (1 Bulan)</span>
-              <span style={{
-                fontSize: '0.68rem',
-                padding: '0.12rem 0.5rem',
-                borderRadius: '9999px',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
+            {/* Free Forever / Billing Cycle Badge */}
+            {registerPlan === 'free' ? (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                padding: '0.5rem 1rem',
+                backgroundColor: '#f0fdf4',
+                border: '1px solid #bbf7d0',
+                borderRadius: '0.75rem',
+                color: '#15803d',
+                fontSize: '0.82rem',
                 fontWeight: 800,
-                marginLeft: '0.25rem'
+                marginBottom: '1.25rem'
               }}>
-                30 Hari
-              </span>
-            </div>
+                <Check size={15} style={{ color: '#16a34a' }} />
+                <span>Gratis selamanya · Tanpa kartu kredit</span>
+              </div>
+            ) : (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                padding: '0.5rem 1rem',
+                backgroundColor: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                borderRadius: '0.75rem',
+                color: '#1d4ed8',
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                marginBottom: '1.25rem'
+              }}>
+                <Calendar size={15} style={{ color: '#2563eb' }} />
+                <span>Periode Sewa / Langganan: Bulanan (1 Bulan)</span>
+                <span style={{
+                  fontSize: '0.68rem',
+                  padding: '0.12rem 0.5rem',
+                  borderRadius: '9999px',
+                  backgroundColor: '#2563eb',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  marginLeft: '0.25rem'
+                }}>
+                  30 Hari
+                </span>
+              </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginBottom: '1.25rem' }}>
               {(() => {
@@ -1289,7 +1310,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                     priceColor="#15803d"
                     mutedColor="#64748b"
                     size="sm"
-                    periodLabel={freePricing.effectivePrice > 0 ? '/bulan' : ''}
+                    periodLabel={freePricing.effectivePrice > 0 ? '/bulan' : '/selamanya'}
                     freeLabel="Rp 0"
                   />
                 </div>
@@ -1297,6 +1318,9 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                   {freeSummary.map((feat, idx) => (
                     <span key={idx}>{feat.label}</span>
                   ))}
+                </div>
+                <div style={{ marginTop: '0.45rem', paddingLeft: '1.65rem', fontSize: '0.72rem', fontWeight: 600, color: '#15803d' }}>
+                  Gratis selamanya · Tanpa kartu kredit · Bisa upgrade kapan saja
                 </div>
               </div>
 

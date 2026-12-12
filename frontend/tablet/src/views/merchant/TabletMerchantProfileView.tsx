@@ -127,6 +127,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
 }) => {
   const [backupGoogleReauthToken, setBackupGoogleReauthToken] = React.useState<string>('');
   const submitBackupPasswordWithReauth = async (e?: React.FormEvent) => {
+    e?.preventDefault?.();
     const res = await handleChangePassword(e, backupGoogleReauthToken);
     if (res?.ok || res?.reauthRequired) {
       setBackupGoogleReauthToken('');

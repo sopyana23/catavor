@@ -228,66 +228,8 @@ func EnsureStoreOnboardingNotifications(db *gorm.DB, store *models.Store, pendin
 		}
 	}
 
-	shareDetail := "Katalog bisnis Anda kini telah aktif dan dapat diakses oleh publik secara instan.\n\nFitur Bagikan Katalog memungkinkan Anda untuk:\n• Membagikan tautan link langsung ke media sosial (WhatsApp, Instagram Bio, TikTok, dan Facebook).\n• Mengunduh Poster QR Code beresolusi tinggi untuk dicetak dan dipajang di meja kasir, etalase toko, atau kartu nama bisnis Anda.\n• Memantau trafik pengunjung dan total klik katalog secara realtime di dashboard analitik."
-	if planCode == "pro_business" {
-		shareDetail += "\n\nKhusus Pro Bisnis: Hubungkan Custom Domain pribadi agar tautan yang dibagikan memakai nama domain brand Anda sendiri."
-	}
-
-	inventoryMsg := fmt.Sprintf("Akses cepat ke menu inventaris untuk menambah produk baru (kapasitas paket %s: %s), mengubah varian, atau memperbarui harga jual.", planName, formatEmailQuotaItems(maxItems))
-
 	guides := []models.Notification{
 		welcomeNotif,
-		{
-			ID:                    fmt.Sprintf("notif_about_%d", store.ID),
-			TargetType:            "single_store",
-			TargetID:              store.ID,
-			Title:                 "Panduan Kelengkapan Halaman Tentang Kami",
-			Category:              "PANDUAN",
-			Message:               "Lengkapi Alamat Bisnis, Jam Operasional, dan Profil Komitmen Layanan Anda agar profil katalog terlihat profesional dan terpercaya di mata pembeli.",
-			DetailContent:         "Halaman Tentang Kami adalah wajah utama brand profil bisnis Anda di mata pembeli. Untuk membangun kepercayaan maksimal pelanggan baru, pastikan Anda melengkapi:\n\n1. Alamat Bisnis & Titik Maps:\nMempermudah calon pelanggan menemukan lokasi fisik toko, workshop, atau titik penjemputan pesanan.\n\n2. Jam Operasional Toko:\nJadwal buka dan jam operasional harian dalam melayani pesanan atau chat pelanggan.\n\n3. Profil Komitmen Layanan & Garansi:\nPenjelasan jaminan kualitas produk, keaslian barang, serta standar pelayanan terbaik toko Anda.\n\nKlik tombol di bawah untuk langsung menuju formulir pengaturan Tentang Kami.",
-			Type:                  "warning",
-			ActionEnabled:         true,
-			ActionType:            "detail",
-			LinkSubTab:            "settings",
-			LinkMobileSettingsTab: "about",
-			ActionLabel:           "Buka Pengaturan Tentang Kami ->",
-			RetentionHours:        168,
-			CreatedAt:             now.Add(-2 * time.Minute),
-			UpdatedAt:             now.Add(-2 * time.Minute),
-		},
-		{
-			ID:             fmt.Sprintf("notif_share_%d", store.ID),
-			TargetType:     "single_store",
-			TargetID:       store.ID,
-			Title:          "Fitur Bagikan Katalog & QR Code Bisnis",
-			Category:       "PROMOSI",
-			Message:        "Katalog digital Anda kini telah aktif! Bagikan tautan resmi atau unduh QR Code dinamis untuk mulai menjangkau pembeli di berbagai platform.",
-			DetailContent:  shareDetail,
-			Type:           "success",
-			ActionEnabled:  true,
-			ActionType:     "detail",
-			LinkSubTab:     "share",
-			ActionLabel:    "Buka Menu Bagikan Katalog ->",
-			RetentionHours: 168,
-			CreatedAt:      now.Add(-5 * time.Minute),
-			UpdatedAt:      now.Add(-5 * time.Minute),
-		},
-		{
-			ID:             fmt.Sprintf("notif_inventory_%d", store.ID),
-			TargetType:     "single_store",
-			TargetID:       store.ID,
-			Title:          "Kelola Stok & Inventaris Produk",
-			Category:       "INVENTARIS",
-			Message:        inventoryMsg,
-			Type:           "order",
-			ActionEnabled:  true,
-			ActionType:     "navigate",
-			LinkSubTab:     "items",
-			ActionLabel:    "Buka Daftar Item Katalog ->",
-			RetentionHours: 168,
-			CreatedAt:      now.Add(-15 * time.Minute),
-			UpdatedAt:      now.Add(-15 * time.Minute),
-		},
 	}
 
 	insertedCount := 0

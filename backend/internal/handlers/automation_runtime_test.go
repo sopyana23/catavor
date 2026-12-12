@@ -106,7 +106,7 @@ func TestAutomationRuntime(t *testing.T) {
 	t.Run("onboarding_seed_once", func(t *testing.T) {
 		handler.ensureStoreInitialNotifications(shop.ID, admin.ID)
 		handler.ensureStoreInitialNotifications(shop.ID, admin.ID)
-		check(t, "SELECT count(*)=4 FROM notifications WHERE target_type='single_store' AND target_id=?", shop.ID)
+		check(t, "SELECT count(*)=1 FROM notifications WHERE target_type='single_store' AND target_id=?", shop.ID)
 	})
 	t.Run("sandbox_notification_and_SSE", func(t *testing.T) {
 		hub := services.GetNotificationHub()

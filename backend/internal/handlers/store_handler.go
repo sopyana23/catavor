@@ -1239,14 +1239,14 @@ func (h *StoreHandler) CheckSlug(c *fiber.Ctx) error {
 	if len(slug) < 3 {
 		return c.JSON(fiber.Map{
 			"available": false,
-			"message":   "Nama pengguna minimal 3 karakter.",
+			"message":   "Tautan katalog minimal 3 karakter.",
 		})
 	}
 
 	if IsReservedSlug(slug) {
 		return c.JSON(fiber.Map{
 			"available": false,
-			"message":   "Nama pengguna ini adalah kata kunci sistem yang dicadangkan.",
+			"message":   "Tautan ini adalah kata kunci sistem yang dicadangkan.",
 		})
 	}
 
@@ -1255,7 +1255,7 @@ func (h *StoreHandler) CheckSlug(c *fiber.Ctx) error {
 	if blacklistedCount > 0 {
 		return c.JSON(fiber.Map{
 			"available": false,
-			"message":   "Nama pengguna ini tidak dapat digunakan.",
+			"message":   "Tautan ini tidak dapat digunakan.",
 		})
 	}
 
@@ -1265,7 +1265,7 @@ func (h *StoreHandler) CheckSlug(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
 		"available": count == 0,
 		"slug":      slug,
-		"message":   map[bool]string{true: "Nama pengguna tersedia!", false: "Nama pengguna sudah terpakai."}[count == 0],
+		"message":   map[bool]string{true: "Tautan tersedia!", false: "Tautan sudah terpakai."}[count == 0],
 	})
 }
 

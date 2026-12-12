@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
 import { GoogleStepUpReauthCard } from '../../../shared/auth/GoogleStepUpReauthCard';
+import { evaluateDangerZoneConfirmation } from '../../../shared/auth/dangerZoneConfirmation';
 
 export interface TabletDangerZoneViewProps {
   currentStore: {
@@ -158,10 +159,12 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
   });
 
   const expectedStoreSlug = currentStore?.slug || '';
-  const isStoreSlugMatched = storeSlugConfirmation.trim().toLowerCase() === expectedStoreSlug.trim().toLowerCase();
+  const storeSlugEval = evaluateDangerZoneConfirmation(storeSlugConfirmation, expectedStoreSlug, 'slug');
+  const isStoreSlugMatched = storeSlugEval.matched;
 
   const REQUIRED_ACCOUNT_PHRASE = 'HAPUS AKUN SAYA';
-  const isAccountPhraseMatched = accountPhraseConfirmation.trim() === REQUIRED_ACCOUNT_PHRASE;
+  const accountPhraseEval = evaluateDangerZoneConfirmation(accountPhraseConfirmation, REQUIRED_ACCOUNT_PHRASE, 'phrase');
+  const isAccountPhraseMatched = accountPhraseEval.matched;
 
   // Confirm Single Catalog Deletion
   const handleConfirmDeleteStore = async (e: React.FormEvent) => {
@@ -745,13 +748,26 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     padding: '0.7rem 0.85rem',
                     borderRadius: '0.55rem',
                     backgroundColor: 'var(--bg-deep)',
-                    border: isStoreSlugMatched ? '1.5px solid #10b981' : '1px solid var(--border-light)',
+                    border: `1.5px solid ${storeSlugEval.borderColor}`,
                     color: 'var(--text-primary)',
                     fontSize: '0.88rem',
                     outline: 'none',
                     boxSizing: 'border-box'
                   }}
                 />
+                {storeSlugEval.hintText && (
+                  <p
+                    role={storeSlugEval.hintTone === 'error' ? 'alert' : undefined}
+                    style={{
+                      margin: '0.35rem 0 0 0',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: storeSlugEval.hintTone === 'success' ? '#10b981' : 'var(--status-danger-text, #dc2626)'
+                    }}
+                  >
+                    {storeSlugEval.hintText}
+                  </p>
+                )}
               </div>
 
               {requiresPassword ? (
@@ -986,9 +1002,10 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                   Akun email (<strong style={{ color: 'var(--text-primary)' }}>{currentUser?.email || 'email terdaftar'}</strong>) dan rincian berikut akan ditutup:
                 </p>
                 <ul style={{ margin: 0, paddingLeft: '1.1rem', lineHeight: 1.6 }}>
-                  <li>Seluruh profil katalog (<strong style={{ color: 'var(--text-primary)' }}>{userStores.length} katalog</strong>) beserta item produk</li>
-                  <li>Semua berkas foto di server dan riwayat aktivitas toko</li>
-                  <li>Hak akses akun dan sesi login di semua perangkat</li>
+                  <li>Semua profil katalog ({userStores.length} katalog): <strong style={{ color: 'var(--text-primary)' }}>{userStores.map(s => s.store_title || s.slug).join(', ') || 'Semua katalog'}</strong></li>
+                  <li>Seluruh produk, varian, etalase, dan media dari disk server toko</li>
+                  <li>Semua sesi login di seluruh perangkat (laptop, handphone, tablet) langsung dikeluarkan</li>
+                  <li>Data akun dibersihkan permanen sesuai standar hak privasi (UU PDP / GDPR)</li>
                 </ul>
               </div>
 
@@ -1023,13 +1040,26 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     padding: '0.7rem 0.85rem',
                     borderRadius: '0.55rem',
                     backgroundColor: 'var(--bg-deep)',
-                    border: isAccountPhraseMatched ? '1.5px solid #10b981' : '1px solid var(--border-light)',
+                    border: `1.5px solid ${accountPhraseEval.borderColor}`,
                     color: 'var(--text-primary)',
                     fontSize: '0.88rem',
                     outline: 'none',
                     boxSizing: 'border-box'
                   }}
                 />
+                {accountPhraseEval.hintText && (
+                  <p
+                    role={accountPhraseEval.hintTone === 'error' ? 'alert' : undefined}
+                    style={{
+                      margin: '0.35rem 0 0 0',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: accountPhraseEval.hintTone === 'success' ? '#10b981' : 'var(--status-danger-text, #dc2626)'
+                    }}
+                  >
+                    {accountPhraseEval.hintText}
+                  </p>
+                )}
               </div>
 
               {requiresPassword ? (

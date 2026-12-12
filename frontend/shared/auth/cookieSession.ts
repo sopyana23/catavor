@@ -99,3 +99,44 @@ export function buildCookieSessionHeaders(
   }
   return headers;
 }
+
+const PUBLIC_AUTH_OR_ENTRY_PATHS = new Set([
+  '/',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/checkout',
+]);
+
+export function isPublicAuthOrEntryPathname(pathname?: string | null): boolean {
+  const path = String(pathname || '').trim().toLowerCase().replace(/\/+$/, '') || '/';
+  if (PUBLIC_AUTH_OR_ENTRY_PATHS.has(path)) {
+    return true;
+  }
+  if (path.startsWith('/register/') || path.startsWith('/checkout/')) {
+    return true;
+  }
+  const parts = path.split('/').filter(Boolean);
+  return parts.length === 2 && parts[1] === 'login';
+}
+
+export function formatUnauthorizedSessionMessage(
+  rawMessage?: string | null,
+  code?: string | null,
+): string {
+  const normCode = String(code || '').trim().toUpperCase();
+  const raw = String(rawMessage || '').trim();
+  const lower = raw.toLowerCase();
+  if (
+    !raw ||
+    lower === 'unauthenticated' ||
+    lower === 'unauthenticated.' ||
+    normCode === 'UNAUTHENTICATED' ||
+    normCode === 'TOKEN_EXPIRED' ||
+    normCode === 'SESSION_REVOKED'
+  ) {
+    return 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.';
+  }
+  return raw;
+}

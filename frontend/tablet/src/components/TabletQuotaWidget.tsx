@@ -185,7 +185,7 @@ export const TabletQuotaWidget: React.FC<{
             }} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', fontSize: '0.67rem', color: 'var(--text-secondary)', marginTop: '0.08rem' }}>
-            <span>Hingga {maxImagesPerItem} foto HD/item · WebP otomatis</span>
+            <span>{`Hingga ${maxImagesPerItem} foto HD/item · WebP otomatis`}</span>
             {Boolean(quota?.archived_items_count && quota.archived_items_count > 0) && (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--status-warning-text, #92400e)', fontWeight: 700 }}>
                 <Archive size={10} />

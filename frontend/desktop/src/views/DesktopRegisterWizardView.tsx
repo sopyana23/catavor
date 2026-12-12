@@ -740,23 +740,41 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
               {/* STEP 3: Plan Selection (Free vs Pro Starter vs Pro Bisnis) */}
               {registerStep === 3 && (
                 <form noValidate onSubmit={handleRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {/* Billing Cycle Pill Indicator (Monthly Only) */}
+                  {/* Billing / Free Forever Pill Indicator */}
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.25rem' }}>
-                    <div style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      padding: '0.4rem 1.15rem',
-                      borderRadius: '999px',
-                      backgroundColor: '#eff6ff',
-                      border: '1px solid #bfdbfe',
-                      color: '#1d4ed8',
-                      fontSize: '0.8rem',
-                      fontWeight: 700
-                    }}>
-                      <Calendar size={14} />
-                      <span>Periode Sewa: Bulanan (1 Bulan)</span>
-                    </div>
+                    {registerPlan === 'free' ? (
+                      <div style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        padding: '0.4rem 1.15rem',
+                        borderRadius: '999px',
+                        backgroundColor: '#f0fdf4',
+                        border: '1px solid #bbf7d0',
+                        color: '#15803d',
+                        fontSize: '0.8rem',
+                        fontWeight: 700
+                      }}>
+                        <Check size={14} />
+                        <span>Gratis selamanya · Tanpa kartu kredit</span>
+                      </div>
+                    ) : (
+                      <div style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        padding: '0.4rem 1.15rem',
+                        borderRadius: '999px',
+                        backgroundColor: '#eff6ff',
+                        border: '1px solid #bfdbfe',
+                        color: '#1d4ed8',
+                        fontSize: '0.8rem',
+                        fontWeight: 700
+                      }}>
+                        <Calendar size={14} />
+                        <span>Periode Sewa: Bulanan (1 Bulan)</span>
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -825,6 +843,9 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                             <Check size={14} style={{ color: '#16a34a', flexShrink: 0 }} /> {feat.label}
                           </div>
                         ))}
+                      </div>
+                      <div style={{ marginTop: '0.5rem', paddingLeft: '1.65rem', fontSize: '0.72rem', fontWeight: 600, color: '#15803d' }}>
+                        Gratis selamanya · Tanpa kartu kredit · Bisa upgrade kapan saja
                       </div>
                     </div>
 

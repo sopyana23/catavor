@@ -2166,7 +2166,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                           <span style={{ color: 'var(--text-muted)' }}>Media Foto Produk</span>
-                          <strong>Hingga {selectedPlan?.max_images_per_item || 10} Foto HD/Item (WebP)</strong>
+                          <strong>{`Hingga ${selectedPlan?.max_images_per_item || 10} Foto HD/Item (WebP)`}</strong>
                         </div>
                       </div>
                     </div>

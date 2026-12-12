@@ -1,4 +1,4 @@
-import { clearClientSessionMarker, getClientSessionMarker, getClientSessionEpoch, COOKIE_SESSION_MARKER, markClientSessionActive, hasClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { clearClientSessionMarker, formatUnauthorizedSessionMessage, getClientSessionMarker, getClientSessionEpoch, COOKIE_SESSION_MARKER, isPublicAuthOrEntryPathname, markClientSessionActive, hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { broadcastAuthEvent, clearUserActiveSlug, trySilentCookieRefresh, clearRegistrationDrafts, resolveAuthenticatedRedirect, appendViewParam, subscribeAuthSync } from '../utils/authSync';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
@@ -176,7 +176,10 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     shouldBroadcast = true,
     customRedirectUrl?: string
   ) => {
-    if (preserveRedirect && typeof window !== 'undefined') {
+    const safeMsg = formatUnauthorizedSessionMessage(msg);
+    const isAlreadyOnPublicAuthEntry =
+      typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname);
+    if (preserveRedirect && typeof window !== 'undefined' && !isAlreadyOnPublicAuthEntry) {
       try {
         const currentPath = window.location.pathname + window.location.search;
         sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({
@@ -202,7 +205,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     setActiveTab('admin');
     setAdminSubTab('menu');
     setLoginForm({ email: '', password: '' });
-    setLoginError(msg);
+    setLoginError(isAlreadyOnPublicAuthEntry ? null : safeMsg);
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
     const isPlatformAdminPath = curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath === '/ops';
     const targetUrl = customRedirectUrl || (isPlatformAdminPath ? '/admin' : (storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login'));
@@ -212,7 +215,9 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     if (shouldBroadcast) {
       broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
     }
-    showToast(msg, 'error');
+    if (!isAlreadyOnPublicAuthEntry) {
+      showToast(safeMsg, 'error');
+    }
   };
 
   // Dedicated Store Banned Eviction Handler (Evicts active banned catalog profile immediately to Catalog Chooser)
@@ -265,9 +270,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       return false;
     }
     if (res.status === 401 || (data && (data.message === 'Unauthenticated.' || data.message === 'Unauthenticated' || data.code === 'TOKEN_EXPIRED' || data.code === 'INVALID_TOKEN' || data.code === 'UNAUTHENTICATED'))) {
-      const msg = data?.code === 'TOKEN_EXPIRED'
-        ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
-        : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
+      const msg = formatUnauthorizedSessionMessage(data?.message, data?.code);
       handleUnauthorized(msg);
       return false;
     }

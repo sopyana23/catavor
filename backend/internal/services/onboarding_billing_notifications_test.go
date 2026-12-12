@@ -94,8 +94,8 @@ func TestOnboardingNotifications_PlanSpecificAndIdempotent(t *testing.T) {
 			if err := db.Where("target_type = 'single_store' AND target_id = ?", st.ID).Find(&notifs).Error; err != nil {
 				t.Fatalf("query notifications: %v", err)
 			}
-			if len(notifs) != 4 {
-				t.Fatalf("expected 4 onboarding notifications, got %d", len(notifs))
+			if len(notifs) != 1 {
+				t.Fatalf("expected 1 onboarding welcome notification, got %d", len(notifs))
 			}
 
 			var welcome *models.Notification

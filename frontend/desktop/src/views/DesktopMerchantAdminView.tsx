@@ -2720,7 +2720,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                           {(totalCatalogItemsCount === 0 && displayedAdminItems.length === 0 && !isServerFiltering && catalogMetrics !== null && !adminSearch.trim() && adminProductTypeFilter === 'all' && adminClassFilter === 'all' && adminActiveFilter === 'all') ? (
                             <tr>
                               <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2.5rem' }}>
-                                Belum ada item katalog terdaftar. Klik "+ Tambah Item Baru" di atas untuk memulai.
+                                Belum ada item katalog terdaftar. Klik "+ Tambah Item" di atas untuk memulai.
                               </td>
                             </tr>
                           ) : displayedAdminItems.length === 0 ? (

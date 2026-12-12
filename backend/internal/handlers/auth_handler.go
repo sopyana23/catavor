@@ -2939,16 +2939,44 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 		_, _ = services.EnqueueEmail(originalEmail, user.Name, "Catavor Keamanan", alertSubj, alertBody, "security_alert", fmt.Sprintf("email_change_%d_%d", user.ID, time.Now().Unix()))
 	}
 
+	activeProfileStore, _ := c.Locals("store").(*models.Store)
+	if activeProfileStore == nil {
+		activeProfileStore = user.Store
+	}
+	if activeProfileStore == nil && h.db != nil {
+		var fallbackStore models.Store
+		if err := h.db.Where("user_id = ? AND dormancy_status != 'banned' AND is_blacklisted = false", user.ID).
+			Order("id ASC").First(&fallbackStore).Error; err == nil {
+			activeProfileStore = &fallbackStore
+		}
+	}
+
+	userPayload := fiber.Map{
+		"id":                  user.ID,
+		"name":                user.Name,
+		"email":               user.Email,
+		"platform_role":       user.PlatformRole,
+		"is_superadmin":       user.IsSuperadmin(),
+		"is_admin":            user.IsPlatformStaff(),
+		"permissions":         services.GetRBACServiceForDB(h.db).GetUserPermissions(user),
+		"is_password_changed": user.IsPasswordChanged,
+		"has_custom_password": user.HasCustomPassword,
+	}
+	if activeProfileStore != nil && activeProfileStore.ID > 0 {
+		userPayload["store_slug"] = activeProfileStore.Slug
+		userPayload["store_title"] = activeProfileStore.StoreTitle
+		userPayload["store_theme"] = activeProfileStore.StoreTheme
+		userPayload["store_plan"] = activeProfileStore.Plan
+		userPayload["payment_status"] = activeProfileStore.PaymentStatus
+		userPayload["dormancy_status"] = activeProfileStore.DormancyStatus
+		userPayload["suspension_reason"] = activeProfileStore.SuspensionReason
+		userPayload["is_blacklisted"] = user.IsBlacklisted || activeProfileStore.IsBlacklisted
+	}
+
 	resMap := fiber.Map{
 		"success": true,
 		"message": "Profil dan kata sandi berhasil diperbarui.",
-		"user": fiber.Map{
-			"id":                  user.ID,
-			"name":                user.Name,
-			"email":               user.Email,
-			"is_password_changed": user.IsPasswordChanged,
-			"has_custom_password": user.HasCustomPassword,
-		},
+		"user":    userPayload,
 	}
 	if newToken != "" {
 		resMap["authenticated"] = true

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { GoogleStepUpReauthCard } from '../../../shared/auth/GoogleStepUpReauthCard';
+import { evaluateDangerZoneConfirmation } from '../../../shared/auth/dangerZoneConfirmation';
 
 export interface DangerZoneSettingsViewProps {
   currentStore: {
@@ -253,10 +254,12 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   }, [showAccountDeleteModal, closeAccountDeleteSheetSmooth]);
 
   const expectedStoreSlug = currentStore?.slug || '';
-  const isStoreSlugMatched = storeSlugConfirmation.trim().toLowerCase() === expectedStoreSlug.trim().toLowerCase();
+  const storeSlugEval = evaluateDangerZoneConfirmation(storeSlugConfirmation, expectedStoreSlug, 'slug');
+  const isStoreSlugMatched = storeSlugEval.matched;
 
   const REQUIRED_ACCOUNT_PHRASE = 'HAPUS AKUN SAYA';
-  const isAccountPhraseMatched = accountPhraseConfirmation.trim() === REQUIRED_ACCOUNT_PHRASE;
+  const accountPhraseEval = evaluateDangerZoneConfirmation(accountPhraseConfirmation, REQUIRED_ACCOUNT_PHRASE, 'phrase');
+  const isAccountPhraseMatched = accountPhraseEval.matched;
 
   const handleConfirmDeleteStore = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -886,13 +889,26 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                       minHeight: '46px',
                       padding: '0.65rem 0.75rem',
                       borderRadius: '0.5rem',
-                      border: isStoreSlugMatched ? '1.5px solid #10b981' : '1px solid var(--border-light)',
+                      border: `1.5px solid ${storeSlugEval.borderColor}`,
                       backgroundColor: 'var(--bg-deep)',
                       color: 'var(--text-primary)',
                       fontSize: '0.84rem',
                       boxSizing: 'border-box'
                     }}
                   />
+                  {storeSlugEval.hintText && (
+                    <p
+                      role={storeSlugEval.hintTone === 'error' ? 'alert' : undefined}
+                      style={{
+                        margin: '0.3rem 0 0 0',
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        color: storeSlugEval.hintTone === 'success' ? '#10b981' : 'var(--status-danger-text, #dc2626)'
+                      }}
+                    >
+                      {storeSlugEval.hintText}
+                    </p>
+                  )}
                 </div>
 
                 {requiresPassword ? (
@@ -1178,15 +1194,20 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                   fontSize: '0.72rem',
                   color: 'var(--text-secondary)'
                 }}>
-                  <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.25rem' }}>
-                    Rincian data yang akan ditutup:
+                  <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '0.3rem' }}>
+                    Akun email ({currentUser?.email}) dan rincian berikut akan ditutup:
                   </strong>
-                  Akun ({currentUser?.email}), semua {userStores.length} profil katalog, etalase, berkas di server, serta seluruh sesi perangkat akan diakhiri permanen.
+                  <ul style={{ margin: 0, paddingLeft: '1.05rem', lineHeight: 1.55 }}>
+                    <li>Semua profil katalog ({userStores.length} katalog): <strong>{userStores.map(s => s.store_title || s.slug).join(', ') || 'Semua katalog'}</strong></li>
+                    <li>Seluruh produk, varian, etalase, dan media dari disk server toko</li>
+                    <li>Semua sesi login di seluruh perangkat langsung dikeluarkan</li>
+                    <li>Data akun dibersihkan permanen sesuai standar privasi (UU PDP / GDPR)</li>
+                  </ul>
                 </div>
 
                 <div style={{ marginBottom: '0.85rem' }}>
                   <label htmlFor="mobile-delete-account-phrase" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                    Ketik persis kalimat: <span style={{ color: 'var(--status-danger-text, #b91c1c)', fontWeight: 800 }}>{REQUIRED_ACCOUNT_PHRASE}</span>
+                    Ketik persis kalimat konfirmasi: <span style={{ color: 'var(--status-danger-text, #b91c1c)', fontWeight: 800 }}>{REQUIRED_ACCOUNT_PHRASE}</span>
                   </label>
                   <input
                     id="mobile-delete-account-phrase"
@@ -1201,13 +1222,26 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                       minHeight: '46px',
                       padding: '0.65rem 0.75rem',
                       borderRadius: '0.5rem',
-                      border: isAccountPhraseMatched ? '1.5px solid #10b981' : '1px solid var(--border-light)',
+                      border: `1.5px solid ${accountPhraseEval.borderColor}`,
                       backgroundColor: 'var(--bg-deep)',
                       color: 'var(--text-primary)',
                       fontSize: '0.84rem',
                       boxSizing: 'border-box'
                     }}
                   />
+                  {accountPhraseEval.hintText && (
+                    <p
+                      role={accountPhraseEval.hintTone === 'error' ? 'alert' : undefined}
+                      style={{
+                        margin: '0.3rem 0 0 0',
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        color: accountPhraseEval.hintTone === 'success' ? '#10b981' : 'var(--status-danger-text, #dc2626)'
+                      }}
+                    >
+                      {accountPhraseEval.hintText}
+                    </p>
+                  )}
                 </div>
 
                 {requiresPassword ? (
@@ -1341,7 +1375,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     fontSize: '0.8rem'
                   }}
                 >
-                  {isDeletingAccount ? 'Memproses...' : 'Tutup Akun'}
+                  {isDeletingAccount ? 'Memproses...' : 'Konfirmasi Tutup Akun'}
                 </button>
               </div>
             </form>

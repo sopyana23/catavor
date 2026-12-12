@@ -1,7 +1,7 @@
 import { RESERVED_SLUGS, isCatalogChooserRoute } from '../utils/tabletRouteHelpers';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { ensureGoogleIdentityClient } from '../../../shared/auth/googleIdentityLoader';
-import { COOKIE_SESSION_MARKER, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
+import { COOKIE_SESSION_MARKER, formatUnauthorizedSessionMessage, getClientSessionMarker, hasClientSessionMarker, isPublicAuthOrEntryPathname, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { purgeOAuthBroadcastStorage, validateStrictOAuthState } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
@@ -35,6 +35,9 @@ export function useTabletAuthSession(ctx: any) {
     customRedirectUrl?: string,
     shouldBroadcast: boolean = true
   ) => {
+    const safeMsg = formatUnauthorizedSessionMessage(msg);
+    const isAlreadyOnPublicAuthEntry =
+      typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname);
     const isStaff = isPlatformAdmin(currentUser);
     const targetLoginUrl = customRedirectUrl || (isStaff || isPlatformAdminPath ? '/admin' : (activeSlug ? `/${activeSlug}/admin` : '/login'));
     clearClientAuthStorage(currentUser?.id);
@@ -42,7 +45,7 @@ export function useTabletAuthSession(ctx: any) {
     invalidateStoreProfileCache();
     setToken(null);
     setCurrentUser(null);
-    setLoginError(msg);
+    setLoginError(isAlreadyOnPublicAuthEntry ? null : safeMsg);
     if (shouldBroadcast) {
       broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
     }

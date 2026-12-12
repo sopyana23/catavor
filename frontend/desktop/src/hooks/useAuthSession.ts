@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { ensureGoogleIdentityClient } from '../../../shared/auth/googleIdentityLoader';
-import { COOKIE_SESSION_MARKER, getClientSessionEpoch, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
+import { COOKIE_SESSION_MARKER, formatUnauthorizedSessionMessage, getClientSessionEpoch, getClientSessionMarker, hasClientSessionMarker, isPublicAuthOrEntryPathname, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import {
   REGISTER_FORM_STORAGE_KEY,
   clearEphemeralRegistrationCredentials,
@@ -244,7 +244,10 @@ export function useAuthSession(ctx: {
       shouldBroadcast = true,
       customRedirectUrl?: string
     ) => {
-      if (preserveRedirect && typeof window !== 'undefined') {
+      const safeMsg = formatUnauthorizedSessionMessage(msg);
+      const isAlreadyOnPublicAuthEntry =
+        typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname);
+      if (preserveRedirect && typeof window !== 'undefined' && !isAlreadyOnPublicAuthEntry) {
         try {
           const currentPath = window.location.pathname + window.location.search;
           sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({
@@ -270,7 +273,7 @@ export function useAuthSession(ctx: {
       setView('admin');
       setAdminTab('items');
       setLoginForm({ email: '', password: '' });
-      setLoginError(msg);
+      setLoginError(isAlreadyOnPublicAuthEntry ? null : safeMsg);
       const targetUrl = customRedirectUrl || (storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login');
       if (typeof window !== 'undefined' && window.location.pathname !== targetUrl) {
         window.history.pushState({}, '', targetUrl);
@@ -278,7 +281,9 @@ export function useAuthSession(ctx: {
       if (shouldBroadcast) {
         broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
       }
-      showToast(msg, 'error');
+      if (!isAlreadyOnPublicAuthEntry) {
+        showToast(safeMsg, 'error');
+      }
     };
   const handleStoreBannedEviction = async (bannedSlug?: string, customMessage?: string) => {
       const { runHandleStoreBannedEviction } = await import('../actions/desktopDeferredActions');
@@ -294,9 +299,7 @@ export function useAuthSession(ctx: {
         return false;
       }
       if (res.status === 401 || (data && (data.message === 'Unauthenticated.' || data.message === 'Unauthenticated' || data.code === 'TOKEN_EXPIRED' || data.code === 'INVALID_TOKEN' || data.code === 'UNAUTHENTICATED'))) {
-        const msg = data?.code === 'TOKEN_EXPIRED'
-          ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
-          : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
+        const msg = formatUnauthorizedSessionMessage(data?.message, data?.code);
         handleUnauthorized(msg);
         return false;
       }
@@ -543,9 +546,7 @@ export function useAuthSession(ctx: {
         try {
           const clone = response.clone();
           const data = await clone.json();
-          const msg = data?.code === 'TOKEN_EXPIRED'
-            ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
-            : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
+          const msg = formatUnauthorizedSessionMessage(data?.message, data?.code);
           handleUnauthorized(msg);
         } catch {
           handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');

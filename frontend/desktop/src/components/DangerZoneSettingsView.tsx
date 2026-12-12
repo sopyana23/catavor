@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { GoogleStepUpReauthCard } from '../../../shared/auth/GoogleStepUpReauthCard';
+import { evaluateDangerZoneConfirmation } from '../../../shared/auth/dangerZoneConfirmation';
 
 export interface DangerZoneSettingsViewProps {
   currentStore: {
@@ -153,10 +154,12 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   }, [showAccountDeleteModal]);
 
   const expectedStoreSlug = currentStore?.slug || '';
-  const isStoreSlugMatched = storeSlugConfirmation.trim().toLowerCase() === expectedStoreSlug.trim().toLowerCase();
+  const storeSlugEval = evaluateDangerZoneConfirmation(storeSlugConfirmation, expectedStoreSlug, 'slug');
+  const isStoreSlugMatched = storeSlugEval.matched;
 
   const REQUIRED_ACCOUNT_PHRASE = 'HAPUS AKUN SAYA';
-  const isAccountPhraseMatched = accountPhraseConfirmation.trim() === REQUIRED_ACCOUNT_PHRASE;
+  const accountPhraseEval = evaluateDangerZoneConfirmation(accountPhraseConfirmation, REQUIRED_ACCOUNT_PHRASE, 'phrase');
+  const isAccountPhraseMatched = accountPhraseEval.matched;
 
   // Handle Delete Single Catalog
   const handleConfirmDeleteStore = async (e: React.FormEvent) => {
@@ -781,9 +784,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     width: '100%',
                     padding: '0.65rem 0.85rem',
                     borderRadius: '0.55rem',
-                    border: isStoreSlugMatched 
-                      ? '1.5px solid #10b981' 
-                      : '1.5px solid var(--border-light, rgba(255,255,255,0.12))',
+                    border: `1.5px solid ${storeSlugEval.borderColor}`,
                     backgroundColor: 'var(--bg-deep)',
                     color: 'var(--text-primary)',
                     fontSize: '0.85rem',
@@ -791,6 +792,19 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     boxSizing: 'border-box'
                   }}
                 />
+                {storeSlugEval.hintText && (
+                  <p
+                    role={storeSlugEval.hintTone === 'error' ? 'alert' : undefined}
+                    style={{
+                      margin: '0.35rem 0 0 0',
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      color: storeSlugEval.hintTone === 'success' ? '#10b981' : 'var(--status-danger-text, #dc2626)'
+                    }}
+                  >
+                    {storeSlugEval.hintText}
+                  </p>
+                )}
               </div>
 
               {/* Form Input 2: Password atau Re-Auth Google */}
@@ -1054,9 +1068,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     width: '100%',
                     padding: '0.65rem 0.85rem',
                     borderRadius: '0.55rem',
-                    border: isAccountPhraseMatched 
-                      ? '1.5px solid #10b981' 
-                      : '1.5px solid var(--border-light, rgba(255,255,255,0.12))',
+                    border: `1.5px solid ${accountPhraseEval.borderColor}`,
                     backgroundColor: 'var(--bg-deep)',
                     color: 'var(--text-primary)',
                     fontSize: '0.85rem',
@@ -1064,6 +1076,19 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                     boxSizing: 'border-box'
                   }}
                 />
+                {accountPhraseEval.hintText && (
+                  <p
+                    role={accountPhraseEval.hintTone === 'error' ? 'alert' : undefined}
+                    style={{
+                      margin: '0.35rem 0 0 0',
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      color: accountPhraseEval.hintTone === 'success' ? '#10b981' : 'var(--status-danger-text, #dc2626)'
+                    }}
+                  >
+                    {accountPhraseEval.hintText}
+                  </p>
+                )}
               </div>
 
               {/* Form Input 2: Password atau Re-Auth Google */}

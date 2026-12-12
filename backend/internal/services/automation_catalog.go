@@ -18,7 +18,7 @@ func automationWorkers() map[string]*WorkerStatus {
 		{"cleaner_worker", "Pembersihan notifikasi dan sesi", "system", "Setiap jam", "Menghapus notifikasi kedaluwarsa, tanda baca dan sesi melewati batas retensi.", true},
 		{"storage_sweeper", "Kuota dan file yatim", "storage", "Setiap jam", "Memindai penyimpanan lokal tiap toko. File produk tanpa referensi melewati masa tunggu 2 jam dapat dihapus permanen.", true},
 		{"market_intel_worker", "Agregasi riset pasar", "analytics", "Setiap 24 jam sejak startup", "Agregasi hari UTC sebelumnya, benchmark harga, dan pembersihan data mentah berusia lebih dari 90 hari.", true},
-		{"onboarding_engine", "Panduan toko baru", "lifecycle", "Saat notifikasi dibuka", "Menyemai empat panduan awal sesuai paket bila toko belum memiliki notifikasi tertarget.", false},
+		{"onboarding_engine", "Panduan toko baru", "lifecycle", "Saat notifikasi dibuka", "Menyemai satu notifikasi sambutan awal sesuai paket bila toko belum memiliki notifikasi tertarget.", false},
 		{"sse_hub", "Pengiriman notifikasi realtime", "streaming", "Saat event diterbitkan", "Mengirim ke koneksi yang sesuai dengan target pemberitahuan.", false},
 		{"subscription_lifecycle", "Siklus langganan", "billing", "Setiap jam", "Invoice kedaluwarsa, pengingat H−3, tenggang 7 hari, penyesuaian paket dan kuota.", false},
 		{"moderation_escalator", "Eskalasi moderasi toko", "compliance", "Dalam siklus dormansi", "Meninjau suspensi 30 hari dan pengecualian banding sebelum menetapkan sanksi.", false},

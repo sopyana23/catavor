@@ -109,7 +109,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
               : (isLight ? '1px solid #e2e8f0' : '1px solid var(--border-light)')
           }}
         >
-          {isValid ? 'Siap Terhubung' : 'Wajib • Non-Unik'}
+          {isValid ? 'Nomor tersimpan' : 'Wajib • Non-Unik'}
         </span>
       </div>
 
