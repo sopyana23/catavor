@@ -354,6 +354,9 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   const desktopCatalogSkeletonNode = (
     <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="desktop" mode="catalog" />
   );
+  const desktopAboutSkeletonNode = (
+    <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="desktop" mode="about" />
+  );
   const desktopDetailSkeletonNode = (
     <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="desktop" mode="detail" />
   );
@@ -365,8 +368,8 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     return desktopDetailSkeletonNode;
   }
 
-  if (!ctrl.error && ctrl.loading && ctrl.activeTab === 'catalog' && !hasPendingDetailParam) {
-    return desktopCatalogSkeletonNode;
+  if (!ctrl.error && ctrl.loading && !hasPendingDetailParam) {
+    return ctrl.activeTab === 'about' ? desktopAboutSkeletonNode : desktopCatalogSkeletonNode;
   }
 
   const hasAnyPublicOverlayOpen = Boolean(
@@ -506,7 +509,13 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
               {ctrl.error ? (
                 <DesktopNotFoundCard storeSlug={ctrl.storeSlug} />
               ) : (
-                <React.Suspense fallback={desktopCatalogSkeletonNode}>
+                <React.Suspense
+                  fallback={
+                    ctrl.activeTab === 'about'
+                      ? desktopAboutSkeletonNode
+                      : desktopCatalogSkeletonNode
+                  }
+                >
                   <DesktopStorefrontCatalogView
                     activeDetailItemIdRef={ctrl.activeDetailItemIdRef}
                     activePublicTab={ctrl.activeTab}

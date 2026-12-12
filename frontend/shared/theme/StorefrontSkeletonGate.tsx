@@ -3,7 +3,8 @@ import React from 'react';
 export interface StorefrontSkeletonGateProps {
   slug?: string | null;
   formFactor: 'mobile' | 'tablet' | 'desktop';
-  mode?: 'catalog' | 'detail';
+  mode?: 'catalog' | 'detail' | 'about';
+  hideHeader?: boolean;
 }
 
 function readFastStoreTitle(slug?: string | null): string | null {
@@ -93,7 +94,7 @@ const ShimmerBlock: React.FC<{
 };
 
 /**
- * Dependency-free in-flow skeleton fallback used across `/:slug` catalog and detail views
+ * Dependency-free in-flow skeleton fallback used across `/:slug` catalog, detail, and about views
  * so public storefront routes paint matching chrome + shimmer surfaces immediately
  * instead of flashing a blocking full-screen splash screen.
  */
@@ -101,6 +102,7 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
   slug,
   formFactor,
   mode = 'catalog',
+  hideHeader = false,
 }) => {
   const storeTitle = readFastStoreTitle(slug);
   const storeLogo = readFastStoreLogo(slug);
@@ -114,17 +116,23 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
         : 'repeat(2, minmax(0, 1fr))';
   const cardCount = formFactor === 'desktop' ? 8 : formFactor === 'tablet' ? 6 : 4;
   const isDetail = mode === 'detail';
+  const isAbout = mode === 'about';
+  const ariaLabel = isDetail
+    ? 'Memuat detail produk'
+    : isAbout
+      ? 'Memuat informasi profil katalog'
+      : 'Memuat etalase katalog';
 
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label={isDetail ? 'Memuat detail produk' : 'Memuat etalase katalog'}
+      aria-label={ariaLabel}
       data-storefront-skeleton-gate="true"
       data-skeleton-mode={mode}
       data-form-factor={formFactor}
       style={{
-        minHeight: '100vh',
+        minHeight: hideHeader ? '60vh' : '100vh',
         backgroundColor: 'var(--bg-deep, #f8fafc)',
         color: 'var(--text-primary, #0f172a)',
         fontFamily: "var(--font-body, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif)",
@@ -139,71 +147,72 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
         }
       `}</style>
 
-      {/* Top Navigation Bar Skeleton */}
-      <header
-        style={{
-          borderBottom: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
-          backgroundColor: 'var(--bg-card, #ffffff)',
-          padding: formFactor === 'mobile' ? '0.7rem 0.85rem' : '0.85rem 1.5rem',
-        }}
-      >
-        <div
+      {!hideHeader && (
+        <header
           style={{
-            maxWidth,
-            margin: '0 auto',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
+            borderBottom: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+            backgroundColor: 'var(--bg-card, #ffffff)',
+            padding: formFactor === 'mobile' ? '0.7rem 0.85rem' : '0.85rem 1.5rem',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
-            {storeLogo ? (
-              <img
-                src={storeLogo}
-                alt={storeTitle || ''}
-                width={34}
-                height={34}
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '0.65rem',
-                  objectFit: 'cover',
-                  flexShrink: 0,
-                  border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
-                }}
-              />
-            ) : (
-              <ShimmerBlock width="34px" height="34px" borderRadius="0.65rem" flexShrink={0} />
-            )}
-            {storeTitle ? (
-              <span
-                style={{
-                  fontWeight: 800,
-                  fontSize: formFactor === 'mobile' ? '0.98rem' : '1.08rem',
-                  color: 'var(--text-primary, #0f172a)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {storeTitle}
-              </span>
-            ) : (
-              <ShimmerBlock
-                width={formFactor === 'mobile' ? '130px' : '180px'}
-                height="18px"
-                tone="strong"
-              />
-            )}
+          <div
+            style={{
+              maxWidth,
+              margin: '0 auto',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+              {storeLogo ? (
+                <img
+                  src={storeLogo}
+                  alt={storeTitle || ''}
+                  width={34}
+                  height={34}
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '0.65rem',
+                    objectFit: 'cover',
+                    flexShrink: 0,
+                    border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
+                  }}
+                />
+              ) : (
+                <ShimmerBlock width="34px" height="34px" borderRadius="0.65rem" flexShrink={0} />
+              )}
+              {storeTitle ? (
+                <span
+                  style={{
+                    fontWeight: 800,
+                    fontSize: formFactor === 'mobile' ? '0.98rem' : '1.08rem',
+                    color: 'var(--text-primary, #0f172a)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {storeTitle}
+                </span>
+              ) : (
+                <ShimmerBlock
+                  width={formFactor === 'mobile' ? '130px' : '180px'}
+                  height="18px"
+                  tone="strong"
+                />
+              )}
+            </div>
+            <ShimmerBlock
+              width={formFactor === 'mobile' ? '36px' : '84px'}
+              height="36px"
+              borderRadius="0.55rem"
+            />
           </div>
-          <ShimmerBlock
-            width={formFactor === 'mobile' ? '36px' : '84px'}
-            height="36px"
-            borderRadius="0.55rem"
-          />
-        </div>
-      </header>
+        </header>
+      )}
 
       {isDetail ? (
         <main
@@ -292,8 +301,73 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
             </div>
           </div>
         </main>
+      ) : isAbout ? (
+        <main
+          style={{
+            maxWidth,
+            margin: '0 auto',
+            padding: `${formFactor === 'mobile' ? '1rem' : '1.5rem'} ${paddingX} 2.5rem`,
+            boxSizing: 'border-box',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: formFactor === 'mobile' ? '0.85rem' : '1.25rem',
+          }}
+        >
+          <div
+            style={{
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+              backgroundColor: 'var(--bg-card, #ffffff)',
+              padding: formFactor === 'mobile' ? '1.15rem' : '1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <ShimmerBlock
+                width={formFactor === 'mobile' ? '48px' : '56px'}
+                height={formFactor === 'mobile' ? '48px' : '56px'}
+                borderRadius="0.85rem"
+                flexShrink={0}
+              />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                <ShimmerBlock width="48%" height="18px" tone="strong" />
+                <ShimmerBlock width="72%" height="12px" tone="soft" />
+              </div>
+            </div>
+            <ShimmerBlock width="92%" height="12px" tone="soft" />
+            <ShimmerBlock width="78%" height="12px" tone="soft" />
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: formFactor === 'mobile' ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+              gap: formFactor === 'mobile' ? '0.75rem' : '1rem',
+            }}
+          >
+            {[0, 1].map((idx) => (
+              <div
+                key={idx}
+                style={{
+                  borderRadius: '0.9rem',
+                  border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+                  backgroundColor: 'var(--bg-card, #ffffff)',
+                  padding: formFactor === 'mobile' ? '1rem' : '1.25rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.5rem',
+                }}
+              >
+                <ShimmerBlock width="40%" height="13px" tone="strong" />
+                <ShimmerBlock width="85%" height="12px" tone="soft" />
+                <ShimmerBlock width="62%" height="12px" tone="soft" />
+              </div>
+            ))}
+          </div>
+        </main>
       ) : (
-        /* Main Content Skeleton: Filter + Shimmer Product Grid */
         <main
           style={{
             maxWidth,

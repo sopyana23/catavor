@@ -7,6 +7,8 @@ import React from 'react';
 import { buildPreviewStorePath, buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { handoffSearchInputFocus } from '../../../../shared/navigation/smartScrollReveal';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
+import { StorefrontSkeletonGate } from '../../../../shared/theme/StorefrontSkeletonGate';
+import { SharedAboutTabSkeleton } from '../../../../shared/theme/SharedAboutTabSkeleton';
 import { MobileSplashGate } from './MobileSplashGate';
 
 const MobileStorefrontCatalogView = React.lazy(() => import('./MobileStorefrontCatalogView').then((m) => ({ default: m.MobileStorefrontCatalogView })));
@@ -1329,7 +1331,20 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                   <>
                     {/* Free Plan Branding Banner (Mobile) */}
                     {(activeTab === 'catalog' || activeTab === 'about') && (
-                    <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
+                    <React.Suspense
+                      fallback={
+                        activeTab === 'about' ? (
+                          <SharedAboutTabSkeleton variant="mobile" />
+                        ) : (
+                          <StorefrontSkeletonGate
+                            slug={ctx.storeSlug || getStoreSlug?.() || null}
+                            formFactor="mobile"
+                            mode="catalog"
+                            hideHeader={true}
+                          />
+                        )
+                      }
+                    >
                       <MobileStorefrontCatalogView ctx={catalogViewCtx} />
                     </React.Suspense>
                   )}

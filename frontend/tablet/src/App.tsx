@@ -185,7 +185,7 @@ export const App: React.FC = () => {
     <StorefrontSkeletonGate
       slug={activeSlug}
       formFactor="tablet"
-      mode={routeMatch.initialItemId !== null ? 'detail' : 'catalog'}
+      mode={routeMatch.initialItemId !== null ? 'detail' : routeMatch.initialTab === 'about' ? 'about' : 'catalog'}
     />
   );
 

@@ -148,6 +148,10 @@ export const TabletPublicStorefrontApp: React.FC<TabletPublicStorefrontAppProps>
     typeof window !== 'undefined' &&
     (/(?:^|\/)p\/\d+(?:\/|$)/i.test(window.location.pathname) ||
       new URLSearchParams(window.location.search).has('item'));
+  const isInitialAboutRoute =
+    typeof window !== 'undefined' &&
+    (/\/about(?:\/|$)/i.test(window.location.pathname) ||
+      new URLSearchParams(window.location.search).get('tab') === 'about');
 
   return (
     <>
@@ -157,7 +161,7 @@ export const TabletPublicStorefrontApp: React.FC<TabletPublicStorefrontAppProps>
             <StorefrontSkeletonGate
               slug={slug}
               formFactor="tablet"
-              mode={isInitialItemRoute ? 'detail' : 'catalog'}
+              mode={isInitialItemRoute ? 'detail' : isInitialAboutRoute ? 'about' : 'catalog'}
             />
           }
         >

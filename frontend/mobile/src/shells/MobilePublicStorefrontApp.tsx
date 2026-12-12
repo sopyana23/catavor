@@ -15,7 +15,6 @@ import { readServerInjectedStoreLogo } from '../../../shared/theme/loadingGateTh
 import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeletonGate';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SwipeableToast } from '../components/SwipeableToast';
-import { MobileSplashGate } from '../components/mobile/MobileSplashGate';
 import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
 import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { hasActiveModalOverlay, useModalBackHandler } from '../utils/navigation';
@@ -418,6 +417,9 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   const mobileCatalogSkeletonNode = (
     <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="mobile" mode="catalog" />
   );
+  const mobileAboutSkeletonNode = (
+    <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="mobile" mode="about" />
+  );
   const mobileDetailSkeletonNode = (
     <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="mobile" mode="detail" />
   );
@@ -429,8 +431,8 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     return mobileDetailSkeletonNode;
   }
 
-  if (!ctrl.error && ctrl.loading && ctrl.activeTab === 'catalog' && !hasPendingDetailParam) {
-    return mobileCatalogSkeletonNode;
+  if (!ctrl.error && ctrl.loading && !hasPendingDetailParam) {
+    return ctrl.activeTab === 'about' ? mobileAboutSkeletonNode : mobileCatalogSkeletonNode;
   }
 
   const appViewCtx: Record<string, any> = {
@@ -588,7 +590,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     <>
       {shareSheetTarget ? (
         <ErrorBoundary sectionName="Bagikan Katalog" onReset={() => setShareSheetTarget(null)}>
-          <React.Suspense fallback={<MobileSplashGate ctx={splashCtx} />}>
+          <React.Suspense fallback={mobileCatalogSkeletonNode}>
             <UnifiedShareModal
               isOpen={true}
               formFactor="mobile"
@@ -617,7 +619,13 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
           <MobileProductDetailView ctx={appViewCtx} />
         </React.Suspense>
       ) : (
-        <React.Suspense fallback={mobileCatalogSkeletonNode}>
+        <React.Suspense
+          fallback={
+            ctrl.activeTab === 'about'
+              ? mobileAboutSkeletonNode
+              : mobileCatalogSkeletonNode
+          }
+        >
           <MobileStorefrontAppShell ctx={appViewCtx} />
         </React.Suspense>
       )}

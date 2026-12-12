@@ -156,6 +156,17 @@ test('Public catalog cold boot uses in-flow StorefrontSkeletonGate instead of fu
   // Storefront catalog views must transition directly from skeleton to content without interim spinner text/loaders
   const desktopCatalogView = readRepoFile('frontend/desktop/src/views/DesktopStorefrontCatalogView.tsx');
   const mobileCatalogView = readRepoFile('frontend/mobile/src/components/mobile/MobileStorefrontCatalogView.tsx');
+  const mobileAppShell = readRepoFile('frontend/mobile/src/components/mobile/MobileStorefrontAppShell.tsx');
   assert.equal(desktopCatalogView.includes('Memuat katalog produk...'), false);
+  assert.equal(desktopCatalogView.includes('DesktopLoadingGate'), false);
   assert.equal(mobileCatalogView.includes('size={28} style={{ color: \'var(--primary)\' }}'), false);
+  assert.equal(mobileStore.includes('MobileSplashGate'), false);
+
+  // MobileStorefrontAppShell must only use MobileSplashGate for authenticated admin tab, never public catalog/about Suspense
+  const catalogSuspenseSlice = mobileAppShell.slice(
+    mobileAppShell.indexOf("{(activeTab === 'catalog' || activeTab === 'about') && ("),
+    mobileAppShell.indexOf('{activeTab === \'admin\' && ('),
+  );
+  assert.equal(catalogSuspenseSlice.includes('MobileSplashGate'), false);
+  assert.ok(catalogSuspenseSlice.includes('StorefrontSkeletonGate'));
 });

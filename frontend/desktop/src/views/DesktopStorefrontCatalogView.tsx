@@ -14,7 +14,6 @@ import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUr
 import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
-import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
 import { buildWALink } from '../constants/catalogCoreDefaults';
 import { useModalBackHandler } from '../utils/navigation';
 import { ArrowRight, Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sparkles, Sprout, Utensils, Wrench, X } from 'lucide-react';

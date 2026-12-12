@@ -190,7 +190,7 @@ function App() {
     <StorefrontSkeletonGate
       slug={activeSlug}
       formFactor="desktop"
-      mode={routeMatch.initialItemId !== null ? 'detail' : 'catalog'}
+      mode={routeMatch.initialItemId !== null ? 'detail' : routeMatch.initialTab === 'about' ? 'about' : 'catalog'}
     />
   );
 

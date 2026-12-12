@@ -1231,8 +1231,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const hasPendingDetailParam =
     typeof window !== 'undefined' && parseDetailItemIdFromSearch(window.location.search) !== null;
 
-  if (!error && loading && !isDetailActive && !hasPendingDetailParam && activePublicTab === 'catalog') {
-    return <StorefrontSkeletonGate slug={slug} formFactor="tablet" mode="catalog" />;
+  if (!error && loading && !isDetailActive && !hasPendingDetailParam) {
+    return (
+      <StorefrontSkeletonGate
+        slug={slug}
+        formFactor="tablet"
+        mode={activePublicTab === 'about' ? 'about' : 'catalog'}
+      />
+    );
   }
 
   if (!error && (isDetailActive || hasPendingDetailParam) && !selectedFauna) {
