@@ -169,6 +169,11 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     showToast(msg, 'error');
   };
 
+  const enteredOnPublicAuthPathRef = useRef<boolean>(
+    typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname)
+  );
+  const hasVerifiedSessionOnceRef = useRef<boolean>(false);
+
   // Reset Auth & Industry-standard session expiration handler
   const handleUnauthorized = (
     msg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.',
@@ -179,7 +184,10 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     const safeMsg = formatUnauthorizedSessionMessage(msg);
     const isAlreadyOnPublicAuthEntry =
       typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname);
-    if (preserveRedirect && typeof window !== 'undefined' && !isAlreadyOnPublicAuthEntry) {
+    const silentPublicBootUnauth =
+      isAlreadyOnPublicAuthEntry ||
+      (enteredOnPublicAuthPathRef.current && !hasVerifiedSessionOnceRef.current);
+    if (preserveRedirect && typeof window !== 'undefined' && !silentPublicBootUnauth) {
       try {
         const currentPath = window.location.pathname + window.location.search;
         sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({
@@ -205,17 +213,17 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     setActiveTab('admin');
     setAdminSubTab('menu');
     setLoginForm({ email: '', password: '' });
-    setLoginError(isAlreadyOnPublicAuthEntry ? null : safeMsg);
+    setLoginError(silentPublicBootUnauth ? null : safeMsg);
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
     const isPlatformAdminPath = curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath === '/ops';
     const targetUrl = customRedirectUrl || (isPlatformAdminPath ? '/admin' : (storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login'));
     if (typeof window !== 'undefined' && window.location.pathname !== targetUrl) {
       window.history.pushState({}, '', targetUrl);
     }
-    if (shouldBroadcast) {
+    if (shouldBroadcast && !silentPublicBootUnauth) {
       broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
     }
-    if (!isAlreadyOnPublicAuthEntry) {
+    if (!silentPublicBootUnauth) {
       showToast(safeMsg, 'error');
     }
   };
@@ -581,6 +589,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
         } else if (res.ok) {
           const data = await res.json().catch(() => ({}));
           if (data.success) {
+            hasVerifiedSessionOnceRef.current = true;
             if (data.stores && Array.isArray(data.stores)) {
               c.setUserStores((prev: any) => {
                 const mapped = data.stores.map((st: any) => {

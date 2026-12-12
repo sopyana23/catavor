@@ -1262,6 +1262,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               {/* Option 1: Gratis Terbatas */}
               <div
                 onClick={() => setRegisterPlan('free')}
+                data-plan-code="free"
                 style={{
                   padding: '1rem 1.15rem',
                   borderRadius: '0.85rem',
@@ -1327,6 +1328,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               {/* Option 2: Pro Starter */}
               <div
                 onClick={() => setRegisterPlan('pro_starter')}
+                data-plan-code="pro_starter"
                 style={{
                   padding: '1rem 1.15rem',
                   borderRadius: '0.85rem',
@@ -1388,6 +1390,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               {/* Option 3: Pro Bisnis */}
               <div
                 onClick={() => setRegisterPlan('pro_business')}
+                data-plan-code="pro_business"
                 style={{
                   padding: '1rem 1.15rem',
                   borderRadius: '0.85rem',

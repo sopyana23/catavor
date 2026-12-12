@@ -28,6 +28,9 @@ export function useTabletAuthSession(ctx: any) {
 
   const [mfaSetupPending, setMfaSetupPending] = useState<{ setupToken: string; email: string; slug: string } | null>(null);
 
+  const enteredOnPublicAuthPathRef = useRef<boolean>(
+    typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname)
+  );
   const [loginRedirectPortal, setLoginRedirectPortal] = useState<string | null>(null);
 
   const handleUnauthorized = (
@@ -38,6 +41,8 @@ export function useTabletAuthSession(ctx: any) {
     const safeMsg = formatUnauthorizedSessionMessage(msg);
     const isAlreadyOnPublicAuthEntry =
       typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname);
+    const silentPublicBootUnauth =
+      isAlreadyOnPublicAuthEntry || (enteredOnPublicAuthPathRef.current && !currentUser);
     const isStaff = isPlatformAdmin(currentUser);
     const targetLoginUrl = customRedirectUrl || (isStaff || isPlatformAdminPath ? '/admin' : (activeSlug ? `/${activeSlug}/admin` : '/login'));
     clearClientAuthStorage(currentUser?.id);
@@ -45,8 +50,8 @@ export function useTabletAuthSession(ctx: any) {
     invalidateStoreProfileCache();
     setToken(null);
     setCurrentUser(null);
-    setLoginError(isAlreadyOnPublicAuthEntry ? null : safeMsg);
-    if (shouldBroadcast) {
+    setLoginError(silentPublicBootUnauth ? null : safeMsg);
+    if (shouldBroadcast && !silentPublicBootUnauth) {
       broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
     }
     navigateTo(targetLoginUrl);

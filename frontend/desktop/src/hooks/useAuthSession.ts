@@ -221,6 +221,10 @@ export function useAuthSession(ctx: {
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
   const { activePublicTab, adminTab, adminUser, agreeTerms, backupPasswordForm, classFilter, crudMode, desktopApplyQuotaSnapshotRef, desktopFetchMyQuotaRef, desktopLastLoadedSlugRef, desktopLastLoadedTimeRef, desktopLastQuotaFetchTimeRef, desktopLastTokenCheckTimeRef, desktopSuspendedView, desktopVerifiedTokenRef, editId, error, fetchCatalogMetrics, fetchMyStores, fetchNotificationsFromBackend, fetchServerCatalog, firstPasswordForm, getStoreSlug, habitatFilter, isCatalogLoading, isDetailActive, isFetchingMore, isStoreOwner, isSuspendedAccount, isUserNavRef, loginForm, mfaChallenge, pendingStoreCover, pendingStoreLogo, platformSettings, portalTab, productTypeFilter, profileForm, profileOtpCode, profileSubTab, registerBillingCycle, registerForm, registerPlan, registerStep, resetRegisterFormState, search, selectedFauna, selectedNotificationDetail, selectedTicket, serverPagination, setActivePublicTab, setAdminItemsRefreshKey, setAdminTab, setAdminUser, setAgreeTermsError, setAppliedCoupon, setBackupPasswordError, setBackupPasswordForm, setBackupPasswordLoading, setBackupPasswordSuccess, setCatalogMetrics, setDynamicFaqs, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading, setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setIsAppInitializing, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoginError, setLoginFieldErrors, setLoginForm, setLoginLoading, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages, setMasterStatuses, setMfaChallenge, setMfaSetupPending, setMfaStepUpAction, setPaymentProofPreview, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPreviousPortalTab, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileOtpCode, setProfileOtpCooldown, setProfileOtpError, setProfileOtpLoading, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setProfileSuccess, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setRegisterStep, setReportEmail, setReportModalData, setReportNotes, setReportReason, setSettings, setSettingsFieldErrors, setSettingsForm, setSettingsLoading, setSettingsSubTab, setSettingsSuccess, setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordText, setShowQRModal, setShareItemTarget, setShowRegOTPModal, setShowSlugConfirmModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setVerificationToken, setView, settings, settingsForm, settingsSlug, settingsSubTab, showCrudModal, showQRModal, showStoreSwitcherModal, showToast, slugCheckMessage, slugCheckStatus, sortBy, storeSlug, storeSlugRef, token, verificationToken, view } = ctx;
+  const enteredOnPublicAuthPathRef = useRef<boolean>(
+    typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname)
+  );
+  const hasVerifiedSessionOnceRef = useRef<boolean>(false);
   const authLatestRef = useRef({
     ctx,
     fwdRef,
@@ -247,7 +251,10 @@ export function useAuthSession(ctx: {
       const safeMsg = formatUnauthorizedSessionMessage(msg);
       const isAlreadyOnPublicAuthEntry =
         typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname);
-      if (preserveRedirect && typeof window !== 'undefined' && !isAlreadyOnPublicAuthEntry) {
+      const silentPublicBootUnauth =
+        isAlreadyOnPublicAuthEntry ||
+        (enteredOnPublicAuthPathRef.current && !hasVerifiedSessionOnceRef.current);
+      if (preserveRedirect && typeof window !== 'undefined' && !silentPublicBootUnauth) {
         try {
           const currentPath = window.location.pathname + window.location.search;
           sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({
@@ -273,15 +280,15 @@ export function useAuthSession(ctx: {
       setView('admin');
       setAdminTab('items');
       setLoginForm({ email: '', password: '' });
-      setLoginError(isAlreadyOnPublicAuthEntry ? null : safeMsg);
+      setLoginError(silentPublicBootUnauth ? null : safeMsg);
       const targetUrl = customRedirectUrl || (storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login');
       if (typeof window !== 'undefined' && window.location.pathname !== targetUrl) {
         window.history.pushState({}, '', targetUrl);
       }
-      if (shouldBroadcast) {
+      if (shouldBroadcast && !silentPublicBootUnauth) {
         broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
       }
-      if (!isAlreadyOnPublicAuthEntry) {
+      if (!silentPublicBootUnauth) {
         showToast(safeMsg, 'error');
       }
     };
@@ -618,6 +625,7 @@ export function useAuthSession(ctx: {
           if (res.ok) {
             const data = await res.json().catch(() => ({}));
             if (data.success) {
+              hasVerifiedSessionOnceRef.current = true;
               if (data.stores && Array.isArray(data.stores)) {
                 setUserStores(prev => {
                   const mapped = data.stores.map((st: any) => {
@@ -670,9 +678,7 @@ export function useAuthSession(ctx: {
               return;
             }
             const data = await res.json().catch(() => ({}));
-            const msg = data.code === 'TOKEN_EXPIRED'
-              ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
-              : 'Sesi login tidak valid. Silakan login kembali.';
+            const msg = formatUnauthorizedSessionMessage(data?.message, data?.code);
             handleUnauthorized(msg);
           }
         } catch {
