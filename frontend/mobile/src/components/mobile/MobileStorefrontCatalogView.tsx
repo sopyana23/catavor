@@ -1,5 +1,6 @@
-import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, MoreVertical, X } from 'lucide-react';
+import { Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, MoreVertical, X } from 'lucide-react';
 import { StorefrontAttributionFooter } from '../../../../shared/branding/StorefrontAttributionFooter';
+import { StorefrontFreePromoBanner } from '../../../../shared/branding/StorefrontFreePromoBanner';
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../../shared/media/brandMediaLightbox';
@@ -565,76 +566,6 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
         </header>
       )}
 
-      {activeTab === 'catalog' && settings?.plan === 'free' && settings?.dormancy_status !== 'suspended' && (
-                      <div
-                        className="glass-panel mobile-promo-banner animate-fade-in"
-                        style={{
-                          padding: '0.65rem 0.85rem',
-                          borderRadius: '0.75rem',
-                          background: 'linear-gradient(135deg, var(--primary-glow) 0%, var(--bg-card) 100%)',
-                          border: '1px solid var(--border-light)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '0.65rem',
-                          marginBottom: '1rem',
-                          boxShadow: '0 4px 16px var(--primary-glow)',
-                          backdropFilter: 'blur(12px)',
-                          transition: 'all 0.3s ease'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, minWidth: 0 }}>
-                          <div style={{
-                            width: '30px',
-                            height: '30px',
-                            borderRadius: '50%',
-                            backgroundColor: 'var(--btn-secondary-bg)',
-                            border: '1px solid var(--border-light)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'var(--primary-strong, var(--primary))',
-                            flexShrink: 0
-                          }}>
-                            <Sparkles size={14} />
-                          </div>
-                          <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.35, flex: 1, minWidth: 0 }}>
-                            <span>Ingin membuat katalog digital seperti <strong style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{settings.store_title || 'toko ini'}</strong>?</span>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="mobile-promo-cta"
-                          onClick={() => {
-                            setStoreSlug(null);
-                            setPortalTab('register');
-                            setRegisterStep(1);
-                          }}
-                          style={{
-                            minHeight: '44px',
-                            padding: '0.5rem 0.85rem',
-                            fontSize: '0.7rem',
-                            fontWeight: 800,
-                            borderRadius: '0.5rem',
-                            backgroundColor: 'var(--primary)',
-                            backgroundImage: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
-                            color: 'var(--on-primary, #ffffff)',
-                            border: 'none',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap',
-                            boxShadow: '0 2px 8px var(--primary-glow)',
-                            flexShrink: 0,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.25rem'
-                          }}
-                        >
-                          <span>Buat Katalog Gratis</span>
-                          <ArrowRight size={13} style={{ flexShrink: 0 }} />
-                        </button>
-                      </div>
-                    )}
-
 
 
                     {/* ==========================================================
@@ -1125,12 +1056,31 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                       )
                     )}
       {!loading && !error && settings && !isStoreSuspended && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && !(activeTab === 'about' && aboutSubView === 'qrcode') && (
-        <StorefrontAttributionFooter
-          plan={settings.plan}
-          storeTitle={settings.store_title}
-          storeSlug={storeSlug || settings.slug}
-          compact
-        />
+        <>
+          {activeTab === 'catalog' && (
+            <StorefrontFreePromoBanner
+              variant="mobile"
+              plan={settings.plan}
+              storeTitle={settings.store_title}
+              storeSlug={storeSlug || settings.slug}
+              dormancyStatus={settings.dormancy_status}
+              isSuspended={isStoreSuspended}
+              isBlacklisted={Boolean(settings.is_blacklisted)}
+              isPreviewMode={Boolean(isPublicPreviewMode)}
+              onCreateCatalog={() => {
+                setStoreSlug(null);
+                setPortalTab('register');
+                setRegisterStep(1);
+              }}
+            />
+          )}
+          <StorefrontAttributionFooter
+            plan={settings.plan}
+            storeTitle={settings.store_title}
+            storeSlug={storeSlug || settings.slug}
+            compact
+          />
+        </>
       )}
       {Boolean(brandMediaPreview) && (
         <React.Suspense fallback={null}>

@@ -151,3 +151,20 @@ test('theme save handlers across Desktop, Tablet, and Mobile commit only after s
     'Tablet handleThemeChange must sync theme_config in addition to legacy storeTheme',
   );
 });
+
+test('Free promo banner renders cleanly below the product grid and above attribution footer across Desktop, Tablet, and Mobile', () => {
+  const specs = [
+    { relPath: 'frontend/desktop/src/views/DesktopStorefrontCatalogView.tsx', gridMarker: 'className="fauna-grid"' },
+    { relPath: 'frontend/tablet/src/components/TabletStoreCatalog.tsx', gridMarker: 'className="tablet-catalog-grid"' },
+    { relPath: 'frontend/mobile/src/components/mobile/MobileStorefrontCatalogView.tsx', gridMarker: 'className="mobile-list-grid"' },
+  ];
+  for (const { relPath, gridMarker } of specs) {
+    const content = readRepoFile(relPath);
+    const gridIdx = content.indexOf(gridMarker);
+    const promoIdx = content.indexOf('<StorefrontFreePromoBanner');
+    const footerIdx = content.indexOf('<StorefrontAttributionFooter');
+    assert.ok(gridIdx > -1, `${relPath} missing ${gridMarker}`);
+    assert.ok(promoIdx > gridIdx, `${relPath} must mount <StorefrontFreePromoBanner> after product grid`);
+    assert.ok(footerIdx > promoIdx, `${relPath} must mount <StorefrontFreePromoBanner> before <StorefrontAttributionFooter>`);
+  }
+});

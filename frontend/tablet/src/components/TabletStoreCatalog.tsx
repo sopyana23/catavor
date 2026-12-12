@@ -29,6 +29,7 @@ import {
 import { isPublicQueryAbortError, publicQueryFetch } from '../../../shared/storefront/publicQueryCache';
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
+import { StorefrontFreePromoBanner } from '../../../shared/branding/StorefrontFreePromoBanner';
 import { fetchPublicPlatformSettings } from '../../../shared/branding/platformBranding';
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
@@ -2969,6 +2970,18 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
       {!loading && !isStoreSuspended && settings && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && (
         <div style={{ maxWidth: '1024px', margin: '0 auto', padding: isTabletMini ? '0 1rem 1.5rem' : '0 1.5rem 2rem' }}>
+          {activePublicTab === 'catalog' && (
+            <StorefrontFreePromoBanner
+              variant="tablet"
+              plan={settings.plan}
+              storeTitle={settings.store_title}
+              storeSlug={slug || settings.slug}
+              dormancyStatus={settings.dormancy_status}
+              isSuspended={isTabletStoreSuspended}
+              isBlacklisted={Boolean(settings.is_blacklisted)}
+              isPreviewMode={isPreviewMode}
+            />
+          )}
           <StorefrontAttributionFooter
             plan={settings.plan}
             storeTitle={settings.store_title}

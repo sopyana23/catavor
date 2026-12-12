@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
+import { StorefrontFreePromoBanner } from '../../../shared/branding/StorefrontFreePromoBanner';
 import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
 import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
@@ -17,7 +18,7 @@ import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogCoreDefaults';
 import { useModalBackHandler } from '../utils/navigation';
-import { ArrowRight, Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sparkles, Sprout, Utensils, Wrench, X } from 'lucide-react';
+import { Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sprout, Utensils, Wrench, X } from 'lucide-react';
 
 const desktopStorefrontAboutLazy = createPreloadableLazy(() => import('../views/DesktopStorefrontAboutTab').then(m => ({ default: m.DesktopStorefrontAboutTab })));
 export const preloadDesktopStorefrontAboutTab = desktopStorefrontAboutLazy.preload;
@@ -416,75 +417,6 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
               )
             ) : (
           <>
-            {/* Free Plan Branding Banner (Desktop) */}
-            {settings.plan === 'free' && settings.dormancy_status !== 'suspended' && (
-              <div
-                className="glass-panel animate-fade-in"
-                style={{
-                  padding: '0.75rem 1.25rem',
-                  borderRadius: '0.85rem',
-                  background: 'linear-gradient(135deg, var(--primary-glow) 0%, var(--bg-card) 100%)',
-                  border: '1px solid var(--border-light)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '1rem',
-                  marginBottom: '1.5rem',
-                  boxShadow: '0 4px 20px var(--primary-glow)',
-                  backdropFilter: 'blur(12px)',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
-                  <div style={{ 
-                    width: '34px', 
-                    height: '34px', 
-                    borderRadius: '50%', 
-                    backgroundColor: 'var(--btn-secondary-bg)', 
-                    border: '1px solid var(--border-light)',
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    color: 'var(--primary-strong, var(--primary))', 
-                    flexShrink: 0 
-                  }}>
-                    <Sparkles size={16} />
-                  </div>
-                  <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                    <span>Ingin membuat katalog digital seperti <strong style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{settings.store_title || 'toko ini'}</strong>?</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStoreSlug(null);
-                    setPortalTab('register');
-                    setRegisterStep(1);
-                  }}
-                  style={{
-                    padding: '0.5rem 1.15rem',
-                    fontSize: '0.82rem',
-                    fontWeight: 800,
-                    borderRadius: '0.6rem',
-                    backgroundColor: 'var(--primary)',
-                    backgroundImage: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
-                    color: 'var(--on-primary, #ffffff)',
-                    border: 'none',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    boxShadow: '0 2px 10px var(--primary-glow)',
-                    transition: 'all 0.2s ease',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <span>Buat Katalog Gratis</span>
-                  <ArrowRight size={14} style={{ flexShrink: 0 }} />
-                </button>
-              </div>
-            )}
-
             {/* Unified Store Hero & Tabs are mounted at the top of customer view */}
 
 
@@ -1098,11 +1030,30 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
           </>
         )}
         {!loading && !error && settings && !isStoreSuspended && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && (
-          <StorefrontAttributionFooter
-            plan={settings.plan}
-            storeTitle={settings.store_title}
-            storeSlug={storeSlug || settings.slug}
-          />
+          <>
+            {activePublicTab === 'catalog' && (
+              <StorefrontFreePromoBanner
+                variant="desktop"
+                plan={settings.plan}
+                storeTitle={settings.store_title}
+                storeSlug={storeSlug || settings.slug}
+                dormancyStatus={settings.dormancy_status}
+                isSuspended={isStoreSuspended}
+                isBlacklisted={Boolean(settings.is_blacklisted)}
+                isPreviewMode={typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)}
+                onCreateCatalog={() => {
+                  setStoreSlug(null);
+                  setPortalTab('register');
+                  setRegisterStep(1);
+                }}
+              />
+            )}
+            <StorefrontAttributionFooter
+              plan={settings.plan}
+              storeTitle={settings.store_title}
+              storeSlug={storeSlug || settings.slug}
+            />
+          </>
         )}
         {brandMediaPreview && (
           <React.Suspense fallback={null}>
