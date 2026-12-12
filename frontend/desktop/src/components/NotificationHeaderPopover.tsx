@@ -9,6 +9,7 @@ import {
   LifeBuoy,
   Sparkles,
   Package,
+  Store,
   ArrowRight,
   ChevronRight,
   Inbox,
@@ -89,7 +90,7 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
   }, [isOpen, onClose, triggerRef]);
 
   // Normalize list & apply quick filter with strict ID deduplication
-  const normalizedList = useMemo(() => {
+  const allNormalizedList = useMemo(() => {
     const seenIds = new Set<string>();
     const unique = (notifications || []).filter(n => {
       const idKey = String(n.id || '');
@@ -97,12 +98,28 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
       seenIds.add(idKey);
       return true;
     });
-    const list = unique.map(normalizeNotification);
+    return unique.map(normalizeNotification);
+  }, [notifications]);
+
+  const actualUnreadInList = useMemo(
+    () => allNormalizedList.filter(n => !n.read).length,
+    [allNormalizedList]
+  );
+
+  // Keep the Unread tab badge strictly aligned with actual unread items in the popover list
+  const effectiveUnreadCount =
+    allNormalizedList.length < 20
+      ? actualUnreadInList
+      : actualUnreadInList === 0
+        ? 0
+        : Math.max(unreadCount, actualUnreadInList);
+
+  const normalizedList = useMemo(() => {
     if (filter === 'unread') {
-      return list.filter(n => !n.read);
+      return allNormalizedList.filter(n => !n.read);
     }
-    return list;
-  }, [notifications, filter]);
+    return allNormalizedList;
+  }, [allNormalizedList, filter]);
 
   // Industry Best Practice: Dropdown popover displays top 5 most recent notifications
   const displayedList = useMemo(() => {
@@ -189,7 +206,7 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
           <span style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
             Notifikasi
           </span>
-          {unreadCount > 0 ? (
+          {effectiveUnreadCount > 0 ? (
             <span
               style={{
                 fontSize: '0.66rem',
@@ -201,7 +218,7 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
                 border: '1px solid rgba(239, 68, 68, 0.3)'
               }}
             >
-              {unreadCount} Baru
+              {effectiveUnreadCount} Baru
             </span>
           ) : (
             <span
@@ -221,7 +238,7 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          {unreadCount > 0 && (
+          {effectiveUnreadCount > 0 && (
             <button
               type="button"
               onClick={onMarkAllAsRead}
@@ -338,7 +355,7 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
             }}
           >
             <span>Belum Dibaca</span>
-            {unreadCount > 0 && (
+            {effectiveUnreadCount > 0 && (
               <span
                 style={{
                   fontSize: '0.62rem',
@@ -349,7 +366,7 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
                   fontWeight: 800
                 }}
               >
-                {unreadCount}
+                {effectiveUnreadCount}
               </span>
             )}
           </button>
@@ -470,22 +487,50 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
 
                 {/* Text Body - Crisp Typography & Separation */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginBottom: '0.2rem' }}>
-                    <span
-                      style={{
-                        fontSize: '0.63rem',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.04em',
-                        padding: '0.12rem 0.45rem',
-                        borderRadius: '0.35rem',
-                        backgroundColor: norm.categoryBg,
-                        color: norm.categoryColor,
-                        border: `1px solid ${norm.categoryBorder}`
-                      }}
-                    >
-                      {norm.category}
-                    </span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginBottom: '0.2rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', minWidth: 0 }}>
+                      <span
+                        style={{
+                          fontSize: '0.63rem',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.04em',
+                          padding: '0.12rem 0.45rem',
+                          borderRadius: '0.35rem',
+                          backgroundColor: norm.categoryBg,
+                          color: norm.categoryColor,
+                          border: `1px solid ${norm.categoryBorder}`
+                        }}
+                      >
+                        {norm.category}
+                      </span>
+                      {(norm.item?.store_title || norm.item?.store_slug) && (
+                        <span
+                          style={{
+                            fontSize: '0.62rem',
+                            fontWeight: 700,
+                            padding: '0.1rem 0.42rem',
+                            borderRadius: '0.35rem',
+                            backgroundColor: 'var(--bg-card-hover)',
+                            color: 'var(--text-secondary)',
+                            border: '1px solid var(--border-light)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.22rem',
+                            maxWidth: '140px',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                          title={norm.item?.store_title || norm.item?.store_slug}
+                        >
+                          <Store size={10} style={{ flexShrink: 0 }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {norm.item?.store_title || norm.item?.store_slug}
+                          </span>
+                        </span>
+                      )}
+                    </div>
                     <span style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                       {formatRelativeTime(norm.item.created_at || norm.item.timestamp || norm.time)}
                     </span>

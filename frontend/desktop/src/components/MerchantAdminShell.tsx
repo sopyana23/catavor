@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { NotificationHeaderPopover } from './NotificationHeaderPopover';
+import { MerchantComplianceWidget } from '../../../shared/compliance/MerchantComplianceComponents';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
 import { MerchantSidebarUtilityDock } from '../../../shared/theme/MerchantSidebarUtilityDock';
 import { useModalBackHandler } from '../utils/navigation';
@@ -1166,6 +1167,16 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
 
               {/* Right: Quick Actions */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                {/* Catalog Compliance Header Pill (QA #8) */}
+                {(settings?.slug || storeSlug) && (
+                  <MerchantComplianceWidget
+                    storeSlug={settings?.slug || storeSlug}
+                    device="desktop"
+                    isDark={isDarkAdmin}
+                    mode="header_pill"
+                  />
+                )}
+
                 {/* Emergency Fair-Usage Media Warning Pill (shown ONLY if >= 90% or over FUP limit) */}
                 {storeQuota && (storeQuota.is_storage_over_limit || storeQuota.storage_usage_percent >= 90) && (
                   <div

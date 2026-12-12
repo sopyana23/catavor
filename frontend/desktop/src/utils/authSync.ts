@@ -341,14 +341,27 @@ export function resolveAuthenticatedRedirect(user?: any, preferredSlug?: string 
 
     availableStores = availableStores.filter(s => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
 
+    let bannedStoresList: any[] = [];
+    if (Array.isArray(resolvedUser?.banned_stores)) {
+      bannedStoresList = resolvedUser.banned_stores;
+    } else if (typeof localStorage !== 'undefined') {
+      try {
+        const rawBanned = localStorage.getItem('catavor_banned_stores');
+        if (rawBanned) {
+          const parsedBanned = JSON.parse(rawBanned);
+          if (Array.isArray(parsedBanned)) bannedStoresList = parsedBanned;
+        }
+      } catch {}
+    }
+
     if (
       preferredSlug &&
       !isReservedStoreSlug(preferredSlug) &&
       (!storesKnown || availableStores.some(s => s.slug?.toLowerCase() === preferredSlug.toLowerCase()))
     ) {
       dest = `/${preferredSlug.toLowerCase()}/admin`;
-    } else if (availableStores.length === 1) {
-      // Rule: Account with EXACTLY 1 catalog profile automatically enters that single store dashboard
+    } else if (availableStores.length === 1 && bannedStoresList.length === 0) {
+      // Rule: Account with EXACTLY 1 active catalog profile and 0 banned catalogs automatically enters that single store dashboard
       const singleSlug = availableStores[0].slug;
       if (resolvedUser?.id && singleSlug) {
         saveUserActiveSlug(resolvedUser.id, singleSlug);
@@ -358,9 +371,8 @@ export function resolveAuthenticatedRedirect(user?: any, preferredSlug?: string 
         sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
       } catch {}
       dest = `/${singleSlug.toLowerCase()}/admin`;
-    } else if (availableStores.length > 1) {
-      // Rule: Account with MULTIPLE stores (>1) MUST choose one at the beginning (/catalogs),
-      // unless a specific store was already chosen in this active browser session.
+    } else if (availableStores.length > 1 || (availableStores.length === 1 && bannedStoresList.length > 0)) {
+      // Rule: Account with MULTIPLE stores (>1) or active + banned stores shows /catalogs chooser unless a specific store was already chosen
       let activeSlug: string | null = null;
       try {
         activeSlug = sessionStorage.getItem('catavor_active_slug_selected');
@@ -371,8 +383,8 @@ export function resolveAuthenticatedRedirect(user?: any, preferredSlug?: string 
       } else {
         dest = '/catalogs';
       }
-    } else if (storesKnown) {
-      // Known 0 active stores -> send authenticated merchant to /catalogs hub so they can create one
+    } else if (storesKnown || bannedStoresList.length > 0) {
+      // Known 0 active stores (or banned-only stores) -> send authenticated merchant to /catalogs hub
       dest = '/catalogs';
     } else {
       // Unknown store list fallback
@@ -512,6 +524,12 @@ export async function trySilentCookieRefresh(options?: { forceFresh?: boolean })
             }
             if (Array.isArray(data?.stores) && (!hadSessionBefore || localStorage.getItem('catavor_stores') === null)) {
               localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+            }
+            if (Array.isArray(data?.banned_stores)) {
+              localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores));
+            }
+            if (typeof data?.can_create_store === 'boolean') {
+              localStorage.setItem('catavor_can_create_store', data.can_create_store ? 'true' : 'false');
             }
           } catch {}
           if (!hadSessionBefore || Boolean(res.headers.get('X-Refreshed-Token'))) {

@@ -384,6 +384,7 @@ export function useMerchantNotifications(ctx: {
   const desktopLastTicketsFetchTimeRef = useRef<number>(0);
   const desktopIsFetchingTicketDetailsRef = useRef<string | number | null>(null);
   const desktopTicketReplyDebounceRef = useRef<any>(null);
+  const desktopNotifBucketRefreshRef = useRef<any>(null);
   const desktopRecentNotifEventsRef = useRef<Set<string>>(new Set());
   const desktopLastStoreStatusToastTimeRef = useRef<number>(0);
   const [sseAuthEpoch, setSseAuthEpoch] = useState<number>(0);
@@ -671,14 +672,30 @@ export function useMerchantNotifications(ctx: {
                 if (existed) {
                   if (!existed.read) setNotifUnreadCount(c => Math.max(0, c - 1));
                   setNotifTotal(c => Math.max(0, c - 1));
+                  const bucket = classifyMerchantNotificationBucket(existed);
+                  if (bucket === 'security') setNotifSecurityCountState(c => (typeof c === 'number' ? Math.max(0, c - 1) : c));
+                  else if (bucket === 'support') setNotifSupportCountState(c => (typeof c === 'number' ? Math.max(0, c - 1) : c));
+                  else if (bucket === 'billing') setNotifBillingCountState(c => (typeof c === 'number' ? Math.max(0, c - 1) : c));
+                  else if (bucket === 'system') setNotifSystemCountState(c => (typeof c === 'number' ? Math.max(0, c - 1) : c));
                 }
                 return prev.filter(n => String(n.id) !== delId);
               });
               setPopoverNotifications(prev => prev.filter(n => String(n.id) !== delId));
               setSelectedNotificationDetail((prev: any) => (prev && String(prev.id) === delId ? null : prev));
+              if (desktopNotifBucketRefreshRef.current) clearTimeout(desktopNotifBucketRefreshRef.current);
+              desktopNotifBucketRefreshRef.current = setTimeout(() => {
+                void notifLatestRef.current.fetchNotificationsFromBackend(1, false);
+              }, 450);
             } else if (payload && payload.notification) {
               const newNotif = payload.notification;
               const notifIdStr = String(newNotif.id || '');
+              const notifStoreSlug = String(newNotif.store_slug || newNotif.store?.slug || '').trim().toLowerCase();
+              const isOtherStoreNotif = Boolean(notifStoreSlug && currentSlug && notifStoreSlug !== currentSlug);
+
+              // Do not leak another catalog's notification into the active catalog's popover/list
+              if (isOtherStoreNotif) {
+                return;
+              }
   
               // Deduplicate rapid re-broadcasts or multi-connection delivery
               if (notifIdStr && desktopRecentNotifEventsRef.current.has(notifIdStr)) {
@@ -715,6 +732,11 @@ export function useMerchantNotifications(ctx: {
                 if (!isAlreadyPresent) {
                   setNotifUnreadCount(c => c + 1);
                   setNotifTotal(c => c + 1);
+                  const bucket = classifyMerchantNotificationBucket(newNotif);
+                  if (bucket === 'security') setNotifSecurityCountState(c => (typeof c === 'number' ? c + 1 : c));
+                  else if (bucket === 'support') setNotifSupportCountState(c => (typeof c === 'number' ? c + 1 : c));
+                  else if (bucket === 'billing') setNotifBillingCountState(c => (typeof c === 'number' ? c + 1 : c));
+                  else if (bucket === 'system') setNotifSystemCountState(c => (typeof c === 'number' ? c + 1 : c));
                 }
                 return [newNotif, ...filtered];
               });
@@ -724,6 +746,10 @@ export function useMerchantNotifications(ctx: {
                 ));
                 return [newNotif, ...filtered].slice(0, 20);
               });
+              if (desktopNotifBucketRefreshRef.current) clearTimeout(desktopNotifBucketRefreshRef.current);
+              desktopNotifBucketRefreshRef.current = setTimeout(() => {
+                void notifLatestRef.current.fetchNotificationsFromBackend(1, false);
+              }, 450);
             } else if (payload && payload.event === 'quota_updated') {
               if (payload.quota) {
                 desktopLastQuotaFetchTimeRef.current = Date.now();
@@ -741,6 +767,10 @@ export function useMerchantNotifications(ctx: {
   
       return () => {
         cancelled = true;
+        if (desktopNotifBucketRefreshRef.current) {
+          clearTimeout(desktopNotifBucketRefreshRef.current);
+          desktopNotifBucketRefreshRef.current = null;
+        }
         unsubscribeStream();
       };
     }, [storeSlug, portalTab, sseAuthEpoch]);

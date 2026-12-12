@@ -16,7 +16,11 @@ import { appendViewParam, resolveAuthenticatedRedirect } from '../utils/authSync
 import { smartBack } from '../utils/navigation';
 import { normalizeNotification, parseModerationCase } from '../utils/notificationHelpers';
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
-import { AlertCircle, Archive, ArrowLeft, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Clock, Edit3, Eye, FileText, Layers, Loader, Loader2, Lock, Mail, MessageSquare, Paperclip, RefreshCw, RotateCcw, Scale, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Star, Store, User, X } from 'lucide-react';
+import {
+  MerchantComplianceWidget,
+  MerchantSuspendTimelineCard,
+} from '../../../shared/compliance/MerchantComplianceComponents';
+import { AlertCircle, Archive, ArrowLeft, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Clock, Edit3, Eye, FileText, Layers, Loader, Loader2, Lock, Mail, MessageSquare, Package, Paperclip, Plus, RefreshCw, RotateCcw, Scale, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Star, Store, User, X } from 'lucide-react';
 
 const PlatformRolePortal = React.lazy(() => import('../components/PlatformRolePortal').then(m => ({ default: m.PlatformRolePortal })))
 const MerchantAdminShell = React.lazy(() => import('../components/MerchantAdminShell').then(m => ({ default: m.MerchantAdminShell })))
@@ -1174,6 +1178,17 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
               isPlatformAdminUser={isPlatformAdmin(adminUser)}
               isSuperAdminUser={isSuperAdmin(adminUser)}
             >
+              {/* Persistent Compliance Strike Banner (QA #8 - non-blocking top banner above active tab) */}
+              {!isSuspendedAccount && (settings?.slug || storeSlug) && (
+                <MerchantComplianceWidget
+                  storeSlug={settings?.slug || storeSlug}
+                  device="desktop"
+                  isDark={themeMode === 'dark'}
+                  mode="banner"
+                  onToast={showToast}
+                />
+              )}
+
               {/* Dormancy Inactivity Warning Banner (Free Tier Desktop - Dynamic Luxury Theme) */}
               {!isSuspendedAccount && settings.plan === 'free' && (settings.dormancy_status === 'warning_1' || settings.dormancy_status === 'warning_2') && (
                 <div 
@@ -1994,6 +2009,16 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                         </div>
                       </div>
 
+                      {/* Suspend Countdown + 3-Step Appeal Timeline + SLA Card (QA Saran Merchant) */}
+                      {(settings?.slug || storeSlug) && (
+                        <div style={{ width: '100%', maxWidth: '620px', textAlign: 'left' }}>
+                          <MerchantSuspendTimelineCard
+                            storeSlug={settings?.slug || storeSlug}
+                            isDark={themeMode === 'dark'}
+                          />
+                        </div>
+                      )}
+
                       {/* Resolution CTA Action Area */}
                       <div style={{ width: '100%', maxWidth: '560px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem' }}>
                         {suspendedAppealInfo.activeAppeal ? (
@@ -2723,20 +2748,110 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                         <tbody>
                           {(totalCatalogItemsCount === 0 && displayedAdminItems.length === 0 && !isServerFiltering && catalogMetrics !== null && !adminSearch.trim() && adminProductTypeFilter === 'all' && adminClassFilter === 'all' && adminActiveFilter === 'all') ? (
                             <tr>
-                              <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2.5rem' }}>
-                                Belum ada item katalog terdaftar. Klik "+ Tambah Item" di atas untuk memulai.
+                              <td colSpan={6} style={{ padding: '3.25rem 1.5rem', textAlign: 'center' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', maxWidth: '420px', margin: '0 auto' }}>
+                                  <div style={{
+                                    width: '54px',
+                                    height: '54px',
+                                    borderRadius: '1rem',
+                                    backgroundColor: 'var(--bg-card-hover)',
+                                    border: '1px solid var(--border-light)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: 'var(--primary)'
+                                  }}>
+                                    <Package size={26} />
+                                  </div>
+                                  <div>
+                                    <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                      Belum Ada Item Terdaftar
+                                    </h4>
+                                    <p style={{ margin: '0.3rem 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                                      Tambahkan item pertama Anda untuk mulai menampilkan katalog produk, jasa, atau koleksi di etalase publik.
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="btn-primary"
+                                    onClick={() => openCreateModal('physical')}
+                                    style={{
+                                      marginTop: '0.25rem',
+                                      padding: '0.62rem 1.2rem',
+                                      borderRadius: '0.65rem',
+                                      fontSize: '0.82rem',
+                                      fontWeight: 800,
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.4rem',
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    <Plus size={15} />
+                                    <span>Tambah Item Pertama</span>
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ) : displayedAdminItems.length === 0 ? (
                             <tr>
-                              <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2.5rem' }}>
+                              <td colSpan={6} style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
                                 {isServerFiltering ? (
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
                                     <Loader size={18} className="animate-spin" style={{ color: 'var(--primary)' }} />
                                     <span>Memuat data item...</span>
                                   </div>
                                 ) : (
-                                  'Tidak ada item yang sesuai dengan filter atau pencarian Anda.'
+                                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.7rem', maxWidth: '420px', margin: '0 auto' }}>
+                                    <div style={{
+                                      width: '48px',
+                                      height: '48px',
+                                      borderRadius: '0.9rem',
+                                      backgroundColor: 'var(--bg-card-hover)',
+                                      border: '1px solid var(--border-light)',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      color: 'var(--text-muted)'
+                                    }}>
+                                      <Package size={22} />
+                                    </div>
+                                    <div>
+                                      <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                        Tidak Ada Item yang Cocok
+                                      </h4>
+                                      <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                                        Coba ubah kata kunci pencarian atau reset filter kategori dan status yang sedang aktif.
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAdminSearch('');
+                                        setAdminProductTypeFilter('all');
+                                        setAdminClassFilter('all');
+                                        setAdminActiveFilter('all');
+                                        setAdminPage(1);
+                                      }}
+                                      style={{
+                                        marginTop: '0.2rem',
+                                        padding: '0.52rem 1rem',
+                                        borderRadius: '0.6rem',
+                                        border: '1px solid var(--border-light)',
+                                        backgroundColor: 'var(--bg-card-hover)',
+                                        color: 'var(--text-primary)',
+                                        fontSize: '0.8rem',
+                                        fontWeight: 700,
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.4rem',
+                                        cursor: 'pointer'
+                                      }}
+                                    >
+                                      <RotateCcw size={14} />
+                                      <span>Reset Filter</span>
+                                    </button>
+                                  </div>
                                 )}
                               </td>
                             </tr>

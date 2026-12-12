@@ -201,7 +201,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           label: 'Tiket Bantuan',
           sublabel: 'Helpdesk & Percakapan',
           icon: <MessageSquare size={18} strokeWidth={1.75} />,
-          badge: urgentTicketsCount > 0 ? urgentTicketsCount : actionRequiredTicketsCount,
+          badge: actionRequiredTicketsCount,
           badgeColor: urgentTicketsCount > 0 ? '#dc2626' : '#0369a1',
           visible: canAccessSupport
         },

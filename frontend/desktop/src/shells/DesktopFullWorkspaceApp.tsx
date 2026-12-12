@@ -33,6 +33,7 @@ const SubscriptionModal = React.lazy(() => import('../components/SubscriptionMod
 
 const UnifiedShareModal = React.lazy(() => import('../../../shared/share/UnifiedShareModal').then(m => ({ default: m.UnifiedShareModal })))
 import type { UserStoreSummary, ItemCategoryType, Fauna, ShopSettings } from '../constants/catalogCoreDefaults';
+import type { BannedStoreSummary } from '../../../shared/compliance/MerchantComplianceComponents';
 
 export interface CatalogMetricsData {
   total_items: number;
@@ -1136,6 +1137,22 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       return [];
     }
   });
+  const [bannedStores, setBannedStores] = useState<BannedStoreSummary[]>(() => {
+    try {
+      const raw = localStorage.getItem('catavor_banned_stores');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [canCreateStore, setCanCreateStore] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem('catavor_can_create_store');
+      if (raw === 'false') return false;
+    } catch {}
+    return true;
+  });
 
   const {
     desktopSuspendedView,
@@ -1365,6 +1382,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setStoreSlug,
     setToken,
     setUserStores,
+    setBannedStores,
+    setCanCreateStore,
     setView,
     settings,
     showToast,
@@ -1942,6 +1961,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setSubscriptionPlans,
     setToken,
     setUserStores,
+    setBannedStores,
+    setCanCreateStore,
     setVerificationToken,
     setView,
     settings,
@@ -3504,6 +3525,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         onClose={handleCloseStoreChooserModal}
         user={adminUser}
         stores={userStores}
+        bannedStores={bannedStores}
+        canCreateStore={canCreateStore}
         activeSlug={(() => {
           if (storeChooserComplianceAlert) return null;
           const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));
@@ -3517,6 +3540,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         complianceAlert={storeChooserComplianceAlert}
         onSelectStore={(targetStore) => handleSwitchStore(targetStore.slug)}
         onCreateNewStore={() => {
+          if (!canCreateStore || bannedStores.length > 0) {
+            showToast('Pembuatan katalog baru diblokir karena akun memiliki riwayat katalog diblokir permanen.', 'error');
+            return;
+          }
           setShowCreateStoreModal(true);
         }}
         onLogout={handleLogout}

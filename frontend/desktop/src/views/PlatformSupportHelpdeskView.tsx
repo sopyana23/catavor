@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatSupportDateTime, getFirstName, getMerchantDisplayName, getStoreDisplayName, getStorePlanBadge, getUserRequesterName } from '../utils/platformPortalHelpers';
 import { resolveTicketMessageCount, resolveTicketStoreTitle } from '../../../shared/support/supportHelpers';
+import { formatTicketPriorityLabel } from '../../../shared/admin/humanLabels';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SafeImage } from '../components/SafeImage';
@@ -21,6 +22,11 @@ const getCategoryLabel = (category?: string): string => {
       return 'Bantuan Katalog & Item';
     case 'account':
       return 'Akun & Keamanan';
+    case 'compliance':
+    case 'appeal':
+      return 'Banding & Kepatuhan';
+    case 'report':
+      return 'Laporan Pelanggaran';
     default:
       return 'Pertanyaan Umum';
   }
@@ -34,6 +40,13 @@ const getQueueStatusStyle = (status: string | undefined, isDark: boolean) => {
         bg: 'rgba(6, 182, 212, 0.14)',
         color: isDark ? '#22d3ee' : '#0e7490',
         border: 'rgba(6, 182, 212, 0.35)',
+      };
+    case 'waiting_agent':
+      return {
+        label: 'Menunggu Agen',
+        bg: 'rgba(14, 165, 233, 0.14)',
+        color: isDark ? '#38bdf8' : '#0369a1',
+        border: 'rgba(14, 165, 233, 0.35)',
       };
     case 'in_progress':
       return {
@@ -956,9 +969,11 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
                   const lastMsg = t.last_msg || (msgs.length > 0 ? msgs[msgs.length - 1] : null);
                   const isUnread = Boolean(t.has_unread || (t.unread_count && t.unread_count > 0));
                   const lastSenderName = lastMsg
-                    ? lastMsg.sender_type === 'agent'
-                      ? 'CS Support'
-                      : getFirstName(getMerchantDisplayName(t, lastMsg.sender))
+                    ? lastMsg.sender_type === 'system'
+                      ? 'Sistem Catavor'
+                      : lastMsg.sender_type === 'agent'
+                        ? 'CS Support'
+                        : getFirstName(getMerchantDisplayName(t, lastMsg.sender))
                     : '';
 
                   return (
@@ -1567,7 +1582,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
 
                     <span style={{ color: theme.textMuted }}>&bull;</span>
                     <span style={{ fontWeight: 700, color: selectedTicket.priority === 'urgent' || selectedTicket.priority === 'high' ? '#ef4444' : theme.textSecondary }}>
-                      Urgensi {String(selectedTicket.priority || 'medium').toUpperCase()}
+                      Urgensi: {formatTicketPriorityLabel(selectedTicket.priority)}
                     </span>
 
                     {(() => {

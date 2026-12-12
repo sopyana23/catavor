@@ -1,5 +1,6 @@
 import React from 'react';
 import { CATALOG_PRODUCT_TYPE_DEFS, type CatalogProductTypeKey, countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
+import { PublicVerifiedBadge } from '../../../shared/compliance/PublicVerifiedBadge';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogCoreDefaults';
 import { Building2, FileCode, Layers, Loader, MessageCircle, Package, PawPrint, RotateCcw, Search, Sprout, Utensils, Wrench, X } from 'lucide-react';
@@ -120,8 +121,14 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
                 )}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {settings.store_title || 'Katalog'}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', maxWidth: '170px' }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {settings.store_title || 'Katalog'}
+                  </span>
+                  <PublicVerifiedBadge
+                    isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
+                    size="sm"
+                  />
                 </span>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
                   {visibleStickyItemCount} item

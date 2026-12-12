@@ -1,6 +1,7 @@
 import React from 'react';
-import { Compass, Plus, Store } from 'lucide-react';
+import { Ban, Compass, Plus, Store } from 'lucide-react';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
+import { getLastStoreProfileError } from '../../../shared/store/storeProfileFetcher';
 
 export interface DesktopNotFoundCardProps {
   storeSlug: string | null;
@@ -29,6 +30,73 @@ export const DesktopNotFoundCard: React.FC<DesktopNotFoundCardProps> = ({ storeS
           >
             {/* Status Badge */}
             {(() => {
+              const pathnameSlug = typeof window !== 'undefined'
+                ? window.location.pathname.split('/').filter(Boolean)[0] || null
+                : null;
+              const lastError = getLastStoreProfileError(storeSlug) || getLastStoreProfileError(pathnameSlug);
+              const isStoreBanned = lastError?.code === 'STORE_BANNED';
+
+              if (isStoreBanned) {
+                return (
+                  <>
+                    <div style={{ 
+                      display: 'inline-flex', 
+                      alignItems: 'center', 
+                      gap: '0.5rem', 
+                      padding: '0.35rem 1rem', 
+                      borderRadius: '9999px', 
+                      backgroundColor: 'rgba(100, 116, 139, 0.1)', 
+                      border: '1px solid rgba(100, 116, 139, 0.24)', 
+                      color: 'var(--text-secondary, #475569)', 
+                      fontSize: '0.75rem', 
+                      fontWeight: 700, 
+                      letterSpacing: '0.04em',
+                      textTransform: 'uppercase'
+                    }}>
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--text-secondary, #475569)' }} />
+                      Katalog Tidak Tersedia
+                    </div>
+
+                    <div 
+                      style={{ 
+                        width: '88px', 
+                        height: '88px', 
+                        borderRadius: '1.5rem', 
+                        backgroundColor: 'rgba(100, 116, 139, 0.08)', 
+                        border: '1px solid rgba(100, 116, 139, 0.18)', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center', 
+                        color: 'var(--text-secondary, #475569)',
+                      }}
+                    >
+                      <Ban size={42} strokeWidth={1.75} />
+                    </div>
+
+                    <div style={{ maxWidth: '480px', margin: '0 auto' }}>
+                      <h3 style={{ 
+                        fontSize: '1.6rem', 
+                        fontWeight: 800, 
+                        color: 'var(--text-primary, #0f172a)', 
+                        marginBottom: '0.5rem', 
+                        letterSpacing: '-0.02em',
+                        fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
+                      }}>
+                        Katalog Tidak Lagi Tersedia
+                      </h3>
+                      <p style={{ 
+                        fontSize: '0.94rem', 
+                        color: 'var(--text-muted, #64748b)', 
+                        lineHeight: 1.65, 
+                        margin: 0 
+                      }}>
+                        Katalog ini tidak lagi tersedia di Catavor.
+                      </p>
+                    </div>
+                  </>
+                );
+              }
+
               const notFoundCopy = getNotFoundCopy({
                 storeSlug,
                 host: typeof window !== 'undefined' ? window.location.host : 'catavor.com',

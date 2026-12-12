@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from 'react';
+import { classifyMerchantNotificationBucket } from '../../../shared/broadcast/notificationHelpers';
 import { normalizeNotification } from '../utils/notificationHelpers';
 import { DesktopNotificationReadingPane } from './DesktopNotificationReadingPane';
 import {
@@ -15,6 +16,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Store,
   Trash2,
   Wrench,
   X
@@ -210,18 +212,56 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
     return <Bell size={15} color={norm.read ? 'var(--text-muted)' : 'var(--primary)'} />;
   };
 
+  const hasActiveSearch = Boolean(String(notifSearchQuery || '').trim());
+  const searchMatchedRows = useMemo(() => {
+    if (!hasActiveSearch) return null;
+    const q = String(notifSearchQuery || '').toLowerCase().trim();
+    const seen = new Set<string>();
+    return (notifications || []).filter((n) => {
+      const idKey = String(n?.id || '');
+      if (!idKey || seen.has(idKey)) return false;
+      seen.add(idKey);
+      const title = String(n?.title || '').toLowerCase();
+      const msg = String(n?.message || '').toLowerCase();
+      const cat = String(n?.category || '').toLowerCase();
+      const storeLabel = String(n?.store_title || n?.store_slug || '').toLowerCase();
+      return title.includes(q) || msg.includes(q) || cat.includes(q) || storeLabel.includes(q);
+    });
+  }, [hasActiveSearch, notifications, notifSearchQuery]);
+
+  const effectiveAllCount = searchMatchedRows ? searchMatchedRows.length : totalNotificationsCount;
+  const effectiveUnreadTabCount = searchMatchedRows
+    ? searchMatchedRows.filter((n) => !n.read && !n.is_read).length
+    : unreadCount;
+  const effectiveReadTabCount = searchMatchedRows
+    ? searchMatchedRows.filter((n) => Boolean(n.read || n.is_read)).length
+    : readCount;
+  const effectiveSecurityTabCount = searchMatchedRows
+    ? searchMatchedRows.filter((n) => classifyMerchantNotificationBucket(n) === 'security').length
+    : notifSecurityCount;
+  const effectiveSupportTabCount = searchMatchedRows
+    ? searchMatchedRows.filter((n) => classifyMerchantNotificationBucket(n) === 'support').length
+    : notifSupportCount;
+  const effectiveBillingTabCount = searchMatchedRows
+    ? searchMatchedRows.filter((n) => classifyMerchantNotificationBucket(n) === 'billing').length
+    : notifBillingCount;
+  const effectiveSystemTabCount = searchMatchedRows
+    ? searchMatchedRows.filter((n) => classifyMerchantNotificationBucket(n) === 'system').length
+    : notifSystemCount;
+
   const filterTabs = [
-    { id: 'all', label: 'Semua', count: totalNotificationsCount },
-    { id: 'unread', label: 'Belum Dibaca', count: unreadCount, accent: '#ef4444' },
-    { id: 'security', label: 'Keamanan', count: notifSecurityCount, accent: '#f43f5e' },
-    { id: 'support', label: 'Bantuan', count: notifSupportCount, accent: '#0284c7' },
-    { id: 'billing', label: 'Tagihan', count: notifBillingCount, accent: '#b45309' },
-    { id: 'system', label: 'Info & Panduan', count: notifSystemCount },
-    { id: 'read', label: 'Terbaca', count: readCount, accent: '#10b981' }
+    { id: 'all', label: 'Semua', count: effectiveAllCount },
+    { id: 'unread', label: 'Belum Dibaca', count: effectiveUnreadTabCount, accent: '#ef4444' },
+    { id: 'security', label: 'Keamanan', count: effectiveSecurityTabCount, accent: '#f43f5e' },
+    { id: 'support', label: 'Bantuan', count: effectiveSupportTabCount, accent: '#0284c7' },
+    { id: 'billing', label: 'Tagihan', count: effectiveBillingTabCount, accent: '#b45309' },
+    { id: 'system', label: 'Info & Panduan', count: effectiveSystemTabCount },
+    { id: 'read', label: 'Terbaca', count: effectiveReadTabCount, accent: '#10b981' }
   ];
 
-  const activeFilterTotal =
-    notifFilter === 'unread' || notifCategoryFilter === 'unread'
+  const activeFilterTotal = hasActiveSearch
+    ? filteredNotifications.length
+    : notifFilter === 'unread' || notifCategoryFilter === 'unread'
       ? unreadCount
       : notifFilter === 'read' || notifCategoryFilter === 'read'
         ? readCount
@@ -726,20 +766,48 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
                                 marginBottom: '0.18rem'
                               }}
                             >
-                              <span
-                                style={{
-                                  fontSize: '0.61rem',
-                                  fontWeight: 800,
-                                  textTransform: 'uppercase',
-                                  letterSpacing: '0.04em',
-                                  color: norm.categoryColor,
-                                  whiteSpace: 'nowrap',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis'
-                                }}
-                              >
-                                {norm.category}
-                              </span>
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem', minWidth: 0, flexWrap: 'wrap' }}>
+                                <span
+                                  style={{
+                                    fontSize: '0.61rem',
+                                    fontWeight: 800,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.04em',
+                                    color: norm.categoryColor,
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis'
+                                  }}
+                                >
+                                  {norm.category}
+                                </span>
+                                {(norm.item?.store_title || norm.item?.store_slug) && (
+                                  <span
+                                    title={norm.item?.store_title || norm.item?.store_slug}
+                                    style={{
+                                      fontSize: '0.6rem',
+                                      fontWeight: 700,
+                                      padding: '0.08rem 0.38rem',
+                                      borderRadius: '0.32rem',
+                                      backgroundColor: 'var(--bg-deep)',
+                                      color: 'var(--text-secondary)',
+                                      border: '1px solid var(--border-light)',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.2rem',
+                                      maxWidth: '130px',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap'
+                                    }}
+                                  >
+                                    <Store size={10} style={{ flexShrink: 0 }} />
+                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      {norm.item?.store_title || norm.item?.store_slug}
+                                    </span>
+                                  </span>
+                                )}
+                              </div>
                               <span style={{ fontSize: '0.67rem', fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>
                                 {formatCompactTime(norm.item.created_at || norm.item.timestamp || norm.time)}
                               </span>

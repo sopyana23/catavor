@@ -86,6 +86,8 @@ export function useStorefrontCatalog(ctx: {
   setStoreSlug: FlexibleSetter;
   setToken: FlexibleSetter;
   setUserStores: FlexibleSetter;
+  setBannedStores?: FlexibleSetter;
+  setCanCreateStore?: FlexibleSetter;
   setView: FlexibleSetter;
   settings: any;
   showToast: (...args: any[]) => any;
@@ -95,7 +97,7 @@ export function useStorefrontCatalog(ctx: {
   userStores: any[];
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activePublicTab, adminTab, desktopSuspendedView, error, faunas, getStoreSlug, isStoreSuspended, isSuspendedAccount, platformSettings, selectedFauna, setAdminTab, setPortalTab, setSelectedFauna, setSettings, setStoreSlug, setToken, setUserStores, setView, settings, showToast, storeSlug, token, userStores, view } = ctx;
+  const { activePublicTab, adminTab, desktopSuspendedView, error, faunas, getStoreSlug, isStoreSuspended, isSuspendedAccount, platformSettings, selectedFauna, setAdminTab, setBannedStores, setCanCreateStore, setPortalTab, setSelectedFauna, setSettings, setStoreSlug, setToken, setUserStores, setView, settings, showToast, storeSlug, token, userStores, view } = ctx;
   const handleUnauthorized = (...args: any[]) => fwdRef.current.handleUnauthorized(...args);
   const loadData = (...args: any[]) => fwdRef.current.loadData(...args);
   const setCreateStoreFieldErrors = (...args: any[]) => fwdRef.current.setCreateStoreFieldErrors(...args);
@@ -587,7 +589,7 @@ export function useStorefrontCatalog(ctx: {
   const [, setDisplayLimit] = useState<number>(8)
   const [actionMenuData, setActionMenuData] = useState<{ type: 'store' | 'item' | 'admin_menu'; item?: any } | null>(null)
   const [reportModalData, setReportModalData] = useState<{ type: 'store' | 'item' | 'admin_menu'; item?: any } | null>(null)
-  const [reportReason, setReportReason] = useState<string>('fraud')
+  const [reportReason, setReportReason] = useState<string>('fraud_scam')
   const [reportNotes, setReportNotes] = useState<string>('')
   const [reportEmail, setReportEmail] = useState<string>('')
   const [reportFormError, setReportFormError] = useState<string | null>(null)
@@ -913,12 +915,10 @@ export function useStorefrontCatalog(ctx: {
   });
   const fetchMyStores = async () => {
       const { runFetchMyStores } = await import('../actions/desktopDeferredActions');
-      return runFetchMyStores({ getStoreSlug, loadData, setAdminTab, setIsFirstTimeLogin, setSettings, setShowStoreSwitcherModal, setStoreSlug, setUserStores, setView, storeSlug, token });
+      return runFetchMyStores({ getStoreSlug, loadData, setAdminTab, setBannedStores, setCanCreateStore, setIsFirstTimeLogin, setSettings, setShowStoreSwitcherModal, setStoreSlug, setUserStores, setView, storeSlug, token });
     };
   useEffect(() => {
       const handleRouteSync = () => {
-        const { setAdminTab: latestSetAdminTab, setStoreSlug: latestSetStoreSlug, setView: latestSetView } = catalogLatestRef.current.ctx;
-        const latestLoadData = (...args: any[]) => catalogLatestRef.current.fwdRef.current.loadData(...args);
         const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
         if (isCatalogChooserRoute(path)) {
           const curToken = token || getClientSessionMarker();
@@ -927,35 +927,11 @@ export function useStorefrontCatalog(ctx: {
             setStoreChooserComplianceAlert(null);
             return;
           }
-          let parsedStores: any[] = [];
-          try {
-            const raw = localStorage.getItem('catavor_stores');
-            if (raw) parsedStores = JSON.parse(raw);
-          } catch {}
-          if (!parsedStores.length && Array.isArray((adminUser as any)?.stores)) {
-            parsedStores = (adminUser as any).stores;
-          }
-          parsedStores = parsedStores.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
           const pendingNotice = readCatalogChooserNotice();
           if (pendingNotice) {
             setStoreChooserComplianceAlert(pendingNotice);
           }
-          if (!pendingNotice && !hasPendingCatalogChooserNotice() && parsedStores.length === 1 && parsedStores[0]?.slug) {
-            const singleSlug = parsedStores[0].slug;
-            try {
-              sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
-              localStorage.setItem('catavor_active_slug', singleSlug);
-            } catch {}
-            setShowStoreSwitcherModal(false);
-            setIsFirstTimeLogin(false);
-            latestSetStoreSlug(singleSlug);
-            latestSetView('admin');
-            latestSetAdminTab('items');
-            window.history.replaceState({}, '', appendViewParam(`/${singleSlug}/admin`));
-            latestLoadData(singleSlug);
-            return;
-          }
-  
+
           setShowStoreSwitcherModal(true);
           const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
           setIsFirstTimeLogin(!hasActiveSlug || Boolean(pendingNotice));

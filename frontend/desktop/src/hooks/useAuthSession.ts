@@ -202,6 +202,8 @@ export function useAuthSession(ctx: {
   setSubscriptionPlans: FlexibleSetter;
   setToken: FlexibleSetter;
   setUserStores: FlexibleSetter;
+  setBannedStores?: FlexibleSetter;
+  setCanCreateStore?: FlexibleSetter;
   setVerificationToken: FlexibleSetter;
   setView: FlexibleSetter;
   settings: any;
@@ -222,7 +224,7 @@ export function useAuthSession(ctx: {
   verificationToken: any;
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activePublicTab, adminTab, adminUser, agreeTerms, backupPasswordForm, classFilter, crudMode, desktopApplyQuotaSnapshotRef, desktopFetchMyQuotaRef, desktopLastLoadedSlugRef, desktopLastLoadedTimeRef, desktopLastQuotaFetchTimeRef, desktopLastTokenCheckTimeRef, desktopSuspendedView, desktopVerifiedTokenRef, editId, error, fetchCatalogMetrics, fetchMyStores, fetchNotificationsFromBackend, fetchServerCatalog, firstPasswordForm, getStoreSlug, habitatFilter, isCatalogLoading, isDetailActive, isFetchingMore, isStoreOwner, isSuspendedAccount, isUserNavRef, loginForm, mfaChallenge, pendingStoreCover, pendingStoreLogo, platformSettings, portalTab, productTypeFilter, profileForm, profileOtpCode, profileSubTab, registerBillingCycle, registerForm, registerPlan, registerStep, resetRegisterFormState, search, selectedFauna, selectedNotificationDetail, selectedTicket, serverPagination, setActivePublicTab, setAdminItemsRefreshKey, setAdminTab, setAdminUser, setAgreeTermsError, setAppliedCoupon, setBackupPasswordError, setBackupPasswordForm, setBackupPasswordLoading, setBackupPasswordSuccess, setCatalogMetrics, setDynamicFaqs, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading, setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setIsAppInitializing, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoginError, setLoginFieldErrors, setLoginForm, setLoginLoading, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages, setMasterStatuses, setMfaChallenge, setMfaSetupPending, setMfaStepUpAction, setPaymentProofPreview, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPreviousPortalTab, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileOtpCode, setProfileOtpCooldown, setProfileOtpError, setProfileOtpLoading, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setProfileSuccess, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setRegisterStep, setReportEmail, setReportModalData, setReportNotes, setReportReason, setSettings, setSettingsFieldErrors, setSettingsForm, setSettingsLoading, setSettingsSubTab, setSettingsSuccess, setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordText, setShowQRModal, setShareItemTarget, setShowRegOTPModal, setShowSlugConfirmModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setVerificationToken, setView, settings, settingsForm, settingsSlug, settingsSubTab, showCrudModal, showQRModal, showStoreSwitcherModal, showToast, slugCheckMessage, slugCheckStatus, sortBy, storeSlug, storeSlugRef, token, verificationToken, view } = ctx;
+  const { activePublicTab, adminTab, adminUser, agreeTerms, backupPasswordForm, classFilter, crudMode, desktopApplyQuotaSnapshotRef, desktopFetchMyQuotaRef, desktopLastLoadedSlugRef, desktopLastLoadedTimeRef, desktopLastQuotaFetchTimeRef, desktopLastTokenCheckTimeRef, desktopSuspendedView, desktopVerifiedTokenRef, editId, error, fetchCatalogMetrics, fetchMyStores, fetchNotificationsFromBackend, fetchServerCatalog, firstPasswordForm, getStoreSlug, habitatFilter, isCatalogLoading, isDetailActive, isFetchingMore, isStoreOwner, isSuspendedAccount, isUserNavRef, loginForm, mfaChallenge, pendingStoreCover, pendingStoreLogo, platformSettings, portalTab, productTypeFilter, profileForm, profileOtpCode, profileSubTab, registerBillingCycle, registerForm, registerPlan, registerStep, resetRegisterFormState, search, selectedFauna, selectedNotificationDetail, selectedTicket, serverPagination, setActivePublicTab, setAdminItemsRefreshKey, setAdminTab, setAdminUser, setAgreeTermsError, setAppliedCoupon, setBackupPasswordError, setBackupPasswordForm, setBackupPasswordLoading, setBackupPasswordSuccess, setBannedStores, setCanCreateStore, setCatalogMetrics, setDynamicFaqs, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading, setInitialProofOrder, setInitialProofUrl, setInitialSubscriptionOrders, setIsAppInitializing, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoginError, setLoginFieldErrors, setLoginForm, setLoginLoading, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages, setMasterStatuses, setMfaChallenge, setMfaSetupPending, setMfaStepUpAction, setPaymentProofPreview, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPreviousPortalTab, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileOtpCode, setProfileOtpCooldown, setProfileOtpError, setProfileOtpLoading, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setProfileSuccess, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setRegisterStep, setReportEmail, setReportModalData, setReportNotes, setReportReason, setSettings, setSettingsFieldErrors, setSettingsForm, setSettingsLoading, setSettingsSubTab, setSettingsSuccess, setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordText, setShowQRModal, setShareItemTarget, setShowRegOTPModal, setShowSlugConfirmModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setVerificationToken, setView, settings, settingsForm, settingsSlug, settingsSubTab, showCrudModal, showQRModal, showStoreSwitcherModal, showToast, slugCheckMessage, slugCheckStatus, sortBy, storeSlug, storeSlugRef, token, verificationToken, view } = ctx;
   const enteredOnPublicAuthPathRef = useRef<boolean>(
     typeof window !== 'undefined' && isPublicAuthOrEntryPathname(window.location.pathname)
   );
@@ -242,7 +244,7 @@ export function useAuthSession(ctx: {
 
   const handleAccountBanned = async (msg = 'Akun dan profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.') => {
       const { runHandleAccountBanned } = await import('../actions/desktopDeferredActions');
-      return runHandleAccountBanned(msg, { setActivePublicTab, setAdminUser, setIsPasswordChanged, setLoginForm, setPortalTab, setStoreQuota, setStoreSlug, setToken, setUserStores, setView, showToast });
+      return runHandleAccountBanned(msg, { setActivePublicTab, setAdminUser, setBannedStores, setCanCreateStore, setIsPasswordChanged, setLoginForm, setPortalTab, setStoreQuota, setStoreSlug, setToken, setUserStores, setView, showToast });
     };
   const handleUnauthorized = (
       msg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.',
@@ -277,6 +279,12 @@ export function useAuthSession(ctx: {
       setToken(null);
       setAdminUser(null);
       setUserStores([]);
+      setBannedStores?.([]);
+      setCanCreateStore?.(true);
+      try {
+        localStorage.removeItem('catavor_banned_stores');
+        localStorage.removeItem('catavor_can_create_store');
+      } catch {}
       setStoreQuota(null);
       setIsPasswordChanged(true);
       setView('admin');
@@ -579,6 +587,8 @@ export function useAuthSession(ctx: {
           desktopLastTokenCheckTimeRef,
           desktopVerifiedTokenRef,
           setAdminUser,
+          setBannedStores: latestSetBannedStores,
+          setCanCreateStore: latestSetCanCreateStore,
           setIsPasswordChanged,
           setToken,
           setUserStores,
@@ -649,6 +659,18 @@ export function useAuthSession(ctx: {
                   return mapped;
                 });
                 localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+              }
+              if (Array.isArray(data.banned_stores)) {
+                latestSetBannedStores?.(data.banned_stores);
+                try {
+                  localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores));
+                } catch {}
+              }
+              if (typeof data.can_create_store === 'boolean') {
+                latestSetCanCreateStore?.(data.can_create_store);
+                try {
+                  localStorage.setItem('catavor_can_create_store', data.can_create_store ? 'true' : 'false');
+                } catch {}
               }
               if (data.user) {
                 setAdminUser(prev => {
@@ -1085,6 +1107,18 @@ export function useAuthSession(ctx: {
               apiClient.invalidate();
               invalidateStoreProfileCache(missingSlug);
               setUserStores(remaining);
+              if (Array.isArray(vData.banned_stores)) {
+                setBannedStores?.(vData.banned_stores);
+                try {
+                  localStorage.setItem('catavor_banned_stores', JSON.stringify(vData.banned_stores));
+                } catch {}
+              }
+              if (typeof vData.can_create_store === 'boolean') {
+                setCanCreateStore?.(vData.can_create_store);
+                try {
+                  localStorage.setItem('catavor_can_create_store', vData.can_create_store ? 'true' : 'false');
+                } catch {}
+              }
               if (vData.user) {
                 setAdminUser({ ...vData.user, store_slug: '', stores: remaining });
               }
@@ -2185,7 +2219,7 @@ export function useAuthSession(ctx: {
     };
   const finalizeLogin = async (data: any, currentRequestedSlug: string | null) => {
       const { runFinalizeLogin } = await import('../actions/desktopDeferredActions');
-      return runFinalizeLogin(data, currentRequestedSlug, { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, loadData, setAdminTab, setAdminUser, setIsFirstTimeLogin, setIsPasswordChanged, setLoginForm, setPortalTab, setSettingsForm, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast });
+      return runFinalizeLogin(data, currentRequestedSlug, { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, loadData, setAdminTab, setAdminUser, setBannedStores, setCanCreateStore, setIsFirstTimeLogin, setIsPasswordChanged, setLoginForm, setPortalTab, setSettingsForm, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast });
     };
   const handleMFAVerified = (data: any) => {
       const pending = mfaChallenge;

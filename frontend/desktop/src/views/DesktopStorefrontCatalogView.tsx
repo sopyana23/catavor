@@ -15,11 +15,12 @@ import { isPreviewPathname } from '../../../shared/custom-domain/hostContext';
 import { buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
 import { resolveLoggedInReporterEmail } from '../../../shared/reporting/submitReport';
 import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
+import { PublicVerifiedBadge } from '../../../shared/compliance/PublicVerifiedBadge';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogCoreDefaults';
 import { useModalBackHandler } from '../utils/navigation';
-import { Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sprout, Utensils, Wrench, X } from 'lucide-react';
+import { Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, LogIn, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sprout, Utensils, Wrench, X } from 'lucide-react';
 
 const desktopStorefrontAboutLazy = createPreloadableLazy(() => import('../views/DesktopStorefrontAboutTab').then(m => ({ default: m.DesktopStorefrontAboutTab })));
 export const preloadDesktopStorefrontAboutTab = desktopStorefrontAboutLazy.preload;
@@ -238,6 +239,10 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             <h1 className="desktop-store-title" style={{ margin: 0 }}>
               {settings.store_title || 'Katalog Resmi'}
             </h1>
+            <PublicVerifiedBadge
+              isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
+              size="md"
+            />
           </div>
           <p className="desktop-store-slogan">
             {settings.store_slogan || settings.about_slogan || 'Koleksi produk dan layanan unggulan dengan kualitas terbaik dan pemesanan mudah via WhatsApp.'}
@@ -428,6 +433,13 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             {/* Catalog Main Content */}
             {!loading && !error && (settings.dormancy_status === 'suspended' || settings.is_suspended) ? (
               /* DORMANT / SUSPENDED CATALOG STATE (Desktop) */
+              (() => {
+                const isDormancySuspend = String(settings?.suspension_reason || '').toLowerCase() === 'dormancy';
+                const effectiveSlug = settings?.slug || storeSlug || getStoreSlug?.() || '';
+                const ownerAppealHref = effectiveSlug
+                  ? `/login?redirect=${encodeURIComponent('/' + effectiveSlug + '/admin/help')}`
+                  : '/login';
+                return (
               <div 
                 className="glass-panel animate-fade-in" 
                 style={{ 
@@ -451,16 +463,16 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     width: '68px', 
                     height: '68px', 
                     borderRadius: '50%', 
-                    backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                    border: '1px solid rgba(225, 29, 72, 0.2)',
+                    backgroundColor: isDormancySuspend ? 'rgba(245, 158, 11, 0.1)' : 'rgba(225, 29, 72, 0.08)',
+                    border: isDormancySuspend ? '1px solid rgba(245, 158, 11, 0.28)' : '1px solid rgba(225, 29, 72, 0.2)',
                     display: 'flex', 
                     alignItems: 'center', 
                     justifyContent: 'center', 
-                    color: '#e11d48',
-                    boxShadow: '0 4px 16px rgba(225, 29, 72, 0.1)'
+                    color: isDormancySuspend ? '#d97706' : '#e11d48',
+                    boxShadow: isDormancySuspend ? '0 4px 16px rgba(245, 158, 11, 0.12)' : '0 4px 16px rgba(225, 29, 72, 0.1)'
                   }}
                 >
-                  <ShieldAlert size={34} />
+                  {isDormancySuspend ? <Clock size={34} /> : <ShieldAlert size={34} />}
                 </div>
                 <div>
                   <div style={{ 
@@ -469,9 +481,15 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     gap: '0.4rem', 
                     padding: '0.28rem 0.85rem', 
                     borderRadius: '20px', 
-                    backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
-                    border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
-                    color: 'var(--status-closed-text, #991b1b)', 
+                    backgroundColor: isDormancySuspend
+                      ? 'rgba(245, 158, 11, 0.12)'
+                      : 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                    border: isDormancySuspend
+                      ? '1px solid rgba(245, 158, 11, 0.32)'
+                      : '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
+                    color: isDormancySuspend
+                      ? '#b45309'
+                      : 'var(--status-closed-text, #991b1b)', 
                     fontSize: '0.74rem', 
                     fontWeight: 800, 
                     textTransform: 'uppercase', 
@@ -482,18 +500,22 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                       width: '6px', 
                       height: '6px', 
                       borderRadius: '50%', 
-                      backgroundColor: 'var(--status-closed-text, #991b1b)' 
+                      backgroundColor: isDormancySuspend ? '#d97706' : 'var(--status-closed-text, #991b1b)' 
                     }} />
-                    Status: Ditangguhkan Sementara
+                    {isDormancySuspend ? 'Status: Nonaktif Sementara' : 'Status: Ditangguhkan Sementara'}
                   </div>
                   <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
-                    Profil Katalog Sedang Ditangguhkan Sementara
+                    {isDormancySuspend
+                      ? 'Katalog Sedang Nonaktif Sementara'
+                      : 'Profil Katalog Sedang Ditangguhkan Sementara'}
                   </h3>
                   <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto', lineHeight: 1.6 }}>
-                    Akses publik ke katalog ini dinonaktifkan sementara oleh Tim Kepatuhan platform sehubungan dengan proses peninjauan kebijakan komunitas.
+                    {isDormancySuspend
+                      ? 'Katalog ini sedang berstatus nonaktif sementara karena tidak ada aktivitas pembaruan dari pengelola dalam beberapa waktu terakhir. Silakan kunjungi kembali nanti.'
+                      : 'Akses publik ke katalog ini sedang ditangguhkan sementara selama proses peninjauan kebijakan platform. Silakan kunjungi kembali beberapa saat lagi.'}
                   </p>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', width: '100%', maxWidth: '320px', marginTop: '0.5rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', width: '100%', maxWidth: '340px', marginTop: '0.5rem' }}>
                   <button
                     type="button"
                     onClick={() => { window.location.href = window.location.origin; }}
@@ -518,8 +540,32 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     <Globe size={16} />
                     <span>Ke Halaman Utama Portal</span>
                   </button>
+                  <a
+                    href={ownerAppealHref}
+                    style={{
+                      padding: '0.68rem 1.25rem',
+                      borderRadius: '0.75rem',
+                      fontSize: '0.84rem',
+                      fontWeight: 700,
+                      width: '100%',
+                      textDecoration: 'none',
+                      color: 'var(--primary-strong, var(--primary))',
+                      backgroundColor: 'var(--primary-glow)',
+                      border: '1px solid var(--border-light)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.45rem',
+                      transition: 'all 0.2s ease',
+                    }}
+                  >
+                    <LogIn size={15} />
+                    <span>Ini toko saya? Masuk untuk banding</span>
+                  </a>
                 </div>
               </div>
+                );
+              })()
             ) : !loading && !error && (
               <>
                 {(totalCatalogItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (

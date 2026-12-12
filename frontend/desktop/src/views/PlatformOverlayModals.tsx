@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { CouponPlanScopePicker } from '../../../shared/finance/CouponPlanScopePicker';
 import { GatewaySyncFeedbackBanner, UninitializedGatewayOrderNotice } from '../../../shared/finance/GatewayCheckoutExperience';
+import { ImpactConfirmDialog } from '../../../shared/admin/ImpactConfirmDialog';
+import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { formatPhoneNumber } from '../constants/catalogDomainConstants';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { Activity, AlertCircle, AlertTriangle, Check, CheckCircle2, Copy, CreditCard, Database, DollarSign, ExternalLink, Eye, Globe, Info, Layers, Loader2, Lock, Package, Phone, QrCode, RefreshCw, RotateCcw, Search, ShieldAlert, SlidersHorizontal, Sparkles, Store, Tag, Trash2, X, XCircle, Zap, ZoomIn } from 'lucide-react';
@@ -60,7 +62,9 @@ export interface PlatformOverlayModalsProps {
   moderationAction: any;
   moderationModalReport: any;
   moderationNotes: any;
+  moderationOfficialReason?: string;
   moderationStatus: any;
+  moderationSuspendDays?: number;
   openAttachmentLightbox: (...args: any[]) => any;
   rejectReasonInput: string;
   rejectingOrder: any;
@@ -160,7 +164,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
   moderationAction,
   moderationModalReport,
   moderationNotes,
+  moderationOfficialReason = '',
   moderationStatus,
+  moderationSuspendDays = 7,
   openAttachmentLightbox,
   rejectReasonInput,
   rejectingOrder,
@@ -211,6 +217,12 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
   tickets,
   token,
 }) => {
+  const [pendingProofConfirm, setPendingProofConfirm] = useState<{
+    order: any;
+    desc: any;
+    targetStatus: 'active' | 'pending_verification';
+  } | null>(null);
+
   return (
     <>
       {crudDropdownPicker && (
@@ -672,36 +684,47 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                           <span style={{ color: theme.textPrimary, textAlign: 'right' }}>{desc.customerEmail}</span>
                         </div>
                       )}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
-                        <span style={{ color: theme.textSecondary }}>Nomor WhatsApp:</span>
-                        <strong style={{ color: theme.textPrimary, textAlign: 'right' }}>{desc.customerPhone ? formatPhoneNumber(desc.customerPhone) : '-'}</strong>
-                      </div>
+                      {(() => {
+                        const wa = resolveStoreDisplayWhatsApp(desc.customerPhone);
+                        return (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                            <span style={{ color: theme.textSecondary }}>Nomor WhatsApp:</span>
+                            <strong style={{ color: theme.textPrimary, textAlign: 'right' }}>
+                              {wa ? `${wa.displayText}${wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}` : '-'}
+                            </strong>
+                          </div>
+                        );
+                      })()}
                     </div>
-                    {desc.customerPhone && (
-                      <div style={{ paddingTop: '0.35rem', borderTop: `1px solid ${theme.border}`, display: 'flex', justifyContent: 'flex-end' }}>
-                        <a
-                          href={`https://wa.me/${desc.customerPhone.replace(/[^0-9]/g, '').replace(/^0/, '62')}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{
-                            padding: '0.35rem 0.75rem',
-                            borderRadius: '0.5rem',
-                            backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                            border: '1px solid rgba(16, 185, 129, 0.35)',
-                            color: isDark ? '#34d399' : '#059669',
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            textDecoration: 'none',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.35rem'
-                          }}
-                        >
-                          <Phone size={12} />
-                          <span>Hubungi WhatsApp Merchant</span>
-                        </a>
-                      </div>
-                    )}
+                    {(() => {
+                      const wa = resolveStoreDisplayWhatsApp(desc.customerPhone);
+                      if (!wa) return null;
+                      return (
+                        <div style={{ paddingTop: '0.35rem', borderTop: `1px solid ${theme.border}`, display: 'flex', justifyContent: 'flex-end' }}>
+                          <a
+                            href={`https://wa.me/${wa.cleanDigits}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                              padding: '0.35rem 0.75rem',
+                              borderRadius: '0.5rem',
+                              backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                              border: '1px solid rgba(16, 185, 129, 0.35)',
+                              color: isDark ? '#34d399' : '#059669',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem'
+                            }}
+                          >
+                            <Phone size={12} />
+                            <span>Hubungi WhatsApp Merchant</span>
+                          </a>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* 2. Rincian Paket & Tagihan */}
@@ -1076,7 +1099,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                       <button
                         type="button"
                         disabled={actionLoading}
-                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'pending_verification')}
+                        onClick={() => setPendingProofConfirm({ order: selectedProofOrder, desc, targetStatus: 'pending_verification' })}
                         style={{
                           padding: '0.55rem 1rem',
                           borderRadius: '0.6rem',
@@ -1127,7 +1150,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                       <button
                         type="button"
                         disabled={actionLoading}
-                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'active')}
+                        onClick={() => setPendingProofConfirm({ order: selectedProofOrder, desc, targetStatus: 'active' })}
                         style={{
                           padding: '0.55rem 1.2rem',
                           borderRadius: '0.6rem',
@@ -1198,7 +1221,9 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                   <AlertTriangle size={20} color="#ef4444" />
                   <h4 style={{ margin: 0, color: theme.textPrimary, fontSize: '0.95rem', fontWeight: 800 }}>
-                    Tolak / Batalkan Pesanan #{rDesc.orderNumber}
+                    {rDesc.isActive
+                      ? `Cabut Paket Aktif & Tolak Pesanan #${rDesc.orderNumber}`
+                      : `Tolak / Batalkan Pesanan #${rDesc.orderNumber}`}
                   </h4>
                 </div>
                 <button
@@ -1213,8 +1238,31 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                 </button>
               </div>
 
+              {rDesc.isActive && (
+                <div style={{
+                  padding: '0.8rem 0.95rem',
+                  borderRadius: '0.75rem',
+                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                  border: '1px solid rgba(239, 68, 68, 0.4)',
+                  fontSize: '0.76rem',
+                  color: isDark ? '#fecaca' : '#991b1b',
+                  lineHeight: 1.5
+                }}>
+                  <strong style={{ display: 'block', marginBottom: '0.25rem', color: '#ef4444' }}>
+                    Peringatan Dampak Pencabutan Paket Pro Aktif:
+                  </strong>
+                  <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    <li>Status paket <strong>{rDesc.planLabel}</strong> pada katalog <strong>{rDesc.storeName}</strong> langsung dicabut dan diturunkan ke paket Starter (Free).</li>
+                    <li>Kuota item, kapasitas storage Pro, dan badge Terverifikasi Pro langsung diturunkan mengikuti batas paket Free.</li>
+                    <li>Merchant akan menerima email &amp; notifikasi pencabutan paket beserta alasan resmi di bawah.</li>
+                  </ul>
+                </div>
+              )}
+
               <p style={{ margin: 0, fontSize: '0.78rem', color: theme.textSecondary, lineHeight: 1.5 }}>
-                Anda akan menolak pesanan paket <strong>{rDesc.planLabel}</strong> dari toko <strong>{rDesc.storeName}</strong> ({rDesc.configBadge.label}). Berikan alasan penolakan yang jelas agar merchant dapat menindaklanjuti:
+                {rDesc.isActive
+                  ? <>Anda akan mencabut paket aktif <strong>{rDesc.planLabel}</strong> dari katalog <strong>{rDesc.storeName}</strong> ({rDesc.configBadge.label}). Tuliskan alasan resmi pencabutan secara jelas:</>
+                  : <>Anda akan menolak pesanan paket <strong>{rDesc.planLabel}</strong> dari toko <strong>{rDesc.storeName}</strong> ({rDesc.configBadge.label}). Berikan alasan penolakan yang jelas agar merchant dapat menindaklanjuti:</>}
               </p>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
@@ -1301,7 +1349,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                   }}
                 >
                   <XCircle size={14} />
-                  <span>Konfirmasi Tolak Pesanan</span>
+                  <span>{rDesc.isActive ? 'Konfirmasi Cabut Paket & Tolak' : 'Konfirmasi Tolak Pesanan'}</span>
                 </button>
               </div>
             </div>
@@ -1901,14 +1949,20 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
               ].map(st => {
                 const isSelected = selectedTicket.status === st.id;
                 return (
-                  <div
+                  <button
                     key={st.id}
+                    type="button"
+                    disabled={isSelected}
+                    aria-disabled={isSelected}
                     onClick={async () => {
+                      if (isSelected) return;
                       setShowFooterStatusMenu(false);
                       setStatusSheetDragY(0);
                       await handleUpdateTicketStatus(selectedTicket.id, st.id);
                     }}
                     style={{
+                      width: '100%',
+                      textAlign: 'left',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -1920,7 +1974,8 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                       border: isSelected 
                         ? `1.5px solid ${isDark ? '#38bdf8' : '#0284c7'}`
                         : `1px solid ${theme.border}`,
-                      cursor: 'pointer',
+                      cursor: isSelected ? 'not-allowed' : 'pointer',
+                      opacity: isSelected ? 0.78 : 1,
                       transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
                       gap: '0.75rem'
                     }}
@@ -1939,9 +1994,24 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                           fontSize: '0.86rem',
                           fontWeight: isSelected ? 800 : 700,
                           color: isSelected ? (isDark ? '#38bdf8' : '#0284c7') : theme.textPrimary,
-                          marginBottom: '0.15rem'
+                          marginBottom: '0.15rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.45rem'
                         }}>
-                          {st.label}
+                          <span>{st.label}</span>
+                          {isSelected && (
+                            <span style={{
+                              fontSize: '0.64rem',
+                              fontWeight: 800,
+                              padding: '0.1rem 0.45rem',
+                              borderRadius: '999px',
+                              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(2, 132, 199, 0.12)',
+                              color: isDark ? '#38bdf8' : '#0284c7'
+                            }}>
+                              Status Saat Ini
+                            </span>
+                          )}
                         </div>
                         <div style={{ fontSize: '0.71rem', color: theme.textSecondary, lineHeight: 1.4 }}>
                           {st.desc}
@@ -1963,7 +2033,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                     }}>
                       {isSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -2671,11 +2741,16 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                 </div>
               {(() => {
                 const isItemConfirm = (bannedConfirmModalReport?.target_type === 'item') || (moderationModalReport?.target_type === 'item') || (moderationAction === 'item_banned');
+                const isAccountBanConfirm = !isItemConfirm && moderationAction === 'account_banned';
                 return (
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.15rem' }}>
                       <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: theme.textPrimary, letterSpacing: '-0.02em', lineHeight: 1.25 }}>
-                        {isItemConfirm ? 'Konfirmasi Banned Item' : 'Konfirmasi Banned Katalog'}
+                        {isItemConfirm
+                          ? 'Konfirmasi Banned Item'
+                          : isAccountBanConfirm
+                            ? 'Konfirmasi Banned Permanen Akun & Seluruh Katalog'
+                            : 'Konfirmasi Banned Permanen Katalog'}
                       </h3>
                       <span style={{
                         display: 'inline-flex',
@@ -2697,7 +2772,11 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                       </span>
                     </div>
                     <p style={{ margin: 0, fontSize: '0.74rem', color: theme.textSecondary, fontWeight: 500, lineHeight: 1.3 }}>
-                      {isItemConfirm ? 'Penghapusan seketika & brankas forensik 90 hari (tanpa banding)' : 'Tindakan sanksi fatal, tidak dapat dibatalkan kembali'}
+                      {isItemConfirm
+                        ? 'Penghapusan seketika & brankas forensik 90 hari (tanpa banding)'
+                        : isAccountBanConfirm
+                          ? 'Memblokir akun pemilik beserta seluruh katalog yang dimilikinya secara permanen'
+                          : 'Katalog & slug diblokir permanen serta pemilik diblokir membuat katalog baru'}
                     </p>
                   </div>
                 );
@@ -2794,7 +2873,11 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                         <>
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', fontSize: '0.78rem', color: theme.textSecondary, lineHeight: 1.45 }}>
                             <Trash2 size={15} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
-                            <span><strong>Purge Data Profil &amp; Item:</strong> Seluruh data item, etalase, galeri foto, dan media fisik katalog akan dihapus/dibersihkan dari platform.</span>
+                            <span>
+                              {moderationAction === 'account_banned'
+                                ? <><strong>Pemblokiran Akun &amp; Seluruh Katalog:</strong> Akun pemilik diblokir permanen dan seluruh katalog miliknya dinonaktifkan permanen dari platform.</>
+                                : <><strong>Penonaktifan Permanen Katalog Ini:</strong> Etalase publik katalog ini dinonaktifkan permanen dan pemilik diblokir membuat katalog baru di akun ini.</>}
+                            </span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', fontSize: '0.78rem', color: theme.textSecondary, lineHeight: 1.45 }}>
                             <Lock size={15} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
@@ -2802,7 +2885,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                           </div>
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', fontSize: '0.78rem', color: theme.textSecondary, lineHeight: 1.45 }}>
                             <Globe size={15} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
-                            <span><strong>Respons 404 Server Publik:</strong> Pengunjung yang membuka alamat URL ini akan menerima tampilan Error 404 Default Platform.</span>
+                            <span><strong>Tampilan Publik Netral:</strong> Pengunjung yang membuka alamat URL ini akan melihat halaman bahwa katalog tidak lagi tersedia (tanpa membocorkan alasan sanksi).</span>
                           </div>
                         </>
                       )}
@@ -2869,7 +2952,12 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                         moderationStatus,
                         moderationAction,
                         moderationNotes,
-                        true
+                        true,
+                        {
+                          officialReason: String(moderationOfficialReason || '').trim(),
+                          internalNotes: String(moderationNotes || '').trim(),
+                          suspendDurationDays: moderationAction === 'catalog_suspended' ? moderationSuspendDays : undefined,
+                        }
                       );
                     }
                   }}
@@ -2897,7 +2985,13 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                   ) : (
                     <ShieldAlert size={15} />
                   )}
-                  <span>{isItemConfirm ? 'Ya, Banned & Hapus Item' : 'Ya, Banned Katalog'}</span>
+                  <span>
+                    {isItemConfirm
+                      ? 'Ya, Banned & Hapus Item'
+                      : moderationAction === 'account_banned'
+                        ? 'Ya, Banned Akun & Seluruh Katalog'
+                        : 'Ya, Banned Katalog'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -3447,6 +3541,69 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           </div>
         </div>
       )}
+
+      <ImpactConfirmDialog
+        open={Boolean(pendingProofConfirm)}
+        device="desktop"
+        isDark={isDark}
+        tone={pendingProofConfirm?.targetStatus === 'active' ? 'success' : 'warning'}
+        title={
+          pendingProofConfirm?.targetStatus === 'active'
+            ? 'Terima Pembayaran & Aktifkan Paket Pro?'
+            : 'Kembalikan Pesanan ke Antrean Pending?'
+        }
+        subtitle={
+          pendingProofConfirm
+            ? `${pendingProofConfirm.desc.storeName} • Invoice #${pendingProofConfirm.desc.orderNumber}`
+            : ''
+        }
+        details={
+          pendingProofConfirm
+            ? [
+                {
+                  label: 'Katalog',
+                  value: `${pendingProofConfirm.desc.storeName}${pendingProofConfirm.desc.storeSlug ? ` (/${pendingProofConfirm.desc.storeSlug})` : ''}`,
+                },
+                { label: 'Nomor Invoice', value: `#${pendingProofConfirm.desc.orderNumber}` },
+                {
+                  label: 'Nominal Tagihan',
+                  value:
+                    pendingProofConfirm.desc.finalAmount === 0
+                      ? 'GRATIS (Rp 0)'
+                      : `Rp ${pendingProofConfirm.desc.finalAmount.toLocaleString('id-ID')}`,
+                  tone: 'success',
+                },
+                { label: 'Paket Tujuan', value: pendingProofConfirm.desc.planLabel },
+              ]
+            : []
+        }
+        impactList={
+          pendingProofConfirm?.targetStatus === 'active'
+            ? [
+                'Status langganan katalog langsung ditingkatkan ke paket Pro aktif.',
+                'Kuota item, kapasitas storage Pro, dan badge Terverifikasi Pro langsung aktif.',
+                'Email konfirmasi aktivasi & notifikasi in-app dikirim otomatis ke merchant.',
+              ]
+            : [
+                'Status pesanan dikembalikan ke antrean menunggu verifikasi (pending_verification).',
+                'Apabila paket Pro sebelumnya aktif dari invoice ini, status langganan akan disesuaikan ulang.',
+                'Perubahan dicatat dalam audit trail keuangan platform.',
+              ]
+        }
+        confirmLabel={
+          pendingProofConfirm?.targetStatus === 'active'
+            ? 'Ya, Aktifkan Paket Pro'
+            : 'Ya, Kembalikan ke Pending'
+        }
+        busy={Boolean(actionLoading)}
+        onConfirm={async () => {
+          if (!pendingProofConfirm) return;
+          const { order, targetStatus } = pendingProofConfirm;
+          setPendingProofConfirm(null);
+          await handleUpdateOrderStatus(order.id, targetStatus);
+        }}
+        onCancel={() => setPendingProofConfirm(null)}
+      />
     </>
   );
 };

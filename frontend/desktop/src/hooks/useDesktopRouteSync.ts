@@ -283,36 +283,12 @@ export function useDesktopRouteSync(ctx: {
           return;
         }
   
-        let parsedStores: any[] = [];
-        try {
-          const raw = localStorage.getItem('catavor_stores');
-          if (raw) parsedStores = JSON.parse(raw);
-        } catch {}
-        if (!parsedStores.length && Array.isArray((latestAdminUser as any)?.stores)) {
-          parsedStores = (latestAdminUser as any).stores;
-        }
-        parsedStores = parsedStores.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
         const pendingNotice = readCatalogChooserNotice();
         if (pendingNotice) {
           setStoreChooserComplianceAlert(pendingNotice);
         }
 
-        if (!pendingNotice && !hasPendingCatalogChooserNotice() && parsedStores.length === 1 && parsedStores[0]?.slug) {
-          const singleSlug = parsedStores[0].slug;
-          try {
-            sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
-            localStorage.setItem('catavor_active_slug', singleSlug);
-          } catch {}
-          setShowStoreSwitcherModal(false);
-          setIsFirstTimeLogin(false);
-          setStoreSlug(singleSlug);
-          setView('admin');
-          setAdminTab('items');
-          window.history.replaceState({}, '', appendViewParam(`/${singleSlug}/admin`));
-          loadData(singleSlug);
-          return;
-        }
-  
+        // Never silently redirect away when the user is explicitly on /catalogs (allows inspecting active + banned catalogs).
         const hasSavedActive = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
         setStoreSlug(null);
         setIsFirstTimeLogin(!hasSavedActive || Boolean(pendingNotice));
@@ -1076,28 +1052,6 @@ export function useDesktopRouteSync(ctx: {
             window.history.replaceState({ tab: 'login' }, '', '/login');
             return;
           }
-          let parsedStores: any[] = userStores;
-          if (!parsedStores.length) {
-            try {
-              const raw = localStorage.getItem('catavor_stores');
-              if (raw) parsedStores = JSON.parse(raw);
-            } catch {}
-          }
-          if (Array.isArray(parsedStores) && parsedStores.length === 1 && parsedStores[0]?.slug) {
-            const singleSlug = parsedStores[0].slug;
-            try {
-              sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
-              localStorage.setItem('catavor_active_slug', singleSlug);
-            } catch {}
-            setShowStoreSwitcherModal(false);
-            setIsFirstTimeLogin(false);
-            setStoreSlug(singleSlug);
-            setView('admin');
-            setAdminTab('items');
-            window.history.replaceState({}, '', `/${singleSlug}/admin`);
-            loadData(singleSlug);
-            return;
-          }
           setShowStoreSwitcherModal(true);
           fetchMyStores();
           return;
@@ -1319,28 +1273,6 @@ export function useDesktopRouteSync(ctx: {
               sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: '/catalogs' }));
             } catch {}
             window.history.replaceState({ tab: 'login' }, '', '/login');
-            return;
-          }
-          let parsedStores: any[] = userStores;
-          if (!parsedStores.length) {
-            try {
-              const raw = localStorage.getItem('catavor_stores');
-              if (raw) parsedStores = JSON.parse(raw);
-            } catch {}
-          }
-          if (Array.isArray(parsedStores) && parsedStores.length === 1 && parsedStores[0]?.slug) {
-            const singleSlug = parsedStores[0].slug;
-            try {
-              sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
-              localStorage.setItem('catavor_active_slug', singleSlug);
-            } catch {}
-            setShowStoreSwitcherModal(false);
-            setIsFirstTimeLogin(false);
-            setStoreSlug(singleSlug);
-            setView('admin');
-            setAdminTab('items');
-            window.history.replaceState({}, '', `/${singleSlug}/admin`);
-            loadData(singleSlug);
             return;
           }
           setStoreSlug(null);

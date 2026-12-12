@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, ExternalLink, Eye, Flag, Globe, Info, LayoutDashboard, LayoutGrid, Link2, Menu, Pencil, Share2 } from 'lucide-react';
 import { buildCanonicalStoreURL, buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
+import { PublicVerifiedBadge } from '../../../shared/compliance/PublicVerifiedBadge';
 import { ErrorBoundary } from './ErrorBoundary';
 
 export interface DesktopStorefrontHeaderProps {
@@ -252,6 +253,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
     settings.dormancy_status !== 'banned'
   );
   const showProStoreNav = view === 'catalog' && isStoreActiveForPublic && !brandingPolicy.showPlatformHeaderBrand;
+  const isStoreVerified = Boolean(settings?.is_verified || settings?.has_verified_badge);
 
   return (
     <>
@@ -301,11 +303,9 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
             <div className="container header-content">
               <div className="logo-area">
                 {showProStoreNav ? (
-                  <nav aria-label="Navigasi Etalase Toko" className="catavor-pro-header-nav">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
                     <button
                       type="button"
-                      className={`catavor-pro-header-tab${activePublicTab === 'catalog' ? ' is-active' : ''}`}
-                      aria-current={activePublicTab === 'catalog' ? 'page' : undefined}
                       onClick={() => {
                         if (onSelectPublicTab) {
                           onSelectPublicTab('catalog');
@@ -313,27 +313,70 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                           goToCatalog();
                         }
                       }}
-                    >
-                      <LayoutGrid size={14} />
-                      <span>Katalog</span>
-                      {Number(totalCatalogItemsCount) > 0 && (
-                        <span className="catavor-pro-header-count">{totalCatalogItemsCount}</span>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className={`catavor-pro-header-tab${activePublicTab === 'about' ? ' is-active' : ''}`}
-                      aria-current={activePublicTab === 'about' ? 'page' : undefined}
-                      onClick={() => {
-                        if (onSelectPublicTab) {
-                          onSelectPublicTab('about');
-                        }
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        cursor: 'pointer',
+                        minWidth: 0,
                       }}
+                      title={settings?.store_title || 'Katalog'}
                     >
-                      <Info size={14} />
-                      <span>Tentang Kami</span>
+                      <span style={{
+                        fontSize: '0.96rem',
+                        fontWeight: 800,
+                        color: 'var(--text-primary)',
+                        letterSpacing: '-0.015em',
+                        maxWidth: '220px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}>
+                        {settings?.store_title || 'Katalog'}
+                      </span>
+                      <PublicVerifiedBadge isVerified={isStoreVerified} size="md" />
                     </button>
-                  </nav>
+                    <span
+                      aria-hidden="true"
+                      style={{ width: '1px', height: '18px', backgroundColor: 'var(--border-light)', flexShrink: 0 }}
+                    />
+                    <nav aria-label="Navigasi Etalase Toko" className="catavor-pro-header-nav">
+                      <button
+                        type="button"
+                        className={`catavor-pro-header-tab${activePublicTab === 'catalog' ? ' is-active' : ''}`}
+                        aria-current={activePublicTab === 'catalog' ? 'page' : undefined}
+                        onClick={() => {
+                          if (onSelectPublicTab) {
+                            onSelectPublicTab('catalog');
+                          } else {
+                            goToCatalog();
+                          }
+                        }}
+                      >
+                        <LayoutGrid size={14} />
+                        <span>Katalog</span>
+                        {Number(totalCatalogItemsCount) > 0 && (
+                          <span className="catavor-pro-header-count">{totalCatalogItemsCount}</span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className={`catavor-pro-header-tab${activePublicTab === 'about' ? ' is-active' : ''}`}
+                        aria-current={activePublicTab === 'about' ? 'page' : undefined}
+                        onClick={() => {
+                          if (onSelectPublicTab) {
+                            onSelectPublicTab('about');
+                          }
+                        }}
+                      >
+                        <Info size={14} />
+                        <span>Tentang Kami</span>
+                      </button>
+                    </nav>
+                  </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <a 

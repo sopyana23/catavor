@@ -576,7 +576,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
           <ErrorBoundary sectionName="Konten Utama (Desktop)">
             <main className="container" style={{ paddingBottom: '4rem' }}>
               {ctrl.error ? (
-                <DesktopNotFoundCard storeSlug={ctrl.storeSlug} />
+                <DesktopNotFoundCard storeSlug={ctrl.storeSlug || initialRoute.slug} />
               ) : (
                 <React.Suspense
                   fallback={

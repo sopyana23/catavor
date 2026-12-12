@@ -5,11 +5,12 @@ import { buildStorefrontNavigationPath, isPreviewPathname } from '../../../share
 import { useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop';
 import { analyzeAboutContent } from '../../../shared/theme/aboutLayoutIntelligence';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
+import { PublicVerifiedBadge } from '../../../shared/compliance/PublicVerifiedBadge';
 import { FormattedText } from '../components/FormattedText';
 import { OfficialWebsiteCard, OperationalHoursCard, SocialMediaSection, WhatsAppContactsCard } from '../components/StorefrontAboutCards';
 import { buildWALink, renderAboutIcon } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
-import { ArrowLeft, CheckCircle2, Globe, Info, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Globe, Info, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -162,9 +163,11 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                               <h1 className="catavor-about-title" style={{ fontSize: '1.55rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
                                 {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
                               </h1>
-                              <span className="catavor-about-meta-badge" style={{ fontSize: '0.72rem', padding: '0.16rem 0.52rem' }}>
-                                <CheckCircle2 size={12} /> Resmi
-                              </span>
+                              <PublicVerifiedBadge
+                                isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
+                                showLabel
+                                labelText="Terverifikasi Pro"
+                              />
                             </div>
                             {hasSlogan && (
                               <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0.3rem 0 0 0', lineHeight: 1.5 }}>
@@ -274,9 +277,11 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                               <h1 className="catavor-about-title" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
                                 {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
                               </h1>
-                              <span className="catavor-about-meta-badge" style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem' }}>
-                                <CheckCircle2 size={12} /> Resmi
-                              </span>
+                              <PublicVerifiedBadge
+                                isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
+                                showLabel
+                                labelText="Terverifikasi Pro"
+                              />
                             </div>
                             {hasSlogan && (
                               <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>

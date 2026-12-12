@@ -1,5 +1,6 @@
 import React from 'react';
 import { exportAuditLogsFile, PLATFORM_AUDIT_CATEGORIES, PLATFORM_AUDIT_ROLES, verifyAuditChainApi } from '../../../shared/audit/auditHelpers';
+import { formatAuditActionLabel, formatAuditEntityTypeLabel, formatAuditRoleLabel } from '../../../shared/admin/humanLabels';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { Activity, AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, CreditCard, Download, Eye, History, Search, Server, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Store, TrendingUp, User, X } from 'lucide-react';
 
@@ -100,7 +101,7 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                 type="text"
                 value={auditSearchInput}
                 onChange={(e) => setAuditSearchInput(e.target.value)}
-                placeholder="Cari aksi (cth: auth.login), deskripsi, email aktor, atau entitas..."
+                placeholder="Cari slug, nama katalog, ID, aktor, atau aksi..."
                 style={{
                   width: '100%',
                   padding: '0.6rem 2.25rem 0.6rem 2.45rem',
@@ -445,19 +446,21 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
 
                           {/* Kode Aksi */}
                           <td style={{ padding: '0.8rem 0.65rem', wordBreak: 'break-word' }}>
-                            <span style={{
-                              fontWeight: 800,
-                              color: isDark ? '#93c5fd' : '#1d4ed8',
-                              fontFamily: 'monospace',
-                              fontSize: '0.72rem',
-                              backgroundColor: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.08)',
-                              padding: '0.2rem 0.45rem',
-                              borderRadius: '6px',
-                              display: 'inline-block',
-                              maxWidth: '100%',
-                              overflowWrap: 'anywhere'
-                            }}>
-                              {log.action || 'system.log'}
+                            <span
+                              title={log.action || 'system.log'}
+                              style={{
+                                fontWeight: 700,
+                                color: isDark ? '#93c5fd' : '#1d4ed8',
+                                fontSize: '0.73rem',
+                                backgroundColor: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.08)',
+                                padding: '0.22rem 0.5rem',
+                                borderRadius: '6px',
+                                display: 'inline-block',
+                                maxWidth: '100%',
+                                overflowWrap: 'anywhere'
+                              }}
+                            >
+                              {formatAuditActionLabel(log.action)}
                             </span>
                           </td>
 
@@ -503,16 +506,19 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                                   {log.actor_email || '-'}
                                 </div>
                               </div>
-                              <span style={{
-                                padding: '0.08rem 0.35rem',
-                                borderRadius: '4px',
-                                fontSize: '0.6rem',
-                                fontWeight: 800,
-                                backgroundColor: log.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                                color: log.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8'),
-                                flexShrink: 0
-                              }}>
-                                {log.actor_role || 'staf'}
+                              <span
+                                title={log.actor_role || 'staf'}
+                                style={{
+                                  padding: '0.08rem 0.38rem',
+                                  borderRadius: '4px',
+                                  fontSize: '0.62rem',
+                                  fontWeight: 800,
+                                  backgroundColor: log.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                                  color: log.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8'),
+                                  flexShrink: 0
+                                }}
+                              >
+                                {formatAuditRoleLabel(log.actor_role)}
                               </span>
                             </div>
                           </td>
@@ -525,7 +531,16 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                             {(log.entity_title || log.entity_type) && (
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', fontSize: '0.68rem', color: theme.textMuted, marginTop: '0.18rem', flexWrap: 'wrap' }}>
                                 <span style={{ fontWeight: 700 }}>Target:</span>
-                                <span style={{ color: theme.textSecondary, fontWeight: 600 }}>{log.entity_title || log.entity_type}</span>
+                                {log.entity_type && (
+                                  <span title={log.entity_type} style={{ color: theme.textSecondary, fontWeight: 700 }}>
+                                    {formatAuditEntityTypeLabel(log.entity_type)}
+                                  </span>
+                                )}
+                                {log.entity_title && (
+                                  <span style={{ color: theme.textSecondary, fontWeight: 600 }}>
+                                    {log.entity_type ? `• ${log.entity_title}` : log.entity_title}
+                                  </span>
+                                )}
                                 {log.entity_id ? <span>(ID: #{log.entity_id})</span> : null}
                               </div>
                             )}
@@ -845,13 +860,15 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                   gap: '1rem'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                    <span style={{
-                      fontSize: '1rem',
-                      fontWeight: 800,
-                      color: isDark ? '#93c5fd' : '#1d4ed8',
-                      fontFamily: 'monospace'
-                    }}>
-                      [{selectedAuditLog.action || 'system.log'}]
+                    <span
+                      title={selectedAuditLog.action || 'system.log'}
+                      style={{
+                        fontSize: '0.96rem',
+                        fontWeight: 800,
+                        color: isDark ? '#93c5fd' : '#1d4ed8'
+                      }}
+                    >
+                      {formatAuditActionLabel(selectedAuditLog.action)}
                     </span>
                     <span style={{
                       fontSize: '0.72rem',
@@ -928,15 +945,18 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                         {selectedAuditLog.actor_email || '-'}
                       </div>
                       <div style={{ marginTop: '0.45rem' }}>
-                        <span style={{
-                          padding: '0.15rem 0.5rem',
-                          borderRadius: '4px',
-                          fontSize: '0.66rem',
-                          fontWeight: 800,
-                          backgroundColor: selectedAuditLog.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                          color: selectedAuditLog.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8')
-                        }}>
-                          Role: {selectedAuditLog.actor_role || 'staf'}
+                        <span
+                          title={selectedAuditLog.actor_role || 'staf'}
+                          style={{
+                            padding: '0.15rem 0.5rem',
+                            borderRadius: '4px',
+                            fontSize: '0.66rem',
+                            fontWeight: 800,
+                            backgroundColor: selectedAuditLog.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                            color: selectedAuditLog.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8')
+                          }}
+                        >
+                          Role: {formatAuditRoleLabel(selectedAuditLog.actor_role)}
                         </span>
                       </div>
                     </div>
@@ -971,15 +991,18 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                         Entitas Sasaran (Target)
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                        <span style={{
-                          padding: '0.2rem 0.6rem',
-                          borderRadius: '6px',
-                          fontSize: '0.74rem',
-                          fontWeight: 800,
-                          backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#d1fae5',
-                          color: isDark ? '#34d399' : '#065f46'
-                        }}>
-                          {selectedAuditLog.entity_type || 'Entity'}
+                        <span
+                          title={selectedAuditLog.entity_type || 'entity'}
+                          style={{
+                            padding: '0.2rem 0.6rem',
+                            borderRadius: '6px',
+                            fontSize: '0.74rem',
+                            fontWeight: 800,
+                            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#d1fae5',
+                            color: isDark ? '#34d399' : '#065f46'
+                          }}
+                        >
+                          {formatAuditEntityTypeLabel(selectedAuditLog.entity_type)}
                         </span>
                         <span style={{ fontSize: '0.88rem', fontWeight: 700, color: theme.textPrimary }}>
                           {selectedAuditLog.entity_title || `ID #${selectedAuditLog.entity_id}`}

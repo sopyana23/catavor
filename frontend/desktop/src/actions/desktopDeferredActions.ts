@@ -1683,7 +1683,7 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
 
 
 export async function runFinalizeLogin(data: any, currentRequestedSlug: string | null, ctx: any) {
-  const { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, loadData, setAdminTab, setAdminUser, setIsFirstTimeLogin, setIsPasswordChanged, setLoginForm, setPortalTab, setSettingsForm, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast } = ctx;
+  const { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, loadData, setAdminTab, setAdminUser, setBannedStores, setCanCreateStore, setIsFirstTimeLogin, setIsPasswordChanged, setLoginForm, setPortalTab, setSettingsForm, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast } = ctx;
 
       desktopLastTokenCheckTimeRef.current = Date.now();
       desktopVerifiedTokenRef.current = COOKIE_SESSION_MARKER;
@@ -1692,6 +1692,15 @@ export async function runFinalizeLogin(data: any, currentRequestedSlug: string |
       if (data.stores) {
         localStorage.setItem('catavor_stores', JSON.stringify(data.stores))
         setUserStores(data.stores)
+      }
+      const loginBannedStores = Array.isArray(data.banned_stores) ? data.banned_stores : [];
+      if (Array.isArray(data.banned_stores)) {
+        try { localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores)); } catch {}
+        setBannedStores?.(data.banned_stores);
+      }
+      if (typeof data.can_create_store === 'boolean') {
+        try { localStorage.setItem('catavor_can_create_store', data.can_create_store ? 'true' : 'false'); } catch {}
+        setCanCreateStore?.(data.can_create_store);
       }
       const isPassChanged = Boolean(
         data.user?.email === 'admin@catavor.local' && (data.is_password_changed === false || data.user?.is_password_changed === false)
@@ -1738,7 +1747,7 @@ export async function runFinalizeLogin(data: any, currentRequestedSlug: string |
 
       // Case 2: General login from root /login
       const availableStores = (data.stores && Array.isArray(data.stores)) ? data.stores : [];
-      if (availableStores.length === 1 && availableStores[0]?.slug) {
+      if (availableStores.length === 1 && availableStores[0]?.slug && loginBannedStores.length === 0) {
         const singleSlug = availableStores[0].slug;
         saveUserActiveSlug(data.user.id, singleSlug);
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
@@ -3608,7 +3617,7 @@ export async function runFetchActivityLogs(pageToFetch: number | undefined, appe
 }
 
 export async function runFetchMyStores(ctx: any) {
-  const { getStoreSlug, loadData, setAdminTab, setIsFirstTimeLogin, setSettings, setShowStoreSwitcherModal, setStoreSlug, setUserStores, setView, storeSlug, token } = ctx;
+  const { getStoreSlug, setBannedStores, setCanCreateStore, setSettings, setUserStores, storeSlug, token } = ctx;
 
       const currentToken = (getClientSessionMarker()) || token;
       if (!currentToken) return;
@@ -3627,28 +3636,16 @@ export async function runFetchMyStores(ctx: any) {
             item_count: typeof st.item_count === 'number' ? st.item_count : Number(st.products_count ?? st.product_count ?? st.total_items ?? st.total_products ?? 0)
           }));
           setUserStores(normalizedStores);
+          const nextBanned = Array.isArray(data.banned_stores) ? data.banned_stores : [];
+          const nextCanCreate = typeof data.can_create_store === 'boolean' ? data.can_create_store : nextBanned.length === 0;
+          setBannedStores?.(nextBanned);
+          setCanCreateStore?.(nextCanCreate);
           try {
             localStorage.setItem('catavor_stores', JSON.stringify(normalizedStores));
+            localStorage.setItem('catavor_banned_stores', JSON.stringify(nextBanned));
+            localStorage.setItem('catavor_can_create_store', nextCanCreate ? 'true' : 'false');
           } catch {}
-  
-          const activeStores = normalizedStores.filter(s => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-          const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
-          if (isCatalogChooserRoute(curPath) && !hasPendingCatalogChooserNotice() && activeStores.length === 1 && activeStores[0]?.slug) {
-            const singleSlug = activeStores[0].slug;
-            try {
-              sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
-              localStorage.setItem('catavor_active_slug', singleSlug);
-            } catch {}
-            setShowStoreSwitcherModal(false);
-            setIsFirstTimeLogin(false);
-            setStoreSlug(singleSlug);
-            setView('admin');
-            setAdminTab('items');
-            window.history.replaceState({}, '', appendViewParam(`/${singleSlug}/admin`));
-            loadData(singleSlug);
-            return;
-          }
-  
+
           const currentSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
           const activeMatch = normalizedStores.find(st => st.slug.toLowerCase() === currentSlug);
           if (activeMatch) {
@@ -3755,13 +3752,15 @@ export async function runHandleBatchImageUpload(files: FileList | File[], ctx: a
 }
 
 export async function runHandleAccountBanned(msg: any | undefined, ctx: any) {
-  const { setActivePublicTab, setAdminUser, setIsPasswordChanged, setLoginForm, setPortalTab, setStoreQuota, setStoreSlug, setToken, setUserStores, setView, showToast } = ctx;
+  const { setActivePublicTab, setAdminUser, setBannedStores, setCanCreateStore, setIsPasswordChanged, setLoginForm, setPortalTab, setStoreQuota, setStoreSlug, setToken, setUserStores, setView, showToast } = ctx;
   if (msg === undefined) msg = 'Akun dan profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.';
 
       try {
         clearClientSessionMarker();
         localStorage.removeItem('catavor_user');
         localStorage.removeItem('catavor_stores');
+        localStorage.removeItem('catavor_banned_stores');
+        localStorage.removeItem('catavor_can_create_store');
         localStorage.removeItem('catavor_password_changed');
         localStorage.removeItem('catavor_settings');
         localStorage.removeItem('catavor_active_slug');
@@ -3779,6 +3778,8 @@ export async function runHandleAccountBanned(msg: any | undefined, ctx: any) {
       setToken(null);
       setAdminUser(null);
       setUserStores([]);
+      setBannedStores?.([]);
+      setCanCreateStore?.(true);
       setStoreQuota(null);
       setStoreSlug(null);
       setIsPasswordChanged(true);

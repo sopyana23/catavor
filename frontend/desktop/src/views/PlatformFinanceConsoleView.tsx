@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CouponPlanBadges } from '../../../shared/finance/CouponPlanScopePicker';
 import { CouponFilters, FinanceNav, OrderFilters, PaymentModePicker } from '../../../shared/finance/FinanceControls';
 import { financeColors, resolvePickerFamilyState } from '../../../shared/finance/financeControlsHelpers';
 import { FinancePager } from '../../../shared/finance/FinancePaging';
 import { ManualPaymentSettingsPanel } from '../../../shared/finance/ManualPaymentSettingsPanel';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/upload/deferredImageUpload';
+import { ImpactConfirmDialog } from '../../../shared/admin/ImpactConfirmDialog';
+import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { SafeImage } from '../components/SafeImage';
 import { AlertCircle, AlertTriangle, CheckCheck, CheckCircle2, Clock, Copy, CreditCard, DollarSign, ExternalLink, Eye, EyeOff, FileText, Layers, Loader2, Plus, QrCode, RefreshCw, RotateCcw, Search, ShieldAlert, Sliders, SlidersHorizontal, Sparkles, Store, Tag, Trash2, Upload, X, XCircle, Zap } from 'lucide-react';
@@ -131,6 +133,12 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
   theme,
   token,
 }) => {
+  const [pendingFinanceAction, setPendingFinanceAction] = useState<{
+    order: any;
+    desc: any;
+    targetStatus: 'active' | 'pending_verification';
+  } | null>(null);
+
   return (
     <>
       {<div className="finance-workspace" style={{ ...financeColors(isDark, theme), display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
@@ -404,7 +412,15 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                           </div>
                           <div style={{ fontSize: '0.78rem', color: theme.textSecondary, marginTop: '0.28rem', display: 'flex', flexWrap: 'wrap', gap: '0.45rem 0.85rem', alignItems: 'center' }}>
                             <span>Pelanggan: <strong style={{ color: theme.textPrimary }}>{desc.customerName}</strong></span>
-                            {desc.customerPhone && <span>• WA: <strong style={{ color: theme.textPrimary }}>{desc.customerPhone}</strong></span>}
+                            {(() => {
+                              const wa = resolveStoreDisplayWhatsApp(desc.customerPhone);
+                              if (!wa) return null;
+                              return (
+                                <span>
+                                  • WA: <strong style={{ color: theme.textPrimary }}>{wa.displayText}{wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}</strong>
+                                </span>
+                              );
+                            })()}
                             {desc.customerEmail && <span>• Email: {desc.customerEmail}</span>}
                           </div>
                         </div>
@@ -694,7 +710,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                   <button
                                     type="button"
                                     disabled={actionLoading}
-                                    onClick={() => handleUpdateOrderStatus(o.id, 'active')}
+                                    onClick={() => setPendingFinanceAction({ order: o, desc, targetStatus: 'active' })}
                                     style={{
                                       padding: '0.48rem 1.05rem',
                                       borderRadius: '0.6rem',
@@ -722,7 +738,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                 <button
                                   type="button"
                                   disabled={actionLoading}
-                                  onClick={() => handleUpdateOrderStatus(o.id, 'pending_verification')}
+                                  onClick={() => setPendingFinanceAction({ order: o, desc, targetStatus: 'pending_verification' })}
                                   style={{
                                     padding: '0.45rem 0.85rem',
                                     borderRadius: '0.6rem',
@@ -772,7 +788,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                 <button
                                   type="button"
                                   disabled={actionLoading}
-                                  onClick={() => handleUpdateOrderStatus(o.id, 'pending_verification')}
+                                  onClick={() => setPendingFinanceAction({ order: o, desc, targetStatus: 'pending_verification' })}
                                   style={{
                                     padding: '0.45rem 0.85rem',
                                     borderRadius: '0.6rem',
@@ -793,7 +809,7 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
                                 <button
                                   type="button"
                                   disabled={actionLoading}
-                                  onClick={() => handleUpdateOrderStatus(o.id, 'active')}
+                                  onClick={() => setPendingFinanceAction({ order: o, desc, targetStatus: 'active' })}
                                   style={{
                                     padding: '0.45rem 0.95rem',
                                     borderRadius: '0.6rem',
@@ -1998,6 +2014,69 @@ export const PlatformFinanceConsoleView: React.FC<PlatformFinanceConsoleViewProp
 </React.Suspense>
           )}
         </div>}
+
+      <ImpactConfirmDialog
+        open={Boolean(pendingFinanceAction)}
+        device="desktop"
+        isDark={isDark}
+        tone={pendingFinanceAction?.targetStatus === 'active' ? 'success' : 'warning'}
+        title={
+          pendingFinanceAction?.targetStatus === 'active'
+            ? 'Terima Pembayaran & Aktifkan Paket Pro?'
+            : 'Kembalikan Pesanan ke Antrean Pending?'
+        }
+        subtitle={
+          pendingFinanceAction
+            ? `${pendingFinanceAction.desc.storeName} • Invoice #${pendingFinanceAction.desc.orderNumber}`
+            : ''
+        }
+        details={
+          pendingFinanceAction
+            ? [
+                {
+                  label: 'Katalog',
+                  value: `${pendingFinanceAction.desc.storeName}${pendingFinanceAction.desc.storeSlug ? ` (/${pendingFinanceAction.desc.storeSlug})` : ''}`,
+                },
+                { label: 'Nomor Invoice', value: `#${pendingFinanceAction.desc.orderNumber}` },
+                {
+                  label: 'Nominal Tagihan',
+                  value:
+                    pendingFinanceAction.desc.finalAmount === 0
+                      ? 'GRATIS (Rp 0)'
+                      : `Rp ${pendingFinanceAction.desc.finalAmount.toLocaleString('id-ID')}`,
+                  tone: 'success',
+                },
+                { label: 'Paket Tujuan', value: pendingFinanceAction.desc.planLabel },
+              ]
+            : []
+        }
+        impactList={
+          pendingFinanceAction?.targetStatus === 'active'
+            ? [
+                'Status langganan katalog langsung ditingkatkan ke paket Pro aktif.',
+                'Kuota item, kapasitas storage Pro, dan badge Terverifikasi Pro langsung aktif.',
+                'Email konfirmasi aktivasi & notifikasi in-app dikirim otomatis ke merchant.',
+              ]
+            : [
+                'Status pesanan dikembalikan ke antrean menunggu verifikasi (pending_verification).',
+                'Apabila paket Pro sebelumnya aktif dari invoice ini, status langganan akan disesuaikan ulang.',
+                'Perubahan dicatat dalam audit trail keuangan platform.',
+              ]
+        }
+        confirmLabel={
+          pendingFinanceAction?.targetStatus === 'active'
+            ? 'Ya, Aktifkan Paket Pro'
+            : 'Ya, Kembalikan ke Pending'
+        }
+        busy={Boolean(actionLoading)}
+        onConfirm={async () => {
+          if (!pendingFinanceAction) return;
+          const { order, targetStatus } = pendingFinanceAction;
+          setPendingFinanceAction(null);
+          await handleUpdateOrderStatus(order.id, targetStatus);
+        }}
+        onCancel={() => setPendingFinanceAction(null)}
+      />
     </>
   );
 };

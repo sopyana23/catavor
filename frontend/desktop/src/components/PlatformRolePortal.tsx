@@ -63,6 +63,8 @@ export { REKBER_FACTORY_DEFAULTS };
 import { smartBack, useModalBackHandler } from '../utils/navigation';
 import { apiClient } from '../utils/apiClient';
 import { interpolateCannedTemplate, resolveTicketStoreTitle } from '../../../shared/support/supportHelpers';
+import { formatTicketStatusLabel } from '../../../shared/admin/humanLabels';
+import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 
 interface MobilePlatformRolePortalProps {
   token: string;
@@ -940,6 +942,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [moderationStatus, setModerationStatus] = useState<string>('investigating');
   const [moderationAction, setModerationAction] = useState<string>('none');
   const [moderationNotes, setModerationNotes] = useState<string>('');
+  const [moderationOfficialReason, setModerationOfficialReason] = useState<string>('');
+  const [moderationSuspendDays, setModerationSuspendDays] = useState<number>(7);
+  const [reportsLoading, setReportsLoading] = useState<boolean>(true);
   const [isSubmittingModeration, setIsSubmittingModeration] = useState<boolean>(false);
   const isSubmittingModerationRef = useRef<boolean>(false);
   const [showModerationConfirmModal, setShowModerationConfirmModal] = useState<boolean>(false);
@@ -1061,7 +1066,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     total_pages: 1,
     has_more: false
   });
-  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [ticketsLoading, setTicketsLoading] = useState(true);
   const [, setTicketsLoadingMore] = useState(false);
   const [debouncedTicketSearch, setDebouncedTicketSearch] = useState('');
   const [ticketsJumpPage, setTicketsJumpPage] = useState('');
@@ -1344,7 +1349,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [auditRoleFilter, setAuditRoleFilter] = useState<string>('all');
   const [auditSearchInput, setAuditSearchInput] = useState<string>('');
   const [debouncedAuditSearch, setDebouncedAuditSearch] = useState<string>('');
-  const [isLoadingAudit, setIsLoadingAudit] = useState<boolean>(false);
+  const [isLoadingAudit, setIsLoadingAudit] = useState<boolean>(true);
   const [selectedAuditLog, setSelectedAuditLog] = useState<any | null>(null);
   const [showAuditDetailModal, setShowAuditDetailModal] = useState<boolean>(false);
   const [copiedAuditPayload, setCopiedAuditPayload] = useState<boolean>(false);
@@ -1683,8 +1688,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   }, [crudDropdownPicker]);
 
   const showToast = (text: string, type: 'success' | 'error' | 'info' = 'success') => {
-    setToastMsg({ text: compactToastMessage(text), type });
-    setTimeout(() => setToastMsg(null), 3000);
+    const cleaned = String(text || '').replace(/\s+/g, ' ').trim();
+    const displayText = type === 'error' ? cleaned : compactToastMessage(cleaned);
+    setToastMsg({ text: displayText, type });
+    setTimeout(() => setToastMsg(null), type === 'error' ? 5000 : 3000);
   };
 
   // 300ms Debounced Ticket Search
@@ -2061,7 +2068,11 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     search = reportsSearchQuery,
     limit?: number
   ) => {
-    if (!token) return;
+    if (!token) {
+      setReportsLoading(false);
+      return;
+    }
+    setReportsLoading(true);
     try {
       const currentLimit = limit || reportsPagination.limit || 20;
       const q = new URLSearchParams({
@@ -2087,6 +2098,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     } catch (e: any) {
       if (e?.name === 'AbortError') return;
       console.warn('Gagal memuat daftar laporan:', e?.message || e);
+    } finally {
+      setReportsLoading(false);
     }
   };
 
@@ -2627,31 +2640,61 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
+  const fetchTicketMessages = async (ticketId: number | string) => {
+    if (!ticketId) return;
+    try {
+      const res = await fetch(`/api/admin/support/tickets/${ticketId}`, {
+        credentials: 'include'
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.data) {
+          const ticketObj = d.data.ticket || d.data;
+          const messagesList = d.data.messages || ticketObj.messages || [];
+          setSelectedTicket((prev: any) => ({
+            ...(prev || {}),
+            ...ticketObj,
+            unread_count: 0,
+            has_unread: false,
+            messages: messagesList
+          }));
+        }
+      }
+    } catch {
+      // non-blocking refresh
+    }
+  };
+
   // Support Status Update (Open, In Progress, Waiting User, Resolved, Closed)
   const handleUpdateTicketStatus = async (ticketId: number | string, status: string) => {
+    const prevTickets = tickets;
+    const prevSelected = selectedTicket;
+    setTickets(prev => prev.map(t => (t.id === ticketId || String(t.id) === String(ticketId)) ? { ...t, status } : t));
+    if (selectedTicket && (selectedTicket.id === ticketId || String(selectedTicket.id) === String(ticketId))) {
+      setSelectedTicket((prev: any) => (prev ? { ...prev, status } : prev));
+    }
     try {
       const res = await fetch(`/api/admin/support/tickets/${ticketId}/status`, {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
       });
       if (res.ok) {
-        const statusLabel = 
-          status === 'open' ? 'OPEN' :
-          status === 'in_progress' ? 'SEDANG DIPROSES' :
-          status === 'waiting_user' ? 'MENUNGGU MERCHANT' :
-          status === 'resolved' ? 'TERSELESAIKAN' :
-          status === 'closed' ? 'DITUTUP' : status.toUpperCase();
-        showToast(`Status tiket diubah ke ${statusLabel}`, 'success');
-        loadData();
-        if (selectedTicket && selectedTicket.id === ticketId) {
-          setSelectedTicket((prev: any) => ({ ...prev, status }));
+        showToast(`Status tiket diubah ke ${formatTicketStatusLabel(status)}`, 'success');
+        if (selectedTicket && (selectedTicket.id === ticketId || String(selectedTicket.id) === String(ticketId))) {
+          await fetchTicketMessages(selectedTicket.id || ticketId);
         }
+        await fetchTickets(ticketsPagination.page || 1, false);
       } else {
+        setTickets(prevTickets);
+        setSelectedTicket(prevSelected);
         const errJson = await res.json().catch(() => null);
         showToast(errJson?.message || 'Gagal memperbarui status tiket', 'error');
       }
     } catch {
+      setTickets(prevTickets);
+      setSelectedTicket(prevSelected);
       showToast('Gagal memperbarui tiket', 'error');
     }
   };
@@ -2662,19 +2705,34 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     status: string, 
     actionTaken: string = 'none', 
     adminNotes: string = '',
-    applyEnforcement: boolean = true
+    applyEnforcement: boolean = true,
+    options?: {
+      officialReason?: string;
+      internalNotes?: string;
+      suspendDurationDays?: number;
+    }
   ) => {
     if (isSubmittingModerationRef.current) return;
     isSubmittingModerationRef.current = true;
     setIsSubmittingModeration(true);
     try {
+      const internalNotes = options?.internalNotes !== undefined ? options.internalNotes : adminNotes;
+      const officialReason = options?.officialReason !== undefined ? options.officialReason : moderationOfficialReason;
+      const suspendDurationDays =
+        options?.suspendDurationDays !== undefined
+          ? options.suspendDurationDays
+          : (actionTaken === 'catalog_suspended' ? moderationSuspendDays : undefined);
       const res = await fetch(`/api/admin/reports/${reportId}`, {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           status, 
           action_taken: actionTaken, 
-          admin_notes: adminNotes,
+          official_reason: officialReason,
+          internal_notes: internalNotes,
+          admin_notes: internalNotes,
+          suspend_duration_days: suspendDurationDays,
           apply_enforcement: applyEnforcement 
         })
       });
@@ -2687,7 +2745,16 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           }
           localStorage.removeItem('catavor_settings');
         } catch {}
-        fetchReportsList(reportsPagination.page);
+        await fetchReportsList(reportsPagination.page);
+        if (canAccessCompliance) {
+          try {
+            const dormRes = await fetch('/api/admin/dormancy/metrics', { credentials: 'include' });
+            if (dormRes.ok) {
+              const dormData = await dormRes.json();
+              setDormancyMetrics(dormData?.data || dormData || null);
+            }
+          } catch {}
+        }
         handleDismissBannedConfirmModal();
         handleCloseModerationPage();
       } else {
@@ -2720,7 +2787,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     setModerationModalReport(report);
     setModerationStatus(report.status === 'pending' ? 'investigating' : report.status);
     setModerationAction(report.action_taken || 'none');
-    setModerationNotes(report.admin_notes || '');
+    setModerationOfficialReason(report.official_reason || '');
+    setModerationNotes(report.internal_notes || report.admin_notes || '');
+    setModerationSuspendDays(report.suspend_duration_days || 7);
     setReportActiveEvidence([]);
     setReportPriorHistory([]);
     if (pushToHistory) {
@@ -2746,7 +2815,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setModerationModalReport(d.data);
             setModerationStatus(d.data.status === 'pending' ? 'investigating' : d.data.status);
             setModerationAction(d.data.action_taken || 'none');
-            setModerationNotes(d.data.admin_notes || '');
+            setModerationOfficialReason(d.data.official_reason || '');
+            setModerationNotes(d.data.internal_notes || d.data.admin_notes || '');
+            setModerationSuspendDays(d.data.suspend_duration_days || 7);
           }
           const activeEv = d.active_reports || d.active_evidence;
           if (Array.isArray(activeEv)) {
@@ -2792,7 +2863,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     const isRejected = rawStatus === 'rejected' || rawStatus === 'expired' || rawStatus === 'cancelled' || rawStatus === 'failed';
 
     const finalAmount = Number(o?.final_amount ?? o?.amount ?? o?.price ?? 0);
-    const originalAmount = Number(o?.original_amount ?? (finalAmount > 0 ? finalAmount : 99000));
+    const originalAmount = Number(o?.original_amount ?? finalAmount);
     const discountAmount = Number(o?.discount_amount ?? 0);
     const uniqueCode = Number(o?.unique_code ?? 0);
     const couponCode = (o?.coupon_code || '').trim();
@@ -2947,7 +3018,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     const storeCategory = o?.store?.category || o?.store?.catalog_type || '';
     const customerName = o?.user?.name || o?.sender_account_name || o?.store?.owner_name || 'Pemilik Toko';
     const customerEmail = o?.user?.email || '';
-    const customerPhone = o?.sender_phone || o?.user?.whatsapp || o?.store?.whatsapp_number || '';
+    const rawCustomerWa = o?.sender_phone || o?.user?.whatsapp || o?.store?.whatsapp_number || '';
+    const resolvedCustomerWa = resolveStoreDisplayWhatsApp(rawCustomerWa);
+    const customerPhone = resolvedCustomerWa ? resolvedCustomerWa.displayText : '';
+    const customerPhoneDigits = resolvedCustomerWa ? resolvedCustomerWa.cleanDigits : '';
     const senderAccountName = (o?.sender_account_name || '').trim();
     const senderPhone = (o?.sender_phone || '').trim();
     const notes = (o?.notes || '').trim();
@@ -2987,6 +3061,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       customerName,
       customerEmail,
       customerPhone,
+      customerPhoneDigits,
       senderAccountName,
       senderPhone,
       notes,
@@ -3458,7 +3533,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  const pendingReportsCount = reports.filter(r => r.status === 'pending').length;
+  const pendingReportsCount = Number(reportMetrics?.pending ?? 0);
   const actionRequiredTicketsCount = (ticketsMetrics && typeof ticketsMetrics.action_required === 'number' && ticketsMetrics.action_required > 0)
     ? ticketsMetrics.action_required
     : tickets.filter(t => (t.status === 'open' || t.status === 'waiting_agent')).length;
@@ -3877,7 +3952,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return {
           showMenu: true,
           title: `Tiket #${selectedTicket.ticket_number || ('TCK-' + selectedTicket.id)}`,
-          subtitle: `${getStoreDisplayName(selectedTicket)} • Status: ${String(selectedTicket.status || 'open').toUpperCase()}`,
+          subtitle: `${getStoreDisplayName(selectedTicket)} • Status: ${formatTicketStatusLabel(selectedTicket.status)}`,
           items: [
             ...(canReplySupport && selectedTicket.status !== 'resolved' && selectedTicket.status !== 'closed' ? [{
               id: 'resolve_ticket',
@@ -5091,7 +5166,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               moderationAction={moderationAction}
               moderationModalReport={moderationModalReport}
               moderationNotes={moderationNotes}
+              moderationOfficialReason={moderationOfficialReason}
               moderationStatus={moderationStatus}
+              moderationSuspendDays={moderationSuspendDays}
               reportActiveEvidence={reportActiveEvidence}
               reportMetrics={reportMetrics}
               reportPriorHistory={reportPriorHistory}
@@ -5100,6 +5177,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               reports={reports}
               reportsFilter={reportsFilter}
               reportsJumpPage={reportsJumpPage}
+              reportsLoading={reportsLoading}
               reportsPagination={reportsPagination}
               reportsSearchQuery={reportsSearchQuery}
               reportsTargetFilter={reportsTargetFilter}
@@ -5108,7 +5186,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               setCrudDropdownPicker={setCrudDropdownPicker}
               setModerationAction={setModerationAction}
               setModerationNotes={setModerationNotes}
+              setModerationOfficialReason={setModerationOfficialReason}
               setModerationStatus={setModerationStatus}
+              setModerationSuspendDays={setModerationSuspendDays}
               setReportsFilter={setReportsFilter}
               setReportsJumpPage={setReportsJumpPage}
               setReportsSearchQuery={setReportsSearchQuery}
@@ -5578,7 +5658,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             moderationAction={moderationAction}
             moderationModalReport={moderationModalReport}
             moderationNotes={moderationNotes}
+            moderationOfficialReason={moderationOfficialReason}
             moderationStatus={moderationStatus}
+            moderationSuspendDays={moderationSuspendDays}
             openAttachmentLightbox={openAttachmentLightbox}
             rejectReasonInput={rejectReasonInput}
             rejectingOrder={rejectingOrder}

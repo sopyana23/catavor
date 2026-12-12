@@ -1070,7 +1070,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                   );
                                 })()}
 
-                                {selectedTicket.status !== 'closed' && (
+                                {selectedTicket.status !== 'closed' && selectedTicket.status !== 'resolved' && (
                                   <button
                                     type="button"
                                     onClick={() => setConfirmCloseTicketOpen(true)}

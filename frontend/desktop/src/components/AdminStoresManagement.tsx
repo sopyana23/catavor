@@ -66,6 +66,8 @@ export interface AdminStoreItem {
   is_suspended: boolean;
   is_blacklisted: boolean;
   suspension_reason: string;
+  suspended_until?: string | null;
+  strike_count?: number;
   last_activity_at?: string;
   created_at: string;
   updated_at: string;
@@ -136,6 +138,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   const [productFilter, setProductFilter] = useState('all');
   const [customDomainFilter, setCustomDomainFilter] = useState('all');
   const [storageFilter, setStorageFilter] = useState('all');
+  const [complianceFilter, setComplianceFilter] = useState<'all' | 'has_strike' | 'clean'>('all');
   const [violationTypeFilter, setViolationTypeFilter] = useState('all');
   const [sortFilter, setSortFilter] = useState('created_at_desc');
 
@@ -164,7 +167,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     total_fup_alert: 0,
     total_heavy_storage: 0
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [, setErrorMsg] = useState('');
   const tokenRef = useRef(token);
   const onLogoutRef = useRef(onLogout);
@@ -191,6 +194,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   const [tempProductFilter, setTempProductFilter] = useState('all');
   const [tempCustomDomain, setTempCustomDomain] = useState('all');
   const [tempStorageFilter, setTempStorageFilter] = useState('all');
+  const [tempComplianceFilter, setTempComplianceFilter] = useState<'all' | 'has_strike' | 'clean'>('all');
   const [tempViolationType, setTempViolationType] = useState('all');
   const [tempSort, setTempSort] = useState('created_at_desc');
 
@@ -246,6 +250,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
         storage_filter: storageFilter,
         violation_type: violationTypeFilter
       });
+      if (subTab === 'active' && complianceFilter !== 'all') {
+        queryParams.set('compliance_filter', complianceFilter);
+      }
       if (debouncedSearch) {
         queryParams.set('q', debouncedSearch);
       }
@@ -301,6 +308,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     productFilter,
     customDomainFilter,
     storageFilter,
+    complianceFilter,
     violationTypeFilter,
     debouncedSearch
   ]);
@@ -323,6 +331,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
       productFilter,
       customDomainFilter,
       storageFilter,
+      complianceFilter,
       violationTypeFilter,
       debouncedSearch,
     ].join('|');
@@ -331,6 +340,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     void fetchStores();
     return () => {
       storesAbortRef.current?.abort();
+      lastStoresKeyRef.current = '';
     };
   }, [
     token,
@@ -344,6 +354,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     productFilter,
     customDomainFilter,
     storageFilter,
+    complianceFilter,
     violationTypeFilter,
     debouncedSearch,
     fetchStores
@@ -395,6 +406,9 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     if (newTab === subTab) return;
     setSubTab(newTab);
     setPage(1);
+    setStores([]);
+    setPagination((p) => ({ ...p, page: 1, total: 0, total_pages: 1 }));
+    lastStoresKeyRef.current = '';
     setSearchQuery('');
     setPlanFilter('all');
     setPlanStatusFilter('all');
@@ -402,6 +416,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setProductFilter('all');
     setCustomDomainFilter('all');
     setStorageFilter('all');
+    setComplianceFilter('all');
     setViolationTypeFilter('all');
     setSortFilter('created_at_desc');
   };
@@ -413,6 +428,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setTempProductFilter(productFilter);
     setTempCustomDomain(customDomainFilter);
     setTempStorageFilter(storageFilter);
+    setTempComplianceFilter(complianceFilter);
     setTempViolationType(violationTypeFilter);
     setTempSort(sortFilter);
     setIsFilterModalOpen(true);
@@ -425,6 +441,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setProductFilter(tempProductFilter);
     setCustomDomainFilter(tempCustomDomain);
     setStorageFilter(tempStorageFilter);
+    setComplianceFilter(tempComplianceFilter);
     setViolationTypeFilter(tempViolationType);
     setSortFilter(tempSort);
     setPage(1);
@@ -438,6 +455,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setTempProductFilter('all');
     setTempCustomDomain('all');
     setTempStorageFilter('all');
+    setTempComplianceFilter('all');
     setTempViolationType('all');
     setTempSort('created_at_desc');
   };
@@ -449,6 +467,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setProductFilter('all');
     setCustomDomainFilter('all');
     setStorageFilter('all');
+    setComplianceFilter('all');
     setViolationTypeFilter('all');
     setSortFilter('created_at_desc');
     setPage(1);
@@ -463,6 +482,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
       if (productFilter !== 'all') count++;
       if (customDomainFilter !== 'all') count++;
       if (storageFilter !== 'all') count++;
+      if (complianceFilter !== 'all') count++;
       if (sortFilter !== 'created_at_desc') count++;
     } else {
       if (violationTypeFilter !== 'all') count++;
@@ -1248,6 +1268,28 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   borderColor: storageFilter !== 'all' ? '#10b981' : isDark ? 'rgba(255,255,255,0.1)' : '#d1d5db'
                 }}
                 dropdownStyle={{ minWidth: '220px' }}
+              />
+
+              {/* Filter 5C: Kepatuhan (Strike) */}
+              <DesktopCustomSelect
+                label="Kepatuhan"
+                icon={<ShieldAlert size={14} />}
+                value={complianceFilter}
+                onChange={(val) => {
+                  setComplianceFilter(val as 'all' | 'has_strike' | 'clean');
+                  setPage(1);
+                }}
+                highlight={complianceFilter !== 'all'}
+                options={[
+                  { value: 'all', label: 'Semua' },
+                  { value: 'has_strike', label: 'Memiliki Strike' },
+                  { value: 'clean', label: 'Bersih' }
+                ]}
+                triggerStyle={{
+                  backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
+                  borderColor: complianceFilter !== 'all' ? '#f59e0b' : isDark ? 'rgba(255,255,255,0.1)' : '#d1d5db'
+                }}
+                dropdownStyle={{ minWidth: '190px' }}
               />
 
               {/* Filter 6: Urutan */}
@@ -2258,26 +2300,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                         }}
                       >
                         {subTab === 'active' ? (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              padding: '0.3rem 0.7rem',
-                              borderRadius: '0.5rem',
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              whiteSpace: 'nowrap',
-                              backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5',
-                              color: isDark ? '#34d399' : '#047857',
-                              border: '1px solid rgba(16, 185, 129, 0.3)'
-                            }}
-                          >
-                            <CheckCircle2 size={13} />
-                            Aktif & Terdaftar
-                          </span>
-                        ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.28rem', whiteSpace: 'nowrap' }}>
                             <span
                               style={{
                                 display: 'inline-flex',
@@ -2287,31 +2310,117 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                                 borderRadius: '0.5rem',
                                 fontSize: '0.75rem',
                                 fontWeight: 700,
-                                backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2',
-                                color: isDark ? '#fca5a5' : '#b91c1c',
-                                border: '1px solid rgba(239, 68, 68, 0.3)'
+                                whiteSpace: 'nowrap',
+                                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5',
+                                color: isDark ? '#34d399' : '#047857',
+                                border: '1px solid rgba(16, 185, 129, 0.3)'
                               }}
                             >
-                              <ShieldAlert size={13} />
-                              {item.is_suspended ? 'Ditangguhkan' : 'Banned / Dorman'}
+                              <CheckCircle2 size={13} />
+                              Aktif &amp; Terdaftar
                             </span>
-                            {item.suspension_reason && (
-                              <div
+                            {Number(item.strike_count ?? 0) > 0 && (
+                              <span
                                 style={{
-                                  fontSize: '0.72rem',
-                                  color: isDark ? '#f87171' : '#dc2626',
-                                  maxWidth: '180px',
-                                  whiteSpace: 'nowrap',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis'
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.3rem',
+                                  padding: '0.18rem 0.55rem',
+                                  borderRadius: '999px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800,
+                                  backgroundColor: isDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb',
+                                  color: isDark ? '#fbbf24' : '#b45309',
+                                  border: '1px solid rgba(245, 158, 11, 0.38)'
                                 }}
-                                title={item.suspension_reason}
                               >
-                                {item.suspension_reason}
-                              </div>
+                                <AlertTriangle size={11} />
+                                Strike {item.strike_count}
+                              </span>
                             )}
                           </div>
-                        )}
+                        ) : (() => {
+                          const isBanned = Boolean(item.is_blacklisted || item.dormancy_status === 'banned');
+                          const isSuspended = !isBanned && Boolean(item.is_suspended || item.dormancy_status === 'suspended');
+                          const remainingDays = isSuspended && item.suspended_until
+                            ? Math.max(0, Math.ceil((new Date(item.suspended_until).getTime() - Date.now()) / 86_400_000))
+                            : null;
+                          return (
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem', whiteSpace: 'nowrap' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem',
+                                  padding: '0.3rem 0.7rem',
+                                  borderRadius: '0.5rem',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 700,
+                                  backgroundColor: isBanned
+                                    ? (isDark ? 'rgba(239, 68, 68, 0.18)' : '#fef2f2')
+                                    : isSuspended
+                                      ? (isDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb')
+                                      : (isDark ? 'rgba(148, 163, 184, 0.14)' : '#f1f5f9'),
+                                  color: isBanned
+                                    ? (isDark ? '#fca5a5' : '#b91c1c')
+                                    : isSuspended
+                                      ? (isDark ? '#fbbf24' : '#b45309')
+                                      : (isDark ? '#cbd5e1' : '#475569'),
+                                  border: isBanned
+                                    ? '1px solid rgba(239, 68, 68, 0.38)'
+                                    : isSuspended
+                                      ? '1px solid rgba(245, 158, 11, 0.38)'
+                                      : '1px solid rgba(148, 163, 184, 0.3)'
+                                }}
+                              >
+                                <ShieldAlert size={13} />
+                                {isBanned
+                                  ? 'Diblokir Permanen'
+                                  : isSuspended
+                                    ? (remainingDays !== null ? `Ditangguhkan (${remainingDays} hari tersisa)` : 'Ditangguhkan')
+                                    : (item.dormancy_status === 'purged' ? 'Dihapus Sistem' : 'Nonaktif / Dorman')}
+                              </span>
+                              {Number(item.strike_count ?? 0) > 0 && (
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.3rem',
+                                    padding: '0.16rem 0.5rem',
+                                    borderRadius: '999px',
+                                    fontSize: '0.68rem',
+                                    fontWeight: 800,
+                                    backgroundColor: isDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb',
+                                    color: isDark ? '#fbbf24' : '#b45309',
+                                    border: '1px solid rgba(245, 158, 11, 0.35)'
+                                  }}
+                                >
+                                  <AlertTriangle size={11} />
+                                  Strike {item.strike_count}
+                                </span>
+                              )}
+                              {item.suspension_reason && (
+                                <div
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    color: isBanned ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#fbbf24' : '#92400e'),
+                                    maxWidth: '185px',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis'
+                                  }}
+                                  title={item.suspension_reason}
+                                >
+                                  {item.suspension_reason === 'moderation_violation'
+                                    ? 'Pelanggaran Kepatuhan'
+                                    : item.suspension_reason === 'dormancy'
+                                      ? 'Inaktif (Dormansi)'
+                                      : item.suspension_reason}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       {/* 7. Aksi (Sticky Right) */}
@@ -2657,7 +2766,26 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               ) : storeDetail?.data ? (
                 (() => {
                   const s = storeDetail.data;
-                  const owner = s.User || {};
+                  const rawOwner = s.user || s.User || {};
+                  const owner = {
+                    ...rawOwner,
+                    name: rawOwner.name || storeDetail?.user_name || '',
+                    email: rawOwner.email || storeDetail?.user_email || '',
+                    platform_role: rawOwner.platform_role || 'Merchant',
+                  };
+                  const isDetailBanned = Boolean(s.is_blacklisted || s.dormancy_status === 'banned');
+                  const isDetailSuspended = !isDetailBanned && Boolean(s.is_suspended || s.dormancy_status === 'suspended');
+                  const detailStatusLabel = isDetailBanned
+                    ? 'Diblokir Permanen'
+                    : isDetailSuspended
+                      ? 'Ditangguhkan'
+                      : s.dormancy_status === 'warning_1'
+                        ? 'Peringatan Inaktif 1'
+                        : s.dormancy_status === 'warning_2'
+                          ? 'Peringatan Inaktif 2'
+                          : s.dormancy_status === 'purged'
+                            ? 'Dihapus Sistem'
+                            : 'Aktif';
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       {/* Brand Hero Card */}
@@ -2709,12 +2837,24 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                                 borderRadius: '0.45rem',
                                 fontSize: '0.72rem',
                                 fontWeight: 700,
-                                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5',
-                                color: isDark ? '#34d399' : '#047857',
-                                border: '1px solid rgba(16, 185, 129, 0.3)'
+                                backgroundColor: isDetailBanned
+                                  ? (isDark ? 'rgba(239, 68, 68, 0.18)' : '#fef2f2')
+                                  : isDetailSuspended
+                                    ? (isDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb')
+                                    : (isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5'),
+                                color: isDetailBanned
+                                  ? (isDark ? '#fca5a5' : '#b91c1c')
+                                  : isDetailSuspended
+                                    ? (isDark ? '#fbbf24' : '#b45309')
+                                    : (isDark ? '#34d399' : '#047857'),
+                                border: isDetailBanned
+                                  ? '1px solid rgba(239, 68, 68, 0.35)'
+                                  : isDetailSuspended
+                                    ? '1px solid rgba(245, 158, 11, 0.35)'
+                                    : '1px solid rgba(16, 185, 129, 0.3)'
                               }}
                             >
-                              {s.dormancy_status === 'active' ? 'Aktif' : s.dormancy_status}
+                              {detailStatusLabel}
                             </span>
                             <span
                               style={{
@@ -3440,6 +3580,63 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                             }}
                           >
                             <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{opt.label}</span>
+                            {isSelected && <Check size={15} strokeWidth={3} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* SECTION: KEPATUHAN & STRIKE */}
+                  <div>
+                    <span
+                      style={{
+                        fontSize: '0.78rem',
+                        fontWeight: 800,
+                        color: isDark ? '#9ca3af' : '#4b5563',
+                        display: 'block',
+                        marginBottom: '0.55rem',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em'
+                      }}
+                    >
+                      Status Kepatuhan (Strike)
+                    </span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.55rem' }}>
+                      {(
+                        [
+                          { key: 'all', label: 'Semua' },
+                          { key: 'has_strike', label: 'Memiliki Strike' },
+                          { key: 'clean', label: 'Bersih' }
+                        ] as const
+                      ).map((opt) => {
+                        const isSelected = tempComplianceFilter === opt.key;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => setTempComplianceFilter(opt.key)}
+                            style={{
+                              padding: '0.6rem 0.85rem',
+                              borderRadius: '0.65rem',
+                              fontSize: '0.82rem',
+                              fontWeight: isSelected ? 800 : 500,
+                              minHeight: '42px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              border: isSelected
+                                ? '1.5px solid #f59e0b'
+                                : `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : '#e5e7eb'}`,
+                              backgroundColor: isSelected
+                                ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.08)')
+                                : (isDark ? 'rgba(255,255,255,0.03)' : '#f9fafb'),
+                              color: isSelected ? (isDark ? '#fbbf24' : '#b45309') : (isDark ? '#e5e7eb' : '#374151'),
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            <span>{opt.label}</span>
                             {isSelected && <Check size={15} strokeWidth={3} />}
                           </button>
                         );
