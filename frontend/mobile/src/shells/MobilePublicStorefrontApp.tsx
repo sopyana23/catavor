@@ -12,6 +12,7 @@ import {
   usePublicStorefrontController,
 } from '../../../shared/storefront/usePublicStorefrontController';
 import { readServerInjectedStoreLogo } from '../../../shared/theme/loadingGateTheme';
+import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeletonGate';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { MobileSplashGate } from '../components/mobile/MobileSplashGate';
@@ -414,8 +415,15 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     themeMode: 'light',
   };
 
+  const mobileCatalogSkeletonNode = (
+    <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="mobile" mode="catalog" />
+  );
+  const mobileDetailSkeletonNode = (
+    <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="mobile" mode="detail" />
+  );
+
   if (!ctrl.error && ctrl.isDetailActive && !ctrl.selectedFauna) {
-    return <MobileSplashGate ctx={splashCtx} />;
+    return mobileDetailSkeletonNode;
   }
 
   const appViewCtx: Record<string, any> = {
@@ -598,11 +606,11 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
           </React.Suspense>
         </ErrorBoundary>
       ) : ctrl.isDetailActive ? (
-        <React.Suspense fallback={<MobileSplashGate ctx={splashCtx} />}>
+        <React.Suspense fallback={mobileDetailSkeletonNode}>
           <MobileProductDetailView ctx={appViewCtx} />
         </React.Suspense>
       ) : (
-        <React.Suspense fallback={<MobileSplashGate ctx={splashCtx} />}>
+        <React.Suspense fallback={mobileCatalogSkeletonNode}>
           <MobileStorefrontAppShell ctx={appViewCtx} />
         </React.Suspense>
       )}

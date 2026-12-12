@@ -186,12 +186,13 @@ function App() {
 
   const activeSlug = routeMatch.slug || getStoreSlug();
   const unifiedBootFallback = <LightweightBootGate slug={activeSlug} formFactor="desktop" />;
-  const storefrontBootFallback =
-    routeMatch.isPublicStorefront && routeMatch.initialItemId === null ? (
-      <StorefrontSkeletonGate slug={activeSlug} formFactor="desktop" />
-    ) : (
-      unifiedBootFallback
-    );
+  const storefrontBootFallback = (
+    <StorefrontSkeletonGate
+      slug={activeSlug}
+      formFactor="desktop"
+      mode={routeMatch.initialItemId !== null ? 'detail' : 'catalog'}
+    />
+  );
 
   if (!forceFullWorkspace && routeMatch.isPublicStorefront) {
     return (

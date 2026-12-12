@@ -2,6 +2,7 @@ import React, { startTransition, useCallback, useEffect, useLayoutEffect, useRef
 import '../styles/publicStorefront.css';
 import { buildPublicStorePath, getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import { buildCatalogFilterSearch, buildPublicAboutPath } from '../../../shared/storefront/catalogFilterUrl';
+import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeletonGate';
 import { resolveBrandingAssetSrc, usePlatformBranding } from '../../../shared/branding/platformBranding';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, handoffSearchInputFocus, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
@@ -12,7 +13,6 @@ import {
   getPublicSubtypeLabel,
   usePublicStorefrontController,
 } from '../../../shared/storefront/usePublicStorefrontController';
-import { DesktopLoadingGate } from '../components/DesktopLoadingGate';
 import { DesktopNotFoundCard } from '../components/DesktopNotFoundCard';
 import { DesktopStorefrontHeader } from '../components/DesktopStorefrontHeader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -351,21 +351,15 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     [ctrl],
   );
 
-  const desktopGateNode = (
-    <DesktopLoadingGate
-      storeSlug={ctrl.storeSlug}
-      settings={ctrl.settings}
-      settingsForm={ctrl.settings}
-      platformBranding={platformBranding}
-      dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-      initialFastLogo={initialGateLogo}
-      getStoreSlug={ctrl.getStoreSlug}
-      isMerchantAdmin={false}
-    />
+  const desktopCatalogSkeletonNode = (
+    <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="desktop" mode="catalog" />
+  );
+  const desktopDetailSkeletonNode = (
+    <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="desktop" mode="detail" />
   );
 
   if (!ctrl.error && ctrl.isDetailActive && !ctrl.selectedFauna) {
-    return desktopGateNode;
+    return desktopDetailSkeletonNode;
   }
 
   const hasAnyPublicOverlayOpen = Boolean(
@@ -388,7 +382,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     <>
       {ctrl.isDetailActive ? (
         ctrl.selectedFauna ? (
-          <React.Suspense fallback={desktopGateNode}>
+          <React.Suspense fallback={desktopDetailSkeletonNode}>
             <DesktopProductDetailView
               activeImageIndex={ctrl.activeImageIndex}
               detailActionDropdownRef={detailActionDropdownRef}
@@ -432,7 +426,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
             />
           </React.Suspense>
         ) : (
-          desktopGateNode
+          desktopDetailSkeletonNode
         )
       ) : (
         <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -505,7 +499,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
               {ctrl.error ? (
                 <DesktopNotFoundCard storeSlug={ctrl.storeSlug} />
               ) : (
-                <React.Suspense fallback={desktopGateNode}>
+                <React.Suspense fallback={desktopCatalogSkeletonNode}>
                   <DesktopStorefrontCatalogView
                     activeDetailItemIdRef={ctrl.activeDetailItemIdRef}
                     activePublicTab={ctrl.activeTab}

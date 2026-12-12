@@ -181,12 +181,13 @@ export const App: React.FC = () => {
   const currentBootPath = typeof window !== 'undefined' ? window.location.pathname : '/';
   const activeSlug = routeMatch.slug || extractSlugFromPath(currentBootPath);
   const unifiedBootFallback = <LightweightBootGate slug={activeSlug} formFactor="tablet" />;
-  const storefrontBootFallback =
-    routeMatch.isPublicStorefront && routeMatch.initialItemId === null ? (
-      <StorefrontSkeletonGate slug={activeSlug} formFactor="tablet" />
-    ) : (
-      unifiedBootFallback
-    );
+  const storefrontBootFallback = (
+    <StorefrontSkeletonGate
+      slug={activeSlug}
+      formFactor="tablet"
+      mode={routeMatch.initialItemId !== null ? 'detail' : 'catalog'}
+    />
+  );
 
   if (!forceFullWorkspace && routeMatch.isPublicStorefront && routeMatch.slug) {
     return (

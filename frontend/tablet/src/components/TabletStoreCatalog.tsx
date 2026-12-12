@@ -11,7 +11,7 @@ import {
   readServerInjectedStoreTitle,
   writeCachedPublicStoreTheme,
 } from '../../../shared/theme/loadingGateTheme';
-import { TabletAppInitializingGate } from './TabletAppShellGates';
+import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeletonGate';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
@@ -1217,34 +1217,15 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     return () => window.clearTimeout(timer);
   }, [loading, error]);
 
-  const tabletGateNode = (
-    <TabletAppInitializingGate
-      activeSlug={slug}
-      currentPath={typeof window !== 'undefined' ? window.location.pathname : `/${slug}`}
-      isMerchantAdmin={false}
-      storeInfo={
-        settings
-          ? {
-              title: settings.store_title,
-              logo_url: settings.store_logo_url || '',
-              theme: settings.store_theme,
-              theme_config: settings.theme_config,
-              is_hydrated: true,
-            }
-          : null
-      }
-      storeTheme={settings?.store_theme || 'navy'}
-      dynamicPlatformLightLogo=""
-      dynamicPlatformDarkLogo=""
-      platformBranding={{ siteTitle: 'Catavor' }}
-    />
+  const tabletDetailSkeletonNode = (
+    <StorefrontSkeletonGate slug={slug} formFactor="tablet" mode="detail" />
   );
 
   // -------------------------------------------------------------
-  // RENDER: Loading State (unified dynamic themed loading gate)
+  // RENDER: Loading State (in-flow detail skeleton)
   // -------------------------------------------------------------
   if (!error && isDetailActive && !selectedFauna) {
-    return tabletGateNode;
+    return tabletDetailSkeletonNode;
   }
 
   // -------------------------------------------------------------
@@ -1509,7 +1490,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // =============================================================
   if (isDetailActive && selectedFauna) {
     return (
-      <React.Suspense fallback={tabletGateNode}>
+      <React.Suspense fallback={tabletDetailSkeletonNode}>
         <TabletProductDetailView
           selectedFauna={selectedFauna}
           settings={settings}

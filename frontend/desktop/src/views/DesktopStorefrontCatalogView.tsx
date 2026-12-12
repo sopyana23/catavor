@@ -158,15 +158,9 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
   const desktopFilterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
   React.useEffect(() => {
     if (loading || error) return;
-    const warmAboutChunk = () => {
+    const timer = window.setTimeout(() => {
       void import('../views/DesktopStorefrontAboutTab');
-    };
-    const w = window as any;
-    if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(warmAboutChunk, { timeout: 1200 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(warmAboutChunk, 180);
+    }, 5000);
     return () => window.clearTimeout(timer);
   }, [loading, error]);
   const { isSettling: isDesktopResultsSettling } = useSmoothCatalogTransition({

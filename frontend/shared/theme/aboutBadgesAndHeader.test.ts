@@ -126,20 +126,30 @@ test('Public catalog cold boot uses in-flow StorefrontSkeletonGate instead of fu
   assert.equal(skeletonGate.includes('lucide-react'), false);
   assert.equal(skeletonGate.includes('position: \'fixed\''), false);
   assert.ok(skeletonGate.includes('data-storefront-skeleton-gate="true"'));
+  assert.ok(skeletonGate.includes('data-skeleton-mode={mode}'));
+  assert.ok(skeletonGate.includes("mode = 'catalog'"));
 
   for (const [label, path] of [
     ['mobile/App.tsx', 'frontend/mobile/src/App.tsx'],
     ['desktop/App.tsx', 'frontend/desktop/src/App.tsx'],
     ['tablet/App.tsx', 'frontend/tablet/src/App.tsx'],
+    ['MobilePublicStorefrontApp.tsx', 'frontend/mobile/src/shells/MobilePublicStorefrontApp.tsx'],
+    ['DesktopPublicStorefrontApp.tsx', 'frontend/desktop/src/shells/DesktopPublicStorefrontApp.tsx'],
+    ['TabletPublicStorefrontApp.tsx', 'frontend/tablet/src/shells/TabletPublicStorefrontApp.tsx'],
+    ['TabletStoreCatalog.tsx', 'frontend/tablet/src/components/TabletStoreCatalog.tsx'],
   ]) {
     const src = readRepoFile(path);
-    assert.ok(src.includes('StorefrontSkeletonGate'), `${label} must use StorefrontSkeletonGate for public catalog Suspense fallback`);
+    assert.ok(src.includes('StorefrontSkeletonGate'), `${label} must use StorefrontSkeletonGate for public catalog/detail skeleton`);
   }
 
   const mobileStore = readRepoFile('frontend/mobile/src/shells/MobilePublicStorefrontApp.tsx');
   const desktopStore = readRepoFile('frontend/desktop/src/shells/DesktopPublicStorefrontApp.tsx');
+  const tabletStoreShell = readRepoFile('frontend/tablet/src/shells/TabletPublicStorefrontApp.tsx');
   const tabletStore = readRepoFile('frontend/tablet/src/components/TabletStoreCatalog.tsx');
   assert.equal(mobileStore.includes('ctrl.loading || (ctrl.isDetailActive'), false);
   assert.equal(desktopStore.includes('ctrl.loading || (ctrl.isDetailActive'), false);
   assert.equal(tabletStore.includes('loading || (isDetailActive'), false);
+  assert.equal(tabletStoreShell.includes('TabletAppInitializingGate'), false);
+  assert.equal(tabletStore.includes('TabletAppInitializingGate'), false);
+  assert.equal(desktopStore.includes('DesktopLoadingGate'), false);
 });

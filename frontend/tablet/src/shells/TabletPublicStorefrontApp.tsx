@@ -8,7 +8,8 @@ import {
 import { smartBack } from '../utils/navigation';
 import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { TabletAppInitializingGate, TabletGlobalSecurityModal } from '../components/TabletAppShellGates';
+import { TabletGlobalSecurityModal } from '../components/TabletAppShellGates';
+import { StorefrontSkeletonGate } from '../../../shared/theme/StorefrontSkeletonGate';
 import type { TabletCatalogAdContext } from '../components/TabletStoreCatalog';
 
 const TabletStoreCatalog = lazyWithRetry(() =>
@@ -143,20 +144,20 @@ export const TabletPublicStorefrontApp: React.FC<TabletPublicStorefrontAppProps>
     setStoreInfo(info);
   }, []);
 
+  const isInitialItemRoute =
+    typeof window !== 'undefined' &&
+    (/(?:^|\/)p\/\d+(?:\/|$)/i.test(window.location.pathname) ||
+      new URLSearchParams(window.location.search).has('item'));
+
   return (
     <>
       <ErrorBoundary sectionName="Katalog Toko">
         <React.Suspense
           fallback={
-            <TabletAppInitializingGate
-              activeSlug={slug}
-              currentPath={typeof window !== 'undefined' ? window.location.pathname : `/${slug}`}
-              isMerchantAdmin={false}
-              storeInfo={storeInfo ? { ...storeInfo, is_hydrated: true } : null}
-              storeTheme={storeInfo?.theme || initialTheme}
-              dynamicPlatformLightLogo=""
-              dynamicPlatformDarkLogo=""
-              platformBranding={{ siteTitle: 'Catavor' }}
+            <StorefrontSkeletonGate
+              slug={slug}
+              formFactor="tablet"
+              mode={isInitialItemRoute ? 'detail' : 'catalog'}
             />
           }
         >

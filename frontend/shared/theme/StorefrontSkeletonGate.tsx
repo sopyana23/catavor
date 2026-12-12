@@ -3,6 +3,7 @@ import React from 'react';
 export interface StorefrontSkeletonGateProps {
   slug?: string | null;
   formFactor: 'mobile' | 'tablet' | 'desktop';
+  mode?: 'catalog' | 'detail';
 }
 
 function readFastStoreTitle(slug?: string | null): string | null {
@@ -53,14 +54,53 @@ function readFastStoreLogo(slug?: string | null): string | null {
   return null;
 }
 
+const SHIMMER_ANIMATION = 'catavorShellShimmer 1.4s ease-in-out infinite';
+
+const ShimmerBlock: React.FC<{
+  width?: string;
+  height?: string;
+  aspectRatio?: string;
+  borderRadius?: string;
+  tone?: 'soft' | 'medium' | 'strong';
+  flexShrink?: number;
+}> = ({
+  width = '100%',
+  height,
+  aspectRatio,
+  borderRadius = '6px',
+  tone = 'medium',
+  flexShrink,
+}) => {
+  const bg =
+    tone === 'strong'
+      ? 'var(--border-light, rgba(148, 163, 184, 0.24))'
+      : tone === 'soft'
+        ? 'var(--border-light, rgba(148, 163, 184, 0.16))'
+        : 'var(--border-light, rgba(148, 163, 184, 0.2))';
+  return (
+    <div
+      style={{
+        width,
+        height,
+        aspectRatio,
+        borderRadius,
+        backgroundColor: bg,
+        animation: SHIMMER_ANIMATION,
+        flexShrink,
+      }}
+    />
+  );
+};
+
 /**
- * Dependency-free in-flow skeleton fallback used by App.tsx Suspense on `/:slug`
- * so public catalog routes immediately paint storefront chrome + shimmer cards
- * instead of flashing a full-screen centered splash screen.
+ * Dependency-free in-flow skeleton fallback used across `/:slug` catalog and detail views
+ * so public storefront routes paint matching chrome + shimmer surfaces immediately
+ * instead of flashing a blocking full-screen splash screen.
  */
 export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
   slug,
   formFactor,
+  mode = 'catalog',
 }) => {
   const storeTitle = readFastStoreTitle(slug);
   const storeLogo = readFastStoreLogo(slug);
@@ -73,13 +113,15 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
         ? 'repeat(3, minmax(0, 1fr))'
         : 'repeat(2, minmax(0, 1fr))';
   const cardCount = formFactor === 'desktop' ? 8 : formFactor === 'tablet' ? 6 : 4;
+  const isDetail = mode === 'detail';
 
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label="Memuat etalase katalog"
+      aria-label={isDetail ? 'Memuat detail produk' : 'Memuat etalase katalog'}
       data-storefront-skeleton-gate="true"
+      data-skeleton-mode={mode}
       data-form-factor={formFactor}
       style={{
         minHeight: '100vh',
@@ -132,16 +174,7 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
                 }}
               />
             ) : (
-              <div
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '0.65rem',
-                  backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.2))',
-                  animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-                  flexShrink: 0,
-                }}
-              />
+              <ShimmerBlock width="34px" height="34px" borderRadius="0.65rem" flexShrink={0} />
             )}
             {storeTitle ? (
               <span
@@ -157,144 +190,172 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
                 {storeTitle}
               </span>
             ) : (
-              <div
-                style={{
-                  width: formFactor === 'mobile' ? '130px' : '180px',
-                  height: '18px',
-                  borderRadius: '6px',
-                  backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.24))',
-                  animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-                }}
+              <ShimmerBlock
+                width={formFactor === 'mobile' ? '130px' : '180px'}
+                height="18px"
+                tone="strong"
               />
             )}
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <div
-              style={{
-                width: formFactor === 'mobile' ? '36px' : '84px',
-                height: '36px',
-                borderRadius: '0.55rem',
-                backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.2))',
-                animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-              }}
-            />
-          </div>
+          <ShimmerBlock
+            width={formFactor === 'mobile' ? '36px' : '84px'}
+            height="36px"
+            borderRadius="0.55rem"
+          />
         </div>
       </header>
 
-      {/* Main Content Skeleton: Filter + Shimmer Product Grid */}
-      <main
-        style={{
-          maxWidth,
-          margin: '0 auto',
-          padding: `${formFactor === 'mobile' ? '1rem' : '1.5rem'} ${paddingX} 2.5rem`,
-          boxSizing: 'border-box',
-        }}
-      >
-        <div
+      {isDetail ? (
+        <main
           style={{
-            borderRadius: '1rem',
-            border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
-            backgroundColor: 'var(--bg-card, #ffffff)',
-            padding: formFactor === 'mobile' ? '1rem' : '1.5rem',
-            marginBottom: '1.15rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.9rem',
+            maxWidth: formFactor === 'desktop' ? '1160px' : maxWidth,
+            margin: '0 auto',
+            padding: `${formFactor === 'mobile' ? '0.9rem' : '1.5rem'} ${paddingX} 2.75rem`,
+            boxSizing: 'border-box',
+          }}
+        >
+          <div style={{ marginBottom: formFactor === 'mobile' ? '0.85rem' : '1.25rem' }}>
+            <ShimmerBlock width="148px" height="32px" borderRadius="999px" />
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: formFactor === 'mobile' ? '1fr' : 'minmax(0, 1.05fr) minmax(0, 1fr)',
+              gap: formFactor === 'desktop' ? '2rem' : '1.25rem',
+              alignItems: 'start',
+            }}
+          >
+            {/* Gallery Column Skeleton */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div
+                style={{
+                  borderRadius: '1rem',
+                  border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+                  backgroundColor: 'var(--bg-card, #ffffff)',
+                  overflow: 'hidden',
+                }}
+              >
+                <ShimmerBlock aspectRatio="1 / 1" borderRadius="0" tone="soft" />
+              </div>
+              <div style={{ display: 'flex', gap: '0.55rem' }}>
+                {[0, 1, 2, 3].map((thumb) => (
+                  <ShimmerBlock
+                    key={thumb}
+                    width={formFactor === 'mobile' ? '52px' : '64px'}
+                    height={formFactor === 'mobile' ? '52px' : '64px'}
+                    borderRadius="0.6rem"
+                    tone="soft"
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Detail Content Column Skeleton */}
+            <div
+              style={{
+                borderRadius: '1rem',
+                border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+                backgroundColor: 'var(--bg-card, #ffffff)',
+                padding: formFactor === 'mobile' ? '1rem' : '1.5rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.85rem',
+              }}
+            >
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <ShimmerBlock width="84px" height="22px" borderRadius="999px" />
+                <ShimmerBlock width="72px" height="22px" borderRadius="999px" tone="soft" />
+              </div>
+              <ShimmerBlock width="88%" height={formFactor === 'mobile' ? '22px' : '28px'} tone="strong" />
+              <ShimmerBlock width="46%" height={formFactor === 'mobile' ? '24px' : '30px'} tone="strong" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', paddingTop: '0.25rem' }}>
+                <ShimmerBlock width="100%" height="12px" tone="soft" />
+                <ShimmerBlock width="94%" height="12px" tone="soft" />
+                <ShimmerBlock width="68%" height="12px" tone="soft" />
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: '0.6rem',
+                  paddingTop: '0.35rem',
+                }}
+              >
+                <ShimmerBlock height="52px" borderRadius="0.65rem" tone="soft" />
+                <ShimmerBlock height="52px" borderRadius="0.65rem" tone="soft" />
+              </div>
+              <div style={{ display: 'flex', gap: '0.65rem', paddingTop: '0.45rem' }}>
+                <ShimmerBlock height="44px" borderRadius="0.75rem" tone="strong" />
+                <ShimmerBlock width={formFactor === 'mobile' ? '44%' : '40%'} height="44px" borderRadius="0.75rem" />
+              </div>
+            </div>
+          </div>
+        </main>
+      ) : (
+        /* Main Content Skeleton: Filter + Shimmer Product Grid */
+        <main
+          style={{
+            maxWidth,
+            margin: '0 auto',
+            padding: `${formFactor === 'mobile' ? '1rem' : '1.5rem'} ${paddingX} 2.5rem`,
+            boxSizing: 'border-box',
           }}
         >
           <div
             style={{
-              width: formFactor === 'mobile' ? '48px' : '64px',
-              height: formFactor === 'mobile' ? '48px' : '64px',
-              borderRadius: '0.9rem',
-              backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.2))',
-              animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-              flexShrink: 0,
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+              backgroundColor: 'var(--bg-card, #ffffff)',
+              padding: formFactor === 'mobile' ? '1rem' : '1.5rem',
+              marginBottom: '1.15rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.9rem',
             }}
-          />
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <div
-              style={{
-                height: '18px',
-                width: '45%',
-                borderRadius: '6px',
-                backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.24))',
-                animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-              }}
+          >
+            <ShimmerBlock
+              width={formFactor === 'mobile' ? '48px' : '64px'}
+              height={formFactor === 'mobile' ? '48px' : '64px'}
+              borderRadius="0.9rem"
+              flexShrink={0}
             />
-            <div
-              style={{
-                height: '12px',
-                width: '70%',
-                borderRadius: '5px',
-                backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))',
-                animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-              }}
-            />
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: gridCols,
-            gap: formFactor === 'mobile' ? '0.75rem' : '1.1rem',
-          }}
-        >
-          {Array.from({ length: cardCount }).map((_, idx) => (
-            <div
-              key={idx}
-              style={{
-                borderRadius: '0.9rem',
-                border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
-                backgroundColor: 'var(--bg-card, #ffffff)',
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-            >
-              <div
-                style={{
-                  width: '100%',
-                  aspectRatio: '1 / 1',
-                  backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))',
-                  animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-                }}
-              />
-              <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                <div
-                  style={{
-                    height: '10px',
-                    width: '38%',
-                    borderRadius: '4px',
-                    backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.18))',
-                    animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-                  }}
-                />
-                <div
-                  style={{
-                    height: '14px',
-                    width: '82%',
-                    borderRadius: '4px',
-                    backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.24))',
-                    animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-                  }}
-                />
-                <div
-                  style={{
-                    height: '13px',
-                    width: '52%',
-                    borderRadius: '4px',
-                    backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.2))',
-                    animation: 'catavorShellShimmer 1.4s ease-in-out infinite',
-                  }}
-                />
-              </div>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <ShimmerBlock width="45%" height="18px" tone="strong" />
+              <ShimmerBlock width="70%" height="12px" borderRadius="5px" tone="soft" />
             </div>
-          ))}
-        </div>
-      </main>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: gridCols,
+              gap: formFactor === 'mobile' ? '0.75rem' : '1.1rem',
+            }}
+          >
+            {Array.from({ length: cardCount }).map((_, idx) => (
+              <div
+                key={idx}
+                style={{
+                  borderRadius: '0.9rem',
+                  border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+                  backgroundColor: 'var(--bg-card, #ffffff)',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                <ShimmerBlock aspectRatio="1 / 1" borderRadius="0" tone="soft" />
+                <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <ShimmerBlock width="38%" height="10px" borderRadius="4px" tone="soft" />
+                  <ShimmerBlock width="82%" height="14px" borderRadius="4px" tone="strong" />
+                  <ShimmerBlock width="52%" height="13px" borderRadius="4px" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </main>
+      )}
     </div>
   );
 };
