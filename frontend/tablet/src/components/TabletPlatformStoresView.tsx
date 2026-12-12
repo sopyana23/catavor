@@ -58,6 +58,11 @@ export interface AdminStoreItem {
   storage_usage_percent?: number;
   storage_fup_status?: 'normal' | 'warning' | 'critical' | string;
   dormancy_status: string;
+  dormancy_suspended_at?: string | null;
+  suspended_until?: string | null;
+  dormancy_banned_at?: string | null;
+  strike_count?: number;
+  last_strike_at?: string | null;
   is_suspended: boolean;
   is_blacklisted: boolean;
   suspension_reason: string;
@@ -133,6 +138,21 @@ const STORE_PRODUCT_OPTIONS: TabletSelectOption[] = [
   { value: 'no_products', label: 'Belum Ada Item (0)', description: 'Merchant belum memiliki item' },
 ];
 
+const STORE_COMPLIANCE_OPTIONS: TabletSelectOption[] = [
+  { value: 'all', label: 'Semua Kepatuhan' },
+  { value: 'has_strike', label: 'Memiliki Strike', badge: 'Strike', badgeColor: '#d97706', badgeBg: 'rgba(245, 158, 11, 0.14)', description: 'Katalog aktif yang memiliki peringatan resmi' },
+  { value: 'clean', label: 'Bersih', badge: 'Bersih', badgeColor: '#059669', badgeBg: 'rgba(16, 185, 129, 0.14)', description: 'Katalog tanpa catatan strike kepatuhan' },
+];
+
+const getSuspendDaysRemaining = (until?: string | null): number | null => {
+  if (!until) return null;
+  const targetMs = new Date(until).getTime();
+  if (Number.isNaN(targetMs)) return null;
+  const diffMs = targetMs - Date.now();
+  if (diffMs <= 0) return 0;
+  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+};
+
 const STORE_STORAGE_FUP_OPTIONS: TabletSelectOption[] = STORAGE_FUP_FILTER_OPTIONS.map((opt) => ({
   value: opt.value,
   label: opt.label,
@@ -176,8 +196,8 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
   // Sub-tab: strictly separated Active Profiles vs Banned/Suspended Profiles
   const [subTab, setSubTab] = useState<'active' | 'banned'>('active');
 
-  // View mode: Table List (default) vs Card Grid (Tablet Native)
-  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  // View mode: Card Grid (Tablet Native default) vs Table List
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('grid');
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -185,6 +205,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
   const [planFilter, setPlanFilter] = useState('all');
   const [planStatusFilter, setPlanStatusFilter] = useState('all');
   const [dormancyLevelFilter, setDormancyLevelFilter] = useState('all');
+  const [complianceFilter, setComplianceFilter] = useState<'all' | 'has_strike' | 'clean'>('all');
   const [productFilter, setProductFilter] = useState('all');
   const [customDomainFilter, setCustomDomainFilter] = useState('all');
   const [storageFilter, setStorageFilter] = useState('all');
@@ -196,6 +217,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
   const [tempPlan, setTempPlan] = useState('all');
   const [tempPlanStatus, setTempPlanStatus] = useState('all');
   const [tempDormancyLevel, setTempDormancyLevel] = useState('all');
+  const [tempComplianceFilter, setTempComplianceFilter] = useState<'all' | 'has_strike' | 'clean'>('all');
   const [tempProductFilter, setTempProductFilter] = useState('all');
   const [tempCustomDomain, setTempCustomDomain] = useState('all');
   const [tempStorageFilter, setTempStorageFilter] = useState('all');
@@ -226,7 +248,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     total_fup_alert: 0,
     total_heavy_storage: 0
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [, setErrorMsg] = useState('');
   const tokenRef = useRef(token);
   const onLogoutRef = useRef(onLogout);
@@ -291,6 +313,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
         plan: planFilter,
         plan_status: planStatusFilter,
         dormancy_level: dormancyLevelFilter,
+        compliance_filter: complianceFilter,
         product_filter: productFilter,
         custom_domain: customDomainFilter,
         storage_filter: storageFilter,
@@ -350,6 +373,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     planFilter,
     planStatusFilter,
     dormancyLevelFilter,
+    complianceFilter,
     productFilter,
     customDomainFilter,
     storageFilter,
@@ -372,6 +396,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
       planFilter,
       planStatusFilter,
       dormancyLevelFilter,
+      complianceFilter,
       productFilter,
       customDomainFilter,
       storageFilter,
@@ -383,6 +408,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     void fetchStores();
     return () => {
       storesAbortRef.current?.abort();
+      lastStoresKeyRef.current = '';
     };
   }, [
     token,
@@ -393,6 +419,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     planFilter,
     planStatusFilter,
     dormancyLevelFilter,
+    complianceFilter,
     productFilter,
     customDomainFilter,
     storageFilter,
@@ -404,6 +431,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
   // Listen to platform-wide refresh trigger from Top Header
   useEffect(() => {
     const handleRefresh = () => {
+      lastStoresKeyRef.current = '';
       void fetchStores();
     };
     window.addEventListener('catavor:refresh-stores', handleRefresh);
@@ -443,10 +471,14 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     if (newTab === subTab) return;
     setSubTab(newTab);
     setPage(1);
+    setStores([]);
+    setPagination((prev) => ({ ...prev, page: 1, total: 0, total_pages: 1 }));
+    lastStoresKeyRef.current = '';
     setSearchQuery('');
     setPlanFilter('all');
     setPlanStatusFilter('all');
     setDormancyLevelFilter('all');
+    setComplianceFilter('all');
     setProductFilter('all');
     setCustomDomainFilter('all');
     setStorageFilter('all');
@@ -458,6 +490,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     setTempPlan(planFilter);
     setTempPlanStatus(planStatusFilter);
     setTempDormancyLevel(dormancyLevelFilter);
+    setTempComplianceFilter(complianceFilter);
     setTempProductFilter(productFilter);
     setTempCustomDomain(customDomainFilter);
     setTempStorageFilter(storageFilter);
@@ -470,6 +503,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     setPlanFilter(tempPlan);
     setPlanStatusFilter(tempPlanStatus);
     setDormancyLevelFilter(tempDormancyLevel);
+    setComplianceFilter(tempComplianceFilter);
     setProductFilter(tempProductFilter);
     setCustomDomainFilter(tempCustomDomain);
     setStorageFilter(tempStorageFilter);
@@ -483,6 +517,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     setTempPlan('all');
     setTempPlanStatus('all');
     setTempDormancyLevel('all');
+    setTempComplianceFilter('all');
     setTempProductFilter('all');
     setTempCustomDomain('all');
     setTempStorageFilter('all');
@@ -494,6 +529,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     setPlanFilter('all');
     setPlanStatusFilter('all');
     setDormancyLevelFilter('all');
+    setComplianceFilter('all');
     setProductFilter('all');
     setCustomDomainFilter('all');
     setStorageFilter('all');
@@ -508,6 +544,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
       if (planFilter !== 'all') count++;
       if (planStatusFilter !== 'all') count++;
       if (dormancyLevelFilter !== 'all') count++;
+      if (complianceFilter !== 'all') count++;
       if (productFilter !== 'all') count++;
       if (customDomainFilter !== 'all') count++;
       if (storageFilter !== 'all') count++;
@@ -935,25 +972,46 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
           {/* Bottom Line: Quick Filter Dropdowns Side-by-Side */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
             {subTab === 'active' ? (
-              <TabletCustomSelect
-                value={planFilter}
-                onChange={(val) => {
-                  setPlanFilter(val);
-                  setPage(1);
-                }}
-                options={STORE_PLAN_OPTIONS}
-                variant="filter"
-                highlight={planFilter !== 'all'}
-                highlightColor="#10b981"
-                highlightBg="rgba(16, 185, 129, 0.10)"
-                triggerStyle={{
-                  minHeight: '44px',
-                  width: 'auto',
-                  minWidth: '135px'
-                }}
-                menuWidth={230}
-                ariaLabel="Filter Paket Merchant"
-              />
+              <>
+                <TabletCustomSelect
+                  value={planFilter}
+                  onChange={(val) => {
+                    setPlanFilter(val);
+                    setPage(1);
+                  }}
+                  options={STORE_PLAN_OPTIONS}
+                  variant="filter"
+                  highlight={planFilter !== 'all'}
+                  highlightColor="#10b981"
+                  highlightBg="rgba(16, 185, 129, 0.10)"
+                  triggerStyle={{
+                    minHeight: '44px',
+                    width: 'auto',
+                    minWidth: '135px'
+                  }}
+                  menuWidth={230}
+                  ariaLabel="Filter Paket Merchant"
+                />
+                <TabletCustomSelect
+                  value={complianceFilter}
+                  onChange={(val) => {
+                    setComplianceFilter(val as 'all' | 'has_strike' | 'clean');
+                    setPage(1);
+                  }}
+                  options={STORE_COMPLIANCE_OPTIONS}
+                  variant="filter"
+                  highlight={complianceFilter !== 'all'}
+                  highlightColor={complianceFilter === 'has_strike' ? '#f59e0b' : '#10b981'}
+                  highlightBg={complianceFilter === 'has_strike' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.10)'}
+                  triggerStyle={{
+                    minHeight: '44px',
+                    width: 'auto',
+                    minWidth: '148px'
+                  }}
+                  menuWidth={240}
+                  ariaLabel="Filter Kepatuhan Strike Merchant"
+                />
+              </>
             ) : (
               <TabletCustomSelect
                 value={violationTypeFilter}
@@ -1187,6 +1245,33 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   type="button"
                   aria-label="Hapus filter kesehatan"
                   onClick={() => { setDormancyLevelFilter('all'); setPage(1); }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
+                >
+                  <X size={13} />
+                </button>
+              </span>
+            )}
+
+            {complianceFilter !== 'all' && (
+              <span
+                style={{
+                  minHeight: '44px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  padding: '0 0.75rem',
+                  borderRadius: '9999px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  backgroundColor: complianceFilter === 'has_strike' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                  color: complianceFilter === 'has_strike' ? ambText : emText
+                }}
+              >
+                Kepatuhan: {complianceFilter === 'has_strike' ? 'Memiliki Strike' : 'Bersih'}
+                <button
+                  type="button"
+                  aria-label="Hapus filter kepatuhan"
+                  onClick={() => { setComplianceFilter('all'); setPage(1); }}
                   style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '44px', minHeight: '44px' }}
                 >
                   <X size={13} />
@@ -1921,26 +2006,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                           }}
                         >
                           {subTab === 'active' ? (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem',
-                                padding: '0.3rem 0.7rem',
-                                borderRadius: '0.5rem',
-                                fontSize: '0.75rem',
-                                fontWeight: 700,
-                                whiteSpace: 'nowrap',
-                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                color: emText,
-                                border: '1px solid rgba(16, 185, 129, 0.3)'
-                              }}
-                            >
-                              <CheckCircle2 size={13} />
-                              Aktif & Terdaftar
-                            </span>
-                          ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', alignItems: 'flex-start' }}>
                               <span
                                 style={{
                                   display: 'inline-flex',
@@ -1950,31 +2016,108 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                                   borderRadius: '0.5rem',
                                   fontSize: '0.75rem',
                                   fontWeight: 700,
-                                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                  color: redText,
-                                  border: '1px solid rgba(239, 68, 68, 0.3)'
+                                  whiteSpace: 'nowrap',
+                                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                  color: emText,
+                                  border: '1px solid rgba(16, 185, 129, 0.3)'
                                 }}
                               >
-                                <ShieldAlert size={13} />
-                                {item.is_suspended ? 'Ditangguhkan' : 'Banned / Dorman'}
+                                <CheckCircle2 size={13} />
+                                Aktif &amp; Terdaftar
                               </span>
-                              {item.suspension_reason && (
-                                <div
+                              {(item.strike_count ?? 0) > 0 && (
+                                <span
                                   style={{
-                                    fontSize: '0.72rem',
-                                    color: redText,
-                                    maxWidth: '180px',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.28rem',
+                                    padding: '0.16rem 0.55rem',
+                                    borderRadius: '999px',
+                                    fontSize: '0.68rem',
+                                    fontWeight: 800,
                                     whiteSpace: 'nowrap',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis'
+                                    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                                    color: ambText,
+                                    border: '1px solid rgba(245, 158, 11, 0.35)'
                                   }}
-                                  title={item.suspension_reason}
                                 >
-                                  {item.suspension_reason}
-                                </div>
+                                  <AlertTriangle size={11} />
+                                  Strike {item.strike_count}
+                                </span>
                               )}
                             </div>
-                          )}
+                          ) : (() => {
+                            const isBanned = Boolean(item.is_blacklisted || item.dormancy_status === 'banned');
+                            const isSuspended = !isBanned && Boolean(item.is_suspended || item.dormancy_status === 'suspended');
+                            const daysRemaining = isSuspended ? getSuspendDaysRemaining(item.suspended_until) : null;
+                            return (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start', whiteSpace: 'nowrap' }}>
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.35rem',
+                                    padding: '0.3rem 0.7rem',
+                                    borderRadius: '0.5rem',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    backgroundColor: isBanned
+                                      ? 'rgba(239, 68, 68, 0.14)'
+                                      : isSuspended
+                                        ? 'rgba(245, 158, 11, 0.14)'
+                                        : 'rgba(148, 163, 184, 0.15)',
+                                    color: isBanned ? redText : isSuspended ? ambText : 'var(--text-secondary)',
+                                    border: isBanned
+                                      ? '1px solid rgba(239, 68, 68, 0.35)'
+                                      : isSuspended
+                                        ? '1px solid rgba(245, 158, 11, 0.35)'
+                                        : '1px solid var(--border-light)'
+                                  }}
+                                >
+                                  <ShieldAlert size={13} />
+                                  {isBanned
+                                    ? 'Diblokir Permanen'
+                                    : isSuspended
+                                      ? `Ditangguhkan${daysRemaining !== null && daysRemaining > 0 ? ` (${daysRemaining} hr)` : ''}`
+                                      : 'Dorman / Dihapus'}
+                                </span>
+                                {(item.strike_count ?? 0) > 0 && (
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.25rem',
+                                      padding: '0.14rem 0.5rem',
+                                      borderRadius: '999px',
+                                      fontSize: '0.67rem',
+                                      fontWeight: 800,
+                                      backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                                      color: ambText,
+                                      border: '1px solid rgba(245, 158, 11, 0.32)'
+                                    }}
+                                  >
+                                    <AlertTriangle size={11} />
+                                    Strike {item.strike_count}
+                                  </span>
+                                )}
+                                {item.suspension_reason && (
+                                  <div
+                                    style={{
+                                      fontSize: '0.72rem',
+                                      color: isBanned ? redText : ambText,
+                                      maxWidth: '180px',
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis'
+                                    }}
+                                    title={item.suspension_reason}
+                                  >
+                                    {item.suspension_reason}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* 7. Aksi (Sticky Right) */}
@@ -2212,7 +2355,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                       borderTop: '1px solid var(--border-light)'
                     }}
                   >
-                    <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                       {subTab === 'active' ? (
                         <span
                           style={{
@@ -2227,19 +2370,59 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                           <CheckCircle2 size={13} />
                           Aktif Normal
                         </span>
-                      ) : (
+                      ) : (() => {
+                        const isBanned = Boolean(item.is_blacklisted || item.dormancy_status === 'banned');
+                        const isSuspended = !isBanned && Boolean(item.is_suspended || item.dormancy_status === 'suspended');
+                        const daysRemaining = isSuspended ? getSuspendDaysRemaining(item.suspended_until) : null;
+                        return (
+                          <span
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              padding: '0.22rem 0.55rem',
+                              borderRadius: '0.45rem',
+                              backgroundColor: isBanned
+                                ? 'rgba(239, 68, 68, 0.14)'
+                                : isSuspended
+                                  ? 'rgba(245, 158, 11, 0.14)'
+                                  : 'rgba(148, 163, 184, 0.14)',
+                              color: isBanned ? redText : isSuspended ? ambText : 'var(--text-secondary)',
+                              border: isBanned
+                                ? '1px solid rgba(239, 68, 68, 0.35)'
+                                : isSuspended
+                                  ? '1px solid rgba(245, 158, 11, 0.35)'
+                                  : '1px solid var(--border-light)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem'
+                            }}
+                          >
+                            <ShieldAlert size={13} />
+                            {isBanned
+                              ? 'Diblokir Permanen'
+                              : isSuspended
+                                ? `Ditangguhkan${daysRemaining !== null && daysRemaining > 0 ? ` (${daysRemaining} hr)` : ''}`
+                                : 'Dorman / Dihapus'}
+                          </span>
+                        );
+                      })()}
+                      {(item.strike_count ?? 0) > 0 && (
                         <span
                           style={{
-                            fontSize: '0.74rem',
-                            fontWeight: 700,
-                            color: redText,
+                            fontSize: '0.68rem',
+                            fontWeight: 800,
+                            padding: '0.18rem 0.5rem',
+                            borderRadius: '999px',
+                            backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                            color: ambText,
+                            border: '1px solid rgba(245, 158, 11, 0.35)',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.3rem'
+                            gap: '0.25rem'
                           }}
                         >
-                          <ShieldAlert size={13} />
-                          {item.is_suspended ? 'Ditangguhkan' : 'Banned'}
+                          <AlertTriangle size={11} />
+                          Strike {item.strike_count}
                         </span>
                       )}
                     </div>
@@ -2437,6 +2620,62 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                   })}
                 </div>
               </div>
+
+              {subTab === 'active' && (
+                <div>
+                  <span
+                    style={{
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      color: 'var(--text-muted)',
+                      display: 'block',
+                      marginBottom: '0.5rem',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em'
+                    }}
+                  >
+                    Kepatuhan &amp; Strike
+                  </span>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                    {([
+                      { key: 'all', label: 'Semua' },
+                      { key: 'has_strike', label: 'Memiliki Strike' },
+                      { key: 'clean', label: 'Bersih' },
+                    ] as const).map((opt) => {
+                      const isSelected = tempComplianceFilter === opt.key;
+                      const accent = opt.key === 'has_strike' ? '#f59e0b' : '#10b981';
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => setTempComplianceFilter(opt.key)}
+                          style={{
+                            padding: '0.55rem 0.65rem',
+                            borderRadius: '0.65rem',
+                            fontSize: '0.78rem',
+                            fontWeight: isSelected ? 800 : 500,
+                            minHeight: '44px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '0.3rem',
+                            border: isSelected ? `1.5px solid ${accent}` : '1px solid var(--border-light)',
+                            backgroundColor: isSelected
+                              ? (opt.key === 'has_strike' ? 'rgba(245, 158, 11, 0.14)' : 'rgba(16, 185, 129, 0.12)')
+                              : 'var(--bg-deep)',
+                            color: isSelected
+                              ? (opt.key === 'has_strike' ? ambText : emText)
+                              : 'var(--text-primary)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* SECTION: STORAGE & AMBANG FUP */}
               <div>
@@ -3144,7 +3383,11 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
               ) : storeDetail?.data ? (
                 (() => {
                   const s = storeDetail.data;
-                  const owner = s.User || {};
+                  const selectedListStore = stores.find((st) => st.id === selectedStoreID);
+                  const owner = s.user || s.User || {
+                    name: storeDetail?.user_name || s.user_name || selectedListStore?.user_name,
+                    email: storeDetail?.user_email || s.user_email || selectedListStore?.user_email,
+                  };
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       {/* Identity Card */}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { PLATFORM_AUDIT_CATEGORIES, PLATFORM_AUDIT_ROLES, exportAuditLogsFile, verifyAuditChainApi } from '../../../../shared/audit/auditHelpers';
+import { formatAuditActionLabel, formatAuditEntityTypeLabel, formatAuditRoleLabel } from '../../../../shared/admin/humanLabels';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
 import { Activity, AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, CreditCard, Download, Eye, History, RefreshCw, Search, Server, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Store as StoreIcon, TrendingUp, User, X } from 'lucide-react';
 
@@ -118,7 +119,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                     type="text"
                     value={auditSearch}
                     onChange={(e) => setAuditSearch(e.target.value)}
-                    placeholder="Cari aksi (cth: auth.login), deskripsi, email aktor..."
+                    placeholder="Cari slug, nama katalog, ID, aktor, atau aksi..."
                     style={{
                       width: '100%',
                       minHeight: '44px',
@@ -428,11 +429,14 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                       <CatIconComp size={12} color={meta.color} />
                                       <span>{meta.label}</span>
                                     </span>
-                                    <span style={{
-                                      fontWeight: 800, color: 'var(--primary)', fontFamily: 'monospace', fontSize: '0.74rem',
-                                      backgroundColor: 'rgba(59, 130, 246, 0.12)', padding: '0.18rem 0.45rem', borderRadius: '6px'
-                                    }}>
-                                      {log.action || 'system.log'}
+                                    <span
+                                      title={log.action || 'system.log'}
+                                      style={{
+                                        fontWeight: 800, color: 'var(--primary)', fontSize: '0.74rem',
+                                        backgroundColor: 'rgba(59, 130, 246, 0.12)', padding: '0.18rem 0.48rem', borderRadius: '6px'
+                                      }}
+                                    >
+                                      {formatAuditActionLabel(log.action)}
                                     </span>
                                   </div>
                                   <span style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
@@ -446,8 +450,9 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
 
                                 {(log.entity_title || log.entity_type) && (
                                   <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                                    Target: <strong style={{ color: 'var(--text-secondary)' }}>{log.entity_title || log.entity_type}</strong>
-                                    {log.entity_id ? ` (ID: #${log.entity_id})` : ''}
+                                    Target: <strong style={{ color: 'var(--text-secondary)' }}>{log.entity_title || formatAuditEntityTypeLabel(log.entity_type)}</strong>
+                                    {log.entity_type && log.entity_title ? ` (${formatAuditEntityTypeLabel(log.entity_type)})` : ''}
+                                    {log.entity_id ? ` • ID #${log.entity_id}` : ''}
                                   </div>
                                 )}
 
@@ -465,7 +470,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                       backgroundColor: log.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
                                       color: log.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8')
                                     }}>
-                                      {log.actor_role || 'staf'}
+                                      {formatAuditRoleLabel(log.actor_role)}
                                     </span>
                                     <span style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                                       IP: {log.ip_address || '127.0.0.1'}
@@ -546,8 +551,8 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                     {log.created_at ? new Date(log.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}
                                   </span>
                                 </div>
-                                <div style={{ fontFamily: 'monospace', fontSize: '0.74rem', fontWeight: 800, color: 'var(--primary)' }}>
-                                  {log.action || 'system.log'}
+                                <div title={log.action || 'system.log'} style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--primary)' }}>
+                                  {formatAuditActionLabel(log.action)}
                                 </div>
                                 <div style={{
                                   fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.35,
@@ -570,8 +575,8 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                             <>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.75rem' }}>
                                 <div>
-                                  <div style={{ fontFamily: 'monospace', fontSize: '0.92rem', fontWeight: 800, color: 'var(--primary)' }}>
-                                    [{activeDetail.action || 'system.log'}]
+                                  <div title={activeDetail.action || 'system.log'} style={{ fontSize: '0.94rem', fontWeight: 800, color: 'var(--primary)' }}>
+                                    {formatAuditActionLabel(activeDetail.action)}
                                   </div>
                                   <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.2rem', fontFamily: 'monospace' }}>
                                     Log #{activeDetail.id} - {activeDetail.created_at ? new Date(activeDetail.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'medium' }) : '-'}
@@ -608,7 +613,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                                     {activeDetail.actor_name || activeDetail.actor_email || 'Sistem'}
                                   </div>
                                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                                    Role: {activeDetail.actor_role || 'staf'}
+                                    Role: {formatAuditRoleLabel(activeDetail.actor_role)}
                                   </div>
                                 </div>
                                 <div style={{ padding: '0.75rem 0.9rem', borderRadius: '0.7rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
@@ -983,13 +988,15 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                       gap: '0.75rem'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <span style={{
-                          fontSize: '0.95rem',
-                          fontWeight: 800,
-                          color: 'var(--primary)',
-                          fontFamily: 'monospace'
-                        }}>
-                          [{selectedAuditLog.action || 'system.log'}]
+                        <span
+                          title={selectedAuditLog.action || 'system.log'}
+                          style={{
+                            fontSize: '0.95rem',
+                            fontWeight: 800,
+                            color: 'var(--primary)'
+                          }}
+                        >
+                          {formatAuditActionLabel(selectedAuditLog.action)}
                         </span>
                         <span style={{
                           fontSize: '0.7rem',
@@ -1078,7 +1085,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                               backgroundColor: selectedAuditLog.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
                               color: selectedAuditLog.actor_role === 'superadmin' ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#93c5fd' : '#1d4ed8')
                             }}>
-                              Role: {selectedAuditLog.actor_role || 'staf'}
+                              Role: {formatAuditRoleLabel(selectedAuditLog.actor_role)}
                             </span>
                           </div>
                         </div>
@@ -1121,7 +1128,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                               backgroundColor: 'rgba(16, 185, 129, 0.15)',
                               color: isDark ? '#34d399' : '#047857'
                             }}>
-                              {selectedAuditLog.entity_type || 'Entity'}
+                              {formatAuditEntityTypeLabel(selectedAuditLog.entity_type)}
                             </span>
                             <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                               {selectedAuditLog.entity_title || `ID #${selectedAuditLog.entity_id}`}

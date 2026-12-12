@@ -586,7 +586,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                     id="tablet-merchant-login-email"
                     type="email"
                     autoComplete="email"
-                    placeholder="admin@catavor.com"
+                    placeholder="nama@email.com"
                     value={loginEmail}
                     onChange={(e) => {
                       setLoginEmail(e.target.value);
@@ -645,7 +645,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                     id="tablet-merchant-login-password"
                     type="password"
                     autoComplete="current-password"
-                    placeholder="••••••••"
+                    placeholder="Masukkan kata sandi..."
                     value={loginPassword}
                     onChange={(e) => {
                       setLoginPassword(e.target.value);
@@ -689,7 +689,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   marginTop: '0.25rem'
                 }}
               >
-                {loginLoading ? 'Memverifikasi...' : 'Masuk ke Dashboard'}
+                {loginLoading ? 'Memverifikasi...' : 'Masuk Dashboard'}
               </button>
 
               <button
@@ -843,12 +843,12 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
               </svg>
-              Masuk dengan Akun Google
+              Masuk dengan Google
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '0.25rem 0' }}>
               <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-light)' }} />
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>atau email &amp; sandi</span>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.05em' }}>ATAU MASUK MANUAL</span>
               <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-light)' }} />
             </div>
 
@@ -872,7 +872,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   id="tablet-general-login-email"
                   type="email"
                   autoComplete="email"
-                  placeholder="merchant@email.com"
+                  placeholder="nama@email.com"
                   value={loginEmail}
                   onChange={(e) => {
                     setLoginEmail(e.target.value);
@@ -931,7 +931,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   id="tablet-general-login-password"
                   type="password"
                   autoComplete="current-password"
-                  placeholder="••••••••"
+                  placeholder="Masukkan kata sandi..."
                   value={loginPassword}
                   onChange={(e) => {
                     setLoginPassword(e.target.value);
@@ -970,7 +970,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 transition: 'all 0.15s ease'
               }}
             >
-              {loginLoading ? 'Memproses...' : 'Masuk ke Dashboard'}
+              {loginLoading ? 'Memproses...' : 'Masuk Dashboard'}
             </button>
 
             <button
@@ -1009,7 +1009,7 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   fontSize: '0.84rem'
                 }}
               >
-                Daftar Toko Baru
+                Daftar Baru
               </button>
             </div>
           </form>

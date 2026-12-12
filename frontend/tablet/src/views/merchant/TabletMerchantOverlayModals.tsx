@@ -74,10 +74,14 @@ export interface TabletMerchantOverlayModalsProps {
   token: any;
   userStores: any;
   isUserStoresLoading?: boolean;
+  bannedStores?: any[];
+  canCreateStore?: boolean;
 }
 
 export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsProps> = ({
   adminDataTheme = 'admin-light',
+  bannedStores = [],
+  canCreateStore = true,
   confirmDeleteProduct,
   createStoreError,
   createStoreFieldErrors,
@@ -575,6 +579,8 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
         switchingSlug={switchingSlug}
         activeTheme={adminDataTheme}
         loading={Boolean(isUserStoresLoading)}
+        bannedStores={bannedStores}
+        canCreateStore={canCreateStore}
       />
 </React.Suspense>
 )}

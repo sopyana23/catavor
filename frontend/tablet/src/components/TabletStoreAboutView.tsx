@@ -3,7 +3,6 @@ import '../styles/tabletAbout.css';
 import '../../../shared/theme/storefrontAboutLayouts.css';
 import {
   ArrowLeft,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Globe,
@@ -12,6 +11,7 @@ import {
   MessageCircle,
   ShieldCheck,
 } from 'lucide-react';
+import { PublicVerifiedBadge } from '../../../shared/compliance/PublicVerifiedBadge';
 import { analyzeAboutContent } from '../../../shared/theme/aboutLayoutIntelligence';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { buildStorefrontNavigationPath, isPreviewPathname } from '../../../shared/custom-domain/hostContext';
@@ -170,9 +170,11 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
             >
               {hasTitle ? decodeHtmlEntities(settings.about_title) : `Tentang ${decodeHtmlEntities(settings.store_title || 'Catavor')}`}
             </h1>
-            <span className="catavor-about-meta-badge" style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem' }}>
-              <CheckCircle2 size={12} /> Resmi
-            </span>
+            <PublicVerifiedBadge
+              isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
+              showLabel
+              labelText="Terverifikasi Pro"
+            />
           </div>
           {hasSlogan && (
             <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.28rem 0 0 0', lineHeight: 1.5 }}>
@@ -346,9 +348,11 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                   >
                     {hasTitle ? decodeHtmlEntities(settings.about_title) : `Tentang ${decodeHtmlEntities(settings.store_title || 'Catavor')}`}
                   </h1>
-                  <span className="catavor-about-meta-badge" style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem' }}>
-                    <CheckCircle2 size={12} /> Resmi
-                  </span>
+                  <PublicVerifiedBadge
+                    isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
+                    showLabel
+                    labelText="Terverifikasi Pro"
+                  />
                 </div>
                 {hasSlogan && (
                   <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>

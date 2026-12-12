@@ -607,6 +607,16 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
                 localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
               } catch { }
             }
+            if (Array.isArray(data.banned_stores)) {
+              try {
+                localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores));
+              } catch { }
+            }
+            if (typeof data.can_create_store === 'boolean') {
+              try {
+                localStorage.setItem('catavor_can_create_store', String(data.can_create_store));
+              } catch { }
+            }
             if (data.active_store?.store_theme || data.user?.store_theme) {
               setStoreTheme(data.active_store?.store_theme || data.user?.store_theme);
             }

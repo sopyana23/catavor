@@ -1,11 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { formatReportActionLabel, formatReportStatusLabel } from '../../../../shared/moderation/itemModerationBadge';
+import { AdminAppealsQueuePanel } from '../../../../shared/admin/AdminAppealsQueuePanel';
+import { ImpactConfirmDialog } from '../../../../shared/admin/ImpactConfirmDialog';
+import {
+  getDefaultActionForDecision,
+  getModerationActionLabel,
+  getModerationDecisionContextCopy,
+  isHighImpactModerationAction,
+  requiresMandatoryOfficialReason,
+} from '../../../../shared/admin/humanLabels';
 import { SafeImage } from '../../components/SafeImage';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
 import type { TabletSelectOption } from '../../components/TabletCustomSelect';
 import { TabletMasterDetailView } from '../../components/TabletMasterDetailView';
 import { TabletSegmentedPagination } from '../../components/TabletSegmentedPagination';
-import { AlertCircle, AlertTriangle, CheckCircle2, Clock, Copy, ExternalLink, FileText, Info, Layers, Package, RefreshCw, Search, ShieldAlert, ShieldCheck, Store as StoreIcon, Tag, User } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Clock, Copy, ExternalLink, FileText, Info, Layers, Package, RefreshCw, Scale, Search, ShieldAlert, ShieldCheck, Store as StoreIcon, Tag, User } from 'lucide-react';
 
 export interface TabletPlatformReportsViewProps {
   actionReason: any;
@@ -18,8 +27,10 @@ export interface TabletPlatformReportsViewProps {
   handleUpdateReportStatus: any;
   isDark: any;
   isSubmittingModeration: any;
+  loadPlatformStats: any;
   moderationAction: any;
   moderationStatus: any;
+  officialReason: any;
   openDocumentPreview: any;
   reportActiveEvidence: any;
   reportMetrics: any;
@@ -40,13 +51,16 @@ export interface TabletPlatformReportsViewProps {
   setBannedConfirmModalReport: any;
   setModerationAction: any;
   setModerationStatus: any;
+  setOfficialReason: any;
   setReportsFilter: any;
   setReportsSearchQuery: any;
   setReportsTargetFilter: any;
   setSelectedReportDetail: any;
   setSelectedReportId: any;
   setShowModerationConfirmModal: any;
+  setSuspendDurationDays: any;
   showToast: any;
+  suspendDurationDays: any;
 }
 
 export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps> = ({
@@ -60,8 +74,10 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
   handleUpdateReportStatus,
   isDark,
   isSubmittingModeration,
+  loadPlatformStats,
   moderationAction,
   moderationStatus,
+  officialReason,
   openDocumentPreview,
   reportActiveEvidence,
   reportMetrics,
@@ -82,16 +98,115 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
   setBannedConfirmModalReport,
   setModerationAction,
   setModerationStatus,
+  setOfficialReason,
   setReportsFilter,
   setReportsSearchQuery,
   setReportsTargetFilter,
   setSelectedReportDetail,
   setSelectedReportId,
   setShowModerationConfirmModal,
+  setSuspendDurationDays,
   showToast,
+  suspendDurationDays,
 }) => {
+  const [reportsSubTab, setReportsSubTab] = useState<'reports' | 'appeals'>('reports');
+  const [impactConfirmTarget, setImpactConfirmTarget] = useState<any | null>(null);
+
   return (
-    (
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%', overflow: 'hidden' }}>
+      {/* Top Sub-Tab Switcher: Laporan Pelanggaran | Antrean Banding */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '0.6rem',
+        padding: '0.55rem 1rem',
+        backgroundColor: 'var(--bg-card)',
+        borderBottom: '1px solid var(--border-light)',
+        flexShrink: 0,
+        flexWrap: 'wrap'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => setReportsSubTab('reports')}
+            style={{
+              minHeight: '44px',
+              padding: '0 0.95rem',
+              borderRadius: '0.65rem',
+              border: reportsSubTab === 'reports' ? '1.5px solid rgba(239, 68, 68, 0.45)' : '1px solid var(--border-light)',
+              backgroundColor: reportsSubTab === 'reports' ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-deep)',
+              color: reportsSubTab === 'reports' ? (isDark ? '#fca5a5' : '#b91c1c') : 'var(--text-secondary)',
+              fontSize: '0.8rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem'
+            }}
+          >
+            <ShieldAlert size={15} />
+            <span>Laporan Pelanggaran</span>
+            {typeof reportMetrics?.pending === 'number' && reportMetrics.pending > 0 && (
+              <span style={{
+                padding: '0.1rem 0.45rem',
+                borderRadius: '999px',
+                backgroundColor: '#ef4444',
+                color: '#ffffff',
+                fontSize: '0.68rem',
+                fontWeight: 800
+              }}>
+                {reportMetrics.pending}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setReportsSubTab('appeals')}
+            style={{
+              minHeight: '44px',
+              padding: '0 0.95rem',
+              borderRadius: '0.65rem',
+              border: reportsSubTab === 'appeals' ? '1.5px solid rgba(59, 130, 246, 0.45)' : '1px solid var(--border-light)',
+              backgroundColor: reportsSubTab === 'appeals' ? 'rgba(59, 130, 246, 0.12)' : 'var(--bg-deep)',
+              color: reportsSubTab === 'appeals' ? (isDark ? '#93c5fd' : '#1d4ed8') : 'var(--text-secondary)',
+              fontSize: '0.8rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem'
+            }}
+          >
+            <Scale size={15} />
+            <span>Antrean Banding</span>
+          </button>
+        </div>
+      </div>
+
+      {reportsSubTab === 'appeals' ? (
+        <div style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain',
+          padding: '1rem 1.25rem 3rem 1.25rem',
+          boxSizing: 'border-box'
+        }}>
+          <AdminAppealsQueuePanel
+            device="tablet"
+            isDark={isDark}
+            onToast={showToast}
+            onDecisionApplied={() => {
+              void fetchReports();
+              void loadPlatformStats();
+            }}
+          />
+        </div>
+      ) : (
+        <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <TabletMasterDetailView
               title="Kepatuhan & Laporan Masyarakat"
               subtitle={`${reportsPagination.total || reports.length} antrean laporan pelanggaran`}
@@ -458,27 +573,51 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
 
                   const itemOptions: TabletSelectOption[] = [
                     { value: 'none', label: 'Tanpa Sanksi Otomatis', description: 'Catat temuan investigasi & perbarui status tanpa sanksi otomatis', badge: 'CATATAN', badgeColor: isDark ? '#cbd5e1' : '#334155' },
-                    { value: 'warning_issued', label: 'Terbitkan Peringatan Resmi', description: 'Kirim surat peringatan resmi kepatuhan ke pengelola', badge: 'PERINGATAN', badgeColor: isDark ? '#fbbf24' : '#92400e' },
-                    { value: 'item_needs_fix', label: 'Nonaktifkan: Beri Kesempatan Edit & Perbaiki', description: 'Sembunyikan dari publik, izinkan pengelola mengedit data untuk diajukan ulang', badge: 'PERLU EDIT', badgeColor: isDark ? '#fbbf24' : '#92400e' },
-                    { value: 'item_locked', label: 'Nonaktifkan & Kunci: Pelanggaran Kebijakan Keras', description: 'Sembunyikan & kunci edit (read-only) karena indikasi pelanggaran berat', badge: 'TERKUNCI', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
-                    { value: 'item_banned', label: 'Blokir atau Hapus Item (Banned Permanen)', description: 'Hapus permanen dari etalase & pulihkan kuota pengelola seketika', badge: 'BANNED ITEM', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                    { value: 'warning_issued', label: 'Terbitkan Peringatan Resmi (Strike)', description: 'Kirim surat peringatan resmi kepatuhan ke pemilik katalog', badge: 'PERINGATAN', badgeColor: isDark ? '#fbbf24' : '#92400e' },
+                    { value: 'item_needs_fix', label: 'Minta Perbaikan Item', description: 'Sembunyikan dari publik, izinkan pengelola mengedit data untuk diajukan ulang', badge: 'PERLU EDIT', badgeColor: isDark ? '#fbbf24' : '#92400e' },
+                    { value: 'item_locked', label: 'Sembunyikan & Kunci Item', description: 'Sembunyikan & kunci edit (read-only) karena indikasi pelanggaran berat', badge: 'TERKUNCI', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                    { value: 'item_banned', label: 'Blokir Permanen Item (Hapus)', description: 'Hapus permanen dari etalase & pulihkan kuota pengelola seketika', badge: 'BANNED ITEM', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
                     { value: 'item_restored', label: 'Pulihkan / Aktifkan Item', description: 'Item dipulihkan dan dapat kembali diakses publik', badge: 'AKTIF', badgeColor: isDark ? '#34d399' : '#047857' },
                     ...(canSuspendStores ? [
-                      { value: 'catalog_suspended', label: 'Bekukan / Suspend Profil Katalog', description: 'Seluruh etalase profil katalog dibekukan sementara', badge: 'SUSPEND', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
-                      { value: 'catalog_banned', label: 'Blokir / Banned Permanen Profil Katalog', description: 'Tutup akses publik profil katalog dan akun pemilik permanen', badge: 'BANNED', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'catalog_suspended', label: 'Tangguhkan Sementara Katalog (Suspend)', description: 'Seluruh etalase profil katalog dibekukan sementara sesuai durasi suspend', badge: 'SUSPEND', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'catalog_banned', label: 'Blokir Permanen Katalog (Banned)', description: 'Blokir permanen etalase & slug katalog ini serta blokir buat katalog baru (bukan hapus akun login)', badge: 'BANNED KATALOG', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'account_banned', label: 'Blokir Permanen Akun & Seluruh Katalog', description: 'Blokir permanen akun pemilik beserta seluruh katalog yang terhubung', badge: 'BANNED AKUN', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
                       { value: 'catalog_reactivated', label: 'Pulihkan / Aktifkan Profil Katalog', description: 'Cabut status penangguhan dan buka kembali etalase profil katalog', badge: 'PULIHKAN', badgeColor: isDark ? '#34d399' : '#047857' },
                     ] : [])
                   ];
 
                   const catalogOptions: TabletSelectOption[] = [
                     { value: 'none', label: 'Tanpa Sanksi Otomatis', description: 'Catat temuan investigasi & perbarui status tanpa sanksi otomatis', badge: 'CATATAN', badgeColor: isDark ? '#cbd5e1' : '#334155' },
-                    { value: 'warning_issued', label: 'Terbitkan Peringatan Resmi', description: 'Kirim surat peringatan resmi kepatuhan ke pengelola', badge: 'PERINGATAN', badgeColor: isDark ? '#fbbf24' : '#92400e' },
+                    { value: 'warning_issued', label: 'Terbitkan Peringatan Resmi (Strike)', description: 'Kirim surat peringatan resmi kepatuhan ke pemilik katalog', badge: 'PERINGATAN', badgeColor: isDark ? '#fbbf24' : '#92400e' },
                     ...(canSuspendStores ? [
-                      { value: 'catalog_suspended', label: 'Bekukan / Suspend Profil Katalog', description: 'Seluruh etalase profil katalog dibekukan sementara dari publik', badge: 'SUSPEND', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
-                      { value: 'catalog_banned', label: 'Blokir / Banned Permanen Profil Katalog', description: 'Tutup akses publik profil katalog dan akun pemilik permanen', badge: 'BANNED', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'catalog_suspended', label: 'Tangguhkan Sementara Katalog (Suspend)', description: 'Seluruh etalase profil katalog dibekukan sementara sesuai durasi suspend', badge: 'SUSPEND', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'catalog_banned', label: 'Blokir Permanen Katalog (Banned)', description: 'Blokir permanen etalase & slug katalog ini serta blokir buat katalog baru (bukan hapus akun login)', badge: 'BANNED KATALOG', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
+                      { value: 'account_banned', label: 'Blokir Permanen Akun & Seluruh Katalog', description: 'Blokir permanen akun pemilik beserta seluruh katalog yang terhubung', badge: 'BANNED AKUN', badgeColor: isDark ? '#fca5a5' : '#b91c1c' },
                       { value: 'catalog_reactivated', label: 'Pulihkan / Aktifkan Profil Katalog', description: 'Cabut status penangguhan dan buka kembali etalase profil katalog', badge: 'PULIHKAN', badgeColor: isDark ? '#34d399' : '#047857' },
                     ] : [])
                   ];
+
+                  const allTargetOptions = isCatalog ? catalogOptions : itemOptions;
+                  const decisionCtx = getModerationDecisionContextCopy(moderationStatus);
+                  const filteredActionOptions = allTargetOptions.filter((opt) => {
+                    if (moderationStatus === 'banned') {
+                      return opt.value === 'item_banned' || opt.value === 'catalog_banned' || opt.value === 'account_banned';
+                    }
+                    if (moderationStatus === 'action_taken') {
+                      return (
+                        opt.value === 'warning_issued' ||
+                        opt.value === 'item_needs_fix' ||
+                        opt.value === 'item_locked' ||
+                        opt.value === 'catalog_suspended' ||
+                        opt.value === 'none'
+                      );
+                    }
+                    if (moderationStatus === 'resolved') {
+                      return opt.value === 'none' || opt.value === 'item_restored' || opt.value === 'catalog_reactivated';
+                    }
+                    return opt.value === 'none';
+                  });
+                  const officialReasonRequired = requiresMandatoryOfficialReason(moderationAction);
 
                   return (
                     <div style={{ flex: 1, minHeight: 0, padding: '1.25rem 1.25rem 3rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', boxSizing: 'border-box' }}>
@@ -858,31 +997,11 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                                 type="button"
                                 onClick={() => {
                                   setModerationStatus(opt.value);
-                                  if (opt.value === 'banned') {
-                                    if (isCatalog) {
-                                      setModerationAction('catalog_banned');
-                                    } else {
-                                      setModerationAction('item_banned');
-                                    }
-                                  } else if (opt.value === 'action_taken') {
-                                    if (isCatalog && (moderationAction === 'none' || moderationAction === 'catalog_banned' || moderationAction === 'catalog_reactivated')) {
-                                      setModerationAction('catalog_suspended');
-                                    } else if (!isCatalog && (moderationAction === 'none' || moderationAction === 'item_banned' || moderationAction === 'item_restored')) {
-                                      setModerationAction('item_locked');
-                                    }
-                                  } else if (opt.value === 'resolved') {
-                                    if (isCatalog && (moderationAction === 'catalog_suspended' || moderationAction === 'catalog_banned')) {
-                                      setModerationAction('catalog_reactivated');
-                                    } else if (!isCatalog && (moderationAction === 'item_locked' || moderationAction === 'item_needs_fix' || moderationAction === 'item_banned')) {
-                                      setModerationAction('item_restored');
-                                    }
-                                  } else if (opt.value === 'dismissed') {
-                                    setModerationAction('none');
-                                  } else if (opt.value === 'investigating') {
-                                    if (moderationAction === 'item_banned' || moderationAction === 'catalog_banned') {
-                                      setModerationAction('none');
-                                    }
-                                  }
+                                  const nextDefaultAction = getDefaultActionForDecision(
+                                    opt.value,
+                                    isCatalog ? 'catalog' : 'item'
+                                  );
+                                  setModerationAction(nextDefaultAction);
                                 }}
                                 style={{
                                   padding: '0.65rem 0.75rem',
@@ -912,7 +1031,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                         </div>
                       </div>
 
-                      {/* Section 3: Tindakan Penegakan Sistem (Real-time Enforcement) */}
+                      {/* Section 3: Tindakan Penegakan Sistem (Kontekstual) */}
                       <div style={{
                         padding: '1.25rem',
                         borderRadius: '1rem',
@@ -925,34 +1044,80 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                         <div>
                           <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                             <ShieldAlert size={16} style={{ color: '#f43f5e' }} />
-                            <span>Tindakan Penegakan Sistem (Real-time Enforcement)</span>
+                            <span>{decisionCtx.sectionTitle}</span>
                           </h4>
                           <p style={{ margin: '0.2rem 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                            Sistem akan secara instan mengubah status database katalog/item dan mencatat audit trail.
+                            {decisionCtx.needsActionPicker
+                              ? 'Pilih tindakan sanksi atau pemulihan yang sesuai dengan hasil investigasi.'
+                              : 'Status ini tidak menerapkan sanksi langsung pada katalog maupun item.'}
                           </p>
                         </div>
 
-                        <TabletCustomSelect
-                          value={moderationAction}
-                          onChange={(val) => {
-                            setModerationAction(val);
-                            if (val === 'item_banned' || val === 'catalog_banned') {
-                              setModerationStatus('banned');
-                            } else if (val === 'item_locked' || val === 'item_needs_fix' || val === 'catalog_suspended' || val === 'warning_issued') {
-                              if (moderationStatus !== 'banned') {
-                                setModerationStatus('action_taken');
+                        {decisionCtx.needsActionPicker && (
+                          <TabletCustomSelect
+                            value={moderationAction}
+                            onChange={(val) => {
+                              setModerationAction(val);
+                              if (val === 'item_banned' || val === 'catalog_banned' || val === 'account_banned') {
+                                setModerationStatus('banned');
+                              } else if (val === 'item_locked' || val === 'item_needs_fix' || val === 'catalog_suspended' || val === 'warning_issued') {
+                                if (moderationStatus !== 'banned') {
+                                  setModerationStatus('action_taken');
+                                }
+                              } else if (val === 'item_restored' || val === 'catalog_reactivated') {
+                                setModerationStatus('resolved');
                               }
-                            } else if (val === 'item_restored' || val === 'catalog_reactivated') {
-                              setModerationStatus('resolved');
-                            }
-                          }}
-                          options={isCatalog ? catalogOptions : itemOptions}
-                          ariaLabel="Pilih Tindakan Penegakan Sistem"
-                          triggerStyle={{
-                            minHeight: '44px',
-                            backgroundColor: 'var(--bg-deep)'
-                          }}
-                        />
+                            }}
+                            options={filteredActionOptions.length > 0 ? filteredActionOptions : allTargetOptions}
+                            ariaLabel="Pilih Tindakan Penegakan Sistem"
+                            triggerStyle={{
+                              minHeight: '44px',
+                              backgroundColor: 'var(--bg-deep)'
+                            }}
+                          />
+                        )}
+
+                        {decisionCtx.needsActionPicker && moderationAction === 'catalog_suspended' && (
+                          <div style={{
+                            padding: '0.8rem 0.9rem',
+                            borderRadius: '0.7rem',
+                            backgroundColor: 'var(--bg-deep)',
+                            border: '1px solid rgba(245, 158, 11, 0.35)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.5rem'
+                          }}>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: isDark ? '#fbbf24' : '#92400e' }}>
+                              Durasi Penangguhan Sementara (Suspend):
+                            </span>
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              {[7, 14, 30].map((days) => {
+                                const activeDur = Number(suspendDurationDays) === days;
+                                return (
+                                  <button
+                                    key={days}
+                                    type="button"
+                                    onClick={() => setSuspendDurationDays(days)}
+                                    style={{
+                                      minHeight: '44px',
+                                      flex: '1 1 90px',
+                                      padding: '0 0.9rem',
+                                      borderRadius: '0.6rem',
+                                      border: activeDur ? '2px solid #d97706' : '1px solid var(--border-light)',
+                                      backgroundColor: activeDur ? 'rgba(245, 158, 11, 0.16)' : 'var(--bg-card)',
+                                      color: activeDur ? (isDark ? '#fde68a' : '#92400e') : 'var(--text-secondary)',
+                                      fontSize: '0.8rem',
+                                      fontWeight: 800,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    {days} Hari
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
 
                         <div style={{
                           padding: '0.65rem 0.85rem',
@@ -964,13 +1129,13 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                           gap: '0.5rem'
                         }}>
                           <Info size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                          <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                            Eksekusi sanksi bersifat seketika (instan). Pemilik toko akan melihat status item/katalog terbarui di portal mereka.
+                          <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                            {decisionCtx.infoText}
                           </span>
                         </div>
                       </div>
 
-                      {/* Section 4: Catatan Kepatuhan & Audit (Admin Notes) */}
+                      {/* Section 4: Alasan Resmi ke Merchant & Catatan Internal Audit Admin (Dipisah #14) */}
                       <div style={{
                         padding: '1.25rem',
                         borderRadius: '1rem',
@@ -978,38 +1143,80 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                         border: '1px solid var(--border-light)',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '0.85rem'
+                        gap: '1rem'
                       }}>
-                        <div>
-                          <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                            <FileText size={16} style={{ color: '#0ea5e9' }} />
-                            <span>Catatan Kepatuhan & Audit (Admin Notes)</span>
-                          </h4>
-                          <p style={{ margin: '0.2rem 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                            Dokumentasikan temuan investigasi, nomor tiket referensi, atau alasan keputusan untuk audit internal.
-                          </p>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                          <div>
+                            <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <AlertTriangle size={15} style={{ color: '#f59e0b' }} />
+                              <span>
+                                Alasan Resmi ke Merchant {officialReasonRequired ? <span style={{ color: '#ef4444' }}>*</span> : '(Opsional)'}
+                              </span>
+                            </h4>
+                            <p style={{ margin: '0.2rem 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                              Dikirim langsung kepada pemilik katalog melalui email resmi, notifikasi kepatuhan, dan panel status sanksi.
+                            </p>
+                          </div>
+
+                          <textarea
+                            rows={3}
+                            value={officialReason}
+                            onChange={e => setOfficialReason(e.target.value)}
+                            placeholder="Tuliskan penjelasan resmi pelanggaran dan langkah perbaikan yang jelas untuk merchant..."
+                            style={{
+                              width: '100%',
+                              padding: '0.75rem',
+                              borderRadius: '0.65rem',
+                              border: `1px solid ${officialReasonRequired && !String(officialReason || '').trim() ? 'rgba(239, 68, 68, 0.6)' : 'var(--border-light)'}`,
+                              backgroundColor: 'var(--bg-deep)',
+                              color: 'var(--text-primary)',
+                              fontSize: '0.82rem',
+                              boxSizing: 'border-box',
+                              outline: 'none',
+                              fontFamily: 'inherit',
+                              lineHeight: 1.5,
+                              resize: 'vertical'
+                            }}
+                          />
+                          {officialReasonRequired && !String(officialReason || '').trim() && (
+                            <span style={{ fontSize: '0.7rem', color: '#ef4444', fontWeight: 600 }}>
+                              Alasan resmi ke merchant wajib diisi untuk sanksi {getModerationActionLabel(moderationAction)}.
+                            </span>
+                          )}
                         </div>
 
-                        <textarea
-                          rows={3}
-                          value={actionReason}
-                          onChange={e => setActionReason(e.target.value)}
-                          placeholder="Tuliskan temuan audit, riwayat kontak penjual, alasan sanksi atau dasar penolakan laporan..."
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            borderRadius: '0.65rem',
-                            border: '1px solid var(--border-light)',
-                            backgroundColor: 'var(--bg-deep)',
-                            color: 'var(--text-primary)',
-                            fontSize: '0.82rem',
-                            boxSizing: 'border-box',
-                            outline: 'none',
-                            fontFamily: 'inherit',
-                            lineHeight: 1.5,
-                            resize: 'vertical'
-                          }}
-                        />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', paddingTop: '0.65rem', borderTop: '1px dashed var(--border-light)' }}>
+                          <div>
+                            <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <FileText size={15} style={{ color: '#0ea5e9' }} />
+                              <span>Catatan Internal Audit Admin</span>
+                            </h4>
+                            <p style={{ margin: '0.2rem 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                              Hanya untuk dokumentasi internal staf dan audit trail. Tidak pernah dikirim atau ditampilkan ke merchant.
+                            </p>
+                          </div>
+
+                          <textarea
+                            rows={2}
+                            value={actionReason}
+                            onChange={e => setActionReason(e.target.value)}
+                            placeholder="Catatan investigasi internal, referensi tiket, bukti tambahan staf (tidak terlihat merchant)..."
+                            style={{
+                              width: '100%',
+                              padding: '0.75rem',
+                              borderRadius: '0.65rem',
+                              border: '1px solid var(--border-light)',
+                              backgroundColor: 'var(--bg-deep)',
+                              color: 'var(--text-primary)',
+                              fontSize: '0.82rem',
+                              boxSizing: 'border-box',
+                              outline: 'none',
+                              fontFamily: 'inherit',
+                              lineHeight: 1.5,
+                              resize: 'vertical'
+                            }}
+                          />
+                        </div>
 
                         {activeRep.reviewed_by && (
                           <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -1034,16 +1241,26 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                               return;
                             }
                             if (moderationAction === 'item_banned' || moderationAction === 'catalog_banned' || moderationAction === 'account_banned' || moderationStatus === 'banned') {
+                              if (requiresMandatoryOfficialReason(moderationAction) && !String(officialReason || '').trim()) {
+                                showToast('Isi Alasan Resmi ke Merchant terlebih dahulu sebelum konfirmasi pemblokiran permanen.', 'error');
+                                return;
+                              }
                               setBannedConfirmModalReport(activeRep);
                               setBannedConfirmAcknowledged(false);
                               setShowModerationConfirmModal(true);
+                            } else if (isHighImpactModerationAction(moderationAction)) {
+                              setImpactConfirmTarget(activeRep);
                             } else {
                               handleUpdateReportStatus(
                                 activeRep.id,
                                 moderationStatus,
                                 moderationAction,
-                                actionReason,
-                                true
+                                {
+                                  officialReason,
+                                  internalNotes: actionReason,
+                                  suspendDurationDays,
+                                  applyEnforcement: true,
+                                }
                               );
                             }
                           }}
@@ -1124,7 +1341,93 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                 })()
               }
             />
-          )
+        </div>
+      )}
+
+      {/* High-Impact Confirmation Dialog for Suspend, Item Lock, Item Needs Fix (#11) */}
+      <ImpactConfirmDialog
+        open={Boolean(impactConfirmTarget)}
+        device="tablet"
+        isDark={isDark}
+        tone={moderationAction === 'item_needs_fix' ? 'warning' : 'danger'}
+        title={
+          moderationAction === 'catalog_suspended'
+            ? 'Konfirmasi Penangguhan Katalog (Suspend)?'
+            : moderationAction === 'item_locked' || moderationAction === 'item_hidden'
+              ? 'Konfirmasi Sembunyikan & Kunci Item?'
+              : 'Konfirmasi Minta Perbaikan Item?'
+        }
+        subtitle={
+          impactConfirmTarget
+            ? `${impactConfirmTarget.store_title || impactConfirmTarget.target_store_name || 'Katalog'} • ${impactConfirmTarget.report_number || `#RPT-${impactConfirmTarget.id}`}`
+            : ''
+        }
+        details={
+          impactConfirmTarget
+            ? [
+                {
+                  label: 'Target',
+                  value:
+                    impactConfirmTarget.target_type === 'item'
+                      ? (impactConfirmTarget.item_name || impactConfirmTarget.target_item_title || 'Item Katalog')
+                      : (impactConfirmTarget.store_title || impactConfirmTarget.target_store_name || 'Profil Katalog'),
+                },
+                {
+                  label: 'Tindakan',
+                  value: getModerationActionLabel(moderationAction),
+                  tone: moderationAction === 'item_needs_fix' ? 'warning' : 'danger',
+                },
+                ...(moderationAction === 'catalog_suspended'
+                  ? [{ label: 'Durasi Suspend', value: `${suspendDurationDays || 7} Hari`, tone: 'warning' as const }]
+                  : []),
+              ]
+            : []
+        }
+        impactList={
+          moderationAction === 'catalog_suspended'
+            ? [
+                `Etalase publik katalog segera dinonaktifkan sementara selama ${suspendDurationDays || 7} hari.`,
+                'Dashboard merchant terkunci ke mode Penangguhan dengan opsi pengajuan banding.',
+                'Email resmi, notifikasi in-app kepatuhan, dan audit trail akan langsung dikirim.',
+              ]
+            : moderationAction === 'item_locked' || moderationAction === 'item_hidden'
+              ? [
+                  'Item segera disembunyikan dari etalase publik dan dikunci (read-only) di dashboard merchant.',
+                  'Merchant tidak dapat mengedit item sampai tim kepatuhan memulihkannya.',
+                  'Alasan resmi akan dikirim kepada pemilik katalog.',
+                ]
+              : [
+                  'Item sementara disembunyikan dari etalase publik hingga merchant melakukan perbaikan.',
+                  'Merchant tetap dapat mengedit data item dan mengajukan peninjauan ulang (re-review).',
+                  'Notifikasi kepatuhan dan alasan resmi dikirim otomatis kepada pemilik katalog.',
+                ]
+        }
+        requireReason={requiresMandatoryOfficialReason(moderationAction)}
+        reasonLabel="Alasan Resmi ke Merchant"
+        reasonPlaceholder="Tuliskan alasan resmi yang jelas untuk dikirimkan kepada merchant..."
+        reasonValue={officialReason}
+        onReasonChange={setOfficialReason}
+        confirmLabel={`Ya, Terapkan ${getModerationActionLabel(moderationAction)}`}
+        busy={isSubmittingModeration}
+        onConfirm={async () => {
+          if (!impactConfirmTarget) return;
+          const targetId = impactConfirmTarget.id;
+          await handleUpdateReportStatus(
+            targetId,
+            moderationStatus,
+            moderationAction,
+            {
+              officialReason,
+              internalNotes: actionReason,
+              suspendDurationDays,
+              applyEnforcement: true,
+            }
+          );
+          setImpactConfirmTarget(null);
+        }}
+        onCancel={() => setImpactConfirmTarget(null)}
+      />
+    </div>
   );
 };
 

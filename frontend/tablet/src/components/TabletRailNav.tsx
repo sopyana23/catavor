@@ -47,7 +47,6 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
   toggleTheme,
   onLogout,
   pendingReportsCount = 0,
-  urgentTicketsCount = 0,
   actionRequiredTicketsCount = 0,
   pendingOrdersCount = 0
 }) => {
@@ -84,9 +83,9 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
       id: 'utama',
       label: 'Utama & Akses',
       items: [
-        { key: 'dashboard', label: 'Ringkasan', icon: LayoutDashboard, visible: true },
-        { key: 'staff', label: 'Staf & RBAC', icon: ShieldCheck, visible: canAccessRBAC },
-        { key: 'stores', label: 'Direktori Merchant', icon: Store, visible: canAccessCompliance },
+        { key: 'dashboard', label: 'Ringkasan', shortLabel: 'Ringkasan', icon: LayoutDashboard, visible: true },
+        { key: 'staff', label: 'Staf & RBAC', shortLabel: 'Staf', icon: ShieldCheck, visible: canAccessRBAC },
+        { key: 'stores', label: 'Direktori Merchant', shortLabel: 'Merchant', icon: Store, visible: canAccessCompliance },
       ]
     },
     {
@@ -96,6 +95,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
         {
           key: 'reports',
           label: 'Kepatuhan & Laporan',
+          shortLabel: 'Laporan',
           icon: AlertOctagon,
           badge: pendingReportsCount > 0 ? pendingReportsCount : null,
           badgeColor: '#ef4444',
@@ -104,39 +104,41 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
         {
           key: 'support',
           label: 'Bantuan CS',
+          shortLabel: 'Bantuan',
           icon: LifeBuoy,
-          badge: (urgentTicketsCount + actionRequiredTicketsCount) > 0 ? (urgentTicketsCount + actionRequiredTicketsCount) : null,
+          badge: actionRequiredTicketsCount > 0 ? actionRequiredTicketsCount : null,
           badgeColor: '#f59e0b',
           visible: canAccessSupport
         },
         {
           key: 'finance',
           label: 'Keuangan & Billing',
+          shortLabel: 'Billing',
           icon: CreditCard,
           badge: pendingOrdersCount > 0 ? pendingOrdersCount : null,
           badgeColor: '#10b981',
           visible: canAccessFinance
         },
-        { key: 'broadcast', label: 'Siaran Broadcast', icon: Radio, visible: canAccessBroadcast },
+        { key: 'broadcast', label: 'Siaran Broadcast', shortLabel: 'Siaran', icon: Radio, visible: canAccessBroadcast },
       ]
     },
     {
       id: 'pertumbuhan',
       label: 'Pertumbuhan & Mesin',
       items: [
-        { key: 'market_intel', label: 'Riset Pasar B2B', icon: TrendingUp, visible: canAccessMarketIntel },
-        { key: 'monetization', label: 'Monetisasi & Iklan', icon: DollarSign, visible: canAccessMonetization },
-        { key: 'automation', label: 'Mesin Otomatisasi', icon: Cpu, visible: canAccessAutomation },
-        { key: 'telegram', label: 'Bot Telegram', icon: Send, visible: canAccessTelegram },
+        { key: 'market_intel', label: 'Riset Pasar B2B', shortLabel: 'Riset', icon: TrendingUp, visible: canAccessMarketIntel },
+        { key: 'monetization', label: 'Monetisasi & Iklan', shortLabel: 'Iklan', icon: DollarSign, visible: canAccessMonetization },
+        { key: 'automation', label: 'Mesin Otomatisasi', shortLabel: 'Otomasi', icon: Cpu, visible: canAccessAutomation },
+        { key: 'telegram', label: 'Bot Telegram', shortLabel: 'Telegram', icon: Send, visible: canAccessTelegram },
       ]
     },
     {
       id: 'sistem',
       label: 'Master & Keamanan',
       items: [
-        { key: 'master-data', label: 'Master & Konten', icon: Layers, visible: canAccessMasterData || canManageSystemSettings },
-        { key: 'audit', label: 'Audit Trail', icon: History, visible: canAccessAudit },
-        { key: 'security', label: 'Keamanan & Sesi', icon: KeyRound, visible: true },
+        { key: 'master-data', label: 'Master & Konten', shortLabel: 'Master', icon: Layers, visible: canAccessMasterData || canManageSystemSettings },
+        { key: 'audit', label: 'Audit Trail', shortLabel: 'Audit', icon: History, visible: canAccessAudit },
+        { key: 'security', label: 'Keamanan & Sesi', shortLabel: 'Sesi', icon: KeyRound, visible: true },
       ]
     }
   ];
@@ -144,7 +146,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
   return (
     <aside
       style={{
-        width: isExpanded ? '240px' : '74px',
+        width: isExpanded ? '240px' : '76px',
         height: '100%',
         backgroundColor: 'var(--bg-card)',
         borderRight: '1px solid var(--border-light)',
@@ -337,12 +339,13 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
                       style={{
                         position: 'relative',
                         width: '100%',
-                        height: '46px',
-                        minHeight: '44px',
+                        height: isExpanded ? '46px' : 'auto',
+                        minHeight: isExpanded ? '44px' : '54px',
                         display: 'flex',
+                        flexDirection: isExpanded ? 'row' : 'column',
                         alignItems: 'center',
-                        gap: '0.75rem',
-                        padding: isExpanded ? '0 0.85rem' : '0',
+                        gap: isExpanded ? '0.75rem' : '0.2rem',
+                        padding: isExpanded ? '0 0.85rem' : '0.38rem 0.2rem',
                         justifyContent: isExpanded ? 'flex-start' : 'center',
                         borderRadius: '0.65rem',
                         border: isActive ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid transparent',
@@ -356,22 +359,38 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
                         whiteSpace: 'nowrap'
                       }}
                     >
-                      <Icon size={20} strokeWidth={isActive ? 2.2 : 1.75} style={{ flexShrink: 0 }} />
-                      {isExpanded && <span>{item.label}</span>}
+                      <Icon size={isExpanded ? 20 : 19} strokeWidth={isActive ? 2.2 : 1.75} style={{ flexShrink: 0 }} />
+                      {isExpanded ? (
+                        <span>{item.label}</span>
+                      ) : (
+                        <span style={{
+                          fontSize: '0.62rem',
+                          fontWeight: 700,
+                          lineHeight: 1.1,
+                          textAlign: 'center',
+                          maxWidth: '100%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          letterSpacing: '-0.01em'
+                        }}>
+                          {item.shortLabel || item.label}
+                        </span>
+                      )}
 
                       {/* Badge Indicator */}
                       {Boolean(item.badge && item.badge > 0) && (
                         <span style={{
                           position: isExpanded ? 'static' : 'absolute',
-                          top: isExpanded ? 'auto' : '6px',
-                          right: isExpanded ? 'auto' : '10px',
+                          top: isExpanded ? 'auto' : '3px',
+                          right: isExpanded ? 'auto' : '6px',
                           marginLeft: isExpanded ? 'auto' : '0',
                           minWidth: '18px',
                           height: '18px',
                           borderRadius: '999px',
                           backgroundColor: item.badgeColor || '#ef4444',
                           color: '#ffffff',
-                          fontSize: '0.68rem',
+                          fontSize: '0.66rem',
                           fontWeight: 700,
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -406,12 +425,13 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
             title={isDark ? 'Beralih ke Terang' : 'Beralih ke Gelap'}
             style={{
               width: '100%',
-              height: '44px',
-              minHeight: '44px',
+              height: isExpanded ? '44px' : 'auto',
+              minHeight: isExpanded ? '44px' : '48px',
               display: 'flex',
+              flexDirection: isExpanded ? 'row' : 'column',
               alignItems: 'center',
-              gap: '0.75rem',
-              padding: isExpanded ? '0 0.85rem' : '0',
+              gap: isExpanded ? '0.75rem' : '0.18rem',
+              padding: isExpanded ? '0 0.85rem' : '0.32rem 0.2rem',
               justifyContent: isExpanded ? 'flex-start' : 'center',
               borderRadius: '0.65rem',
               border: '1px solid var(--border-light)',
@@ -421,7 +441,13 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
             }}
           >
             {isDark ? <Sun size={18} style={{ flexShrink: 0 }} /> : <Moon size={18} style={{ flexShrink: 0 }} />}
-            {isExpanded && <span>{isDark ? 'Mode Terang' : 'Mode Gelap'}</span>}
+            {isExpanded ? (
+              <span>{isDark ? 'Mode Terang' : 'Mode Gelap'}</span>
+            ) : (
+              <span style={{ fontSize: '0.62rem', fontWeight: 700, lineHeight: 1.1, textAlign: 'center' }}>
+                {isDark ? 'Terang' : 'Gelap'}
+              </span>
+            )}
           </button>
         )}
 
@@ -431,12 +457,13 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
           title="Keluar Akun"
           style={{
             width: '100%',
-            height: '44px',
-            minHeight: '44px',
+            height: isExpanded ? '44px' : 'auto',
+            minHeight: isExpanded ? '44px' : '48px',
             display: 'flex',
+            flexDirection: isExpanded ? 'row' : 'column',
             alignItems: 'center',
-            gap: '0.75rem',
-            padding: isExpanded ? '0 0.85rem' : '0',
+            gap: isExpanded ? '0.75rem' : '0.18rem',
+            padding: isExpanded ? '0 0.85rem' : '0.32rem 0.2rem',
             justifyContent: isExpanded ? 'flex-start' : 'center',
             borderRadius: '0.65rem',
             border: '1px solid rgba(239, 68, 68, 0.2)',
@@ -447,7 +474,13 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
           }}
         >
           <LogOut size={18} style={{ flexShrink: 0 }} />
-          {isExpanded && <span>Keluar Portal</span>}
+          {isExpanded ? (
+            <span>Keluar Portal</span>
+          ) : (
+            <span style={{ fontSize: '0.62rem', fontWeight: 700, lineHeight: 1.1, textAlign: 'center' }}>
+              Keluar
+            </span>
+          )}
         </button>
       </div>
     </aside>

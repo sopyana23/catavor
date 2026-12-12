@@ -141,7 +141,9 @@ export const TabletFullWorkspaceApp: React.FC = () => {
         storesList = Array.isArray((currentUser as any)?.stores) ? (currentUser as any).stores : [];
       }
       storesList = storesList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-      if (!hasPendingCatalogChooserNotice() && storesList.length === 1) {
+      const bannedStoresList = readSafeLocalJson<any[]>('catavor_banned_stores', []);
+      const hasBannedStores = Array.isArray(bannedStoresList) && bannedStoresList.length > 0;
+      if (!hasPendingCatalogChooserNotice() && !hasBannedStores && storesList.length === 1) {
         const singleSlug = storesList[0].slug;
         try {
           sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
@@ -357,7 +359,9 @@ export const TabletFullWorkspaceApp: React.FC = () => {
         storesList = Array.isArray((currentUser as any)?.stores) ? (currentUser as any).stores : [];
       }
       storesList = storesList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-      if (!hasPendingCatalogChooserNotice() && storesList.length === 1) {
+      const bannedStoresList = readSafeLocalJson<any[]>('catavor_banned_stores', []);
+      const hasBannedStores = Array.isArray(bannedStoresList) && bannedStoresList.length > 0;
+      if (!hasPendingCatalogChooserNotice() && !hasBannedStores && storesList.length === 1) {
         return initializingGateNode;
       }
     }
@@ -910,6 +914,12 @@ export const TabletFullWorkspaceApp: React.FC = () => {
               ? verifiedJson.stores.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted)
               : [];
             localStorage.setItem('catavor_stores', JSON.stringify(stores));
+            if (Array.isArray(verifiedJson.banned_stores)) {
+              try { localStorage.setItem('catavor_banned_stores', JSON.stringify(verifiedJson.banned_stores)); } catch { }
+            }
+            if (typeof verifiedJson.can_create_store === 'boolean') {
+              try { localStorage.setItem('catavor_can_create_store', String(verifiedJson.can_create_store)); } catch { }
+            }
             setToken(COOKIE_SESSION_MARKER);
             setCurrentUser(verifiedJson.user);
             const targetSlug = pending?.slug || (stores.length === 1 ? stores[0].slug : null);

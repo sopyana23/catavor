@@ -1,5 +1,6 @@
 import type { TabletSelectOption } from '../components/TabletCustomSelect';
 import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/paymentChannel';
+import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 
 export const REKBER_FACTORY_DEFAULTS: Record<string, string> = {
   rekber_template_physical: "Halo *{store_title}*, saya berminat membeli produk berikut:\n\n*Produk:* {item_name}\n*Harga:* {item_price}\n\nSaya ingin bertransaksi secara aman menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})*.\n\nMohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.\n\nTerima kasih.",
@@ -50,7 +51,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any, isD
     const isRejected = rawStatus === 'rejected' || rawStatus === 'expired' || rawStatus === 'cancelled' || rawStatus === 'failed';
 
     const finalAmount = Number(o?.final_amount ?? o?.amount ?? o?.price ?? 0);
-    const originalAmount = Number(o?.original_amount ?? (finalAmount > 0 ? finalAmount : 99000));
+    const originalAmount = Number(o?.original_amount ?? finalAmount);
     const discountAmount = Number(o?.discount_amount ?? 0);
     const uniqueCode = Number(o?.unique_code ?? 0);
     const couponCode = (o?.coupon_code || '').trim();
@@ -205,7 +206,10 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any, isD
     const storeCategory = o?.store?.category || o?.store?.catalog_type || '';
     const customerName = o?.user?.name || o?.sender_account_name || o?.store?.owner_name || 'Pemilik Toko';
     const customerEmail = o?.user?.email || '';
-    const customerPhone = o?.sender_phone || o?.user?.whatsapp || o?.store?.whatsapp_number || '';
+    const rawCustomerPhone = o?.sender_phone || o?.user?.whatsapp || o?.store?.whatsapp_number || '';
+    const resolvedCustomerWa = resolveStoreDisplayWhatsApp(rawCustomerPhone);
+    const customerPhone = resolvedCustomerWa?.displayText || '';
+    const customerPhoneDigits = resolvedCustomerWa?.cleanDigits || '';
     const senderAccountName = (o?.sender_account_name || '').trim();
     const senderPhone = (o?.sender_phone || '').trim();
     const notes = (o?.notes || '').trim();
@@ -245,6 +249,7 @@ export function describeSubscriptionOrderHelper(o: any, googleSettings: any, isD
       customerName,
       customerEmail,
       customerPhone,
+      customerPhoneDigits,
       senderAccountName,
       senderPhone,
       notes,

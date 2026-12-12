@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserTheme';
+import {
+  MerchantBannedExplanationModal,
+  type BannedStoreSummary,
+} from '../../../shared/compliance/MerchantComplianceComponents';
 import { 
+  Ban,
   Layers, 
   ShieldAlert, 
   AlertTriangle, 
@@ -12,7 +17,8 @@ import {
   Store,
   RefreshCw,
   Search,
-  Info
+  Info,
+  Lock
 } from 'lucide-react';
 
 export interface CatalogStoreItem {
@@ -57,6 +63,8 @@ interface StoreChooserModalProps {
   isFirstTimeLogin?: boolean;
   activeTheme?: string;
   loading?: boolean;
+  bannedStores?: BannedStoreSummary[];
+  canCreateStore?: boolean;
 }
 
 export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
@@ -72,10 +80,13 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
   switchingSlug,
   isFirstTimeLogin = false,
   activeTheme,
-  loading = false
+  loading = false,
+  bannedStores = [],
+  canCreateStore = true,
 }) => {
   const [hoveredStoreId, setHoveredStoreId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedBannedStore, setSelectedBannedStore] = useState<BannedStoreSummary | null>(null);
   const { adminDataTheme } = useMerchantAdminTheme(false);
 
   if (!isOpen) return null;
@@ -674,8 +685,122 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                 {searchQuery ? 'Profil Katalog Tidak Ditemukan' : 'Belum Ada Profil Katalog Aktif'}
               </h4>
               <p style={{ color: theme.textMuted, fontSize: '0.82rem', margin: 0 }}>
-                {searchQuery ? `Tidak ada katalog yang cocok dengan kata kunci "${searchQuery}"` : 'Akun Anda tetap aktif dan aman. Silakan daftarkan profil katalog baru menggunakan tombol di bawah untuk memulai etalase bisnis.'}
+                {searchQuery
+                  ? `Tidak ada katalog yang cocok dengan kata kunci "${searchQuery}"`
+                  : canCreateStore === false
+                    ? 'Akun Anda saat ini dibatasi untuk membuat katalog baru karena terdapat katalog yang diblokir permanen.'
+                    : 'Akun Anda tetap aktif dan aman. Silakan daftarkan profil katalog baru menggunakan tombol di bawah untuk memulai etalase bisnis.'}
               </p>
+            </div>
+          )}
+
+          {/* Permanently Banned Catalogs Section (#3 & #2) */}
+          {Array.isArray(bannedStores) && bannedStores.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', marginTop: '0.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Ban size={15} style={{ color: '#e11d48' }} />
+                  <h4 style={{ margin: 0, fontSize: '0.86rem', fontWeight: 800, color: theme.isLight ? '#b91c1c' : '#fda4af', letterSpacing: '0.02em', textTransform: 'uppercase' }}>
+                    Katalog Diblokir Permanen ({bannedStores.length})
+                  </h4>
+                </div>
+                <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                  Ketuk kartu untuk membaca penjelasan &amp; jalur keberatan resmi
+                </span>
+              </div>
+
+              {bannedStores.map((bStore) => (
+                <div
+                  key={`banned-${bStore.id}-${bStore.slug}`}
+                  onClick={() => setSelectedBannedStore(bStore)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedBannedStore(bStore);
+                    }
+                  }}
+                  style={{
+                    padding: '1rem 1.25rem',
+                    borderRadius: '1rem',
+                    border: '1px solid rgba(225, 29, 72, 0.38)',
+                    backgroundColor: theme.isLight ? 'rgba(225, 29, 72, 0.05)' : 'rgba(225, 29, 72, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '1rem',
+                    flexWrap: 'wrap',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', minWidth: 0, flex: 1 }}>
+                    <div style={{
+                      width: '44px',
+                      height: '44px',
+                      borderRadius: '12px',
+                      backgroundColor: 'rgba(225, 29, 72, 0.16)',
+                      color: '#e11d48',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <Ban size={20} />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {bStore.store_title || bStore.slug}
+                        </strong>
+                        <span style={{
+                          fontSize: '0.66rem',
+                          fontWeight: 800,
+                          padding: '0.14rem 0.5rem',
+                          borderRadius: '4px',
+                          backgroundColor: 'rgba(225, 29, 72, 0.18)',
+                          border: '1px solid rgba(225, 29, 72, 0.35)',
+                          color: theme.isLight ? '#b91c1c' : '#fda4af',
+                          letterSpacing: '0.03em'
+                        }}>
+                          DIBLOKIR PERMANEN
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: theme.textMuted, marginTop: '0.2rem' }}>
+                        <span style={{ fontFamily: 'monospace' }}>@{bStore.slug}</span>
+                        {bStore.case_number ? ` • Kasus #${bStore.case_number}` : ''}
+                        {bStore.reason_label ? ` • ${bStore.reason_label}` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedBannedStore(bStore);
+                    }}
+                    style={{
+                      minHeight: '44px',
+                      padding: '0.5rem 0.95rem',
+                      borderRadius: '0.65rem',
+                      border: '1px solid rgba(225, 29, 72, 0.4)',
+                      backgroundColor: 'rgba(225, 29, 72, 0.12)',
+                      color: theme.isLight ? '#b91c1c' : '#fda4af',
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      flexShrink: 0
+                    }}
+                  >
+                    <Info size={14} />
+                    <span>Lihat Penjelasan</span>
+                  </button>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -696,13 +821,27 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
           }}
         >
           <div style={{ fontSize: '0.78rem', color: theme.textMuted, display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
-            <span>Butuh bantuan? Kunjungi</span>
-            <a href="/bantuan" target="_blank" rel="noreferrer" style={{ color: theme.isLight ? '#1d4ed8' : '#93c5fd', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', minHeight: '44px', padding: '0 0.2rem', fontWeight: 700 }}>Pusat Dukungan Catavor</a>
+            {canCreateStore === false ? (
+              <span style={{ color: theme.isLight ? '#b91c1c' : '#fda4af', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <Lock size={14} />
+                <span>Pembuatan katalog baru diblokir karena riwayat blokir permanen.</span>
+              </span>
+            ) : (
+              <>
+                <span>Butuh bantuan? Kunjungi</span>
+                <a href="/bantuan" target="_blank" rel="noreferrer" style={{ color: theme.isLight ? '#1d4ed8' : '#93c5fd', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', minHeight: '44px', padding: '0 0.2rem', fontWeight: 700 }}>Pusat Dukungan Catavor</a>
+              </>
+            )}
           </div>
 
           <button
             type="button"
-            onClick={onCreateNewStore}
+            disabled={canCreateStore === false}
+            title={canCreateStore === false ? 'Pembuatan katalog baru dinonaktifkan karena terdapat katalog yang diblokir permanen.' : undefined}
+            onClick={() => {
+              if (canCreateStore === false) return;
+              onCreateNewStore();
+            }}
             style={{
               minHeight: '44px',
               padding: '0.65rem 1.25rem',
@@ -712,20 +851,28 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
-              cursor: 'pointer',
+              cursor: canCreateStore === false ? 'not-allowed' : 'pointer',
               border: 'none',
-              backgroundColor: '#1d4ed8',
-              backgroundImage: theme.headerGradient,
+              backgroundColor: canCreateStore === false ? '#64748b' : '#1d4ed8',
+              backgroundImage: canCreateStore === false ? 'none' : theme.headerGradient,
               color: '#ffffff',
-              boxShadow: `0 4px 16px ${theme.primaryGlow}`,
+              opacity: canCreateStore === false ? 0.6 : 1,
+              boxShadow: canCreateStore === false ? 'none' : `0 4px 16px ${theme.primaryGlow}`,
               transition: 'all 0.18s ease'
             }}
           >
-            <Plus size={16} />
-            <span>Daftarkan Profil Katalog Baru</span>
+            {canCreateStore === false ? <Lock size={16} /> : <Plus size={16} />}
+            <span>{canCreateStore === false ? 'Buat Katalog Diblokir' : 'Daftarkan Profil Katalog Baru'}</span>
           </button>
         </div>
       </div>
+
+      <MerchantBannedExplanationModal
+        store={selectedBannedStore}
+        onClose={() => setSelectedBannedStore(null)}
+        device="tablet"
+        isDark={!theme.isLight}
+      />
     </div>
   );
 };

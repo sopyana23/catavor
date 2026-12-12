@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AuthenticatedProofImage } from '../../../../shared/finance/AuthenticatedProofImage';
 import { CouponPlanBadges } from '../../../../shared/finance/CouponPlanScopePicker';
 import { CouponFilters, FinanceNav, OrderFilters, PaymentModePicker } from '../../../../shared/finance/FinanceControls';
@@ -6,6 +6,8 @@ import { financeColors, resolvePickerFamilyState } from '../../../../shared/fina
 import { FinancePager } from '../../../../shared/finance/FinancePaging';
 import { GatewaySyncFeedbackBanner, UninitializedGatewayOrderNotice } from '../../../../shared/finance/GatewayCheckoutExperience';
 import { ManualPaymentSettingsPanel } from '../../../../shared/finance/ManualPaymentSettingsPanel';
+import { ImpactConfirmDialog } from '../../../../shared/admin/ImpactConfirmDialog';
+import { resolveStoreDisplayWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { formatPhoneNumber } from '../../utils/catalogConfig';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
 import { SafeImage } from '../../components/SafeImage';
@@ -142,6 +144,21 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
   togglingCouponCode,
   token,
 }) => {
+  const [isWideTablet, setIsWideTablet] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 880 : true
+  );
+  const [pendingFinanceAction, setPendingFinanceAction] = useState<{
+    order: any;
+    nextStatus: 'active' | 'pending_verification';
+  } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsWideTablet(window.innerWidth >= 880);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   return (
     (
             <div className="finance-workspace" style={{ ...financeColors(isDark, theme), display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%', overflow: 'hidden' }}>
@@ -467,7 +484,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                           <button
                                             type="button"
                                             disabled={actionLoadingOrder}
-                                            onClick={() => handleUpdateOrderStatus(ord.id, 'active')}
+                                            onClick={() => setPendingFinanceAction({ order: ord, nextStatus: 'active' })}
                                             style={{
                                               minHeight: '44px',
                                               padding: '0.25rem 0.65rem',
@@ -487,7 +504,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                           <button
                                             type="button"
                                             disabled={actionLoadingOrder}
-                                            onClick={() => handleUpdateOrderStatus(ord.id, 'pending_verification')}
+                                            onClick={() => setPendingFinanceAction({ order: ord, nextStatus: 'pending_verification' })}
                                             style={{
                                               minHeight: '44px',
                                               padding: '0.25rem 0.6rem',
@@ -613,7 +630,12 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                   )}
                                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                                     <span style={{ color: 'var(--text-muted)' }}>WhatsApp:</span>
-                                    <strong style={{ color: 'var(--text-primary)', textAlign: 'right' }}>{desc.customerPhone ? formatPhoneNumber(desc.customerPhone) : '-'}</strong>
+                                    <strong style={{ color: 'var(--text-primary)', textAlign: 'right' }}>
+                                      {(() => {
+                                        const wa = resolveStoreDisplayWhatsApp(desc.customerPhone);
+                                        return wa ? wa.displayText : (desc.customerPhone ? formatPhoneNumber(desc.customerPhone) : '-');
+                                      })()}
+                                    </strong>
                                   </div>
                                 </div>
 
@@ -923,30 +945,34 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                     </button>
                                   )}
 
-                                  {desc.customerPhone && (
-                                    <a
-                                      href={`https://wa.me/${desc.customerPhone.replace(/[^0-9]/g, '').replace(/^0/, '62')}`}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      style={{
-                                        minHeight: '44px',
-                                        padding: '0.55rem 0.9rem',
-                                        borderRadius: '0.6rem',
-                                        backgroundColor: 'var(--bg-card)',
-                                        border: '1px solid var(--border-light)',
-                                        color: 'var(--text-primary)',
-                                        fontSize: '0.76rem',
-                                        fontWeight: 700,
-                                        textDecoration: 'none',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '0.35rem'
-                                      }}
-                                    >
-                                      <Phone size={14} color="#10b981" />
-                                      <span>Hubungi WA Merchant</span>
-                                    </a>
-                                  )}
+                                  {(() => {
+                                    const wa = resolveStoreDisplayWhatsApp(desc.customerPhoneDigits || desc.customerPhone);
+                                    if (!wa) return null;
+                                    return (
+                                      <a
+                                        href={`https://wa.me/${wa.cleanDigits}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={{
+                                          minHeight: '44px',
+                                          padding: '0.55rem 0.9rem',
+                                          borderRadius: '0.6rem',
+                                          backgroundColor: 'var(--bg-card)',
+                                          border: '1px solid var(--border-light)',
+                                          color: 'var(--text-primary)',
+                                          fontSize: '0.76rem',
+                                          fontWeight: 700,
+                                          textDecoration: 'none',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '0.35rem'
+                                        }}
+                                      >
+                                        <Phone size={14} color="#10b981" />
+                                        <span>Hubungi WA Merchant</span>
+                                      </a>
+                                    );
+                                  })()}
                                 </div>
 
                                 {canManageFinance && (
@@ -955,7 +981,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                       <button
                                         type="button"
                                         disabled={actionLoadingOrder}
-                                        onClick={() => handleUpdateOrderStatus(selectedOrder.id, 'pending_verification')}
+                                        onClick={() => setPendingFinanceAction({ order: selectedOrder, nextStatus: 'pending_verification' })}
                                         style={{
                                           minHeight: '44px',
                                           padding: '0.55rem 0.95rem',
@@ -1010,7 +1036,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                                       <button
                                         type="button"
                                         disabled={actionLoadingOrder}
-                                        onClick={() => handleUpdateOrderStatus(selectedOrder.id, 'active')}
+                                        onClick={() => setPendingFinanceAction({ order: selectedOrder, nextStatus: 'active' })}
                                         style={{
                                           minHeight: '44px',
                                           padding: '0.55rem 1.15rem',
@@ -1842,165 +1868,204 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
 
                     return (
                       <div style={{
-                        backgroundColor: 'var(--bg-card)',
-                        borderRadius: '0.85rem',
-                        border: '1px solid var(--border-light)',
-                        overflow: 'hidden'
+                        display: 'grid',
+                        gridTemplateColumns: isWideTablet ? 'repeat(2, minmax(0, 1fr))' : '1fr',
+                        gap: '0.85rem'
                       }}>
-                        <div style={{ overflowX: 'auto' }}>
-                          <table className="finance-coupons" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', textAlign: 'left' }}>
-                            <thead>
-                              <tr style={{ backgroundColor: 'var(--bg-deep)', borderBottom: '1px solid var(--border-light)' }}>
-                                <th style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--text-muted)' }}>Kode Kupon</th>
-                                <th style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--text-muted)' }}>Deskripsi</th>
-                                <th style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--text-muted)' }}>Tipe &amp; Diskon</th>
-                                <th style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--text-muted)' }}>Pemakaian</th>
-                                <th style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--text-muted)' }}>Berlaku</th>
-                                <th style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--text-muted)' }}>Status</th>
-                                <th style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--text-muted)', textAlign: 'center' }}>Aksi</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {filtered.map((item: any) => {
-                                const isFree = item.type === 'free';
-                                const isExpired = item.expires_at && new Date(item.expires_at) < new Date();
-                                const isLimitReached = item.usage_limit > 0 && item.used_count >= item.usage_limit;
+                        {filtered.map((item: any) => {
+                          const isFree = item.type === 'free';
+                          const isExpired = item.expires_at && new Date(item.expires_at) < new Date();
+                          const isLimitReached = item.usage_limit > 0 && item.used_count >= item.usage_limit;
 
-                                return (
-                                  <tr key={item.id || item.code} style={{ borderBottom: '1px solid var(--border-light)' }}>
-                                    <td style={{ padding: '0.85rem 1rem' }}>
-                                      <span className="finance-field-label" aria-hidden="true">Kode kupon</span>
-                                      <span style={{ fontFamily: 'monospace', fontWeight: 900, fontSize: '0.88rem', color: 'var(--text-primary)', letterSpacing: '0.04em' }}>
-                                        {item.code}
-                                      </span>
-                                    </td>
-                                    <td style={{ padding: '0.85rem 1rem', color: 'var(--text-primary)', fontWeight: 600 }}>
-                                      <span className="finance-field-label" aria-hidden="true">Deskripsi</span>
-                                      <div>{item.label}</div>
-                                      <div style={{ marginTop: '0.35rem' }}>
-                                        <CouponPlanBadges
-                                          applicablePlans={item.applicable_plans}
-                                          plans={couponPlanOptions}
-                                          isDark={isDark}
-                                        />
-                                      </div>
-                                    </td>
-                                    <td style={{ padding: '0.85rem 1rem' }}>
-                                      <span className="finance-field-label" aria-hidden="true">Jenis dan diskon</span>
-                                      <span style={{
-                                        fontSize: '0.72rem',
-                                        fontWeight: 800,
-                                        padding: '0.2rem 0.6rem',
-                                        borderRadius: '999px',
-                                        backgroundColor: isFree ? 'rgba(16, 185, 129, 0.12)' : 'rgba(2, 132, 199, 0.12)',
-                                        color: isFree ? (isDark ? '#34d399' : '#047857') : (isDark ? '#38bdf8' : '#0369a1'),
-                                        border: isFree ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(2, 132, 199, 0.3)'
-                                      }}>
-                                        {isFree ? '100% GRATIS' : `Rp ${Number(item.discount || 0).toLocaleString('id-ID')}`}
-                                      </span>
-                                    </td>
-                                    <td style={{ padding: '0.85rem 1rem', color: 'var(--text-primary)' }}>
-                                      <span className="finance-field-label" aria-hidden="true">Pemakaian</span>
-                                      <strong>{item.used_count || 0}</strong> {item.usage_limit > 0 ? `/ ${item.usage_limit}` : <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>(Bebas)</span>}
-                                    </td>
-                                    <td style={{ padding: '0.85rem 1rem', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                                      <span className="finance-field-label" aria-hidden="true">Berlaku hingga</span>
+                          return (
+                            <div
+                              key={item.id || item.code}
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                borderRadius: '0.85rem',
+                                border: '1px solid var(--border-light)',
+                                padding: '1rem',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between',
+                                gap: '0.75rem',
+                                boxSizing: 'border-box'
+                              }}
+                            >
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                                {/* Card Top: Code + Status + Discount */}
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                  <span style={{
+                                    fontFamily: 'monospace',
+                                    fontWeight: 900,
+                                    fontSize: '0.94rem',
+                                    color: 'var(--text-primary)',
+                                    letterSpacing: '0.04em',
+                                    padding: '0.2rem 0.55rem',
+                                    borderRadius: '0.45rem',
+                                    backgroundColor: 'var(--bg-deep)',
+                                    border: '1px solid var(--border-light)'
+                                  }}>
+                                    {item.code}
+                                  </span>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                                    <span style={{
+                                      fontSize: '0.7rem',
+                                      fontWeight: 800,
+                                      padding: '0.2rem 0.55rem',
+                                      borderRadius: '999px',
+                                      backgroundColor: isFree ? 'rgba(16, 185, 129, 0.12)' : 'rgba(2, 132, 199, 0.12)',
+                                      color: isFree ? (isDark ? '#34d399' : '#047857') : (isDark ? '#38bdf8' : '#0369a1'),
+                                      border: isFree ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(2, 132, 199, 0.3)'
+                                    }}>
+                                      {isFree ? '100% GRATIS' : `Rp ${Number(item.discount || 0).toLocaleString('id-ID')}`}
+                                    </span>
+                                    <span style={{
+                                      fontSize: '0.68rem',
+                                      fontWeight: 800,
+                                      padding: '0.2rem 0.55rem',
+                                      borderRadius: '999px',
+                                      backgroundColor: !item.is_active ? 'rgba(239, 68, 68, 0.12)' : (isExpired || isLimitReached ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)'),
+                                      color: !item.is_active ? (isDark ? '#fca5a5' : '#b91c1c') : (isExpired || isLimitReached ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#34d399' : '#047857')),
+                                      border: !item.is_active ? '1px solid rgba(239, 68, 68, 0.25)' : (isExpired || isLimitReached ? '1px solid rgba(245, 158, 11, 0.25)' : '1px solid rgba(16, 185, 129, 0.25)')
+                                    }}>
+                                      {!item.is_active ? 'NONAKTIF' : (isExpired ? 'KEDALUWARSA' : (isLimitReached ? 'HABIS' : 'AKTIF'))}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Description & Plans */}
+                                <div>
+                                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.4 }}>
+                                    {item.label}
+                                  </div>
+                                  <div style={{ marginTop: '0.35rem' }}>
+                                    <CouponPlanBadges
+                                      applicablePlans={item.applicable_plans}
+                                      plans={couponPlanOptions}
+                                      isDark={isDark}
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Usage & Validity */}
+                                <div style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: '1fr 1fr',
+                                  gap: '0.5rem',
+                                  padding: '0.55rem 0.7rem',
+                                  borderRadius: '0.55rem',
+                                  backgroundColor: 'var(--bg-deep)',
+                                  border: '1px solid var(--border-light)',
+                                  fontSize: '0.74rem'
+                                }}>
+                                  <div>
+                                    <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)' }}>Pemakaian</div>
+                                    <div style={{ color: 'var(--text-primary)', fontWeight: 700, marginTop: '2px' }}>
+                                      <strong>{item.used_count || 0}</strong>{' '}
+                                      {item.usage_limit > 0 ? `/ ${item.usage_limit}` : <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>(Bebas)</span>}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)' }}>Berlaku Hingga</div>
+                                    <div style={{ color: 'var(--text-primary)', fontWeight: 700, marginTop: '2px' }}>
                                       {item.expires_at ? new Date(item.expires_at).toLocaleDateString('id-ID') : 'Permanen'}
-                                    </td>
-                                    <td style={{ padding: '0.85rem 1rem' }}>
-                                      <span className="finance-field-label" aria-hidden="true">Status</span>
-                                      <span style={{
-                                        fontSize: '0.7rem',
-                                        fontWeight: 800,
-                                        padding: '0.2rem 0.55rem',
-                                        borderRadius: '999px',
-                                        backgroundColor: !item.is_active ? 'rgba(239, 68, 68, 0.12)' : (isExpired || isLimitReached ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)'),
-                                        color: !item.is_active ? (isDark ? '#fca5a5' : '#b91c1c') : (isExpired || isLimitReached ? (isDark ? '#fbbf24' : '#92400e') : (isDark ? '#34d399' : '#047857')),
-                                        border: !item.is_active ? '1px solid rgba(239, 68, 68, 0.25)' : (isExpired || isLimitReached ? '1px solid rgba(245, 158, 11, 0.25)' : '1px solid rgba(16, 185, 129, 0.25)')
-                                      }}>
-                                        {!item.is_active ? 'NONAKTIF' : (isExpired ? 'KEDALUWARSA' : (isLimitReached ? 'HABIS' : 'AKTIF'))}
-                                      </span>
-                                    </td>
-                                    <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
-                                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                        <button
-                                          type="button"
-                                          aria-label={item.is_active ? `Nonaktifkan kupon ${item.code}` : `Aktifkan kupon ${item.code}`}
-                                          onClick={() => handleToggleCoupon(item.code)}
-                                          disabled={togglingCouponCode === item.code}
-                                          title={item.is_active ? 'Nonaktifkan kupon' : 'Aktifkan kupon'}
-                                          style={{
-                                            minHeight: '44px',
-                                            minWidth: '44px',
-                                            borderRadius: '0.45rem',
-                                            border: '1px solid var(--border-light)',
-                                            backgroundColor: item.is_active ? 'rgba(239, 68, 68, 0.08)' : 'rgba(16, 185, 129, 0.08)',
-                                            color: item.is_active ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#34d399' : '#047857'),
-                                            cursor: 'pointer',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center'
-                                          }}
-                                        >
-                                          <Power size={14} />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          aria-label={`Edit kupon ${item.code}`}
-                                          onClick={() => handleOpenEditCouponModal(item)}
-                                          title="Edit kupon"
-                                          style={{
-                                            minHeight: '44px',
-                                            minWidth: '44px',
-                                            borderRadius: '0.45rem',
-                                            border: '1px solid var(--border-light)',
-                                            backgroundColor: 'var(--bg-deep)',
-                                            color: 'var(--text-primary)',
-                                            cursor: 'pointer',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center'
-                                          }}
-                                        >
-                                          <Edit2 size={14} />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          aria-label={`Hapus kupon ${item.code}`}
-                                          onClick={() => {
-                                            setConfirmPortalAction({
-                                              title: 'Hapus Kupon Promosi?',
-                                              message: `Yakin ingin menghapus kupon "${item.code}" secara permanen?`,
-                                              confirmLabel: 'Ya, Hapus Kupon',
-                                              tone: 'danger',
-                                              onConfirm: () => handleDeleteCoupon(item.code)
-                                            });
-                                          }}
-                                          disabled={deletingCouponCode === item.code}
-                                          title="Hapus kupon"
-                                          style={{
-                                            minHeight: '44px',
-                                            minWidth: '44px',
-                                            borderRadius: '0.45rem',
-                                            border: '1px solid var(--border-light)',
-                                            backgroundColor: 'transparent',
-                                            color: isDark ? '#fca5a5' : '#b91c1c',
-                                            cursor: 'pointer',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center'
-                                          }}
-                                        >
-                                          <Trash2 size={14} />
-                                        </button>
-                                      </div>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Touch Action Footer */}
+                              <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.45rem',
+                                paddingTop: '0.55rem',
+                                borderTop: '1px dashed var(--border-light)'
+                              }}>
+                                <button
+                                  type="button"
+                                  aria-label={item.is_active ? `Nonaktifkan kupon ${item.code}` : `Aktifkan kupon ${item.code}`}
+                                  onClick={() => handleToggleCoupon(item.code)}
+                                  disabled={togglingCouponCode === item.code}
+                                  style={{
+                                    flex: 1,
+                                    minHeight: '44px',
+                                    padding: '0 0.7rem',
+                                    borderRadius: '0.55rem',
+                                    border: '1px solid var(--border-light)',
+                                    backgroundColor: item.is_active ? 'rgba(239, 68, 68, 0.08)' : 'rgba(16, 185, 129, 0.08)',
+                                    color: item.is_active ? (isDark ? '#fca5a5' : '#b91c1c') : (isDark ? '#34d399' : '#047857'),
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '0.35rem'
+                                  }}
+                                >
+                                  <Power size={14} />
+                                  <span>{item.is_active ? 'Nonaktifkan' : 'Aktifkan'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Edit kupon ${item.code}`}
+                                  onClick={() => handleOpenEditCouponModal(item)}
+                                  title="Edit kupon"
+                                  style={{
+                                    minHeight: '44px',
+                                    minWidth: '44px',
+                                    padding: '0 0.75rem',
+                                    borderRadius: '0.55rem',
+                                    border: '1px solid var(--border-light)',
+                                    backgroundColor: 'var(--bg-deep)',
+                                    color: 'var(--text-primary)',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '0.3rem'
+                                  }}
+                                >
+                                  <Edit2 size={14} />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Hapus kupon ${item.code}`}
+                                  onClick={() => {
+                                    setConfirmPortalAction({
+                                      title: 'Hapus Kupon Promosi?',
+                                      message: `Yakin ingin menghapus kupon "${item.code}" secara permanen?`,
+                                      confirmLabel: 'Ya, Hapus Kupon',
+                                      tone: 'danger',
+                                      onConfirm: () => handleDeleteCoupon(item.code)
+                                    });
+                                  }}
+                                  disabled={deletingCouponCode === item.code}
+                                  title="Hapus kupon"
+                                  style={{
+                                    minHeight: '44px',
+                                    minWidth: '44px',
+                                    borderRadius: '0.55rem',
+                                    border: '1px solid var(--border-light)',
+                                    backgroundColor: 'transparent',
+                                    color: isDark ? '#fca5a5' : '#b91c1c',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     );
                   })()}
@@ -2021,6 +2086,61 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
 </React.Suspense>
                 </div>
               )}
+
+              {/* High-Impact Confirmation Dialog for Approve/Activate & Reset Pending (#11) */}
+              {(() => {
+                const targetDesc = pendingFinanceAction ? describeSubscriptionOrder(pendingFinanceAction.order) : null;
+                const isApprove = pendingFinanceAction?.nextStatus === 'active';
+                return (
+                  <ImpactConfirmDialog
+                    open={Boolean(pendingFinanceAction)}
+                    device="tablet"
+                    isDark={isDark}
+                    tone={isApprove ? 'success' : 'warning'}
+                    title={isApprove ? 'Terima Pembayaran & Aktifkan Paket?' : 'Kembalikan Order ke Status Pending?'}
+                    subtitle={
+                      targetDesc
+                        ? `Invoice #${targetDesc.orderNumber} • ${targetDesc.storeName}`
+                        : ''
+                    }
+                    details={
+                      targetDesc
+                        ? [
+                            { label: 'Katalog', value: targetDesc.storeName },
+                            { label: 'Paket', value: targetDesc.planLabel, tone: 'success' },
+                            {
+                              label: 'Total Tagihan',
+                              value: targetDesc.finalAmount === 0 ? 'GRATIS (Rp 0)' : `Rp ${targetDesc.finalAmount.toLocaleString('id-ID')}`,
+                            },
+                            { label: 'Saluran', value: targetDesc.configBadge.shortLabel },
+                          ]
+                        : []
+                    }
+                    impactList={
+                      isApprove
+                        ? [
+                            'Paket langganan katalog langsung diaktifkan sesuai durasi paket terpilih.',
+                            'Lencana Terverifikasi Pro dan kuota Pro langsung terbuka pada etalase dan dashboard merchant.',
+                            'Notifikasi konfirmasi dikirim ke merchant dan dicatat pada audit trail keuangan.',
+                          ]
+                        : [
+                            'Status order dikembalikan ke antrean menunggu verifikasi bukti pembayaran.',
+                            'Staf keuangan dapat meninjau ulang bukti mutasi sebelum mengaktifkan atau menolak.',
+                            'Perubahan status dicatat pada audit trail keuangan.',
+                          ]
+                    }
+                    confirmLabel={isApprove ? 'Ya, Terima & Aktifkan' : 'Ya, Set Pending'}
+                    busy={Boolean(actionLoadingOrder)}
+                    onConfirm={async () => {
+                      if (!pendingFinanceAction) return;
+                      const { order, nextStatus } = pendingFinanceAction;
+                      await handleUpdateOrderStatus(order.id, nextStatus);
+                      setPendingFinanceAction(null);
+                    }}
+                    onCancel={() => setPendingFinanceAction(null)}
+                  />
+                );
+              })()}
             </div>
           )
   );

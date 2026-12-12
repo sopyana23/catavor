@@ -47,6 +47,10 @@ export function useTabletAuthSession(ctx: any) {
     const targetLoginUrl = customRedirectUrl || (isStaff || isPlatformAdminPath ? '/admin' : (activeSlug ? `/${activeSlug}/admin` : '/login'));
     clearClientAuthStorage(currentUser?.id);
     clearUserActiveSlug(currentUser?.id);
+    try {
+      localStorage.removeItem('catavor_banned_stores');
+      localStorage.removeItem('catavor_can_create_store');
+    } catch {}
     invalidateStoreProfileCache();
     setToken(null);
     setCurrentUser(null);
@@ -72,6 +76,10 @@ export function useTabletAuthSession(ctx: any) {
     broadcastAuthEvent({ type: 'LOGOUT', explicit: true });
     clearClientAuthStorage(currentUser?.id);
     clearUserActiveSlug(currentUser?.id);
+    try {
+      localStorage.removeItem('catavor_banned_stores');
+      localStorage.removeItem('catavor_can_create_store');
+    } catch {}
     invalidateStoreProfileCache();
     setToken(null);
     setCurrentUser(null);
@@ -142,6 +150,12 @@ export function useTabletAuthSession(ctx: any) {
     localStorage.setItem('catavor_user', JSON.stringify(json.user));
     const stores = Array.isArray(json.stores) ? json.stores.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted) : [];
     localStorage.setItem('catavor_stores', JSON.stringify(stores));
+    if (Array.isArray(json.banned_stores)) {
+      try { localStorage.setItem('catavor_banned_stores', JSON.stringify(json.banned_stores)); } catch { }
+    }
+    if (typeof json.can_create_store === 'boolean') {
+      try { localStorage.setItem('catavor_can_create_store', String(json.can_create_store)); } catch { }
+    }
     setToken(COOKIE_SESSION_MARKER);
     setCurrentUser(json.user);
     if (json.active_store?.store_theme || json.user?.store_theme) setStoreTheme(json.active_store?.store_theme || json.user?.store_theme);

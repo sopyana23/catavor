@@ -34,7 +34,8 @@ import { fetchPublicPlatformSettings } from '../../../shared/branding/platformBr
 import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { useLcpImagePreload } from '../../../shared/media/useLcpImagePreload';
 import { TabletPreviewBar } from './TabletPreviewBar';
-import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
+import { fetchStoreProfileDeduped, getLastStoreProfileError } from '../../../shared/store/storeProfileFetcher';
+import { PublicVerifiedBadge } from '../../../shared/compliance/PublicVerifiedBadge';
 import { decodeHtmlEntities } from '../../../shared/text/htmlEntities';
 import {
   Store as StoreIcon,
@@ -1294,12 +1295,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   }
 
   // -------------------------------------------------------------
-  // RENDER: Error / Not Found State
+  // RENDER: Error / Not Found / Banned State
   // -------------------------------------------------------------
   if (error || !settings) {
     const cleanHost = typeof window !== 'undefined' ? window.location.host : 'catavor.com';
     const cleanPath = typeof window !== 'undefined' ? window.location.pathname : `/${slug}`;
     const notFoundCopy = getNotFoundCopy({ storeSlug: slug, host: cleanHost, pathname: cleanPath });
+    const isStoreBannedPublic = getLastStoreProfileError(slug)?.code === 'STORE_BANNED';
     return (
       <div style={{
         minHeight: '100vh',
@@ -1389,32 +1391,42 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               letterSpacing: '0.04em',
               textTransform: 'uppercase'
             }}>
-              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e3a8a' }} />
-              {notFoundCopy.badge}
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: isStoreBannedPublic ? '#64748b' : '#1e3a8a' }} />
+              {isStoreBannedPublic ? 'Katalog Tidak Tersedia' : notFoundCopy.badge}
             </div>
 
             <div style={{
               width: '84px',
               height: '84px',
               borderRadius: '1.35rem',
-              backgroundColor: 'rgba(30, 58, 138, 0.05)',
-              border: '1px solid rgba(30, 58, 138, 0.12)',
-              color: '#1e3a8a',
+              backgroundColor: isStoreBannedPublic ? 'rgba(100, 116, 139, 0.08)' : 'rgba(30, 58, 138, 0.05)',
+              border: isStoreBannedPublic ? '1px solid rgba(100, 116, 139, 0.18)' : '1px solid rgba(30, 58, 138, 0.12)',
+              color: isStoreBannedPublic ? '#475569' : '#1e3a8a',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              {notFoundCopy.isCatalogContext ? <StoreIcon size={40} strokeWidth={1.75} /> : <Compass size={40} strokeWidth={1.75} />}
+              {isStoreBannedPublic
+                ? <ShieldAlert size={40} strokeWidth={1.75} />
+                : notFoundCopy.isCatalogContext
+                  ? <StoreIcon size={40} strokeWidth={1.75} />
+                  : <Compass size={40} strokeWidth={1.75} />}
             </div>
 
             <div>
               <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 0.5rem 0', color: '#0f172a', letterSpacing: '-0.02em' }}>
-                {notFoundCopy.title}
+                {isStoreBannedPublic ? 'Katalog Tidak Lagi Tersedia' : notFoundCopy.title}
               </h2>
               <p style={{ fontSize: '0.9rem', color: '#64748b', maxWidth: '440px', lineHeight: 1.6, margin: 0 }}>
-                {notFoundCopy.prefix}
-                <strong style={{ color: '#0f172a' }}>{notFoundCopy.highlightTarget}</strong>
-                {notFoundCopy.suffix}
+                {isStoreBannedPublic ? (
+                  'Katalog ini tidak lagi tersedia di Catavor.'
+                ) : (
+                  <>
+                    {notFoundCopy.prefix}
+                    <strong style={{ color: '#0f172a' }}>{notFoundCopy.highlightTarget}</strong>
+                    {notFoundCopy.suffix}
+                  </>
+                )}
               </p>
             </div>
 
@@ -1686,6 +1698,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     <Info size={15} />
                     <span>Tentang Kami</span>
                   </button>
+                  <PublicVerifiedBadge
+                    isVerified={Boolean((settings as any)?.is_verified || (settings as any)?.has_verified_badge)}
+                    size="md"
+                  />
                 </nav>
               );
             }
@@ -1732,6 +1748,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 }}>
                   Platform Katalog
                 </span>
+                <PublicVerifiedBadge
+                  isVerified={Boolean((settings as any)?.is_verified || (settings as any)?.has_verified_badge)}
+                  size="md"
+                />
               </div>
             );
           })()}
@@ -2054,7 +2074,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               </div>
 
               <div className="tablet-storefront-hero-meta" style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <h1 className="tablet-storefront-hero-title" style={{
                     fontSize: isTabletMini ? '1.25rem' : '1.45rem',
                     fontWeight: 800,
@@ -2065,6 +2085,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   }}>
                     {settings.store_title || 'Katalog Resmi'}
                   </h1>
+                  <PublicVerifiedBadge
+                    isVerified={Boolean((settings as any)?.is_verified || (settings as any)?.has_verified_badge)}
+                    size="md"
+                  />
                 </div>
 
                 <p style={{
@@ -2252,7 +2276,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       })()}
 
       {/* 3. Suspended Catalog State */}
-      {isStoreSuspended && (
+      {isStoreSuspended && (() => {
+        const isDormancySuspend = String((settings as any)?.suspension_reason || '').toLowerCase() === 'dormancy';
+        const appealSlug = settings?.slug || slug || '';
+        const appealLoginHref = `/login?redirect=${encodeURIComponent(`/${appealSlug}/admin/help`)}`;
+        return (
         <section style={{ maxWidth: '1024px', margin: '2rem auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
           <div style={{
             padding: '3rem 2rem',
@@ -2272,14 +2300,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               width: '68px',
               height: '68px',
               borderRadius: '50%',
-              backgroundColor: 'rgba(225, 29, 72, 0.08)',
-              border: '1px solid rgba(225, 29, 72, 0.2)',
+              backgroundColor: isDormancySuspend ? 'rgba(245, 158, 11, 0.1)' : 'rgba(225, 29, 72, 0.08)',
+              border: isDormancySuspend ? '1px solid rgba(245, 158, 11, 0.25)' : '1px solid rgba(225, 29, 72, 0.2)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#e11d48'
+              color: isDormancySuspend ? '#d97706' : '#e11d48'
             }}>
-              <ShieldAlert size={34} />
+              {isDormancySuspend ? <Clock size={34} /> : <ShieldAlert size={34} />}
             </div>
             <div>
               <div style={{
@@ -2288,26 +2316,53 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 gap: '0.4rem',
                 padding: '0.25rem 0.8rem',
                 borderRadius: '20px',
-                backgroundColor: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
-                border: '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
-                color: 'var(--status-closed-text, #991b1b)',
+                backgroundColor: isDormancySuspend ? 'rgba(245, 158, 11, 0.12)' : 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+                border: isDormancySuspend ? '1px solid rgba(245, 158, 11, 0.3)' : '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))',
+                color: isDormancySuspend ? '#b45309' : 'var(--status-closed-text, #991b1b)',
                 fontSize: '0.74rem',
                 fontWeight: 800,
                 textTransform: 'uppercase',
                 marginBottom: '0.75rem'
               }}>
-                Status: Ditangguhkan Sementara
+                {isDormancySuspend ? 'Status: Nonaktif Sementara' : 'Status: Ditangguhkan Sementara'}
               </div>
               <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-                Profil Katalog Sedang Ditangguhkan Sementara
+                {isDormancySuspend
+                  ? 'Katalog Sedang Nonaktif Sementara'
+                  : 'Profil Katalog Sedang Ditangguhkan Sementara'}
               </h3>
               <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
-                Akses publik ke katalog ini dinonaktifkan sementara oleh Tim Kepatuhan platform sehubungan dengan proses peninjauan kebijakan komunitas.
+                {isDormancySuspend
+                  ? 'Katalog ini sedang dinonaktifkan sementara karena tidak ada aktivitas selama beberapa waktu. Pemilik katalog dapat mengaktifkannya kembali kapan saja melalui dashboard.'
+                  : 'Akses publik ke katalog ini tidak tersedia untuk sementara waktu karena proses peninjauan kebijakan platform.'}
               </p>
             </div>
+            {appealSlug && (
+              <a
+                href={appealLoginHref}
+                style={{
+                  minHeight: '44px',
+                  padding: '0.55rem 1.2rem',
+                  borderRadius: '0.65rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-deep)',
+                  color: 'var(--primary-strong, var(--primary))',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem'
+                }}
+              >
+                <span>Ini toko saya? Masuk untuk banding</span>
+              </a>
+            )}
           </div>
         </section>
-      )}
+        );
+      })()}
 
       {/* 4. TAB CONTENT: TENTANG KAMI (PARITY WITH DESKTOP + TABLET RESPONSIVE ADAPTATION) */}
       {/* 4. TAB CONTENT: TENTANG KAMI (LAZY CHUNK) */}

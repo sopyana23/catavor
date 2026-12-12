@@ -283,7 +283,7 @@ export async function request<T = any>(
     if (activeRes.status === 403) {
       let data: any = {};
       try { data = await activeRes.json(); } catch {}
-      if (data?.code === 'STORE_BANNED_SWITCH_REQUIRED') {
+      if (data?.code === 'STORE_BANNED_SWITCH_REQUIRED' || data?.code === 'STORE_BANNED') {
         notifyStoreBanned({
           message: data?.message,
           bannedSlug: data?.banned_slug || slug || getActiveStoreSlug() || undefined
@@ -583,7 +583,8 @@ export const apiClient = {
   dedupe: deduplicatedGet,
   swr: swrGet,
   invalidate: invalidateCache,
-  onUnauthorized: onApiUnauthorized
+  onUnauthorized: onApiUnauthorized,
+  onStoreBanned: onApiStoreBanned
 };
 
 /**
@@ -750,6 +751,18 @@ export function setupGlobalAuthInterceptor() {
         const msg = formatUnauthorizedSessionMessage(data?.message, data?.code);
         notifyUnauthorized(msg);
       }
+    }
+
+    if (res.status === 403 && isSameOriginApiUrl(urlStr)) {
+      try {
+        const data = await res.clone().json();
+        if (data?.code === 'STORE_BANNED' || data?.code === 'STORE_BANNED_SWITCH_REQUIRED') {
+          notifyStoreBanned({
+            message: data?.message,
+            bannedSlug: data?.banned_slug || getActiveStoreSlug() || undefined
+          });
+        }
+      } catch {}
     }
 
     return res;

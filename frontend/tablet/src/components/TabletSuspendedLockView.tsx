@@ -16,6 +16,10 @@ import type { CatalogStoreItem } from './StoreChooserModal';
 const TabletHelpdeskView = React.lazy(() => import('./TabletHelpdeskView').then(m => ({ default: m.TabletHelpdeskView })));
 const StoreChooserModal = React.lazy(() => import('./StoreChooserModal').then(m => ({ default: m.StoreChooserModal })));
 import { SwipeableToast, type ToastItem } from './SwipeableToast';
+import {
+  MerchantSuspendTimelineCard,
+  type BannedStoreSummary,
+} from '../../../shared/compliance/MerchantComplianceComponents';
 
 export interface TabletSuspendedLockViewProps {
   token: string;
@@ -43,6 +47,8 @@ export interface TabletSuspendedLockViewProps {
   adminDataTheme?: 'admin-light' | 'admin-dark';
   onToggleAdminTheme?: () => void;
   isUserStoresLoading?: boolean;
+  bannedStores?: BannedStoreSummary[];
+  canCreateStore?: boolean;
 }
 
 export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = ({
@@ -70,7 +76,9 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
   isDarkAdmin = false,
   adminDataTheme = 'admin-light',
   onToggleAdminTheme,
-  isUserStoresLoading = false
+  isUserStoresLoading = false,
+  bannedStores = [],
+  canCreateStore = true,
 }) => {
   const suspensionCaseId = `SUSP-${storeSettings.id || '0'}-${(storeSlug || 'CAT').toUpperCase().slice(0, 8)}`;
   const isModerationViolation = storeSettings.suspension_reason === 'moderation_violation';
@@ -357,6 +365,11 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
               </div>
             </div>
 
+            <MerchantSuspendTimelineCard
+              storeSlug={storeSettings?.slug || storeSlug}
+              isDark={isDarkAdmin}
+            />
+
             <div style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
@@ -407,6 +420,11 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                 </p>
               </div>
             </div>
+
+            <MerchantSuspendTimelineCard
+              storeSlug={storeSettings?.slug || storeSlug}
+              isDark={isDarkAdmin}
+            />
 
             <div style={{
               paddingTop: '0.75rem',
@@ -515,6 +533,8 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
             switchingSlug={switchingSlug}
             activeTheme={adminDataTheme}
             loading={isUserStoresLoading}
+            bannedStores={bannedStores}
+            canCreateStore={canCreateStore}
           />
         </React.Suspense>
       )}

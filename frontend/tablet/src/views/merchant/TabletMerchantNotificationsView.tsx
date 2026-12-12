@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { FormattedText } from '../../components/FormattedText';
 import { TabletSegmentedPagination } from '../../components/TabletSegmentedPagination';
-import { normalizeNotification } from '../../utils/notificationHelpers';
+import { classifyMerchantNotificationBucket, normalizeNotification } from '../../utils/notificationHelpers';
 import { safeOpenUrl } from '../../utils/urlSecurity';
-import { ArrowRight, Bell, CheckCheck, CheckCircle, ChevronLeft, ChevronRight, Edit3, ExternalLink, FileText, Layers, MessageSquare, RefreshCw, Scale, Search, ShieldAlert, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bell, CheckCheck, CheckCircle, ChevronLeft, ChevronRight, Edit3, ExternalLink, FileText, Layers, MessageSquare, RefreshCw, Scale, Search, ShieldAlert, Store as StoreIcon, Trash2, X } from 'lucide-react';
 
 export interface TabletMerchantNotificationsViewProps {
   fetchNotifications: any;
@@ -70,6 +70,37 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
   storeSlug,
   totalNotifUnread,
 }) => {
+  const isSearchActive = Boolean(String(notifSearchQuery || '').trim() || String(notifDebouncedSearch || '').trim());
+  const searchScopedCounts = useMemo(() => {
+    if (!isSearchActive) return null;
+    const list = Array.isArray(notifications) ? notifications : [];
+    let unread = 0;
+    let read = 0;
+    let security = 0;
+    let support = 0;
+    let billing = 0;
+    let system = 0;
+    for (const item of list) {
+      const isRead = Boolean(item?.read ?? item?.is_read);
+      if (isRead) read++;
+      else unread++;
+      const bucket = classifyMerchantNotificationBucket(item);
+      if (bucket === 'security') security++;
+      else if (bucket === 'support') support++;
+      else if (bucket === 'billing') billing++;
+      else system++;
+    }
+    return {
+      all: notifFilteredTotal ?? list.length,
+      unread,
+      read,
+      security,
+      support,
+      billing,
+      system,
+    };
+  }, [isSearchActive, notifications, notifFilteredTotal]);
+
   return (
     (
           <div style={{
@@ -711,13 +742,13 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
 
                   <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
                     {[
-                      { key: 'all', label: 'Semua', count: notifTotal || notifications.length },
-                      { key: 'unread', label: 'Belum Dibaca', count: notifUnreadCount, badgeColor: '#ef4444', badgeText: 'var(--status-danger-text, #b91c1c)' },
-                      { key: 'security', label: 'Keamanan', count: notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
-                      { key: 'support', label: 'Bantuan', count: notifSupportCount, badgeColor: '#0284c7', badgeText: 'var(--status-info-text, #0369a1)' },
-                      { key: 'billing', label: 'Tagihan', count: notifBillingCount, badgeColor: '#b45309', badgeText: 'var(--status-warning-text, #b45309)' },
-                      { key: 'system', label: 'Info & Panduan', count: notifSystemCount },
-                      { key: 'read', label: 'Terbaca', count: notifReadCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' }
+                      { key: 'all', label: 'Semua', count: searchScopedCounts ? searchScopedCounts.all : (notifTotal || notifications.length) },
+                      { key: 'unread', label: 'Belum Dibaca', count: searchScopedCounts ? searchScopedCounts.unread : notifUnreadCount, badgeColor: '#ef4444', badgeText: 'var(--status-danger-text, #b91c1c)' },
+                      { key: 'security', label: 'Keamanan', count: searchScopedCounts ? searchScopedCounts.security : notifSecurityCount, badgeColor: '#f43f5e', badgeText: 'var(--status-danger-text, #b91c1c)' },
+                      { key: 'support', label: 'Bantuan', count: searchScopedCounts ? searchScopedCounts.support : notifSupportCount, badgeColor: '#0284c7', badgeText: 'var(--status-info-text, #0369a1)' },
+                      { key: 'billing', label: 'Tagihan', count: searchScopedCounts ? searchScopedCounts.billing : notifBillingCount, badgeColor: '#b45309', badgeText: 'var(--status-warning-text, #b45309)' },
+                      { key: 'system', label: 'Info & Panduan', count: searchScopedCounts ? searchScopedCounts.system : notifSystemCount },
+                      { key: 'read', label: 'Terbaca', count: searchScopedCounts ? searchScopedCounts.read : notifReadCount, badgeColor: '#10b981', badgeText: 'var(--status-success-text, #065f46)' }
                     ].map(f => {
                       const isActive = notifFilter === f.key;
                       return (
@@ -884,6 +915,23 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                               }}>
                                 {isBannedNotif ? 'KEAMANAN • SANKSI' : norm.category}
                               </span>
+                              {(rawNotif.store_title || rawNotif.store_slug) && (
+                                <span style={{
+                                  fontSize: '0.66rem',
+                                  fontWeight: 700,
+                                  padding: '0.12rem 0.5rem',
+                                  borderRadius: '0.35rem',
+                                  color: 'var(--text-secondary)',
+                                  backgroundColor: 'var(--bg-deep)',
+                                  border: '1px solid var(--border-light)',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.25rem'
+                                }}>
+                                  <StoreIcon size={11} />
+                                  <span>{rawNotif.store_title || `@${rawNotif.store_slug}`}</span>
+                                </span>
+                              )}
                             </div>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

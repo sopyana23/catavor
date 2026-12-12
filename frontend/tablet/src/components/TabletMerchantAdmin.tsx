@@ -9,13 +9,19 @@ import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHe
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
-import { fetchStoreProfileDeduped, invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
+import { fetchStoreProfileDeduped, getLastStoreProfileError, invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import {
   hasPendingCatalogChooserNotice,
   purgeDeletedCatalogClientState,
   readCatalogChooserNotice,
+  saveCatalogChooserNotice,
   type CatalogChooserNotice,
 } from '../../../shared/store/catalogLifecycleSync';
+import {
+  MerchantComplianceWidget,
+  type BannedStoreSummary,
+} from '../../../shared/compliance/MerchantComplianceComponents';
+import { onApiStoreBanned } from '../utils/apiClient';
 import { isCatalogChooserRoute, RESERVED_SLUGS } from '../utils/tabletRouteHelpers';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { DEFAULT_IMAGE_FOCUS, isProductFeatured, normalizeImageFocus, resolvePrimaryImageFocus, resolveProductPromoDisplay } from '../../../shared/catalog/productFocusAndPromo';
@@ -47,7 +53,7 @@ import { appendViewParam, trySilentCookieRefresh } from '../utils/authSync';
 import { useModalBackHandler } from '../utils/navigation';
 import { createAuthFetch, isTokenExpired } from '../utils/auth';
 import { isPlatformAdmin } from '../utils/rbac';
-import { parseModerationCase, extractTicketFromNotif } from '../utils/notificationHelpers';
+import { classifyMerchantNotificationBucket, parseModerationCase, extractTicketFromNotif } from '../utils/notificationHelpers';
 import { SharedNotificationDeleteDialog } from '../../../shared/broadcast/SharedNotificationDeleteDialog';
 import type { PendingNotificationDeleteAction } from '../../../shared/broadcast/notificationDeleteConfirm';
 import { getItemTypeFormConfig, getAvailabilityStatusOptions, parseWAContacts } from '../utils/catalogConfig';
@@ -405,6 +411,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   // Store Chooser & Switcher Modal State (Tablet Native)
   const [showStoreChooserModal, setShowStoreChooserModal] = useState<boolean>(() => {
+    let hasBannedCached = false;
+    try {
+      const rawBanned = localStorage.getItem('catavor_banned_stores');
+      const parsedBanned = rawBanned ? JSON.parse(rawBanned) : [];
+      hasBannedCached = Array.isArray(parsedBanned) && parsedBanned.length > 0;
+    } catch {}
     try {
       const saved = localStorage.getItem('catavor_stores');
       let parsed = saved ? JSON.parse(saved) : [];
@@ -419,7 +431,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           }
         }
       }
-      if (!hasPendingCatalogChooserNotice() && Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.slug) return false;
+      if (!hasPendingCatalogChooserNotice() && !hasBannedCached && Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.slug) return false;
     } catch {}
     if (initialOpenStoreChooser) {
       try {
@@ -430,7 +442,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             parsed = (currentUser as any).stores;
           }
         }
-        if (!hasPendingCatalogChooserNotice() && Array.isArray(parsed) && parsed.length === 1) return false;
+        if (!hasPendingCatalogChooserNotice() && !hasBannedCached && Array.isArray(parsed) && parsed.length === 1) return false;
       } catch {}
       return true;
     }
@@ -445,7 +457,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               parsed = (currentUser as any).stores;
             }
           }
-          if (!hasPendingCatalogChooserNotice() && Array.isArray(parsed) && parsed.length === 1) return false;
+          if (!hasPendingCatalogChooserNotice() && !hasBannedCached && Array.isArray(parsed) && parsed.length === 1) return false;
         } catch {}
         return true;
       }
@@ -453,6 +465,24 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     return false;
   });
   const [storeChooserComplianceAlert, setStoreChooserComplianceAlert] = useState<CatalogChooserNotice | null>(() => readCatalogChooserNotice());
+  const [bannedStores, setBannedStores] = useState<BannedStoreSummary[]>(() => {
+    try {
+      const raw = localStorage.getItem('catavor_banned_stores');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [canCreateStore, setCanCreateStore] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem('catavor_can_create_store');
+      if (raw === 'false') return false;
+      return true;
+    } catch {
+      return true;
+    }
+  });
   const [isFirstTimeLogin, setIsFirstTimeLogin] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const hasNotice = hasPendingCatalogChooserNotice();
@@ -499,11 +529,15 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const createStoreSlugChecking = shouldCheckCreateStoreSlug && createStoreSlugResult?.slug !== cleanCreateStoreSlug;
 
   const handleOpenCreateStoreFromChooser = useCallback(() => {
+    if (!canCreateStore) {
+      showToast('Pembuatan katalog baru diblokir karena akun memiliki katalog yang diblokir permanen.', 'error');
+      return;
+    }
     returnToChooserAfterCreateRef.current = true;
     setCreateStoreError(null);
     setCreateStoreFieldErrors({});
     setShowCreateStoreModal(true);
-  }, []);
+  }, [canCreateStore, showToast]);
 
   const handleCloseCreateStoreModal = useCallback(() => {
     if (createStoreLoading) return;
@@ -558,7 +592,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   const currentUserId = currentUser?.id;
-  const recoverMissingTabletAdminStore = useCallback(async (missingSlug: string) => {
+  const recoverMissingTabletAdminStore = useCallback(async (missingSlug: string, explicitBannedMessage?: string) => {
     const cleanMissing = (missingSlug || '').trim();
     if (!cleanMissing || RESERVED_SLUGS.includes(cleanMissing.toLowerCase())) return;
     if (missingStoreRecoveringRef.current) return;
@@ -577,12 +611,40 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         const vData = await verifyRes.json().catch(() => ({}));
         if (vData?.success && !isPlatformAdmin(vData?.user)) {
           const remaining = Array.isArray(vData.stores) ? vData.stores : [];
+          const bannedList: BannedStoreSummary[] = Array.isArray(vData.banned_stores) ? vData.banned_stores : [];
+          const canCreate = typeof vData.can_create_store === 'boolean' ? vData.can_create_store : bannedList.length === 0;
+          setBannedStores(bannedList);
+          setCanCreateStore(canCreate);
+          try {
+            localStorage.setItem('catavor_banned_stores', JSON.stringify(bannedList));
+            localStorage.setItem('catavor_can_create_store', String(canCreate));
+          } catch {}
+
+          const matchedBanned = bannedList.find(
+            (b) => String(b?.slug || '').toLowerCase() === cleanMissing.toLowerCase()
+          );
+          const lastErr = getLastStoreProfileError(cleanMissing);
+          const isBannedStore = Boolean(matchedBanned || explicitBannedMessage || lastErr?.code === 'STORE_BANNED');
+
           purgeDeletedCatalogClientState({
             deletedSlug: cleanMissing,
             remainingStores: remaining,
             userId: vData?.user?.id || currentUserId,
             reason: 'not_found',
           });
+          if (isBannedStore) {
+            const officialMsg =
+              explicitBannedMessage ||
+              (matchedBanned?.official_reason
+                ? `Katalog "${matchedBanned.store_title || cleanMissing}" telah dinonaktifkan permanen oleh Tim Kepatuhan. Alasan: ${matchedBanned.official_reason}`
+                : lastErr?.message || `Profil katalog @${cleanMissing} telah dinonaktifkan permanen oleh Tim Kepatuhan platform.`);
+            saveCatalogChooserNotice({
+              type: 'banned',
+              bannedSlug: cleanMissing,
+              title: matchedBanned?.store_title,
+              message: officialMsg,
+            });
+          }
           invalidateStoreProfileCache(cleanMissing);
           window.location.replace(appendViewParam('/catalogs'));
           return;
@@ -591,6 +653,28 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     } catch {}
     missingStoreRecoveringRef.current = false;
   }, [currentUserId, onUnauthorized]);
+
+  useEffect(() => {
+    const unsubscribe = onApiStoreBanned((payload) => {
+      const bannedSlug = (payload?.bannedSlug || storeSlug || '').trim();
+      const bannedMsg =
+        payload?.message ||
+        `Profil katalog ${bannedSlug ? `@${bannedSlug}` : 'Anda'} telah dinonaktifkan permanen oleh Tim Kepatuhan platform.`;
+      if (bannedSlug && !RESERVED_SLUGS.includes(bannedSlug.toLowerCase())) {
+        void recoverMissingTabletAdminStore(bannedSlug, bannedMsg);
+      } else {
+        const notice: CatalogChooserNotice = {
+          type: 'banned',
+          bannedSlug: bannedSlug || undefined,
+          message: bannedMsg,
+        };
+        saveCatalogChooserNotice(notice);
+        setStoreChooserComplianceAlert(notice);
+        setShowStoreChooserModal(true);
+      }
+    });
+    return () => unsubscribe();
+  }, [storeSlug, recoverMissingTabletAdminStore]);
 
   const tabletUserStoresInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
   const tabletUserStoresLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
@@ -646,8 +730,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             created_at: st.created_at
           }));
           setUserStores(mapped);
+          const nextBanned: BannedStoreSummary[] = Array.isArray(data.banned_stores) ? data.banned_stores : [];
+          const nextCanCreate = typeof data.can_create_store === 'boolean' ? data.can_create_store : nextBanned.length === 0;
+          setBannedStores(nextBanned);
+          setCanCreateStore(nextCanCreate);
           try {
             localStorage.setItem('catavor_stores', JSON.stringify(mapped));
+            localStorage.setItem('catavor_banned_stores', JSON.stringify(nextBanned));
+            localStorage.setItem('catavor_can_create_store', String(nextCanCreate));
           } catch {}
           const currentStore = mapped.find((s: CatalogStoreItem) => s.slug.toLowerCase() === storeSlug.toLowerCase());
           if (currentStore) {
@@ -1851,7 +1941,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             if (raw) storesList = JSON.parse(raw);
           } catch {}
         }
-        if (!pendingNotice && !hasPendingCatalogChooserNotice() && Array.isArray(storesList) && storesList.length === 1 && storesList[0]?.slug) {
+        let hasBannedCached = false;
+        try {
+          const rawBanned = localStorage.getItem('catavor_banned_stores');
+          const parsedBanned = rawBanned ? JSON.parse(rawBanned) : [];
+          hasBannedCached = Array.isArray(parsedBanned) && parsedBanned.length > 0;
+        } catch {}
+        if (!pendingNotice && !hasPendingCatalogChooserNotice() && !hasBannedCached && Array.isArray(storesList) && storesList.length === 1 && storesList[0]?.slug) {
           const singleSlug = storesList[0].slug;
           try {
             localStorage.setItem('catavor_active_slug', singleSlug);
@@ -2870,12 +2966,21 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   if (!existed.read) setNotifUnreadCount(c => Math.max(0, c - 1));
                   else setNotifReadCount(c => Math.max(0, c - 1));
                   setNotifTotal(c => Math.max(0, c - 1));
+                  const delBucket = classifyMerchantNotificationBucket(existed);
+                  if (delBucket === 'security') setNotifSecurityCount(c => Math.max(0, c - 1));
+                  else if (delBucket === 'support') setNotifSupportCount(c => Math.max(0, c - 1));
+                  else if (delBucket === 'billing') setNotifBillingCount(c => Math.max(0, c - 1));
+                  else setNotifSystemCount(c => Math.max(0, c - 1));
                 }
                 return prev.filter(n => String(n.id) !== delId);
               });
               setSelectedNotif((prev: any) => (prev && String(prev.id) === delId ? null : prev));
             } else if (payload && payload.notification) {
               const newNotif = payload.notification;
+              const notifStoreSlug = String(newNotif.store_slug || newNotif.store?.slug || payload.store_slug || '').trim().toLowerCase();
+              if (notifStoreSlug && currentSlug && notifStoreSlug !== currentSlug) {
+                return;
+              }
               const notifIdStr = String(newNotif.id || '');
               if (notifIdStr && recentNotifIds.has(notifIdStr)) {
                 return;
@@ -2894,6 +2999,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 if (!isAlreadyPresent) {
                   setNotifUnreadCount(c => c + 1);
                   setNotifTotal(c => c + 1);
+                  const bucket = classifyMerchantNotificationBucket(newNotif);
+                  if (bucket === 'security') setNotifSecurityCount(c => c + 1);
+                  else if (bucket === 'support') setNotifSupportCount(c => c + 1);
+                  else if (bucket === 'billing') setNotifBillingCount(c => c + 1);
+                  else setNotifSystemCount(c => c + 1);
                 }
                 return [newNotif, ...filtered];
               });
@@ -3310,6 +3420,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   interface TabletNavItem {
     key: string;
     label: string;
+    shortLabel?: string;
     icon: any;
     badge?: string;
     badgeColor?: string;
@@ -3321,31 +3432,32 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     {
       title: 'Katalog & Inventaris',
       items: [
-        { key: 'items', label: 'Daftar Item Katalog', icon: Package },
-        { key: 'categories', label: 'Kategori Etalase', icon: FolderTree }
+        { key: 'items', label: 'Daftar Item Katalog', shortLabel: 'Item', icon: Package },
+        { key: 'categories', label: 'Kategori Etalase', shortLabel: 'Kategori', icon: FolderTree }
       ]
     },
     {
       title: 'Performa & Bisnis',
       items: [
-        { key: 'analytics', label: 'Statistik & Trafik', icon: BarChart3 },
-        ...(FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? [{ key: 'ads', label: 'Promosi & Iklan', icon: Megaphone }] : [])
+        { key: 'analytics', label: 'Statistik & Trafik', shortLabel: 'Statistik', icon: BarChart3 },
+        ...(FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? [{ key: 'ads', label: 'Promosi & Iklan', shortLabel: 'Iklan', icon: Megaphone }] : [])
       ]
     },
     {
       title: 'Pengaturan & Akun',
       items: [
-        { key: 'settings', label: 'Pengaturan Katalog', icon: SlidersHorizontal },
+        { key: 'settings', label: 'Pengaturan Katalog', shortLabel: 'Toko', icon: SlidersHorizontal },
         {
           key: 'subscription',
           label: 'Paket & Kuota',
+          shortLabel: 'Paket',
           icon: Crown,
           badge: quota?.plan?.badge_label || (quota?.plan?.code === 'pro_business' ? 'PRO BISNIS' : quota?.plan?.code === 'pro_starter' ? 'STARTER' : quota?.plan ? 'GRATIS' : undefined),
           badgeColor: (quota?.plan?.code === 'free' || !quota?.plan) ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)',
           badgeTextColor: (quota?.plan?.code === 'free' || !quota?.plan) ? 'var(--status-warning-text, #92400e)' : 'var(--primary-strong, var(--primary))',
           showDotInRail: false
         },
-        { key: 'profile', label: 'Akun & Keamanan', icon: ShieldCheck }
+        { key: 'profile', label: 'Akun & Keamanan', shortLabel: 'Akun', icon: ShieldCheck }
       ]
     },
     {
@@ -3354,6 +3466,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         {
           key: 'help',
           label: 'Pusat Bantuan & Tiket',
+          shortLabel: 'Bantuan',
           icon: HelpCircle,
           badge: totalHelpUnread > 0 ? `${totalHelpUnread} Baru` : undefined,
           badgeColor: 'rgba(239, 68, 68, 0.2)',
@@ -3363,11 +3476,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         {
           key: 'policies',
           label: 'Ketentuan & Kebijakan',
+          shortLabel: 'Aturan',
           icon: Scale
         },
         {
           key: 'notifications',
           label: 'Pusat Notifikasi',
+          shortLabel: 'Notif',
           icon: Bell,
           badge: totalNotifUnread > 0 ? String(totalNotifUnread) : undefined,
           badgeColor: '#ef4444',
@@ -3426,10 +3541,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             extendingActivity={extendingActivity}
             onUpdateUnreadCount={(cnt) => setSupportUnreadCount(cnt)}
             isUserStoresLoading={isUserStoresLoading}
+            bannedStores={bannedStores}
+            canCreateStore={canCreateStore}
           />
           {showCreateStoreModal && (
             <TabletMerchantOverlayModals
               adminDataTheme={adminDataTheme}
+              bannedStores={bannedStores}
+              canCreateStore={canCreateStore}
               confirmDeleteProduct={null}
               createStoreError={createStoreError}
               createStoreFieldErrors={createStoreFieldErrors}
@@ -3539,9 +3658,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       {/* Toast Alert */}
       <SwipeableToast toast={toast} onClose={() => setToast(null)} position="top" />
 
-      {/* 1. ADAPTIVE TABLET ICON-RAIL (74px or 250px expanded) */}
+      {/* 1. ADAPTIVE TABLET ICON-RAIL (76px collapsed with micro-labels or 250px expanded) */}
       <aside style={{
-        width: isNavExpanded ? '250px' : '74px',
+        width: isNavExpanded ? '250px' : '76px',
         height: '100%',
         backgroundColor: 'var(--bg-card)',
         borderRight: '1px solid var(--border-light)',
@@ -3722,11 +3841,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       aria-label={item.label}
                       style={{
                         width: '100%',
-                        height: '44px',
+                        height: isNavExpanded ? '44px' : 'auto',
+                        minHeight: isNavExpanded ? '44px' : '52px',
                         display: 'flex',
+                        flexDirection: isNavExpanded ? 'row' : 'column',
                         alignItems: 'center',
-                        gap: '0.75rem',
-                        padding: isNavExpanded ? '0 0.75rem' : 0,
+                        gap: isNavExpanded ? '0.75rem' : '0.18rem',
+                        padding: isNavExpanded ? '0 0.75rem' : '0.35rem 0.2rem',
                         justifyContent: isNavExpanded ? 'flex-start' : 'center',
                         borderRadius: '0.6rem',
                         border: isActive ? '1px solid var(--primary)' : '1px solid transparent',
@@ -3737,11 +3858,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                         whiteSpace: 'nowrap',
+                        overflow: 'hidden',
                         position: 'relative'
                       }}
                     >
                       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Icon size={20} strokeWidth={isActive ? 2.2 : 1.75} style={{ flexShrink: 0 }} />
+                        <Icon size={isNavExpanded ? 20 : 19} strokeWidth={isActive ? 2.2 : 1.75} style={{ flexShrink: 0 }} />
                         {!isNavExpanded && (item.showDotInRail ?? Boolean(item.badge)) && (
                           <span
                             id={`indicator-dot-${item.key}`}
@@ -3762,6 +3884,22 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           />
                         )}
                       </div>
+
+                      {!isNavExpanded && (
+                        <span style={{
+                          fontSize: '0.6rem',
+                          fontWeight: 700,
+                          lineHeight: 1.1,
+                          textAlign: 'center',
+                          maxWidth: '100%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          letterSpacing: '-0.01em'
+                        }}>
+                          {item.shortLabel || item.label}
+                        </span>
+                      )}
 
                       {isNavExpanded && (
                         <>
@@ -3811,11 +3949,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               aria-label="Pusat Pengelolaan Katalog"
               style={{
                 width: '100%',
-                minHeight: '44px',
+                minHeight: isNavExpanded ? '44px' : '48px',
                 display: 'flex',
+                flexDirection: isNavExpanded ? 'row' : 'column',
                 alignItems: 'center',
-                gap: '0.75rem',
-                padding: isNavExpanded ? '0 0.75rem' : 0,
+                gap: isNavExpanded ? '0.75rem' : '0.16rem',
+                padding: isNavExpanded ? '0 0.75rem' : '0.3rem 0.2rem',
                 justifyContent: isNavExpanded ? 'flex-start' : 'center',
                 borderRadius: '0.6rem',
                 border: '1px solid var(--border-light)',
@@ -3827,7 +3966,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               }}
             >
               <Layers size={18} style={{ flexShrink: 0 }} />
-              {isNavExpanded && <span>Pusat Katalog</span>}
+              {isNavExpanded ? (
+                <span>Pusat Katalog</span>
+              ) : (
+                <span style={{ fontSize: '0.6rem', fontWeight: 700, lineHeight: 1.1, textAlign: 'center' }}>
+                  Katalog
+                </span>
+              )}
             </button>
 
             <MerchantSidebarUtilityDock
@@ -3847,12 +3992,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               aria-label="Keluar Akun"
               style={{
                 width: '100%',
-                minHeight: '44px',
-                height: '44px',
+                minHeight: isNavExpanded ? '44px' : '48px',
+                height: isNavExpanded ? '44px' : 'auto',
                 display: 'flex',
+                flexDirection: isNavExpanded ? 'row' : 'column',
                 alignItems: 'center',
-                gap: '0.75rem',
-                padding: isNavExpanded ? '0 0.75rem' : 0,
+                gap: isNavExpanded ? '0.75rem' : '0.16rem',
+                padding: isNavExpanded ? '0 0.75rem' : '0.3rem 0.2rem',
                 justifyContent: isNavExpanded ? 'flex-start' : 'center',
                 borderRadius: '0.6rem',
                 border: '1px solid rgba(239, 68, 68, 0.25)',
@@ -3863,7 +4009,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               }}
             >
               <LogOut size={18} style={{ flexShrink: 0 }} />
-              {isNavExpanded && <span>Keluar</span>}
+              {isNavExpanded ? (
+                <span>Keluar</span>
+              ) : (
+                <span style={{ fontSize: '0.6rem', fontWeight: 700, lineHeight: 1.1, textAlign: 'center' }}>
+                  Keluar
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -3879,6 +4031,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         display: 'flex',
         flexDirection: 'column'
       }}>
+        {/* Persistent Strike Compliance Banner (#8) */}
+        <div style={{ flexShrink: 0, paddingLeft: '1.25rem', paddingRight: '1.25rem' }}>
+          <MerchantComplianceWidget
+            storeSlug={storeSlug}
+            device="tablet"
+            isDark={isDarkAdmin}
+            mode="banner"
+            onToast={(msg, type) => showToast(msg, type === 'error' ? 'error' : type === 'info' ? 'info' : 'success')}
+          />
+        </div>
+
         {/* ===================================================================
             TAB 1: DAFTAR ITEM KATALOG (Master-Detail Split View)
             =================================================================== */}
@@ -4528,7 +4691,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', maxWidth: '340px', lineHeight: 1.5 }}>
                       {isCatalogCompletelyEmpty
-                        ? 'Katalog toko Anda masih kosong. Mulai tambahkan item pertama Anda.'
+                        ? 'Katalog toko Anda masih kosong. Mulai tambahkan produk, layanan, atau item pertama Anda.'
                         : 'Tidak ada item yang sesuai dengan kata kunci atau filter yang Anda pilih.'}
                     </div>
                     {isCatalogCompletelyEmpty ? (
@@ -4719,7 +4882,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 className="tablet-sticky-table"
                 style={{
                   width: '100%',
-                  minWidth: '640px',
+                  minWidth: '720px',
                   borderCollapse: 'separate',
                   borderSpacing: 0,
                   textAlign: 'left'
@@ -4831,19 +4994,22 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     </th>
                     <th
                       style={{
-                        width: '180px',
-                        minWidth: '170px',
-                        padding: '0.85rem 0.75rem',
+                        width: '196px',
+                        minWidth: '188px',
+                        padding: '0.85rem 0.85rem',
                         fontSize: '0.75rem',
                         fontWeight: 700,
                         color: 'var(--text-secondary)',
                         textTransform: 'uppercase',
                         letterSpacing: '0.04em',
                         position: 'sticky',
+                        right: 0,
                         top: 0,
-                        zIndex: 10,
+                        zIndex: 20,
                         backgroundColor: 'var(--bg-deep)',
+                        borderLeft: '1px solid var(--border-light)',
                         borderBottom: '1px solid var(--border-light)',
+                        boxShadow: '-4px 0 10px rgba(0, 0, 0, 0.06)',
                         whiteSpace: 'nowrap'
                       }}
                     >
@@ -4873,7 +5039,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           </div>
                           <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                             {isCatalogCompletelyEmpty
-                              ? 'Katalog toko Anda masih kosong. Mulai tambahkan barang fisik, makanan, jasa, atau file digital pertama Anda.'
+                              ? 'Katalog toko Anda masih kosong. Mulai tambahkan produk, layanan, atau item pertama Anda.'
                               : 'Tidak ada item yang sesuai dengan kata kunci atau filter yang Anda pilih.'}
                           </div>
                           {isCatalogCompletelyEmpty ? (
@@ -5120,9 +5286,22 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             })()}
                           </td>
 
-                          {/* Aksi */}
-                          <td style={{ padding: '0.75rem 1rem 0.75rem 0.65rem', verticalAlign: 'middle', borderBottom: '1px solid var(--border-light)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          {/* Aksi (Sticky Right so buttons never clip at 880-1023px) */}
+                          <td style={{
+                            position: 'sticky',
+                            right: 0,
+                            zIndex: 10,
+                            width: '196px',
+                            minWidth: '188px',
+                            padding: '0.75rem 0.85rem',
+                            verticalAlign: 'middle',
+                            backgroundColor: 'var(--bg-card)',
+                            borderLeft: '1px solid var(--border-light)',
+                            borderBottom: '1px solid var(--border-light)',
+                            boxShadow: '-4px 0 10px rgba(0, 0, 0, 0.06)',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.4rem', flexWrap: 'nowrap' }}>
                               <button
                                 type="button"
                                 onClick={() => handleOpenProductDetail(item)}
@@ -5140,6 +5319,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   alignItems: 'center',
                                   gap: '0.28rem',
                                   cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0,
                                   transition: 'all 0.15s ease'
                                 }}
                               >
@@ -5165,6 +5346,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                     alignItems: 'center',
                                     gap: '0.28rem',
                                     cursor: 'pointer',
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0,
                                     transition: 'all 0.15s ease'
                                   }}
                                 >
@@ -5192,6 +5375,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                         alignItems: 'center',
                                         gap: '0.28rem',
                                         cursor: 'pointer',
+                                        whiteSpace: 'nowrap',
+                                        flexShrink: 0,
                                         transition: 'all 0.15s ease'
                                       }}
                                     >
@@ -5221,6 +5406,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                         gap: '0.28rem',
                                         cursor: 'not-allowed',
                                         opacity: 0.65,
+                                        whiteSpace: 'nowrap',
+                                        flexShrink: 0,
                                         transition: 'all 0.15s ease'
                                       }}
                                     >
@@ -5247,6 +5434,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                       alignItems: 'center',
                                       gap: '0.28rem',
                                       cursor: 'pointer',
+                                      whiteSpace: 'nowrap',
+                                      flexShrink: 0,
                                       transition: 'all 0.15s ease'
                                     }}
                                   >
@@ -5655,7 +5844,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           =================================================================== */}
       {(Boolean(renameMasterModalData) || Boolean(deleteMasterModalData) || Boolean(isSubModalOpen) || Boolean(showStoreChooserModal) || showCreateStoreModal || showExportModal || Boolean(mfaStepUpAction) || Boolean(confirmDeleteProduct) || Boolean(gatewayActivationSuccess) || Boolean(gatewayOrderTerminal)) && (
         <React.Suspense fallback={null}>
-          <TabletMerchantOverlayModals adminDataTheme={adminDataTheme} confirmDeleteProduct={confirmDeleteProduct} createStoreError={createStoreError} createStoreFieldErrors={createStoreFieldErrors} createStoreForm={createStoreForm} createStoreLoading={createStoreLoading} createStoreSlugChecking={createStoreSlugChecking} createStoreSlugStatus={createStoreSlugStatus} currentUser={currentUser} deleteMasterModalData={deleteMasterModalData} executeDeleteProduct={executeDeleteProduct} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} gatewayActivationSuccess={gatewayActivationSuccess} gatewayOrderTerminal={gatewayOrderTerminal} handleCloseCreateStoreModal={handleCloseCreateStoreModal} handleCloseStoreChooserModal={handleCloseStoreChooserModal} handleConfirmDeleteMasterOption={handleConfirmDeleteMasterOption} handleCreateStoreSubmit={handleCreateStoreSubmit} handleExportCatalog={handleExportCatalog} handleOpenCreateStoreFromChooser={handleOpenCreateStoreFromChooser} handleRenameMasterOption={handleRenameMasterOption} handleSwitchStore={handleSwitchStore} isDeletingProduct={isDeletingProduct} isExportingCatalog={isExportingCatalog} isFirstTimeLogin={isFirstTimeLogin} isSubModalOpen={isSubModalOpen} isUserStoresLoading={isUserStoresLoading} mfaStepUpAction={mfaStepUpAction} onLogout={onLogout} onUnauthorized={onUnauthorized} quota={quota} renameMasterModalData={renameMasterModalData} saving={saving} setActiveTab={setActiveTab} setConfirmDeleteProduct={setConfirmDeleteProduct} setCreateStoreError={setCreateStoreError} setCreateStoreFieldErrors={setCreateStoreFieldErrors} setCreateStoreForm={setCreateStoreForm} setDeleteMasterModalData={setDeleteMasterModalData} setGatewayActivationSuccess={setGatewayActivationSuccess} setGatewayOrderTerminal={setGatewayOrderTerminal} setIsSubModalOpen={setIsSubModalOpen} setMfaStepUpAction={setMfaStepUpAction} setRenameMasterModalData={setRenameMasterModalData} setShowCreateStoreModal={setShowCreateStoreModal} setShowExportModal={setShowExportModal} setShowStoreChooserModal={setShowStoreChooserModal} showCreateStoreModal={showCreateStoreModal} showExportModal={showExportModal} showStoreChooserModal={showStoreChooserModal} showToast={showToast} storeChooserComplianceAlert={storeChooserComplianceAlert} storeSettings={storeSettings} storeSlug={storeSlug} switchingSlug={switchingSlug} token={token} userStores={userStores} />
+          <TabletMerchantOverlayModals adminDataTheme={adminDataTheme} bannedStores={bannedStores} canCreateStore={canCreateStore} confirmDeleteProduct={confirmDeleteProduct} createStoreError={createStoreError} createStoreFieldErrors={createStoreFieldErrors} createStoreForm={createStoreForm} createStoreLoading={createStoreLoading} createStoreSlugChecking={createStoreSlugChecking} createStoreSlugStatus={createStoreSlugStatus} currentUser={currentUser} deleteMasterModalData={deleteMasterModalData} executeDeleteProduct={executeDeleteProduct} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} gatewayActivationSuccess={gatewayActivationSuccess} gatewayOrderTerminal={gatewayOrderTerminal} handleCloseCreateStoreModal={handleCloseCreateStoreModal} handleCloseStoreChooserModal={handleCloseStoreChooserModal} handleConfirmDeleteMasterOption={handleConfirmDeleteMasterOption} handleCreateStoreSubmit={handleCreateStoreSubmit} handleExportCatalog={handleExportCatalog} handleOpenCreateStoreFromChooser={handleOpenCreateStoreFromChooser} handleRenameMasterOption={handleRenameMasterOption} handleSwitchStore={handleSwitchStore} isDeletingProduct={isDeletingProduct} isExportingCatalog={isExportingCatalog} isFirstTimeLogin={isFirstTimeLogin} isSubModalOpen={isSubModalOpen} isUserStoresLoading={isUserStoresLoading} mfaStepUpAction={mfaStepUpAction} onLogout={onLogout} onUnauthorized={onUnauthorized} quota={quota} renameMasterModalData={renameMasterModalData} saving={saving} setActiveTab={setActiveTab} setConfirmDeleteProduct={setConfirmDeleteProduct} setCreateStoreError={setCreateStoreError} setCreateStoreFieldErrors={setCreateStoreFieldErrors} setCreateStoreForm={setCreateStoreForm} setDeleteMasterModalData={setDeleteMasterModalData} setGatewayActivationSuccess={setGatewayActivationSuccess} setGatewayOrderTerminal={setGatewayOrderTerminal} setIsSubModalOpen={setIsSubModalOpen} setMfaStepUpAction={setMfaStepUpAction} setRenameMasterModalData={setRenameMasterModalData} setShowCreateStoreModal={setShowCreateStoreModal} setShowExportModal={setShowExportModal} setShowStoreChooserModal={setShowStoreChooserModal} showCreateStoreModal={showCreateStoreModal} showExportModal={showExportModal} showStoreChooserModal={showStoreChooserModal} showToast={showToast} storeChooserComplianceAlert={storeChooserComplianceAlert} storeSettings={storeSettings} storeSlug={storeSlug} switchingSlug={switchingSlug} token={token} userStores={userStores} />
         </React.Suspense>
       )}
 

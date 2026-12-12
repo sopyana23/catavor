@@ -52,6 +52,12 @@ import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive 
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import { PlatformNotificationBell } from '../../../shared/finance/PlatformNotificationBell';
 import { interpolateCannedTemplate, resolveTicketStoreTitle } from '../../../shared/support/supportHelpers';
+import {
+  formatTicketPriorityLabel,
+  getModerationActionLabel,
+  requiresMandatoryOfficialReason,
+} from '../../../shared/admin/humanLabels';
+import { formatReportStatusLabel } from '../../../shared/moderation/itemModerationBadge';
 
 import {
   REKBER_FACTORY_DEFAULTS,
@@ -213,13 +219,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     return () => window.removeEventListener('popstate', handlePopState);
   }, [normalizeTabletTab]);
 
-  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' | 'info' } | null>(null);
   const [broadcastSubView, setBroadcastSubView] = useState<string>('list');
 
   // Reset viewport and internal scrollable console panes whenever switching views
   useScrollToTopOnNavigation([activeView, broadcastSubView], { skipInitial: false });
 
-  const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
+  const showToast = useCallback((msg: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3500);
   }, []);
@@ -563,7 +569,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   // SUB-VIEW: REPORTS (Kepatuhan & Laporan Pelanggaran)
   // =========================================================================
   const [reports, setReports] = useState<any[]>([]);
-  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsLoading, setReportsLoading] = useState(true);
   const [selectedReportId, setSelectedReportId] = useState<number | null>(null);
   const [selectedReportDetail, setSelectedReportDetail] = useState<any | null>(null);
   const [selectedReportDetailLoading, setSelectedReportDetailLoading] = useState(false);
@@ -577,7 +583,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const [reportsPagination, setReportsPagination] = useState<{ page: number; limit: number; total: number; total_pages: number }>({ page: 1, limit: 12, total: 0, total_pages: 1 });
   const [moderationStatus, setModerationStatus] = useState<string>('pending');
   const [moderationAction, setModerationAction] = useState<string>('none');
+  const [officialReason, setOfficialReason] = useState('');
   const [actionReason, setActionReason] = useState('');
+  const [suspendDurationDays, setSuspendDurationDays] = useState<number>(7);
   const [isSubmittingModeration, setIsSubmittingModeration] = useState(false);
   const [showModerationConfirmModal, setShowModerationConfirmModal] = useState(false);
   const [bannedConfirmModalReport, setBannedConfirmModalReport] = useState<any | null>(null);
@@ -747,71 +755,107 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   }, [activeView, token, reportsFilter, reportsTargetFilter, debouncedReportsSearch, fetchReports]);
 
   // Fetch full report detail including multi-reporter evidence timeline & prior review history
+  const fetchReportDetail = useCallback(async (reportId: number, options?: { silent?: boolean }) => {
+    if (!reportId || !token) return;
+    if (!options?.silent) setSelectedReportDetailLoading(true);
+    try {
+      const res = await authFetch(`/api/admin/reports/${reportId}`, {
+        credentials: 'include'
+      });
+      if (res.ok) {
+        const d = await res.json();
+        const rep = d.data;
+        setSelectedReportDetail(rep);
+        setReportActiveEvidence(d.active_reports || d.active_evidence || []);
+        setReportPriorHistory(d.history_reports || d.prior_history || []);
+
+        if (rep) {
+          setModerationStatus(rep.status === 'pending' ? 'investigating' : rep.status);
+          setModerationAction(rep.action_taken || 'none');
+          setOfficialReason(rep.official_reason || '');
+          setActionReason(rep.internal_notes || rep.admin_notes || '');
+          setSuspendDurationDays(Number(rep.suspend_duration_days) || 7);
+        }
+      }
+    } catch (err: any) {
+      if (err?.message !== 'UNAUTHORIZED') {
+        // Graceful handling
+      }
+    } finally {
+      if (!options?.silent) setSelectedReportDetailLoading(false);
+    }
+  }, [token, authFetch]);
+
   useEffect(() => {
     if (!selectedReportId || !token || activeView !== 'reports') {
       return;
     }
-    let isCancelled = false;
-    const fetchReportDetail = async () => {
-      setSelectedReportDetailLoading(true);
-      try {
-        const res = await authFetch(`/api/admin/reports/${selectedReportId}`, {
-          credentials: 'include'
-        });
-        if (res.ok && !isCancelled) {
-          const d = await res.json();
-          const rep = d.data;
-          setSelectedReportDetail(rep);
-          setReportActiveEvidence(d.active_reports || d.active_evidence || []);
-          setReportPriorHistory(d.history_reports || d.prior_history || []);
-
-          if (rep) {
-            setModerationStatus(rep.status === 'pending' ? 'investigating' : rep.status);
-            setModerationAction(rep.action_taken || 'none');
-            setActionReason(rep.admin_notes || '');
-          }
-        }
-      } catch (err: any) {
-        if (!isCancelled && err?.message !== 'UNAUTHORIZED') {
-          // Graceful handling
-        }
-      } finally {
-        if (!isCancelled) setSelectedReportDetailLoading(false);
-      }
-    };
-
-    fetchReportDetail();
-    return () => { isCancelled = true; };
-  }, [selectedReportId, token, authFetch, activeView]);
+    void fetchReportDetail(selectedReportId);
+  }, [selectedReportId, token, activeView, fetchReportDetail]);
 
   const handleUpdateReportStatus = async (
     reportId: number,
     status: string,
     actionTaken: string = 'none',
-    notes?: string,
-    applyEnforcement: boolean = true
+    notesOrOpts?: string | {
+      officialReason?: string;
+      internalNotes?: string;
+      suspendDurationDays?: number;
+      applyEnforcement?: boolean;
+    },
+    applyEnforcementArg: boolean = true
   ) => {
+    const resolvedOfficial = (typeof notesOrOpts === 'object' && notesOrOpts !== null
+      ? notesOrOpts.officialReason
+      : officialReason) ?? '';
+    const resolvedInternal = (typeof notesOrOpts === 'object' && notesOrOpts !== null
+      ? notesOrOpts.internalNotes
+      : (typeof notesOrOpts === 'string' ? notesOrOpts : actionReason)) ?? '';
+    const resolvedSuspendDays = (typeof notesOrOpts === 'object' && notesOrOpts !== null && typeof notesOrOpts.suspendDurationDays === 'number'
+      ? notesOrOpts.suspendDurationDays
+      : suspendDurationDays);
+    const applyEnforcement = (typeof notesOrOpts === 'object' && notesOrOpts !== null && typeof notesOrOpts.applyEnforcement === 'boolean'
+      ? notesOrOpts.applyEnforcement
+      : applyEnforcementArg);
+
+    const trimmedOfficial = String(resolvedOfficial).trim();
+    const trimmedInternal = String(resolvedInternal).trim();
+
+    if (requiresMandatoryOfficialReason(actionTaken) && !trimmedOfficial) {
+      showToast('Alasan resmi ke merchant wajib diisi untuk sanksi berat ini.', 'error');
+      return;
+    }
+
     setIsSubmittingModeration(true);
     try {
+      const payload: Record<string, any> = {
+        status,
+        action_taken: actionTaken,
+        official_reason: trimmedOfficial,
+        internal_notes: trimmedInternal,
+        admin_notes: trimmedInternal,
+        apply_enforcement: applyEnforcement,
+      };
+      if (actionTaken === 'catalog_suspended') {
+        payload.suspend_duration_days = resolvedSuspendDays || 7;
+      }
       const res = await authFetch(`/api/admin/reports/${reportId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          status,
-          action_taken: actionTaken,
-          admin_notes: notes || actionReason || 'Tindakan penertiban oleh staf pengelola tablet',
-          apply_enforcement: applyEnforcement
-        })
+        body: JSON.stringify(payload)
       });
       if (res.ok) {
-        showToast(`Tindakan moderasi (${status}) berhasil diterapkan!`, 'success');
+        showToast(`Tindakan moderasi (${formatReportStatusLabel(status)}) berhasil diterapkan!`, 'success');
         setShowModerationConfirmModal(false);
         setBannedConfirmModalReport(null);
         setBannedConfirmAcknowledged(false);
-        await fetchReports(reportsPagination.page);
-        loadPlatformStats();
+        await Promise.all([
+          fetchReports(reportsPagination.page),
+          fetchReportDetail(reportId, { silent: true }),
+          loadPlatformStats(),
+        ]);
       } else {
         const errData = await res.json().catch(() => ({}));
         showToast(errData.message || 'Gagal memperbarui status laporan', 'error');
@@ -830,7 +874,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     const entityName = rep.target_type === 'item' ? (rep.item_name || 'Item') : storeName;
     const caseId = rep.report_number || `#RPT-${rep.id}`;
     const reason = rep.reason_label || rep.reason_category || 'Kepatuhan Etalase';
-    const text = `[PERINGATAN RESMI KEPATUHAN CATAVOR]\nKasus: ${caseId}\nTarget: ${entityName} (${storeName})\nKategori: ${reason}\nCatatan: ${actionReason || rep.description || 'Pemeriksaan kepatuhan etalase'}\nStatus: ${moderationStatus.toUpperCase()}\nTindakan: ${moderationAction}\nTanggal: ${new Date().toLocaleString('id-ID')}`;
+    const text = `[PERINGATAN RESMI KEPATUHAN CATAVOR]\nKasus: ${caseId}\nTarget: ${entityName} (${storeName})\nKategori: ${reason}\nAlasan Resmi: ${officialReason || actionReason || rep.description || 'Pemeriksaan kepatuhan etalase'}\nStatus: ${formatReportStatusLabel(moderationStatus)}\nTindakan: ${getModerationActionLabel(moderationAction)}\nTanggal: ${new Date().toLocaleString('id-ID')}`;
     navigator.clipboard.writeText(text);
     showToast('Format teks peringatan disalin ke clipboard', 'success');
   };
@@ -1526,8 +1570,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
   const handleUpdateTicketStatus = async (status: string) => {
     if (!selectedTicketId) return;
+    const targetId = selectedTicketId;
+    const prevDetailStatus = ticketDetail?.status;
+    setTicketDetail((prev: any) => (prev && Number(prev.id) === Number(targetId) ? { ...prev, status } : prev));
+    setTickets((prev) => prev.map((t) => (Number(t.id) === Number(targetId) ? { ...t, status } : t)));
     try {
-      const res = await authFetch(`/api/admin/support/tickets/${selectedTicketId}/status`, {
+      const res = await authFetch(`/api/admin/support/tickets/${targetId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -1537,14 +1585,24 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (res.ok) {
         const statusMeta = getTicketStatusMeta(status);
         showToast(`Status tiket diperbarui ke: ${statusMeta.label}`);
-        fetchTicketDetail(selectedTicketId);
-        fetchTickets(ticketsPagination.page);
-        loadPlatformStats();
+        await Promise.all([
+          fetchTicketDetail(targetId),
+          fetchTickets(ticketsPagination.page),
+          loadPlatformStats(),
+        ]);
       } else {
+        if (prevDetailStatus) {
+          setTicketDetail((prev: any) => (prev && Number(prev.id) === Number(targetId) ? { ...prev, status: prevDetailStatus } : prev));
+          setTickets((prev) => prev.map((t) => (Number(t.id) === Number(targetId) ? { ...t, status: prevDetailStatus } : t)));
+        }
         const errJson = await res.json().catch(() => null);
         showToast(errJson?.message || 'Gagal memperbarui status tiket', 'error');
       }
     } catch {
+      if (prevDetailStatus) {
+        setTicketDetail((prev: any) => (prev && Number(prev.id) === Number(targetId) ? { ...prev, status: prevDetailStatus } : prev));
+        setTickets((prev) => prev.map((t) => (Number(t.id) === Number(targetId) ? { ...t, status: prevDetailStatus } : t)));
+      }
       showToast('Gagal memperbarui status tiket', 'error');
     }
   };
@@ -1559,9 +1617,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         body: JSON.stringify({ priority })
       });
       if (res.ok) {
-        showToast(`Prioritas tiket diubah ke ${priority.toUpperCase()}`);
-        fetchTicketDetail(ticketId);
-        fetchTickets(ticketsPagination.page);
+        showToast(`Prioritas tiket diubah ke ${formatTicketPriorityLabel(priority)}`);
+        await Promise.all([
+          fetchTicketDetail(ticketId),
+          fetchTickets(ticketsPagination.page),
+        ]);
       } else {
         showToast('Gagal memperbarui prioritas tiket', 'error');
       }
@@ -2608,7 +2668,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const [auditPage, setAuditPage] = useState<number>(1);
   const [auditLimit, setAuditLimit] = useState<number>(15);
   const [auditTotal, setAuditTotal] = useState<number>(0);
-  const [isLoadingAudit, setIsLoadingAudit] = useState<boolean>(false);
+  const [isLoadingAudit, setIsLoadingAudit] = useState<boolean>(true);
   const [copiedAuditPayload, setCopiedAuditPayload] = useState<boolean>(false);
   const [showAuditDetailModal, setShowAuditDetailModal] = useState<boolean>(false);
   const [quickJumpPageInput, setQuickJumpPageInput] = useState<string>('');
@@ -2793,18 +2853,23 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 999999,
-          padding: '0.65rem 1.25rem',
-          borderRadius: '999px',
-          backgroundColor: toast.type === 'success' ? '#047857' : '#dc2626',
+          maxWidth: 'min(calc(100vw - 32px), 460px)',
+          padding: '0.68rem 1.15rem',
+          borderRadius: '0.85rem',
+          backgroundColor: toast.type === 'success' ? '#047857' : toast.type === 'info' ? '#1d4ed8' : '#dc2626',
           color: '#ffffff',
-          fontSize: '0.85rem',
+          fontSize: '0.84rem',
           fontWeight: 700,
+          lineHeight: 1.4,
+          whiteSpace: 'normal',
+          overflowWrap: 'break-word',
           boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
           display: 'flex',
           alignItems: 'center',
-          gap: '0.5rem'
+          gap: '0.55rem',
+          boxSizing: 'border-box'
         }}>
-          {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+          {toast.type === 'success' ? <CheckCircle2 size={16} style={{ flexShrink: 0 }} /> : <AlertTriangle size={16} style={{ flexShrink: 0 }} />}
           <span>{toast.msg}</span>
         </div>
       )}
@@ -2823,7 +2888,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       {/* Finance Order Rejection Modal */}
       {(showRejectModal || Boolean(selectedReceiptOrder) || showCannedModal || showModerationConfirmModal || showCouponModal || showTemplateFormModal || showResetRekberConfirmModal || Boolean(confirmPortalAction)) && (
         <React.Suspense fallback={null}>
-          <TabletPlatformOverlayModals actionLoadingOrder={actionLoadingOrder} actionReason={actionReason} bannedConfirmAcknowledged={bannedConfirmAcknowledged} bannedConfirmModalReport={bannedConfirmModalReport} cannedTemplates={cannedTemplates} confirmPortalAction={confirmPortalAction} couponForm={couponForm} couponPlanOptions={couponPlanOptions} describeSubscriptionOrder={describeSubscriptionOrder} editingCoupon={editingCoupon} editingTemplate={editingTemplate} executeResetRekberDefaults={executeResetRekberDefaults} executingConfirmPortalAction={executingConfirmPortalAction} handleInsertCannedTemplate={handleInsertCannedTemplate} handleSaveCoupon={handleSaveCoupon} handleSaveTemplate={handleSaveTemplate} handleUpdateOrderStatus={handleUpdateOrderStatus} handleUpdateReportStatus={handleUpdateReportStatus} isDark={isDark} isSavingSettings={isSavingSettings} isSubmittingModeration={isSubmittingModeration} loadingCouponPlans={loadingCouponPlans} moderationAction={moderationAction} moderationStatus={moderationStatus} orders={orders} rejectionReason={rejectionReason} reports={reports} savingCoupon={savingCoupon} savingTemplate={savingTemplate} selectedOrder={selectedOrder} selectedOrderId={selectedOrderId} selectedReceiptOrder={selectedReceiptOrder} selectedReportDetail={selectedReportDetail} selectedReportId={selectedReportId} setBannedConfirmAcknowledged={setBannedConfirmAcknowledged} setBannedConfirmModalReport={setBannedConfirmModalReport} setConfirmPortalAction={setConfirmPortalAction} setCouponForm={setCouponForm} setExecutingConfirmPortalAction={setExecutingConfirmPortalAction} setRejectionReason={setRejectionReason} setSelectedReceiptOrder={setSelectedReceiptOrder} setShowCannedModal={setShowCannedModal} setShowCouponModal={setShowCouponModal} setShowModerationConfirmModal={setShowModerationConfirmModal} setShowRejectModal={setShowRejectModal} setShowResetRekberConfirmModal={setShowResetRekberConfirmModal} setShowTemplateFormModal={setShowTemplateFormModal} setTemplateForm={setTemplateForm} showCannedModal={showCannedModal} showCouponModal={showCouponModal} showModerationConfirmModal={showModerationConfirmModal} showRejectModal={showRejectModal} showResetRekberConfirmModal={showResetRekberConfirmModal} showTemplateFormModal={showTemplateFormModal} templateForm={templateForm} />
+          <TabletPlatformOverlayModals actionLoadingOrder={actionLoadingOrder} actionReason={actionReason} bannedConfirmAcknowledged={bannedConfirmAcknowledged} bannedConfirmModalReport={bannedConfirmModalReport} cannedTemplates={cannedTemplates} confirmPortalAction={confirmPortalAction} couponForm={couponForm} couponPlanOptions={couponPlanOptions} describeSubscriptionOrder={describeSubscriptionOrder} editingCoupon={editingCoupon} editingTemplate={editingTemplate} executeResetRekberDefaults={executeResetRekberDefaults} executingConfirmPortalAction={executingConfirmPortalAction} handleInsertCannedTemplate={handleInsertCannedTemplate} handleSaveCoupon={handleSaveCoupon} handleSaveTemplate={handleSaveTemplate} handleUpdateOrderStatus={handleUpdateOrderStatus} handleUpdateReportStatus={handleUpdateReportStatus} isDark={isDark} isSavingSettings={isSavingSettings} isSubmittingModeration={isSubmittingModeration} loadingCouponPlans={loadingCouponPlans} moderationAction={moderationAction} moderationStatus={moderationStatus} officialReason={officialReason} orders={orders} rejectionReason={rejectionReason} reports={reports} savingCoupon={savingCoupon} savingTemplate={savingTemplate} selectedOrder={selectedOrder} selectedOrderId={selectedOrderId} selectedReceiptOrder={selectedReceiptOrder} selectedReportDetail={selectedReportDetail} selectedReportId={selectedReportId} setBannedConfirmAcknowledged={setBannedConfirmAcknowledged} setBannedConfirmModalReport={setBannedConfirmModalReport} setConfirmPortalAction={setConfirmPortalAction} setCouponForm={setCouponForm} setExecutingConfirmPortalAction={setExecutingConfirmPortalAction} setOfficialReason={setOfficialReason} setRejectionReason={setRejectionReason} setSelectedReceiptOrder={setSelectedReceiptOrder} setShowCannedModal={setShowCannedModal} setShowCouponModal={setShowCouponModal} setShowModerationConfirmModal={setShowModerationConfirmModal} setShowRejectModal={setShowRejectModal} setShowResetRekberConfirmModal={setShowResetRekberConfirmModal} setShowTemplateFormModal={setShowTemplateFormModal} setTemplateForm={setTemplateForm} showCannedModal={showCannedModal} showCouponModal={showCouponModal} showModerationConfirmModal={showModerationConfirmModal} showRejectModal={showRejectModal} showResetRekberConfirmModal={showResetRekberConfirmModal} showTemplateFormModal={showTemplateFormModal} suspendDurationDays={suspendDurationDays} templateForm={templateForm} />
         </React.Suspense>
       )}
 
@@ -3445,7 +3510,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {/* TAB 3: REPORTS (KEPATUHAN & LAPORAN) */}
           {activeView === 'reports' && canAccessCompliance && (
             <React.Suspense fallback={<div style={{ padding: '2rem', color: '#94a3b8' }}>Memuat modul...</div>}>
-              <TabletPlatformReportsView actionReason={actionReason} canManageReports={canManageReports} canSuspendStores={canSuspendStores} debouncedReportsSearch={debouncedReportsSearch} fetchReports={fetchReports} formatCatalogType={formatCatalogType} handleCopyReportWarning={handleCopyReportWarning} handleUpdateReportStatus={handleUpdateReportStatus} isDark={isDark} isSubmittingModeration={isSubmittingModeration} moderationAction={moderationAction} moderationStatus={moderationStatus} openDocumentPreview={openDocumentPreview} reportActiveEvidence={reportActiveEvidence} reportMetrics={reportMetrics} reportPriorHistory={reportPriorHistory} reportStatusOptions={reportStatusOptions} reportTargetOptions={reportTargetOptions} reports={reports} reportsFilter={reportsFilter} reportsLoading={reportsLoading} reportsPagination={reportsPagination} reportsSearchQuery={reportsSearchQuery} reportsTargetFilter={reportsTargetFilter} selectedReportDetail={selectedReportDetail} selectedReportDetailLoading={selectedReportDetailLoading} selectedReportId={selectedReportId} setActionReason={setActionReason} setBannedConfirmAcknowledged={setBannedConfirmAcknowledged} setBannedConfirmModalReport={setBannedConfirmModalReport} setModerationAction={setModerationAction} setModerationStatus={setModerationStatus} setReportsFilter={setReportsFilter} setReportsSearchQuery={setReportsSearchQuery} setReportsTargetFilter={setReportsTargetFilter} setSelectedReportDetail={setSelectedReportDetail} setSelectedReportId={setSelectedReportId} setShowModerationConfirmModal={setShowModerationConfirmModal} showToast={showToast} />
+              <TabletPlatformReportsView actionReason={actionReason} canManageReports={canManageReports} canSuspendStores={canSuspendStores} debouncedReportsSearch={debouncedReportsSearch} fetchReports={fetchReports} formatCatalogType={formatCatalogType} handleCopyReportWarning={handleCopyReportWarning} handleUpdateReportStatus={handleUpdateReportStatus} isDark={isDark} isSubmittingModeration={isSubmittingModeration} loadPlatformStats={loadPlatformStats} moderationAction={moderationAction} moderationStatus={moderationStatus} officialReason={officialReason} openDocumentPreview={openDocumentPreview} reportActiveEvidence={reportActiveEvidence} reportMetrics={reportMetrics} reportPriorHistory={reportPriorHistory} reportStatusOptions={reportStatusOptions} reportTargetOptions={reportTargetOptions} reports={reports} reportsFilter={reportsFilter} reportsLoading={reportsLoading} reportsPagination={reportsPagination} reportsSearchQuery={reportsSearchQuery} reportsTargetFilter={reportsTargetFilter} selectedReportDetail={selectedReportDetail} selectedReportDetailLoading={selectedReportDetailLoading} selectedReportId={selectedReportId} setActionReason={setActionReason} setBannedConfirmAcknowledged={setBannedConfirmAcknowledged} setBannedConfirmModalReport={setBannedConfirmModalReport} setModerationAction={setModerationAction} setModerationStatus={setModerationStatus} setOfficialReason={setOfficialReason} setReportsFilter={setReportsFilter} setReportsSearchQuery={setReportsSearchQuery} setReportsTargetFilter={setReportsTargetFilter} setSelectedReportDetail={setSelectedReportDetail} setSelectedReportId={setSelectedReportId} setShowModerationConfirmModal={setShowModerationConfirmModal} setSuspendDurationDays={setSuspendDurationDays} showToast={showToast} suspendDurationDays={suspendDurationDays} />
             </React.Suspense>
           )}
 

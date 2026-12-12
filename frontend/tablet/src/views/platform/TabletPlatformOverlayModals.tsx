@@ -30,6 +30,7 @@ export interface TabletPlatformOverlayModalsProps {
   loadingCouponPlans: any;
   moderationAction: any;
   moderationStatus: any;
+  officialReason?: any;
   orders: any;
   rejectionReason: any;
   reports: any;
@@ -45,6 +46,7 @@ export interface TabletPlatformOverlayModalsProps {
   setConfirmPortalAction: any;
   setCouponForm: any;
   setExecutingConfirmPortalAction: any;
+  setOfficialReason?: any;
   setRejectionReason: any;
   setSelectedReceiptOrder: any;
   setShowCannedModal: any;
@@ -60,6 +62,7 @@ export interface TabletPlatformOverlayModalsProps {
   showRejectModal: any;
   showResetRekberConfirmModal: any;
   showTemplateFormModal: any;
+  suspendDurationDays?: any;
   templateForm: any;
 }
 
@@ -88,6 +91,7 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
   loadingCouponPlans,
   moderationAction,
   moderationStatus,
+  officialReason,
   orders,
   rejectionReason,
   reports,
@@ -103,6 +107,7 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
   setConfirmPortalAction,
   setCouponForm,
   setExecutingConfirmPortalAction,
+  setOfficialReason,
   setRejectionReason,
   setSelectedReceiptOrder,
   setShowCannedModal,
@@ -118,6 +123,7 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
   showRejectModal,
   showResetRekberConfirmModal,
   showTemplateFormModal,
+  suspendDurationDays,
   templateForm,
 }) => {
   return (
@@ -125,6 +131,8 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
       {showRejectModal && (() => {
         const targetOrd = selectedOrder || orders.find((o: any) => o.id === selectedOrderId);
         const rDesc = targetOrd ? describeSubscriptionOrder(targetOrd) : null;
+        const isRevokingActivePlan = Boolean(rDesc?.isActive);
+        const revokeReasonMissing = isRevokingActivePlan && !String(rejectionReason || '').trim();
         return (
           <div
             onClick={() => { if (!actionLoadingOrder) setShowRejectModal(false); }}
@@ -143,34 +151,69 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
             <div
               role="dialog"
               aria-modal="true"
-              aria-label="Tolak atau Batalkan Pesanan"
+              aria-label={isRevokingActivePlan ? 'Cabut Paket Aktif' : 'Tolak atau Batalkan Pesanan'}
               onClick={(e) => e.stopPropagation()}
               style={{
               width: '100%',
-              maxWidth: '500px',
+              maxWidth: '520px',
               backgroundColor: 'var(--bg-card)',
               borderRadius: '1rem',
-              border: '1px solid var(--border-light)',
+              border: `1px solid ${isRevokingActivePlan ? 'rgba(239, 68, 68, 0.45)' : 'var(--border-light)'}`,
               padding: '1.5rem',
               boxShadow: '0 20px 40px rgba(0,0,0,0.4)'
             }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 0.45rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <AlertTriangle size={18} color="#ef4444" />
-                <span>Tolak / Batalkan Pesanan #{rDesc ? rDesc.orderNumber : selectedOrderId}</span>
+                <span>
+                  {isRevokingActivePlan
+                    ? `Cabut Paket Aktif #${rDesc ? rDesc.orderNumber : selectedOrderId}`
+                    : `Tolak / Batalkan Pesanan #${rDesc ? rDesc.orderNumber : selectedOrderId}`}
+                </span>
               </h3>
               <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 0.85rem 0', lineHeight: 1.45 }}>
                 {rDesc
-                  ? `Anda akan menolak pesanan paket ${rDesc.planLabel} dari toko ${rDesc.storeName} (${rDesc.configBadge.label}). Tuliskan alasan penolakan agar merchant dapat menindaklanjuti:`
+                  ? isRevokingActivePlan
+                    ? `Anda akan mencabut paket aktif ${rDesc.planLabel} pada toko ${rDesc.storeName}. Tuliskan alasan pencabutan resmi agar merchant memahami dasar keputusan ini:`
+                    : `Anda akan menolak pesanan paket ${rDesc.planLabel} dari toko ${rDesc.storeName} (${rDesc.configBadge.label}). Tuliskan alasan penolakan agar merchant dapat menindaklanjuti:`
                   : 'Tuliskan alasan penolakan bukti pembayaran agar merchant dapat mengunggah bukti valid.'}
               </p>
 
+              {isRevokingActivePlan && (
+                <div style={{
+                  padding: '0.8rem 0.95rem',
+                  borderRadius: '0.75rem',
+                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                  border: '1px solid rgba(239, 68, 68, 0.35)',
+                  marginBottom: '0.85rem',
+                  fontSize: '0.76rem',
+                  lineHeight: 1.5,
+                  color: 'var(--text-primary)'
+                }}>
+                  <strong style={{ display: 'block', color: isDark ? '#fca5a5' : '#b91c1c', marginBottom: '0.25rem' }}>
+                    Peringatan Dampak Cabut Paket Aktif:
+                  </strong>
+                  <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.2rem', color: 'var(--text-secondary)' }}>
+                    <li>Paket Pro yang sedang aktif pada katalog ini segera dicabut dan kembali ke paket Starter (Free).</li>
+                    <li>Badge Terverifikasi Pro dan hak kuota Pro dinonaktifkan dari etalase publik secara instan.</li>
+                    <li>Keputusan pencabutan tercatat pada audit trail dan alasan resmi dikirim ke merchant.</li>
+                  </ul>
+                </div>
+              )}
+
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.75rem' }}>
-                {[
-                  'Bukti pembayaran tidak terbaca / buram',
-                  'Nominal mutasi tidak sesuai tagihan',
-                  'Dana belum masuk ke rekening / QRIS platform',
-                  'Transaksi duplikat / kedaluwarsa'
-                ].map(preset => (
+                {(isRevokingActivePlan
+                  ? [
+                      'Pembayaran dibatalkan / chargeback / dana tidak valid',
+                      'Aktivasi keliru atas permintaan tim keuangan',
+                      'Pelanggaran ketentuan langganan / kupon',
+                    ]
+                  : [
+                      'Bukti pembayaran tidak terbaca / buram',
+                      'Nominal mutasi tidak sesuai tagihan',
+                      'Dana belum masuk ke rekening / QRIS platform',
+                      'Transaksi duplikat / kedaluwarsa'
+                    ]
+                ).map(preset => (
                   <button
                     key={preset}
                     type="button"
@@ -196,20 +239,29 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                 rows={3}
                 value={rejectionReason}
                 onChange={e => setRejectionReason(e.target.value)}
-                placeholder="Contoh: Bukti transfer tidak jelas / nominal tidak sesuai / nama pengirim berbeda"
+                placeholder={
+                  isRevokingActivePlan
+                    ? 'Wajib diisi: tuliskan alasan resmi pencabutan paket aktif...'
+                    : 'Contoh: Bukti transfer tidak jelas / nominal tidak sesuai / nama pengirim berbeda'
+                }
                 style={{
                   width: '100%',
                   padding: '0.75rem',
                   borderRadius: '0.5rem',
-                  border: '1px solid var(--border-light)',
+                  border: `1px solid ${revokeReasonMissing ? '#ef4444' : 'var(--border-light)'}`,
                   backgroundColor: 'var(--bg-deep)',
                   color: 'var(--text-primary)',
                   fontSize: '0.85rem',
                   boxSizing: 'border-box',
                   outline: 'none',
-                  marginBottom: '1.15rem'
+                  marginBottom: revokeReasonMissing ? '0.35rem' : '1.15rem'
                 }}
               />
+              {revokeReasonMissing && (
+                <div style={{ fontSize: '0.72rem', color: '#ef4444', marginBottom: '0.9rem', fontWeight: 600 }}>
+                  Alasan resmi wajib diisi sebelum mencabut paket aktif.
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
                 <button
                   type="button"
@@ -233,9 +285,9 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                 </button>
                 <button
                   type="button"
-                  disabled={actionLoadingOrder}
+                  disabled={actionLoadingOrder || revokeReasonMissing}
                   onClick={() => {
-                    if (selectedOrderId) {
+                    if (selectedOrderId && !revokeReasonMissing) {
                       handleUpdateOrderStatus(selectedOrderId, 'rejected', rejectionReason.trim() || 'Ditolak oleh Admin Keuangan');
                     }
                   }}
@@ -246,13 +298,14 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                     border: 'none',
                     backgroundColor: '#ef4444',
                     color: '#ffffff',
+                    opacity: actionLoadingOrder || revokeReasonMissing ? 0.55 : 1,
                     fontWeight: 700,
                     fontSize: '0.82rem',
                     whiteSpace: 'nowrap',
-                    cursor: actionLoadingOrder ? 'not-allowed' : 'pointer'
+                    cursor: actionLoadingOrder || revokeReasonMissing ? 'not-allowed' : 'pointer'
                   }}
                 >
-                  Tolak Pesanan
+                  {isRevokingActivePlan ? 'Ya, Cabut Paket Aktif' : 'Tolak Pesanan'}
                 </button>
               </div>
             </div>
@@ -734,6 +787,32 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                       </div>
                     </div>
 
+                    {/* Official Reason Verification before Permanent Ban */}
+                    {setOfficialReason && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          Alasan Resmi ke Merchant <span style={{ color: '#ef4444' }}>*</span>
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={officialReason || ''}
+                          onChange={(e) => setOfficialReason(e.target.value)}
+                          placeholder="Alasan resmi yang akan dikirim ke pemilik katalog..."
+                          style={{
+                            width: '100%',
+                            padding: '0.65rem 0.8rem',
+                            borderRadius: '0.6rem',
+                            border: `1px solid ${!String(officialReason || '').trim() ? '#ef4444' : 'var(--border-light)'}`,
+                            backgroundColor: 'var(--bg-deep)',
+                            color: 'var(--text-primary)',
+                            fontSize: '0.8rem',
+                            boxSizing: 'border-box',
+                            resize: 'vertical'
+                          }}
+                        />
+                      </div>
+                    )}
+
                     {/* Acknowledgment Checkbox */}
                     <label
                       style={{
@@ -797,9 +876,9 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                     </button>
                     <button
                       type="button"
-                      disabled={!bannedConfirmAcknowledged || isSubmittingModeration}
+                      disabled={!bannedConfirmAcknowledged || isSubmittingModeration || !String(officialReason || '').trim()}
                       onClick={() => {
-                        if (!bannedConfirmAcknowledged || isSubmittingModeration) return;
+                        if (!bannedConfirmAcknowledged || isSubmittingModeration || !String(officialReason || '').trim()) return;
                         const reportId = activeRep?.id;
                         setShowModerationConfirmModal(false);
                         if (reportId) {
@@ -807,8 +886,12 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                             reportId,
                             moderationStatus,
                             moderationAction,
-                            actionReason,
-                            true
+                            {
+                              officialReason: String(officialReason || ''),
+                              internalNotes: String(actionReason || ''),
+                              suspendDurationDays: Number(suspendDurationDays) || 7,
+                              applyEnforcement: true,
+                            }
                           );
                         }
                       }}

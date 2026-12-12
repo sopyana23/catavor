@@ -1,5 +1,6 @@
 import React from 'react';
 import { TICKET_PRIORITY_OPTIONS, TICKET_STATUS_OPTIONS } from '../../utils/tabletPlatformConsoleHelpers';
+import { formatTicketCategoryLabel, formatTicketPriorityLabel } from '../../../../shared/admin/humanLabels';
 import { resolveTicketMessageCount } from '../../../../shared/support/supportHelpers';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { SafeImage } from '../../components/SafeImage';
@@ -473,7 +474,13 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                         const msgs = Array.isArray(t.messages) ? t.messages : [];
                         const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
                         const messageCount = resolveTicketMessageCount(t);
-                        const lastSenderName = lastMsg ? (lastMsg.sender_type === 'user' ? (lastMsg.sender_name || 'Merchant') : (lastMsg.sender_name || 'Staf CS')) : '';
+                        const lastSenderName = lastMsg
+                          ? (lastMsg.sender_type === 'system'
+                            ? 'Sistem Catavor'
+                            : lastMsg.sender_type === 'user'
+                              ? (lastMsg.sender_name || 'Merchant')
+                              : (lastMsg.sender_name || 'Staf CS'))
+                          : '';
 
                         return (
                           <div
@@ -781,12 +788,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
 
                         <span>&bull;</span>
                         <span>
-                          {
-                            ticketDetail.category === 'billing' ? 'Keuangan & Langganan' :
-                              ticketDetail.category === 'technical' ? 'Kendala Teknis' :
-                                ticketDetail.category === 'catalog_help' ? 'Bantuan Katalog' :
-                                  ticketDetail.category === 'account' ? 'Akun & Keamanan' : 'Umum'
-                          }
+                          {formatTicketCategoryLabel(ticketDetail.category)}
                         </span>
 
                         {ticketDetail.sla_due_at && (
@@ -815,8 +817,15 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           <>
                             <TabletCustomSelect
                               value={ticketDetail.status || 'open'}
-                              onChange={(val) => handleUpdateTicketStatus(val)}
-                              options={TICKET_STATUS_OPTIONS}
+                              onChange={(val) => {
+                                if (val === 'resolved' && ticketDetail.status === 'resolved') return;
+                                handleUpdateTicketStatus(val);
+                              }}
+                              options={TICKET_STATUS_OPTIONS.map((opt) =>
+                                opt.value === 'resolved' && ticketDetail.status === 'resolved'
+                                  ? { ...opt, disabled: true, description: 'Tiket sudah berstatus Selesai' }
+                                  : opt
+                              )}
                               variant="compact"
                               triggerStyle={{
                                 minHeight: '44px',
@@ -850,7 +859,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                               {getTicketStatusMeta(ticketDetail.status).label}
                             </span>
                             <span style={{ padding: '0.22rem 0.55rem', borderRadius: '0.45rem', fontSize: '0.7rem', fontWeight: 700, backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: ticketDetail.priority === 'urgent' ? redText : 'var(--text-secondary)' }}>
-                              Prioritas {String(ticketDetail.priority || 'medium').toUpperCase()}
+                              Prioritas: {formatTicketPriorityLabel(ticketDetail.priority)}
                             </span>
                           </>
                         )}

@@ -1790,7 +1790,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                         );
                       })()}
 
-                      {ticketDetails.status !== 'closed' && (
+                      {ticketDetails.status !== 'closed' && ticketDetails.status !== 'resolved' && (
                         <button
                           type="button"
                           onClick={() => setConfirmCloseTicketOpen(true)}

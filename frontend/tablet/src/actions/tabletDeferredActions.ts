@@ -57,6 +57,12 @@ export async function runHandleLoginSubmit(e: React.FormEvent, ctx: any) {
         const rawStoresList = Array.isArray(json.stores) ? json.stores : [];
         const availableStores = rawStoresList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
         localStorage.setItem('catavor_stores', JSON.stringify(availableStores));
+        if (Array.isArray(json.banned_stores)) {
+          try { localStorage.setItem('catavor_banned_stores', JSON.stringify(json.banned_stores)); } catch { }
+        }
+        if (typeof json.can_create_store === 'boolean') {
+          try { localStorage.setItem('catavor_can_create_store', String(json.can_create_store)); } catch { }
+        }
 
         setToken(COOKIE_SESSION_MARKER);
         setCurrentUser(json.user);
@@ -78,12 +84,13 @@ export async function runHandleLoginSubmit(e: React.FormEvent, ctx: any) {
 
         setLoginEmail('');
         setLoginPassword('');
-        const rawNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
+        const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const rawNext = searchParams ? (searchParams.get('next') || searchParams.get('redirect')) : null;
         const nextSafe = sanitizeInternalNextPath(rawNext);
         const nextSlug = nextSafe ? nextSafe.split('/').filter(Boolean)[0] : '';
         const ownsNextSlug = Boolean(
           nextSafe &&
-          isPreviewPathname(nextSafe) &&
+          (isPreviewPathname(nextSafe) || /^\/[^/]+\/admin(?:\/|$|\?)/.test(nextSafe)) &&
           nextSlug &&
           (availableStores.some((s: any) => s?.slug?.toLowerCase() === nextSlug.toLowerCase()) ||
             json.user?.store_slug?.toLowerCase() === nextSlug.toLowerCase())
@@ -168,7 +175,7 @@ export async function runProcessGoogleUserPayload(
         });
         return;
       }
-      if (data.success && !data.requires_store_info && data.user && (data.user.store_slug || data.active_store?.slug || isPlatformAdmin(data.user) || (Array.isArray(data.stores) && data.stores.length > 0))) {
+      if (data.success && !data.requires_store_info && data.user && (data.user.store_slug || data.active_store?.slug || isPlatformAdmin(data.user) || (Array.isArray(data.stores) && data.stores.length > 0) || (Array.isArray(data.banned_stores) && data.banned_stores.length > 0))) {
         markClientSessionActive();
         if (data.user) {
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
@@ -177,6 +184,12 @@ export async function runProcessGoogleUserPayload(
         const rawStoresList = Array.isArray(data.stores) ? data.stores : [];
         const availableStores = rawStoresList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
         localStorage.setItem('catavor_stores', JSON.stringify(availableStores));
+        if (Array.isArray(data.banned_stores)) {
+          try { localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores)); } catch { }
+        }
+        if (typeof data.can_create_store === 'boolean') {
+          try { localStorage.setItem('catavor_can_create_store', String(data.can_create_store)); } catch { }
+        }
 
         setToken(COOKIE_SESSION_MARKER);
         if (data.active_store?.store_theme || data.user?.store_theme) {
@@ -194,7 +207,18 @@ export async function runProcessGoogleUserPayload(
           try { sessionStorage.removeItem('catavor_active_slug_selected'); } catch { }
         }
 
-        const destination = resolveAuthenticatedRedirect(data.user, targetSlug);
+        const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const rawNext = searchParams ? (searchParams.get('next') || searchParams.get('redirect')) : null;
+        const nextSafe = sanitizeInternalNextPath(rawNext);
+        const nextSlug = nextSafe ? nextSafe.split('/').filter(Boolean)[0] : '';
+        const ownsNextSlug = Boolean(
+          nextSafe &&
+          (isPreviewPathname(nextSafe) || /^\/[^/]+\/admin(?:\/|$|\?)/.test(nextSafe)) &&
+          nextSlug &&
+          (availableStores.some((s: any) => s?.slug?.toLowerCase() === nextSlug.toLowerCase()) ||
+            data.user?.store_slug?.toLowerCase() === nextSlug.toLowerCase())
+        );
+        const destination = ownsNextSlug && nextSafe ? nextSafe : resolveAuthenticatedRedirect(data.user, targetSlug);
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user?.id || '0', token: COOKIE_SESSION_MARKER });
         navigateTo(destination);
       } else if (data.success && (data.requires_store_info || data.is_new_user || !data.user)) {
