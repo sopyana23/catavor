@@ -43,6 +43,7 @@ export function useFinancePage(section: Section, active: boolean, token?: string
     page?: ResponsePage;
     error?: string;
   }>();
+  const [lastStablePage, setLastStablePage] = useState<ResponsePage | undefined>(undefined);
   if (prevKeywordSync.keyword !== keyword || prevKeywordSync.active !== active) {
     setPrevKeywordSync({ keyword, active });
     setInput(keyword);
@@ -107,6 +108,7 @@ export function useFinancePage(section: Section, active: boolean, token?: string
         }
         if (controller.signal.aborted) return;
         setResult({ key, token, page: data });
+        setLastStablePage(data);
         if (page !== data.page) change({ page: String(data.page) }, true);
       })
       .catch((error) => {
@@ -115,9 +117,10 @@ export function useFinancePage(section: Section, active: boolean, token?: string
     return () => controller.abort();
   }, [active, token, path, key, page, change]);
   const current = result?.key === key && result.token === token ? result : undefined;
+  const displayPage = current?.page || lastStablePage || empty;
   const refresh = useCallback(() => setRevision((n) => n + 1), [setRevision]);
   return {
-    ...(current?.page || empty),
+    ...displayPage,
     page,
     limit,
     status,
@@ -126,7 +129,7 @@ export function useFinancePage(section: Section, active: boolean, token?: string
     input,
     setKeyword,
     refresh,
-    ready: !!current?.page,
+    ready: Boolean(current?.page || lastStablePage),
     loading: active && !current,
     error: current?.error,
     setStatus: (value: string, replace = false) => change({ status: value, page: '1' }, replace),

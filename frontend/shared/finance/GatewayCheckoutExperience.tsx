@@ -784,7 +784,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
             'Custom Domain pribadi, Lencana Terverifikasi, & Dukungan Prioritas VIP',
           ]
         : [
-            'Kuota katalog hingga 150 produk dengan 10 foto HD per item',
+            'Kuota katalog paket Pro aktif dengan hingga 10 foto HD per item',
             'Optimasi foto WebP HD otomatis & etalase 100% bebas iklan sponsor',
             'Lencana Terverifikasi resmi & prioritas direktori pencarian',
           ];

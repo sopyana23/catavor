@@ -153,6 +153,26 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [showConfirmSave, setShowConfirmSave] = useState<boolean>(false);
+  const [isTabletNarrow, setIsTabletNarrow] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 880 : false
+  );
+
+  useEffect(() => {
+    if (device !== 'tablet' || typeof window === 'undefined') return;
+    const onResize = () => setIsTabletNarrow(window.innerWidth < 880);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [device]);
+
+  useEffect(() => {
+    if (!showConfirmSave) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving) setShowConfirmSave(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showConfirmSave, saving]);
 
   const touchBtnH = device === 'desktop' ? '40px' : '44px';
 
@@ -259,16 +279,8 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
     updateDraft({ features: generated });
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSavePlan = async () => {
     if (!draft || saving) return;
-
-    const validationErr = validatePlanEditorDraft(draft);
-    if (validationErr) {
-      setErrorMsg(validationErr);
-      notify(validationErr, 'error');
-      return;
-    }
 
     setSaving(true);
     setErrorMsg('');
@@ -319,15 +331,30 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
       const updated: DynamicSubscriptionPlan = json.data;
       setPlans((prev) => prev.map((p) => (p.code === updated.code ? updated : p)));
       setDraft(toDraft(updated));
+      setShowConfirmSave(false);
       window.dispatchEvent(new Event('catavor_plans_updated'));
       notify(json?.message || 'Konfigurasi paket berhasil disimpan.', 'success');
     } catch (err: any) {
       const msg = err?.message || 'Gagal menyimpan paket.';
       setErrorMsg(msg);
+      setShowConfirmSave(false);
       notify(msg, 'error');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft || saving) return;
+
+    const validationErr = validatePlanEditorDraft(draft);
+    if (validationErr) {
+      setErrorMsg(validationErr);
+      notify(validationErr, 'error');
+      return;
+    }
+    setShowConfirmSave(true);
   };
 
   const previewPricing = draft
@@ -431,14 +458,14 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: device === 'mobile' ? '1fr' : 'repeat(3, minmax(0, 1fr))',
+          gridTemplateColumns: device === 'mobile' || (device === 'tablet' && isTabletNarrow) ? '1fr' : 'repeat(3, minmax(0, 1fr))',
           gap: '0.75rem',
         }}
       >
         {plans.map((p) => {
           const active = p.code === selectedCode;
           const Icon = getTierIcon(p.code);
-          const accent = getTierAccent(p.code);
+          const accent = getTierAccent(p.code, isDark);
           const pricing = resolvePlanPricing(p);
 
           return (
@@ -726,7 +753,14 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                   <input
                     type="checkbox"
                     checked={draft.promoEnabled}
-                    onChange={(e) => updateDraft({ promoEnabled: e.target.checked })}
+                    onChange={(e) => {
+                      const nextEnabled = e.target.checked;
+                      const suggestedPromo =
+                        nextEnabled && (!draft.promoPriceMonthly || draft.promoPriceMonthly < 10000 || draft.promoPriceMonthly >= draft.priceMonthly)
+                          ? Math.max(10000, draft.priceMonthly - 10000)
+                          : draft.promoPriceMonthly;
+                      updateDraft({ promoEnabled: nextEnabled, promoPriceMonthly: suggestedPromo });
+                    }}
                   />
                   <span>Aktifkan Harga Promo Coret</span>
                 </label>
@@ -745,12 +779,15 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                   Harga Normal Bulanan (Rp)
                 </label>
                 <input
-                  type="number"
-                  min={0}
-                  step={1000}
+                  type="text"
+                  inputMode="numeric"
                   disabled={draft.code === 'free'}
-                  value={draft.priceMonthly}
-                  onChange={(e) => updateDraft({ priceMonthly: Math.max(0, Number(e.target.value || 0)) })}
+                  value={draft.code === 'free' ? '0' : draft.priceMonthly > 0 ? draft.priceMonthly.toLocaleString('id-ID') : ''}
+                  placeholder="Contoh: 129.000"
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/[^0-9]/g, '');
+                    updateDraft({ priceMonthly: digits ? Number.parseInt(digits, 10) : 0 });
+                  }}
                   style={fieldStyle}
                 />
                 <span style={{ fontSize: '0.68rem', color: theme.textMuted }}>
@@ -765,11 +802,14 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                       Harga Promo (Yang Dibayar, Rp)
                     </label>
                     <input
-                      type="number"
-                      min={10000}
-                      step={1000}
-                      value={draft.promoPriceMonthly}
-                      onChange={(e) => updateDraft({ promoPriceMonthly: Math.max(0, Number(e.target.value || 0)) })}
+                      type="text"
+                      inputMode="numeric"
+                      value={draft.promoPriceMonthly > 0 ? draft.promoPriceMonthly.toLocaleString('id-ID') : ''}
+                      placeholder="Contoh: 99.000"
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/[^0-9]/g, '');
+                        updateDraft({ promoPriceMonthly: digits ? Number.parseInt(digits, 10) : 0 });
+                      }}
                       style={fieldStyle}
                     />
                     <span style={{ fontSize: '0.68rem', color: theme.textMuted }}>
@@ -1129,6 +1169,118 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
           </div>
         </form>
       )}
+
+      {/* Impactful Confirmation Dialog before publishing live pricing/quota changes */}
+      {showConfirmSave && draft && (() => {
+        const currentSaved = plans.find((p) => p.code === draft.code);
+        const oldPrice = currentSaved?.price_monthly ?? 0;
+        const newPrice = draft.code === 'free' ? 0 : draft.priceMonthly;
+        const oldQuota = currentSaved?.max_items === -1 ? 'Tanpa Batas' : `${currentSaved?.max_items ?? 0} item`;
+        const newQuota = draft.isUnlimitedItems ? 'Tanpa Batas' : `${draft.maxItems} item`;
+        const isMobileSheet = device === 'mobile';
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Perubahan Paket"
+            onClick={() => !saving && setShowConfirmSave(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999,
+              backgroundColor: 'rgba(2, 6, 23, 0.72)',
+              backdropFilter: 'blur(8px)',
+              display: 'flex',
+              alignItems: isMobileSheet ? 'flex-end' : 'center',
+              justifyContent: 'center',
+              padding: isMobileSheet ? 0 : '1rem',
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: isMobileSheet ? '100%' : '460px',
+                backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                border: `1px solid ${theme.border}`,
+                borderRadius: isMobileSheet ? '1.5rem 1.5rem 0 0' : '1rem',
+                padding: isMobileSheet ? '0.85rem 1.15rem calc(20px + env(safe-area-inset-bottom, 0px))' : '1.35rem',
+                boxShadow: '0 24px 60px rgba(0, 0, 0, 0.35)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.9rem',
+              }}
+            >
+              {isMobileSheet && (
+                <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: '0.25rem', touchAction: 'none' }}>
+                  <div style={{ width: '44px', height: '5px', borderRadius: '999px', backgroundColor: isDark ? 'rgba(148,163,184,0.35)' : 'rgba(100,116,139,0.28)' }} />
+                </div>
+              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{ width: '38px', height: '38px', borderRadius: '0.7rem', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Tag size={18} />
+                </div>
+                <div>
+                  <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary }}>
+                    Terapkan Perubahan Paket &amp; Harga?
+                  </h4>
+                  <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.75rem', color: theme.textSecondary }}>
+                    Perubahan langsung berlaku di Landing Page, Pendaftaran, Checkout, dan Upgrade Merchant.
+                  </p>
+                </div>
+              </div>
+              <div style={{ padding: '0.8rem 0.9rem', borderRadius: '0.75rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}`, display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.79rem', color: theme.textPrimary }}>
+                <div><strong>Paket:</strong> {draft.name} ({draft.code})</div>
+                <div><strong>Harga Bulanan:</strong> {formatRupiahPlain(oldPrice)} {'->'} <strong>{formatRupiahPlain(newPrice)}</strong></div>
+                {draft.code !== 'free' && (
+                  <div><strong>Promo Coret:</strong> {draft.promoEnabled ? formatRupiahPlain(draft.promoPriceMonthly) : 'Nonaktif'}</div>
+                )}
+                <div><strong>Kuota Item:</strong> {oldQuota} {'->'} <strong>{newQuota}</strong></div>
+              </div>
+              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: isMobileSheet ? 'stretch' : 'flex-end' }}>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setShowConfirmSave(false)}
+                  style={{
+                    flex: isMobileSheet ? 1 : undefined,
+                    minHeight: '44px',
+                    padding: '0 1rem',
+                    borderRadius: '0.65rem',
+                    border: `1px solid ${theme.border}`,
+                    backgroundColor: 'transparent',
+                    color: theme.textSecondary,
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void executeSavePlan()}
+                  style={{
+                    flex: isMobileSheet ? 1.3 : undefined,
+                    minHeight: '44px',
+                    padding: '0 1.15rem',
+                    borderRadius: '0.65rem',
+                    border: 'none',
+                    backgroundColor: theme.primary,
+                    color: '#ffffff',
+                    fontSize: '0.82rem',
+                    fontWeight: 800,
+                    cursor: saving ? 'wait' : 'pointer',
+                  }}
+                >
+                  {saving ? 'Menyimpan...' : 'Ya, Terapkan Sekarang'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

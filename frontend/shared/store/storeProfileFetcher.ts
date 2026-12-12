@@ -10,6 +10,15 @@ const STORE_PROFILE_TTL_MS = 2500;
 
 const inFlightStoreRequests = new Map<string, { promise: Promise<any | null> }>();
 const recentStorePayloads = new Map<string, { ts: number; data: any }>();
+const lastStoreErrorMeta = new Map<string, { ts: number; status: number; code?: string; message?: string }>();
+
+export function getLastStoreProfileError(slug?: string | null): { status: number; code?: string; message?: string } | null {
+  const key = (slug || '').trim().toLowerCase();
+  if (!key) return null;
+  const entry = lastStoreErrorMeta.get(key);
+  if (!entry || Date.now() - entry.ts > 60_000) return null;
+  return { status: entry.status, code: entry.code, message: entry.message };
+}
 
 function buildCacheKey(slug: string, scopeMode: 'public' | 'preview' | 'auth' | 'anon'): string {
   return `${slug.trim().toLowerCase()}:${scopeMode}`;
@@ -71,7 +80,17 @@ export async function fetchStoreProfileDeduped(
         headers,
         credentials: explicitScope === 'public' ? 'omit' : 'include',
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        lastStoreErrorMeta.set(cleanSlug.toLowerCase(), {
+          ts: Date.now(),
+          status: res.status,
+          code: errJson?.code,
+          message: errJson?.message,
+        });
+        return null;
+      }
+      lastStoreErrorMeta.delete(cleanSlug.toLowerCase());
       const json = await res.json();
       const storeData = json?.data || json?.store || (json?.slug ? json : null);
       if (storeData && explicitScope !== 'preview') {

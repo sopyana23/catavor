@@ -163,6 +163,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   storeLogoUrl,
   storeCoverUrl,
   storeCoverPosition,
+  storeSlug,
   aboutTitle,
   aboutSlogan,
   aboutDescription,
@@ -462,14 +463,76 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
     (isMobile && previewColumns >= 2 && !isMicroPreview);
   const isUltraDensePreview = previewColumns >= 5 || (isHorizontalPreview && previewColumns >= 3);
 
-  const PREVIEW_SAMPLE_CATALOG = [
-    { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', shortName: 'Edisi Utama', spec: 'Stok Tersedia • Kualitas Pilihan', price: 'Rp 185.000', shortPrice: '185rb' },
+  const [livePreviewProducts, setLivePreviewProducts] = useState<
+    Array<{ tag: string; name: string; shortName: string; spec: string; price: string; shortPrice: string; imageUrl?: string }>
+  >([]);
+
+  useEffect(() => {
+    const cleanSlug = (storeSlug || '').trim();
+    if (!cleanSlug) {
+      setLivePreviewProducts([]);
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    fetch(`/api/u/${encodeURIComponent(cleanSlug)}/products?limit=6&scope=preview`, {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled) return;
+        const rows: any[] = Array.isArray(json?.data) ? json.data : Array.isArray(json?.products) ? json.products : [];
+        if (rows.length === 0) {
+          setLivePreviewProducts([]);
+          return;
+        }
+        const mapped = rows.slice(0, 6).map((p: any) => {
+          const name = String(p?.name || 'Produk Katalog').trim();
+          const numPrice = Number(p?.price || 0);
+          const priceStr = numPrice > 0 ? `Rp ${numPrice.toLocaleString('id-ID')}` : 'Hubungi Penjual';
+          const shortPrice =
+            numPrice >= 1_000_000
+              ? `${(numPrice / 1_000_000).toFixed(numPrice % 1_000_000 === 0 ? 0 : 1)}jt`
+              : numPrice >= 1_000
+                ? `${Math.round(numPrice / 1_000)}rb`
+                : numPrice > 0
+                  ? `${numPrice}`
+                  : 'Tanya';
+          const catLabel = String(p?.category_name || p?.category?.name || p?.class_name || 'Tersedia').trim();
+          const tag = p?.is_featured ? 'UNGGULAN' : p?.compare_at_price && Number(p.compare_at_price) > numPrice ? 'PROMO' : 'AKTIF';
+          const img = String(p?.image_url || p?.gallery_images?.[0]?.image_url || '').trim();
+          return {
+            tag,
+            name,
+            shortName: name.length > 14 ? `${name.slice(0, 14)}...` : name,
+            spec: catLabel,
+            price: priceStr,
+            shortPrice,
+            imageUrl: img || undefined,
+          };
+        });
+        setLivePreviewProducts(mapped);
+      })
+      .catch(() => {
+        if (!cancelled) setLivePreviewProducts([]);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [storeSlug]);
+
+  const PREVIEW_SAMPLE_CATALOG: Array<{ tag: string; name: string; shortName: string; spec: string; price: string; shortPrice: string; imageUrl?: string }> = [
+    { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', shortName: 'Edisi Utama', spec: 'Tersedia • Kualitas Pilihan', price: 'Rp 185.000', shortPrice: '185rb' },
     { tag: 'UNGGULAN', name: 'Paket Signature Studio', shortName: 'Signature', spec: 'Siap Kirim • Garansi Resmi', price: 'Rp 320.000', shortPrice: '320rb' },
-    { tag: 'POPULER', name: 'Edisi Terbatas Artisan', shortName: 'Artisan', spec: 'Ready Stock • Dikirim Hari Ini', price: 'Rp 245.000', shortPrice: '245rb' },
+    { tag: 'POPULER', name: 'Edisi Terbatas Artisan', shortName: 'Artisan', spec: 'Tersedia • Dikirim Hari Ini', price: 'Rp 245.000', shortPrice: '245rb' },
     { tag: 'PILIHAN', name: 'Seri Klasik Galeri', shortName: 'Seri Klasik', spec: 'Tersedia • Dikemas Rapi', price: 'Rp 195.000', shortPrice: '195rb' },
-    { tag: 'LIMITED', name: 'Karya Pilihan Musim Ini', shortName: 'Karya Musim', spec: 'Stok Terbatas • Eksklusif', price: 'Rp 275.000', shortPrice: '275rb' },
+    { tag: 'LIMITED', name: 'Karya Pilihan Musim Ini', shortName: 'Karya Musim', spec: 'Edisi Terbatas • Eksklusif', price: 'Rp 275.000', shortPrice: '275rb' },
   ];
-  const previewSampleItems = PREVIEW_SAMPLE_CATALOG.slice(0, previewGridLayout.sampleCount);
+  const previewSourceItems = livePreviewProducts.length > 0 ? livePreviewProducts : PREVIEW_SAMPLE_CATALOG;
+  const previewSampleItems = previewSourceItems.slice(0, previewGridLayout.sampleCount);
 
   const isSerifHeading =
     draft.font_pairing === 'editorial' ||
@@ -1289,24 +1352,40 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   overflow: 'hidden',
                 }}
               >
-                <div
-                  style={{
-                    width: effectiveImageFit === 'contain' ? '56%' : '44%',
-                    aspectRatio: '1 / 1',
-                    maxHeight: effectiveImageFit === 'contain' ? '64%' : '54%',
-                    borderRadius:
-                      effectiveCardRadius === 'sharp' || draft.surface_style === 'sharp'
-                        ? '3px'
-                        : effectiveImageFit === 'contain'
-                          ? '8px'
-                          : '999px',
-                    border: `1px solid ${previewPrimary}`,
-                    opacity: effectiveImageFit === 'contain' ? 0.65 : 0.45,
-                    backgroundColor: previewGlow,
-                    transform: mediaHoverScale,
-                    transition: 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
-                />
+                {item.imageUrl ? (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.name}
+                    loading="lazy"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: effectiveImageFit === 'contain' ? 'contain' : 'cover',
+                      transform: mediaHoverScale,
+                      transition: 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
+                      display: 'block',
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: effectiveImageFit === 'contain' ? '56%' : '44%',
+                      aspectRatio: '1 / 1',
+                      maxHeight: effectiveImageFit === 'contain' ? '64%' : '54%',
+                      borderRadius:
+                        effectiveCardRadius === 'sharp' || draft.surface_style === 'sharp'
+                          ? '3px'
+                          : effectiveImageFit === 'contain'
+                            ? '8px'
+                            : '999px',
+                      border: `1px solid ${previewPrimary}`,
+                      opacity: effectiveImageFit === 'contain' ? 0.65 : 0.45,
+                      backgroundColor: previewGlow,
+                      transform: mediaHoverScale,
+                      transition: 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
+                    }}
+                  />
+                )}
                 <span
                   style={{
                     position: 'absolute',

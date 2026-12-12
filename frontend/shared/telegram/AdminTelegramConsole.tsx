@@ -183,7 +183,7 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
   const [logs, setLogs] = useState<TelegramOutboxLogItem[]>([]);
   const [logsPagination, setLogsPagination] = useState({ page: 1, limit: 25, total: 0, total_pages: 1 });
   const [logsSummary, setLogsSummary] = useState(EMPTY_TELEGRAM_SUMMARY);
-  const [logsLoading, setLogsLoading] = useState(false);
+  const [logsLoading, setLogsLoading] = useState(true);
 
   const [selectedLog, setSelectedLog] = useState<TelegramOutboxLogItem | null>(null);
   const [isTabletWide, setIsTabletWide] = useState(() =>
@@ -369,6 +369,7 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    setLogsLoading(true);
     fetchTelegramLogs(effectiveFilters, apiOpts(controller.signal))
       .then((res) => {
         if (!active) return;

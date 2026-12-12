@@ -300,7 +300,11 @@ export const SharedSwipeableToast: React.FC<SharedSwipeableToastProps> = ({
         : 62
       : defaultMaxChars;
 
-  const displayMessage = compactToastMessage(toast.message, effectiveMaxChars);
+  // QA #18: Never truncate error toast messages — show the complete actionable error clearly.
+  const displayMessage =
+    tone === 'error'
+      ? String(toast.message || '').replace(/\s+/g, ' ').trim()
+      : compactToastMessage(toast.message, effectiveMaxChars);
   const statusLabel = getToastStatusLabel(tone, displayMessage);
   const showEyebrow = formFactor !== 'mobile';
 

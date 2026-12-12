@@ -378,11 +378,11 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
   const norm = normalizeNotification(item);
   const catUpper = String(item.category || norm.category || '').toUpperCase().trim();
   const titleLower = String(item.title || norm.title || '').toLowerCase();
+  const subTabLower = String(item.link_sub_tab || norm.subTab || '').toLowerCase().trim();
   const typeLower = String(item.type || norm.type || '').toLowerCase();
 
-  // 1. Evaluasi kategori eksplisit & moderasi terlebih dahulu
+  // 1. Evaluasi kategori eksplisit TERLEBIH DULU agar 100% identik dengan backend classifyMerchantNotificationBucket (QA #18)
   if (
-    norm.isModerationNotif ||
     catUpper === 'KEAMANAN' ||
     catUpper === 'MODERASI' ||
     catUpper === 'KEPATUHAN' ||
@@ -398,12 +398,10 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
   }
 
   if (
-    norm.isTicketNotif ||
     catUpper === 'BANTUAN' ||
     catUpper === 'BANTUAN CS' ||
     catUpper === 'TIKET' ||
-    catUpper === 'DUKUNGAN' ||
-    typeLower === 'ticket'
+    catUpper === 'DUKUNGAN'
   ) {
     return 'support';
   }
@@ -428,7 +426,7 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
     return 'system';
   }
 
-  // 2. Fallback berbasis sinyal terstruktur saat kategori kosong/custom
+  // 2. Fallback berbasis sinyal terstruktur saat kategori kosong atau non-standar
   if (
     typeLower === 'danger' ||
     typeLower === 'warning' ||
@@ -446,7 +444,9 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
   }
 
   if (
-    norm.subTab === 'help' ||
+    typeLower === 'ticket' ||
+    subTabLower === 'help' ||
+    subTabLower === 'support' ||
     titleLower.includes('cs catavor') ||
     titleLower.includes('tiket') ||
     titleLower.includes('balasan baru')
@@ -454,7 +454,7 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
     return 'support';
   }
 
-  if (norm.subTab === 'subscription') {
+  if (subTabLower === 'subscription') {
     return 'billing';
   }
 
