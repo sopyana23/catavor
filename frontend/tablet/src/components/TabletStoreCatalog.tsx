@@ -1228,6 +1228,17 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     return tabletDetailSkeletonNode;
   }
 
+  const hasPendingDetailParam =
+    typeof window !== 'undefined' && parseDetailItemIdFromSearch(window.location.search) !== null;
+
+  if (!error && loading && !isDetailActive && !hasPendingDetailParam && activePublicTab === 'catalog') {
+    return <StorefrontSkeletonGate slug={slug} formFactor="tablet" mode="catalog" />;
+  }
+
+  if (!error && (isDetailActive || hasPendingDetailParam) && !selectedFauna) {
+    return tabletDetailSkeletonNode;
+  }
+
   // -------------------------------------------------------------
   // RENDER: Error / Not Found State
   // -------------------------------------------------------------
@@ -2538,7 +2549,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 {isTabletCatalogBusy && hasTabletLoadedOnceRef.current && (
                   <div className="catavor-catalog-loading-track" aria-hidden="true" />
                 )}
-              {isCatalogLoading && !hasTabletLoadedOnceRef.current && serverCatalogItems.length === 0 ? (
+              {(loading || isCatalogLoading) && !hasTabletLoadedOnceRef.current && serverCatalogItems.length === 0 ? (
                 <div className="tablet-catalog-grid">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div key={idx} className="tablet-catalog-card" style={{ opacity: 0.6, pointerEvents: 'none' }}>

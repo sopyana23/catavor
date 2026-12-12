@@ -370,6 +370,30 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     !error && activeTab === 'catalog' && Boolean(hasMobileCatalogCover && storeCoverUrl),
   );
 
+  const mobileCatalogGridSkeleton = (
+    <div className="mobile-list-grid" style={{ marginTop: '0.75rem' }}>
+      {[1, 2, 3, 4].map((i) => (
+        <div
+          key={i}
+          className="glass-panel mobile-grid-card"
+          style={{ display: 'flex', flexDirection: 'column', opacity: 0.7, overflow: 'hidden' }}
+        >
+          <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent)', animation: 'shimmer 1.5s infinite' }} />
+          </div>
+          <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1, justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ height: '8px', width: '30%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))', borderRadius: '4px' }} />
+              <div style={{ height: '12px', width: '80%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.22))', borderRadius: '4px', marginTop: '0.5rem' }} />
+              <div style={{ height: '8px', width: '50%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))', borderRadius: '4px', marginTop: '0.35rem' }} />
+            </div>
+            <div style={{ height: '12px', width: '60%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.2))', borderRadius: '4px' }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <>
       {/* Single Dynamic Storefront Header on Mobile (replaces default top bar when hero_layout === 'centered' OR when store has a Cover Banner) */}
@@ -615,12 +639,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
            ========================================================== */}
                     {activeTab === 'catalog' && (
                       <>
-                        {/* List Render */}
-                        {loading && (
-                          <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
-                            <Loader className="animate-spin" size={28} style={{ color: 'var(--primary)' }} />
-                          </div>
-                        )}
+                        {/* List Render (keeps continuous card skeleton without spinner flash) */}
+                        {loading && mobileCatalogGridSkeleton}
 
                         {!loading && !error && (settings?.dormancy_status === 'suspended' || settings?.is_suspended) ? (
                           /* DORMANT / SUSPENDED CATALOG STATE (Mobile) */
@@ -943,27 +963,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                   )}
 
                                 {isCatalogLoading && !hasLoadedCatalogOnceRef.current ? (
-                                  <div className="mobile-list-grid" style={{ marginTop: '0.75rem' }}>
-                                    {[1, 2, 3, 4].map((i) => (
-                                      <div
-                                        key={i}
-                                        className="glass-panel mobile-grid-card"
-                                        style={{ display: 'flex', flexDirection: 'column', opacity: 0.7, overflow: 'hidden' }}
-                                      >
-                                        <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundColor: 'rgba(255,255,255,0.03)', position: 'relative', overflow: 'hidden' }}>
-                                          <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent)', animation: 'shimmer 1.5s infinite' }}></div>
-                                        </div>
-                                        <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1, justifyContent: 'space-between' }}>
-                                          <div>
-                                            <div style={{ height: '8px', width: '30%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                                            <div style={{ height: '12px', width: '80%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px', marginTop: '0.5rem' }}></div>
-                                            <div style={{ height: '8px', width: '50%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px', marginTop: '0.35rem' }}></div>
-                                          </div>
-                                          <div style={{ height: '12px', width: '60%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
+                                  mobileCatalogGridSkeleton
                                 ) : filteredFaunas.length === 0 ? (
                                   /* SEARCH NO RESULTS EMPTY STATE */
                                   <div className="glass-panel animate-fade-in" style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '0.85rem' }}>

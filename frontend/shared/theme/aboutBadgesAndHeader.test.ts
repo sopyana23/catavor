@@ -152,4 +152,10 @@ test('Public catalog cold boot uses in-flow StorefrontSkeletonGate instead of fu
   assert.equal(tabletStoreShell.includes('TabletAppInitializingGate'), false);
   assert.equal(tabletStore.includes('TabletAppInitializingGate'), false);
   assert.equal(desktopStore.includes('DesktopLoadingGate'), false);
+
+  // Storefront catalog views must transition directly from skeleton to content without interim spinner text/loaders
+  const desktopCatalogView = readRepoFile('frontend/desktop/src/views/DesktopStorefrontCatalogView.tsx');
+  const mobileCatalogView = readRepoFile('frontend/mobile/src/components/mobile/MobileStorefrontCatalogView.tsx');
+  assert.equal(desktopCatalogView.includes('Memuat katalog produk...'), false);
+  assert.equal(mobileCatalogView.includes('size={28} style={{ color: \'var(--primary)\' }}'), false);
 });

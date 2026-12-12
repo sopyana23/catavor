@@ -426,6 +426,10 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     return mobileDetailSkeletonNode;
   }
 
+  if (!ctrl.error && ctrl.loading && ctrl.activeTab === 'catalog') {
+    return mobileCatalogSkeletonNode;
+  }
+
   const appViewCtx: Record<string, any> = {
     ...splashCtx,
     aboutSubView: ctrl.aboutSubView,

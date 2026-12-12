@@ -362,6 +362,10 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
     return desktopDetailSkeletonNode;
   }
 
+  if (!ctrl.error && ctrl.loading && ctrl.activeTab === 'catalog') {
+    return desktopCatalogSkeletonNode;
+  }
+
   const hasAnyPublicOverlayOpen = Boolean(
     ctrl.actionMenuData ||
       ctrl.reportModalData ||

@@ -320,6 +320,33 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
     </>
   );
 
+  const desktopCatalogGridSkeleton = (
+    <div className="fauna-grid">
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <div
+          key={i}
+          className="glass-panel"
+          style={{ display: 'flex', flexDirection: 'column', opacity: 0.7 }}
+        >
+          <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent)', animation: 'shimmer 1.5s infinite' }} />
+          </div>
+          <div style={{ padding: '1.25rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexGrow: 1, justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div style={{ height: '10px', width: '30%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))', borderRadius: '4px' }} />
+                <div style={{ height: '10px', width: '20%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))', borderRadius: '4px' }} />
+              </div>
+              <div style={{ height: '16px', width: '80%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.22))', borderRadius: '4px', marginTop: '0.75rem' }} />
+              <div style={{ height: '10px', width: '60%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.16))', borderRadius: '4px', marginTop: '0.5rem' }} />
+            </div>
+            <div style={{ height: '16px', width: '50%', backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.2))', borderRadius: '4px' }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     (
           <>
@@ -460,13 +487,8 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
 
 
 
-            {/* Loading & Error States */}
-            {loading && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '1rem' }}>
-                <Loader className="animate-spin" size={40} style={{ color: 'var(--primary)' }} />
-                <p style={{ color: 'var(--text-secondary)' }}>Memuat katalog produk...</p>
-              </div>
-            )}
+            {/* Loading State (keeps in-flow card skeleton without spinner flash) */}
+            {loading && desktopCatalogGridSkeleton}
 
             {/* Catalog Main Content */}
             {!loading && !error && (settings.dormancy_status === 'suspended' || settings.is_suspended) ? (
@@ -800,31 +822,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                       )}
 
                     {isCatalogLoading && !hasDesktopLoadedOnceRef.current ? (
-                      /* Initial Server Fetch Skeleton Loader */
-                      <div className="fauna-grid">
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                          <div 
-                            key={i} 
-                            className="glass-panel"
-                            style={{ display: 'flex', flexDirection: 'column', opacity: 0.7 }}
-                          >
-                            <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundColor: 'rgba(255,255,255,0.03)', position: 'relative', overflow: 'hidden' }}>
-                              <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent)', animation: 'shimmer 1.5s infinite' }}></div>
-                            </div>
-                            <div style={{ padding: '1.25rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexGrow: 1, justifyContent: 'space-between' }}>
-                              <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <div style={{ height: '10px', width: '30%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                                  <div style={{ height: '10px', width: '20%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                                </div>
-                                <div style={{ height: '16px', width: '80%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px', marginTop: '0.75rem' }}></div>
-                                <div style={{ height: '10px', width: '60%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px', marginTop: '0.5rem' }}></div>
-                              </div>
-                              <div style={{ height: '16px', width: '50%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      desktopCatalogGridSkeleton
                     ) : filteredFaunas.length === 0 ? (
                       /* SEARCH NO RESULTS EMPTY STATE */
                       <div className="glass-panel animate-fade-in" style={{ padding: '3.5rem 2rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '1rem' }}>
