@@ -88,6 +88,40 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   const [shareSheetTarget, setShareSheetTarget] = useState<{ kind: 'store' } | { kind: 'item'; item: any } | null>(
     initialRoute.isShareRoute && initialRoute.initialAboutSubView !== 'qrcode' ? { kind: 'store' } : null,
   );
+  const [initialShellChunkReady, setInitialShellChunkReady] = useState<boolean>(false);
+  const [initialCatalogChunkReady, setInitialCatalogChunkReady] = useState<boolean>(
+    initialRoute.initialItemId !== null,
+  );
+  const [initialAboutChunkReady, setInitialAboutChunkReady] = useState<boolean>(
+    initialRoute.initialTab !== 'about',
+  );
+  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(
+    initialRoute.initialItemId === null,
+  );
+
+  useEffect(() => {
+    let active = true;
+    void import('../components/mobile/MobileStorefrontAppShell').finally(() => {
+      if (active) setInitialShellChunkReady(true);
+    });
+    if (initialRoute.initialItemId !== null) {
+      void import('../components/mobile/MobileProductDetailView').finally(() => {
+        if (active) setInitialDetailChunkReady(true);
+      });
+    } else {
+      void import('../components/mobile/MobileStorefrontCatalogView').finally(() => {
+        if (active) setInitialCatalogChunkReady(true);
+      });
+      if (initialRoute.initialTab === 'about') {
+        void import('../components/mobile/MobileStorefrontAboutTab').finally(() => {
+          if (active) setInitialAboutChunkReady(true);
+        });
+      }
+    }
+    return () => {
+      active = false;
+    };
+  }, [initialRoute.initialTab, initialRoute.initialItemId]);
 
   const handleSyncAnalytics = useCallback((measurementId: string, enabled: boolean) => {
     initGoogleAnalytics(measurementId, enabled);
@@ -427,11 +461,24 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
   const hasPendingDetailParam =
     typeof window !== 'undefined' && /[?&]item=\d+/i.test(window.location.search);
 
-  if (!ctrl.error && (ctrl.isDetailActive || (ctrl.loading && hasPendingDetailParam)) && !ctrl.selectedFauna) {
+  if (
+    !ctrl.error &&
+    (ctrl.isDetailActive || (ctrl.loading && hasPendingDetailParam)) &&
+    (!ctrl.selectedFauna || !initialDetailChunkReady)
+  ) {
     return mobileDetailSkeletonNode;
   }
 
-  if (!ctrl.error && ctrl.loading && !hasPendingDetailParam) {
+  const awaitingInitialCatalog =
+    !ctrl.isDetailActive &&
+    !hasPendingDetailParam &&
+    !ctrl.isStoreSuspended &&
+    (!initialShellChunkReady ||
+      !initialCatalogChunkReady ||
+      (ctrl.activeTab === 'catalog' && !ctrl.hasInitialCatalogSettled) ||
+      (ctrl.activeTab === 'about' && !initialAboutChunkReady));
+
+  if (!ctrl.error && (ctrl.loading || awaitingInitialCatalog) && !hasPendingDetailParam) {
     return ctrl.activeTab === 'about' ? mobileAboutSkeletonNode : mobileCatalogSkeletonNode;
   }
 
@@ -590,7 +637,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     <>
       {shareSheetTarget ? (
         <ErrorBoundary sectionName="Bagikan Katalog" onReset={() => setShareSheetTarget(null)}>
-          <React.Suspense fallback={mobileCatalogSkeletonNode}>
+          <React.Suspense fallback={null}>
             <UnifiedShareModal
               isOpen={true}
               formFactor="mobile"

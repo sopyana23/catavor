@@ -169,4 +169,15 @@ test('Public catalog cold boot uses in-flow StorefrontSkeletonGate instead of fu
   );
   assert.equal(catalogSuspenseSlice.includes('MobileSplashGate'), false);
   assert.ok(catalogSuspenseSlice.includes('StorefrontSkeletonGate'));
+
+  // Cold boot must never render a second header inside Desktop inner Suspense or flash a second grid skeleton before initial data resolves
+  assert.ok(skeletonGate.includes('catavor-sk-container-desktop'));
+  assert.ok(skeletonGate.includes('max-width: 1380px'));
+  assert.ok(desktopStore.includes('desktopInnerCatalogSkeletonNode'));
+  assert.ok(desktopStore.includes('desktopInnerAboutSkeletonNode'));
+  assert.ok(desktopStore.includes('hasInitialCatalogSettled'));
+  assert.ok(mobileStore.includes('hasInitialCatalogSettled'));
+  assert.ok(mobileStore.includes('<React.Suspense fallback={null}>'));
+  assert.ok(tabletStore.includes('hasInitialCatalogSettled'));
+  assert.ok(tabletStore.includes('initialAboutChunkReady'));
 });

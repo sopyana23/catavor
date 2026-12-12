@@ -275,6 +275,9 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     hasNext: false,
   });
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(initialRoute.initialTab === 'catalog');
+  const [hasInitialCatalogSettled, setHasInitialCatalogSettled] = useState<boolean>(
+    initialRoute.initialTab !== 'catalog',
+  );
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
 
   const [search, setSearch] = useState<string>(initialFilterState.search);
@@ -407,6 +410,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     if (storeSlug) {
       setLoading(true);
       setError(null);
+      setHasInitialCatalogSettled(activeTab !== 'catalog');
     }
   }
 
@@ -421,10 +425,14 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         if (!active) return;
         if (!store) {
           setError('Katalog toko tidak ditemukan atau sedang dinonaktifkan.');
+          setHasInitialCatalogSettled(true);
           setLoading(false);
           return;
         }
         const isSuspended = Boolean(store.is_suspended || store.dormancy_status === 'suspended');
+        if (isSuspended) {
+          setHasInitialCatalogSettled(true);
+        }
         const hydrated = {
           ...store,
           slug: store.slug || storeSlug,
@@ -482,6 +490,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
       } catch (err: any) {
         if (active) {
           setError(err?.message || 'Gagal memuat katalog toko.');
+          setHasInitialCatalogSettled(true);
           setLoading(false);
         }
       }
@@ -586,6 +595,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         if (reqSeq === catalogReqSeqRef.current) {
           setIsCatalogLoading(false);
           setIsFetchingMore(false);
+          setHasInitialCatalogSettled(true);
         }
       }
     },
@@ -710,6 +720,19 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         if (item && activeDetailRequestIdRef.current === id) {
           setSelectedFauna(item);
           trackAnalytics('product_view', item.id, item.product_type, item.name);
+        } else if (activeDetailRequestIdRef.current === id) {
+          activeDetailItemIdRef.current = null;
+          activeDetailRequestIdRef.current = null;
+          setIsDetailActive(false);
+          setSelectedFauna(null);
+          if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('item')) {
+              url.searchParams.delete('item');
+              window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+            }
+          }
+          showToast('Item tidak ditemukan atau telah diarsipkan.', 'info');
         }
         const recJson = recRes?.data;
         if (activeDetailRequestIdRef.current === id && Array.isArray(recJson?.data)) {
@@ -717,6 +740,20 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         }
       } catch (err) {
         if (isPublicQueryAbortError(err)) return;
+        if (activeDetailRequestIdRef.current === id) {
+          activeDetailItemIdRef.current = null;
+          activeDetailRequestIdRef.current = null;
+          setIsDetailActive(false);
+          setSelectedFauna(null);
+          if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('item')) {
+              url.searchParams.delete('item');
+              window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+            }
+          }
+          showToast('Item tidak ditemukan atau gagal dimuat.', 'info');
+        }
       }
     },
     [apiBase, storeSlug, trackAnalytics],
@@ -953,6 +990,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     serverCatalogItems,
     serverPagination,
     isCatalogLoading: isCatalogLoading && !isStoreSuspended,
+    hasInitialCatalogSettled,
     isFetchingMore,
     fetchServerCatalog,
     search,

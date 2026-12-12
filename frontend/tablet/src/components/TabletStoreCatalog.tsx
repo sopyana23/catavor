@@ -311,6 +311,32 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // Server-side Catalog & Pagination State (Parity with Desktop & Mobile)
   const [serverCatalogItems, setServerCatalogItems] = useState<any[]>([]);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(false);
+  const [hasInitialCatalogSettled, setHasInitialCatalogSettled] = useState<boolean>(
+    activePublicTab !== 'catalog',
+  );
+  const [initialAboutChunkReady, setInitialAboutChunkReady] = useState<boolean>(
+    activePublicTab !== 'about',
+  );
+  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(
+    typeof window === 'undefined' || parseDetailItemIdFromSearch(window.location.search) === null,
+  );
+
+  useEffect(() => {
+    let active = true;
+    const isInitialItem = typeof window !== 'undefined' && parseDetailItemIdFromSearch(window.location.search) !== null;
+    if (isInitialItem) {
+      void import('./TabletProductDetailView').finally(() => {
+        if (active) setInitialDetailChunkReady(true);
+      });
+    } else if (activePublicTab === 'about') {
+      void import('./TabletStoreAboutView').finally(() => {
+        if (active) setInitialAboutChunkReady(true);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
   const [serverPagination, setServerPagination] = useState<{
     currentPage: number;
     totalPages: number;
@@ -544,6 +570,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     if (!slug) return;
     setLoading(true);
     setError(null);
+    setHasInitialCatalogSettled(activePublicTab !== 'catalog');
 
     try {
       // 1A. Reuse in-flight / short-TTL deduped store profile fetch shared with App lifecycle
@@ -605,6 +632,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         // 1B. Fetch lightweight SQL catalog metrics/facets asynchronously (non-blocking)
         if (isSuspended) {
           setCatalogMetrics({ total_items: 0, by_type: {}, by_category: {}, by_subtype: {} });
+          setHasInitialCatalogSettled(true);
         } else {
           void publicSwrGet<any>(`/u/${slug}/catalog-metrics?scope=${isPreviewMode ? 'preview' : 'public'}`, {
             ttlMs: 30 * 1000,
@@ -625,6 +653,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       }
     } catch (err: any) {
       setError(err?.message || 'Gagal memuat katalog toko.');
+      setHasInitialCatalogSettled(true);
     } finally {
       setLoading(false);
     }
@@ -730,6 +759,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     } finally {
       if (reqSeq === catalogReqSeqRef.current) {
         setIsCatalogLoading(false);
+        setHasInitialCatalogSettled(true);
       }
     }
   }, [slug, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy, requestedPage]);
@@ -1224,14 +1254,21 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // -------------------------------------------------------------
   // RENDER: Loading State (in-flow detail skeleton)
   // -------------------------------------------------------------
-  if (!error && isDetailActive && !selectedFauna) {
+  if (!error && isDetailActive && (!selectedFauna || !initialDetailChunkReady)) {
     return tabletDetailSkeletonNode;
   }
 
   const hasPendingDetailParam =
     typeof window !== 'undefined' && parseDetailItemIdFromSearch(window.location.search) !== null;
 
-  if (!error && loading && !isDetailActive && !hasPendingDetailParam) {
+  const awaitingInitialTabletGate =
+    !isDetailActive &&
+    !hasPendingDetailParam &&
+    !isTabletStoreSuspended &&
+    ((activePublicTab === 'catalog' && !hasInitialCatalogSettled) ||
+      (activePublicTab === 'about' && !initialAboutChunkReady));
+
+  if (!error && (loading || awaitingInitialTabletGate) && !isDetailActive && !hasPendingDetailParam) {
     return (
       <StorefrontSkeletonGate
         slug={slug}
@@ -1241,7 +1278,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     );
   }
 
-  if (!error && (isDetailActive || hasPendingDetailParam) && !selectedFauna) {
+  if (!error && (isDetailActive || hasPendingDetailParam) && (!selectedFauna || !initialDetailChunkReady)) {
     return tabletDetailSkeletonNode;
   }
 

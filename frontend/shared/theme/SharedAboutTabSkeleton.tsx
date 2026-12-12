@@ -12,6 +12,10 @@ export const SharedAboutTabSkeleton: React.FC<SharedAboutTabSkeletonProps> = ({
   variant = 'desktop',
 }) => {
   const isCompact = variant === 'mobile';
+  const pulseStyle: React.CSSProperties = {
+    backgroundColor: 'var(--border-light, rgba(148, 163, 184, 0.2))',
+    animation: 'catavorAboutShimmer 1.4s ease-in-out infinite',
+  };
   return (
     <div
       role="status"
@@ -24,6 +28,13 @@ export const SharedAboutTabSkeleton: React.FC<SharedAboutTabSkeletonProps> = ({
         width: '100%',
       }}
     >
+      <style>{`
+        @keyframes catavorAboutShimmer {
+          0% { opacity: 0.45; }
+          50% { opacity: 0.85; }
+          100% { opacity: 0.45; }
+        }
+      `}</style>
       <div
         className="glass-panel"
         style={{
@@ -39,20 +50,20 @@ export const SharedAboutTabSkeleton: React.FC<SharedAboutTabSkeletonProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
           <div
             style={{
+              ...pulseStyle,
               width: isCompact ? '48px' : '56px',
               height: isCompact ? '48px' : '56px',
               borderRadius: '0.85rem',
-              backgroundColor: 'var(--bg-deep)',
               flexShrink: 0,
             }}
           />
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-            <div style={{ height: '18px', width: '48%', borderRadius: '6px', backgroundColor: 'var(--bg-deep)' }} />
-            <div style={{ height: '12px', width: '72%', borderRadius: '6px', backgroundColor: 'var(--bg-deep)' }} />
+            <div style={{ ...pulseStyle, height: '18px', width: '48%', borderRadius: '6px' }} />
+            <div style={{ ...pulseStyle, height: '12px', width: '72%', borderRadius: '6px' }} />
           </div>
         </div>
-        <div style={{ height: '12px', width: '92%', borderRadius: '6px', backgroundColor: 'var(--bg-deep)', marginTop: '0.25rem' }} />
-        <div style={{ height: '12px', width: '78%', borderRadius: '6px', backgroundColor: 'var(--bg-deep)' }} />
+        <div style={{ ...pulseStyle, height: '12px', width: '92%', borderRadius: '6px', marginTop: '0.25rem' }} />
+        <div style={{ ...pulseStyle, height: '12px', width: '78%', borderRadius: '6px' }} />
       </div>
 
       <div
@@ -76,9 +87,9 @@ export const SharedAboutTabSkeleton: React.FC<SharedAboutTabSkeletonProps> = ({
               gap: '0.5rem',
             }}
           >
-            <div style={{ height: '13px', width: '40%', borderRadius: '5px', backgroundColor: 'var(--bg-deep)' }} />
-            <div style={{ height: '12px', width: '85%', borderRadius: '5px', backgroundColor: 'var(--bg-deep)' }} />
-            <div style={{ height: '12px', width: '62%', borderRadius: '5px', backgroundColor: 'var(--bg-deep)' }} />
+            <div style={{ ...pulseStyle, height: '13px', width: '40%', borderRadius: '5px' }} />
+            <div style={{ ...pulseStyle, height: '12px', width: '85%', borderRadius: '5px' }} />
+            <div style={{ ...pulseStyle, height: '12px', width: '62%', borderRadius: '5px' }} />
           </div>
         ))}
       </div>

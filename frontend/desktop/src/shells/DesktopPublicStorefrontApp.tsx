@@ -75,6 +75,33 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   const [showStickyQuickSearch, setShowStickyQuickSearch] = useState(false);
   const [openCardActionMenuId, setOpenCardActionMenuId] = useState<number | null>(null);
   const [showDetailActionDropdown, setShowDetailActionDropdown] = useState(false);
+  const [initialCatalogChunkReady, setInitialCatalogChunkReady] = useState<boolean>(false);
+  const [initialAboutChunkReady, setInitialAboutChunkReady] = useState<boolean>(
+    initialRoute.initialTab !== 'about',
+  );
+  const [initialDetailChunkReady, setInitialDetailChunkReady] = useState<boolean>(
+    initialRoute.initialItemId === null,
+  );
+
+  useEffect(() => {
+    let active = true;
+    void import('../views/DesktopStorefrontCatalogView').finally(() => {
+      if (active) setInitialCatalogChunkReady(true);
+    });
+    if (initialRoute.initialTab === 'about') {
+      void import('../views/DesktopStorefrontAboutTab').finally(() => {
+        if (active) setInitialAboutChunkReady(true);
+      });
+    }
+    if (initialRoute.initialItemId !== null) {
+      void import('../views/DesktopProductDetailView').finally(() => {
+        if (active) setInitialDetailChunkReady(true);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [initialRoute.initialTab, initialRoute.initialItemId]);
 
   const customDomainSlug = getCustomDomainMeta().slug;
 
@@ -360,15 +387,43 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
   const desktopDetailSkeletonNode = (
     <StorefrontSkeletonGate slug={ctrl.storeSlug || initialRoute.slug} formFactor="desktop" mode="detail" />
   );
+  const desktopInnerCatalogSkeletonNode = (
+    <StorefrontSkeletonGate
+      slug={ctrl.storeSlug || initialRoute.slug}
+      formFactor="desktop"
+      mode="catalog"
+      hideHeader={true}
+    />
+  );
+  const desktopInnerAboutSkeletonNode = (
+    <StorefrontSkeletonGate
+      slug={ctrl.storeSlug || initialRoute.slug}
+      formFactor="desktop"
+      mode="about"
+      hideHeader={true}
+    />
+  );
 
   const hasPendingDetailParam =
     typeof window !== 'undefined' && /[?&]item=\d+/i.test(window.location.search);
 
-  if (!ctrl.error && (ctrl.isDetailActive || (ctrl.loading && hasPendingDetailParam)) && !ctrl.selectedFauna) {
+  if (
+    !ctrl.error &&
+    (ctrl.isDetailActive || (ctrl.loading && hasPendingDetailParam)) &&
+    (!ctrl.selectedFauna || !initialDetailChunkReady)
+  ) {
     return desktopDetailSkeletonNode;
   }
 
-  if (!ctrl.error && ctrl.loading && !hasPendingDetailParam) {
+  const awaitingInitialCatalog =
+    !ctrl.isDetailActive &&
+    !hasPendingDetailParam &&
+    !ctrl.isStoreSuspended &&
+    (!initialCatalogChunkReady ||
+      (ctrl.activeTab === 'catalog' && !ctrl.hasInitialCatalogSettled) ||
+      (ctrl.activeTab === 'about' && !initialAboutChunkReady));
+
+  if (!ctrl.error && (ctrl.loading || awaitingInitialCatalog) && !hasPendingDetailParam) {
     return ctrl.activeTab === 'about' ? desktopAboutSkeletonNode : desktopCatalogSkeletonNode;
   }
 
@@ -512,8 +567,8 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
                 <React.Suspense
                   fallback={
                     ctrl.activeTab === 'about'
-                      ? desktopAboutSkeletonNode
-                      : desktopCatalogSkeletonNode
+                      ? desktopInnerAboutSkeletonNode
+                      : desktopInnerCatalogSkeletonNode
                   }
                 >
                   <DesktopStorefrontCatalogView

@@ -55,6 +55,63 @@ function readFastStoreLogo(slug?: string | null): string | null {
   return null;
 }
 
+interface FastLayoutHints {
+  heroLayout: 'split' | 'centered' | 'compact';
+  cardOrientation: 'vertical' | 'horizontal';
+  cardRatio: 'square' | 'portrait' | 'landscape';
+}
+
+function readFastLayoutHints(slug?: string | null): FastLayoutHints {
+  const defaults: FastLayoutHints = {
+    heroLayout: 'split',
+    cardOrientation: 'vertical',
+    cardRatio: 'square',
+  };
+  if (typeof document === 'undefined' || !slug) return defaults;
+  const cleanSlug = slug.trim().toLowerCase();
+  const applyCfg = (cfg: any) => {
+    if (!cfg || typeof cfg !== 'object') return;
+    if (cfg.hero_layout === 'split' || cfg.hero_layout === 'centered' || cfg.hero_layout === 'compact') {
+      defaults.heroLayout = cfg.hero_layout;
+    }
+    if (cfg.card_orientation === 'vertical' || cfg.card_orientation === 'horizontal') {
+      defaults.cardOrientation = cfg.card_orientation;
+    }
+    if (cfg.card_ratio === 'square' || cfg.card_ratio === 'portrait' || cfg.card_ratio === 'landscape') {
+      defaults.cardRatio = cfg.card_ratio;
+    }
+  };
+  try {
+    const meta = document.querySelector('meta[name="catavor-store-theme-config"]');
+    if (meta) {
+      const mSlug = (meta.getAttribute('data-slug') || '').trim().toLowerCase();
+      if (!mSlug || mSlug === cleanSlug) {
+        const rawCfg = (meta.getAttribute('content') || '').trim();
+        if (rawCfg.startsWith('{')) applyCfg(JSON.parse(rawCfg));
+      }
+    }
+  } catch {}
+  try {
+    const raw = window.localStorage?.getItem(`catavor_store_${cleanSlug}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const cfg =
+        typeof parsed?.theme_config === 'string' && parsed.theme_config.trim().startsWith('{')
+          ? JSON.parse(parsed.theme_config)
+          : parsed?.theme_config;
+      applyCfg(cfg);
+    }
+  } catch {}
+  try {
+    const doc = document.documentElement;
+    const h = doc.getAttribute('data-hero');
+    const o = doc.getAttribute('data-card-orientation');
+    const r = doc.getAttribute('data-card-ratio');
+    applyCfg({ hero_layout: h, card_orientation: o, card_ratio: r });
+  } catch {}
+  return defaults;
+}
+
 const SHIMMER_ANIMATION = 'catavorShellShimmer 1.4s ease-in-out infinite';
 
 const ShimmerBlock: React.FC<{
@@ -106,14 +163,17 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
 }) => {
   const storeTitle = readFastStoreTitle(slug);
   const storeLogo = readFastStoreLogo(slug);
-  const maxWidth = formFactor === 'desktop' ? '1280px' : formFactor === 'tablet' ? '1024px' : '100%';
-  const paddingX = formFactor === 'desktop' ? '2rem' : formFactor === 'tablet' ? '1.25rem' : '0.85rem';
-  const gridCols =
-    formFactor === 'desktop'
-      ? 'repeat(4, minmax(0, 1fr))'
-      : formFactor === 'tablet'
-        ? 'repeat(3, minmax(0, 1fr))'
-        : 'repeat(2, minmax(0, 1fr))';
+  const layoutHints = readFastLayoutHints(slug);
+  const paddingX = formFactor === 'desktop' ? '2rem' : formFactor === 'tablet' ? '1.5rem' : '0.75rem';
+  const cardAspectRatio =
+    layoutHints.cardRatio === 'portrait'
+      ? '4 / 5'
+      : layoutHints.cardRatio === 'landscape'
+        ? '4 / 3'
+        : '1 / 1';
+  const isHorizontalCard = layoutHints.cardOrientation === 'horizontal';
+  const isCenteredHero = layoutHints.heroLayout === 'centered';
+  const isCompactHero = layoutHints.heroLayout === 'compact';
   const cardCount = formFactor === 'desktop' ? 8 : formFactor === 'tablet' ? 6 : 4;
   const isDetail = mode === 'detail';
   const isAbout = mode === 'about';
@@ -122,6 +182,21 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
     : isAbout
       ? 'Memuat informasi profil katalog'
       : 'Memuat etalase katalog';
+
+  const containerClass =
+    formFactor === 'desktop'
+      ? 'catavor-sk-container-desktop'
+      : formFactor === 'tablet'
+        ? 'catavor-sk-container-tablet'
+        : 'catavor-sk-container-mobile';
+
+  const gridClass = isHorizontalCard
+    ? 'catavor-sk-grid-horizontal'
+    : formFactor === 'desktop'
+      ? 'catavor-sk-grid-desktop'
+      : formFactor === 'tablet'
+        ? 'catavor-sk-grid-tablet'
+        : 'catavor-sk-grid-mobile';
 
   return (
     <div
@@ -133,6 +208,8 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
       data-form-factor={formFactor}
       style={{
         minHeight: hideHeader ? '60vh' : '100vh',
+        display: 'flex',
+        flexDirection: 'column',
         backgroundColor: 'var(--bg-deep, #f8fafc)',
         color: 'var(--text-primary, #0f172a)',
         fontFamily: "var(--font-body, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif)",
@@ -145,6 +222,85 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
           50% { opacity: 0.85; }
           100% { opacity: 0.45; }
         }
+        .catavor-sk-container-desktop {
+          width: 100%;
+          max-width: 1380px;
+          margin: 0 auto;
+          padding-left: 2rem;
+          padding-right: 2rem;
+          box-sizing: border-box;
+        }
+        @media (min-width: 1600px) {
+          .catavor-sk-container-desktop {
+            max-width: 1520px;
+            padding-left: 2.5rem;
+            padding-right: 2.5rem;
+          }
+        }
+        .catavor-sk-container-tablet {
+          width: 100%;
+          max-width: 1024px;
+          margin: 0 auto;
+          padding-left: 1.5rem;
+          padding-right: 1.5rem;
+          box-sizing: border-box;
+        }
+        @media (max-width: 879.98px) {
+          .catavor-sk-container-tablet {
+            padding-left: 1rem;
+            padding-right: 1rem;
+          }
+        }
+        .catavor-sk-container-mobile {
+          width: 100%;
+          max-width: 100%;
+          margin: 0 auto;
+          padding-left: 0.75rem;
+          padding-right: 0.75rem;
+          box-sizing: border-box;
+        }
+        .catavor-sk-grid-desktop {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          gap: 1.5rem;
+          width: 100%;
+        }
+        @media (min-width: 1280px) {
+          .catavor-sk-grid-desktop {
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 1.65rem;
+          }
+        }
+        @media (min-width: 1536px) {
+          .catavor-sk-grid-desktop {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 1.75rem;
+          }
+        }
+        .catavor-sk-grid-tablet {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 1.15rem;
+          width: 100%;
+        }
+        @media (max-width: 879.98px) {
+          .catavor-sk-grid-tablet {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.9rem;
+          }
+        }
+        .catavor-sk-grid-mobile {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.75rem;
+          width: 100%;
+        }
+        .catavor-sk-grid-horizontal {
+          display: grid;
+          grid-template-columns: ${formFactor === 'mobile' ? '1fr' : 'repeat(2, minmax(0, 1fr))'};
+          gap: ${formFactor === 'mobile' ? '0.75rem' : '1.25rem'};
+          width: 100%;
+        }
       `}</style>
 
       {!hideHeader && (
@@ -152,13 +308,14 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
           style={{
             borderBottom: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
             backgroundColor: 'var(--bg-card, #ffffff)',
-            padding: formFactor === 'mobile' ? '0.7rem 0.85rem' : '0.85rem 1.5rem',
+            minHeight: formFactor === 'mobile' ? '59px' : '66px',
+            display: 'flex',
+            alignItems: 'center',
           }}
         >
           <div
+            className={containerClass}
             style={{
-              maxWidth,
-              margin: '0 auto',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -166,61 +323,70 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
-              {storeLogo ? (
-                <img
-                  src={storeLogo}
-                  alt={storeTitle || ''}
-                  width={34}
-                  height={34}
-                  style={{
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '0.65rem',
-                    objectFit: 'cover',
-                    flexShrink: 0,
-                    border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
-                  }}
-                />
+              {formFactor === 'mobile' ? (
+                <>
+                  {storeLogo ? (
+                    <img
+                      src={storeLogo}
+                      alt={storeTitle || ''}
+                      width={34}
+                      height={34}
+                      style={{
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '0.65rem',
+                        objectFit: 'cover',
+                        flexShrink: 0,
+                        border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
+                      }}
+                    />
+                  ) : (
+                    <ShimmerBlock width="34px" height="34px" borderRadius="0.65rem" flexShrink={0} />
+                  )}
+                  {storeTitle ? (
+                    <span
+                      style={{
+                        fontWeight: 800,
+                        fontSize: '0.98rem',
+                        color: 'var(--text-primary, #0f172a)',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {storeTitle}
+                    </span>
+                  ) : (
+                    <ShimmerBlock width="130px" height="18px" tone="strong" />
+                  )}
+                </>
               ) : (
-                <ShimmerBlock width="34px" height="34px" borderRadius="0.65rem" flexShrink={0} />
-              )}
-              {storeTitle ? (
-                <span
-                  style={{
-                    fontWeight: 800,
-                    fontSize: formFactor === 'mobile' ? '0.98rem' : '1.08rem',
-                    color: 'var(--text-primary, #0f172a)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {storeTitle}
-                </span>
-              ) : (
-                <ShimmerBlock
-                  width={formFactor === 'mobile' ? '130px' : '180px'}
-                  height="18px"
-                  tone="strong"
-                />
+                <>
+                  <ShimmerBlock width="92px" height="22px" borderRadius="0.45rem" tone="strong" />
+                  <ShimmerBlock width="108px" height="22px" borderRadius="999px" tone="soft" />
+                </>
               )}
             </div>
-            <ShimmerBlock
-              width={formFactor === 'mobile' ? '36px' : '84px'}
-              height="36px"
-              borderRadius="0.55rem"
-            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              {formFactor !== 'mobile' && (
+                <ShimmerBlock width="84px" height="34px" borderRadius="0.55rem" tone="soft" />
+              )}
+              <ShimmerBlock
+                width={formFactor === 'mobile' ? '36px' : '84px'}
+                height={formFactor === 'mobile' ? '36px' : '34px'}
+                borderRadius="0.55rem"
+              />
+            </div>
           </div>
         </header>
       )}
 
       {isDetail ? (
         <main
+          className={containerClass}
           style={{
-            maxWidth: formFactor === 'desktop' ? '1160px' : maxWidth,
-            margin: '0 auto',
-            padding: `${formFactor === 'mobile' ? '0.9rem' : '1.5rem'} ${paddingX} 2.75rem`,
-            boxSizing: 'border-box',
+            paddingTop: formFactor === 'mobile' ? '0.9rem' : '1.5rem',
+            paddingBottom: '2.75rem',
           }}
         >
           <div style={{ marginBottom: formFactor === 'mobile' ? '0.85rem' : '1.25rem' }}>
@@ -303,11 +469,10 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
         </main>
       ) : isAbout ? (
         <main
+          className={containerClass}
           style={{
-            maxWidth,
-            margin: '0 auto',
-            padding: `${formFactor === 'mobile' ? '1rem' : '1.5rem'} ${paddingX} 2.5rem`,
-            boxSizing: 'border-box',
+            paddingTop: formFactor === 'mobile' ? '0.9rem' : '1.35rem',
+            paddingBottom: '2.5rem',
             display: 'flex',
             flexDirection: 'column',
             gap: formFactor === 'mobile' ? '0.85rem' : '1.25rem',
@@ -369,66 +534,181 @@ export const StorefrontSkeletonGate: React.FC<StorefrontSkeletonGateProps> = ({
         </main>
       ) : (
         <main
+          className={containerClass}
           style={{
-            maxWidth,
-            margin: '0 auto',
-            padding: `${formFactor === 'mobile' ? '1rem' : '1.5rem'} ${paddingX} 2.5rem`,
-            boxSizing: 'border-box',
+            paddingTop: formFactor === 'mobile' ? '0.85rem' : '1.25rem',
+            paddingBottom: formFactor === 'mobile' ? '1.5rem' : '2.75rem',
+            flex: 1,
           }}
         >
+          {/* Matched Hero Silhouette (prevents vertical shift / perceived zoom jump) */}
           <div
             style={{
               borderRadius: '1rem',
               border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
               backgroundColor: 'var(--bg-card, #ffffff)',
-              padding: formFactor === 'mobile' ? '1rem' : '1.5rem',
-              marginBottom: '1.15rem',
+              padding: formFactor === 'mobile' ? '1.1rem 1rem' : isCompactHero ? '1.15rem 1.35rem' : '1.45rem 1.75rem',
+              marginBottom: formFactor === 'mobile' ? '0.85rem' : '1.15rem',
               display: 'flex',
+              flexDirection: isCenteredHero || formFactor === 'mobile' ? 'column' : 'row',
               alignItems: 'center',
-              gap: '0.9rem',
+              justifyContent: isCenteredHero || formFactor === 'mobile' ? 'center' : 'space-between',
+              gap: formFactor === 'mobile' ? '0.7rem' : '1rem',
+              textAlign: isCenteredHero || formFactor === 'mobile' ? 'center' : 'left',
             }}
           >
-            <ShimmerBlock
-              width={formFactor === 'mobile' ? '48px' : '64px'}
-              height={formFactor === 'mobile' ? '48px' : '64px'}
-              borderRadius="0.9rem"
-              flexShrink={0}
-            />
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <ShimmerBlock width="45%" height="18px" tone="strong" />
-              <ShimmerBlock width="70%" height="12px" borderRadius="5px" tone="soft" />
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: isCenteredHero || formFactor === 'mobile' ? 'column' : 'row',
+                alignItems: 'center',
+                gap: formFactor === 'mobile' ? '0.6rem' : '1rem',
+                flex: 1,
+                width: '100%',
+              }}
+            >
+              {storeLogo ? (
+                <img
+                  src={storeLogo}
+                  alt={storeTitle || ''}
+                  width={formFactor === 'mobile' ? 56 : 72}
+                  height={formFactor === 'mobile' ? 56 : 72}
+                  style={{
+                    width: formFactor === 'mobile' ? '56px' : '72px',
+                    height: formFactor === 'mobile' ? '56px' : '72px',
+                    borderRadius: '1rem',
+                    objectFit: 'cover',
+                    flexShrink: 0,
+                    border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
+                  }}
+                />
+              ) : (
+                <ShimmerBlock
+                  width={formFactor === 'mobile' ? '56px' : '72px'}
+                  height={formFactor === 'mobile' ? '56px' : '72px'}
+                  borderRadius="1rem"
+                  flexShrink={0}
+                />
+              )}
+              <div
+                style={{
+                  flex: 1,
+                  width: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: isCenteredHero || formFactor === 'mobile' ? 'center' : 'flex-start',
+                  gap: '0.45rem',
+                }}
+              >
+                <ShimmerBlock width={formFactor === 'mobile' ? '54%' : '38%'} height="20px" tone="strong" />
+                <ShimmerBlock width={formFactor === 'mobile' ? '78%' : '56%'} height="13px" borderRadius="5px" tone="soft" />
+                {formFactor !== 'mobile' && (
+                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.2rem' }}>
+                    <ShimmerBlock width="74px" height="16px" borderRadius="999px" tone="soft" />
+                    <ShimmerBlock width="96px" height="16px" borderRadius="999px" tone="soft" />
+                  </div>
+                )}
+              </div>
+            </div>
+            {formFactor !== 'mobile' && !isCenteredHero && (
+              <div style={{ display: 'flex', gap: '0.6rem', flexShrink: 0 }}>
+                <ShimmerBlock width="128px" height="40px" borderRadius="0.7rem" tone="strong" />
+                <ShimmerBlock width="112px" height="40px" borderRadius="0.7rem" tone="soft" />
+              </div>
+            )}
+          </div>
+
+          {/* Search & Filter Bar Silhouette */}
+          <div
+            style={{
+              borderRadius: formFactor === 'mobile' ? '999px' : '0.95rem',
+              border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+              backgroundColor: 'var(--bg-card, #ffffff)',
+              padding: formFactor === 'mobile' ? '0.65rem 0.9rem' : '0.7rem 0.95rem',
+              marginBottom: formFactor === 'mobile' ? '0.85rem' : '1.15rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+            }}
+          >
+            <ShimmerBlock width={formFactor === 'mobile' ? '58%' : '42%'} height="18px" borderRadius="6px" tone="soft" />
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <ShimmerBlock width={formFactor === 'mobile' ? '64px' : '116px'} height="28px" borderRadius="0.55rem" tone="soft" />
+              {formFactor !== 'mobile' && (
+                <ShimmerBlock width="96px" height="28px" borderRadius="0.55rem" tone="soft" />
+              )}
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: gridCols,
-              gap: formFactor === 'mobile' ? '0.75rem' : '1.1rem',
-            }}
-          >
+          <div className={gridClass}>
             {Array.from({ length: cardCount }).map((_, idx) => (
               <div
                 key={idx}
                 style={{
-                  borderRadius: '0.9rem',
+                  borderRadius: formFactor === 'mobile' ? '0.85rem' : '1rem',
                   border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
                   backgroundColor: 'var(--bg-card, #ffffff)',
                   overflow: 'hidden',
                   display: 'flex',
-                  flexDirection: 'column',
+                  flexDirection: isHorizontalCard ? 'row' : 'column',
                 }}
               >
-                <ShimmerBlock aspectRatio="1 / 1" borderRadius="0" tone="soft" />
-                <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                  <ShimmerBlock width="38%" height="10px" borderRadius="4px" tone="soft" />
-                  <ShimmerBlock width="82%" height="14px" borderRadius="4px" tone="strong" />
-                  <ShimmerBlock width="52%" height="13px" borderRadius="4px" />
-                </div>
+                {isHorizontalCard ? (
+                  <>
+                    <ShimmerBlock
+                      width={formFactor === 'mobile' ? '104px' : '136px'}
+                      height={formFactor === 'mobile' ? '104px' : '136px'}
+                      borderRadius="0"
+                      tone="soft"
+                      flexShrink={0}
+                    />
+                    <div style={{ padding: '0.85rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.45rem' }}>
+                      <ShimmerBlock width="40%" height="10px" borderRadius="4px" tone="soft" />
+                      <ShimmerBlock width="84%" height="14px" borderRadius="4px" tone="strong" />
+                      <ShimmerBlock width="52%" height="13px" borderRadius="4px" />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <ShimmerBlock aspectRatio={cardAspectRatio} borderRadius="0" tone="soft" />
+                    <div
+                      style={{
+                        padding: formFactor === 'mobile' ? '0.75rem' : '1.05rem 1rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.45rem',
+                      }}
+                    >
+                      <ShimmerBlock width="38%" height="10px" borderRadius="4px" tone="soft" />
+                      <ShimmerBlock width="82%" height="14px" borderRadius="4px" tone="strong" />
+                      <ShimmerBlock width="52%" height="13px" borderRadius="4px" />
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>
         </main>
+      )}
+
+      {!hideHeader && !isDetail && formFactor === 'mobile' && (
+        <nav
+          aria-hidden="true"
+          style={{
+            marginTop: 'auto',
+            borderTop: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+            backgroundColor: 'var(--bg-card, #ffffff)',
+            height: '56px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-around',
+            padding: '0 1.5rem',
+          }}
+        >
+          <ShimmerBlock width="72px" height="24px" borderRadius="999px" tone="soft" />
+          <ShimmerBlock width="84px" height="24px" borderRadius="999px" tone="soft" />
+        </nav>
       )}
     </div>
   );
