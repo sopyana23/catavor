@@ -301,7 +301,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
 
                                             {/* Status Badge */}
                                             {(() => {
-                                              const sMeta = getTicketStatusBadge(selectedTicket.status);
+                                              const sMeta = getTicketStatusBadge(selectedTicket.status, selectedTicket.appeal_decision);
                                               return (
                                                 <span style={{
                                                   fontSize: '0.66rem',
@@ -675,10 +675,33 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                         <div ref={messagesEndRef} style={{ height: '4px' }} />
                                       </div>
 
-                                      {/* Info Masa Sanggah 7 Hari & CSAT untuk status resolved/closed */}
+                                      {/* Info Keputusan Banding atau Masa Sanggah 7 Hari & CSAT untuk status resolved/closed */}
+                                      {(() => {
+                                        const isSelAppeal = ['appeal', 'compliance'].includes(String(selectedTicket.category || '').toLowerCase()) || String(selectedTicket.subject || '').toLowerCase().includes('banding');
+                                        const isSelRejected = selectedTicket.status === 'resolved' && isSelAppeal && selectedTicket.appeal_decision === 'rejected';
+                                        const isSelApproved = selectedTicket.status === 'resolved' && isSelAppeal && selectedTicket.appeal_decision === 'approved';
+                                        const isSelReadOnly = selectedTicket.status === 'closed' || (selectedTicket.status === 'resolved' && isSelAppeal);
+
+                                        return (
+                                          <>
                                       {(selectedTicket.status === 'resolved' || selectedTicket.status === 'closed') && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: selectedTicket.status === 'resolved' ? '130px' : '0' }}>
-                                          {selectedTicket.status === 'resolved' ? (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: isSelReadOnly ? '0' : '130px' }}>
+                                          {selectedTicket.status === 'resolved' && isSelAppeal ? (
+                                            <div className="glass-panel" style={{ padding: '0.8rem 0.9rem', borderRadius: '0.85rem', textAlign: 'left', border: `1px solid ${isSelRejected ? 'rgba(225,29,72,0.38)' : 'rgba(16,185,129,0.35)'}`, background: isSelRejected ? 'rgba(225,29,72,0.08)' : 'rgba(16,185,129,0.06)', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                                              <span style={{ fontSize: '0.79rem', color: isSelRejected ? '#e11d48' : '#10b981', fontWeight: 800 }}>
+                                                {isSelRejected
+                                                  ? 'Keputusan Banding: Ditolak (Riwayat Read-Only)'
+                                                  : isSelApproved
+                                                    ? 'Keputusan Banding: Diterima — Katalog Dipulihkan (Read-Only)'
+                                                    : 'Sesi Banding Telah Diputuskan (Read-Only)'}
+                                              </span>
+                                              {isSelRejected && selectedTicket.decision_official_reason && (
+                                                <span style={{ fontSize: '0.74rem', color: 'var(--text-primary)', lineHeight: 1.45 }}>
+                                                  Alasan Resmi: {selectedTicket.decision_official_reason}
+                                                </span>
+                                              )}
+                                            </div>
+                                          ) : selectedTicket.status === 'resolved' ? (
                                             <div className="glass-panel" style={{ padding: '0.7rem 0.85rem', borderRadius: '0.85rem', textAlign: 'center', border: '1px solid rgba(16,185,129,0.35)', background: 'rgba(16,185,129,0.06)' }}>
                                               <span style={{ fontSize: '0.76rem', color: '#10b981', fontWeight: 700 }}>
                                                 Tiket ditandai Selesai (Masa Sanggah 7 Hari). Kirim balasan di bawah untuk membuka kembali tiket otomatis.
@@ -820,8 +843,8 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                         </div>
                                       )}
 
-                                      {/* Sticky Mobile App Reply Bar (diizinkan selama status !== 'closed') */}
-                                      {selectedTicket.status !== 'closed' && (
+                                      {/* Sticky Mobile App Reply Bar (read-only untuk closed atau banding yang sudah diputuskan) */}
+                                      {!isSelReadOnly && (
                                         <div style={{
                                           position: 'fixed',
                                           bottom: 0,
@@ -1018,6 +1041,9 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                           </div>
                                         </div>
                                       )}
+                                          </>
+                                        );
+                                      })()}
                                     </div>
                                   ) : isCreatingTicket ? (
                                     /* VIEW B: CREATE TICKET FULL PAGE (HALAMAN BUKAN MODAL) */
@@ -1943,23 +1969,28 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                       )}
                                                     </div>
 
-                                                    <span style={{
-                                                      fontSize: '0.65rem',
-                                                      fontWeight: 800,
-                                                      padding: '0.18rem 0.55rem',
-                                                      borderRadius: '999px',
-                                                      whiteSpace: 'nowrap',
-                                                      flexShrink: 0,
-                                                      backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.14)' : (isUnread ? 'rgba(2, 132, 199, 0.14)' : isInProgress ? 'rgba(245, 158, 11, 0.14)' : 'var(--primary-soft)'),
-                                                      color: isResolved ? 'var(--status-success-text, #047857)' : (isUnread ? 'var(--status-info-text, #0369a1)' : isInProgress ? 'var(--status-warning-text, #b45309)' : 'var(--primary)'),
-                                                      border: `1px solid ${isResolved ? 'rgba(16, 185, 129, 0.3)' : (isUnread ? 'rgba(2, 132, 199, 0.4)' : isInProgress ? 'rgba(245, 158, 11, 0.3)' : 'rgba(59, 130, 246, 0.3)')}`,
-                                                      display: 'inline-flex',
-                                                      alignItems: 'center',
-                                                      gap: '0.25rem'
-                                                    }}>
-                                                      {isResolved ? <Check size={10} /> : <span style={{ width: '6px', height: '6px', borderRadius: '999px', backgroundColor: 'currentColor' }} />}
-                                                      <span>{isResolved ? 'Selesai' : (isUnread ? 'Perlu Dibaca' : isInProgress ? 'Proses' : 'Open')}</span>
-                                                    </span>
+                                                    {(() => {
+                                                      const isRejectedAppealCard = isResolved && ticket.appeal_decision === 'rejected';
+                                                      return (
+                                                        <span style={{
+                                                          fontSize: '0.65rem',
+                                                          fontWeight: 800,
+                                                          padding: '0.18rem 0.55rem',
+                                                          borderRadius: '999px',
+                                                          whiteSpace: 'nowrap',
+                                                          flexShrink: 0,
+                                                          backgroundColor: isRejectedAppealCard ? 'rgba(225, 29, 72, 0.14)' : (isResolved ? 'rgba(16, 185, 129, 0.14)' : (isUnread ? 'rgba(2, 132, 199, 0.14)' : isInProgress ? 'rgba(245, 158, 11, 0.14)' : 'var(--primary-soft)')),
+                                                          color: isRejectedAppealCard ? '#be123c' : (isResolved ? 'var(--status-success-text, #047857)' : (isUnread ? 'var(--status-info-text, #0369a1)' : isInProgress ? 'var(--status-warning-text, #b45309)' : 'var(--primary)')),
+                                                          border: `1px solid ${isRejectedAppealCard ? 'rgba(225, 29, 72, 0.34)' : (isResolved ? 'rgba(16, 185, 129, 0.3)' : (isUnread ? 'rgba(2, 132, 199, 0.4)' : isInProgress ? 'rgba(245, 158, 11, 0.3)' : 'rgba(59, 130, 246, 0.3)'))}`,
+                                                          display: 'inline-flex',
+                                                          alignItems: 'center',
+                                                          gap: '0.25rem'
+                                                        }}>
+                                                          {isRejectedAppealCard ? null : isResolved ? <Check size={10} /> : <span style={{ width: '6px', height: '6px', borderRadius: '999px', backgroundColor: 'currentColor' }} />}
+                                                          <span>{isRejectedAppealCard ? 'Ditolak' : (isResolved ? 'Selesai' : (isUnread ? 'Perlu Dibaca' : isInProgress ? 'Proses' : 'Open'))}</span>
+                                                        </span>
+                                                      );
+                                                    })()}
                                                   </div>
 
                                                   <h4 style={{ fontSize: '0.92rem', fontWeight: isUnread ? 900 : 700, color: 'var(--text-primary)', margin: 0, lineHeight: 1.35, wordBreak: 'break-word' }}>

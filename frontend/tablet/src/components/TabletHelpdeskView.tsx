@@ -24,7 +24,8 @@ import {
   User,
   Tag,
   Check,
-  CheckCircle2
+  CheckCircle2,
+  XCircle
 } from 'lucide-react';
 import { TabletMasterDetailView } from './TabletMasterDetailView';
 import type { DocumentPreviewData } from './DocumentPreviewModal';
@@ -92,6 +93,11 @@ export interface SupportTicket {
   category: string;
   priority: string;
   status: string;
+  appeal_decision?: 'approved' | 'rejected' | '';
+  decision_official_reason?: string;
+  decided_at?: string | null;
+  decided_by?: string;
+  resolved_at?: string | null;
   created_at: string;
   updated_at: string;
   last_message_at?: string;
@@ -993,14 +999,25 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
     }
   };
 
-  const getTicketStatusBadge = (status?: string) => {
+  const getTicketStatusBadge = (status?: string, appealDecision?: string) => {
     const s = (status || 'open').toLowerCase();
+    if ((s === 'resolved' || s === 'closed') && appealDecision === 'rejected') {
+      return {
+        label: 'Ditolak',
+        isDone: true,
+        isRejected: true,
+        color: '#e11d48',
+        bg: 'rgba(225, 29, 72, 0.12)',
+        border: 'rgba(225, 29, 72, 0.3)'
+      };
+    }
     switch (s) {
       case 'resolved':
       case 'closed':
         return {
-          label: 'Selesai',
+          label: appealDecision === 'approved' ? 'Banding Diterima' : 'Selesai',
           isDone: true,
+          isRejected: false,
           color: '#10b981',
           bg: 'rgba(16, 185, 129, 0.12)',
           border: 'rgba(16, 185, 129, 0.28)'
@@ -1041,11 +1058,13 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
     }
   };
 
-  // Check active appeal if suspended
+  // Check latest appeal on current suspension episode (preserve rejected history)
   const activeAppeal = isSuspendedAccount ? tickets.find(t => {
-    if (t.status === 'closed' || t.status === 'resolved') return false;
-    return t.category === 'compliance' || (t.subject || '').toLowerCase().includes('banding') || (t.subject || '').toLowerCase().includes('suspend');
+    const cat = (t.category || '').toLowerCase();
+    return cat === 'appeal' || cat === 'compliance' || (t.subject || '').toLowerCase().includes('banding') || (t.subject || '').toLowerCase().includes('suspend');
   }) : null;
+  const isActiveAppealOpen = Boolean(activeAppeal && activeAppeal.status !== 'resolved' && activeAppeal.status !== 'closed');
+  const isActiveAppealRejected = Boolean(activeAppeal && (activeAppeal.status === 'resolved' || activeAppeal.status === 'closed') && activeAppeal.appeal_decision === 'rejected');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%', width: '100%', overflow: 'hidden' }}>
@@ -1150,7 +1169,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
           </button>
 
           {/* Create Ticket Action */}
-          {!(isSuspendedAccount && activeAppeal) ? (
+          {!(isSuspendedAccount && isActiveAppealOpen) ? (
             <button
               type="button"
               onClick={() => {
@@ -1192,14 +1211,14 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
               gap: '0.45rem',
               padding: '0.45rem 0.9rem',
               borderRadius: '0.65rem',
-              backgroundColor: 'rgba(245, 158, 11, 0.12)',
-              border: '1px solid rgba(245, 158, 11, 0.35)',
-              color: '#f59e0b',
+              backgroundColor: isActiveAppealRejected ? 'rgba(225, 29, 72, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+              border: `1px solid ${isActiveAppealRejected ? 'rgba(225, 29, 72, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+              color: isActiveAppealRejected ? '#e11d48' : '#f59e0b',
               fontSize: '0.78rem',
               fontWeight: 700
             }}>
               <Clock size={15} />
-              <span>Banding Aktif (#{activeAppeal.ticket_number || activeAppeal.id})</span>
+              <span>Banding Aktif (#{activeAppeal?.ticket_number || activeAppeal?.id})</span>
             </div>
           )}
         </div>
@@ -1324,8 +1343,9 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                   </div>
                 ) : (
                   tickets.map(tk => {
-                    const isSelected = String(selectedTicketId) === String(tk.id);
+                    const isSelected = String(selectedTicketId) === String(tk.id) || (tk.ticket_number && String(selectedTicketId) === String(tk.ticket_number));
                     const isResolved = ['resolved', 'closed'].includes(tk.status);
+                    const isRejectedCard = isResolved && tk.appeal_decision === 'rejected';
                     const isWaitingUser = tk.status === 'waiting_user';
                     const hasUnread = Boolean(tk.has_unread || (tk.unread_count && tk.unread_count > 0));
                     const lastMsg = tk.messages && tk.messages.length > 0 ? tk.messages[tk.messages.length - 1] : null;
@@ -1376,10 +1396,10 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                               fontWeight: 700,
                               padding: '0.12rem 0.5rem',
                               borderRadius: '999px',
-                              backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.12)' : isWaitingUser ? 'rgba(239, 68, 68, 0.12)' : 'rgba(245, 158, 11, 0.12)',
-                              color: isResolved ? 'var(--status-success-text, #047857)' : isWaitingUser ? 'var(--status-danger-text, #b91c1c)' : 'var(--status-warning-text, #b45309)'
+                              backgroundColor: isRejectedCard ? 'rgba(225, 29, 72, 0.12)' : isResolved ? 'rgba(16, 185, 129, 0.12)' : isWaitingUser ? 'rgba(239, 68, 68, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+                              color: isRejectedCard ? '#be123c' : isResolved ? 'var(--status-success-text, #047857)' : isWaitingUser ? 'var(--status-danger-text, #b91c1c)' : 'var(--status-warning-text, #b45309)'
                             }}>
-                              {isResolved ? 'Selesai' : isWaitingUser ? 'Perlu Respon' : 'Dalam Proses'}
+                              {isRejectedCard ? 'Ditolak' : isResolved ? 'Selesai' : isWaitingUser ? 'Perlu Respon' : 'Dalam Proses'}
                             </span>
                           </div>
                         </div>
@@ -1766,7 +1786,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
 
                       {/* Status Badge */}
                       {(() => {
-                        const sMeta = getTicketStatusBadge(ticketDetails.status);
+                        const sMeta = getTicketStatusBadge(ticketDetails.status, ticketDetails.appeal_decision);
                         return (
                           <span style={{
                             fontSize: '0.74rem',
@@ -1780,7 +1800,9 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                             alignItems: 'center',
                             gap: '0.35rem'
                           }}>
-                            {sMeta.isDone ? (
+                            {(sMeta as any).isRejected ? (
+                              <XCircle size={12} strokeWidth={2.5} />
+                            ) : sMeta.isDone ? (
                               <Check size={12} strokeWidth={2.5} />
                             ) : (
                               <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: sMeta.color }} />
@@ -2246,8 +2268,43 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                   </div>
                 )}
 
-                {/* Reply Bar Footer (diizinkan selama status !== 'closed', termasuk auto-reopen dari 'resolved') */}
-                {ticketDetails.status !== 'closed' ? (
+                {/* Reply Bar Footer (read-only untuk closed ATAU banding yang sudah diputuskan) */}
+                {(() => {
+                  const isSelAppeal = ['appeal', 'compliance'].includes(String(ticketDetails.category || '').toLowerCase()) || String(ticketDetails.subject || '').toLowerCase().includes('banding');
+                  const isSelRejected = ticketDetails.status === 'resolved' && isSelAppeal && ticketDetails.appeal_decision === 'rejected';
+                  const isSelApproved = ticketDetails.status === 'resolved' && isSelAppeal && ticketDetails.appeal_decision === 'approved';
+                  const isSelReadOnly = ticketDetails.status === 'closed' || (ticketDetails.status === 'resolved' && isSelAppeal);
+
+                  if (isSelReadOnly) {
+                    return (
+                      <div style={{
+                        padding: '0.95rem 1.5rem',
+                        textAlign: isSelRejected ? 'left' : 'center',
+                        backgroundColor: isSelRejected ? 'rgba(225, 29, 72, 0.08)' : isSelApproved ? 'rgba(16, 185, 129, 0.08)' : 'rgba(100, 116, 139, 0.08)',
+                        borderTop: `1px solid ${isSelRejected ? 'rgba(225, 29, 72, 0.3)' : isSelApproved ? 'rgba(16, 185, 129, 0.3)' : 'rgba(100, 116, 139, 0.25)'}`,
+                        flexShrink: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.3rem',
+                      }}>
+                        <span style={{ fontSize: '0.82rem', color: isSelRejected ? '#be123c' : isSelApproved ? '#047857' : 'var(--text-secondary)', fontWeight: 800 }}>
+                          {isSelRejected
+                            ? 'Keputusan Banding: Permohonan Ditolak (Riwayat Read-Only)'
+                            : isSelApproved
+                              ? 'Keputusan Banding: Diterima — Katalog Dipulihkan (Read-Only)'
+                              : ticketDetails.status === 'closed'
+                                ? 'Tiket ini telah ditutup permanen (Read-Only). Silakan ajukan tiket baru jika memiliki kendala lain.'
+                                : 'Sesi Banding Selesai Diputuskan (Read-Only).'}
+                        </span>
+                        {isSelRejected && ticketDetails.decision_official_reason && (
+                          <span style={{ fontSize: '0.78rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                            Alasan Resmi: {ticketDetails.decision_official_reason}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  }
+                  return (
                   <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', flexShrink: 0 }}>
                     {ticketDetails.status === 'resolved' && (
                       <div style={{ marginBottom: '0.65rem', padding: '0.55rem 0.85rem', borderRadius: '0.55rem', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', fontSize: '0.78rem', color: '#10b981', fontWeight: 600 }}>
@@ -2368,13 +2425,8 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                       </div>
                     </form>
                   </div>
-                ) : (
-                  <div style={{ padding: '0.9rem 1.5rem', textAlign: 'center', backgroundColor: 'rgba(100, 116, 139, 0.08)', borderTop: '1px solid rgba(100, 116, 139, 0.25)', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 700 }}>
-                      Tiket ini telah ditutup permanen (Read-Only). Silakan ajukan tiket baru jika memiliki kendala lain.
-                    </span>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             ) : null
           }

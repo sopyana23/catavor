@@ -595,12 +595,21 @@ export const getTicketPriorityMeta = (priority?: string) => {
     }
   };
 
-export const getTicketStatusBadge = (status?: string) => {
+export const getTicketStatusBadge = (status?: string, appealDecision?: string) => {
     const s = (status || 'open').toLowerCase();
+    if ((s === 'resolved' || s === 'closed') && appealDecision === 'rejected') {
+      return {
+        label: 'Ditolak',
+        statusIcon: 'dot' as const,
+        color: '#be123c',
+        bg: 'rgba(225, 29, 72, 0.12)',
+        border: 'rgba(225, 29, 72, 0.32)'
+      };
+    }
     switch (s) {
       case 'resolved':
         return {
-          label: 'Selesai',
+          label: appealDecision === 'approved' ? 'Banding Diterima' : 'Selesai',
           statusIcon: 'check' as const,
           color: 'var(--status-success-text, #065f46)',
           bg: 'rgba(16, 185, 129, 0.12)',

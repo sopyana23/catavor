@@ -9,6 +9,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useMobileBottomSheetPhysics } from '../admin/useMobileBottomSheetPhysics';
 
@@ -53,10 +54,23 @@ export interface MerchantComplianceData {
     subject: string;
     status: string;
     stage: 'submitted' | 'reviewing' | 'decided';
+    decision?: 'approved' | 'rejected' | '';
+    official_reason?: string;
+    decided_at?: string | null;
+    decided_by?: string;
     sla_estimate: string;
     created_at: string;
     updated_at: string;
     resolved_at?: string | null;
+  } | null;
+  appeal_policy?: {
+    can_reappeal: boolean;
+    blocked_code?: string;
+    reappeal_blocked_reason?: string;
+    reappeal_available_at?: string | null;
+    attempt_count: number;
+    max_attempts: number;
+    cooldown_hours: number;
   } | null;
   history: Array<{
     id: number;
@@ -804,7 +818,9 @@ export const MerchantComplianceWidget: React.FC<{
 export const MerchantSuspendTimelineCard: React.FC<{
   storeSlug?: string | null;
   isDark?: boolean;
-}> = ({ storeSlug, isDark = false }) => {
+  onComplianceLoaded?: (data: MerchantComplianceData) => void;
+  onOpenAppealChat?: (ticketNumber: string) => void;
+}> = ({ storeSlug, isDark = false, onComplianceLoaded, onOpenAppealChat }) => {
   const [comp, setComp] = useState<MerchantComplianceData | null>(null);
 
   useEffect(() => {
@@ -819,13 +835,14 @@ export const MerchantSuspendTimelineCard: React.FC<{
       .then((json) => {
         if (active && json?.success && json?.data) {
           setComp(json.data);
+          onComplianceLoaded?.(json.data);
         }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [storeSlug]);
+  }, [storeSlug, onComplianceLoaded]);
 
   if (!comp) return null;
 
@@ -834,11 +851,17 @@ export const MerchantSuspendTimelineCard: React.FC<{
   const textPrimary = isDark ? '#f8fafc' : '#0f172a';
   const textSecondary = isDark ? '#94a3b8' : '#475569';
   const stage = comp.active_appeal?.stage;
+  const appealDecision = comp.active_appeal?.decision;
+  const isAppealRejected = stage === 'decided' && appealDecision === 'rejected';
+  const isAppealApproved = stage === 'decided' && appealDecision === 'approved';
 
   const steps: Array<{ key: 'submitted' | 'reviewing' | 'decided'; label: string }> = [
     { key: 'submitted', label: 'Diajukan' },
     { key: 'reviewing', label: 'Ditinjau' },
-    { key: 'decided', label: 'Keputusan' },
+    {
+      key: 'decided',
+      label: isAppealRejected ? 'Ditolak' : isAppealApproved ? 'Diterima' : 'Keputusan',
+    },
   ];
   const activeIdx = stage === 'decided' ? 2 : stage === 'reviewing' ? 1 : stage === 'submitted' ? 0 : -1;
 
@@ -873,32 +896,149 @@ export const MerchantSuspendTimelineCard: React.FC<{
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
         {steps.map((st, idx) => {
           const reached = activeIdx >= idx;
+          const stepRejected = st.key === 'decided' && isAppealRejected;
+          const stepApproved = st.key === 'decided' && isAppealApproved;
+          const stepBorder = stepRejected
+            ? 'rgba(225, 29, 72, 0.45)'
+            : stepApproved
+              ? 'rgba(16, 185, 129, 0.45)'
+              : reached
+                ? 'rgba(37, 99, 235, 0.35)'
+                : border;
+          const stepBg = stepRejected
+            ? isDark
+              ? 'rgba(225, 29, 72, 0.16)'
+              : '#fff1f2'
+            : stepApproved
+              ? isDark
+                ? 'rgba(16, 185, 129, 0.16)'
+                : '#ecfdf5'
+              : reached
+                ? isDark
+                  ? 'rgba(37, 99, 235, 0.16)'
+                  : '#eff6ff'
+                : 'transparent';
+          const stepColor = stepRejected
+            ? isDark
+              ? '#fda4af'
+              : '#be123c'
+            : stepApproved
+              ? isDark
+                ? '#6ee7b7'
+                : '#047857'
+              : reached
+                ? isDark
+                  ? '#93c5fd'
+                  : '#1d4ed8'
+                : textSecondary;
           return (
             <div
               key={st.key}
               style={{
                 padding: '0.5rem 0.6rem',
                 borderRadius: '0.6rem',
-                border: `1px solid ${reached ? 'rgba(37, 99, 235, 0.35)' : border}`,
-                backgroundColor: reached ? (isDark ? 'rgba(37, 99, 235, 0.16)' : '#eff6ff') : 'transparent',
+                border: `1px solid ${stepBorder}`,
+                backgroundColor: stepBg,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.35rem',
                 fontSize: '0.73rem',
                 fontWeight: reached ? 700 : 500,
-                color: reached ? (isDark ? '#93c5fd' : '#1d4ed8') : textSecondary,
+                color: stepColor,
               }}
             >
-              <CheckCircle2 size={14} style={{ opacity: reached ? 1 : 0.35, flexShrink: 0 }} />
+              {stepRejected ? (
+                <XCircle size={14} style={{ flexShrink: 0 }} />
+              ) : (
+                <CheckCircle2 size={14} style={{ opacity: reached ? 1 : 0.35, flexShrink: 0 }} />
+              )}
               <span>{st.label}</span>
             </div>
           );
         })}
       </div>
 
-      {comp.active_appeal && (
-        <div style={{ fontSize: '0.74rem', color: textSecondary }}>
-          Tiket banding aktif: <strong style={{ color: textPrimary }}>#{comp.active_appeal.ticket_number}</strong> • Diperbarui {formatWibDateShort(comp.active_appeal.updated_at)}
+      {isAppealRejected && comp.active_appeal && (
+        <div
+          style={{
+            padding: '0.75rem 0.9rem',
+            borderRadius: '0.7rem',
+            backgroundColor: isDark ? 'rgba(225, 29, 72, 0.12)' : '#fff1f2',
+            border: '1px solid rgba(225, 29, 72, 0.35)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.4rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.77rem', fontWeight: 800, color: isDark ? '#fda4af' : '#be123c', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <XCircle size={15} />
+              <span>Keputusan Resmi: Banding #{comp.active_appeal.ticket_number} Ditolak</span>
+            </span>
+            {comp.active_appeal.decided_at && (
+              <span style={{ fontSize: '0.71rem', color: textSecondary }}>
+                {formatWibDateShort(comp.active_appeal.decided_at)}
+              </span>
+            )}
+          </div>
+          {comp.active_appeal.official_reason && (
+            <div style={{ fontSize: '0.76rem', color: textPrimary, lineHeight: 1.55 }}>
+              <strong>Alasan Tim Kepatuhan:</strong> {comp.active_appeal.official_reason}
+            </div>
+          )}
+          {comp.appeal_policy && !comp.appeal_policy.can_reappeal && comp.appeal_policy.reappeal_blocked_reason && (
+            <div style={{ fontSize: '0.73rem', fontWeight: 600, color: isDark ? '#fcd34d' : '#92400e' }}>
+              {comp.appeal_policy.reappeal_blocked_reason}
+            </div>
+          )}
+          {onOpenAppealChat && (
+            <div style={{ marginTop: '0.2rem' }}>
+              <button
+                type="button"
+                onClick={() => onOpenAppealChat(comp.active_appeal!.ticket_number)}
+                style={{
+                  minHeight: '36px',
+                  padding: '0 0.75rem',
+                  borderRadius: '0.55rem',
+                  border: `1px solid ${isDark ? 'rgba(248, 113, 113, 0.35)' : 'rgba(190, 18, 60, 0.25)'}`,
+                  backgroundColor: isDark ? 'rgba(15, 23, 42, 0.55)' : '#ffffff',
+                  color: isDark ? '#fda4af' : '#be123c',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Lihat Riwayat Obrolan Banding
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {comp.active_appeal && !isAppealRejected && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.74rem', color: textSecondary }}>
+          <span>
+            Tiket banding {comp.active_appeal.stage === 'decided' ? 'terakhir' : 'aktif'}:{' '}
+            <strong style={{ color: textPrimary }}>#{comp.active_appeal.ticket_number}</strong> • Diperbarui {formatWibDateShort(comp.active_appeal.updated_at)}
+          </span>
+          {onOpenAppealChat && (
+            <button
+              type="button"
+              onClick={() => onOpenAppealChat(comp.active_appeal!.ticket_number)}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                color: '#2563eb',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                padding: 0,
+                cursor: 'pointer',
+                textDecoration: 'underline',
+              }}
+            >
+              Buka Tiket
+            </button>
+          )}
         </div>
       )}
     </div>

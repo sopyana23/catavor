@@ -174,6 +174,7 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
 }
 
 export async function runHandleStartOrOpenAppeal(ctx: any) {
+  const forceNewReappeal = Boolean(ctx.forceNewReappeal);
   const slug = ctx.storeSlug || ctx.getStoreSlug() || '';
   const currentStoreSlug = slug.toLowerCase();
   const currentStoreObj = ctx.userStores?.find((s: any) => s.slug?.toLowerCase() === currentStoreSlug);
@@ -189,12 +190,21 @@ export async function runHandleStartOrOpenAppeal(ctx: any) {
     return (t.subject || '').includes(caseId);
   });
 
-  if (existingAppeal) {
+  if (existingAppeal && !forceNewReappeal) {
     ctx.setSelectedTicket(existingAppeal);
     ctx.fetchTicketDetails(existingAppeal.id);
     ctx.setShowCreateTicketModal(false);
     ctx.setDesktopSuspendedView('chat');
     if (slug) window.history.pushState({}, '', `/${slug}/admin/appeal`);
+    return;
+  }
+
+  const appealPolicy = ctx.suspendedAppealInfo?.appealPolicy;
+  if (appealPolicy && !appealPolicy.can_reappeal) {
+    ctx.showToast(
+      appealPolicy.reappeal_blocked_reason || 'Pengajuan banding belum dapat dikirim kembali saat ini.',
+      'error',
+    );
     return;
   }
 

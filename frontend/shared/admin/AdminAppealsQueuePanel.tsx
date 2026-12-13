@@ -18,6 +18,10 @@ export interface AdminAppealItem {
   category: string;
   priority: string;
   status: string;
+  appeal_decision?: 'approved' | 'rejected' | '';
+  decision_official_reason?: string;
+  decided_at?: string | null;
+  decided_by?: string;
   store_id?: number;
   store_slug: string;
   store_title: string;
@@ -294,18 +298,45 @@ export const AdminAppealsQueuePanel: React.FC<AdminAppealsQueuePanelProps> = ({
                           Kasus #{item.case_number}
                         </span>
                       )}
-                      <span
-                        style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          padding: '0.14rem 0.5rem',
-                          borderRadius: '999px',
-                          backgroundColor: isFinal ? 'rgba(16, 185, 129, 0.14)' : 'rgba(59, 130, 246, 0.14)',
-                          color: isFinal ? '#10b981' : '#3b82f6',
-                        }}
-                      >
-                        {isFinal ? 'Selesai Diputuskan' : 'Menunggu Keputusan'}
-                      </span>
+                      {(() => {
+                        const isRejected = isFinal && item.appeal_decision === 'rejected';
+                        const isApproved = isFinal && item.appeal_decision === 'approved';
+                        const badgeBg = isRejected
+                          ? 'rgba(225, 29, 72, 0.14)'
+                          : isApproved
+                            ? 'rgba(16, 185, 129, 0.14)'
+                            : isFinal
+                              ? 'rgba(100, 116, 139, 0.14)'
+                              : 'rgba(59, 130, 246, 0.14)';
+                        const badgeColor = isRejected
+                          ? '#fb7185'
+                          : isApproved
+                            ? '#10b981'
+                            : isFinal
+                              ? textSecondary
+                              : '#3b82f6';
+                        const badgeLabel = isRejected
+                          ? 'Banding Ditolak'
+                          : isApproved
+                            ? 'Banding Diterima'
+                            : isFinal
+                              ? 'Selesai Diputuskan'
+                              : 'Menunggu Keputusan';
+                        return (
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              padding: '0.14rem 0.5rem',
+                              borderRadius: '999px',
+                              backgroundColor: badgeBg,
+                              color: badgeColor,
+                            }}
+                          >
+                            {badgeLabel}
+                          </span>
+                        );
+                      })()}
                       {item.strike_count > 0 && (
                         <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.14rem 0.5rem', borderRadius: '999px', backgroundColor: 'rgba(225, 29, 72, 0.14)', color: '#fb7185' }}>
                           Strike {item.strike_count}
@@ -351,6 +382,69 @@ export const AdminAppealsQueuePanel: React.FC<AdminAppealsQueuePanelProps> = ({
                     {item.merchant_statement || item.subject}
                   </div>
                 </div>
+
+                {isFinal && (item.appeal_decision === 'rejected' || item.appeal_decision === 'approved') && (
+                  <div
+                    style={{
+                      padding: '0.68rem 0.85rem',
+                      borderRadius: '0.65rem',
+                      backgroundColor:
+                        item.appeal_decision === 'rejected'
+                          ? isDark
+                            ? 'rgba(225, 29, 72, 0.12)'
+                            : '#fff1f2'
+                          : isDark
+                            ? 'rgba(16, 185, 129, 0.12)'
+                            : '#ecfdf5',
+                      border: `1px solid ${
+                        item.appeal_decision === 'rejected'
+                          ? 'rgba(225, 29, 72, 0.35)'
+                          : 'rgba(16, 185, 129, 0.35)'
+                      }`,
+                      fontSize: '0.77rem',
+                      lineHeight: 1.55,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        color: item.appeal_decision === 'rejected' ? (isDark ? '#fda4af' : '#be123c') : isDark ? '#6ee7b7' : '#047857',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        flexWrap: 'wrap',
+                        marginBottom: item.decision_official_reason ? '0.25rem' : 0,
+                      }}
+                    >
+                      <span>
+                        {item.appeal_decision === 'rejected'
+                          ? 'Keputusan: Permohonan Banding Ditolak'
+                          : 'Keputusan: Permohonan Banding Disetujui'}
+                      </span>
+                      {(item.decided_by || item.decided_at) && (
+                        <span style={{ fontSize: '0.7rem', fontWeight: 600, color: textSecondary }}>
+                          {item.decided_by ? `Oleh ${item.decided_by}` : ''}
+                          {item.decided_at
+                            ? `${item.decided_by ? ' • ' : ''}${new Date(item.decided_at).toLocaleString('id-ID', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                timeZone: 'Asia/Jakarta',
+                              })} WIB`
+                            : ''}
+                        </span>
+                      )}
+                    </div>
+                    {item.decision_official_reason && (
+                      <div style={{ color: textPrimary }}>
+                        <strong>Alasan Resmi:</strong> {item.decision_official_reason}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {!isFinal && (
                   <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', justifyContent: device === 'mobile' ? 'stretch' : 'flex-end' }}>

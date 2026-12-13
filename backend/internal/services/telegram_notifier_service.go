@@ -846,6 +846,18 @@ func NotifyTelegramModerationDecision(reportNumber, storeTitle, storeSlug, targe
 	case "appeal_rejected":
 		actionLabel = "Banding Ditolak"
 		severity = "warning"
+	case "ad_campaign_approve":
+		actionLabel = "Moderasi Iklan: Disetujui"
+		severity = "info"
+	case "ad_campaign_reject":
+		actionLabel = "Moderasi Iklan: Ditolak"
+		severity = "warning"
+	case "ad_campaign_suspend":
+		actionLabel = "Moderasi Iklan: Ditangguhkan"
+		severity = "warning"
+	case "ad_campaign_resume":
+		actionLabel = "Moderasi Iklan: Diaktifkan Kembali"
+		severity = "info"
 	case "investigating":
 		actionLabel = "Masuk Investigasi"
 		severity = "info"

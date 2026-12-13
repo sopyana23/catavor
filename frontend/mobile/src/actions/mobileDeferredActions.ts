@@ -1779,9 +1779,10 @@ export async function runHandleOpenAppealTicket(ctx: Record<string, any>, notifI
         (currentStoreId && t.store_id === currentStoreId) ||
         (t.store?.slug || '').toLowerCase() === currentStoreSlug;
       if (!isCurrentStore) return false;
-      if (t.status === 'closed' || t.status === 'resolved') return false;
-      return t.category === 'catalog_help' ||
-        t.category === 'compliance' ||
+      const cat = (t.category || '').toLowerCase();
+      return cat === 'appeal' ||
+        cat === 'catalog_help' ||
+        cat === 'compliance' ||
         (t.subject || '').toLowerCase().includes('banding') ||
         (t.subject || '').toLowerCase().includes('pembekuan') ||
         (t.subject || '').toLowerCase().includes('suspend');
@@ -1804,9 +1805,10 @@ export async function runHandleOpenAppealTicket(ctx: Record<string, any>, notifI
               (currentStoreId && t.store_id === currentStoreId) ||
               (t.store?.slug || '').toLowerCase() === currentStoreSlug;
             if (!isCurrentStore) return false;
-            if (t.status === 'closed' || t.status === 'resolved') return false;
-            return t.category === 'catalog_help' ||
-              t.category === 'compliance' ||
+            const cat = (t.category || '').toLowerCase();
+            return cat === 'appeal' ||
+              cat === 'catalog_help' ||
+              cat === 'compliance' ||
               (t.subject || '').toLowerCase().includes('banding') ||
               (t.subject || '').toLowerCase().includes('pembekuan') ||
               (t.subject || '').toLowerCase().includes('suspend');
@@ -2470,6 +2472,7 @@ export async function runHandleStartOrOpenAppeal(ctx: Record<string, any>) {
     userStores,
   } = ctx;
 
+    const forceNewReappeal = Boolean(ctx.forceNewReappeal);
     const slug = storeSlug || getStoreSlug() || '';
     const currentStoreSlug = slug.toLowerCase();
     const currentStoreObj = userStores?.find((s: any) => s.slug?.toLowerCase() === currentStoreSlug);
@@ -2486,12 +2489,18 @@ export async function runHandleStartOrOpenAppeal(ctx: Record<string, any>) {
       return (t.subject || '').includes(caseId);
     });
 
-    if (existingAppeal) {
+    if (existingAppeal && !forceNewReappeal) {
       setSelectedTicket(existingAppeal);
       fetchTicketDetails(existingAppeal.id);
       setIsCreatingTicket(false);
       setAdminSubTab('help');
       if (slug) window.history.pushState({}, '', `/${slug}/admin/appeal`);
+      return;
+    }
+
+    const appealPolicy = suspendedAppealInfo?.appealPolicy;
+    if (appealPolicy && !appealPolicy.can_reappeal) {
+      showToast(appealPolicy.reappeal_blocked_reason || 'Pengajuan banding belum dapat dikirim kembali saat ini.', 'error');
       return;
     }
 

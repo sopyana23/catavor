@@ -53,7 +53,7 @@ func GenerateCryptographicOTP() (string, error) {
 
 // GenerateAndSendRegistrationOTP generates and sends an email verification OTP.
 func (s *OTPService) GenerateAndSendRegistrationOTP(email string, recipientName string) (string, error) {
-	return s.generateAndSendOTP(email, recipientName, "registration", "[Catavor Verifikasi] Kode Pendaftaran Akun", "Gunakan kode berikut untuk mengonfirmasi pendaftaran akun pengelola toko Anda:")
+	return s.generateAndSendOTP(email, recipientName, "registration", "[Catavor Keamanan] Kode Pendaftaran Akun", "Gunakan kode berikut untuk mengonfirmasi pendaftaran akun pengelola toko Anda:")
 }
 
 // GenerateAndSendPasswordResetOTP generates and sends an OTP for forgotten password recovery.
@@ -146,7 +146,7 @@ func (s *OTPService) generateAndSendOTP(email string, recipientName string, purp
 
 	// 5. Enqueue OTP email via durable EmailQueueService (with direct SMTP fallback if queue is uninitialized).
 	refID := fmt.Sprintf("otp_%s_%d_%d", purpose, newRecord.ID, now.UnixNano())
-	if _, qErr := EnqueueEmail(cleanedEmail, displayRecipientName, brandTitle+" Security", subject, htmlBody, "otp_"+purpose, refID); qErr != nil {
+	if _, qErr := EnqueueEmail(cleanedEmail, displayRecipientName, brandTitle+" Keamanan", subject, htmlBody, "otp_"+purpose, refID); qErr != nil {
 		log.Warn().Err(qErr).Str("email", logutil.MaskEmail(cleanedEmail)).Str("purpose", purpose).Msg("OTP email enqueue failed after direct fallback")
 	}
 

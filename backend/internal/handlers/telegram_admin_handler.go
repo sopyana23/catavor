@@ -1392,12 +1392,29 @@ func (h *TelegramAdminHandler) ListOutboxLogs(c *fiber.Ctx) error {
 			tx = tx.Where("LOWER(event_category) = ?", category)
 		}
 		if q != "" {
-			escaped := "%" + escapeLikePattern(strings.ToLower(q)) + "%"
+			qLow := strings.ToLower(q)
+			escaped := "%" + escapeLikePattern(qLow) + "%"
+			synonymCat := ""
+			switch {
+			case strings.Contains(qLow, "moderasi") || strings.Contains(qLow, "keputusan") || strings.Contains(qLow, "banding") || strings.Contains(qLow, "sanksi") || strings.Contains(qLow, "blokir") || strings.Contains(qLow, "peringatan"):
+				synonymCat = "moderation"
+			case strings.Contains(qLow, "iklan") || strings.Contains(qLow, "tagihan") || strings.Contains(qLow, "pembayaran") || strings.Contains(qLow, "langganan"):
+				synonymCat = "billing"
+			case strings.Contains(qLow, "keamanan") || strings.Contains(qLow, "gagal login"):
+				synonymCat = "security"
+			case strings.Contains(qLow, "tiket") || strings.Contains(qLow, "bantuan"):
+				synonymCat = "support"
+			}
 			cleanNum := strings.TrimPrefix(q, "#")
 			if parsedID, err := strconv.ParseUint(cleanNum, 10, 64); err == nil && parsedID > 0 {
 				tx = tx.Where(
 					"(id = ? OR LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(message_text) LIKE ? ESCAPE '\\' OR LOWER(event_key) LIKE ? ESCAPE '\\' OR LOWER(event_category) LIKE ? ESCAPE '\\' OR LOWER(group_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(topic_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(bot_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(bot_username_snapshot) LIKE ? ESCAPE '\\' OR LOWER(chat_id_snapshot) LIKE ? ESCAPE '\\' OR LOWER(dedup_key) LIKE ? ESCAPE '\\' OR LOWER(severity) LIKE ? ESCAPE '\\' OR LOWER(last_error) LIKE ? ESCAPE '\\')",
 					parsedID, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped,
+				)
+			} else if synonymCat != "" {
+				tx = tx.Where(
+					"(LOWER(event_category) = ? OR LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(message_text) LIKE ? ESCAPE '\\' OR LOWER(event_key) LIKE ? ESCAPE '\\' OR LOWER(event_category) LIKE ? ESCAPE '\\' OR LOWER(group_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(topic_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(bot_name_snapshot) LIKE ? ESCAPE '\\' OR LOWER(bot_username_snapshot) LIKE ? ESCAPE '\\' OR LOWER(chat_id_snapshot) LIKE ? ESCAPE '\\' OR LOWER(dedup_key) LIKE ? ESCAPE '\\' OR LOWER(severity) LIKE ? ESCAPE '\\' OR LOWER(last_error) LIKE ? ESCAPE '\\')",
+					synonymCat, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped, escaped,
 				)
 			} else {
 				tx = tx.Where(

@@ -19,6 +19,7 @@ import { SwipeableToast, type ToastItem } from './SwipeableToast';
 import {
   MerchantSuspendTimelineCard,
   type BannedStoreSummary,
+  type MerchantComplianceData,
 } from '../../../shared/compliance/MerchantComplianceComponents';
 
 export interface TabletSuspendedLockViewProps {
@@ -83,6 +84,19 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
   const suspensionCaseId = `SUSP-${storeSettings.id || '0'}-${(storeSlug || 'CAT').toUpperCase().slice(0, 8)}`;
   const isModerationViolation = storeSettings.suspension_reason === 'moderation_violation';
   const isDormancySuspension = !isModerationViolation && storeSettings.suspension_reason === 'dormancy';
+  const [complianceData, setComplianceData] = React.useState<MerchantComplianceData | null>(null);
+  const [selectedAppealTicketId, setSelectedAppealTicketId] = React.useState<string | number | null>(null);
+  const handleComplianceLoaded = React.useCallback((data: MerchantComplianceData) => {
+    setComplianceData(data);
+    if (data?.active_appeal?.id) {
+      setSelectedAppealTicketId(data.active_appeal.id);
+    }
+  }, []);
+  const handleOpenAppealHistory = React.useCallback((ticketIdOrNumber?: string | number | null) => {
+    const target = ticketIdOrNumber ?? complianceData?.active_appeal?.id ?? complianceData?.active_appeal?.ticket_number ?? null;
+    setSelectedAppealTicketId(target);
+    setSuspendedViewMode('appeal');
+  }, [complianceData, setSuspendedViewMode]);
 
   return (
     <div
@@ -277,6 +291,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
               settings={storeSettings}
               currentUser={currentUser}
               userStores={userStores}
+              initialSelectedTicketId={selectedAppealTicketId ?? complianceData?.active_appeal?.id ?? null}
               showToast={(msg, type) => showToast(msg, type === 'error' ? 'error' : 'success')}
               onUpdateUnreadCount={onUpdateUnreadCount}
               isNavExpanded={false}
@@ -368,6 +383,8 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
             <MerchantSuspendTimelineCard
               storeSlug={storeSettings?.slug || storeSlug}
               isDark={isDarkAdmin}
+              onComplianceLoaded={handleComplianceLoaded}
+              onOpenAppealChat={() => handleOpenAppealHistory()}
             />
 
             <div style={{
@@ -420,11 +437,6 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                 </p>
               </div>
             </div>
-
-            <MerchantSuspendTimelineCard
-              storeSlug={storeSettings?.slug || storeSlug}
-              isDark={isDarkAdmin}
-            />
 
             <div style={{
               paddingTop: '0.75rem',
@@ -486,29 +498,93 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  data-testid="btn-tablet-suspended-appeal"
-                  onClick={() => setSuspendedViewMode('appeal')}
-                  style={{
-                    minHeight: '48px',
-                    padding: '0 1.45rem',
-                    borderRadius: '0.75rem',
-                    border: isDormancySuspension ? '1px solid var(--border-light)' : 'none',
-                    backgroundColor: isDormancySuspension ? 'var(--bg-deep)' : 'var(--primary)',
-                    color: isDormancySuspension ? 'var(--text-primary)' : 'var(--on-primary)',
-                    fontWeight: 800,
-                    fontSize: '0.88rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    cursor: 'pointer',
-                    boxShadow: isDormancySuspension ? 'none' : '0 8px 20px var(--primary-glow)'
-                  }}
-                >
-                  <Scale size={18} strokeWidth={1.75} />
-                  {isDormancySuspension ? 'Butuh Bantuan CS?' : 'Ajukan Banding Kepatuhan'}
-                </button>
+                {complianceData?.active_appeal?.decision === 'rejected' ? (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="btn-tablet-suspended-appeal"
+                      onClick={() => handleOpenAppealHistory()}
+                      style={{
+                        minHeight: '48px',
+                        padding: '0 1.45rem',
+                        borderRadius: '0.75rem',
+                        border: isDormancySuspension ? '1px solid var(--border-light)' : 'none',
+                        backgroundColor: isDormancySuspension ? 'var(--bg-deep)' : 'var(--primary)',
+                        color: isDormancySuspension ? 'var(--text-primary)' : 'var(--on-primary)',
+                        fontWeight: 800,
+                        fontSize: '0.88rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        cursor: 'pointer',
+                        boxShadow: isDormancySuspension ? 'none' : '0 8px 20px var(--primary-glow)'
+                      }}
+                    >
+                      <Scale size={18} strokeWidth={1.75} />
+                      Lihat Riwayat Obrolan Banding
+                    </button>
+                    {complianceData?.appeal_policy && (
+                      <button
+                        type="button"
+                        disabled={!complianceData.appeal_policy.can_reappeal}
+                        onClick={() => {
+                          if (!complianceData.appeal_policy?.can_reappeal) return;
+                          setSelectedAppealTicketId('new');
+                          setSuspendedViewMode('appeal');
+                        }}
+                        style={{
+                          minHeight: '48px',
+                          padding: '0 1.25rem',
+                          borderRadius: '0.75rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-deep)',
+                          color: complianceData.appeal_policy.can_reappeal ? 'var(--text-primary)' : 'var(--text-muted)',
+                          fontWeight: 800,
+                          fontSize: '0.84rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          cursor: complianceData.appeal_policy.can_reappeal ? 'pointer' : 'not-allowed',
+                          opacity: complianceData.appeal_policy.can_reappeal ? 1 : 0.65,
+                        }}
+                      >
+                        {complianceData.appeal_policy.can_reappeal
+                          ? 'Ajukan Banding Ulang'
+                          : complianceData.appeal_policy.blocked_code === 'max_attempts_reached'
+                            ? `Batas Banding Tercapai (${complianceData.appeal_policy.attempt_count}/${complianceData.appeal_policy.max_attempts})`
+                            : 'Banding Ulang Belum Tersedia'}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="btn-tablet-suspended-appeal"
+                    onClick={() => handleOpenAppealHistory()}
+                    style={{
+                      minHeight: '48px',
+                      padding: '0 1.45rem',
+                      borderRadius: '0.75rem',
+                      border: isDormancySuspension ? '1px solid var(--border-light)' : 'none',
+                      backgroundColor: isDormancySuspension ? 'var(--bg-deep)' : 'var(--primary)',
+                      color: isDormancySuspension ? 'var(--text-primary)' : 'var(--on-primary)',
+                      fontWeight: 800,
+                      fontSize: '0.88rem',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      cursor: 'pointer',
+                      boxShadow: isDormancySuspension ? 'none' : '0 8px 20px var(--primary-glow)'
+                    }}
+                  >
+                    <Scale size={18} strokeWidth={1.75} />
+                    {isDormancySuspension
+                      ? 'Butuh Bantuan CS?'
+                      : complianceData?.active_appeal
+                        ? 'Buka Obrolan Banding'
+                        : 'Ajukan Banding Kepatuhan'}
+                  </button>
+                )}
               </div>
             </div>
           </div>

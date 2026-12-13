@@ -5,6 +5,7 @@ import (
 	"catavor-backend/internal/security"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Semua builder email menerima teks yang berasal dari pengguna (nama toko,
@@ -133,7 +134,8 @@ func TestEmailBuilders_EscapeUserInput(t *testing.T) {
 			return BuildAppealReceivedEmail(payloadXSS, payloadXSS, "TCK-14", "RPT-14", "slug-uji")
 		}},
 		{"AppealRejected", func() (string, string) {
-			return BuildAppealRejectedEmail(payloadXSS, payloadXSS, "TCK-15", "RPT-15", payloadXSS, "slug-uji")
+			until := time.Now().UTC().Add(14 * 24 * time.Hour)
+			return BuildAppealRejectedEmail(payloadXSS, payloadXSS, "TCK-15", "RPT-15", payloadXSS, "slug-uji", time.Now().UTC(), &until, 14)
 		}},
 		{"TicketCreated", func() (string, string) {
 			return BuildTicketCreatedEmail(payloadXSS, payloadXSS, "TCK-16", payloadXSS, payloadXSS, "slug-uji")
@@ -374,5 +376,32 @@ func TestComplianceAndOTPDispatch_UseUnifiedTheme(t *testing.T) {
 	}
 	if strings.Contains(otpJob.BodyHTML, "#38bdf8") || strings.Contains(otpJob.BodyHTML, "linear-gradient") {
 		t.Error("OTP email still contains legacy neon gradient/dashed cyan styling")
+	}
+	if !strings.HasPrefix(otpJob.Subject, "[Catavor Keamanan] ") || otpJob.FromName != "Catavor Keamanan" {
+		t.Errorf("expected registration OTP subject [Catavor Keamanan] and sender Catavor Keamanan, got subj=%q from=%q", otpJob.Subject, otpJob.FromName)
+	}
+
+	// Verify subject prefixes & WIB / sanction period rendering in BuildAppealRejectedEmail
+	decidedAt := time.Date(2026, 12, 13, 2, 42, 0, 0, time.UTC) // 09:42 WIB
+	until := time.Date(2026, 12, 27, 2, 42, 0, 0, time.UTC)
+	rejSubj, rejHTML := BuildAppealRejectedEmail("Pemilik", "Toko Uji", "TCK-20261213-79D5D9", "RPT-1", "Dokumen belum cukup", "toko-uji", decidedAt, &until, 14)
+	if !strings.HasPrefix(rejSubj, "[Catavor Kepatuhan] ") {
+		t.Errorf("unexpected rejected appeal prefix: %q", rejSubj)
+	}
+	if !strings.Contains(rejHTML, "WIB") || !strings.Contains(rejHTML, "Tersisa 14 hari") || !strings.Contains(rejHTML, "24 jam") || !strings.Contains(rejHTML, "2 kali banding") {
+		t.Errorf("BuildAppealRejectedEmail missing WIB decision time, remaining sanction days, or re-appeal limit guidance")
+	}
+
+	subPaidSubj, _ := BuildSubscriptionActivatedEmail("Pemilik", "Toko Uji", "toko-uji", nil, &models.SubscriptionPlan{Code: "pro_starter", Name: "Pro Starter", MaxItems: 150}, nil)
+	if !strings.HasPrefix(subPaidSubj, "[Catavor Tagihan] ") {
+		t.Errorf("expected billing settled prefix [Catavor Tagihan], got %q", subPaidSubj)
+	}
+	adPaidSubj, _ := BuildAdOrderActivatedEmail("Pemilik", "Toko Uji", "toko-uji", "Promo", nil)
+	if !strings.HasPrefix(adPaidSubj, "[Catavor Tagihan] ") {
+		t.Errorf("expected ad settled prefix [Catavor Tagihan], got %q", adPaidSubj)
+	}
+	addWelcomeSubj, _ := BuildAdditionalStoreWelcomeEmail("Pemilik", "Toko Baru", "toko-baru", "Gratis", 15)
+	if !strings.HasPrefix(addWelcomeSubj, "[Catavor Selamat Datang] ") {
+		t.Errorf("expected additional store welcome prefix [Catavor Selamat Datang], got %q", addWelcomeSubj)
 	}
 }

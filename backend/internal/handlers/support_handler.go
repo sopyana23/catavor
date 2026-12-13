@@ -461,10 +461,18 @@ func (h *SupportHandler) ListMyTickets(c *fiber.Ctx) error {
 			msgCountMap[r.TicketID] = r.Count
 		}
 
+		outcomes := resolveAppealOutcomes(h.db, tickets)
+
 		for i := range tickets {
 			tickets[i].UnreadCount = unreadMap[tickets[i].ID]
 			tickets[i].AttachmentCount = attMap[tickets[i].ID]
 			tickets[i].MessageCount = msgCountMap[tickets[i].ID]
+			if out, ok := outcomes[tickets[i].ID]; ok {
+				tickets[i].AppealDecision = out.Decision
+				tickets[i].DecisionOfficialReason = out.OfficialReason
+				tickets[i].DecidedAt = out.DecidedAt
+				tickets[i].DecidedBy = out.DecidedBy
+			}
 			if lm, ok := latestMsgMap[tickets[i].ID]; ok {
 				tickets[i].Messages = []models.SupportMessage{lm}
 			} else {
@@ -545,21 +553,33 @@ func (h *SupportHandler) GetTicketDetails(c *fiber.Ctx) error {
 		Find(&messages)
 	sanitizeSystemMessageSenders(messages)
 
+	outcomes := resolveAppealOutcomes(h.db, []models.SupportTicket{ticket})
+	if out, ok := outcomes[ticket.ID]; ok {
+		ticket.AppealDecision = out.Decision
+		ticket.DecisionOfficialReason = out.OfficialReason
+		ticket.DecidedAt = out.DecidedAt
+		ticket.DecidedBy = out.DecidedBy
+	}
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"data": fiber.Map{
-			"ticket":        ticket,
-			"messages":      messages,
-			"id":            ticket.ID,
-			"ticket_number": ticket.TicketNumber,
-			"subject":       ticket.Subject,
-			"category":      ticket.Category,
-			"priority":      ticket.Priority,
-			"status":        ticket.Status,
-			"user":          ticket.User,
-			"store":         ticket.Store,
-			"created_at":    ticket.CreatedAt,
-			"updated_at":    ticket.UpdatedAt,
+			"ticket":                   ticket,
+			"messages":                 messages,
+			"id":                       ticket.ID,
+			"ticket_number":            ticket.TicketNumber,
+			"subject":                  ticket.Subject,
+			"category":                 ticket.Category,
+			"priority":                 ticket.Priority,
+			"status":                   ticket.Status,
+			"appeal_decision":          ticket.AppealDecision,
+			"decision_official_reason": ticket.DecisionOfficialReason,
+			"decided_at":               ticket.DecidedAt,
+			"decided_by":               ticket.DecidedBy,
+			"user":                     ticket.User,
+			"store":                    ticket.Store,
+			"created_at":               ticket.CreatedAt,
+			"updated_at":               ticket.UpdatedAt,
 		},
 	})
 }
@@ -821,6 +841,24 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 
 	now := time.Now().UTC()
 
+	// Anti-spam guard for compliance appeals: 1 active appeal at a time, 24h cooldown after rejection, max 2 per episode
+	if !isStaff && storeID != nil && store.ID > 0 && isComplianceAppealTicket(category, subject) {
+		_, _, policy := evaluateStoreAppealPolicy(h.db, &store, now)
+		if !policy.CanReappeal {
+			statusCode := fiber.StatusTooManyRequests
+			if policy.BlockedCode == "active_appeal_exists" {
+				statusCode = fiber.StatusConflict
+			}
+			return c.Status(statusCode).JSON(fiber.Map{
+				"success":               false,
+				"code":                  strings.ToUpper(policy.BlockedCode),
+				"message":               policy.BlockedReason,
+				"appeal_policy":         policy,
+				"reappeal_available_at": policy.AvailableAt,
+			})
+		}
+	}
+
 	// Compute Multi-Tier Business-Hours SLA (Mon-Fri 08:00-17:00 WIB)
 	storePlan := ""
 	if storeID != nil {
@@ -1030,7 +1068,7 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 			_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Trust & Safety", subj, bodyHTML, "appeal_received", ticket.TicketNumber)
 		} else {
 			subj, bodyHTML := services.BuildTicketCreatedEmail(user.Name, storeTitleForEmail, ticket.TicketNumber, ticket.Subject, humanSupportCategoryLabel(ticket.Category), storeSlugForEmail)
-			_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Support", subj, bodyHTML, "ticket_created", ticket.TicketNumber)
+			_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Customer Support", subj, bodyHTML, "ticket_created", ticket.TicketNumber)
 		}
 	}
 
@@ -1081,6 +1119,12 @@ func (h *SupportHandler) ReplyTicket(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": "Tiket bantuan ini telah ditutup permanen (Read-Only) dan diarsipkan. Silakan buat tiket bantuan baru jika ada kendala lanjutan.",
+		})
+	}
+	if ticket.Status == "resolved" && isComplianceAppealTicket(ticket.Category, ticket.Subject) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Tiket banding ini sudah memiliki keputusan resmi Tim Kepatuhan (Read-Only) dan tidak dapat dibalas lagi.",
 		})
 	}
 
@@ -1625,10 +1669,18 @@ func (h *SupportHandler) ListAllTickets(c *fiber.Ctx) error {
 			msgCountMap[r.TicketID] = r.Count
 		}
 
+		outcomes := resolveAppealOutcomes(h.db, tickets)
+
 		for i := range tickets {
 			tickets[i].UnreadCount = unreadMap[tickets[i].ID]
 			tickets[i].AttachmentCount = attMap[tickets[i].ID]
 			tickets[i].MessageCount = msgCountMap[tickets[i].ID]
+			if out, ok := outcomes[tickets[i].ID]; ok {
+				tickets[i].AppealDecision = out.Decision
+				tickets[i].DecisionOfficialReason = out.OfficialReason
+				tickets[i].DecidedAt = out.DecidedAt
+				tickets[i].DecidedBy = out.DecidedBy
+			}
 			if lm, ok := latestMsgMap[tickets[i].ID]; ok {
 				tickets[i].Messages = []models.SupportMessage{lm}
 			} else {

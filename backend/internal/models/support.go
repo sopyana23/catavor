@@ -48,9 +48,13 @@ type SupportTicket struct {
 	AssignedAgent   *User            `gorm:"foreignKey:AssignedAgentID;constraint:OnDelete:SET NULL" json:"assigned_agent,omitempty"`
 	RatedAgent      *User            `gorm:"foreignKey:RatedAgentID;constraint:OnDelete:SET NULL" json:"rated_agent,omitempty"`
 	Messages        []SupportMessage `gorm:"foreignKey:TicketID;constraint:OnDelete:CASCADE" json:"messages"`
-	UnreadCount     int              `gorm:"-" json:"unread_count"`
-	AttachmentCount int              `gorm:"-" json:"attachment_count"`
-	MessageCount    int              `gorm:"-" json:"message_count"`
+	UnreadCount            int              `gorm:"-" json:"unread_count"`
+	AttachmentCount        int              `gorm:"-" json:"attachment_count"`
+	MessageCount           int              `gorm:"-" json:"message_count"`
+	AppealDecision         string           `gorm:"-" json:"appeal_decision,omitempty"`
+	DecisionOfficialReason string           `gorm:"-" json:"decision_official_reason,omitempty"`
+	DecidedAt              *time.Time       `gorm:"-" json:"decided_at,omitempty"`
+	DecidedBy              string           `gorm:"-" json:"decided_by,omitempty"`
 }
 
 // TableName explicitly maps SupportTicket model to 'support_tickets' table.

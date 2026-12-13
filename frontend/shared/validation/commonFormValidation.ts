@@ -269,6 +269,30 @@ export interface SocialLinkInput {
   url?: string;
 }
 
+export function validateOfficialWebsiteField(officialWebsite: string): string | null {
+  const officialSite = (officialWebsite || '').trim();
+  if (!officialSite) return null;
+  if (!isValidHttpUrl(officialSite)) {
+    const hasHttpScheme = /^https?:\/\//i.test(officialSite);
+    return hasHttpScheme
+      ? 'Format URL website resmi tidak valid. Gunakan domain lengkap, contoh: https://tokokami.com'
+      : 'URL website resmi harus diawali http:// atau https:// (contoh: https://tokokami.com).';
+  }
+  return null;
+}
+
+export function validateSocialUrlField(socialUrl: string): string | null {
+  const u = (socialUrl || '').trim();
+  if (!u) return 'URL tautan profil wajib diisi.';
+  if (!isValidHttpUrl(u)) {
+    const hasHttpScheme = /^https?:\/\//i.test(u);
+    return hasHttpScheme
+      ? 'Format URL tautan profil tidak valid. Gunakan domain lengkap, contoh: https://instagram.com/toko'
+      : 'Format URL harus valid dan diawali http:// atau https://.';
+  }
+  return null;
+}
+
 export function validateStoreSettingsFields(input: {
   storeTitle: string;
   slug: string;
@@ -315,33 +339,16 @@ export function validateStoreSettingsFields(input: {
     record('settings_store_slogan', 'Slogan / tagline utama wajib diisi.', 'general');
   }
 
-  const officialSite = (input.officialWebsite || '').trim();
-  if (officialSite && !isValidHttpUrl(officialSite)) {
-    const hasHttpScheme = /^https?:\/\//i.test(officialSite);
-    record(
-      'settings_official_website',
-      hasHttpScheme
-        ? 'Format URL website resmi tidak valid. Gunakan domain lengkap, contoh: https://tokokami.com'
-        : 'URL website resmi harus diawali http:// atau https:// (contoh: https://tokokami.com).',
-      'contact',
-    );
+  const websiteErr = validateOfficialWebsiteField(input.officialWebsite || '');
+  if (websiteErr) {
+    record('settings_official_website', websiteErr, 'contact');
   }
 
   if (Array.isArray(input.socialLinks)) {
     input.socialLinks.forEach((link, idx) => {
-      const u = (link?.url || '').trim();
-      const key = `settings_social_url_${idx}`;
-      if (!u) {
-        record(key, 'URL tautan profil wajib diisi.', 'contact');
-      } else if (!isValidHttpUrl(u)) {
-        const hasHttpScheme = /^https?:\/\//i.test(u);
-        record(
-          key,
-          hasHttpScheme
-            ? 'Format URL tautan profil tidak valid. Gunakan domain lengkap, contoh: https://instagram.com/toko'
-            : 'Format URL harus valid dan diawali http:// atau https://.',
-          'contact',
-        );
+      const socialErr = validateSocialUrlField(link?.url || '');
+      if (socialErr) {
+        record(`settings_social_url_${idx}`, socialErr, 'contact');
       }
     });
   }

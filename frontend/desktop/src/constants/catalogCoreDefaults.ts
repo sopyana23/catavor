@@ -250,6 +250,11 @@ export interface SupportTicket {
   category: string;
   priority: string;
   status: string;
+  appeal_decision?: 'approved' | 'rejected' | '';
+  decision_official_reason?: string;
+  decided_at?: string | null;
+  decided_by?: string;
+  resolved_at?: string | null;
   created_at: string;
   updated_at: string;
   last_message_at?: string;

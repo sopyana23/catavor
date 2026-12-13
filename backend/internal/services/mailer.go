@@ -2,8 +2,10 @@ package services
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"html"
+	"io"
 	"net"
 	"net/smtp"
 	"os"
@@ -209,49 +211,115 @@ func buildEmailMessage(cfg MailConfig, toEmail, subject, fromName, htmlBody stri
 	))
 }
 
-func sendSMTPWithTimeout(addr, host, from, to string, msg []byte, auth smtp.Auth) error {
+func dialSMTPClient(addr, host, port string) (*smtp.Client, net.Conn, bool, error) {
+	if port == "465" {
+		dialer := &net.Dialer{Timeout: smtpDialTimeout}
+		tlsConn, err := tls.DialWithDialer(dialer, "tcp", addr, &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12})
+		if err != nil {
+			return nil, nil, false, err
+		}
+		_ = tlsConn.SetDeadline(time.Now().Add(smtpIOTimeout))
+		client, err := smtp.NewClient(tlsConn, host)
+		if err != nil {
+			_ = tlsConn.Close()
+			return nil, nil, false, err
+		}
+		return client, tlsConn, true, nil
+	}
 	conn, err := net.DialTimeout("tcp", addr, smtpDialTimeout)
 	if err != nil {
-		return err
+		return nil, nil, false, err
 	}
 	_ = conn.SetDeadline(time.Now().Add(smtpIOTimeout))
 	client, err := smtp.NewClient(conn, host)
 	if err != nil {
 		_ = conn.Close()
-		return err
+		return nil, nil, false, err
+	}
+	return client, conn, false, nil
+}
+
+func isTransientSMTPPreDataError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+	low := strings.ToLower(err.Error())
+	return strings.Contains(low, "eof") ||
+		strings.Contains(low, "connection reset") ||
+		strings.Contains(low, "broken pipe") ||
+		strings.Contains(low, "i/o timeout")
+}
+
+// sendSMTPAttempt returns (acceptedByMTA, err). If acceptedByMTA is true, MTA already confirmed 250 OK for DATA.
+func sendSMTPAttempt(addr, host, port, from, to string, msg []byte, auth smtp.Auth) (bool, error) {
+	client, conn, isImplicitTLS, err := dialSMTPClient(addr, host, port)
+	if err != nil {
+		return false, err
 	}
 	defer client.Close()
 
-	if ok, _ := client.Extension("STARTTLS"); ok {
-		if err := client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
-			return err
+	if !isImplicitTLS {
+		if ok, _ := client.Extension("STARTTLS"); ok {
+			if err := client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
+				return false, err
+			}
 		}
 	}
 	if auth != nil {
 		if ok, _ := client.Extension("AUTH"); ok {
 			if err := client.Auth(auth); err != nil {
-				return err
+				return false, err
 			}
 		}
 	}
 	if err := client.Mail(from); err != nil {
-		return err
+		return false, err
 	}
 	if err := client.Rcpt(to); err != nil {
-		return err
+		return false, err
 	}
 	w, err := client.Data()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if _, err := w.Write(msg); err != nil {
 		_ = w.Close()
-		return err
+		return false, err
 	}
 	if err := w.Close(); err != nil {
-		return err
+		return false, err
 	}
-	return client.Quit()
+	// MTA already accepted the DATA payload; some shared SMTP relays (including Hostinger)
+	// close TLS sockets abruptly on QUIT and yield io.EOF even though delivery succeeded.
+	if err := client.Quit(); err != nil && !isTransientSMTPPreDataError(err) {
+		_ = conn.Close()
+		return true, err
+	}
+	return true, nil
+}
+
+func sendSMTPWithTimeout(addr, host, from, to string, msg []byte, auth smtp.Auth) error {
+	_, port, _ := net.SplitHostPort(addr)
+	accepted, err := sendSMTPAttempt(addr, host, port, from, to, msg, auth)
+	if err == nil {
+		return nil
+	}
+	if accepted {
+		log.Debug().Err(err).Str("host", host).Msg("SMTP QUIT returned non-fatal post-accept error; email already queued by MTA")
+		return nil
+	}
+	if isTransientSMTPPreDataError(err) {
+		time.Sleep(450 * time.Millisecond)
+		accepted2, err2 := sendSMTPAttempt(addr, host, port, from, to, msg, auth)
+		if err2 == nil || accepted2 {
+			return nil
+		}
+		return err2
+	}
+	return err
 }
 
 // SendHTMLEmail sends an HTML email via SMTP with bounded network timeouts, or logs in dry mode when unconfigured.

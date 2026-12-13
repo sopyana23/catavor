@@ -1146,7 +1146,7 @@ func BuildItemBannedEmail(storeTitle, targetEntityName, itemTypeLabel, reasonLab
 
 // BuildItemRetentionReminderEmail creates an H-7 deadline warning before automated soft-deletion.
 func BuildItemRetentionReminderEmail(storeTitle, targetEntityName, reportNumber, storeSlug string, remainingDays int) (subject string, bodyHTML string) {
-	subject = fmt.Sprintf("[Catavor Peringatan] Item '%s' Akan Dihapus Otomatis dalam %d Hari (#%s)", targetEntityName, remainingDays, reportNumber)
+	subject = fmt.Sprintf("[Catavor Kepatuhan] Peringatan: Item '%s' Akan Dihapus Otomatis dalam %d Hari (#%s)", targetEntityName, remainingDays, reportNumber)
 	title := fmt.Sprintf("Peringatan Batas Waktu: Item Dihapus dalam %d Hari", remainingDays)
 	subtitle := fmt.Sprintf("Masa Retensi Item Pelanggaran Berkas #%s Segera Berakhir", reportNumber)
 
@@ -1177,7 +1177,7 @@ func BuildItemRetentionReminderEmail(storeTitle, targetEntityName, reportNumber,
 
 // BuildItemRetentionSoftDeletedEmail notifies merchant that the item has been auto-purged from inventory.
 func BuildItemRetentionSoftDeletedEmail(storeTitle, targetEntityName, reportNumber, storeSlug string) (subject string, bodyHTML string) {
-	subject = fmt.Sprintf("[Catavor Sistem] Item '%s' Telah Otomatis Dibersihkan dari Katalog (#%s)", targetEntityName, reportNumber)
+	subject = fmt.Sprintf("[Catavor Kepatuhan] Pemberitahuan: Item '%s' Telah Otomatis Dibersihkan dari Katalog (#%s)", targetEntityName, reportNumber)
 	title := "Item Otomatis Dibersihkan dari Katalog"
 	subtitle := fmt.Sprintf("Penyelesaian Masa Retensi Item Kepatuhan Berkas #%s", reportNumber)
 
@@ -1301,7 +1301,7 @@ func subscriptionStoreAdminURL(storeSlug string) string {
 
 // BuildSubscriptionDowngradeScheduledEmail creates an official email notification when a merchant schedules a plan transition.
 func BuildSubscriptionDowngradeScheduledEmail(storeTitle, targetPlanName, targetPlanPrice, effectiveDateStr, storeSlug string) (subject string, bodyHTML string) {
-	subject = fmt.Sprintf("[Catavor Langganan] Jadwal Perubahan Paket ke %s untuk Toko '%s'", targetPlanName, storeTitle)
+	subject = fmt.Sprintf("[Catavor Tagihan] Jadwal Perubahan Paket ke %s untuk Toko '%s'", targetPlanName, storeTitle)
 	title := "Jadwal Perubahan Paket Disimpan"
 	subtitle := fmt.Sprintf("Penyesuaian paket langganan untuk profil katalog '%s'", storeTitle)
 	adminSubURL := subscriptionStoreAdminURL(storeSlug)
@@ -1334,7 +1334,7 @@ func BuildSubscriptionDowngradeScheduledEmail(storeTitle, targetPlanName, target
 
 // BuildSubscriptionDowngradeCancelledEmail creates an email notification when a merchant cancels their scheduled downgrade.
 func BuildSubscriptionDowngradeCancelledEmail(storeTitle, currentPlanName, effectiveDateStr, storeSlug string) (subject string, bodyHTML string) {
-	subject = fmt.Sprintf("[Catavor Langganan] Jadwal Perubahan Paket Dibatalkan untuk Toko '%s'", storeTitle)
+	subject = fmt.Sprintf("[Catavor Tagihan] Jadwal Perubahan Paket Dibatalkan untuk Toko '%s'", storeTitle)
 	title := "Jadwal Perubahan Paket Telah Dibatalkan"
 	subtitle := fmt.Sprintf("Langganan '%s' tetap dilanjutkan untuk '%s'", currentPlanName, storeTitle)
 	adminSubURL := subscriptionStoreAdminURL(storeSlug)
@@ -1370,7 +1370,7 @@ func BuildSubscriptionRenewalReminderEmail(storeTitle, targetPlanName, targetPla
 		badgeColor = "#0284c7"
 	}
 
-	subject = fmt.Sprintf("[Catavor Pengingat] Masa Aktif Langganan Toko '%s' Berakhir dalam %s", storeTitle, dayWord)
+	subject = fmt.Sprintf("[Catavor Tagihan] Pengingat Masa Aktif Langganan Toko '%s' Berakhir dalam %s", storeTitle, dayWord)
 	title := fmt.Sprintf("Masa Aktif Paket Berakhir dalam %s", dayWord)
 	subtitle := fmt.Sprintf("Persiapan siklus langganan berikutnya untuk '%s'", storeTitle)
 	adminSubURL := subscriptionStoreAdminURL(storeSlug)
@@ -1409,7 +1409,7 @@ func BuildSubscriptionRenewalReminderH3Email(storeTitle, targetPlanName, targetP
 
 // BuildSubscriptionTransitionExecutedEmail notifies when a plan transition or auto-downgrade to free is executed.
 func BuildSubscriptionTransitionExecutedEmail(storeTitle, newPlanName string, maxItems int, archivedItemsCount int, storeSlug string) (subject string, bodyHTML string) {
-	subject = fmt.Sprintf("[Catavor Langganan] Status Paket Toko '%s' Kini Berada di %s", storeTitle, newPlanName)
+	subject = fmt.Sprintf("[Catavor Tagihan] Pembaruan Status Paket Toko '%s' Kini Berada di %s", storeTitle, newPlanName)
 	title := fmt.Sprintf("Toko Kini Aktif di Paket %s", newPlanName)
 	subtitle := fmt.Sprintf("Pembaruan siklus langganan untuk profil katalog '%s'", storeTitle)
 	adminSubURL := subscriptionStoreAdminURL(storeSlug)
@@ -1453,7 +1453,7 @@ func BuildSubscriptionTransitionExecutedEmail(storeTitle, newPlanName string, ma
 
 // BuildSubscriptionGracePeriodEmail notifies a merchant that their store has entered the 7-day grace period.
 func BuildSubscriptionGracePeriodEmail(storeTitle, currentPlanName, graceUntilDateStr, storeSlug string) (subject string, bodyHTML string) {
-	subject = fmt.Sprintf("[Catavor Peringatan] Toko '%s' Memasuki Masa Tenggang (Grace Period 7 Hari)", storeTitle)
+	subject = fmt.Sprintf("[Catavor Tagihan] Peringatan Toko '%s' Memasuki Masa Tenggang (Grace Period 7 Hari)", storeTitle)
 	title := "Masa Langganan Berakhir: Masa Tenggang 7 Hari"
 	subtitle := fmt.Sprintf("Fitur toko tetap aktif sampai %s", graceUntilDateStr)
 	adminSubURL := subscriptionStoreAdminURL(storeSlug)
@@ -1609,7 +1609,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 
 	var bodySection string
 	if pendingOrder != nil {
-		subject = fmt.Sprintf("[Catavor] Selamat Datang & Status Pembayaran Paket %s Toko '%s'", targetPlanName, storeTitle)
+		subject = fmt.Sprintf("[Catavor Selamat Datang] Status Pembayaran Paket %s Toko '%s'", targetPlanName, storeTitle)
 		badgeText = "MENUNGGU VERIFIKASI"
 		badgeColor = "#f59e0b"
 		subtitle = fmt.Sprintf("Pendaftaran toko '%s' selesai; pesanan paket %s sedang diproses", storeTitle, targetPlanName)
@@ -1637,7 +1637,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			)),
 		)
 	} else if cleanActiveCode == "pro_business" {
-		subject = fmt.Sprintf("[Catavor] Selamat Datang Paket Pro Bisnis untuk Toko '%s'", storeTitle)
+		subject = fmt.Sprintf("[Catavor Selamat Datang] Paket Pro Bisnis untuk Toko '%s'", storeTitle)
 		badgeText = "PRO BISNIS AKTIF"
 		badgeColor = "#0f766e"
 		bodySection = fmt.Sprintf(`
@@ -1658,7 +1658,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			)),
 		)
 	} else if cleanActiveCode == "pro_starter" {
-		subject = fmt.Sprintf("[Catavor] Selamat Datang Paket Pro Starter untuk Toko '%s'", storeTitle)
+		subject = fmt.Sprintf("[Catavor Selamat Datang] Paket Pro Starter untuk Toko '%s'", storeTitle)
 		badgeText = "PRO STARTER AKTIF"
 		badgeColor = "#2563eb"
 		bodySection = fmt.Sprintf(`
@@ -1678,7 +1678,7 @@ func BuildWelcomeStoreEmail(ownerName, storeTitle, storeSlug, activePlanCode, ac
 			)),
 		)
 	} else {
-		subject = fmt.Sprintf("[Catavor] Selamat Datang! Katalog '%s' Siap Digunakan", storeTitle)
+		subject = fmt.Sprintf("[Catavor Selamat Datang] Katalog '%s' Siap Digunakan", storeTitle)
 		badgeText = "PAKET GRATIS AKTIF"
 		badgeColor = "#2563eb"
 		bodySection = fmt.Sprintf(`
@@ -1822,7 +1822,7 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 		extraBenefits += "<li>Jalur dukungan prioritas VIP pada Pusat Bantuan.</li>"
 	}
 
-	subject = fmt.Sprintf("[Catavor] Pembayaran Selesai: Paket %s Toko '%s' Kini Aktif", planName, storeTitle)
+	subject = fmt.Sprintf("[Catavor Tagihan] Pembayaran Selesai: Paket %s Toko '%s' Kini Aktif", planName, storeTitle)
 	title := fmt.Sprintf("Paket %s Resmi Aktif", planName)
 	subtitle := fmt.Sprintf("Pembayaran selesai & terkonfirmasi untuk katalog '%s'", storeTitle)
 
@@ -1901,7 +1901,7 @@ func BuildAdOrderActivatedEmail(ownerName, storeTitle, storeSlug, campaignName s
 	}
 	adRows = append(adRows, emailLedgerRow{Label: "Total Dibayarkan", ValueHTML: html.EscapeString(amountPaid)})
 
-	subject = fmt.Sprintf("[Catavor] Pembayaran Iklan Selesai: Kampanye '%s' Kini Aktif", safeCampaign)
+	subject = fmt.Sprintf("[Catavor Tagihan] Pembayaran Iklan Selesai: Kampanye '%s' Kini Aktif", safeCampaign)
 	title := "Kampanye Iklan Resmi Tayang"
 	subtitle := fmt.Sprintf("Pembayaran promosi selesai untuk katalog '%s'", storeTitle)
 
@@ -2133,7 +2133,7 @@ func BuildAdOrderExpiredOrFailedEmail(ownerName, storeTitle, storeSlug, campaign
 	statusBadge := "KEDALUWARSA"
 	title := "Tagihan Promosi Iklan Kedaluwarsa"
 	subtitle := fmt.Sprintf("Invoice iklan %s untuk %s melewati batas waktu pembayaran", orderNum, safeCampaign)
-	subject = fmt.Sprintf("[Catavor Promosi] Invoice Iklan %s Kedaluwarsa (%s)", orderNum, storeTitle)
+	subject = fmt.Sprintf("[Catavor Tagihan] Invoice Iklan %s Kedaluwarsa (%s)", orderNum, storeTitle)
 	leadSentence := fmt.Sprintf("Tagihan promosi <strong>%s</strong> untuk kampanye <strong>%s</strong> pada toko <strong>%s</strong> telah melewati batas waktu pembayaran sehingga kampanye ditutup otomatis.", html.EscapeString(orderNum), html.EscapeString(safeCampaign), html.EscapeString(storeTitle))
 	if isFailed {
 		bannerLabel = "PEMBAYARAN IKLAN GAGAL"
@@ -2141,7 +2141,7 @@ func BuildAdOrderExpiredOrFailedEmail(ownerName, storeTitle, storeSlug, campaign
 		statusBadge = "GAGAL DIPROSES"
 		title = "Pembayaran Promosi Iklan Gagal Diproses"
 		subtitle = fmt.Sprintf("Transaksi %s untuk kampanye %s tidak berhasil diproses penyedia pembayaran", orderNum, safeCampaign)
-		subject = fmt.Sprintf("[Catavor Promosi] Pembayaran Iklan %s Gagal Diproses (%s)", orderNum, storeTitle)
+		subject = fmt.Sprintf("[Catavor Tagihan] Pembayaran Iklan %s Gagal Diproses (%s)", orderNum, storeTitle)
 		leadSentence = fmt.Sprintf("Pembayaran promosi <strong>%s</strong> untuk kampanye <strong>%s</strong> pada toko <strong>%s</strong> dinyatakan gagal oleh penyedia saluran pembayaran.", html.EscapeString(orderNum), html.EscapeString(safeCampaign), html.EscapeString(storeTitle))
 	}
 
@@ -2276,7 +2276,7 @@ func BuildEmailChangedSecurityEmail(userName, oldEmail, newEmail, deviceName, ip
 
 // BuildRegistrationExistingAccountNoticeEmail privately notifies the real owner when someone submits their already-registered email at signup.
 func BuildRegistrationExistingAccountNoticeEmail(recipientEmail string) (subject string, bodyHTML string) {
-	subject = "[Catavor Akun] Informasi Akun Terdaftar"
+	subject = "[Catavor Keamanan] Informasi Akun Terdaftar"
 	title := "Email Ini Sudah Terdaftar di Catavor"
 	subtitle := "Pemberitahuan privasi atas permintaan pendaftaran akun"
 
@@ -2385,7 +2385,7 @@ func BuildAppealReceivedEmail(recipientName, storeTitle, ticketNumber, caseNumbe
 }
 
 // BuildAppealRejectedEmail notifies a merchant when their compliance appeal is formally rejected.
-func BuildAppealRejectedEmail(recipientName, storeTitle, ticketNumber, caseNumber, officialReason, storeSlug string) (subject string, bodyHTML string) {
+func BuildAppealRejectedEmail(recipientName, storeTitle, ticketNumber, caseNumber, officialReason, storeSlug string, decidedAt time.Time, suspendedUntil *time.Time, suspendDaysRemaining int) (subject string, bodyHTML string) {
 	subject = fmt.Sprintf("[Catavor Kepatuhan] Keputusan Banding #%s: Permohonan Ditolak", ticketNumber)
 	title := "Keputusan Banding Kepatuhan: Ditolak"
 	subtitle := fmt.Sprintf("Pemberitahuan Resmi Hasil Evaluasi Banding #%s", ticketNumber)
@@ -2398,6 +2398,22 @@ func BuildAppealRejectedEmail(recipientName, storeTitle, ticketNumber, caseNumbe
 	if reasonText == "" {
 		reasonText = "Klarifikasi atau bukti yang dilampirkan belum memenuhi persyaratan pemulihan berdasarkan Pedoman Komunitas Catavor."
 	}
+	if decidedAt.IsZero() {
+		decidedAt = time.Now().UTC()
+	}
+	decidedWIB := FormatTimestampInTimezone(decidedAt, DefaultStoreTimezone, "02 Jan 2006, 15:04")
+
+	sanctionPeriodLabel := "Penangguhan masih berlaku (lihat status terbaru di Pusat Kepatuhan)"
+	if suspendedUntil != nil && !suspendedUntil.IsZero() {
+		untilStr := FormatTimestampInTimezone(*suspendedUntil, DefaultStoreTimezone, "02 Jan 2006, 15:04")
+		if suspendDaysRemaining > 0 {
+			sanctionPeriodLabel = fmt.Sprintf("Tersisa %d hari (s/d %s)", suspendDaysRemaining, untilStr)
+		} else {
+			sanctionPeriodLabel = fmt.Sprintf("Berakhir %s", untilStr)
+		}
+	} else if suspendDaysRemaining > 0 {
+		sanctionPeriodLabel = fmt.Sprintf("Tersisa %d hari masa penangguhan", suspendDaysRemaining)
+	}
 
 	rows := []emailLedgerRow{
 		{Label: "Nomor Tiket Banding", ValueHTML: "#" + html.EscapeString(ticketNumber), Monospace: true},
@@ -2408,6 +2424,8 @@ func BuildAppealRejectedEmail(recipientName, storeTitle, ticketNumber, caseNumbe
 	}
 	rows = append(rows,
 		emailLedgerRow{Label: "Keputusan Banding", ValueHTML: "DITOLAK", ValueColor: "#be123c"},
+		emailLedgerRow{Label: "Waktu Keputusan", ValueHTML: html.EscapeString(decidedWIB)},
+		emailLedgerRow{Label: "Sisa Masa Sanksi", ValueHTML: html.EscapeString(sanctionPeriodLabel)},
 		emailLedgerRow{Label: "Alasan Resmi", ValueHTML: fmt.Sprintf(`<em>"%s"</em>`, html.EscapeString(reasonText))},
 	)
 
@@ -2428,8 +2446,12 @@ func BuildAppealRejectedEmail(recipientName, storeTitle, ticketNumber, caseNumbe
 		html.EscapeString(ticketNumber),
 		html.EscapeString(storeTitle),
 		buildEmailLedgerCard(rows),
-		buildEmailCalloutBox("warning", "Langkah Selanjutnya",
-			"Status penangguhan katalog Anda tetap berlaku sesuai keputusan awal. Bila Anda memiliki bukti perbaikan tambahan yang konkret, Anda dapat mengajukan klarifikasi baru melalui Pusat Bantuan sebelum masa tenggang berakhir."),
+		buildEmailCalloutBox("warning", "Langkah Selanjutnya & Batasan Pengajuan Ulang",
+			`<ul style="margin: 4px 0 0 0; padding-left: 18px; line-height: 1.65;">
+				<li style="margin-bottom: 4px;">Status penangguhan katalog Anda tetap berlaku sesuai jadwal sanksi di atas.</li>
+				<li style="margin-bottom: 4px;"><strong>Ketentuan Pengajuan Ulang:</strong> Anda dapat mengajukan klarifikasi baru setelah masa tunggu <strong>24 jam</strong> (maksimal <strong>2 kali banding</strong> pada satu episode penangguhan).</li>
+				<li>Pastikan Anda menyertakan bukti perbaikan yang konkret agar evaluasi berikutnya dapat diproses lebih cepat.</li>
+			</ul>`),
 	)
 
 	bodyHTML = wrapEmailLayout("KEPUTUSAN BANDING", "#be123c", title, subtitle, mainContent, "Lihat Riwayat Banding", ticketURL)
@@ -2478,7 +2500,7 @@ func BuildTicketCreatedEmail(recipientName, storeTitle, ticketNumber, ticketSubj
 
 // BuildAdditionalStoreWelcomeEmail welcomes an existing merchant who created an additional catalog profile.
 func BuildAdditionalStoreWelcomeEmail(ownerName, storeTitle, storeSlug, planName string, maxItems int) (subject string, bodyHTML string) {
-	subject = fmt.Sprintf("[Catavor] Katalog Tambahan '%s' Berhasil Dibuat", storeTitle)
+	subject = fmt.Sprintf("[Catavor Selamat Datang] Katalog Tambahan '%s' Berhasil Dibuat", storeTitle)
 	title := "Katalog Baru Anda Siap Digunakan"
 	subtitle := fmt.Sprintf("Selamat datang untuk profil katalog tambahan '%s'", storeTitle)
 

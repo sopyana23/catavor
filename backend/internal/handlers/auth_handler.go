@@ -3189,7 +3189,7 @@ func (h *AuthHandler) SendRegistrationOTP(c *fiber.Ctx) error {
 	if err := h.db.Where("LOWER(email) = ?", reqEmail).First(&existingUser).Error; err == nil {
 		log.Info().Str("ip", c.IP()).Msg("SendRegistrationOTP: email sudah terdaftar (respons disamarkan)")
 		noticeSubj, noticeBody := services.BuildRegistrationExistingAccountNoticeEmail(reqEmail)
-		_, _ = services.EnqueueEmail(reqEmail, existingUser.Name, "Catavor Security", noticeSubj, noticeBody, "registration_existing_notice", fmt.Sprintf("reg_exists_%d", existingUser.ID))
+		_, _ = services.EnqueueEmail(reqEmail, existingUser.Name, "Catavor Keamanan", noticeSubj, noticeBody, "registration_existing_notice", fmt.Sprintf("reg_exists_%d", existingUser.ID))
 		return c.JSON(responsSeragam)
 	}
 

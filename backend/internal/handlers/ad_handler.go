@@ -1544,6 +1544,34 @@ func (h *AdHandler) ModerateCampaign(c *fiber.Ctx) error {
 		UserAgent:   security.SanitizePlainText(c.Get("User-Agent"), 500),
 	})
 
+	storeTitle := fmt.Sprintf("Katalog #%d", campStoreID)
+	storeSlug := "-"
+	if campStoreID > 0 {
+		var campStore models.Store
+		if err := h.db.Select("store_title, slug").Where("id = ?", campStoreID).First(&campStore).Error; err == nil {
+			if strings.TrimSpace(campStore.StoreTitle) != "" {
+				storeTitle = campStore.StoreTitle
+			}
+			if strings.TrimSpace(campStore.Slug) != "" {
+				storeSlug = campStore.Slug
+			}
+		}
+	}
+	reasonDesc := fmt.Sprintf("Status kampanye iklan '%s' -> %s", campName, targetStatus)
+	if strings.TrimSpace(req.Reason) != "" {
+		reasonDesc += " (" + strings.TrimSpace(req.Reason) + ")"
+	}
+	services.NotifyTelegramModerationDecision(
+		fmt.Sprintf("AD-%d", campID),
+		storeTitle,
+		storeSlug,
+		"store",
+		"",
+		"ad_campaign_"+req.Action,
+		reasonDesc,
+		user.Name,
+	)
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": fmt.Sprintf("Status kampanye berhasil diubah menjadi '%s'.", targetStatus),

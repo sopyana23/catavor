@@ -365,9 +365,10 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                     (currentStoreId && t.store_id === currentStoreId) || 
                     (t.store?.slug || '').toLowerCase() === currentStoreSlug;
                   if (!isCurrentStore) return false;
-                  if (t.status === 'closed' || t.status === 'resolved') return false;
-                  const isAppealTicket = t.category === 'catalog_help' || 
-                    t.category === 'compliance' ||
+                  const cat = (t.category || '').toLowerCase();
+                  const isAppealTicket = cat === 'appeal' ||
+                    cat === 'catalog_help' || 
+                    cat === 'compliance' ||
                     (t.subject || '').toLowerCase().includes('banding') || 
                     (t.subject || '').toLowerCase().includes('pembekuan') || 
                     (t.subject || '').toLowerCase().includes('suspend');
@@ -379,6 +380,8 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                   }
                   return true;
                 }) : null;
+                const isActiveAppealOpen = Boolean(activeAppeal && activeAppeal.status !== 'resolved' && activeAppeal.status !== 'closed');
+                const isActiveAppealRejected = Boolean(activeAppeal && (activeAppeal.status === 'resolved' || activeAppeal.status === 'closed') && activeAppeal.appeal_decision === 'rejected');
 
                 return (
                   <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', width: '100%' }}>
@@ -500,7 +503,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                         <span>Kontak Resmi</span>
                       </button>
 
-                      {!(isSuspendedAccount && activeAppeal) ? (
+                      {!(isSuspendedAccount && isActiveAppealOpen) ? (
                         <button
                           type="button"
                           className="btn-primary catavor-inbox-btn"
@@ -537,15 +540,15 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                           gap: '0.45rem',
                           padding: '0.45rem 0.85rem',
                           borderRadius: '0.58rem',
-                          backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                          border: '1px solid rgba(245, 158, 11, 0.35)',
-                          color: '#f59e0b',
+                          backgroundColor: isActiveAppealRejected ? 'rgba(225, 29, 72, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+                          border: `1px solid ${isActiveAppealRejected ? 'rgba(225, 29, 72, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+                          color: isActiveAppealRejected ? '#e11d48' : '#f59e0b',
                           fontSize: '0.77rem',
                           fontWeight: 700,
                           whiteSpace: 'nowrap'
                         }}>
                           <Clock size={14} />
-                          <span>Banding Ditinjau (#{activeAppeal.id})</span>
+                          <span>Banding Ditinjau (#{activeAppeal?.ticket_number || activeAppeal?.id})</span>
                         </div>
                       )}
                     </div>
@@ -778,23 +781,28 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     )}
                                   </div>
 
-                                  <span style={{
-                                    fontSize: '0.64rem',
-                                    fontWeight: 800,
-                                    padding: '0.14rem 0.5rem',
-                                    borderRadius: '999px',
-                                    whiteSpace: 'nowrap',
-                                    flexShrink: 0,
-                                    backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.12)' : (isUnread ? 'rgba(2, 132, 199, 0.14)' : isInProgress ? 'rgba(245, 158, 11, 0.12)' : 'var(--bg-card)'),
-                                    color: isResolved ? 'var(--status-success-text, #047857)' : (isUnread ? 'var(--status-info-text, #0369a1)' : isInProgress ? 'var(--status-warning-text, #b45309)' : 'var(--status-info-text, #0369a1)'),
-                                    border: `1px solid ${isResolved ? 'rgba(16, 185, 129, 0.28)' : (isUnread ? 'rgba(2, 132, 199, 0.35)' : isInProgress ? 'rgba(245, 158, 11, 0.28)' : 'rgba(59, 130, 246, 0.28)')}`,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.28rem'
-                                  }}>
-                                    {isResolved ? <Check size={10} /> : <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'currentColor' }} />}
-                                    <span>{isResolved ? 'Selesai' : (isUnread ? 'Balasan CS' : isInProgress ? 'Proses' : 'Open')}</span>
-                                  </span>
+                                  {(() => {
+                                    const isRejectedAppealCard = isResolved && ticket.appeal_decision === 'rejected';
+                                    return (
+                                      <span style={{
+                                        fontSize: '0.64rem',
+                                        fontWeight: 800,
+                                        padding: '0.14rem 0.5rem',
+                                        borderRadius: '999px',
+                                        whiteSpace: 'nowrap',
+                                        flexShrink: 0,
+                                        backgroundColor: isRejectedAppealCard ? 'rgba(225, 29, 72, 0.12)' : (isResolved ? 'rgba(16, 185, 129, 0.12)' : (isUnread ? 'rgba(2, 132, 199, 0.14)' : isInProgress ? 'rgba(245, 158, 11, 0.12)' : 'var(--bg-card)')),
+                                        color: isRejectedAppealCard ? '#be123c' : (isResolved ? 'var(--status-success-text, #047857)' : (isUnread ? 'var(--status-info-text, #0369a1)' : isInProgress ? 'var(--status-warning-text, #b45309)' : 'var(--status-info-text, #0369a1)')),
+                                        border: `1px solid ${isRejectedAppealCard ? 'rgba(225, 29, 72, 0.32)' : (isResolved ? 'rgba(16, 185, 129, 0.28)' : (isUnread ? 'rgba(2, 132, 199, 0.35)' : isInProgress ? 'rgba(245, 158, 11, 0.28)' : 'rgba(59, 130, 246, 0.28)'))}`,
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.28rem'
+                                      }}>
+                                        {isRejectedAppealCard ? null : isResolved ? <Check size={10} /> : <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'currentColor' }} />}
+                                        <span>{isRejectedAppealCard ? 'Ditolak' : (isResolved ? 'Selesai' : (isUnread ? 'Balasan CS' : isInProgress ? 'Proses' : 'Open'))}</span>
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
 
                                 {/* Subject Line - Clamped to 2 lines to prevent cut off */}
@@ -1512,17 +1520,53 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                             <div ref={messagesEndRef} style={{ height: '4px' }} />
                           </div>
 
-                          {/* Info Masa Sanggah saat status resolved (masih bisa dibalas untuk auto-reopen) */}
-                          {selectedTicket.status === 'resolved' && (
-                            <div className="glass-panel" style={{ padding: '0.7rem 1rem', borderRadius: '0.75rem', border: '1px solid rgba(16,185,129,0.35)', background: 'rgba(16,185,129,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexShrink: 0 }}>
-                              <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: 700 }}>
-                                Tiket ini ditandai Selesai. Jika kendala masih berlanjut dalam masa sanggah 7 hari, kirim balasan di bawah untuk membuka kembali tiket otomatis.
-                              </span>
-                            </div>
-                          )}
+                          {/* Info Keputusan Banding atau Masa Sanggah saat status resolved */}
+                          {(() => {
+                            const isSelAppeal = ['appeal', 'compliance'].includes(String(selectedTicket.category || '').toLowerCase()) || String(selectedTicket.subject || '').toLowerCase().includes('banding');
+                            const isSelRejected = selectedTicket.status === 'resolved' && isSelAppeal && selectedTicket.appeal_decision === 'rejected';
+                            const isSelApproved = selectedTicket.status === 'resolved' && isSelAppeal && selectedTicket.appeal_decision === 'approved';
+                            const isSelReadOnlyAppeal = selectedTicket.status === 'closed' || (selectedTicket.status === 'resolved' && isSelAppeal);
 
-                          {/* Reply Input Form with Multi-Image Screenshot Upload (diizinkan selama status !== 'closed') */}
-                          {selectedTicket.status !== 'closed' ? (
+                            return (
+                              <>
+                                {selectedTicket.status === 'resolved' && isSelAppeal && (
+                                  <div
+                                    className="glass-panel"
+                                    style={{
+                                      padding: '0.75rem 1rem',
+                                      borderRadius: '0.75rem',
+                                      border: `1px solid ${isSelRejected ? 'rgba(225, 29, 72, 0.38)' : 'rgba(16, 185, 129, 0.35)'}`,
+                                      background: isSelRejected ? 'rgba(225, 29, 72, 0.08)' : 'rgba(16, 185, 129, 0.06)',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: '0.3rem',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    <span style={{ fontSize: '0.82rem', color: isSelRejected ? '#e11d48' : '#10b981', fontWeight: 800 }}>
+                                      {isSelRejected
+                                        ? 'Keputusan Banding: Ditolak (Riwayat Read-Only)'
+                                        : isSelApproved
+                                          ? 'Keputusan Banding: Diterima — Katalog Dipulihkan (Read-Only)'
+                                          : 'Sesi Banding Selesai Diputuskan (Read-Only)'}
+                                    </span>
+                                    {isSelRejected && selectedTicket.decision_official_reason && (
+                                      <span style={{ fontSize: '0.78rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                                        Alasan Resmi: {selectedTicket.decision_official_reason}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+
+                                {selectedTicket.status === 'resolved' && !isSelAppeal && (
+                                  <div className="glass-panel" style={{ padding: '0.7rem 1rem', borderRadius: '0.75rem', border: '1px solid rgba(16,185,129,0.35)', background: 'rgba(16,185,129,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexShrink: 0 }}>
+                                    <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: 700 }}>
+                                      Tiket ini ditandai Selesai. Jika kendala masih berlanjut dalam masa sanggah 7 hari, kirim balasan di bawah untuk membuka kembali tiket otomatis.
+                                    </span>
+                                  </div>
+                                )}
+
+                                {!isSelReadOnlyAppeal ? (
                             <div
                               style={{
                                 padding: '1rem 1.15rem',
@@ -1760,10 +1804,15 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                           ) : (
                             <div className="glass-panel" style={{ padding: '0.85rem 1rem', borderRadius: '0.85rem', textAlign: 'center', border: '1px solid rgba(100,116,139,0.35)', background: 'rgba(100,116,139,0.06)', marginTop: 'auto', flexShrink: 0 }}>
                               <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 700 }}>
-                                Tiket ini telah ditutup permanen (Read-Only). Silakan buat tiket baru jika memiliki kendala lanjutan.
+                                {selectedTicket.status === 'closed'
+                                  ? 'Tiket ini telah ditutup permanen (Read-Only). Silakan buat tiket baru jika memiliki kendala lanjutan.'
+                                  : 'Tiket banding ini sudah memiliki keputusan resmi Tim Kepatuhan (Read-Only).'}
                               </span>
                             </div>
                           )}
+                              </>
+                            );
+                          })()}
 
                           {/* CSAT 1-Click Rating Widget (tampil saat status resolved atau closed) */}
                           {(selectedTicket.status === 'resolved' || selectedTicket.status === 'closed') && (

@@ -13,6 +13,8 @@ import {
   deriveAutoStoreSlug,
   validateSupportTicketFields,
   validateStoreSettingsFields,
+  validateOfficialWebsiteField,
+  validateSocialUrlField,
   safeParseArrayJson,
 } from './commonFormValidation.ts';
 
@@ -197,4 +199,16 @@ test('validateStoreSettingsFields routes targetTab cleanly across general, conta
 
   assert.deepEqual(safeParseArrayJson('[{"a":1}]'), [{ a: 1 }]);
   assert.deepEqual(safeParseArrayJson('bad-json'), []);
+});
+
+test('validateOfficialWebsiteField and validateSocialUrlField give specific inline URL feedback on blur', () => {
+  assert.equal(validateOfficialWebsiteField(''), null);
+  assert.equal(validateOfficialWebsiteField('https://catavor.com'), null);
+  assert.match(validateOfficialWebsiteField('bukan-url') || '', /http:\/\/ atau https:\/\//i);
+  assert.match(validateOfficialWebsiteField('https://bukan-url') || '', /domain lengkap/i);
+  assert.match(validateOfficialWebsiteField('ftp://catavor.com') || '', /http:\/\/ atau https:\/\//i);
+
+  assert.equal(validateSocialUrlField('https://instagram.com/catavor'), null);
+  assert.match(validateSocialUrlField('') || '', /wajib diisi/i);
+  assert.match(validateSocialUrlField('instagram.com/catavor') || '', /http:\/\/ atau https:\/\//i);
 });

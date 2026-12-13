@@ -700,3 +700,199 @@ func TestQAConsolidation_Retest13DesSiang_WebsiteUrlAuditSearchTelemetryAndTeleg
 		t.Fatalf("expected BOTH report.created and moderation.decision.warning_issued under smart_digest, got rows=%+v", rows)
 	}
 }
+
+func TestQAConsolidation_AppealRejectionVisibilityCooldownAndAdModerationTelegram(t *testing.T) {
+	db := newTestDB(t)
+	if err := db.AutoMigrate(
+		&models.Report{},
+		&models.SupportTicket{},
+		&models.SupportMessage{},
+		&models.SupportAttachment{},
+		&models.ActivityLog{},
+		&models.Notification{},
+		&models.TelegramBot{},
+		&models.TelegramGroup{},
+		&models.TelegramTopic{},
+		&models.TelegramOutboxLog{},
+		&models.AdCampaign{},
+	); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	user, st := merchantFixtures(t, db)
+	suspAt := time.Now().UTC().Add(-2 * time.Hour)
+	suspUntil := time.Now().UTC().Add(14 * 24 * time.Hour)
+	db.Model(st).Updates(map[string]any{
+		"is_suspended":          true,
+		"dormancy_status":       "suspended",
+		"suspension_reason":     "moderation_violation",
+		"dormancy_suspended_at": &suspAt,
+		"suspended_until":       &suspUntil,
+	})
+	st.IsSuspended = true
+	st.DormancyStatus = "suspended"
+	st.SuspensionReason = "moderation_violation"
+	st.DormancySuspendedAt = &suspAt
+	st.SuspendedUntil = &suspUntil
+
+	admin := models.User{
+		Name:         "Moderator Tim",
+		Email:        "moderator@catavor.test",
+		Password:     "hash",
+		PlatformRole: "superadmin",
+	}
+	mustCreate(t, db, &admin)
+
+	services.ConfigureTelegramOutboxForTest(db, "test-secret-key-32-chars-minimum!!")
+	t.Cleanup(func() { services.ConfigureTelegramOutboxForTest(nil, "") })
+	bot := models.TelegramBot{Name: "Mod Bot", TokenEncrypted: "enc:dummy", TokenMasked: "123...xyz", TokenFingerprint: "fp-mod-app", IsActive: true}
+	mustCreate(t, db, &bot)
+	grp := models.TelegramGroup{Name: "Mod Group", ChatID: "-100111222333", DefaultBotID: bot.ID, IsActive: true}
+	mustCreate(t, db, &grp)
+	topic := models.TelegramTopic{
+		GroupID:         grp.ID,
+		Name:            "Moderasi & Banding",
+		ThreadID:        4,
+		EventCategories: datatypes.JSON(`["moderation"]`),
+		MinSeverity:     "info",
+		DispatchMode:    "realtime",
+		IsActive:        true,
+	}
+	mustCreate(t, db, &topic)
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	supH := NewSupportHandler(testCfg(), nil, db)
+	stH := NewStoreHandler(db, testCfg())
+	adH := NewAdHandler(testCfg(), db, nil)
+	tgH := NewTelegramAdminHandler(testCfg(), db)
+
+	injectMerchant := func(c *fiber.Ctx) error {
+		c.Locals("user", user)
+		c.Locals("user_id", user.ID)
+		c.Locals("store", st)
+		return c.Next()
+	}
+	injectAdmin := func(c *fiber.Ctx) error {
+		c.Locals("user", &admin)
+		c.Locals("user_id", admin.ID)
+		return c.Next()
+	}
+
+	app.Post("/api/support/tickets", injectMerchant, supH.CreateTicket)
+	app.Get("/api/support/tickets", injectMerchant, supH.ListMyTickets)
+	app.Get("/api/support/tickets/:id", injectMerchant, supH.GetTicketDetails)
+	app.Post("/api/support/tickets/:id/reply", injectMerchant, supH.ReplyTicket)
+	app.Get("/api/stores/compliance", injectMerchant, stH.GetStoreComplianceStatus)
+	app.Get("/api/admin/appeals", injectAdmin, supH.AdminListAppeals)
+	app.Put("/api/admin/appeals/:id/decide", injectAdmin, supH.AdminDecideAppeal)
+	app.Put("/api/admin/ads/campaigns/:id/moderate", injectAdmin, adH.ModerateCampaign)
+	app.Get("/api/admin/telegram/logs", injectAdmin, tgH.ListOutboxLogs)
+
+	// 1. Create first compliance appeal
+	createRes := call(t, app, http.MethodPost, "/api/support/tickets", map[string]any{
+		"subject":  "Banding Kepatuhan: Profil Katalog",
+		"category": "compliance",
+		"priority": "high",
+		"store_id": st.ID,
+		"message":  "Klarifikasi bukti pertama",
+	})
+	if createRes.Status != http.StatusCreated {
+		t.Fatalf("create appeal failed status=%d body=%s", createRes.Status, createRes.Raw)
+	}
+	var createBody struct {
+		Data struct {
+			ID           uint   `json:"id"`
+			TicketNumber string `json:"ticket_number"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal([]byte(createRes.Raw), &createBody)
+
+	// 2. Submitting second active appeal while first is open MUST be blocked (409 Conflict)
+	dupRes := call(t, app, http.MethodPost, "/api/support/tickets", map[string]any{
+		"subject":  "Banding Kepatuhan Duplikat",
+		"category": "compliance",
+		"priority": "high",
+		"store_id": st.ID,
+		"message":  "Coba duplikat",
+	})
+	if dupRes.Status != http.StatusConflict {
+		t.Fatalf("expected 409 when active appeal already exists, got %d body=%s", dupRes.Status, dupRes.Raw)
+	}
+
+	// 3. Admin rejects appeal with official reason
+	decRes := call(t, app, http.MethodPut, fmt.Sprintf("/api/admin/appeals/%d/decide", createBody.Data.ID), map[string]any{
+		"decision":        "reject",
+		"official_reason": "Bukti izin usaha belum dilampirkan lengkap.",
+	})
+	if decRes.Status != http.StatusOK {
+		t.Fatalf("decide reject failed status=%d body=%s", decRes.Status, decRes.Raw)
+	}
+
+	// 4. Reply on rejected appeal ticket MUST be blocked (read-only)
+	replyRes := call(t, app, http.MethodPost, fmt.Sprintf("/api/support/tickets/%d/reply", createBody.Data.ID), map[string]any{
+		"message": "Balasan setelah ditolak",
+	})
+	if replyRes.Status != http.StatusBadRequest {
+		t.Fatalf("expected 400 read-only on rejected appeal reply, got %d body=%s", replyRes.Status, replyRes.Raw)
+	}
+
+	// 5. Re-appealing immediately after rejection MUST be blocked by 24h cooldown (429 Too Many Requests)
+	coolRes := call(t, app, http.MethodPost, "/api/support/tickets", map[string]any{
+		"subject":  "Banding Ulang Segera",
+		"category": "compliance",
+		"priority": "high",
+		"store_id": st.ID,
+		"message":  "Coba ulang langsung tanpa jeda",
+	})
+	if coolRes.Status != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 during 24h reappeal cooldown, got %d body=%s", coolRes.Status, coolRes.Raw)
+	}
+
+	// 6. GetStoreComplianceStatus exposes Ditolak + official_reason + cooldown policy
+	compRes := call(t, app, http.MethodGet, "/api/stores/compliance", nil)
+	if compRes.Status != http.StatusOK || !strings.Contains(compRes.Raw, `"decision":"rejected"`) || !strings.Contains(compRes.Raw, `Bukti izin usaha belum dilampirkan lengkap.`) || !strings.Contains(compRes.Raw, `"can_reappeal":false`) {
+		t.Fatalf("compliance missing rejected decision or policy: status=%d body=%s", compRes.Status, compRes.Raw)
+	}
+
+	// 7. AdminListAppeals exposes explicit appeal_decision=rejected and decision_official_reason
+	queueRes := call(t, app, http.MethodGet, "/api/admin/appeals?status=resolved", nil)
+	if queueRes.Status != http.StatusOK || !strings.Contains(queueRes.Raw, `"appeal_decision":"rejected"`) || !strings.Contains(queueRes.Raw, `Bukti izin usaha belum dilampirkan lengkap.`) {
+		t.Fatalf("admin appeals queue missing rejected outcome: status=%d body=%s", queueRes.Status, queueRes.Raw)
+	}
+
+	// 8. ListMyTickets & GetTicketDetails expose appeal_decision=rejected
+	listRes := call(t, app, http.MethodGet, "/api/support/tickets", nil)
+	if listRes.Status != http.StatusOK || !strings.Contains(listRes.Raw, `"appeal_decision":"rejected"`) {
+		t.Fatalf("ListMyTickets missing appeal_decision=rejected: body=%s", listRes.Raw)
+	}
+	detRes := call(t, app, http.MethodGet, fmt.Sprintf("/api/support/tickets/%d", createBody.Data.ID), nil)
+	if detRes.Status != http.StatusOK || !strings.Contains(detRes.Raw, `"appeal_decision":"rejected"`) {
+		t.Fatalf("GetTicketDetails missing appeal_decision=rejected: body=%s", detRes.Raw)
+	}
+
+	// 9. AdHandler.ModerateCampaign emits Telegram outbox entry & ListOutboxLogs?q=moderasi finds moderation events
+	camp := models.AdCampaign{
+		CampaignCode: "CMP-MOD-01",
+		StoreID:      st.ID,
+		AdSlotID:     1,
+		TargetType:   "store",
+		TargetID:     uint64(st.ID),
+		CampaignName: "Kampanye Uji Moderasi",
+		StartAt:      time.Now().UTC(),
+		EndAt:        time.Now().UTC().Add(24 * time.Hour),
+		Status:       "in_review",
+	}
+	mustCreate(t, db, &camp)
+	adModRes := call(t, app, http.MethodPut, fmt.Sprintf("/api/admin/ads/campaigns/%d/moderate", camp.ID), map[string]any{
+		"action": "reject",
+		"reason": "Konten promosi melanggar panduan.",
+	})
+	if adModRes.Status != http.StatusOK {
+		t.Fatalf("ad moderate failed status=%d body=%s", adModRes.Status, adModRes.Raw)
+	}
+
+	logsRes := call(t, app, http.MethodGet, "/api/admin/telegram/logs?q=moderasi", nil)
+	if logsRes.Status != http.StatusOK || !strings.Contains(logsRes.Raw, "appeal.decision.reject") || !strings.Contains(logsRes.Raw, "ad_campaign_reject") {
+		t.Fatalf("expected telegram logs ?q=moderasi to return appeal & ad moderation alerts, status=%d body=%s", logsRes.Status, logsRes.Raw)
+	}
+}

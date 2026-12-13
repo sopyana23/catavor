@@ -732,70 +732,6 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 		})
 	}
 	slug := strings.ToLower(strings.TrimSpace(c.Params("slug")))
-	// N-21: reserved-slug hanya aturan penamaan (ditegakkan di jalur tulis), bukan lookup.
-	// Check if slug is blacklisted
-	var blacklistedCount int64
-	h.db.Model(&models.BlacklistedSlug{}).Where("LOWER(slug) = ?", slug).Count(&blacklistedCount)
-	if blacklistedCount > 0 {
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"success": false,
-			"code":    "STORE_BANNED",
-			"message": "Katalog toko telah dinonaktifkan secara permanen.",
-		})
-	}
-
-	var store models.Store
-	if err := h.db.Select(storeSummarySelectColumns).Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"success": false,
-			"message": "Toko tidak ditemukan.",
-		})
-	}
-
-	if store.DormancyStatus == "banned" || store.DormancyStatus == "purged" || store.IsBlacklisted {
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"success": false,
-			"code":    "STORE_BANNED",
-			"message": "Katalog toko telah dinonaktifkan secara permanen.",
-		})
-	}
-
-	if store.IsSuspended || store.DormancyStatus == "suspended" {
-		return c.JSON(fiber.Map{
-			"success": true,
-			"count":   0,
-			"data":    []models.Product{},
-			"store": fiber.Map{
-				"id":             store.ID,
-				"slug":           store.Slug,
-				"store_title":    store.StoreTitle,
-				"store_theme":    store.StoreTheme,
-				"store_logo_url": store.StoreLogoURL,
-			},
-			"pagination": fiber.Map{
-				"current_page": 1,
-				"per_page":     0,
-				"total_items":  0,
-				"total_pages":  0,
-				"has_next":     false,
-				"has_prev":     false,
-			},
-		})
-	}
-
-	// Touch store activity on public product catalog query (throttled & only affects active stores before warning stage)
-	services.TouchStoreActivity(h.db, store.ID)
-
-	if isPreviewScopeExplicit(c) && !h.isStorePreviewOwner(c, &store) {
-		writePrivateNoStoreHeaders(c)
-		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"success": false,
-			"code":    "PREVIEW_FORBIDDEN",
-			"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
-		})
-	}
-
-	isMerchantView := !isPreviewScopeExplicit(c) && h.isMerchantRequester(c, &store)
 
 	statusFilter := strings.ToLower(strings.TrimSpace(c.Query("status")))
 	search := strings.TrimSpace(c.Query("search"))
@@ -825,12 +761,107 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	if limitStr == "" {
 		limitStr = strings.TrimSpace(c.Query("per_page"))
 	}
-
-	// 1. Store-Epoch Versioned Redis Cache Lookup + Weak ETag 304 (O(1) instant invalidation)
-	storeVer := database.GetStoreCacheVersion(c.Context(), store.ID)
 	filterFingerprint := database.HashCachePart(strings.Join([]string{
 		pageStr, limitStr, sortBy, search, productType, classFilter, categoryID, statusFilter, habitatFilter, stockFilter,
 	}, "\x00"))
+
+	claims := middleware.ExtractVerifiedOptionalClaims(c, h.db, h.cfg)
+	explicitPublic := isPublicScopeExplicit(c)
+	explicitPreview := isPreviewScopeExplicit(c)
+	isAnonPublicFastPath := !explicitPreview && (claims == nil || claims.UserID == 0 || explicitPublic)
+
+	slugVer := database.GetStoreSlugCacheVersion(c.Context(), slug)
+	if isAnonPublicFastPath && database.IsRedisAvailable() && database.RedisClient != nil {
+		if cachedStoreID, cachedStatus, ok := database.GetCachedSlugMeta(c.Context(), slug, slugVer); ok && cachedStatus == "active" {
+			storeVer := database.GetStoreCacheVersion(c.Context(), cachedStoreID)
+			productsETag := buildWeakStoreETag("products", cachedStoreID, storeVer, filterFingerprint)
+			if tryRespondNotModified(c, productsETag, publicCatalogCacheControl) {
+				services.TouchStoreActivity(h.db, cachedStoreID)
+				return c.SendStatus(fiber.StatusNotModified)
+			}
+			cacheKey := fmt.Sprintf("catavor:store:%d:v%d:products:v3:%s:mvfalse", cachedStoreID, storeVer, filterFingerprint)
+			if cachedVal, err := database.RedisClient.Get(context.Background(), cacheKey).Result(); err == nil && cachedVal != "" {
+				var cachedRes fiber.Map
+				if err := json.Unmarshal([]byte(cachedVal), &cachedRes); err == nil {
+					services.TouchStoreActivity(h.db, cachedStoreID)
+					writePublicCacheHeaders(c, productsETag, publicCatalogCacheControl)
+					c.Set("X-Cache", "HIT")
+					return c.JSON(cachedRes)
+				}
+			}
+		}
+	}
+
+	// N-21: reserved-slug hanya aturan penamaan (ditegakkan di jalur tulis), bukan lookup.
+	// Check if slug is blacklisted
+	var blacklistedCount int64
+	h.db.Model(&models.BlacklistedSlug{}).Where("LOWER(slug) = ?", slug).Count(&blacklistedCount)
+	if blacklistedCount > 0 {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"code":    "STORE_BANNED",
+			"message": "Katalog toko telah dinonaktifkan secara permanen.",
+		})
+	}
+
+	var store models.Store
+	if err := h.db.Select(storeSummarySelectColumns).Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Toko tidak ditemukan.",
+		})
+	}
+
+	if store.DormancyStatus == "banned" || store.DormancyStatus == "purged" || store.IsBlacklisted {
+		database.SetCachedSlugMeta(context.Background(), slug, slugVer, store.ID, "banned")
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"code":    "STORE_BANNED",
+			"message": "Katalog toko telah dinonaktifkan secara permanen.",
+		})
+	}
+
+	if store.IsSuspended || store.DormancyStatus == "suspended" {
+		database.SetCachedSlugMeta(context.Background(), slug, slugVer, store.ID, "suspended")
+		return c.JSON(fiber.Map{
+			"success": true,
+			"count":   0,
+			"data":    []models.Product{},
+			"store": fiber.Map{
+				"id":             store.ID,
+				"slug":           store.Slug,
+				"store_title":    store.StoreTitle,
+				"store_theme":    store.StoreTheme,
+				"store_logo_url": store.StoreLogoURL,
+			},
+			"pagination": fiber.Map{
+				"current_page": 1,
+				"per_page":     0,
+				"total_items":  0,
+				"total_pages":  0,
+				"has_next":     false,
+				"has_prev":     false,
+			},
+		})
+	}
+	database.SetCachedSlugMeta(context.Background(), slug, slugVer, store.ID, "active")
+
+	// Touch store activity on public product catalog query (throttled & only affects active stores before warning stage)
+	services.TouchStoreActivity(h.db, store.ID)
+
+	if explicitPreview && !h.isStorePreviewOwner(c, &store) {
+		writePrivateNoStoreHeaders(c)
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "PREVIEW_FORBIDDEN",
+			"message": "Anda tidak memiliki izin membuka pratinjau katalog ini.",
+		})
+	}
+
+	isMerchantView := !explicitPreview && h.isMerchantRequester(c, &store)
+
+	// 1. Store-Epoch Versioned Redis Cache Lookup + Weak ETag 304 (O(1) instant invalidation)
+	storeVer := database.GetStoreCacheVersion(c.Context(), store.ID)
 	cacheKey := fmt.Sprintf("catavor:store:%d:v%d:products:v3:%s:mv%t", store.ID, storeVer, filterFingerprint, isMerchantView)
 	productsETag := buildWeakStoreETag("products", store.ID, storeVer, filterFingerprint)
 
@@ -4135,47 +4166,34 @@ func (h *StoreHandler) GetStoreComplianceStatus(c *fiber.Ctx) error {
 		}
 	}
 
+	now := time.Now().UTC()
+	appealTicket, appealOutcome, appealPolicy := evaluateStoreAppealPolicy(h.db, &freshStore, now)
 	var activeAppeal fiber.Map
-	if h.db.Migrator().HasTable(&models.SupportTicket{}) {
-		var appealTicket models.SupportTicket
-		if err := h.db.Where("store_id = ? AND (category IN ('appeal', 'compliance') OR LOWER(subject) LIKE '%banding%')", freshStore.ID).
-			Order("created_at DESC").First(&appealTicket).Error; err == nil {
-			stage := "submitted"
-			if appealTicket.Status == "resolved" || appealTicket.Status == "closed" {
-				stage = "decided"
-			} else if appealTicket.FirstResponseAt != nil || appealTicket.Status == "in_progress" || appealTicket.Status == "waiting_user" {
-				stage = "reviewing"
-			}
-			activeAppeal = fiber.Map{
-				"id":            appealTicket.ID,
-				"ticket_number": appealTicket.TicketNumber,
-				"subject":       appealTicket.Subject,
-				"status":        appealTicket.Status,
-				"stage":         stage,
-				"sla_estimate":  "Maksimal 2x24 jam kerja",
-				"created_at":    appealTicket.CreatedAt,
-				"updated_at":    appealTicket.UpdatedAt,
-				"resolved_at":   appealTicket.ResolvedAt,
-			}
+	if appealTicket != nil {
+		stage := "submitted"
+		if appealTicket.Status == "resolved" || appealTicket.Status == "closed" {
+			stage = "decided"
+		} else if appealTicket.FirstResponseAt != nil || appealTicket.Status == "in_progress" || appealTicket.Status == "waiting_user" {
+			stage = "reviewing"
+		}
+		activeAppeal = fiber.Map{
+			"id":              appealTicket.ID,
+			"ticket_number":   appealTicket.TicketNumber,
+			"subject":         appealTicket.Subject,
+			"status":          appealTicket.Status,
+			"stage":           stage,
+			"decision":        appealOutcome.Decision,
+			"official_reason": appealOutcome.OfficialReason,
+			"decided_at":      appealOutcome.DecidedAt,
+			"decided_by":      appealOutcome.DecidedBy,
+			"sla_estimate":    "Maksimal 2x24 jam kerja",
+			"created_at":      appealTicket.CreatedAt,
+			"updated_at":      appealTicket.UpdatedAt,
+			"resolved_at":     appealTicket.ResolvedAt,
 		}
 	}
 
-	daysRemaining := 0
-	if freshStore.SuspendedUntil != nil {
-		rem := time.Until(*freshStore.SuspendedUntil)
-		if rem > 0 {
-			daysRemaining = int((rem + 24*time.Hour - time.Second) / (24 * time.Hour))
-		}
-	} else if freshStore.DormancySuspendedAt != nil && (freshStore.IsSuspended || freshStore.DormancyStatus == "suspended") {
-		deadline := freshStore.DormancySuspendedAt.AddDate(0, 0, 30)
-		if freshStore.SuspensionReason == "dormancy" {
-			deadline = freshStore.DormancySuspendedAt.AddDate(0, 0, 15)
-		}
-		rem := time.Until(deadline)
-		if rem > 0 {
-			daysRemaining = int((rem + 24*time.Hour - time.Second) / (24 * time.Hour))
-		}
-	}
+	daysRemaining, _ := computeStoreSuspendDaysRemaining(&freshStore, now)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -4196,6 +4214,7 @@ func (h *StoreHandler) GetStoreComplianceStatus(c *fiber.Ctx) error {
 			"last_strike_at":            freshStore.LastStrikeAt,
 			"history":                   history,
 			"active_appeal":             activeAppeal,
+			"appeal_policy":             appealPolicy,
 			"sla_estimate":              "Maksimal 2x24 jam kerja",
 		},
 	})

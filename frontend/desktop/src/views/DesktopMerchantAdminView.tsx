@@ -20,7 +20,7 @@ import {
   MerchantComplianceWidget,
   MerchantSuspendTimelineCard,
 } from '../../../shared/compliance/MerchantComplianceComponents';
-import { AlertCircle, Archive, ArrowLeft, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Clock, Edit3, Eye, FileText, Layers, Loader, Loader2, Lock, Mail, MessageSquare, Package, Paperclip, Plus, RefreshCw, RotateCcw, Scale, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Star, Store, User, X } from 'lucide-react';
+import { AlertCircle, Archive, ArrowLeft, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Clock, Edit3, Eye, FileText, Layers, Loader, Loader2, Lock, Mail, MessageSquare, Package, Paperclip, Plus, RefreshCw, RotateCcw, Scale, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Star, Store, User, X, XCircle } from 'lucide-react';
 
 const PlatformRolePortal = React.lazy(() => import('../components/PlatformRolePortal').then(m => ({ default: m.PlatformRolePortal })))
 const MerchantAdminShell = React.lazy(() => import('../components/MerchantAdminShell').then(m => ({ default: m.MerchantAdminShell })))
@@ -1314,9 +1314,10 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                         (currentStoreId && t.store_id === currentStoreId) || 
                         (t.store?.slug || '').toLowerCase() === currentStoreSlug;
                       if (!isCurrentStore) return false;
-                      if (t.status === 'closed' || t.status === 'resolved') return false;
-                      const isAppealTicket = t.category === 'catalog_help' || 
-                        t.category === 'compliance' ||
+                      const cat = (t.category || '').toLowerCase();
+                      const isAppealTicket = cat === 'appeal' ||
+                        cat === 'catalog_help' || 
+                        cat === 'compliance' ||
                         (t.subject || '').toLowerCase().includes('banding') || 
                         (t.subject || '').toLowerCase().includes('pembekuan') || 
                         (t.subject || '').toLowerCase().includes('suspend');
@@ -1327,10 +1328,16 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                         if (ticketTime < suspendedTime - 2 * 60 * 1000) return false;
                       }
                       return true;
-                    }) || selectedTicket;
+                    }) || suspendedAppealInfo.activeAppeal || selectedTicket;
 
                     const effectiveTicket = (selectedTicket && (selectedTicket.id === activeAppeal?.id || !activeAppeal)) ? selectedTicket : activeAppeal;
                     const ticketMessages = effectiveTicket?.messages || [];
+                    const isTicketFinal = effectiveTicket?.status === 'resolved' || effectiveTicket?.status === 'closed';
+                    const resolvedDecision = effectiveTicket?.appeal_decision || suspendedAppealInfo.appealDecision || '';
+                    const isRejectedDecision = isTicketFinal && resolvedDecision === 'rejected';
+                    const isApprovedDecision = isTicketFinal && resolvedDecision === 'approved';
+                    const officialDecisionReason = effectiveTicket?.decision_official_reason || suspendedAppealInfo.decisionOfficialReason || '';
+                    const appealPolicy = suspendedAppealInfo.appealPolicy;
                     const hasAdminReply = Boolean(
                       effectiveTicket && ticketMessages.some((m: any) => isRealHumanAdminMessage(m))
                     );
@@ -1404,15 +1411,49 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                   fontWeight: 800,
                                   padding: '0.15rem 0.55rem',
                                   borderRadius: '999px',
-                                  backgroundColor: effectiveTicket?.status === 'resolved' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.12)',
-                                  color: effectiveTicket?.status === 'resolved' ? 'var(--status-success-text, #065f46)' : 'var(--status-danger-text, #b91c1c)',
-                                  border: `1px solid ${effectiveTicket?.status === 'resolved' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+                                  backgroundColor: isRejectedDecision
+                                    ? 'rgba(225, 29, 72, 0.14)'
+                                    : isApprovedDecision
+                                      ? 'rgba(16, 185, 129, 0.15)'
+                                      : isTicketFinal
+                                        ? 'rgba(100, 116, 139, 0.14)'
+                                        : 'rgba(239, 68, 68, 0.12)',
+                                  color: isRejectedDecision
+                                    ? '#be123c'
+                                    : isApprovedDecision
+                                      ? 'var(--status-success-text, #065f46)'
+                                      : isTicketFinal
+                                        ? 'var(--text-secondary)'
+                                        : 'var(--status-danger-text, #b91c1c)',
+                                  border: `1px solid ${
+                                    isRejectedDecision
+                                      ? 'rgba(225, 29, 72, 0.35)'
+                                      : isApprovedDecision
+                                        ? 'rgba(16, 185, 129, 0.3)'
+                                        : isTicketFinal
+                                          ? 'var(--border-light)'
+                                          : 'rgba(239, 68, 68, 0.3)'
+                                  }`,
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '0.3rem'
                                 }}>
-                                  {effectiveTicket?.status === 'resolved' ? <Check size={11} /> : <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'currentColor' }} />}
-                                  <span>{effectiveTicket?.status === 'resolved' ? 'Banding Diterima / Selesai' : 'Sesi Banding Terbuka'}</span>
+                                  {isRejectedDecision ? (
+                                    <XCircle size={12} />
+                                  ) : isApprovedDecision ? (
+                                    <Check size={11} />
+                                  ) : (
+                                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'currentColor' }} />
+                                  )}
+                                  <span>
+                                    {isRejectedDecision
+                                      ? 'Banding Ditolak'
+                                      : isApprovedDecision
+                                        ? 'Banding Diterima / Selesai'
+                                        : isTicketFinal
+                                          ? 'Selesai Diputuskan'
+                                          : 'Sesi Banding Terbuka'}
+                                  </span>
                                 </span>
                               </div>
                               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
@@ -1692,7 +1733,56 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                             <div ref={messagesEndRef} />
                           </div>
 
-                          {/* Reply Input Box */}
+                          {/* Reply Input Box or Read-Only Decision Summary */}
+                          {isTicketFinal ? (
+                            <div
+                              style={{
+                                marginTop: '0.85rem',
+                                padding: '0.95rem 1.15rem',
+                                borderRadius: '0.85rem',
+                                border: `1px solid ${isRejectedDecision ? 'rgba(225, 29, 72, 0.35)' : 'var(--border-light)'}`,
+                                backgroundColor: isRejectedDecision ? 'rgba(225, 29, 72, 0.08)' : 'var(--bg-deep)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.55rem',
+                                flexShrink: 0,
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '0.84rem', fontWeight: 800, color: isRejectedDecision ? '#e11d48' : 'var(--text-primary)' }}>
+                                  {isRejectedDecision
+                                    ? 'Permohonan Banding Ditolak (Riwayat Read-Only)'
+                                    : 'Sesi Banding Telah Selesai Diputuskan (Read-Only)'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={handleBackToOverview}
+                                  style={{
+                                    padding: '0.4rem 0.85rem',
+                                    borderRadius: '0.55rem',
+                                    border: '1px solid var(--border-light)',
+                                    backgroundColor: 'var(--bg-card)',
+                                    color: 'var(--text-primary)',
+                                    fontSize: '0.76rem',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  Kembali ke Ringkasan
+                                </button>
+                              </div>
+                              {isRejectedDecision && officialDecisionReason && (
+                                <div style={{ fontSize: '0.78rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
+                                  <strong>Alasan Resmi:</strong> {officialDecisionReason}
+                                </div>
+                              )}
+                              {isRejectedDecision && appealPolicy && !appealPolicy.can_reappeal && appealPolicy.reappeal_blocked_reason && (
+                                <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#d97706' }}>
+                                  {appealPolicy.reappeal_blocked_reason}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
                           <div style={{ marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
                             {/* Attachments preview strip */}
                             {ticketReplyAttachments.length > 0 && (
@@ -1873,6 +1963,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                               </button>
                             </div>
                           </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -2015,6 +2106,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                           <MerchantSuspendTimelineCard
                             storeSlug={settings?.slug || storeSlug}
                             isDark={themeMode === 'dark'}
+                            onOpenAppealChat={() => handleStartOrOpenAppeal(false)}
                           />
                         </div>
                       )}
@@ -2022,7 +2114,51 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       {/* Resolution CTA Action Area */}
                       <div style={{ width: '100%', maxWidth: '560px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem' }}>
                         {suspendedAppealInfo.activeAppeal ? (
-                          suspendedAppealInfo.hasAdminReply ? (
+                          suspendedAppealInfo.isAppealRejected ? (
+                            <div style={{
+                              width: '100%',
+                              padding: '1rem 1.25rem',
+                              borderRadius: '0.9rem',
+                              backgroundColor: 'rgba(225, 29, 72, 0.08)',
+                              border: '1px solid rgba(225, 29, 72, 0.35)',
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '0.95rem',
+                              textAlign: 'left'
+                            }}>
+                              <div style={{
+                                width: '38px',
+                                height: '38px',
+                                borderRadius: '50%',
+                                backgroundColor: 'rgba(225, 29, 72, 0.14)',
+                                color: '#e11d48',
+                                border: '1px solid rgba(225, 29, 72, 0.3)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0
+                              }}>
+                                <XCircle size={18} />
+                              </div>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#be123c' }}>
+                                  Permohonan Banding Ditolak (#{suspendedAppealInfo.activeAppeal.ticket_number})
+                                </div>
+                                {suspendedAppealInfo.decisionOfficialReason && (
+                                  <div style={{ fontSize: '0.78rem', color: 'var(--text-primary)', lineHeight: 1.5, marginTop: '0.25rem' }}>
+                                    <strong>Alasan Resmi:</strong> {suspendedAppealInfo.decisionOfficialReason}
+                                  </div>
+                                )}
+                                {suspendedAppealInfo.appealPolicy && (
+                                  <div style={{ fontSize: '0.75rem', color: suspendedAppealInfo.appealPolicy.can_reappeal ? 'var(--text-secondary)' : '#d97706', fontWeight: 600, marginTop: '0.35rem', lineHeight: 1.45 }}>
+                                    {suspendedAppealInfo.appealPolicy.can_reappeal
+                                      ? `Anda dapat mengajukan klarifikasi banding ulang (${suspendedAppealInfo.appealPolicy.attempt_count}/${suspendedAppealInfo.appealPolicy.max_attempts} percobaan terpakai).`
+                                      : suspendedAppealInfo.appealPolicy.reappeal_blocked_reason}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ) : suspendedAppealInfo.hasAdminReply ? (
                             <div style={{
                               width: '100%',
                               padding: '1rem 1.25rem',
@@ -2136,12 +2272,12 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                           </button>
                         )}
 
-                        {/* Action CTA Button: Label dinamis tanpa teks Pesan Baru */}
+                        {/* Action CTA Button: Label dinamis sesuai status banding & kebijakan batas banding */}
                         <button
                           type="button"
                           className={settings.suspension_reason === 'dormancy' ? '' : 'btn-primary'}
                           disabled={isStartingAppeal}
-                          onClick={handleStartOrOpenAppeal}
+                          onClick={() => handleStartOrOpenAppeal(false)}
                           style={{
                             width: '100%',
                             padding: '0.95rem 1.8rem',
@@ -2166,6 +2302,12 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                               <Loader2 size={18} className="animate-spin" />
                               <span>Menghubungkan ke Obrolan Banding...</span>
                             </>
+                          ) : suspendedAppealInfo.isAppealRejected ? (
+                            <>
+                              <MessageSquare size={18} />
+                              <span>Lihat Riwayat Obrolan Banding</span>
+                              <ArrowRight size={16} />
+                            </>
                           ) : suspendedAppealInfo.activeAppeal ? (
                             <>
                               <MessageSquare size={18} />
@@ -2180,6 +2322,39 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                             </>
                           )}
                         </button>
+
+                        {suspendedAppealInfo.isAppealRejected && (
+                          <button
+                            type="button"
+                            disabled={isStartingAppeal || Boolean(suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal)}
+                            onClick={() => handleStartOrOpenAppeal(true)}
+                            style={{
+                              width: '100%',
+                              padding: '0.85rem 1.5rem',
+                              borderRadius: '0.85rem',
+                              fontSize: '0.85rem',
+                              fontWeight: 800,
+                              backgroundColor: 'var(--bg-deep)',
+                              color: suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal ? 'var(--text-secondary)' : 'var(--text-primary)',
+                              border: '1px solid var(--border-light)',
+                              cursor: isStartingAppeal || (suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal) ? 'not-allowed' : 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.55rem',
+                              opacity: isStartingAppeal || (suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal) ? 0.65 : 1,
+                            }}
+                          >
+                            <Scale size={16} />
+                            <span>
+                              {suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal
+                                ? suspendedAppealInfo.appealPolicy.blocked_code === 'max_attempts_reached'
+                                  ? `Batas Banding Tercapai (${suspendedAppealInfo.appealPolicy.attempt_count}/${suspendedAppealInfo.appealPolicy.max_attempts})`
+                                  : 'Banding Ulang Belum Tersedia (Jeda 24 Jam)'
+                                : 'Ajukan Klarifikasi Banding Ulang'}
+                            </span>
+                          </button>
+                        )}
                       </div>
                     </div>
 

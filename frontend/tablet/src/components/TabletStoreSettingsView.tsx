@@ -56,6 +56,8 @@ import {
   focusFieldByKey,
   safeParseArrayJson,
   validateStoreSettingsFields,
+  validateOfficialWebsiteField,
+  validateSocialUrlField,
   type AboutCardInput,
   type FieldErrors,
   type SocialLinkInput
@@ -2043,10 +2045,16 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   placeholder="Contoh: https://website-resmi.com"
                   value={settingsForm.official_website}
                   onChange={(e) => {
-                    setSettingsForm({ ...settingsForm, official_website: e.target.value });
+                    const nextVal = e.target.value;
+                    setSettingsForm({ ...settingsForm, official_website: nextVal });
                     if (settingsFieldErrors.settings_official_website) {
-                      setSettingsFieldErrors(prev => ({ ...prev, settings_official_website: undefined }));
+                      const err = validateOfficialWebsiteField(nextVal);
+                      setSettingsFieldErrors(prev => ({ ...prev, settings_official_website: err || undefined }));
                     }
+                  }}
+                  onBlur={(e) => {
+                    const err = validateOfficialWebsiteField(e.target.value);
+                    setSettingsFieldErrors(prev => ({ ...prev, settings_official_website: err || undefined }));
                   }}
                   style={{
                     width: '100%',
@@ -2265,13 +2273,20 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                                   placeholder="Contoh: https://instagram.com/akun"
                                   value={link.url}
                                   onChange={(e) => {
+                                    const nextUrl = e.target.value;
                                     const newLinks = [...currentLinks];
-                                    newLinks[index].url = e.target.value;
+                                    newLinks[index].url = nextUrl;
                                     setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
                                     const errKey = `settings_social_url_${index}`;
                                     if (settingsFieldErrors[errKey]) {
-                                      setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
+                                      const err = validateSocialUrlField(nextUrl);
+                                      setSettingsFieldErrors(prev => ({ ...prev, [errKey]: err || undefined }));
                                     }
+                                  }}
+                                  onBlur={(e) => {
+                                    const errKey = `settings_social_url_${index}`;
+                                    const err = validateSocialUrlField(e.target.value);
+                                    setSettingsFieldErrors(prev => ({ ...prev, [errKey]: err || undefined }));
                                   }}
                                   style={{
                                     width: '100%',

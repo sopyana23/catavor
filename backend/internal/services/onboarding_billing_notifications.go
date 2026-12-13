@@ -377,7 +377,7 @@ func DispatchRegistrationOnboarding(db *gorm.DB, user *models.User, store *model
 		pendingOrder,
 		targetPlanName,
 	)
-	enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor", subj, body, "welcome_onboarding", fmt.Sprintf("welcome_store_%d", store.ID))
+	enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Onboarding", subj, body, "welcome_onboarding", fmt.Sprintf("welcome_store_%d", store.ID))
 }
 
 // DispatchSubscriptionOrderPending emits in-app + email notifications when a subscription invoice is awaiting payment or finance verification.

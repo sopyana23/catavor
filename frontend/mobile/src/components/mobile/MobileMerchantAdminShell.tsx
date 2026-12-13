@@ -1,5 +1,5 @@
 import { isPlatformAdmin, isSuperAdmin, getRoleBadge } from '../../utils/rbac';
-import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, Star, X, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
+import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, Star, X, XCircle, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
 import {
   MerchantComplianceWidget,
   MerchantSuspendTimelineCard,
@@ -721,12 +721,58 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   <MerchantSuspendTimelineCard
                                     storeSlug={storeSlug || getStoreSlug?.() || settings?.slug}
                                     isDark={themeMode === 'dark'}
+                                    onOpenAppealChat={() => handleStartOrOpenAppeal(false)}
                                   />
                                 </div>
 
                                 {/* Resolution CTA Action Area */}
                                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
                                   {suspendedAppealInfo.activeAppeal ? (
+                                    suspendedAppealInfo.isAppealRejected ? (
+                                      <div style={{
+                                        width: '100%',
+                                        padding: '0.85rem 0.95rem',
+                                        borderRadius: '0.75rem',
+                                        backgroundColor: 'rgba(225, 29, 72, 0.08)',
+                                        border: '1px solid rgba(225, 29, 72, 0.35)',
+                                        display: 'flex',
+                                        alignItems: 'flex-start',
+                                        gap: '0.65rem',
+                                        textAlign: 'left'
+                                      }}>
+                                        <div style={{
+                                          width: '32px',
+                                          height: '32px',
+                                          borderRadius: '50%',
+                                          backgroundColor: 'rgba(225, 29, 72, 0.14)',
+                                          color: '#e11d48',
+                                          border: '1px solid rgba(225, 29, 72, 0.3)',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          flexShrink: 0
+                                        }}>
+                                          <XCircle size={16} />
+                                        </div>
+                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                          <div style={{ fontSize: '0.79rem', fontWeight: 800, color: '#be123c' }}>
+                                            Permohonan Banding Ditolak (#{suspendedAppealInfo.activeAppeal.ticket_number})
+                                          </div>
+                                          {suspendedAppealInfo.decisionOfficialReason && (
+                                            <div style={{ fontSize: '0.73rem', color: 'var(--text-primary)', lineHeight: 1.45, marginTop: '0.2rem' }}>
+                                              <strong>Alasan Resmi:</strong> {suspendedAppealInfo.decisionOfficialReason}
+                                            </div>
+                                          )}
+                                          {suspendedAppealInfo.appealPolicy && (
+                                            <div style={{ fontSize: '0.7rem', color: suspendedAppealInfo.appealPolicy.can_reappeal ? 'var(--text-secondary)' : '#d97706', fontWeight: 600, marginTop: '0.25rem', lineHeight: 1.4 }}>
+                                              {suspendedAppealInfo.appealPolicy.can_reappeal
+                                                ? `Anda dapat mengajukan klarifikasi banding ulang (${suspendedAppealInfo.appealPolicy.attempt_count}/${suspendedAppealInfo.appealPolicy.max_attempts} percobaan terpakai).`
+                                                : suspendedAppealInfo.appealPolicy.reappeal_blocked_reason}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ) : (
                                     <div style={{
                                       width: '100%',
                                       padding: '0.85rem 0.95rem',
@@ -763,6 +809,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         </div>
                                       </div>
                                     </div>
+                                    )
                                   ) : (
                                     <div style={{
                                       width: '100%',
@@ -849,7 +896,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                     type="button"
                                     className={settings.suspension_reason === 'dormancy' ? '' : 'btn-primary'}
                                     disabled={isStartingAppeal}
-                                    onClick={handleStartOrOpenAppeal}
+                                    onClick={() => handleStartOrOpenAppeal(false)}
                                     style={{
                                       width: '100%',
                                       minHeight: '44px',
@@ -875,6 +922,12 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         <Loader2 size={16} className="animate-spin" />
                                         <span>Menghubungkan ke Obrolan Banding...</span>
                                       </>
+                                    ) : suspendedAppealInfo.isAppealRejected ? (
+                                      <>
+                                        <MessageSquare size={16} />
+                                        <span>Lihat Riwayat Obrolan Banding</span>
+                                        <ArrowRight size={15} />
+                                      </>
                                     ) : suspendedAppealInfo.activeAppeal ? (
                                       <>
                                         <MessageSquare size={16} />
@@ -889,6 +942,40 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       </>
                                     )}
                                   </button>
+
+                                  {suspendedAppealInfo.isAppealRejected && (
+                                    <button
+                                      type="button"
+                                      disabled={isStartingAppeal || Boolean(suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal)}
+                                      onClick={() => handleStartOrOpenAppeal(true)}
+                                      style={{
+                                        width: '100%',
+                                        minHeight: '44px',
+                                        padding: '0.8rem 1.2rem',
+                                        borderRadius: '0.75rem',
+                                        fontSize: '0.82rem',
+                                        fontWeight: 800,
+                                        backgroundColor: 'var(--bg-deep)',
+                                        color: suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal ? 'var(--text-secondary)' : 'var(--text-primary)',
+                                        border: '1px solid var(--border-light)',
+                                        cursor: isStartingAppeal || (suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal) ? 'not-allowed' : 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '0.45rem',
+                                        opacity: isStartingAppeal || (suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal) ? 0.65 : 1,
+                                      }}
+                                    >
+                                      <Scale size={15} />
+                                      <span>
+                                        {suspendedAppealInfo.appealPolicy && !suspendedAppealInfo.appealPolicy.can_reappeal
+                                          ? suspendedAppealInfo.appealPolicy.blocked_code === 'max_attempts_reached'
+                                            ? `Batas Banding Tercapai (${suspendedAppealInfo.appealPolicy.attempt_count}/${suspendedAppealInfo.appealPolicy.max_attempts})`
+                                            : 'Banding Ulang Belum Tersedia (Jeda 24 Jam)'
+                                          : 'Ajukan Klarifikasi Banding Ulang'}
+                                      </span>
+                                    </button>
+                                  )}
                                 </div>
                               </div>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
+import { validateOfficialWebsiteField, validateSocialUrlField } from '../../../shared/validation/commonFormValidation';
 import { CustomDomainSettingsPanel } from '../../../shared/custom-domain/CustomDomainSettingsPanel';
 import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePicker';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
@@ -494,10 +495,16 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                               placeholder="Contoh: https://website-resmi.com"
                               value={settingsForm.official_website || ''}
                               onChange={(e) => {
-                                setSettingsForm({ ...settingsForm, official_website: e.target.value });
+                                const nextVal = e.target.value;
+                                setSettingsForm({ ...settingsForm, official_website: nextVal });
                                 if (settingsFieldErrors.settings_official_website) {
-                                  setSettingsFieldErrors(prev => ({ ...prev, settings_official_website: undefined }));
+                                  const err = validateOfficialWebsiteField(nextVal);
+                                  setSettingsFieldErrors(prev => ({ ...prev, settings_official_website: err || undefined }));
                                 }
+                              }}
+                              onBlur={(e) => {
+                                const err = validateOfficialWebsiteField(e.target.value);
+                                setSettingsFieldErrors(prev => ({ ...prev, settings_official_website: err || undefined }));
                               }}
                               style={catalogInvalidInputStyle(settingsFieldErrors.settings_official_website)}
                             />
@@ -679,13 +686,20 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                                               placeholder="Contoh: https://instagram.com/akun"
                                               value={link.url}
                                               onChange={(e) => {
+                                                const nextUrl = e.target.value;
                                                 const newLinks = [...currentLinks];
-                                                newLinks[index].url = e.target.value;
+                                                newLinks[index].url = nextUrl;
                                                 setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
                                                 const errKey = `settings_social_url_${index}`;
                                                 if (settingsFieldErrors[errKey]) {
-                                                  setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
+                                                  const err = validateSocialUrlField(nextUrl);
+                                                  setSettingsFieldErrors(prev => ({ ...prev, [errKey]: err || undefined }));
                                                 }
+                                              }}
+                                              onBlur={(e) => {
+                                                const errKey = `settings_social_url_${index}`;
+                                                const err = validateSocialUrlField(e.target.value);
+                                                setSettingsFieldErrors(prev => ({ ...prev, [errKey]: err || undefined }));
                                               }}
                                               style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem', ...catalogInvalidInputStyle(settingsFieldErrors[`settings_social_url_${index}`]) }}
                                             />

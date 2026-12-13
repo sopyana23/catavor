@@ -21,6 +21,7 @@ import type { GatewayActivationSuccessData, GatewayDisruptionState, GatewayFlowP
 import { focusFieldByKey, validateRegistrationStep2Fields, type FieldErrors } from '../../../shared/validation/commonFormValidation'
 
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword'
+import type { MerchantComplianceData } from '../../../shared/compliance/MerchantComplianceComponents'
 
 import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext'
 import { isBillingOrdersLocation } from '../../../shared/subscription/planHelpers'
@@ -1849,6 +1850,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     if (!isSuspendedAccountState || adminSubTab !== 'help' || selectedTicket || isCreatingTicket) return;
     if (tickets.length > 0) {
       const appealTck = tickets.find(t =>
+        t.category === 'appeal' ||
         t.category === 'compliance' ||
         t.category === 'compliance_appeal' ||
         (t.subject || '').toLowerCase().includes('banding') ||
@@ -1862,6 +1864,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
   }, [isSuspendedAccountState, adminSubTab, selectedTicket, isCreatingTicket, tickets]);
 
+  const [complianceData, setComplianceData] = useState<MerchantComplianceData | null>(null);
+
   useEffect(() => {
     void debouncedTicketSearch;
     void ticketFilter;
@@ -1870,6 +1874,33 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       fetchSupportTickets(ticketSyncRef.current.ticketsLength > 0, ticketPage);
     }
   }, [adminSubTab, isSuspendedAccountState, token, debouncedTicketSearch, ticketFilter, ticketPage]);
+
+  useEffect(() => {
+    const cleanSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
+    if (!token || !isSuspendedAccountState || !cleanSlug) {
+      if (!isSuspendedAccountState) setComplianceData(null);
+      return;
+    }
+    let active = true;
+    fetch(`${API_BASE}/stores/compliance`, {
+      credentials: 'include',
+      headers: {
+        ...getAuthHeaders(),
+        Accept: 'application/json',
+        'X-Store-Slug': cleanSlug,
+      },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (active && json?.success && json?.data) {
+          setComplianceData(json.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token, isSuspendedAccountState, storeSlug, adminSubTab]);
 
   // Mobile Strict URL Guard: Suspended account can only access overview (/admin) or appeal chat (/admin/appeal)
   useEffect(() => {
@@ -2057,12 +2088,26 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   };
 
   const suspendedAppealInfo = useMemo(() => {
-    if (!isSuspendedAccountState) return { activeAppeal: null, hasAdminReply: false, unreadCount: 0, caseId: currentSuspensionCaseId };
+    const policyFallback = complianceData?.appeal_policy || null;
+    if (!isSuspendedAccountState) {
+      return {
+        activeAppeal: null,
+        hasAdminReply: false,
+        unreadCount: 0,
+        caseId: currentSuspensionCaseId,
+        appealDecision: '' as '' | 'approved' | 'rejected',
+        decisionOfficialReason: '',
+        isAppealResolved: false,
+        isAppealRejected: false,
+        appealPolicy: policyFallback,
+        complianceData,
+      };
+    }
     const currentStoreSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
     const currentStoreObj = userStores?.find(s => s.slug?.toLowerCase() === currentStoreSlug);
     const currentStoreId = currentStoreObj?.id;
 
-    // 1. Prioritas utama: cari tiket yang secara spesifik mencantumkan ID kasus suspend saat ini
+    // 1. Prioritas utama: cari tiket terbaru yang mencantumkan ID kasus suspend saat ini
     let appeal = tickets.find(t => {
       const isCurrentStore = (!t.store_id && !currentStoreId) ||
         (currentStoreId && t.store_id === currentStoreId) ||
@@ -2071,21 +2116,21 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       return (t.subject || '').includes(currentSuspensionCaseId);
     });
 
-    // 2. Jika tiket dengan tag ID kasus belum ada, cocokkan tiket kepatuhan aktif yang dibuat pada periode suspend saat ini
-    // Jangan cocokkan tiket yang memiliki tag SUSP- lain (karena milik kasus suspend berbeda)
+    // 2. Fallback: cocokkan tiket kepatuhan/banding terbaru pada periode suspend saat ini (termasuk resolved/rejected)
     if (!appeal) {
       appeal = tickets.find(t => {
         const isCurrentStore = (!t.store_id && !currentStoreId) ||
           (currentStoreId && t.store_id === currentStoreId) ||
           (t.store?.slug || '').toLowerCase() === currentStoreSlug;
         if (!isCurrentStore) return false;
-        if (t.status === 'closed' || t.status === 'resolved') return false;
 
         const subj = t.subject || '';
         if (subj.includes('SUSP-') && !subj.includes(currentSuspensionCaseId)) return false;
 
-        const isAppealTicket = t.category === 'catalog_help' ||
-          t.category === 'compliance' ||
+        const cat = (t.category || '').toLowerCase();
+        const isAppealTicket = cat === 'appeal' ||
+          cat === 'catalog_help' ||
+          cat === 'compliance' ||
           subj.toLowerCase().includes('banding') ||
           subj.toLowerCase().includes('pembekuan') ||
           subj.toLowerCase().includes('suspend');
@@ -2100,33 +2145,79 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       });
     }
 
-    if (!appeal) return { activeAppeal: null, hasAdminReply: false, unreadCount: 0, caseId: currentSuspensionCaseId };
+    const compAppeal = complianceData?.active_appeal;
+    const effectiveAppeal: any = appeal || (compAppeal ? {
+      id: compAppeal.id,
+      ticket_number: compAppeal.ticket_number,
+      subject: compAppeal.subject,
+      category: 'compliance',
+      priority: 'high',
+      status: compAppeal.status,
+      appeal_decision: compAppeal.decision,
+      decision_official_reason: compAppeal.official_reason,
+      decided_at: compAppeal.decided_at,
+      decided_by: compAppeal.decided_by,
+      resolved_at: compAppeal.resolved_at,
+      created_at: compAppeal.created_at,
+      updated_at: compAppeal.updated_at,
+      messages: [],
+    } : null);
 
-    const isMarkedReadInSession = readTicketIds.has(String(appeal.id));
-    const msgs = appeal.messages || [];
+    if (!effectiveAppeal) {
+      return {
+        activeAppeal: null,
+        hasAdminReply: false,
+        unreadCount: 0,
+        caseId: currentSuspensionCaseId,
+        appealDecision: '' as '' | 'approved' | 'rejected',
+        decisionOfficialReason: '',
+        isAppealResolved: false,
+        isAppealRejected: false,
+        appealPolicy: policyFallback,
+        complianceData,
+      };
+    }
+
+    const isMarkedReadInSession = readTicketIds.has(String(effectiveAppeal.id));
+    const msgs = effectiveAppeal.messages || [];
 
     // Status "Ada Tanggapan" hanya VALID jika ada pesan dari real admin manusia, bukan bot/sistem
-    const hasAdminReply = msgs.some(m => isRealHumanAdminMessage(m));
+    const hasAdminReply = msgs.some((m: any) => isRealHumanAdminMessage(m));
 
     let unreadCount = 0;
-    if (!isMarkedReadInSession && !(adminSubTab === 'help' && selectedTicket?.id === appeal.id)) {
-      // Hitung hanya pesan belum dibaca yang berasal dari real admin manusia
-      const unreadFromRealAdmin = msgs.filter(m => isRealHumanAdminMessage(m) && !m.read_at).length;
+    if (!isMarkedReadInSession && !(adminSubTab === 'help' && selectedTicket?.id === effectiveAppeal.id)) {
+      const unreadFromRealAdmin = msgs.filter((m: any) => isRealHumanAdminMessage(m) && !m.read_at).length;
       if (unreadFromRealAdmin > 0) {
         unreadCount = unreadFromRealAdmin;
-      } else if (hasAdminReply && typeof appeal.unread_count === 'number' && appeal.unread_count > 0) {
-        unreadCount = appeal.unread_count;
+      } else if (hasAdminReply && typeof effectiveAppeal.unread_count === 'number' && effectiveAppeal.unread_count > 0) {
+        unreadCount = effectiveAppeal.unread_count;
       }
     }
 
-    return { activeAppeal: appeal, hasAdminReply, unreadCount, caseId: currentSuspensionCaseId };
-  }, [isSuspendedAccountState, tickets, userStores, storeSlug, settings.dormancy_suspended_at, currentSuspensionCaseId, adminSubTab, selectedTicket?.id, readTicketIds]);
+    const appealDecision = (effectiveAppeal.appeal_decision || compAppeal?.decision || '') as '' | 'approved' | 'rejected';
+    const decisionOfficialReason = effectiveAppeal.decision_official_reason || compAppeal?.official_reason || '';
+    const isAppealResolved = effectiveAppeal.status === 'resolved' || effectiveAppeal.status === 'closed';
+    const isAppealRejected = isAppealResolved && appealDecision === 'rejected';
+
+    return {
+      activeAppeal: effectiveAppeal,
+      hasAdminReply,
+      unreadCount,
+      caseId: currentSuspensionCaseId,
+      appealDecision,
+      decisionOfficialReason,
+      isAppealResolved,
+      isAppealRejected,
+      appealPolicy: policyFallback,
+      complianceData,
+    };
+  }, [isSuspendedAccountState, tickets, complianceData, userStores, storeSlug, settings.dormancy_suspended_at, currentSuspensionCaseId, adminSubTab, selectedTicket?.id, readTicketIds]);
 
   const [isStartingAppeal, setIsStartingAppeal] = useState(false);
 
-  const handleStartOrOpenAppeal = async () => {
+  const handleStartOrOpenAppeal = async (forceNewReappeal: boolean = false) => {
     const { runHandleStartOrOpenAppeal } = await import('../actions/mobileDeferredActions');
-    return runHandleStartOrOpenAppeal(actionCtxRef.current);
+    return runHandleStartOrOpenAppeal({ ...actionCtxRef.current, forceNewReappeal });
   };
 
   const activeAppealId = suspendedAppealInfo.activeAppeal?.id;
@@ -2134,19 +2225,21 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setSelectedTicket,
     setIsCreatingTicket,
     activeAppeal: suspendedAppealInfo.activeAppeal,
+    isAppealRejected: suspendedAppealInfo.isAppealRejected,
   });
   useLayoutEffect(() => {
     appealRedirectRef.current = {
       setSelectedTicket,
       setIsCreatingTicket,
       activeAppeal: suspendedAppealInfo.activeAppeal,
+      isAppealRejected: suspendedAppealInfo.isAppealRejected,
     };
   });
 
-  // Auto-redirect to active appeal chat if suspended store enters create ticket view
+  // Auto-redirect to active appeal chat if suspended store enters create ticket view (unless appeal was rejected & re-appeal is open)
   useEffect(() => {
-    const { setSelectedTicket: setTck, setIsCreatingTicket: setCreating, activeAppeal } = appealRedirectRef.current;
-    if (isSuspendedAccountState && isCreatingTicket && activeAppealId && activeAppeal) {
+    const { setSelectedTicket: setTck, setIsCreatingTicket: setCreating, activeAppeal, isAppealRejected } = appealRedirectRef.current;
+    if (isSuspendedAccountState && isCreatingTicket && activeAppealId && activeAppeal && !isAppealRejected) {
       setTck(activeAppeal);
       fetchTicketDetails(activeAppealId);
       setCreating(false);
