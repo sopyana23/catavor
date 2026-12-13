@@ -566,6 +566,47 @@ func InvalidateStoreProfileCache(ctx context.Context, slug string) {
 	}
 }
 
+// GetCachedSlugMeta resolves cached (storeID, storeStatus) for a slug under the current slug version
+// so public endpoints can hit ETag 304 / Redis product cache without querying PostgreSQL first.
+func GetCachedSlugMeta(ctx context.Context, slug string, slugVer uint64) (uint, string, bool) {
+	client := activeRedisClient()
+	clean := strings.ToLower(strings.TrimSpace(slug))
+	if client == nil || clean == "" || slugVer <= 0 {
+		return 0, "", false
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	key := fmt.Sprintf("catavor:slugmeta:%s:v%d", clean, slugVer)
+	val, err := client.Get(ctx, key).Result()
+	if err != nil || val == "" {
+		return 0, "", false
+	}
+	parts := strings.SplitN(val, "|", 2)
+	if len(parts) != 2 {
+		return 0, "", false
+	}
+	var storeID uint64
+	if _, err := fmt.Sscanf(parts[0], "%d", &storeID); err != nil || storeID == 0 {
+		return 0, "", false
+	}
+	return uint(storeID), parts[1], true
+}
+
+// SetCachedSlugMeta stores resolved (storeID, storeStatus) keyed by slug version (instant invalidation on status/slug change).
+func SetCachedSlugMeta(ctx context.Context, slug string, slugVer uint64, storeID uint, status string) {
+	client := activeRedisClient()
+	clean := strings.ToLower(strings.TrimSpace(slug))
+	if client == nil || clean == "" || slugVer <= 0 || storeID == 0 {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	key := fmt.Sprintf("catavor:slugmeta:%s:v%d", clean, slugVer)
+	_ = client.Set(ctx, key, fmt.Sprintf("%d|%s", storeID, status), 15*time.Minute).Err()
+}
+
 // InvalidateStoreProductsCache invalidates all cached product lists, detail views, recommendations,
 // and catalog metrics for a store in O(1) via atomic epoch bump (zero per-store SCAN).
 func InvalidateStoreProductsCache(ctx context.Context, storeID uint) {

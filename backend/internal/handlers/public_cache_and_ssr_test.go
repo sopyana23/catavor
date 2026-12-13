@@ -300,4 +300,19 @@ func TestSPAMetaForAboutFilteredAndStoreLogin(t *testing.T) {
 	if !strings.Contains(filtHTML, `<link rel="canonical" href="https://catavor.com/kopi-senja" />`) {
 		t.Fatalf("filtered SSR should keep canonical clean at store root, got: %s", filtHTML)
 	}
+
+	// 4. Public SPA emits private revalidation + ETag supporting instant 304 Not Modified
+	etag := resAbout.Header.Get("ETag")
+	if etag == "" || !strings.Contains(resAbout.Header.Get("Cache-Control"), "no-cache") || strings.Contains(resAbout.Header.Get("Cache-Control"), "no-store") {
+		t.Fatalf("expected weak ETag + Cache-Control without no-store on public SSR route, got ETag=%q Cache-Control=%q", etag, resAbout.Header.Get("Cache-Control"))
+	}
+	req304 := newHostReq("/kopi-senja/about")
+	req304.Header.Set("If-None-Match", etag)
+	res304, err := app.Test(req304)
+	if err != nil {
+		t.Fatalf("SPA 304 check error: %v", err)
+	}
+	if res304.StatusCode != http.StatusNotModified {
+		t.Fatalf("expected 304 Not Modified on matching ETag, got %d", res304.StatusCode)
+	}
 }

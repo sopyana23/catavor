@@ -1,6 +1,10 @@
 package handlers
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"html"
 	"net/url"
@@ -13,6 +17,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/config"
+	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/services"
 
@@ -29,6 +34,77 @@ type spaPlatformBranding struct {
 	PrimaryLogoURL string
 	FaviconURL     string
 	LoadedAt       time.Time
+}
+
+type cachedSPAIndexEntry struct {
+	html      string
+	modTime   time.Time
+	size      int64
+	checkedAt time.Time
+}
+
+type cachedSPASlugMeta struct {
+	IsBlacklisted bool   `json:"is_blacklisted"`
+	MetaTags      string `json:"meta_tags"`
+	PageTitle     string `json:"page_title"`
+	PageDesc      string `json:"page_desc"`
+	HasStoreOG    bool   `json:"has_store_og"`
+}
+
+var (
+	spaIndexCacheMu sync.RWMutex
+	spaIndexCache   = make(map[string]cachedSPAIndexEntry)
+)
+
+// readCachedIndexHTML serves index.html from an in-process memory cache, re-statting disk at most once every 2 seconds
+// so SPA document loads never incur repeated disk reads while still picking up live deploys immediately.
+func readCachedIndexHTML(indexPath string) (string, error) {
+	now := time.Now()
+	spaIndexCacheMu.RLock()
+	entry, ok := spaIndexCache[indexPath]
+	spaIndexCacheMu.RUnlock()
+	if ok && now.Sub(entry.checkedAt) < 2*time.Second {
+		return entry.html, nil
+	}
+
+	info, statErr := os.Stat(indexPath)
+	if statErr == nil && ok && info.ModTime().Equal(entry.modTime) && info.Size() == entry.size {
+		spaIndexCacheMu.Lock()
+		if cur, exists := spaIndexCache[indexPath]; exists {
+			cur.checkedAt = now
+			spaIndexCache[indexPath] = cur
+		}
+		spaIndexCacheMu.Unlock()
+		return entry.html, nil
+	}
+
+	raw, readErr := os.ReadFile(indexPath)
+	if readErr != nil {
+		return "", readErr
+	}
+	htmlStr := string(raw)
+	var modTime time.Time
+	var size int64
+	if info != nil {
+		modTime = info.ModTime()
+		size = info.Size()
+	}
+	spaIndexCacheMu.Lock()
+	spaIndexCache[indexPath] = cachedSPAIndexEntry{
+		html:      htmlStr,
+		modTime:   modTime,
+		size:      size,
+		checkedAt: now,
+	}
+	spaIndexCacheMu.Unlock()
+	return htmlStr, nil
+}
+
+// ClearSPAIndexCache resets the in-memory SPA HTML template cache (helpful in tests).
+func ClearSPAIndexCache() {
+	spaIndexCacheMu.Lock()
+	spaIndexCache = make(map[string]cachedSPAIndexEntry)
+	spaIndexCacheMu.Unlock()
 }
 
 var (
@@ -341,11 +417,72 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	}
 
 	targetSlug, hasSlug := extractSPAStoreSlug(path, customResolved)
+	isPrivateRoute := isPrivateSPARoute(path)
+	isLoginRoute := isStoreLoginSPARoute(path)
+	isPreviewRoute := isPreviewSPARoute(path)
+
 	isBlacklistedSlug := false
-	if h.db != nil && hasSlug {
+	storeMetaTags := ""
+	pageTitle := ""
+	pageDesc := ""
+	hasStoreOG := false
+
+	// Fast Redis-cached path for store metadata / OG / blacklist lookup keyed by slug version (instant invalidation on mutations)
+	var spaMetaCacheKey string
+	resolvedFromCache := false
+	if hasSlug && h.db != nil && database.IsRedisAvailable() && database.RedisClient != nil {
+		slugVer := database.GetStoreSlugCacheVersion(c.Context(), targetSlug)
+		originKey := resolveSPAOrigin(c, h.cfg, customResolved)
+		customSlug := ""
+		if customResolved != nil {
+			customSlug = customResolved.StoreSlug + "|" + customResolved.CustomDomain
+		}
+		metaFP := database.HashCachePart(originKey + "\x00" + path + "\x00" + customSlug)
+		spaMetaCacheKey = fmt.Sprintf("catavor:spa:meta:%s:v%d:%s", targetSlug, slugVer, metaFP)
+		if cachedJSON, err := database.RedisClient.Get(c.Context(), spaMetaCacheKey).Result(); err == nil && cachedJSON != "" {
+			var cachedMeta cachedSPASlugMeta
+			if err := json.Unmarshal([]byte(cachedJSON), &cachedMeta); err == nil {
+				isBlacklistedSlug = cachedMeta.IsBlacklisted
+				storeMetaTags = cachedMeta.MetaTags
+				pageTitle = cachedMeta.PageTitle
+				pageDesc = cachedMeta.PageDesc
+				hasStoreOG = cachedMeta.HasStoreOG
+				resolvedFromCache = true
+			}
+		}
+	}
+
+	if !resolvedFromCache && h.db != nil && hasSlug {
 		var count int64
 		if err := h.db.Table("blacklisted_slugs").Where("LOWER(slug) = ?", targetSlug).Count(&count).Error; err == nil && count > 0 {
 			isBlacklistedSlug = true
+		}
+		if !isBlacklistedSlug {
+			if !isPrivateRoute {
+				if ogTags, storeMetaTitle, storeMetaDesc := buildStorefrontOpenGraphMeta(c, h.db, h.cfg, targetSlug, customResolved); ogTags != "" {
+					storeMetaTags = ogTags
+					pageTitle = storeMetaTitle
+					pageDesc = storeMetaDesc
+					hasStoreOG = true
+				}
+			} else if isLoginRoute {
+				if loginMetaTags, loginTitle := buildStoreLoginThemeMeta(h.db, targetSlug); loginMetaTags != "" {
+					storeMetaTags = loginMetaTags
+					pageTitle = loginTitle
+				}
+			}
+		}
+		if spaMetaCacheKey != "" && database.IsRedisAvailable() && database.RedisClient != nil {
+			payload := cachedSPASlugMeta{
+				IsBlacklisted: isBlacklistedSlug,
+				MetaTags:      storeMetaTags,
+				PageTitle:     pageTitle,
+				PageDesc:      pageDesc,
+				HasStoreOG:    hasStoreOG,
+			}
+			if encoded, err := json.Marshal(payload); err == nil {
+				_ = database.RedisClient.Set(context.Background(), spaMetaCacheKey, string(encoded), 5*time.Minute).Err()
+			}
 		}
 	}
 
@@ -432,14 +569,17 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	}
 
 	c.Set("Content-Type", "text/html; charset=utf-8")
-	c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
-	c.Set("Pragma", "no-cache")
-	c.Set("Expires", "0")
+	c.Vary("User-Agent", "Cookie", "Accept-Encoding")
+	if isPrivateRoute || isPreviewRoute || isBlacklistedSlug {
+		c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
+		c.Set("Pragma", "no-cache")
+		c.Set("Expires", "0")
+	} else {
+		// Allow browser bfcache + ETag conditional revalidation while preventing shared proxy device bleed
+		c.Set("Cache-Control", "private, no-cache, must-revalidate")
+	}
 
 	var headBuilder strings.Builder
-	var pageTitle string
-	var pageDesc string
-	isPreviewRoute := isPreviewSPARoute(path)
 	if isPreviewRoute {
 		c.Set("X-Robots-Tag", "noindex, nofollow, noarchive")
 		headBuilder.WriteString("\n    <meta name=\"robots\" content=\"noindex, nofollow\" />")
@@ -459,21 +599,8 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		))
 	}
 
-	hasStoreOG := false
-	if hasSlug && !isBlacklistedSlug && h.db != nil {
-		if !isPrivateSPARoute(path) {
-			if ogTags, storeMetaTitle, storeMetaDesc := buildStorefrontOpenGraphMeta(c, h.db, h.cfg, targetSlug, customResolved); ogTags != "" {
-				headBuilder.WriteString(ogTags)
-				pageTitle = storeMetaTitle
-				pageDesc = storeMetaDesc
-				hasStoreOG = true
-			}
-		} else if isStoreLoginSPARoute(path) {
-			if loginMetaTags, loginTitle := buildStoreLoginThemeMeta(h.db, targetSlug); loginMetaTags != "" {
-				headBuilder.WriteString(loginMetaTags)
-				pageTitle = loginTitle
-			}
-		}
+	if storeMetaTags != "" {
+		headBuilder.WriteString(storeMetaTags)
 	}
 
 	brandTitle, brandLogoURL, brandFaviconURL := GetPlatformBrandAssets(h.db)
@@ -482,7 +609,7 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	if effectivePlatformLogo != "" && !strings.ContainsAny(effectivePlatformLogo, "\r\n<>\"'") {
 		headBuilder.WriteString(fmt.Sprintf("\n    <meta name=\"catavor-platform-logo\" content=\"%s\" />", html.EscapeString(effectivePlatformLogo)))
 	}
-	if !hasStoreOG && !isPrivateSPARoute(path) {
+	if !hasStoreOG && !isPrivateRoute {
 		origin := resolveSPAOrigin(c, h.cfg, customResolved)
 		normalizedPublicPath := strings.ToLower(strings.TrimRight(strings.TrimSpace(path), "/"))
 		if normalizedPublicPath == "" {
@@ -499,15 +626,13 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		}
 	}
 
-	rawHTML, readErr := os.ReadFile(indexPath)
+	htmlStr, readErr := readCachedIndexHTML(indexPath)
 	if readErr != nil {
 		if isBlacklistedSlug {
 			return c.Status(fiber.StatusNotFound).SendFile(indexPath)
 		}
 		return c.SendFile(indexPath)
 	}
-
-	htmlStr := string(rawHTML)
 	if pageTitle != "" {
 		safeTitleTag := "<title>" + html.EscapeString(pageTitle) + "</title>"
 		if titleTagRegex.MatchString(htmlStr) {
@@ -547,6 +672,15 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 
 	if isBlacklistedSlug {
 		return c.Status(fiber.StatusNotFound).SendString(htmlStr)
+	}
+	if !isPrivateRoute && !isPreviewRoute {
+		sum := sha256.Sum256([]byte(htmlStr))
+		etag := fmt.Sprintf(`W/"spa-%s"`, hex.EncodeToString(sum[:8]))
+		c.Set("ETag", etag)
+		if matchIfNoneMatch(c.Get("If-None-Match"), etag) {
+			c.Set("X-Cache", "HIT-304")
+			return c.SendStatus(fiber.StatusNotModified)
+		}
 	}
 	return c.SendString(htmlStr)
 }
