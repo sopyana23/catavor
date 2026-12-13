@@ -404,4 +404,13 @@ func TestComplianceAndOTPDispatch_UseUnifiedTheme(t *testing.T) {
 	if !strings.HasPrefix(addWelcomeSubj, "[Catavor Selamat Datang] ") {
 		t.Errorf("expected additional store welcome prefix [Catavor Selamat Datang], got %q", addWelcomeSubj)
 	}
+
+	// Verify BuildOTPEmail strips [Catavor ...] bracket tag from inner HTML <h1> while keeping subject clean
+	otpHTML := BuildOTPEmail("Budi", "registration", "[Catavor Keamanan] Kode Pendaftaran Akun", "Masukkan kode ini:", "654321", "Catavor")
+	if strings.Contains(otpHTML, ">[Catavor Keamanan]") {
+		t.Error("BuildOTPEmail leaked [Catavor Keamanan] category prefix inside HTML body heading")
+	}
+	if !strings.Contains(otpHTML, "Kode Pendaftaran Akun") {
+		t.Error("BuildOTPEmail missing stripped clean heading title 'Kode Pendaftaran Akun'")
+	}
 }

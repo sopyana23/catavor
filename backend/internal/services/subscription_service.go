@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"catavor-backend/internal/config"
@@ -18,10 +19,29 @@ import (
 	"catavor-backend/internal/storage"
 
 	"github.com/rs/zerolog/log"
+	"golang.org/x/sync/singleflight"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
+
+var (
+	quotaSingleflight    singleflight.Group
+	subOrderTablePresent sync.Map // keyed by *gorm.DB pointer to avoid repeated information_schema queries
+)
+
+func hasSubscriptionOrderTable(db *gorm.DB) bool {
+	if db == nil {
+		return false
+	}
+	if v, ok := subOrderTablePresent.Load(db); ok {
+		return v.(bool)
+	}
+	has := db.Migrator().HasTable(&models.SubscriptionOrder{})
+	// Cache positive results (and negative ones if table isn't created on that test DB)
+	subOrderTablePresent.Store(db, has)
+	return has
+}
 
 type PendingSubscriptionOrderSummary struct {
 	ID                 uint           `json:"id"`
@@ -492,6 +512,7 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService
 	if db == nil {
 		return nil, errors.New("database connection unavailable")
 	}
+	_ = strg
 
 	// 1. Try Redis Cache HIT (termasuk toko dengan StorageUsedBytes == 0 agar tidak sinkronisasi disk tiap request)
 	if cachedVal, ok := database.GetStoreQuotaCache(context.Background(), storeID); ok && cachedVal != "" {
@@ -503,14 +524,35 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService
 		}
 	}
 
-	// 2. Cache MISS: query PostgreSQL database
+	sfKey := fmt.Sprintf("%p:%d", db, storeID)
+	resVal, err, _ := quotaSingleflight.Do(sfKey, func() (interface{}, error) {
+		return buildAndCacheStoreQuotaInfo(db, storeID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if resVal == nil {
+		return nil, errors.New("failed to build store quota")
+	}
+	return resVal.(*StoreQuotaInfo), nil
+}
+
+func buildAndCacheStoreQuotaInfo(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
+	// Double-check Redis inside singleflight in case an earlier waiter just populated it
+	if cachedVal, ok := database.GetStoreQuotaCache(context.Background(), storeID); ok && cachedVal != "" {
+		var cachedQuota StoreQuotaInfo
+		if err := json.Unmarshal([]byte(cachedVal), &cachedQuota); err == nil {
+			if cachedQuota.StoreID == storeID && cachedQuota.Plan.Code != "" {
+				return &cachedQuota, nil
+			}
+		}
+	}
+
+	// 2. Cache MISS: query PostgreSQL database (storage_used_bytes is kept fresh synchronously on writes and by periodic sweeper)
 	var store models.Store
 	if err := db.First(&store, storeID).Error; err != nil {
 		return nil, err
 	}
-
-	// Always ensure storage_used_bytes reflects live active files across active drivers
-	store.StorageUsedBytes = SyncStoreStorageUsed(db, storeID, strg...)
 
 	planCode := store.Plan
 	if planCode == "" {
@@ -529,10 +571,17 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService
 		}
 	}
 
-	// Count active and archived products
-	var activeCount, archivedCount int64
-	db.Model(&models.Product{}).Where("store_id = ? AND is_active = ?", storeID, true).Count(&activeCount)
-	db.Model(&models.Product{}).Where("store_id = ? AND is_active = false AND (moderation_status IS NULL OR moderation_status NOT IN ('locked', 'hidden', 'banned', 'needs_fix', 'suspended'))", storeID).Count(&archivedCount)
+	// Count active and archived products in a single conditional aggregate scan
+	var prodCounts struct {
+		ActiveCount   int64
+		ArchivedCount int64
+	}
+	db.Model(&models.Product{}).
+		Select("COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0) AS active_count, COALESCE(SUM(CASE WHEN NOT is_active AND (moderation_status IS NULL OR moderation_status NOT IN ('locked', 'hidden', 'banned', 'needs_fix', 'suspended')) THEN 1 ELSE 0 END), 0) AS archived_count").
+		Where("store_id = ? AND deleted_at IS NULL", storeID).
+		Scan(&prodCounts)
+	activeCount := prodCounts.ActiveCount
+	archivedCount := prodCounts.ArchivedCount
 
 	// Calculate days remaining
 	daysRemaining := 0
@@ -592,7 +641,7 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService
 	}
 
 	var pendingSummary *PendingSubscriptionOrderSummary
-	if db.Migrator().HasTable(&models.SubscriptionOrder{}) {
+	if hasSubscriptionOrderTable(db) {
 		var pendingOrd models.SubscriptionOrder
 		if err := db.Where("store_id = ? AND payment_status IN ?", store.ID, []string{"pending", "pending_verification"}).
 			Order("created_at DESC, id DESC").First(&pendingOrd).Error; err == nil {
@@ -974,7 +1023,7 @@ func ScheduleStoreDowngrade(db *gorm.DB, storeID uint, targetPlanCode string) (*
 					currName = currentPlan.Name
 				}
 				subj, body := BuildSubscriptionDowngradeCancelledEmail(store.StoreTitle, currName, effectiveDateStr, store.Slug)
-				_, _ = EnqueueEmail(user.Email, user.Name, "Catavor Billing", subj, body, "subscription_downgrade_cancelled", fmt.Sprintf("store_%d_cancel_downgrade_%s", store.ID, nowKey))
+				_, _ = EnqueueEmail(user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_downgrade_cancelled", fmt.Sprintf("store_%d_cancel_downgrade_%s", store.ID, nowKey))
 				DispatchSubscriptionLifecycleInApp(db, store.ID, fmt.Sprintf("notif_sub_cancel_dg_%d_%s", store.ID, nowKey),
 					"Jadwal Penurunan Paket Dibatalkan", "LANGGANAN",
 					fmt.Sprintf("Perubahan paket dibatalkan. Katalog \"%s\" tetap melanjutkan paket %s sampai %s.", store.StoreTitle, currName, effectiveDateStr),
@@ -987,7 +1036,7 @@ func ScheduleStoreDowngrade(db *gorm.DB, storeID uint, targetPlanCode string) (*
 					targetPrice = fmt.Sprintf("Rp %d / bulan", effTarget.RupiahInt64())
 				}
 				subj, body := BuildSubscriptionDowngradeScheduledEmail(store.StoreTitle, targetPlan.Name, targetPrice, effectiveDateStr, store.Slug)
-				_, _ = EnqueueEmail(user.Email, user.Name, "Catavor Billing", subj, body, "subscription_downgrade_scheduled", fmt.Sprintf("store_%d_downgrade_%s_%s", store.ID, targetPlanCode, nowKey))
+				_, _ = EnqueueEmail(user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_downgrade_scheduled", fmt.Sprintf("store_%d_downgrade_%s_%s", store.ID, targetPlanCode, nowKey))
 				DispatchSubscriptionLifecycleInApp(db, store.ID, fmt.Sprintf("notif_sub_sched_dg_%d_%s_%s", store.ID, targetPlanCode, nowKey),
 					fmt.Sprintf("Jadwal Perubahan ke %s Disimpan", targetPlan.Name), "LANGGANAN",
 					fmt.Sprintf("Katalog \"%s\" dijadwalkan beralih ke paket %s pada %s. Fitur saat ini tetap penuh sampai periode berakhir.", store.StoreTitle, targetPlan.Name, effectiveDateStr),
@@ -1090,7 +1139,7 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 				expStr := FormatIndonesianDate(*store.PlanExpiresAt, storeTz)
 				refID := fmt.Sprintf("store_%d_%s_%s", store.ID, stg.tag, FormatWIB(*store.PlanExpiresAt, "20060102"))
 				subj, body := BuildSubscriptionRenewalReminderEmail(store.StoreTitle, targetName, targetPrice, expStr, store.Slug, stg.days)
-				_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Billing", subj, body, stg.category, refID)
+				_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Tagihan", subj, body, stg.category, refID)
 				DispatchSubscriptionLifecycleInApp(db, store.ID, fmt.Sprintf("notif_%s", refID),
 					fmt.Sprintf("Pengingat H-%d: Paket Berakhir %s", stg.days, expStr), "LANGGANAN",
 					fmt.Sprintf("Masa aktif paket toko \"%s\" berakhir dalam %d hari (%s). Lanjutkan ke %s (%s) atau biarkan berakhir tanpa auto-debit.", store.StoreTitle, stg.days, expStr, targetName, targetPrice),
@@ -1141,7 +1190,7 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 				graceStr := FormatIndonesianDate(graceEnd, storeTz)
 				subj, body := BuildSubscriptionGracePeriodEmail(store.StoreTitle, pName, graceStr, store.Slug)
 				refID := fmt.Sprintf("store_%d_grace_%s", store.ID, FormatWIB(graceEnd, "20060102"))
-				_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_grace_period", refID)
+				_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_grace_period", refID)
 				DispatchSubscriptionLifecycleInApp(db, store.ID, fmt.Sprintf("notif_%s", refID),
 					"Masa Tenggang Langganan 7 Hari Dimulai", "LANGGANAN",
 					fmt.Sprintf("Paket %s toko \"%s\" memasuki masa tenggang hingga %s. Perpanjang sebelum berakhir agar produk tidak diarsipkan.", pName, store.StoreTitle, graceStr),
@@ -1250,7 +1299,7 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 		if err := db.First(&user, store.UserID).Error; err == nil && user.Email != "" {
 			subj, body := BuildSubscriptionTransitionExecutedEmail(store.StoreTitle, targetPlan.Name, targetPlan.MaxItems, archivedCount, store.Slug)
 			refID := fmt.Sprintf("store_%d_transition_%s", store.ID, graceCycleKey)
-			_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_transition_executed", refID)
+			_, _ = EnqueueLifecycleEmailOnce(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_transition_executed", refID)
 			DispatchSubscriptionLifecycleInApp(db, store.ID, fmt.Sprintf("notif_%s", refID),
 				fmt.Sprintf("Paket Toko Kini Aktif di %s", targetPlan.Name), "LANGGANAN",
 				fmt.Sprintf("Masa tenggang berakhir. Katalog \"%s\" kini beralih ke %s (%d item diarsipkan ke draft agar sesuai kuota).", store.StoreTitle, targetPlan.Name, archivedCount),
@@ -2238,7 +2287,7 @@ func CancelStoreDowngrade(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
 		subj, body := BuildSubscriptionDowngradeCancelledEmail(store.StoreTitle, currName, effectiveDateStr, store.Slug)
 		nowKey := time.Now().UTC().Format("2006010215")
 		refKey := fmt.Sprintf("store_%d_cancel_downgrade_%s", store.ID, nowKey)
-		_, _ = EnqueueEmail(user.Email, user.Name, "Catavor Billing", subj, body, "subscription_downgrade_cancelled", refKey)
+		_, _ = EnqueueEmail(user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_downgrade_cancelled", refKey)
 		DispatchSubscriptionLifecycleInApp(db, store.ID, fmt.Sprintf("notif_sub_cancel_dg_%d_%s", store.ID, nowKey),
 			"Jadwal Penurunan Paket Dibatalkan", "LANGGANAN",
 			fmt.Sprintf("Perubahan paket dibatalkan. Katalog \"%s\" tetap melanjutkan paket %s sampai %s.", store.StoreTitle, currName, effectiveDateStr),

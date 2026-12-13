@@ -377,7 +377,7 @@ func DispatchRegistrationOnboarding(db *gorm.DB, user *models.User, store *model
 		pendingOrder,
 		targetPlanName,
 	)
-	enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Onboarding", subj, body, "welcome_onboarding", fmt.Sprintf("welcome_store_%d", store.ID))
+	enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Selamat Datang", subj, body, "welcome_onboarding", fmt.Sprintf("welcome_store_%d", store.ID))
 }
 
 // DispatchSubscriptionOrderPending emits in-app + email notifications when a subscription invoice is awaiting payment or finance verification.
@@ -421,7 +421,7 @@ func DispatchSubscriptionOrderPending(db *gorm.DB, order *models.SubscriptionOrd
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildSubscriptionOrderPendingEmail(user.Name, store.StoreTitle, store.Slug, order, targetName)
-		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_order_pending", fmt.Sprintf("sub_pending_%d", order.ID))
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_order_pending", fmt.Sprintf("sub_pending_%d", order.ID))
 	}
 	if isVerif {
 		NotifyTelegramSubscriptionPendingVerification(db, order)
@@ -555,7 +555,7 @@ func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionO
 	// 3. Transactional Email to Merchant Owner (idempotent via referenceID = sub_active_<id>)
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildSubscriptionActivatedEmail(user.Name, store.StoreTitle, store.Slug, order, plan, expiresAt, storeTz)
-		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_activated", fmt.Sprintf("sub_active_%d", order.ID))
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_activated", fmt.Sprintf("sub_active_%d", order.ID))
 	}
 
 	// 4. Deduplicated Telegram alert (only emit once when activation notification first records)
@@ -628,7 +628,7 @@ func DispatchAdOrderActivated(db *gorm.DB, adOrder *models.AdOrder, campaignName
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildAdOrderActivatedEmail(user.Name, store.StoreTitle, store.Slug, safeCampaign, adOrder, storeTz)
-		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "ad_order_activated", fmt.Sprintf("ad_active_%d", adOrder.ID))
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "ad_order_activated", fmt.Sprintf("ad_active_%d", adOrder.ID))
 	}
 
 	if merchantInserted {
@@ -672,7 +672,7 @@ func DispatchSubscriptionOrderRejected(db *gorm.DB, order *models.SubscriptionOr
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildSubscriptionOrderRejectedEmail(user.Name, store.StoreTitle, store.Slug, order, targetName)
-		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_rejected", fmt.Sprintf("sub_rejected_%d", order.ID))
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_rejected", fmt.Sprintf("sub_rejected_%d", order.ID))
 	}
 	NotifyTelegramSubscriptionRejected(db, order)
 }
@@ -789,7 +789,7 @@ func DispatchSubscriptionOrderExpired(db *gorm.DB, order *models.SubscriptionOrd
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildSubscriptionOrderExpiredEmail(user.Name, store.StoreTitle, store.Slug, order, targetName, manualLabel)
-		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_expired", fmt.Sprintf("sub_expired_%d", order.ID))
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_expired", fmt.Sprintf("sub_expired_%d", order.ID))
 	}
 }
 
@@ -843,7 +843,7 @@ func DispatchSubscriptionOrderFailed(db *gorm.DB, order *models.SubscriptionOrde
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildSubscriptionOrderFailedEmail(user.Name, store.StoreTitle, store.Slug, order, targetName, manualLabel)
-		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_failed", fmt.Sprintf("sub_failed_%d", order.ID))
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "subscription_failed", fmt.Sprintf("sub_failed_%d", order.ID))
 	}
 }
 
@@ -943,7 +943,7 @@ func DispatchAdOrderExpiredOrFailed(db *gorm.DB, adOrder *models.AdOrder, campai
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildAdOrderExpiredOrFailedEmail(user.Name, store.StoreTitle, store.Slug, safeCampaign, adOrder, cleanStatus, manualLabel)
-		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, emailCat, emailRef)
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Tagihan", subj, body, emailCat, emailRef)
 	}
 }
 
@@ -1006,6 +1006,6 @@ func DispatchPaymentRefunded(db *gorm.DB, storeID uint, orderNumber, itemLabel s
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildPaymentRefundedEmail(user.Name, store.StoreTitle, orderNumber, itemLabel, amountStr, store.Slug)
-		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "payment_refunded", orderNumber)
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Tagihan", subj, body, "payment_refunded", orderNumber)
 	}
 }

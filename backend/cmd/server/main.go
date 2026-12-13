@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -1101,32 +1104,52 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	return app, supportHandler
 }
 
-func servePlatformBrandAsset(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, storageService storage.StorageService, publicRoot string, preferFavicon bool) error {
-	_, primaryLogoURL, faviconURL := handlers.GetPlatformBrandAssets(db)
-	chosen := primaryLogoURL
-	if preferFavicon {
-		if strings.TrimSpace(faviconURL) != "" {
-			chosen = faviconURL
-		}
-	} else if strings.TrimSpace(chosen) == "" {
-		chosen = faviconURL
-	}
+type cachedPlatformBrandAsset struct {
+	sourceKey   string
+	contentType string
+	body        []byte
+	etag        string
+	loadedAt    time.Time
+}
 
+var (
+	platformBrandAssetMu    sync.RWMutex
+	platformBrandAssetCache [2]cachedPlatformBrandAsset
+)
+
+func serveCachedBrandAsset(c *fiber.Ctx, asset cachedPlatformBrandAsset, cacheControl, cacheStatus string) error {
+	c.Set("Content-Type", asset.contentType)
+	c.Set("Cache-Control", cacheControl)
+	c.Set("ETag", asset.etag)
+	c.Set("Vary", "Accept-Encoding")
+	c.Set("X-Content-Type-Options", "nosniff")
+	c.Set("X-Cache", cacheStatus)
+	if match := c.Get("If-None-Match"); match != "" && (match == "*" || strings.Contains(match, asset.etag)) {
+		return c.SendStatus(fiber.StatusNotModified)
+	}
+	return c.Send(asset.body)
+}
+
+func loadPlatformBrandAsset(ctx context.Context, cfg *config.Config, storageService storage.StorageService, publicRoot string, chosen string, preferFavicon bool) (cachedPlatformBrandAsset, bool) {
 	chosen = strings.TrimSpace(chosen)
 	if idx := strings.Index(chosen, "platform/"); idx != -1 && storageService != nil {
 		objectKey := strings.TrimLeft(chosen[idx:], "/")
 		if !strings.Contains(objectKey, "..") {
-			if rc, ct, _, err := storageService.Get(c.Context(), objectKey); err == nil {
+			if rc, ct, _, err := storageService.Get(ctx, objectKey); err == nil {
 				data, readErr := io.ReadAll(io.LimitReader(rc, 5*1024*1024))
 				_ = rc.Close()
 				if readErr == nil && len(data) > 0 {
 					if ct == "" {
 						ct = "image/png"
 					}
-					c.Set("Content-Type", ct)
-					c.Set("Cache-Control", "public, max-age=300")
-					c.Set("X-Content-Type-Options", "nosniff")
-					return c.Send(data)
+					sum := sha256.Sum256(data)
+					return cachedPlatformBrandAsset{
+						sourceKey:   chosen,
+						contentType: ct,
+						body:        data,
+						etag:        `"` + hex.EncodeToString(sum[:8]) + `"`,
+						loadedAt:    time.Now(),
+					}, true
 				}
 			}
 		}
@@ -1152,18 +1175,68 @@ func servePlatformBrandAsset(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, stor
 	}
 
 	for _, p := range candidates {
-		if fi, err := os.Stat(p); err == nil && !fi.IsDir() && fi.Size() > 0 {
-			if strings.HasSuffix(strings.ToLower(p), ".ico") {
-				c.Set("Content-Type", "image/x-icon")
-			} else {
-				c.Set("Content-Type", "image/png")
+		if fi, err := os.Stat(p); err == nil && !fi.IsDir() && fi.Size() > 0 && fi.Size() <= 5*1024*1024 {
+			data, readErr := os.ReadFile(p)
+			if readErr != nil || len(data) == 0 {
+				continue
 			}
-			c.Set("Cache-Control", "public, max-age=86400")
-			c.Set("X-Content-Type-Options", "nosniff")
-			return c.SendFile(p)
+			ct := "image/png"
+			if strings.HasSuffix(strings.ToLower(p), ".ico") {
+				ct = "image/x-icon"
+			}
+			sum := sha256.Sum256(data)
+			return cachedPlatformBrandAsset{
+				sourceKey:   chosen,
+				contentType: ct,
+				body:        data,
+				etag:        `"` + hex.EncodeToString(sum[:8]) + `"`,
+				loadedAt:    time.Now(),
+			}, true
 		}
 	}
-	return c.Status(fiber.StatusNotFound).Send(nil)
+	return cachedPlatformBrandAsset{}, false
+}
+
+func servePlatformBrandAsset(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, storageService storage.StorageService, publicRoot string, preferFavicon bool) error {
+	_, primaryLogoURL, faviconURL := handlers.GetPlatformBrandAssets(db)
+	chosen := primaryLogoURL
+	if preferFavicon {
+		if strings.TrimSpace(faviconURL) != "" {
+			chosen = faviconURL
+		}
+	} else if strings.TrimSpace(chosen) == "" {
+		chosen = faviconURL
+	}
+	chosen = strings.TrimSpace(chosen)
+
+	slot := 0
+	if preferFavicon {
+		slot = 1
+	}
+	desktopDist := ""
+	if cfg != nil {
+		desktopDist = cfg.DesktopDistDir
+	}
+	cacheKey := fmt.Sprintf("%s|%s|%s", chosen, publicRoot, desktopDist)
+
+	platformBrandAssetMu.RLock()
+	cached := platformBrandAssetCache[slot]
+	platformBrandAssetMu.RUnlock()
+	if len(cached.body) > 0 && cached.sourceKey == cacheKey && time.Since(cached.loadedAt) < 60*time.Second {
+		return serveCachedBrandAsset(c, cached, "public, max-age=3600, stale-while-revalidate=86400", "HIT-MEM")
+	}
+
+	loaded, ok := loadPlatformBrandAsset(c.Context(), cfg, storageService, publicRoot, chosen, preferFavicon)
+	if !ok {
+		return c.Status(fiber.StatusNotFound).Send(nil)
+	}
+	loaded.sourceKey = cacheKey
+
+	platformBrandAssetMu.Lock()
+	platformBrandAssetCache[slot] = loaded
+	platformBrandAssetMu.Unlock()
+
+	return serveCachedBrandAsset(c, loaded, "public, max-age=3600, stale-while-revalidate=86400", "MISS")
 }
 
 func resolveStorageCacheControl(lowerKey string, versionParam string) string {

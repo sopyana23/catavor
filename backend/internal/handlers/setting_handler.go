@@ -1702,10 +1702,25 @@ func (h *SettingHandler) GetPolicies(c *fiber.Ctx) error {
 		}
 	}
 
-	return c.JSON(fiber.Map{
+	payloadBytes, err := json.Marshal(fiber.Map{
 		"success": true,
 		"data":    res,
 	})
+	if err != nil {
+		return c.JSON(fiber.Map{
+			"success": true,
+			"data":    res,
+		})
+	}
+	etag := computeSettingsPayloadETag(payloadBytes)
+	c.Set("Cache-Control", "public, max-age=60, must-revalidate")
+	c.Set("ETag", etag)
+	c.Set("Vary", "Origin, Accept-Encoding")
+	if ifNoneMatchMatches(c.Get("If-None-Match"), etag) {
+		return c.SendStatus(fiber.StatusNotModified)
+	}
+	c.Set("Content-Type", "application/json; charset=utf-8")
+	return c.Send(payloadBytes)
 }
 
 func (h *SettingHandler) UpdatePolicy(c *fiber.Ctx) error {

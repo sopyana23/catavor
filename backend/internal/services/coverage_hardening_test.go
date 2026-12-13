@@ -291,9 +291,23 @@ func TestSubscriptionQuotaFreshPaymentFamilyAndHardDeleteLocal(t *testing.T) {
 	if err := db.Create(&models.Product{StoreID: st.ID, Name: "Produk Baru", ProductType: "physical", IsActive: true}).Error; err != nil {
 		t.Fatal(err)
 	}
+	archProd := models.Product{StoreID: st.ID, Name: "Produk Arsip", ProductType: "physical"}
+	if err := db.Create(&archProd).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&archProd).Update("is_active", false).Error; err != nil {
+		t.Fatal(err)
+	}
+	lockedProd := models.Product{StoreID: st.ID, Name: "Produk Terkunci", ProductType: "physical", ModerationStatus: "locked"}
+	if err := db.Create(&lockedProd).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&lockedProd).Update("is_active", false).Error; err != nil {
+		t.Fatal(err)
+	}
 	q2, err := GetStoreQuotaInfoFresh(db, st.ID, localStrg)
-	if err != nil || q2 == nil || q2.ActiveItemsCount != 1 {
-		t.Fatalf("after insert fresh quota = (%+v, %v), want 1 active item", q2, err)
+	if err != nil || q2 == nil || q2.ActiveItemsCount != 1 || q2.ArchivedItemsCount != 1 {
+		t.Fatalf("after insert fresh quota = (%+v, %v), want active=1 archived=1", q2, err)
 	}
 
 	// 3. HardDeleteLocalStorageFile removes local physical file + companion thumb and refuses traversal

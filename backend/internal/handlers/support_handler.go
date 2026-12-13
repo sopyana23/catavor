@@ -1068,7 +1068,7 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 			_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Trust & Safety", subj, bodyHTML, "appeal_received", ticket.TicketNumber)
 		} else {
 			subj, bodyHTML := services.BuildTicketCreatedEmail(user.Name, storeTitleForEmail, ticket.TicketNumber, ticket.Subject, humanSupportCategoryLabel(ticket.Category), storeSlugForEmail)
-			_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Customer Support", subj, bodyHTML, "ticket_created", ticket.TicketNumber)
+			_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Bantuan", subj, bodyHTML, "ticket_created", ticket.TicketNumber)
 		}
 	}
 
@@ -1976,7 +1976,7 @@ func (h *SupportHandler) ReplyAsAdmin(c *fiber.Ctx) error {
 			_, _ = services.EnqueueEmail(
 				ticketUser.Email,
 				recipientName,
-				"Catavor Customer Support",
+				"Catavor Bantuan",
 				mailSub,
 				mailBody,
 				"support_reply",

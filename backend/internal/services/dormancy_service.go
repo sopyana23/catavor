@@ -1061,7 +1061,7 @@ func sendDormancyEmail(storeID uint, toEmail, storeTitle, subject string, stage 
 
 	htmlMessage := wrapEmailLayout(badgeText, badgeColor, title, subtitle, bodyContent, ctaLabel, ctaURL)
 
-	senderName := "Catavor Lifecycle"
+	senderName := "Catavor Pengingat"
 	if stage >= 3 {
 		senderName = "Catavor Trust & Safety"
 	}

@@ -2228,7 +2228,21 @@ func BuildOTPEmail(recipientName, purpose, subject, introText, otpCode, brandTit
 		)),
 	)
 
-	return wrapEmailLayout(badgeText, "#2563eb", subject, subtitle, mainContent, "", "")
+	return wrapEmailLayout(badgeText, "#2563eb", stripEmailSubjectCategoryPrefix(subject), subtitle, mainContent, "", "")
+}
+
+// stripEmailSubjectCategoryPrefix strips a leading "[Catavor ...]" bracket tag so the inner HTML <h1> stays clean.
+func stripEmailSubjectCategoryPrefix(subject string) string {
+	trimmed := strings.TrimSpace(subject)
+	if strings.HasPrefix(trimmed, "[") {
+		if idx := strings.Index(trimmed, "]"); idx != -1 && idx < 40 {
+			rest := strings.TrimSpace(trimmed[idx+1:])
+			if rest != "" {
+				return rest
+			}
+		}
+	}
+	return trimmed
 }
 
 // BuildEmailChangedSecurityEmail creates a transactional security notice sent to the previous inbox when an account email address is changed.

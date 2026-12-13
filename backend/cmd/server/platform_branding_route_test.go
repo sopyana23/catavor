@@ -74,6 +74,31 @@ func TestServePlatformBrandAsset_FaviconAndLogoPNG(t *testing.T) {
 	if respFav.StatusCode != http.StatusOK || !bytes.Equal(gotFav, faviconBytes) {
 		t.Fatalf("/favicon.ico status=%d body=%q, want %q", respFav.StatusCode, string(gotFav), string(faviconBytes))
 	}
+	etagFav := respFav.Header.Get("ETag")
+	if etagFav == "" {
+		t.Fatal("expected ETag header on /favicon.ico")
+	}
+
+	// Second hit serves from in-memory cache (HIT-MEM) and validates If-None-Match -> 304
+	respFav2, err := app.Test(httptest.NewRequest(http.MethodGet, "/favicon.ico", nil), 5000)
+	if err != nil {
+		t.Fatalf("2nd GET /favicon.ico: %v", err)
+	}
+	_ = respFav2.Body.Close()
+	if respFav2.Header.Get("X-Cache") != "HIT-MEM" {
+		t.Fatalf("expected X-Cache=HIT-MEM on second request, got %q", respFav2.Header.Get("X-Cache"))
+	}
+
+	req304 := httptest.NewRequest(http.MethodGet, "/favicon.ico", nil)
+	req304.Header.Set("If-None-Match", etagFav)
+	resp304, err := app.Test(req304, 5000)
+	if err != nil {
+		t.Fatalf("304 GET /favicon.ico: %v", err)
+	}
+	_ = resp304.Body.Close()
+	if resp304.StatusCode != http.StatusNotModified {
+		t.Fatalf("expected 304 Not Modified on matching ETag, got %d", resp304.StatusCode)
+	}
 
 	respLogo, err := app.Test(httptest.NewRequest(http.MethodGet, "/logo.png", nil), 5000)
 	if err != nil {

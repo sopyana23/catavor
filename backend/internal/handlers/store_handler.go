@@ -3145,7 +3145,7 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 			}
 		}
 		subj, bodyHTML := services.BuildAdditionalStoreWelcomeEmail(user.Name, newStore.StoreTitle, newStore.Slug, planName, maxItems)
-		_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Onboarding", subj, bodyHTML, "additional_store_welcome", fmt.Sprintf("store_%d", newStore.ID))
+		_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Selamat Datang", subj, bodyHTML, "additional_store_welcome", fmt.Sprintf("store_%d", newStore.ID))
 	}
 
 	activeStoreSummary := fiber.Map{
