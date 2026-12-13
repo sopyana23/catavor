@@ -646,10 +646,10 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 	if _, ok := res["rekber_enabled"]; !ok {
 		res["rekber_enabled"] = "1"
 	}
-	if _, ok := res["rekber_partner_name"]; !ok {
+	if _, ok := res["rekber_partner_name"]; !ok || strings.TrimSpace(res["rekber_partner_name"]) == "" {
 		res["rekber_partner_name"] = "Rekber Syariah"
 	}
-	if _, ok := res["rekber_website_url"]; !ok {
+	if _, ok := res["rekber_website_url"]; !ok || strings.TrimSpace(res["rekber_website_url"]) == "" {
 		res["rekber_website_url"] = "https://rekbersyariah.com"
 	}
 	if _, ok := res["rekber_wa_number"]; !ok || res["rekber_wa_number"] == "" {

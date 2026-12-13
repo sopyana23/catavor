@@ -456,10 +456,15 @@ func TestStoreUpdateProfile_SQLite(t *testing.T) {
 	})
 
 	t.Run("url_javascript_ditolak", func(t *testing.T) {
-		body := `{"official_website":"javascript:alert(1)","store_logo_url":"javascript:alert(2)"}`
+		body := `{"official_website":"javascript:alert(1)"}`
 		code, resp := storeReq(t, app, "PUT", "/stores/profile", body, withStore("owner", "toko-ku"))
-		if code != 200 {
-			t.Fatalf("status = %d, want 200 (resp %v)", code, resp)
+		if code != 400 {
+			t.Fatalf("status = %d, want 400 for invalid official_website (resp %v)", code, resp)
+		}
+		logoBody := `{"store_logo_url":"javascript:alert(2)"}`
+		logoCode, logoResp := storeReq(t, app, "PUT", "/stores/profile", logoBody, withStore("owner", "toko-ku"))
+		if logoCode != 200 {
+			t.Fatalf("status = %d, want 200 (resp %v)", logoCode, logoResp)
 		}
 		var got models.Store
 		if err := db.First(&got, own.ID).Error; err != nil {

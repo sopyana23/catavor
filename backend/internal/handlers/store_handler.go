@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -1608,6 +1609,40 @@ func (h *StoreHandler) resolveCanonicalStoreQRTarget(c *fiber.Ctx, store *models
 	return "https://" + cleanDomain, "custom_verified", ""
 }
 
+func validateStrictExternalHTTPURL(raw string) (string, bool) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.ContainsAny(trimmed, " \t\r\n") {
+		return "", false
+	}
+	clean := security.SanitizeURL(trimmed)
+	if clean == "" {
+		return "", false
+	}
+	parsed, err := url.Parse(clean)
+	if err != nil {
+		return "", false
+	}
+	scheme := strings.ToLower(strings.TrimSpace(parsed.Scheme))
+	if scheme != "http" && scheme != "https" {
+		return "", false
+	}
+	host := strings.ToLower(strings.TrimSpace(parsed.Hostname()))
+	if host == "" || !strings.Contains(host, ".") || strings.HasPrefix(host, ".") || strings.HasSuffix(host, ".") || strings.Contains(host, "..") {
+		return "", false
+	}
+	labels := strings.Split(host, ".")
+	tld := labels[len(labels)-1]
+	if len(tld) < 2 {
+		return "", false
+	}
+	for _, lbl := range labels {
+		if lbl == "" {
+			return "", false
+		}
+	}
+	return clean, true
+}
+
 func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
@@ -1668,7 +1703,25 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 		store.WhatsappNumber = security.SanitizeWhatsAppContacts(val)
 	}
 	if val, ok := payload["official_website"].(string); ok {
-		store.OfficialWebsite = security.SanitizeURL(val)
+		trimmedSite := strings.TrimSpace(val)
+		if trimmedSite == "" {
+			store.OfficialWebsite = ""
+		} else {
+			cleanSite, validSite := validateStrictExternalHTTPURL(trimmedSite)
+			if !validSite {
+				hasScheme := strings.HasPrefix(strings.ToLower(trimmedSite), "http://") || strings.HasPrefix(strings.ToLower(trimmedSite), "https://")
+				errMsg := "URL Website Resmi harus diawali http:// atau https:// (contoh: https://tokokami.com)."
+				if hasScheme {
+					errMsg = "Format URL Website Resmi tidak valid. Gunakan domain lengkap, contoh: https://tokokami.com."
+				}
+				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+					"success": false,
+					"field":   "official_website",
+					"message": errMsg,
+				})
+			}
+			store.OfficialWebsite = cleanSite
+		}
 	}
 	oldLogo := store.StoreLogoURL
 	if val, ok := payload["store_logo_url"].(string); ok {

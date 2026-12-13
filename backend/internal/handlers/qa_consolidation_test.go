@@ -512,3 +512,191 @@ func TestQAConsolidation_Retest13Des_ItemCountNotificationIsolationTelegramAndAn
 		t.Fatalf("expected intact audit hash chain after read-time enrichment, err=%v report=%+v", err, chainReport)
 	}
 }
+
+func TestQAConsolidation_Retest13DesSiang_WebsiteUrlAuditSearchTelemetryAndTelegram(t *testing.T) {
+	db := newTestDB(t)
+	if err := db.AutoMigrate(
+		&models.Product{},
+		&models.Report{},
+		&models.ActivityLog{},
+		&models.BlacklistedSlug{},
+		&models.Notification{},
+		&models.NotificationRead{},
+		&models.NotificationRecipient{},
+		&models.StoreDailyAnalytics{},
+		&models.StoreDailyAudienceMetric{},
+		&models.StoreDailyTrafficSource{},
+		&models.TelegramBot{},
+		&models.TelegramGroup{},
+		&models.TelegramTopic{},
+		&models.TelegramOutboxLog{},
+	); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	merchant, store := merchantFixtures(t, db)
+	admin := models.User{Name: "Super Admin 1", Email: "sa1@catavor.test", Password: "hash", PlatformRole: "superadmin"}
+	mustCreate(t, db, &admin)
+
+	app := fiber.New()
+	injectMerchant := func(c *fiber.Ctx) error {
+		c.Locals("user", merchant)
+		c.Locals("user_id", merchant.ID)
+		c.Locals("store", store)
+		c.Locals("store_id", store.ID)
+		return c.Next()
+	}
+	injectAdmin := func(c *fiber.Ctx) error {
+		c.Locals("user", &admin)
+		c.Locals("user_id", admin.ID)
+		return c.Next()
+	}
+
+	// 1. Invalid official_website rejected with 400 + specific Indonesian message (#1)
+	sh := NewStoreHandler(db, testCfg())
+	app.Put("/api/store/settings", injectMerchant, sh.UpdateStore)
+	badSiteRes := call(t, app, http.MethodPut, "/api/store/settings", map[string]any{
+		"official_website": "website-tanpa-skema",
+	})
+	if badSiteRes.Status != http.StatusBadRequest || !strings.Contains(badSiteRes.Raw, "http:// atau https://") {
+		t.Fatalf("expected 400 with specific Indonesian URL error, got status=%d body=%s", badSiteRes.Status, badSiteRes.Raw)
+	}
+	goodSiteRes := call(t, app, http.MethodPut, "/api/store/settings", map[string]any{
+		"official_website": "https://tokokami.com",
+	})
+	if goodSiteRes.Status != http.StatusOK {
+		t.Fatalf("expected 200 for valid official_website, got status=%d body=%s", goodSiteRes.Status, goodSiteRes.Raw)
+	}
+
+	// 2. Audit trail Indonesian semantic search for "pembayaran" matches billing rows (#5b)
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          db,
+		StoreID:     &store.ID,
+		UserID:      &admin.ID,
+		ActorRole:   "superadmin",
+		ActorName:   admin.Name,
+		ActorEmail:  admin.Email,
+		Action:      "billing.subscription_approve",
+		Category:    "billing",
+		EntityType:  "subscription_order",
+		EntityTitle: "ORD-SEMANTIC-01",
+		Description: "Menyetujui pesanan langganan Pro Starter.",
+	})
+	alh := NewActivityLogHandler(db)
+	app.Get("/api/admin/audit-logs", injectAdmin, alh.GetSuperadminAuditLogs)
+	paySearchRes := call(t, app, http.MethodGet, "/api/admin/audit-logs?q=pembayaran", nil)
+	if paySearchRes.Status != http.StatusOK || !strings.Contains(paySearchRes.Raw, "ORD-SEMANTIC-01") {
+		t.Fatalf("expected q=pembayaran to match billing row, status=%d body=%s", paySearchRes.Status, paySearchRes.Raw)
+	}
+
+	// 3. Global analytics audience breakdown reconciles with clamped headline total_views (#5a)
+	todayStr := time.Now().UTC().Format("2006-01-02")
+	mustCreate(t, db, &models.StoreDailyAnalytics{
+		StoreID:        store.ID,
+		Date:           todayStr,
+		StoreViews:     544,
+		UniqueVisitors: 524,
+	})
+	mustCreate(t, db, &models.StoreDailyAudienceMetric{
+		StoreID:        0,
+		Date:           todayStr,
+		DimensionType:  "device",
+		DimensionValue: "desktop",
+		Views:          200,
+		UniqueVisitors: 250,
+	})
+	mustCreate(t, db, &models.StoreDailyAudienceMetric{
+		StoreID:        0,
+		Date:           todayStr,
+		DimensionType:  "device",
+		DimensionValue: "mobile",
+		Views:          152,
+		UniqueVisitors: 120,
+	})
+	ah := NewAnalyticsHandler(testCfg(), db)
+	app.Get("/api/admin/analytics/overview", injectAdmin, ah.GetGlobalAnalyticsOverview)
+	ovRes := call(t, app, http.MethodGet, "/api/admin/analytics/overview?period=7d", nil)
+	if ovRes.Status != http.StatusOK {
+		t.Fatalf("global analytics overview status=%d body=%s", ovRes.Status, ovRes.Raw)
+	}
+	var ovBody struct {
+		Data struct {
+			TotalViews int `json:"total_views"`
+			Devices    []struct {
+				Name           string `json:"name"`
+				Views          int    `json:"views"`
+				UniqueVisitors int    `json:"unique_visitors"`
+			} `json:"devices"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal([]byte(ovRes.Raw), &ovBody)
+	sumDevViews := 0
+	for _, d := range ovBody.Data.Devices {
+		if d.UniqueVisitors > d.Views {
+			t.Fatalf("expected device %q unique_visitors (%d) <= views (%d)", d.Name, d.UniqueVisitors, d.Views)
+		}
+		sumDevViews += d.Views
+	}
+	if sumDevViews != ovBody.Data.TotalViews || ovBody.Data.TotalViews != 544 {
+		t.Fatalf("expected devices sum (%d) == total_views (%d, want 544) raw=%s", sumDevViews, ovBody.Data.TotalViews, ovRes.Raw)
+	}
+
+	// 4. Smart-digest topic MUST NOT coalesce moderation.decision.* into queued report.created (#4)
+	services.ConfigureTelegramOutboxForTest(db, "test-secret-key-32-chars-minimum!!")
+	t.Cleanup(func() { services.ConfigureTelegramOutboxForTest(nil, "") })
+	bot := models.TelegramBot{Name: "Digest Mod Bot", TokenEncrypted: "enc:dummy", TokenMasked: "123...xyz", TokenFingerprint: "fp-digest-mod", IsActive: true}
+	mustCreate(t, db, &bot)
+	grp := models.TelegramGroup{Name: "Digest Group", ChatID: "-100999888777", DefaultBotID: bot.ID, IsActive: true}
+	mustCreate(t, db, &grp)
+	topic := models.TelegramTopic{
+		GroupID:         grp.ID,
+		Name:            "Laporan & Moderasi",
+		ThreadID:        13,
+		EventCategories: datatypes.JSON(`["moderation"]`),
+		MinSeverity:     "info",
+		DispatchMode:    "smart_digest",
+		BurstWindowSec:  60,
+		IsActive:        true,
+	}
+	mustCreate(t, db, &topic)
+
+	rpt := models.Report{
+		ReportNumber:   "RPT-DIGEST-01",
+		TargetType:     "catalog",
+		StoreID:        store.ID,
+		StoreSlug:      store.Slug,
+		StoreTitle:     store.StoreTitle,
+		ReasonCategory: "spam_abuse",
+		ReasonLabel:    "Spam",
+		Status:         "pending",
+		ActionTaken:    "none",
+	}
+	mustCreate(t, db, &rpt)
+
+	services.NotifyTelegramReportCreated(&rpt, 1)
+	rh := NewReportHandler(db)
+	app.Put("/api/admin/reports/:id", injectAdmin, rh.UpdateStatus)
+	decRes := call(t, app, http.MethodPut, fmt.Sprintf("/api/admin/reports/%d", rpt.ID), map[string]any{
+		"status":          "action_taken",
+		"action_taken":    "warning_issued",
+		"official_reason": "Peringatan resmi uji smart_digest.",
+	})
+	if decRes.Status != http.StatusOK {
+		t.Fatalf("moderation decision status=%d body=%s", decRes.Status, decRes.Raw)
+	}
+
+	var rows []models.TelegramOutboxLog
+	db.Order("id ASC").Find(&rows)
+	hasCreated, hasDecision := false, false
+	for _, r := range rows {
+		if r.EventKey == "report.created" {
+			hasCreated = true
+		}
+		if r.EventKey == "moderation.decision.warning_issued" {
+			hasDecision = true
+		}
+	}
+	if !hasCreated || !hasDecision {
+		t.Fatalf("expected BOTH report.created and moderation.decision.warning_issued under smart_digest, got rows=%+v", rows)
+	}
+}

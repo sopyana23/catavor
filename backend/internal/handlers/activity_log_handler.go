@@ -141,6 +141,147 @@ func parseActivityLogFilters(c *fiber.Ctx, includeGlobal bool) activityLogFilter
 	return p
 }
 
+func expandIndonesianAuditSearchTerms(rawSearch string) (categories []string, actionPrefixes []string) {
+	q := strings.ToLower(strings.TrimSpace(rawSearch))
+	if len(q) < 3 {
+		return nil, nil
+	}
+	type synonymRule struct {
+		keywords   []string
+		categories []string
+		prefixes   []string
+	}
+	rules := []synonymRule{
+		{
+			keywords:   []string{"pembayaran", "bayar", "finansial", "keuangan", "tagihan", "invoice", "faktur"},
+			categories: []string{"billing"},
+			prefixes:   []string{"billing.", "payment", "subscription"},
+		},
+		{
+			keywords:   []string{"langganan", "paket", "upgrade", "downgrade"},
+			categories: []string{"billing"},
+			prefixes:   []string{"billing.subscription", "subscription_plan.", "store.plan"},
+		},
+		{
+			keywords:   []string{"kupon", "promo", "diskon", "voucher"},
+			categories: []string{"billing"},
+			prefixes:   []string{"coupon."},
+		},
+		{
+			keywords:   []string{"moderasi", "kepatuhan", "sanksi"},
+			categories: []string{"moderation"},
+			prefixes:   []string{"report.", "moderation.", "store.suspend", "store.ban", "product.moderate"},
+		},
+		{
+			keywords:   []string{"laporan", "aduan"},
+			categories: []string{"moderation"},
+			prefixes:   []string{"report."},
+		},
+		{
+			keywords: []string{"peringatan", "strike", "teguran"},
+			prefixes: []string{"report.moderation", "moderation.warning"},
+		},
+		{
+			keywords: []string{"blokir", "banned", "ban"},
+			prefixes: []string{"store.ban", "user.ban", "report.moderation", "blacklist"},
+		},
+		{
+			keywords: []string{"suspend", "tangguh", "beku"},
+			prefixes: []string{"store.suspend", "dormancy.", "report.moderation"},
+		},
+		{
+			keywords: []string{"banding", "keberatan", "pulih"},
+			prefixes: []string{"appeal.", "store.unsuspend", "store.reactivate", "support.appeal"},
+		},
+		{
+			keywords: []string{"tiket", "bantuan", "helpdesk"},
+			prefixes: []string{"support.", "ticket."},
+		},
+		{
+			keywords: []string{"siaran", "broadcast", "pengumuman"},
+			prefixes: []string{"admin.broadcast", "broadcast."},
+		},
+		{
+			keywords:   []string{"pengaturan", "konfigurasi"},
+			categories: []string{"settings"},
+			prefixes:   []string{"setting", "store.settings", "payment_settings", "admin.rekber"},
+		},
+		{
+			keywords:   []string{"keamanan", "login", "masuk", "keluar", "logout", "sandi", "password", "mfa", "otp", "sesi"},
+			categories: []string{"security"},
+			prefixes:   []string{"auth_", "auth.", "user.password", "mfa."},
+		},
+		{
+			keywords: []string{"peran", "rbac", "izin", "staf"},
+			prefixes: []string{"rbac_", "rbac."},
+		},
+		{
+			keywords:   []string{"katalog", "produk", "item"},
+			categories: []string{"catalog"},
+			prefixes:   []string{"product.", "category."},
+		},
+		{
+			keywords:   []string{"toko", "etalase", "domain"},
+			categories: []string{"store"},
+			prefixes:   []string{"store.", "custom_domain."},
+		},
+		{
+			keywords: []string{"rantai", "ekspor"},
+			prefixes: []string{"audit."},
+		},
+	}
+
+	catSeen := make(map[string]struct{})
+	prefSeen := make(map[string]struct{})
+	for _, r := range rules {
+		matched := false
+		for _, kw := range r.keywords {
+			if strings.Contains(q, kw) || strings.Contains(kw, q) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			continue
+		}
+		for _, c := range r.categories {
+			if _, ok := catSeen[c]; !ok {
+				catSeen[c] = struct{}{}
+				categories = append(categories, c)
+			}
+		}
+		for _, p := range r.prefixes {
+			if _, ok := prefSeen[p]; !ok {
+				prefSeen[p] = struct{}{}
+				actionPrefixes = append(actionPrefixes, p)
+			}
+		}
+	}
+	return categories, actionPrefixes
+}
+
+func appendSemanticAuditClause(baseSQL string, baseArgs []interface{}, isPG bool, rawSearch string) (string, []interface{}) {
+	cats, prefixes := expandIndonesianAuditSearchTerms(rawSearch)
+	if len(cats) == 0 && len(prefixes) == 0 {
+		return "(" + baseSQL + ")", baseArgs
+	}
+	parts := []string{baseSQL}
+	args := append([]interface{}{}, baseArgs...)
+	if len(cats) > 0 {
+		parts = append(parts, "LOWER(activity_logs.category) IN ?")
+		args = append(args, cats)
+	}
+	for _, pref := range prefixes {
+		if isPG {
+			parts = append(parts, "activity_logs.action ILIKE ? ESCAPE '\\'")
+		} else {
+			parts = append(parts, "LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\'")
+		}
+		args = append(args, escapeLikePattern(pref)+"%")
+	}
+	return "(" + strings.Join(parts, " OR ") + ")", args
+}
+
 func applyActivityLogFilters(query *gorm.DB, p activityLogFilterParams, includeActorEmailInSearch bool) *gorm.DB {
 	if p.StoreID != nil {
 		query = query.Where("store_id = ?", *p.StoreID)
@@ -200,16 +341,18 @@ func applyActivityLogFilters(query *gorm.DB, p activityLogFilterParams, includeA
 					query = query.Where("(activity_logs.ip_address ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_email ILIKE ? ESCAPE '\\' OR activity_logs.description ILIKE ? ESCAPE '\\' OR "+storeMatchSQL+")",
 						ipPrefixPattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
 				} else {
-					query = query.Where("(activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_name ILIKE ? ESCAPE '\\' OR activity_logs.actor_email ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.description ILIKE ? ESCAPE '\\' OR "+storeMatchSQL+")",
-						likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
+					baseSQL := "activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_name ILIKE ? ESCAPE '\\' OR activity_logs.actor_email ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.description ILIKE ? ESCAPE '\\' OR " + storeMatchSQL
+					fullSQL, fullArgs := appendSemanticAuditClause(baseSQL, []interface{}{likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern}, true, rawSearch)
+					query = query.Where(fullSQL, fullArgs...)
 				}
 			} else {
 				if isIPLike {
 					query = query.Where("(activity_logs.ip_address ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.description ILIKE ? ESCAPE '\\')",
 						ipPrefixPattern, likePattern, likePattern, likePattern)
 				} else {
-					query = query.Where("(activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_name ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.description ILIKE ? ESCAPE '\\')",
-						likePattern, likePattern, likePattern, likePattern)
+					baseSQL := "activity_logs.entity_title ILIKE ? ESCAPE '\\' OR activity_logs.actor_name ILIKE ? ESCAPE '\\' OR activity_logs.action ILIKE ? ESCAPE '\\' OR activity_logs.description ILIKE ? ESCAPE '\\'"
+					fullSQL, fullArgs := appendSemanticAuditClause(baseSQL, []interface{}{likePattern, likePattern, likePattern, likePattern}, true, rawSearch)
+					query = query.Where(fullSQL, fullArgs...)
 				}
 			}
 		} else {
@@ -227,16 +370,18 @@ func applyActivityLogFilters(query *gorm.DB, p activityLogFilterParams, includeA
 					query = query.Where("(LOWER(activity_logs.ip_address) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_email) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\' OR "+storeMatchSQL+")",
 						ipPrefixPattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
 				} else {
-					query = query.Where("(LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_email) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\' OR "+storeMatchSQL+")",
-						likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
+					baseSQL := "LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_email) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\' OR " + storeMatchSQL
+					fullSQL, fullArgs := appendSemanticAuditClause(baseSQL, []interface{}{likePattern, likePattern, likePattern, likePattern, likePattern, likePattern, likePattern}, false, rawSearch)
+					query = query.Where(fullSQL, fullArgs...)
 				}
 			} else {
 				if isIPLike {
 					query = query.Where("(LOWER(activity_logs.ip_address) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\')",
 						ipPrefixPattern, likePattern, likePattern, likePattern)
 				} else {
-					query = query.Where("(LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\')",
-						likePattern, likePattern, likePattern, likePattern)
+					baseSQL := "LOWER(activity_logs.entity_title) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.actor_name) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.action) LIKE LOWER(?) ESCAPE '\\' OR LOWER(activity_logs.description) LIKE LOWER(?) ESCAPE '\\'"
+					fullSQL, fullArgs := appendSemanticAuditClause(baseSQL, []interface{}{likePattern, likePattern, likePattern, likePattern}, false, rawSearch)
+					query = query.Where(fullSQL, fullArgs...)
 				}
 			}
 		}

@@ -840,6 +840,12 @@ func NotifyTelegramModerationDecision(reportNumber, storeTitle, storeSlug, targe
 	case "catalog_reactivated":
 		actionLabel = "Pulihkan Katalog"
 		severity = "info"
+	case "appeal_approved":
+		actionLabel = "Banding Diterima (Pemulihan Katalog)"
+		severity = "info"
+	case "appeal_rejected":
+		actionLabel = "Banding Ditolak"
+		severity = "warning"
 	case "investigating":
 		actionLabel = "Masuk Investigasi"
 		severity = "info"

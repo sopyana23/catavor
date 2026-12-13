@@ -561,6 +561,17 @@ func fetchAudienceDimensions(db *gorm.DB, storeID uint, startDate string) (
 	hourlyHeatmap []HourlyTrafficPoint,
 	campaigns []AudienceDimensionSummary,
 ) {
+	return fetchAudienceDimensionsReconciled(db, storeID, startDate, 0)
+}
+
+func fetchAudienceDimensionsReconciled(db *gorm.DB, storeID uint, startDate string, expectedTotalViews int) (
+	devices []AudienceDimensionSummary,
+	operatingSystems []AudienceDimensionSummary,
+	browsers []AudienceDimensionSummary,
+	locations []AudienceDimensionSummary,
+	hourlyHeatmap []HourlyTrafficPoint,
+	campaigns []AudienceDimensionSummary,
+) {
 	type dimRow struct {
 		DimensionType  string `gorm:"column:dimension_type"`
 		DimensionValue string `gorm:"column:dimension_value"`
@@ -595,57 +606,82 @@ func fetchAudienceDimensions(db *gorm.DB, storeID uint, startDate string) (
 		if val == "" {
 			continue
 		}
+		rowViews := r.Views
+		rowUnique := r.UniqueVisitors
+		if rowViews == 0 && rowUnique > 0 {
+			rowViews = rowUnique
+		}
+		if rowUnique > rowViews {
+			rowUnique = rowViews
+		}
 		switch r.DimensionType {
 		case "device":
 			name := titleizeWords(val)
 			devMap[val] = AudienceDimensionSummary{
 				DimensionValue: val,
 				Name:           name,
-				Views:          r.Views,
-				UniqueVisitors: r.UniqueVisitors,
+				Views:          rowViews,
+				UniqueVisitors: rowUnique,
 				TotalActions:   r.TotalActions,
 			}
-			totalDevViews += r.Views
+			totalDevViews += rowViews
 		case "os":
 			osMap[val] = AudienceDimensionSummary{
 				DimensionValue: val,
 				Name:           val,
-				Views:          r.Views,
-				UniqueVisitors: r.UniqueVisitors,
+				Views:          rowViews,
+				UniqueVisitors: rowUnique,
 				TotalActions:   r.TotalActions,
 			}
-			totalOsViews += r.Views
+			totalOsViews += rowViews
 		case "browser":
 			browserMap[val] = AudienceDimensionSummary{
 				DimensionValue: val,
 				Name:           val,
-				Views:          r.Views,
-				UniqueVisitors: r.UniqueVisitors,
+				Views:          rowViews,
+				UniqueVisitors: rowUnique,
 				TotalActions:   r.TotalActions,
 			}
-			totalBrowserViews += r.Views
+			totalBrowserViews += rowViews
 		case "city":
 			cityMap[val] = AudienceDimensionSummary{
 				DimensionValue: val,
 				Name:           val,
-				Views:          r.Views,
-				UniqueVisitors: r.UniqueVisitors,
+				Views:          rowViews,
+				UniqueVisitors: rowUnique,
 				TotalActions:   r.TotalActions,
 			}
-			totalCityViews += r.Views
+			totalCityViews += rowViews
 		case "hour":
-			hourMap[val] = r.Views
+			hourMap[val] = rowViews
 		case "campaign":
 			campMap[val] = AudienceDimensionSummary{
 				DimensionValue: val,
 				Name:           val,
-				Views:          r.Views,
-				UniqueVisitors: r.UniqueVisitors,
+				Views:          rowViews,
+				UniqueVisitors: rowUnique,
 				TotalActions:   r.TotalActions,
 			}
-			totalCampViews += r.Views
+			totalCampViews += rowViews
 		}
 	}
+
+	reconcileDimensionTotal := func(items map[string]AudienceDimensionSummary, currentTotal int) int {
+		if expectedTotalViews > currentTotal && (currentTotal > 0 || (storeID == 0 && expectedTotalViews > 0)) {
+			diff := expectedTotalViews - currentTotal
+			existing := items["unattributed"]
+			existing.DimensionValue = "unattributed"
+			existing.Name = "Lainnya (Pra-Telemetri)"
+			existing.Views += diff
+			items["unattributed"] = existing
+			return expectedTotalViews
+		}
+		return currentTotal
+	}
+	totalDevViews = reconcileDimensionTotal(devMap, totalDevViews)
+	totalOsViews = reconcileDimensionTotal(osMap, totalOsViews)
+	totalBrowserViews = reconcileDimensionTotal(browserMap, totalBrowserViews)
+	totalCityViews = reconcileDimensionTotal(cityMap, totalCityViews)
 
 	calcPercentAndCTR := func(items map[string]AudienceDimensionSummary, total int) []AudienceDimensionSummary {
 		res := make([]AudienceDimensionSummary, 0, len(items))
@@ -1327,7 +1363,7 @@ func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
 		}
 	}
 
-	devices, operatingSystems, browsers, locations, hourlyHeatmap, campaigns := fetchAudienceDimensions(db, store.ID, startDate)
+	devices, operatingSystems, browsers, locations, hourlyHeatmap, campaigns := fetchAudienceDimensionsReconciled(db, store.ID, startDate, totalStoreViews)
 	var recentVisitors []services.RecentVisitorDTO
 	if telemetrySvc != nil {
 		recentVisitors = telemetrySvc.GetRecentVisitors(store.ID, 30)
@@ -1712,7 +1748,7 @@ func (h *AnalyticsHandler) GetGlobalAnalyticsOverview(c *fiber.Ctx) error {
 		Find(&topStores).Error
 
 	// 3. Global Audience Dimensions (store_id = 0)
-	devices, osList, browsers, locations, hourlyHeatmap, campaigns := fetchAudienceDimensions(db, 0, startDate)
+	devices, osList, browsers, locations, hourlyHeatmap, campaigns := fetchAudienceDimensionsReconciled(db, 0, startDate, int(agg.TotalViews))
 
 	// 4. Real-time Live Global Visitors
 	telemetrySvc := services.GetStoreTelemetryService()

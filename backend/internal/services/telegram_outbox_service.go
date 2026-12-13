@@ -581,7 +581,10 @@ func DispatchTelegramEvent(ev TelegramEventInput) bool {
 		topicID := route.TopicID
 
 		err := eng.db.Transaction(func(tx *gorm.DB) error {
-			if route.DispatchMode == TelegramDispatchSmartDigest && cat != TelegramCatTest && cat != TelegramCatDatabaseBackup {
+			// Bypass smart-digest coalescing for moderation & appeal decisions so enforcement
+			// outcomes always persist as distinct auditable rows (never absorbed under report.created).
+			isExplicitModerationDecision := strings.HasPrefix(ev.EventKey, "moderation.decision.") || strings.HasPrefix(ev.EventKey, "appeal.decision.")
+			if route.DispatchMode == TelegramDispatchSmartDigest && cat != TelegramCatTest && cat != TelegramCatDatabaseBackup && !isExplicitModerationDecision {
 				burstDur := time.Duration(route.BurstWindowSec) * time.Second
 				windowStart := now.Add(-burstDur)
 
