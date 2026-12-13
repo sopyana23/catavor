@@ -208,9 +208,13 @@ export async function request<T = any>(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
+  const methodUpper = String(customOptions.method || 'GET').toUpperCase();
+  const isPublicStorefrontGet = methodUpper === 'GET' && (url.includes('/api/u/') || url.includes('/api/products'));
+
   try {
     const res = await nativeFetch(url, {
       ...customOptions,
+      cache: customOptions.cache || (isPublicStorefrontGet ? 'no-cache' : undefined),
       credentials: customOptions.credentials || 'include',
       headers,
       signal: customOptions.signal || controller.signal

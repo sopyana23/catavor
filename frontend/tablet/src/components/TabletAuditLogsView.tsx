@@ -23,6 +23,7 @@ import {
 import { TabletSegmentedPagination } from './TabletSegmentedPagination';
 import { createAuthFetch } from '../utils/auth';
 import { useModalBackHandler } from '../utils/navigation';
+import { formatAuditActionLabel, formatAuditRoleLabel } from '../../../shared/admin/humanLabels';
 import {
   MERCHANT_AUDIT_CATEGORIES,
   exportAuditLogsFile,
@@ -521,10 +522,10 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span
+                          title={log.action || 'system.log'}
                           style={{
                             fontSize: '0.72rem',
                             fontWeight: 800,
-                            textTransform: 'uppercase',
                             padding: '0.15rem 0.55rem',
                             borderRadius: '4px',
                             backgroundColor: catMeta.bg,
@@ -533,12 +534,12 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
                             letterSpacing: '0.02em'
                           }}
                         >
-                          {log.action}
+                          {formatAuditActionLabel(log.action)}
                         </span>
                         <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                           <User size={13} color="var(--text-muted)" />
                           <strong style={{ color: 'var(--text-primary)' }}>{log.actor_name || 'Sistem'}</strong>
-                          {log.actor_role && log.actor_role !== 'merchant' ? ` (${log.actor_role})` : ''}
+                          {log.actor_role && log.actor_role !== 'merchant' ? ` (${formatAuditRoleLabel(log.actor_role)})` : ''}
                         </span>
                       </div>
                     </div>

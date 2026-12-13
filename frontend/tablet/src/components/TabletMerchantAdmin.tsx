@@ -18,6 +18,7 @@ import {
   type CatalogChooserNotice,
 } from '../../../shared/store/catalogLifecycleSync';
 import {
+  MerchantBannedLockView,
   MerchantComplianceWidget,
   type BannedStoreSummary,
 } from '../../../shared/compliance/MerchantComplianceComponents';
@@ -483,6 +484,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       return true;
     }
   });
+  const [bannedLockStore, setBannedLockStore] = useState<BannedStoreSummary | null>(null);
   const [isFirstTimeLogin, setIsFirstTimeLogin] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const hasNotice = hasPendingCatalogChooserNotice();
@@ -623,8 +625,15 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           const matchedBanned = bannedList.find(
             (b) => String(b?.slug || '').toLowerCase() === cleanMissing.toLowerCase()
           );
+          if (matchedBanned) {
+            setUserStores(remaining);
+            setBannedLockStore(matchedBanned);
+            invalidateStoreProfileCache(cleanMissing);
+            missingStoreRecoveringRef.current = false;
+            return;
+          }
           const lastErr = getLastStoreProfileError(cleanMissing);
-          const isBannedStore = Boolean(matchedBanned || explicitBannedMessage || lastErr?.code === 'STORE_BANNED');
+          const isBannedStore = Boolean(explicitBannedMessage || lastErr?.code === 'STORE_BANNED');
 
           purgeDeletedCatalogClientState({
             deletedSlug: cleanMissing,
@@ -635,13 +644,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           if (isBannedStore) {
             const officialMsg =
               explicitBannedMessage ||
-              (matchedBanned?.official_reason
-                ? `Katalog "${matchedBanned.store_title || cleanMissing}" telah dinonaktifkan permanen oleh Tim Kepatuhan. Alasan: ${matchedBanned.official_reason}`
-                : lastErr?.message || `Profil katalog @${cleanMissing} telah dinonaktifkan permanen oleh Tim Kepatuhan platform.`);
+              lastErr?.message ||
+              `Profil katalog @${cleanMissing} telah dinonaktifkan permanen oleh Tim Kepatuhan platform.`;
             saveCatalogChooserNotice({
               type: 'banned',
               bannedSlug: cleanMissing,
-              title: matchedBanned?.store_title,
               message: officialMsg,
             });
           }
@@ -2367,6 +2374,24 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     };
   }, [notifDebouncedSearch]);
 
+  const notifPrevSlugRef = useRef<string>(storeSlug);
+  useEffect(() => {
+    if (notifPrevSlugRef.current === storeSlug) return;
+    notifPrevSlugRef.current = storeSlug;
+    tabletNotifLastFetchRef.current = null;
+    setNotifications([]);
+    setNotifUnreadCount(0);
+    setSelectedNotif(null);
+    setNotifPage(1);
+    if (storeSlug && token) {
+      void notifSearchLatestRef.current.fetchNotifications(
+        1,
+        notifSearchLatestRef.current.notifFilter,
+        notifDebouncedSearch
+      );
+    }
+  }, [storeSlug, token, notifDebouncedSearch]);
+
   const handleNotifFilterChange = (f: NotificationCategoryFilterKey) => {
     setNotifFilter(f);
     setNotifPage(1);
@@ -3505,6 +3530,27 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   if (prevStoreSlugForSuspended !== storeSlug) {
     setPrevStoreSlugForSuspended(storeSlug);
     setSuspendedViewMode('summary');
+  }
+
+  const activeBannedLockStore =
+    bannedLockStore ||
+    (storeSlug
+      ? bannedStores.find((b) => String(b?.slug || '').toLowerCase() === String(storeSlug).toLowerCase()) || null
+      : null);
+
+  if (activeBannedLockStore) {
+    return (
+      <MerchantBannedLockView
+        store={activeBannedLockStore}
+        device="tablet"
+        isDark={isDarkAdmin}
+        hasOtherStores={userStores.length > 0}
+        onBackToCatalogs={() => {
+          setBannedLockStore(null);
+          window.location.assign(appendViewParam('/catalogs'));
+        }}
+      />
+    );
   }
 
   if (isStoreSuspended) {

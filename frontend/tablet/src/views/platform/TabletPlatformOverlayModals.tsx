@@ -952,6 +952,7 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                 style={{
                   width: '100%',
                   maxWidth: '520px',
+                  maxHeight: 'min(90dvh, 760px)',
                   backgroundColor: 'var(--bg-card)',
                   borderRadius: '1rem',
                   border: '1px solid var(--border-light)',
@@ -964,11 +965,12 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
               >
                 {/* Modal Header */}
                 <div style={{
-                  padding: '1.25rem 1.5rem',
+                  padding: '1.1rem 1.5rem',
                   borderBottom: '1px solid var(--border-light)',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between'
+                  justifyContent: 'space-between',
+                  flexShrink: 0
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1004,7 +1006,8 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                 </div>
 
                 {/* Modal Form */}
-                <form onSubmit={handleSaveCoupon} style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <form onSubmit={handleSaveCoupon} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1, overflow: 'hidden' }}>
+                  <div style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto', minHeight: 0, flex: 1, overscrollBehavior: 'contain' }}>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.35rem' }}>
                       Kode Kupon (Wajib Huruf Besar/Angka) *
@@ -1224,9 +1227,10 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                       <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Kupon dapat langsung digunakan saat checkout toko.</span>
                     </div>
                   </label>
+                  </div>
 
-                  {/* Modal Actions */}
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.5rem' }}>
+                  {/* Persistent Modal Actions */}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', padding: '0.9rem 1.5rem', borderTop: '1px solid var(--border-light)', flexShrink: 0, backgroundColor: 'var(--bg-card)' }}>
                     <button
                       type="button"
                       onClick={() => setShowCouponModal(false)}

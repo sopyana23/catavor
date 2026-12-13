@@ -84,6 +84,7 @@ export async function fetchAdminBroadcasts(
 
   const res = await fetch(`/api/admin/notifications?${params.toString()}`, {
     credentials: 'include',
+    cache: 'no-store',
     headers: buildAuthHeaders(token),
   });
   if (!res.ok) {

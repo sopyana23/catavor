@@ -157,6 +157,27 @@ const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
     );
   }, [notifDebouncedSearch]);
 
+  // Reset stale notifications immediately when switching active catalog slug
+  const prevNotifStoreSlugRef = useRef<string | null>(storeSlug || null);
+  useEffect(() => {
+    const normalizedNext = storeSlug || null;
+    if (prevNotifStoreSlugRef.current === normalizedNext) return;
+    prevNotifStoreSlugRef.current = normalizedNext;
+    ctxFwdRef.current.ctx.setNotifications([]);
+    ctxFwdRef.current.ctx.setSelectedNotification?.(null);
+    setNotifUnreadCount(0);
+    setNotifPage(1);
+    setNotifHasMore(false);
+    if (normalizedNext) {
+      void latestNotifSyncRef.current.fetchNotificationsFromBackend(
+        1,
+        false,
+        latestNotifSyncRef.current.notifCategoryFilter,
+        notifDebouncedSearch
+      );
+    }
+  }, [storeSlug, notifDebouncedSearch]);
+
   const handleMarkAsRead = useCallback(async (notifId: string | number) => {
     const { ctx: c, fwdRef: f } = ctxFwdRef.current;
     let prevListSnapshot: any[] = [];

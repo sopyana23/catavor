@@ -33,7 +33,7 @@ const SubscriptionModal = React.lazy(() => import('../components/SubscriptionMod
 
 const UnifiedShareModal = React.lazy(() => import('../../../shared/share/UnifiedShareModal').then(m => ({ default: m.UnifiedShareModal })))
 import type { UserStoreSummary, ItemCategoryType, Fauna, ShopSettings } from '../constants/catalogCoreDefaults';
-import type { BannedStoreSummary } from '../../../shared/compliance/MerchantComplianceComponents';
+import { MerchantBannedLockView, type BannedStoreSummary } from '../../../shared/compliance/MerchantComplianceComponents';
 
 export interface CatalogMetricsData {
   total_items: number;
@@ -2911,6 +2911,18 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               totalCatalogItemsCount={totalCatalogItemsCount}
             />
           </React.Suspense>
+        ) : view === 'admin' && Boolean(token) && Boolean(storeSlug) && bannedStores.some((bs) => String(bs.slug || '').toLowerCase() === String(storeSlug || '').toLowerCase()) ? (
+          <MerchantBannedLockView
+            store={bannedStores.find((bs) => String(bs.slug || '').toLowerCase() === String(storeSlug || '').toLowerCase())!}
+            device="desktop"
+            isDark={themeMode === 'dark'}
+            hasOtherStores={userStores.length > 0}
+            onBackToCatalogs={() => {
+              setStoreSlug(null);
+              window.history.pushState({}, '', '/catalogs');
+              setShowStoreSwitcherModal(true);
+            }}
+          />
         ) : view === 'admin' ? (
           <React.Suspense fallback={desktopLoadingGateNode}>
             <DesktopMerchantAdminView

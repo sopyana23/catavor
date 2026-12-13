@@ -73,7 +73,7 @@ import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive 
 
 import { createInitialTypeDrafts, type MultiTypeDraftBuffer } from '../utils/catalogDraftBuffer'
 
-import type { BannedStoreSummary } from '../../../shared/compliance/MerchantComplianceComponents'
+import { MerchantBannedLockView, type BannedStoreSummary } from '../../../shared/compliance/MerchantComplianceComponents'
 import { type UserStoreSummary, isCatalogChooserRoute, isPlatformAdminPathname, checkIsStoreSuspended, getSuspensionCaseId, getFastStoreLogo, isTokenExpired, type ShopSettings, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, getInitialCrudForm, type Fauna, parseWAContacts, getStorefrontDefaultWA } from '../utils/mobileAppConstants'
 
 import { lazyWithRetry } from '../../../shared/feedback/lazyWithRetry'
@@ -3735,6 +3735,18 @@ return (
         <React.Suspense fallback={<MobileSplashGate ctx={appViewCtx} />}>
           <MobileProductTypeSelectorView ctx={appViewCtx} />
         </React.Suspense>
+      ) : activeTab === 'admin' && Boolean(token) && Boolean(storeSlug) && bannedStores.some((bs) => String(bs.slug || '').toLowerCase() === String(storeSlug || '').toLowerCase()) ? (
+        <MerchantBannedLockView
+          store={bannedStores.find((bs) => String(bs.slug || '').toLowerCase() === String(storeSlug || '').toLowerCase())!}
+          device="mobile"
+          isDark={isDarkAdmin}
+          hasOtherStores={userStores.length > 0}
+          onBackToCatalogs={() => {
+            setStoreSlug(null);
+            window.history.pushState({ chooser: true }, '', appendViewParam('/catalogs'));
+            setShowStoreSwitcherModal(true);
+          }}
+        />
       ) : (
         <React.Suspense fallback={<MobileSplashGate ctx={appViewCtx} />}>
           <MobileStorefrontAppShell ctx={appViewCtx} />

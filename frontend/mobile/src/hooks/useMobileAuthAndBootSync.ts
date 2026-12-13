@@ -245,10 +245,36 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     }
   };
 
-  // Dedicated Store Banned Eviction Handler (Evicts active banned catalog profile immediately to Catalog Chooser)
+  // Dedicated Store Banned Eviction Handler (Shows dedicated explanation lock page when viewing /:bannedSlug/admin, else evicts to Catalog Chooser)
   const handleStoreBannedEviction = (bannedSlug?: string, customMessage?: string) => {
     const slugToEvict = (bannedSlug || storeSlug || getStoreSlug() || '').toLowerCase();
     const message = customMessage || `Profil katalog '${slugToEvict}' telah dinonaktifkan secara permanen karena pelanggaran pedoman platform. Anda dapat beralih ke profil katalog Anda yang lain di bawah ini.`;
+    const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+    const isViewingBannedAdmin = Boolean(
+      slugToEvict && (curPath.startsWith(`/${slugToEvict}/admin`) || (activeTab === 'admin' && String(storeSlug || '').toLowerCase() === slugToEvict))
+    );
+
+    if (isViewingBannedAdmin) {
+      ctx.setBannedStores?.((prev: any[]) => {
+        const list = Array.isArray(prev) ? prev : [];
+        if (list.some((bs: any) => String(bs?.slug || '').toLowerCase() === slugToEvict)) return list;
+        return [
+          ...list,
+          {
+            slug: slugToEvict,
+            store_title: slugToEvict,
+            official_reason: message,
+          },
+        ];
+      });
+      setError(null);
+      setStoreSlug(slugToEvict);
+      setView('tabs');
+      setActiveTab('admin');
+      setShowStoreSwitcherModal(false);
+      fetchMyStores();
+      return;
+    }
 
     showToast(message, 'error');
     setStoreChooserComplianceAlert({
@@ -623,11 +649,27 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
               });
               localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
 
+              if (Array.isArray(data.banned_stores)) {
+                c.setBannedStores?.(data.banned_stores);
+                try {
+                  localStorage.setItem('catavor_banned_stores', JSON.stringify(data.banned_stores));
+                } catch { }
+              }
+              if (typeof data.can_create_store === 'boolean') {
+                c.setCanCreateStore?.(data.can_create_store);
+                try {
+                  localStorage.setItem('catavor_can_create_store', data.can_create_store ? 'true' : 'false');
+                } catch { }
+              }
+
               // Active store eviction check: If current active store was banned/removed
               const activeSlug = (c.storeSlugRef.current || resolveActiveStoreSlug() || c.getStoreSlug() || '').toLowerCase();
               if (activeSlug && !c.isReservedStoreSlug(activeSlug)) {
                 const stillExists = data.stores.some((s: any) => s.slug?.toLowerCase() === activeSlug);
-                if (!stillExists) {
+                const isKnownBanned = Array.isArray(data.banned_stores) && data.banned_stores.some((bs: any) => String(bs?.slug || '').toLowerCase() === activeSlug);
+                const curPathNow = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+                const viewingBannedAdmin = isKnownBanned && (curPathNow.startsWith(`/${activeSlug}/admin`) || c.activeTab === 'admin');
+                if (!stillExists && !viewingBannedAdmin) {
                   h.handleStoreBannedEviction(activeSlug);
                   return;
                 }
@@ -1070,15 +1112,50 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
           const vData = await verifyRes.json().catch(() => ({}));
           if (vData?.success && !isPlatformAdmin(vData?.user)) {
             const remaining = Array.isArray(vData.stores) ? vData.stores : [];
+            const bannedList = Array.isArray(vData.banned_stores) ? vData.banned_stores : [];
+            const matchedBanned = bannedList.find(
+              (bs: any) => String(bs?.slug || '').toLowerCase() === String(missingSlug || '').toLowerCase()
+            );
+            apiClient.invalidate();
+            invalidateStoreProfileCache(missingSlug);
+            setUserStores(remaining);
+            if (Array.isArray(vData.banned_stores)) {
+              ctx.setBannedStores?.(vData.banned_stores);
+              try {
+                localStorage.setItem('catavor_banned_stores', JSON.stringify(vData.banned_stores));
+              } catch { }
+            }
+            if (typeof vData.can_create_store === 'boolean') {
+              ctx.setCanCreateStore?.(vData.can_create_store);
+              try {
+                localStorage.setItem('catavor_can_create_store', vData.can_create_store ? 'true' : 'false');
+              } catch { }
+            }
+            if (matchedBanned) {
+              if (vData.user) {
+                setAdminUser({ ...vData.user, store_slug: matchedBanned.slug, stores: remaining });
+              }
+              setError(null);
+              setFaunas([]);
+              setServerAdminItems?.(null);
+              setServerCatalogItems?.([]);
+              setSelectedFauna(null);
+              setIsDetailActive(false);
+              mobileLastLoadedSlugRef.current = String(matchedBanned.slug || '').toLowerCase();
+              setStoreSlug(matchedBanned.slug);
+              setPortalTab('home');
+              setView('tabs');
+              setActiveTab('admin');
+              setShowStoreSwitcherModal(false);
+              setLoading(false);
+              return true;
+            }
             const notice = purgeDeletedCatalogClientState({
               deletedSlug: missingSlug,
               remainingStores: remaining,
               userId: vData?.user?.id || adminUser?.id,
               reason: 'not_found',
             });
-            apiClient.invalidate();
-            invalidateStoreProfileCache(missingSlug);
-            setUserStores(remaining);
             if (vData.user) {
               setAdminUser({ ...vData.user, store_slug: '', stores: remaining });
             }

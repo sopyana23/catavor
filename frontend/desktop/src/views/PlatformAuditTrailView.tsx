@@ -412,6 +412,11 @@ export const PlatformAuditTrailView: React.FC<PlatformAuditTrailViewProps> = ({
                         catBg = isDark ? 'rgba(2, 132, 199, 0.18)' : '#e0f2fe';
                         catIcon = TrendingUp;
                         catLabel = 'Riset Pasar';
+                      } else if (cat === 'settings') {
+                        catColor = isDark ? '#a5b4fc' : '#4338ca';
+                        catBg = isDark ? 'rgba(99, 102, 241, 0.18)' : '#e0e7ff';
+                        catIcon = Activity;
+                        catLabel = 'Pengaturan';
                       } else if (cat === 'system') {
                         catColor = isDark ? '#67e8f9' : '#0e7490';
                         catBg = isDark ? 'rgba(6, 182, 212, 0.18)' : '#cffafe';

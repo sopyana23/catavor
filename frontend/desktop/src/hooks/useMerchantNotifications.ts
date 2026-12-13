@@ -197,6 +197,21 @@ export function useMerchantNotifications(ctx: {
         });
       } catch {}
     }, [storeSlug]);
+  const prevNotifStoreSlugRef = useRef<string>(String(storeSlug || '').toLowerCase());
+  useEffect(() => {
+    const nextSlug = String(storeSlug || '').toLowerCase();
+    if (prevNotifStoreSlugRef.current === nextSlug) return;
+    prevNotifStoreSlugRef.current = nextSlug;
+    // Clear stale cross-catalog notifications immediately when switching stores (QA #2)
+    setPopoverNotifications([]);
+    setNotifications([]);
+    setNotifUnreadCount(0);
+    setNotifPage(1);
+    if (nextSlug && (getClientSessionMarker() || localStorage.getItem('catavor_user'))) {
+      void notifLatestRef.current.fetchNotificationsFromBackend(1, false, 'all', '');
+    }
+  }, [storeSlug]);
+
   const handleMarkAllAsRead = useCallback(async () => {
       const { runHandleMarkAllAsRead } = await import('../actions/desktopDeferredActions');
       const { ctx: latestCtx, fwdRef: latestFwdRef } = notifLatestRef.current;

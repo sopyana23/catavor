@@ -1875,7 +1875,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         }
 
         if (append) {
-          setTickets(prev => [...prev, ...mappedData]);
+          setTickets(prev => {
+            const seen = new Set(prev.map((x: any) => String(x.id)));
+            return [...prev, ...mappedData.filter((x: any) => !seen.has(String(x.id)))];
+          });
         } else {
           setTickets(mappedData);
         }
@@ -3572,7 +3575,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  if (activeTriageFilter !== 'all' && supportTriageStatusOptions.length > 0) {
+  if (activeTriageFilter !== 'all' && activeTriageFilter !== 'open' && supportTriageStatusOptions.length > 0) {
     if (!supportTriageStatusOptions.some(opt => opt.value === activeTriageFilter)) {
       if (ticketPriorityFilter === 'urgent') {
         setTicketPriorityFilter('all');

@@ -376,58 +376,59 @@ export type MerchantNotificationBucket = 'security' | 'support' | 'billing' | 's
 export function classifyMerchantNotificationBucket(item: any): MerchantNotificationBucket {
   if (!item) return 'system';
   const norm = normalizeNotification(item);
-  const catUpper = String(item.category || norm.category || '').toUpperCase().trim();
+  const rawCatUpper = String(item.category || '').toUpperCase().trim();
+  const normCatUpper = String(norm.category || '').toUpperCase().trim();
   const titleLower = String(item.title || norm.title || '').toLowerCase();
   const subTabLower = String(item.link_sub_tab || norm.subTab || '').toLowerCase().trim();
   const typeLower = String(item.type || norm.type || '').toLowerCase();
 
-  // 1. Evaluasi kategori eksplisit TERLEBIH DULU agar 100% identik dengan backend classifyMerchantNotificationBucket (QA #18)
+  // 1. Evaluasi kategori eksplisit non-generik terlebih dahulu agar 100% identik dengan backend classifyMerchantNotificationBucket (QA #2/#18)
   if (
-    catUpper === 'KEAMANAN' ||
-    catUpper === 'MODERASI' ||
-    catUpper === 'KEPATUHAN' ||
-    catUpper === 'SUSPEND' ||
-    catUpper === 'PERBAIKAN' ||
-    catUpper === 'PERINGATAN' ||
-    catUpper === 'PEMULIHAN' ||
-    catUpper === 'PEMULIHAN AKUN' ||
-    catUpper === 'BAHAYA' ||
-    catUpper === 'DANGER'
+    rawCatUpper === 'KEAMANAN' ||
+    rawCatUpper === 'MODERASI' ||
+    rawCatUpper === 'KEPATUHAN' ||
+    rawCatUpper === 'SUSPEND' ||
+    rawCatUpper === 'PERBAIKAN' ||
+    rawCatUpper === 'PERINGATAN' ||
+    rawCatUpper === 'PEMULIHAN' ||
+    rawCatUpper === 'PEMULIHAN AKUN' ||
+    rawCatUpper === 'BAHAYA' ||
+    rawCatUpper === 'DANGER'
   ) {
     return 'security';
   }
 
   if (
-    catUpper === 'BANTUAN' ||
-    catUpper === 'BANTUAN CS' ||
-    catUpper === 'TIKET' ||
-    catUpper === 'DUKUNGAN'
+    rawCatUpper === 'BANTUAN' ||
+    rawCatUpper === 'BANTUAN CS' ||
+    rawCatUpper === 'TIKET' ||
+    rawCatUpper === 'DUKUNGAN'
   ) {
     return 'support';
   }
 
   if (
-    catUpper === 'TAGIHAN' ||
-    catUpper === 'KEUANGAN' ||
-    catUpper === 'PEMBAYARAN' ||
-    catUpper === 'LANGGANAN'
+    rawCatUpper === 'TAGIHAN' ||
+    rawCatUpper === 'KEUANGAN' ||
+    rawCatUpper === 'PEMBAYARAN' ||
+    rawCatUpper === 'LANGGANAN'
   ) {
     return 'billing';
   }
 
   if (
-    catUpper === 'PANDUAN' ||
-    catUpper === 'PENGUMUMAN' ||
-    catUpper === 'PROMOSI' ||
-    catUpper === 'INVENTARIS' ||
-    catUpper === 'SISTEM' ||
-    catUpper === 'PEMELIHARAAN'
+    rawCatUpper === 'PANDUAN' ||
+    rawCatUpper === 'PENGUMUMAN' ||
+    rawCatUpper === 'PROMOSI' ||
+    rawCatUpper === 'INVENTARIS' ||
+    rawCatUpper === 'PEMELIHARAAN'
   ) {
     return 'system';
   }
 
-  // 2. Fallback berbasis sinyal terstruktur saat kategori kosong atau non-standar
+  // 2. Untuk kategori generik lama "SISTEM" atau kosong, selaraskan dengan hasil normalizeNotification & sinyal tiket/moderasi
   if (
+    norm.isModerationNotif ||
     typeLower === 'danger' ||
     typeLower === 'warning' ||
     titleLower.includes('keamanan') ||
@@ -444,12 +445,16 @@ export function classifyMerchantNotificationBucket(item: any): MerchantNotificat
   }
 
   if (
+    norm.isTicketNotif ||
+    normCatUpper === 'BANTUAN CS' ||
+    normCatUpper === 'BANTUAN' ||
     typeLower === 'ticket' ||
     subTabLower === 'help' ||
     subTabLower === 'support' ||
     titleLower.includes('cs catavor') ||
     titleLower.includes('tiket') ||
-    titleLower.includes('balasan baru')
+    titleLower.includes('balasan baru') ||
+    titleLower.includes('#tck-')
   ) {
     return 'support';
   }

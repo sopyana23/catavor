@@ -471,7 +471,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
             <button
               type="button"
               disabled={ticketsLoading}
-              onClick={() => fetchTickets(ticketsPagination.page, true, ticketsPagination.limit)}
+              onClick={() => fetchTickets(ticketsPagination.page, false, ticketsPagination.limit)}
               style={{
                 padding: '0.45rem 0.85rem',
                 borderRadius: '0.58rem',
@@ -625,7 +625,7 @@ export const PlatformSupportHelpdeskView: React.FC<PlatformSupportHelpdeskViewPr
               >
                 {[
                   { id: 'all', label: `Semua (${totalTicketsCount})` },
-                  { id: 'open', label: `Baru (${actionRequiredTicketsCount})` },
+                  { id: 'action_required', label: `Baru (${actionRequiredTicketsCount})` },
                   { id: 'in_progress', label: `Proses (${inProgressTicketsCount})` },
                   { id: 'resolved', label: `Selesai (${resolvedTicketsCount})` },
                 ].map((tab) => {

@@ -1199,7 +1199,12 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
         setSelectedDetail(isTabletSplit ? res.notification : null);
         setIdempotencyKey(newIdempotencyKey());
         pushBroadcastUrl('list', null);
+        if (res.notification) {
+          setItems((prev) => [res.notification, ...prev.filter((x) => x.id !== res.notification.id)]);
+          setTotalItems((prev) => prev + 1);
+        }
       }
+      setPage(1);
       await loadBroadcasts(1, true);
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Gagal menyimpan siaran', 'error');

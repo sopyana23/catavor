@@ -712,8 +712,9 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                   style={{
                     width: '100%',
                     aspectRatio: '1 / 1',
-                    objectFit: 'cover',
-                    objectPosition: resolveGalleryImageFocus(selectedFauna, currentImgIdx),
+                    objectFit: 'contain',
+                    objectPosition: 'center',
+                    backgroundColor: 'var(--bg-deep)',
                     display: 'block',
                     cursor: 'zoom-in',
                     transform: detailDragOffset !== 0 ? `translateX(${detailDragOffset}px)` : 'none',

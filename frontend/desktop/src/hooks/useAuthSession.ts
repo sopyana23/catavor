@@ -310,7 +310,7 @@ export function useAuthSession(ctx: {
     };
   const handleStoreBannedEviction = async (bannedSlug?: string, customMessage?: string) => {
       const { runHandleStoreBannedEviction } = await import('../actions/desktopDeferredActions');
-      return runHandleStoreBannedEviction(bannedSlug, customMessage, { fetchMyStores, getStoreSlug, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, showToast, storeSlug });
+      return runHandleStoreBannedEviction(bannedSlug, customMessage, { fetchMyStores, getStoreSlug, setBannedStores, setError, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setView, showToast, storeSlug, view });
     };
   const checkAuthResponse = (res: Response, data?: any) => {
       if (res.status === 403 && data?.code === 'STORE_BANNED_SWITCH_REQUIRED') {
@@ -1097,13 +1097,10 @@ export function useAuthSession(ctx: {
             const vData = await verifyRes.json().catch(() => ({}));
             if (vData?.success && !isPlatformAdmin(vData?.user)) {
               const remaining = Array.isArray(vData.stores) ? vData.stores : [];
-              const reason: 'not_found' | 'deleted' = errCode === 'STORE_BANNED' ? 'not_found' : 'not_found';
-              const notice = purgeDeletedCatalogClientState({
-                deletedSlug: missingSlug,
-                remainingStores: remaining,
-                userId: vData?.user?.id || adminUser?.id,
-                reason,
-              });
+              const bannedList = Array.isArray(vData.banned_stores) ? vData.banned_stores : [];
+              const matchedBanned = bannedList.find(
+                (bs: any) => String(bs?.slug || '').toLowerCase() === String(missingSlug || '').toLowerCase()
+              );
               apiClient.invalidate();
               invalidateStoreProfileCache(missingSlug);
               setUserStores(remaining);
@@ -1119,6 +1116,31 @@ export function useAuthSession(ctx: {
                   localStorage.setItem('catavor_can_create_store', vData.can_create_store ? 'true' : 'false');
                 } catch {}
               }
+              if (matchedBanned) {
+                if (vData.user) {
+                  setAdminUser({ ...vData.user, store_slug: matchedBanned.slug, stores: remaining });
+                }
+                setError(null);
+                setFaunas([]);
+                fwdRef.current?.setServerAdminItems?.([]);
+                fwdRef.current?.setServerCatalogItems?.([]);
+                ctx.setSelectedFauna(null);
+                ctx.setIsDetailActive(false);
+                desktopLastLoadedSlugRef.current = String(matchedBanned.slug || '').toLowerCase();
+                setStoreSlug(matchedBanned.slug);
+                setView('admin');
+                setShowStoreSwitcherModal(false);
+                setLoading(false);
+                setIsAppInitializing(false);
+                return true;
+              }
+              const reason: 'not_found' | 'deleted' = errCode === 'STORE_BANNED' ? 'not_found' : 'not_found';
+              const notice = purgeDeletedCatalogClientState({
+                deletedSlug: missingSlug,
+                remainingStores: remaining,
+                userId: vData?.user?.id || adminUser?.id,
+                reason,
+              });
               if (vData.user) {
                 setAdminUser({ ...vData.user, store_slug: '', stores: remaining });
               }

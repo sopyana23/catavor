@@ -563,7 +563,10 @@ export async function runHandleSettingsSave(
     if (validation.firstErrorKey) {
       setTimeout(() => focusFieldByKey(validation.firstErrorKey!, document), 60);
     }
-    ctx.showToast('Mohon periksa kembali kolom pengaturan yang masih kosong atau tidak valid.', 'error');
+    const specificMsg =
+      (validation.firstErrorKey && validation.errors[validation.firstErrorKey]) ||
+      'Mohon periksa kembali kolom pengaturan yang masih kosong atau tidak valid.';
+    ctx.showToast(specificMsg, 'error');
     return;
   }
   ctx.setSettingsFieldErrors({});
@@ -3794,11 +3797,36 @@ export async function runHandleAccountBanned(msg: any | undefined, ctx: any) {
 }
 
 export async function runHandleStoreBannedEviction(bannedSlug: string | undefined, customMessage: string | undefined, ctx: any) {
-  const { fetchMyStores, getStoreSlug, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, showToast, storeSlug } = ctx;
+  const { fetchMyStores, getStoreSlug, setBannedStores, setError, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setView, showToast, storeSlug, view } = ctx;
 
       const slugToEvict = (bannedSlug || storeSlug || getStoreSlug() || '').toLowerCase();
       const message = customMessage || `Profil katalog '${slugToEvict}' telah dinonaktifkan secara permanen karena pelanggaran pedoman platform. Anda dapat beralih ke profil katalog Anda yang lain di bawah ini.`;
-  
+      const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+      const isViewingBannedAdmin = Boolean(
+        slugToEvict && (curPath.startsWith(`/${slugToEvict}/admin`) || (view === 'admin' && String(storeSlug || '').toLowerCase() === slugToEvict))
+      );
+
+      if (isViewingBannedAdmin) {
+        setBannedStores?.((prev: any[]) => {
+          const list = Array.isArray(prev) ? prev : [];
+          if (list.some((bs: any) => String(bs?.slug || '').toLowerCase() === slugToEvict)) return list;
+          return [
+            ...list,
+            {
+              slug: slugToEvict,
+              store_title: slugToEvict,
+              official_reason: message,
+            },
+          ];
+        });
+        setError?.(null);
+        setStoreSlug(slugToEvict);
+        setView?.('admin');
+        setShowStoreSwitcherModal(false);
+        fetchMyStores();
+        return;
+      }
+
       showToast(message, 'error');
       setStoreChooserComplianceAlert({
         type: 'banned',

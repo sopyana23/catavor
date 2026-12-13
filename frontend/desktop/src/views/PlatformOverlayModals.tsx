@@ -3025,6 +3025,7 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
             style={{
             width: '100%',
             maxWidth: '520px',
+            maxHeight: 'min(90dvh, 760px)',
             backgroundColor: theme.surface,
             borderRadius: '1.25rem',
             border: `1px solid ${theme.border}`,
@@ -3035,12 +3036,13 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
           }}>
             {/* Modal Header */}
             <div style={{
-              padding: '1.25rem 1.5rem',
+              padding: '1.1rem 1.5rem',
               borderBottom: `1px solid ${theme.border}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: theme.cardAlt
+              backgroundColor: theme.cardAlt,
+              flexShrink: 0
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <div style={{
@@ -3084,7 +3086,8 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
             </div>
 
             {/* Modal Body Form */}
-            <form onSubmit={handleSaveCoupon} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            <form onSubmit={handleSaveCoupon} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1, overflow: 'hidden' }}>
+              <div style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto', minHeight: 0, flex: 1, overscrollBehavior: 'contain' }}>
               <div>
                 <label style={{ fontSize: '0.78rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
                   Kode Kupon <span style={{ color: '#ef4444' }}>*</span>
@@ -3295,9 +3298,10 @@ export const PlatformOverlayModals: React.FC<PlatformOverlayModalsProps> = ({
                   Aktifkan kupon ini langsung di sistem pendaftaran &amp; langganan
                 </label>
               </div>
+              </div>
 
-              {/* Modal Footer Buttons */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.65rem', borderTop: `1px solid ${theme.border}`, paddingTop: '1rem', marginTop: '0.5rem' }}>
+              {/* Persistent Modal Footer Buttons */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.65rem', borderTop: `1px solid ${theme.border}`, padding: '0.9rem 1.5rem', flexShrink: 0, backgroundColor: theme.cardAlt }}>
                 <button
                   type="button"
                   onClick={() => setShowCouponModal(false)}

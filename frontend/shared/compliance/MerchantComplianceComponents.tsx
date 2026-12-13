@@ -904,3 +904,236 @@ export const MerchantSuspendTimelineCard: React.FC<{
     </div>
   );
 };
+
+/**
+ * Dedicated full-page read-only Banned Explanation & Objection Lock View rendered directly on /:bannedSlug/admin (QA #3/#4).
+ * Prevents silent generic redirects when an owner visits their permanently banned catalog dashboard.
+ */
+export const MerchantBannedLockView: React.FC<{
+  store: BannedStoreSummary;
+  device: 'desktop' | 'tablet' | 'mobile';
+  isDark?: boolean;
+  hasOtherStores?: boolean;
+  onBackToCatalogs: () => void;
+}> = ({ store, device, isDark = false, hasOtherStores = false, onBackToCatalogs }) => {
+  const isMobile = device === 'mobile';
+  const appealEmail = store.appeal_email || 'hello@catavor.com';
+  const mailtoHref = `mailto:${encodeURIComponent(appealEmail)}?subject=${encodeURIComponent(
+    `Keberatan Resmi Katalog @${store.slug}${store.case_number ? ` (#${store.case_number})` : ''}`
+  )}`;
+
+  const surfaceBg = isDark ? '#0f172a' : '#ffffff';
+  const pageBg = isDark ? '#020617' : '#f8fafc';
+  const cardBg = isDark ? 'rgba(30, 41, 59, 0.72)' : '#f8fafc';
+  const border = isDark ? 'rgba(148, 163, 184, 0.22)' : '#e2e8f0';
+  const textPrimary = isDark ? '#f8fafc' : '#0f172a';
+  const textSecondary = isDark ? '#94a3b8' : '#475569';
+
+  return (
+    <div
+      data-testid="merchant-banned-lock-view"
+      style={{
+        minHeight: '100dvh',
+        backgroundColor: pageBg,
+        color: textPrimary,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: isMobile ? '1rem 0.85rem calc(24px + env(safe-area-inset-bottom, 0px))' : '2rem 1.25rem',
+        boxSizing: 'border-box',
+      }}
+    >
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '640px',
+          backgroundColor: surfaceBg,
+          border: `1px solid ${border}`,
+          borderRadius: isMobile ? '1.15rem' : '1.25rem',
+          boxShadow: isDark ? '0 24px 60px rgba(0,0,0,0.45)' : '0 20px 50px rgba(15, 23, 42, 0.08)',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <div
+          style={{
+            padding: isMobile ? '1.1rem 1rem' : '1.35rem 1.5rem',
+            borderBottom: `1px solid ${border}`,
+            backgroundColor: isDark ? 'rgba(225, 29, 72, 0.09)' : '#fff1f2',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.85rem',
+          }}
+        >
+          <div
+            style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '0.85rem',
+              backgroundColor: 'rgba(225, 29, 72, 0.16)',
+              color: '#e11d48',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Ban size={22} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                letterSpacing: '0.07em',
+                color: '#e11d48',
+                textTransform: 'uppercase',
+              }}
+            >
+              DIBLOKIR PERMANEN
+            </span>
+            <h1 style={{ margin: '0.15rem 0 0', fontSize: isMobile ? '1.05rem' : '1.2rem', fontWeight: 800, color: textPrimary }}>
+              {store.store_title || store.slug} (@{store.slug})
+            </h1>
+            <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: textSecondary }}>
+              Dashboard dan etalase publik katalog ini telah dinonaktifkan secara permanen oleh Tim Kepatuhan Catavor.
+            </p>
+          </div>
+        </div>
+
+        <div style={{ padding: isMobile ? '1rem' : '1.4rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div
+            style={{
+              padding: '0.95rem 1.05rem',
+              borderRadius: '0.85rem',
+              backgroundColor: cardBg,
+              border: `1px solid ${border}`,
+              display: 'grid',
+              gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+              gap: '0.75rem',
+              fontSize: '0.82rem',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.72rem', color: textSecondary }}>Nomor Kasus</div>
+              <div style={{ fontWeight: 800, color: textPrimary, fontFamily: 'monospace', marginTop: '2px' }}>
+                {store.case_number ? `#${store.case_number}` : 'Keputusan Sistem'}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: '0.72rem', color: textSecondary }}>Tanggal Penonaktifan</div>
+              <div style={{ fontWeight: 700, color: textPrimary, marginTop: '2px' }}>
+                {formatWibDateShort(store.banned_at)}
+              </div>
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <div style={{ fontSize: '0.72rem', color: textSecondary }}>Kategori Pelanggaran</div>
+              <div style={{ fontWeight: 800, color: '#e11d48', marginTop: '2px' }}>
+                {store.reason_label || 'Pelanggaran berat pedoman komunitas'}
+              </div>
+            </div>
+            {store.official_reason && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <div style={{ fontSize: '0.72rem', color: textSecondary }}>Alasan Resmi Tim Kepatuhan</div>
+                <div style={{ color: textPrimary, marginTop: '4px', lineHeight: 1.55 }}>{store.official_reason}</div>
+              </div>
+            )}
+          </div>
+
+          <div
+            style={{
+              padding: '0.95rem 1.05rem',
+              borderRadius: '0.85rem',
+              backgroundColor: isDark ? 'rgba(245, 158, 11, 0.1)' : '#fffbeb',
+              border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.28)' : '#fde68a'}`,
+              fontSize: '0.8rem',
+              lineHeight: 1.55,
+            }}
+          >
+            <strong style={{ display: 'block', marginBottom: '0.35rem', color: isDark ? '#fbbf24' : '#92400e' }}>
+              Dampak pada Data, Slug, Paket &amp; Pembuatan Katalog Baru
+            </strong>
+            <ul style={{ margin: 0, paddingLeft: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.28rem', color: textSecondary }}>
+              <li>Etalase publik dinonaktifkan permanen dan alamat slug <strong>@{store.slug}</strong> dikunci permanen.</li>
+              <li>Paket langganan ({store.plan || 'free'}) untuk katalog ini dihentikan otomatis.</li>
+              <li>Pembuatan katalog baru pada akun ini diblokir selama tercatat memiliki pemblokiran permanen.</li>
+              <li>Salinan keputusan resmi telah dikirimkan ke email akun Anda dan data bukti disimpan dalam retensi audit 90 hari.</li>
+            </ul>
+          </div>
+
+          <div
+            style={{
+              padding: '0.95rem 1.05rem',
+              borderRadius: '0.85rem',
+              backgroundColor: isDark ? 'rgba(37, 99, 235, 0.1)' : '#eff6ff',
+              border: `1px solid ${isDark ? 'rgba(59, 130, 246, 0.28)' : '#bfdbfe'}`,
+              fontSize: '0.8rem',
+              lineHeight: 1.55,
+            }}
+          >
+            <strong style={{ display: 'block', marginBottom: '0.3rem', color: isDark ? '#60a5fa' : '#1d4ed8' }}>
+              Jalur Keberatan Resmi
+            </strong>
+            <p style={{ margin: 0, color: textSecondary }}>
+              {store.appeal_guidance ||
+                `Apabila Anda meyakini keputusan ini keliru, kirimkan surat keberatan resmi beserta nomor kasus dan bukti pendukung ke ${appealEmail}.`}
+            </p>
+          </div>
+        </div>
+
+        <div
+          style={{
+            padding: isMobile ? '0.95rem 1rem' : '1rem 1.5rem',
+            borderTop: `1px solid ${border}`,
+            display: 'flex',
+            flexDirection: isMobile ? 'column' : 'row',
+            gap: '0.65rem',
+            justifyContent: 'space-between',
+            alignItems: isMobile ? 'stretch' : 'center',
+            backgroundColor: isDark ? 'rgba(15, 23, 42, 0.7)' : '#f8fafc',
+          }}
+        >
+          <button
+            type="button"
+            onClick={onBackToCatalogs}
+            style={{
+              minHeight: '44px',
+              padding: '0 1.1rem',
+              borderRadius: '0.7rem',
+              border: `1px solid ${border}`,
+              backgroundColor: surfaceBg,
+              color: textPrimary,
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            {hasOtherStores ? 'Kelola Katalog Lain (/catalogs)' : 'Kembali ke Daftar Katalog'}
+          </button>
+          <a
+            href={mailtoHref}
+            style={{
+              minHeight: '44px',
+              padding: '0 1.2rem',
+              borderRadius: '0.7rem',
+              backgroundColor: '#1d4ed8',
+              color: '#ffffff',
+              textDecoration: 'none',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.45rem',
+            }}
+          >
+            <Mail size={15} />
+            <span>Ajukan Keberatan ({appealEmail})</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+};

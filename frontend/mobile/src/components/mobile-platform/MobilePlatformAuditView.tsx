@@ -1,4 +1,4 @@
-import { RefreshCw, ShieldCheck, Download, CheckCircle2, AlertTriangle, X, Search, History, Shield, ShoppingBag, Store, CreditCard, ShieldAlert, TrendingUp, Server, Activity, User, Loader2, ArrowDown, Check, Copy } from 'lucide-react';
+import { RefreshCw, ShieldCheck, Download, CheckCircle2, AlertTriangle, X, Search, History, Shield, ShoppingBag, Store, CreditCard, ShieldAlert, TrendingUp, Server, Settings, Activity, User, Loader2, ArrowDown, Check, Copy } from 'lucide-react';
 import { verifyAuditChainApi, exportAuditLogsFile, PLATFORM_AUDIT_CATEGORIES, PLATFORM_AUDIT_ROLES } from '../../../../shared/audit/auditHelpers';
 import { formatAuditActionLabel, formatAuditRoleLabel, formatAuditEntityTypeLabel } from '../../../../shared/admin/humanLabels';
 import { useModalBackHandler } from '../../utils/navigation';
@@ -497,6 +497,11 @@ export const MobilePlatformAuditView: React.FC<MobilePlatformAuditViewProps> = (
                   catBg = isDark ? 'rgba(2, 132, 199, 0.18)' : '#e0f2fe';
                   catIcon = TrendingUp;
                   catLabel = 'Riset Pasar';
+                } else if (cat === 'settings') {
+                  catColor = isDark ? '#fbbf24' : '#b45309';
+                  catBg = isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7';
+                  catIcon = Settings;
+                  catLabel = 'Pengaturan';
                 } else if (cat === 'system') {
                   catColor = isDark ? '#22d3ee' : '#0e7490';
                   catBg = isDark ? 'rgba(6, 182, 212, 0.18)' : '#cffafe';

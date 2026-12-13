@@ -472,6 +472,32 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                   <p style={{ margin: 0, fontSize: '0.78rem', color: theme.textSecondary, lineHeight: 1.45 }}>
                     {alertMessage}
                   </p>
+                  {complianceAlert.type === 'banned' && (() => {
+                    const matched = (bannedStores || []).find(
+                      (b) => bSlug && String(b.slug || '').toLowerCase() === String(bSlug).toLowerCase()
+                    ) || (bannedStores || [])[0];
+                    if (!matched) return null;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBannedStore(matched)}
+                        style={{
+                          marginTop: '0.55rem',
+                          minHeight: '44px',
+                          padding: '0.45rem 0.9rem',
+                          borderRadius: '0.6rem',
+                          border: '1px solid rgba(225, 29, 72, 0.42)',
+                          backgroundColor: theme.isLight ? '#ffffff' : 'rgba(225, 29, 72, 0.16)',
+                          color: theme.isLight ? '#b91c1c' : '#fda4af',
+                          fontSize: '0.76rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Lihat Penjelasan &amp; Keberatan
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             );

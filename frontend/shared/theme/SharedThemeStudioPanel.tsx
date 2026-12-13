@@ -525,13 +525,14 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   }, [storeSlug]);
 
   const PREVIEW_SAMPLE_CATALOG: Array<{ tag: string; name: string; shortName: string; spec: string; price: string; shortPrice: string; imageUrl?: string }> = [
-    { tag: 'TERBARU', name: 'Koleksi Kurasi Edisi Utama', shortName: 'Edisi Utama', spec: 'Tersedia • Kualitas Pilihan', price: 'Rp 185.000', shortPrice: '185rb' },
-    { tag: 'UNGGULAN', name: 'Paket Signature Studio', shortName: 'Signature', spec: 'Siap Kirim • Garansi Resmi', price: 'Rp 320.000', shortPrice: '320rb' },
-    { tag: 'POPULER', name: 'Edisi Terbatas Artisan', shortName: 'Artisan', spec: 'Tersedia • Dikirim Hari Ini', price: 'Rp 245.000', shortPrice: '245rb' },
-    { tag: 'PILIHAN', name: 'Seri Klasik Galeri', shortName: 'Seri Klasik', spec: 'Tersedia • Dikemas Rapi', price: 'Rp 195.000', shortPrice: '195rb' },
-    { tag: 'LIMITED', name: 'Karya Pilihan Musim Ini', shortName: 'Karya Musim', spec: 'Edisi Terbatas • Eksklusif', price: 'Rp 275.000', shortPrice: '275rb' },
+    { tag: 'CONTOH • TERBARU', name: 'Contoh Produk Edisi Utama', shortName: 'Contoh 1', spec: 'Ilustrasi Preview • Kualitas Pilihan', price: 'Rp 185.000', shortPrice: '185rb' },
+    { tag: 'CONTOH • UNGGULAN', name: 'Contoh Paket Signature', shortName: 'Contoh 2', spec: 'Ilustrasi Preview • Siap Kirim', price: 'Rp 320.000', shortPrice: '320rb' },
+    { tag: 'CONTOH • POPULER', name: 'Contoh Edisi Artisan', shortName: 'Contoh 3', spec: 'Ilustrasi Preview • Tersedia', price: 'Rp 245.000', shortPrice: '245rb' },
+    { tag: 'CONTOH • PILIHAN', name: 'Contoh Seri Klasik', shortName: 'Contoh 4', spec: 'Ilustrasi Preview • Dikemas Rapi', price: 'Rp 195.000', shortPrice: '195rb' },
+    { tag: 'CONTOH • LIMITED', name: 'Contoh Karya Musim Ini', shortName: 'Contoh 5', spec: 'Ilustrasi Preview • Eksklusif', price: 'Rp 275.000', shortPrice: '275rb' },
   ];
-  const previewSourceItems = livePreviewProducts.length > 0 ? livePreviewProducts : PREVIEW_SAMPLE_CATALOG;
+  const isUsingSampleProducts = livePreviewProducts.length === 0;
+  const previewSourceItems = isUsingSampleProducts ? PREVIEW_SAMPLE_CATALOG : livePreviewProducts;
   const previewSampleItems = previewSourceItems.slice(0, previewGridLayout.sampleCount);
 
   const isSerifHeading =
@@ -1230,6 +1231,28 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           </span>
           <span>{previewGridLayout.viewportLabel}</span>
         </div>
+        )}
+
+        {isUsingSampleProducts && (
+          <div
+            data-testid="theme-studio-sample-notice"
+            style={{
+              marginBottom: '0.45rem',
+              padding: '0.32rem 0.62rem',
+              borderRadius: '0.5rem',
+              border: `1px dashed ${palette.isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(217, 119, 6, 0.35)'}`,
+              backgroundColor: palette.isDark ? 'rgba(245, 158, 11, 0.1)' : 'rgba(254, 243, 199, 0.65)',
+              color: palette.isDark ? '#fde68a' : '#92400e',
+              fontSize: isMicroPreview ? '0.58rem' : '0.67rem',
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.4rem',
+            }}
+          >
+            <span>Contoh Produk (Ilustrasi Preview — katalog belum memiliki item aktif)</span>
+          </div>
         )}
 
         {/* Mini Product Cards Grid (Shows Width Scale + Ratio + Orientation + Fit + Radius + Elevation + Gap + Align + Motion live) */}

@@ -1377,7 +1377,10 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
       if (validation.firstErrorKey) {
         setTimeout(() => focusFieldByKey(validation.firstErrorKey!, document), 60);
       }
-      showToast('Mohon periksa kembali kolom pengaturan yang masih kosong atau tidak valid.', 'error');
+      const specificMsg =
+        (validation.firstErrorKey && validation.errors[validation.firstErrorKey]) ||
+        'Mohon periksa kembali kolom pengaturan yang masih kosong atau tidak valid.';
+      showToast(specificMsg, 'error');
       return;
     }
     setSettingsFieldErrors({});

@@ -363,6 +363,32 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                   <p style={{ margin: 0, fontSize: '0.82rem', color: theme.textSecondary, lineHeight: 1.5 }}>
                     {alertMessage}
                   </p>
+                  {complianceAlert.type === 'banned' && (() => {
+                    const matched = (bannedStores || []).find(
+                      (b) => complianceAlert.bannedSlug && String(b.slug || '').toLowerCase() === String(complianceAlert.bannedSlug).toLowerCase()
+                    ) || (bannedStores || [])[0];
+                    if (!matched) return null;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBannedStore(matched)}
+                        style={{
+                          marginTop: '0.6rem',
+                          minHeight: '44px',
+                          padding: '0.45rem 0.95rem',
+                          borderRadius: '0.6rem',
+                          border: '1px solid rgba(225, 29, 72, 0.42)',
+                          backgroundColor: theme.isLight ? '#ffffff' : 'rgba(225, 29, 72, 0.16)',
+                          color: theme.isLight ? '#b91c1c' : '#fda4af',
+                          fontSize: '0.78rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Lihat Penjelasan Keputusan &amp; Jalur Keberatan
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             );

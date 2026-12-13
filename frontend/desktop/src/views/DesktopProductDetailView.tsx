@@ -668,6 +668,10 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         className="catavor-detail-gallery-frame"
                         style={{ 
                           position: 'relative', 
+                          width: '100%',
+                          maxWidth: 'min(100%, 480px)',
+                          aspectRatio: '1 / 1',
+                          margin: '0 auto',
                           borderRadius: '1.25rem', 
                           overflow: 'hidden', 
                           border: '1px solid var(--border-light)',
@@ -683,10 +687,9 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                           fetchPriority="high"
                           style={{ 
                             width: '100%', 
-                            height: 'min(460px, calc(100vh - 250px))', 
-                            minHeight: '320px',
-                            objectFit: 'cover',
-                            objectPosition: resolveGalleryImageFocus(selectedFauna, currentImgIdx),
+                            height: '100%',
+                            objectFit: 'contain',
+                            objectPosition: 'center',
                             display: 'block',
                             cursor: 'zoom-in',
                             transition: 'transform 0.35s ease'

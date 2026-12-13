@@ -1892,7 +1892,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         }
 
         if (append) {
-          setTickets(prev => [...prev, ...mappedData]);
+          setTickets(prev => {
+            const seen = new Set(prev.map((x: any) => String(x.id)));
+            return [...prev, ...mappedData.filter((x: any) => !seen.has(String(x.id)))];
+          });
         } else {
           setTickets(mappedData);
         }

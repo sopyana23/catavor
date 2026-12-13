@@ -494,8 +494,9 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       style={{ 
                         width: '100%', 
                         height: '100%', 
-                        objectFit: 'cover',
-                        objectPosition: resolveGalleryImageFocus(selectedFauna, currentImgIdx),
+                        objectFit: 'contain',
+                        objectPosition: 'center',
+                        backgroundColor: 'var(--bg-deep)',
                         display: 'block',
                         cursor: 'zoom-in',
                         transform: heroDragOffset !== 0 ? `translateX(${heroDragOffset}px)` : 'none',
