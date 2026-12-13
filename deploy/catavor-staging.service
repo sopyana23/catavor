@@ -1,0 +1,41 @@
+# ==============================================================================
+# Catavor Enterprise Backend — Isolated Staging Systemd Unit
+# User/Group terpisah (catavor-staging) agar tidak dapat membaca .env.production
+# ==============================================================================
+
+[Unit]
+Description=Catavor Staging Environment Server
+After=network-online.target postgresql.service redis-staging.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=catavor-staging
+Group=catavor-staging
+WorkingDirectory=/opt/catavor-staging
+Environment="SKIP_DOTENV=true"
+EnvironmentFile=/etc/catavor/.env.staging
+ExecStart=/opt/catavor-staging/bin/catavor-server
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=25s
+LimitNOFILE=65535
+MemoryHigh=1G
+MemoryMax=1536M
+OOMScoreAdjust=300
+
+# --- Systemd Sandboxing & Kernel Hardening ---
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/catavor-staging/storage
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

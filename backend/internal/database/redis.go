@@ -25,9 +25,26 @@ var (
 	redisOnce         sync.Once
 	isRedisUp         bool
 	redisMu           sync.RWMutex
+	redisKeyPrefix    string
 	localStoreVerMap  sync.Map // fallback store epoch version when Redis is unavailable
 	localSlugVerMap   sync.Map // fallback slug epoch version when Redis is unavailable
 )
+
+func resolveRedisChannel(channel string) string {
+	if channel == "" {
+		return ""
+	}
+	redisMu.RLock()
+	prefix := redisKeyPrefix
+	redisMu.RUnlock()
+	if prefix == "" {
+		prefix = strings.TrimSpace(os.Getenv("REDIS_KEY_PREFIX"))
+	}
+	if prefix == "" || strings.HasPrefix(channel, prefix) {
+		return channel
+	}
+	return prefix + channel
+}
 
 func bumpLocalEpoch(m *sync.Map, key any) uint64 {
 	actual, _ := m.LoadOrStore(key, &atomic.Uint64{})
@@ -152,12 +169,17 @@ func InitRedis() {
 			addr = "127.0.0.1:6379"
 		}
 		password := os.Getenv("REDIS_PASSWORD")
+		prefix := strings.TrimSpace(os.Getenv("REDIS_KEY_PREFIX"))
 		dbIndex := 0
 		if dbStr := os.Getenv("REDIS_DB"); dbStr != "" {
 			if parsed, err := strconv.Atoi(dbStr); err == nil {
 				dbIndex = parsed
 			}
 		}
+
+		redisMu.Lock()
+		redisKeyPrefix = prefix
+		redisMu.Unlock()
 
 		client := redis.NewClient(&redis.Options{
 			Addr:         addr,
@@ -1218,25 +1240,27 @@ func HasExpiringKey(ctx context.Context, key string) bool {
 // PublishEvent mempublikasikan payload JSON ke channel Redis Pub/Sub untuk fan-out SSE multi-instance.
 func PublishEvent(ctx context.Context, channel, payload string) error {
 	client := activeRedisClient()
-	if client == nil || channel == "" || payload == "" {
+	scopedChannel := resolveRedisChannel(channel)
+	if client == nil || scopedChannel == "" || payload == "" {
 		return nil
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return client.Publish(ctx, channel, payload).Err()
+	return client.Publish(ctx, scopedChannel, payload).Err()
 }
 
 // SubscribeEvents membuka listener channel Redis Pub/Sub dan mengembalikan channel pesan + fungsi tutup.
 func SubscribeEvents(ctx context.Context, channel string) (<-chan string, func(), error) {
 	client := activeRedisClient()
-	if client == nil || channel == "" {
+	scopedChannel := resolveRedisChannel(channel)
+	if client == nil || scopedChannel == "" {
 		return nil, func() {}, fmt.Errorf("redis unavailable")
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	pubsub := client.Subscribe(ctx, channel)
+	pubsub := client.Subscribe(ctx, scopedChannel)
 	if _, err := pubsub.Receive(ctx); err != nil {
 		_ = pubsub.Close()
 		return nil, func() {}, err

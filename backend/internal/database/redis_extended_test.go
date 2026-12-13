@@ -116,6 +116,33 @@ func TestRedis_PubSubAndCloseAndTestingSetter(t *testing.T) {
 		t.Fatal("timed out waiting for Redis Pub/Sub payload")
 	}
 
+	// Verify REDIS_KEY_PREFIX isolates PubSub channels cleanly across environments
+	t.Setenv("REDIS_KEY_PREFIX", "staging:")
+	if got := resolveRedisChannel("catavor:w13:events"); got != "staging:catavor:w13:events" {
+		t.Fatalf("resolveRedisChannel = %q, want staging:catavor:w13:events", got)
+	}
+	chStg, closeStg, err := SubscribeEvents(ctx, "catavor:w13:events")
+	if err != nil {
+		t.Fatalf("SubscribeEvents(staging) err=%v", err)
+	}
+	defer closeStg()
+	if err := PublishEvent(ctx, "catavor:w13:events", `{"env":"staging"}`); err != nil {
+		t.Fatalf("PublishEvent(staging) err=%v", err)
+	}
+	select {
+	case msg := <-chStg:
+		if msg != `{"env":"staging"}` {
+			t.Fatalf("unexpected staging pubsub payload %q", msg)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for staging-prefixed Redis Pub/Sub payload")
+	}
+	select {
+	case leaked := <-ch:
+		t.Fatalf("cross-env pubsub leak detected: unprefixed subscriber received %q", leaked)
+	case <-time.After(80 * time.Millisecond):
+	}
+
 	CloseRedis()
 	if IsRedisAvailable() {
 		t.Fatal("expected IsRedisAvailable false after CloseRedis")
