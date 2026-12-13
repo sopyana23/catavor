@@ -1025,7 +1025,7 @@ export function hasAdvancedCardCustomizations(cfg: StorefrontThemeConfig): boole
   return Boolean(
     sanitizeCardCustomWidth(cfg.card_custom_width) > 0 ||
       sanitizeCardCustomRatio(cfg.card_custom_ratio) > 0 ||
-      (cfg.card_image_fit && cfg.card_image_fit !== 'cover') ||
+      (cfg.card_image_fit && cfg.card_image_fit !== 'contain') ||
       (cfg.card_radius && cfg.card_radius !== 'auto') ||
       (cfg.card_elevation && cfg.card_elevation !== 'auto') ||
       (cfg.grid_gap && cfg.grid_gap !== 'standard') ||
@@ -1905,7 +1905,7 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
     card_custom_ratio: sanitizeCardCustomRatio(base.card_custom_ratio),
     mobile_columns: base.mobile_columns || '2',
     card_orientation: base.card_orientation || 'vertical',
-    card_image_fit: base.card_image_fit || 'cover',
+    card_image_fit: base.card_image_fit || 'contain',
     card_radius: base.card_radius || 'auto',
     card_elevation: base.card_elevation || 'auto',
     grid_gap: base.grid_gap || 'standard',
@@ -2161,7 +2161,7 @@ export function normalizeStorefrontThemeConfig(
       : defaults.card_orientation || 'vertical',
     card_image_fit: VALID_CARD_IMAGE_FITS.has(rawCardImageFit)
       ? (rawCardImageFit as CardImageFitId)
-      : defaults.card_image_fit || 'cover',
+      : defaults.card_image_fit || 'contain',
     card_radius: VALID_CARD_RADII.has(rawCardRadius)
       ? (rawCardRadius as CardRadiusId)
       : defaults.card_radius || 'auto',
@@ -2810,7 +2810,7 @@ export function applyStorefrontModularThemeToDocument(
     el.setAttribute('data-card-size', cfg.card_size || 'standard');
     el.setAttribute('data-mobile-columns', cfg.mobile_columns || '2');
     el.setAttribute('data-card-orientation', cfg.card_orientation || 'vertical');
-    el.setAttribute('data-card-image-fit', cfg.card_image_fit || 'cover');
+    el.setAttribute('data-card-image-fit', cfg.card_image_fit || 'contain');
     el.setAttribute('data-card-radius', cfg.card_radius || 'auto');
     el.setAttribute('data-card-elevation', cfg.card_elevation || 'auto');
     el.setAttribute('data-grid-gap', cfg.grid_gap || 'standard');

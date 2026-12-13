@@ -1316,7 +1316,11 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   Website Resmi / Portal Official
                                                 </label>
                                                 <input
-                                                  type="url"
+                                                  type="text"
+                                                  inputMode="url"
+                                                  autoCapitalize="none"
+                                                  autoCorrect="off"
+                                                  spellCheck={false}
                                                   className="form-input"
                                                   placeholder="Contoh: https://website-resmi.com"
                                                   value={settingsForm.official_website || ''}
@@ -1489,7 +1493,11 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                               <div className="form-group" style={{ marginBottom: 0 }} data-field-key={`settings_social_url_${index}`}>
                                                                 <label className="form-label" style={{ fontSize: '0.7rem' }}>URL / Tautan Profil *</label>
                                                                 <input
-                                                                  type="url"
+                                                                  type="text"
+                                                                  inputMode="url"
+                                                                  autoCapitalize="none"
+                                                                  autoCorrect="off"
+                                                                  spellCheck={false}
                                                                   className="form-input"
                                                                   placeholder="Contoh: https://instagram.com/akun"
                                                                   value={link.url}

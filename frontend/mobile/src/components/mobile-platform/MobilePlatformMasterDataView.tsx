@@ -1423,35 +1423,41 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     </div>
 
                     {/* Official Website URL */}
+                    {(() => {
+                      const effectiveRekberUrl = (googleSettings.rekber_website_url || '').trim() || 'https://rekbersyariah.com';
+                      const safeTestRekberHref = /^https?:\/\//i.test(effectiveRekberUrl) ? effectiveRekberUrl : `https://${effectiveRekberUrl}`;
+                      return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary }}>
                           Alamat Website Resmi Mitra
                         </label>
-                        {googleSettings.rekber_website_url && (
-                          <a
-                            href={googleSettings.rekber_website_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.2rem',
-                              minHeight: '44px',
-                              padding: '0 0.35rem',
-                              fontSize: '0.72rem',
-                              color: isDark ? '#34d399' : '#047857',
-                              fontWeight: 700,
-                              textDecoration: 'none'
-                            }}
-                          >
-                            <span>Tes Buka</span>
-                            <ExternalLink size={11} />
-                          </a>
-                        )}
+                        <a
+                          href={safeTestRekberHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.2rem',
+                            minHeight: '44px',
+                            padding: '0 0.35rem',
+                            fontSize: '0.72rem',
+                            color: isDark ? '#34d399' : '#047857',
+                            fontWeight: 700,
+                            textDecoration: 'none'
+                          }}
+                        >
+                          <span>Tes Buka</span>
+                          <ExternalLink size={11} />
+                        </a>
                       </div>
                       <input
-                        type="url"
+                        type="text"
+                        inputMode="url"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         value={googleSettings.rekber_website_url !== undefined ? googleSettings.rekber_website_url : 'https://rekbersyariah.com'}
                         onChange={(e) => setGoogleSettings((prev: any) => ({
                           ...prev,
@@ -1473,6 +1479,8 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         }}
                       />
                     </div>
+                      );
+                    })()}
 
                     {/* Official Admin WhatsApp Number */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>

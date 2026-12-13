@@ -1670,33 +1670,39 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     </div>
 
                     {/* Official Website URL */}
+                    {(() => {
+                      const effectiveRekberUrl = (googleSettings.rekber_website_url || '').trim() || 'https://rekbersyariah.com';
+                      const safeTestRekberHref = /^https?:\/\//i.test(effectiveRekberUrl) ? effectiveRekberUrl : `https://${effectiveRekberUrl}`;
+                      return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <label style={{ fontSize: '0.76rem', fontWeight: 700, color: theme.textPrimary }}>
                           Alamat Website Resmi Mitra
                         </label>
-                        {googleSettings.rekber_website_url && (
-                          <a
-                            href={googleSettings.rekber_website_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.25rem',
-                              fontSize: '0.68rem',
-                              color: isDark ? '#34d399' : '#047857',
-                              fontWeight: 700,
-                              textDecoration: 'none'
-                            }}
-                          >
-                            <span>Tes Buka</span>
-                            <ExternalLink size={11} />
-                          </a>
-                        )}
+                        <a
+                          href={safeTestRekberHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            fontSize: '0.68rem',
+                            color: isDark ? '#34d399' : '#047857',
+                            fontWeight: 700,
+                            textDecoration: 'none'
+                          }}
+                        >
+                          <span>Tes Buka</span>
+                          <ExternalLink size={11} />
+                        </a>
                       </div>
                       <input
-                        type="url"
+                        type="text"
+                        inputMode="url"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         value={googleSettings.rekber_website_url !== undefined ? googleSettings.rekber_website_url : 'https://rekbersyariah.com'}
                         onChange={(e) => setGoogleSettings(prev => ({
                           ...prev,
@@ -1720,6 +1726,8 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         Default: https://rekbersyariah.com. Digunakan untuk tautan pendaftaran transaksi.
                       </span>
                     </div>
+                      );
+                    })()}
 
                     {/* Official Admin WhatsApp Number */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>

@@ -106,7 +106,7 @@
   z-index: 2;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

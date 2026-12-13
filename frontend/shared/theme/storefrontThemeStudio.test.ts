@@ -561,7 +561,7 @@ test('decoupled card dimensions, precision sliders, and 5 card craft axes saniti
   assert.equal(badCfg.card_custom_ratio, 0);
   assert.equal(badCfg.mobile_columns, '2');
   assert.equal(badCfg.card_orientation, 'vertical');
-  assert.equal(badCfg.card_image_fit, 'cover');
+  assert.equal(badCfg.card_image_fit, 'contain');
   assert.equal(badCfg.card_radius, 'auto');
   assert.equal(badCfg.card_elevation, 'auto');
   assert.equal(badCfg.grid_gap, 'standard');

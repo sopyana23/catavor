@@ -450,35 +450,41 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                               </div>
 
                               {/* Official Website URL */}
+                              {(() => {
+                                const effectiveRekberUrl = (googleSettings.rekber_website_url || '').trim() || 'https://rekbersyariah.com';
+                                const safeTestRekberHref = /^https?:\/\//i.test(effectiveRekberUrl) ? effectiveRekberUrl : `https://${effectiveRekberUrl}`;
+                                return (
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                                     Alamat Website Resmi Mitra
                                   </label>
-                                  {googleSettings.rekber_website_url && (
-                                    <a
-                                      href={googleSettings.rekber_website_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '0.25rem',
-                                        minHeight: '44px',
-                                        padding: '0 0.45rem',
-                                        fontSize: '0.74rem',
-                                        color: isDark ? '#34d399' : '#047857',
-                                        fontWeight: 700,
-                                        textDecoration: 'none'
-                                      }}
-                                    >
-                                      <span>Tes Buka</span>
-                                      <ExternalLink size={12} />
-                                    </a>
-                                  )}
+                                  <a
+                                    href={safeTestRekberHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.25rem',
+                                      minHeight: '44px',
+                                      padding: '0 0.45rem',
+                                      fontSize: '0.74rem',
+                                      color: isDark ? '#34d399' : '#047857',
+                                      fontWeight: 700,
+                                      textDecoration: 'none'
+                                    }}
+                                  >
+                                    <span>Tes Buka</span>
+                                    <ExternalLink size={12} />
+                                  </a>
                                 </div>
                                 <input
-                                  type="url"
+                                  type="text"
+                                  inputMode="url"
+                                  autoCapitalize="none"
+                                  autoCorrect="off"
+                                  spellCheck={false}
                                   value={googleSettings.rekber_website_url !== undefined ? googleSettings.rekber_website_url : 'https://rekbersyariah.com'}
                                   onChange={(e: any) => setGoogleSettings((prev: any) => ({ ...prev, rekber_website_url: e.target.value }))}
                                   placeholder="https://rekbersyariah.com"
@@ -496,6 +502,8 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                   }}
                                 />
                               </div>
+                                );
+                              })()}
 
                               {/* WhatsApp Number */}
                               <div>

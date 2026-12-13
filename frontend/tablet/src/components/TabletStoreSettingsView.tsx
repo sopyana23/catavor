@@ -2035,7 +2035,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   Website Resmi / Portal Official
                 </label>
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="Contoh: https://website-resmi.com"
                   value={settingsForm.official_website}
                   onChange={(e) => {
@@ -2253,7 +2257,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                                   URL / Tautan Profil *
                                 </label>
                                 <input
-                                  type="url"
+                                  type="text"
+                                  inputMode="url"
+                                  autoCapitalize="none"
+                                  autoCorrect="off"
+                                  spellCheck={false}
                                   placeholder="Contoh: https://instagram.com/akun"
                                   value={link.url}
                                   onChange={(e) => {
