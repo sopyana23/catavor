@@ -244,6 +244,90 @@ func applyActivityLogFilters(query *gorm.DB, p activityLogFilterParams, includeA
 	return query
 }
 
+// enrichLegacySuperadminActorDisplay resolves human actor names/emails at read time
+// for legacy pre-deploy superadmin rows that recorded actor_name = 'System',
+// without mutating the append-only hash-chained activity_logs table.
+func enrichLegacySuperadminActorDisplay(db *gorm.DB, logs []models.ActivityLog) {
+	if db == nil || len(logs) == 0 {
+		return
+	}
+	var targetIdx []int
+	userIDSet := make(map[uint]struct{})
+	needFallbackSuperadmin := false
+	for i := range logs {
+		role := strings.ToLower(strings.TrimSpace(logs[i].ActorRole))
+		name := strings.TrimSpace(logs[i].ActorName)
+		if role == "superadmin" && (name == "" || strings.EqualFold(name, "System")) {
+			targetIdx = append(targetIdx, i)
+			if logs[i].UserID != nil && *logs[i].UserID > 0 {
+				userIDSet[*logs[i].UserID] = struct{}{}
+			} else {
+				needFallbackSuperadmin = true
+			}
+		}
+	}
+	if len(targetIdx) == 0 {
+		return
+	}
+
+	type actorRow struct {
+		ID    uint
+		Name  string
+		Email string
+	}
+	byID := make(map[uint]actorRow, len(userIDSet))
+	if len(userIDSet) > 0 {
+		ids := make([]uint, 0, len(userIDSet))
+		for id := range userIDSet {
+			ids = append(ids, id)
+		}
+		var rows []actorRow
+		if err := db.Model(&models.User{}).Select("id, name, email").Where("id IN ?", ids).Scan(&rows).Error; err == nil {
+			for _, r := range rows {
+				byID[r.ID] = r
+			}
+		}
+	}
+
+	var fallback actorRow
+	if needFallbackSuperadmin {
+		_ = db.Model(&models.User{}).
+			Select("id, name, email").
+			Where("LOWER(COALESCE(platform_role, '')) = ?", "superadmin").
+			Order("id ASC").
+			Limit(1).
+			Scan(&fallback).Error
+	}
+
+	for _, idx := range targetIdx {
+		var resolved actorRow
+		if logs[idx].UserID != nil && *logs[idx].UserID > 0 {
+			if row, ok := byID[*logs[idx].UserID]; ok {
+				resolved = row
+			}
+		}
+		if strings.TrimSpace(resolved.Name) == "" {
+			if fallback.ID == 0 && !needFallbackSuperadmin {
+				needFallbackSuperadmin = true
+				_ = db.Model(&models.User{}).
+					Select("id, name, email").
+					Where("LOWER(COALESCE(platform_role, '')) = ?", "superadmin").
+					Order("id ASC").
+					Limit(1).
+					Scan(&fallback).Error
+			}
+			resolved = fallback
+		}
+		if cleanName := strings.TrimSpace(resolved.Name); cleanName != "" {
+			logs[idx].ActorName = cleanName
+		}
+		curEmail := strings.TrimSpace(logs[idx].ActorEmail)
+		if cleanEmail := strings.TrimSpace(resolved.Email); cleanEmail != "" && (curEmail == "" || strings.EqualFold(curEmail, "system@catavor.com")) {
+			logs[idx].ActorEmail = cleanEmail
+		}
+	}
+}
+
 func writeAuditExportResponse(c *fiber.Ctx, db *gorm.DB, user *models.User, store *models.Store, isGlobal bool, filters activityLogFilterParams) error {
 	format := strings.ToLower(strings.TrimSpace(c.Query("format", "csv")))
 	if format != "json" && format != "csv" {
@@ -259,6 +343,9 @@ func writeAuditExportResponse(c *fiber.Ctx, db *gorm.DB, user *models.User, stor
 			"success": false,
 			"message": "Gagal mengekspor data audit trail.",
 		})
+	}
+	if isGlobal {
+		enrichLegacySuperadminActorDisplay(db, logs)
 	}
 
 	var storeID *uint
@@ -479,6 +566,7 @@ func (h *ActivityLogHandler) GetSuperadminAuditLogs(c *fiber.Ctx) error {
 			"message": "Gagal memuat system audit logs.",
 		})
 	}
+	enrichLegacySuperadminActorDisplay(h.db, logs)
 
 	log.Info().
 		Uint("actor_id", user.ID).

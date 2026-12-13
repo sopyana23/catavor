@@ -476,4 +476,39 @@ func TestQAConsolidation_Retest13Des_ItemCountNotificationIsolationTelegramAndAn
 	if modOutboxCount < 1 {
 		t.Fatalf("expected moderation decision row in telegram_outbox_logs, got count=%d", modOutboxCount)
 	}
+
+	// 5. Legacy superadmin 'System' audit log is enriched at read time without breaking hash chain integrity (#5)
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          db,
+		UserID:      &admin.ID,
+		ActorRole:   "superadmin",
+		ActorName:   "System",
+		ActorEmail:  "system@catavor.com",
+		Action:      "billing.subscription_approve",
+		Category:    "billing",
+		EntityType:  "subscription_order",
+		EntityTitle: "ORD-LEGACY-01",
+		Description: "Legacy approval row with System actor name",
+	})
+	alh := NewActivityLogHandler(db)
+	app.Get("/api/admin/audit-logs", injectAdmin, alh.GetSuperadminAuditLogs)
+	alRes := call(t, app, http.MethodGet, "/api/admin/audit-logs?q=ORD-LEGACY-01", nil)
+	if alRes.Status != http.StatusOK {
+		t.Fatalf("admin audit logs status=%d body=%s", alRes.Status, alRes.Raw)
+	}
+	var alBody struct {
+		Data []struct {
+			ActorName  string `json:"actor_name"`
+			ActorEmail string `json:"actor_email"`
+			Action     string `json:"action"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal([]byte(alRes.Raw), &alBody)
+	if len(alBody.Data) != 1 || alBody.Data[0].ActorName != admin.Name || alBody.Data[0].ActorEmail != admin.Email {
+		t.Fatalf("expected read-time enriched actor %q <%s>, got %+v raw=%s", admin.Name, admin.Email, alBody.Data, alRes.Raw)
+	}
+	chainReport, err := services.VerifyActivityLogChain(db, 100)
+	if err != nil || !chainReport.Intact {
+		t.Fatalf("expected intact audit hash chain after read-time enrichment, err=%v report=%+v", err, chainReport)
+	}
 }
