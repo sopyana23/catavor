@@ -1637,7 +1637,7 @@ func (h *AnalyticsHandler) GetGlobalAnalyticsOverview(c *fiber.Ctx) error {
 	_ = db.Model(&models.StoreDailyAnalytics{}).
 		Where("date >= ?", startDate).
 		Select(`
-			COALESCE(SUM(store_views), 0) as total_views,
+			COALESCE(SUM(CASE WHEN store_views < unique_visitors THEN unique_visitors ELSE store_views END), 0) as total_views,
 			COALESCE(SUM(unique_visitors), 0) as total_unique_visitors,
 			COALESCE(SUM(product_views), 0) as total_product_views,
 			COALESCE(SUM(bounces), 0) as total_bounces,
@@ -1647,6 +1647,9 @@ func (h *AnalyticsHandler) GetGlobalAnalyticsOverview(c *fiber.Ctx) error {
 			COALESCE(SUM(video_views), 0) as total_video,
 			COALESCE(SUM(total_actions), 0) as total_actions
 		`).Scan(&agg).Error
+	if agg.TotalUniqueVisitors > agg.TotalViews {
+		agg.TotalViews = agg.TotalUniqueVisitors
+	}
 
 	// Daily trends platform-wide
 	type dailyTrendRow struct {
@@ -1658,13 +1661,16 @@ func (h *AnalyticsHandler) GetGlobalAnalyticsOverview(c *fiber.Ctx) error {
 	var trendRows []dailyTrendRow
 	_ = db.Model(&models.StoreDailyAnalytics{}).
 		Where("date >= ?", startDate).
-		Select("date, COALESCE(SUM(store_views), 0) as store_views, COALESCE(SUM(unique_visitors), 0) as unique_visitors, COALESCE(SUM(total_actions), 0) as total_actions").
+		Select("date, COALESCE(SUM(CASE WHEN store_views < unique_visitors THEN unique_visitors ELSE store_views END), 0) as store_views, COALESCE(SUM(unique_visitors), 0) as unique_visitors, COALESCE(SUM(total_actions), 0) as total_actions").
 		Group("date").
 		Order("date ASC").
 		Find(&trendRows).Error
 
 	trendMap := make(map[string]dailyTrendRow)
 	for _, tr := range trendRows {
+		if tr.UniqueVisitors > tr.StoreViews {
+			tr.StoreViews = tr.UniqueVisitors
+		}
 		trendMap[tr.Date] = tr
 	}
 	trends := make([]fiber.Map, 0, days)
@@ -1697,7 +1703,7 @@ func (h *AnalyticsHandler) GetGlobalAnalyticsOverview(c *fiber.Ctx) error {
 	}
 	topStores := make([]topStoreRow, 0)
 	_ = db.Table("store_daily_analytics").
-		Select("store_daily_analytics.store_id, stores.slug, stores.store_title, SUM(store_daily_analytics.store_views) as views, SUM(store_daily_analytics.total_actions) as total_actions").
+		Select("store_daily_analytics.store_id, stores.slug, stores.store_title, SUM(CASE WHEN store_daily_analytics.store_views < store_daily_analytics.unique_visitors THEN store_daily_analytics.unique_visitors ELSE store_daily_analytics.store_views END) as views, SUM(store_daily_analytics.total_actions) as total_actions").
 		Joins("JOIN stores ON stores.id = store_daily_analytics.store_id").
 		Where("store_daily_analytics.date >= ?", startDate).
 		Group("store_daily_analytics.store_id, stores.slug, stores.store_title").

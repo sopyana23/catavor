@@ -1030,6 +1030,7 @@ func InvalidateStoreProductsCache(storeID uint) {
 	ctx := context.Background()
 	database.InvalidateStoreProductsCache(ctx, storeID)
 	database.InvalidateStoreQuotaCache(ctx, storeID)
+	database.InvalidateFeaturedStoresCache(ctx)
 }
 
 // InvalidateStoreProfileCache purges cached profile and about info for a specific store.
@@ -1337,7 +1338,7 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 	if cachedVal, hit := database.GetFeaturedStoresCache(c.Context(), cacheSuffix); hit && cachedVal != "" {
 		var cachedResp fiber.Map
 		if err := json.Unmarshal([]byte(cachedVal), &cachedResp); err == nil {
-			c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+			c.Set("Cache-Control", publicCatalogCacheControl)
 			c.Set("X-Cache", "HIT-REDIS")
 			return c.JSON(cachedResp)
 		}
@@ -1435,7 +1436,7 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 	if bytes, err := json.Marshal(responsePayload); err == nil {
 		database.SetFeaturedStoresCache(c.Context(), cacheSuffix, string(bytes), 2*time.Minute)
 	}
-	c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+	c.Set("Cache-Control", publicCatalogCacheControl)
 	c.Set("X-Cache", "MISS-REDIS")
 	return c.JSON(responsePayload)
 }
@@ -2673,7 +2674,9 @@ func buildUserStoreSummaries(db *gorm.DB, userID uint) ([]fiber.Map, []models.St
 			theme = "navy"
 		}
 		var itemCount int64
-		db.Model(&models.Product{}).Where("store_id = ?", s.ID).Count(&itemCount)
+		db.Model(&models.Product{}).
+			Where("store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", s.ID).
+			Count(&itemCount)
 		_, storeTz := services.ResolveStoreLocation(&s)
 		result = append(result, fiber.Map{
 			"id":                        s.ID,

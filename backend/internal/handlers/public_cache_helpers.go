@@ -15,9 +15,9 @@ import (
 )
 
 const (
-	publicCatalogCacheControl = "public, max-age=15, stale-while-revalidate=60"
-	publicMetricsCacheControl = "public, max-age=30, stale-while-revalidate=120"
-	publicDetailCacheControl  = "public, max-age=15, stale-while-revalidate=60"
+	publicCatalogCacheControl = "public, max-age=0, must-revalidate"
+	publicMetricsCacheControl = "public, max-age=0, must-revalidate"
+	publicDetailCacheControl  = "public, max-age=0, must-revalidate"
 	privateNoStoreControl     = "private, no-store, max-age=0"
 )
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
+	"gorm.io/datatypes"
 )
 
 func TestQAConsolidation_BillingAuditActorNotSystem(t *testing.T) {
@@ -267,5 +269,211 @@ func TestQAConsolidation_PublicVerifiedBadgeAndTelegramFilterSummary(t *testing.
 	_ = json.Unmarshal([]byte(tgQ.Raw), &tgQBody)
 	if len(tgQBody.Data) != 1 {
 		t.Fatalf("expected status=queued to include processing row, got %d body=%s", len(tgQBody.Data), tgQ.Raw)
+	}
+}
+
+func TestQAConsolidation_Retest13Des_ItemCountNotificationIsolationTelegramAndAnalytics(t *testing.T) {
+	db := newTestDB(t)
+	if err := db.AutoMigrate(
+		&models.Product{},
+		&models.Notification{},
+		&models.NotificationRead{},
+		&models.NotificationRecipient{},
+		&models.Report{},
+		&models.SupportTicket{},
+		&models.SupportMessage{},
+		&models.SupportAttachment{},
+		&models.ActivityLog{},
+		&models.BlacklistedSlug{},
+		&models.SubscriptionPlan{},
+		&models.StoreDailyAnalytics{},
+		&models.StoreDailyAudienceMetric{},
+		&models.StoreDailyTrafficSource{},
+		&models.TelegramBot{},
+		&models.TelegramGroup{},
+		&models.TelegramTopic{},
+		&models.TelegramOutboxLog{},
+	); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	merchant, store1 := merchantFixtures(t, db)
+	store2 := models.Store{
+		UserID:         merchant.ID,
+		Slug:           "qamerchant2",
+		StoreTitle:     "QA Merchant Dua",
+		Plan:           "free",
+		DormancyStatus: "active",
+	}
+	mustCreate(t, db, &store2)
+
+	// 1. Item count excludes archived (is_active = false) items (#1)
+	mustCreate(t, db, &models.Product{StoreID: store1.ID, Name: "Aktif 1", Price: security.MoneyFromRupiah(10000), IsActive: true})
+	pArch := models.Product{StoreID: store1.ID, Name: "Arsip 1", Price: security.MoneyFromRupiah(20000), IsActive: true}
+	mustCreate(t, db, &pArch)
+	db.Model(&pArch).Update("is_active", false)
+
+	summaries, _, err := buildUserStoreSummaries(db, merchant.ID)
+	if err != nil {
+		t.Fatalf("buildUserStoreSummaries: %v", err)
+	}
+	for _, sm := range summaries {
+		if sm["slug"] == store1.Slug {
+			if got, ok := sm["item_count"].(int64); !ok || got != 1 {
+				t.Fatalf("expected active-only item_count=1 for %s, got %#v", store1.Slug, sm["item_count"])
+			}
+		}
+	}
+
+	// 2. Notification cross-catalog isolation & legacy SISTEM ticket reply bucketed as support (#2)
+	now := time.Now().UTC()
+	mustCreate(t, db, &models.Notification{
+		ID:         "notif_legacy_ticket_store1",
+		Title:      "Balasan Baru dari CS Catavor: #TCK-101",
+		Message:    "Halo toko satu",
+		Category:   "SISTEM",
+		Type:       "ticket",
+		TargetType: "single_user",
+		TargetID:   merchant.ID,
+		ActionURL:  fmt.Sprintf("/%s/admin?tab=help", store1.Slug),
+		LinkSubTab: "help",
+		Status:     "published",
+		CreatedAt:  now,
+	})
+	mustCreate(t, db, &models.Notification{
+		ID:         "notif_legacy_ticket_store2",
+		Title:      "Balasan Baru dari CS Catavor: #TCK-202",
+		Message:    "Halo toko dua",
+		Category:   "SISTEM",
+		Type:       "ticket",
+		TargetType: "single_user",
+		TargetID:   merchant.ID,
+		ActionURL:  fmt.Sprintf("/%s/admin?tab=help", store2.Slug),
+		LinkSubTab: "help",
+		Status:     "published",
+		CreatedAt:  now,
+	})
+
+	nh := NewNotificationHandler(db, testCfg())
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	injectMerchant := func(c *fiber.Ctx) error {
+		c.Locals("user", merchant)
+		c.Locals("user_id", merchant.ID)
+		return c.Next()
+	}
+	app.Get("/api/notifications", injectMerchant, nh.GetNotifications)
+
+	reqNotif := httptest.NewRequest(http.MethodGet, "/api/notifications?category=support&slug="+store2.Slug, nil)
+	reqNotif.Header.Set("X-Store-Slug", store2.Slug)
+	respNotif, err := app.Test(reqNotif, -1)
+	if err != nil {
+		t.Fatalf("GET /api/notifications: %v", err)
+	}
+	var notifBody struct {
+		Data         []map[string]any `json:"data"`
+		SupportCount int              `json:"support_count"`
+		SystemCount  int              `json:"system_count"`
+	}
+	if err := json.NewDecoder(respNotif.Body).Decode(&notifBody); err != nil {
+		t.Fatalf("decode notifications: %v", err)
+	}
+	_ = respNotif.Body.Close()
+	if notifBody.SupportCount < 1 {
+		t.Fatalf("expected legacy SISTEM ticket reply to be bucketed in support, got support=%d system=%d", notifBody.SupportCount, notifBody.SystemCount)
+	}
+	for _, n := range notifBody.Data {
+		if n["id"] == "notif_legacy_ticket_store1" {
+			t.Fatalf("notification for %s leaked into %s feed!", store1.Slug, store2.Slug)
+		}
+		if n["id"] == "notif_legacy_ticket_store2" && n["store_slug"] != store2.Slug {
+			t.Fatalf("expected store_slug=%q on enriched notification, got %#v", store2.Slug, n["store_slug"])
+		}
+	}
+
+	// 3. Global telemetry clamps legacy unique_visitors > store_views (#8)
+	admin := models.User{Name: "Admin Analitik", Email: "admin.an@catavor.test", Password: "hash", PlatformRole: "superadmin"}
+	mustCreate(t, db, &admin)
+	todayStr := time.Now().UTC().Format("2006-01-02")
+	mustCreate(t, db, &models.StoreDailyAnalytics{
+		StoreID:        store1.ID,
+		Date:           todayStr,
+		StoreViews:     9,
+		UniqueVisitors: 36,
+	})
+	ah := NewAnalyticsHandler(testCfg(), db)
+	injectAdmin := func(c *fiber.Ctx) error {
+		c.Locals("user", &admin)
+		c.Locals("user_id", admin.ID)
+		return c.Next()
+	}
+	app.Get("/api/admin/analytics/overview", injectAdmin, ah.GetGlobalAnalyticsOverview)
+	anRes := call(t, app, http.MethodGet, "/api/admin/analytics/overview?period=7d", nil)
+	if anRes.Status != http.StatusOK {
+		t.Fatalf("global analytics status=%d body=%s", anRes.Status, anRes.Raw)
+	}
+	var anBody struct {
+		Data struct {
+			TotalViews          int64 `json:"total_views"`
+			TotalUniqueVisitors int64 `json:"total_unique_visitors"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal([]byte(anRes.Raw), &anBody)
+	if anBody.Data.TotalViews < anBody.Data.TotalUniqueVisitors || anBody.Data.TotalViews != 36 {
+		t.Fatalf("expected clamped total_views >= total_unique_visitors (36), got views=%d unique=%d raw=%s",
+			anBody.Data.TotalViews, anBody.Data.TotalUniqueVisitors, anRes.Raw)
+	}
+
+	// 4. Moderation & Appeal decisions write rows into telegram_outbox_logs with category=moderation (#7)
+	services.ConfigureTelegramOutboxForTest(db, "test-secret-key-32-chars-minimum!!")
+	t.Cleanup(func() { services.ConfigureTelegramOutboxForTest(nil, "") })
+
+	bot := models.TelegramBot{Name: "Test Mod Bot", TokenEncrypted: "enc:dummy", TokenMasked: "123...xyz", TokenFingerprint: "fp-qa-mod-bot", IsActive: true}
+	mustCreate(t, db, &bot)
+	grp := models.TelegramGroup{Name: "Mod Group", ChatID: "-1001234567890", DefaultBotID: bot.ID, IsActive: true}
+	mustCreate(t, db, &grp)
+	topic := models.TelegramTopic{
+		GroupID:         grp.ID,
+		Name:            "Laporan & Moderasi",
+		ThreadID:        0,
+		EventCategories: datatypes.JSON(`["moderation"]`),
+		MinSeverity:     "info",
+		DispatchMode:    "immediate",
+		IsActive:        true,
+	}
+	mustCreate(t, db, &topic)
+
+	rpt := models.Report{
+		ReportNumber:   "RPT-TG-MOD-01",
+		TargetType:     "catalog",
+		StoreID:        store1.ID,
+		StoreSlug:      store1.Slug,
+		StoreTitle:     store1.StoreTitle,
+		ReasonCategory: "spam_abuse",
+		ReasonLabel:    "Spam",
+		Status:         "pending",
+		ActionTaken:    "none",
+	}
+	mustCreate(t, db, &rpt)
+
+	rh := NewReportHandler(db)
+	suph := NewSupportHandler(testCfg(), nil, db)
+	app.Put("/api/admin/reports/:id", injectAdmin, rh.UpdateStatus)
+	app.Post("/api/admin/appeals/:id/decide", injectAdmin, suph.AdminDecideAppeal)
+
+	modRes := call(t, app, http.MethodPut, fmt.Sprintf("/api/admin/reports/%d", rpt.ID), map[string]any{
+		"status":          "action_taken",
+		"action_taken":    "warning_issued",
+		"official_reason": "Peringatan konten duplikat.",
+	})
+	if modRes.Status != http.StatusOK {
+		t.Fatalf("moderation update status=%d body=%s", modRes.Status, modRes.Raw)
+	}
+
+	var modOutboxCount int64
+	db.Model(&models.TelegramOutboxLog{}).
+		Where("event_category = ? AND event_key LIKE ?", "moderation", "moderation.decision.%").
+		Count(&modOutboxCount)
+	if modOutboxCount < 1 {
+		t.Fatalf("expected moderation decision row in telegram_outbox_logs, got count=%d", modOutboxCount)
 	}
 }

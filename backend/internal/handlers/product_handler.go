@@ -618,7 +618,7 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		if cached, hit := database.GetPublicProductsListCache(c.Context(), publicCacheSuffix); hit && cached != "" {
 			var cachedResp fiber.Map
 			if err := json.Unmarshal([]byte(cached), &cachedResp); err == nil {
-				c.Set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
+				c.Set("Cache-Control", publicCatalogCacheControl)
 				c.Set("X-Cache", "HIT-REDIS")
 				return c.JSON(cachedResp)
 			}
@@ -783,7 +783,7 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		if bytes, err := json.Marshal(responsePayload); err == nil {
 			database.SetPublicProductsListCache(c.Context(), publicCacheSuffix, string(bytes), 30*time.Second)
 		}
-		c.Set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
+		c.Set("Cache-Control", publicCatalogCacheControl)
 		c.Set("X-Cache", "MISS-REDIS")
 	}
 	return c.JSON(responsePayload)

@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -423,16 +424,53 @@ func (h *NotificationHandler) visiblePredicateAndArgs(storeID, userID uint, stor
 	return clause, args
 }
 
+// extractActionStoreSlug extracts a catalog slug from store-scoped admin/public action URLs
+// such as "/qamerchant/admin?tab=help" so legacy single_user notifications stay isolated per catalog.
+func extractActionStoreSlug(actionURL string) string {
+	raw := strings.TrimSpace(actionURL)
+	if raw == "" {
+		return ""
+	}
+	pathPart := raw
+	if strings.HasPrefix(strings.ToLower(raw), "http://") || strings.HasPrefix(strings.ToLower(raw), "https://") {
+		if u, err := url.Parse(raw); err == nil {
+			pathPart = u.Path
+		}
+	} else if idx := strings.IndexAny(pathPart, "?#"); idx >= 0 {
+		pathPart = pathPart[:idx]
+	}
+	pathPart = strings.Trim(pathPart, "/")
+	if pathPart == "" {
+		return ""
+	}
+	segs := strings.Split(pathPart, "/")
+	if len(segs) < 2 {
+		return ""
+	}
+	first := strings.ToLower(strings.TrimSpace(segs[0]))
+	second := strings.ToLower(strings.TrimSpace(segs[1]))
+	if second != "admin" && second != "preview" {
+		return ""
+	}
+	switch first {
+	case "", "admin", "platform", "ops", "api", "login", "register", "catalogs", "checkout", "storage", "assets", "help", "support", "policies", "policy", "kebijakan", "syarat", "privasi":
+		return ""
+	}
+	return first
+}
+
 // classifyMerchantNotificationBucket mengelompokkan notifikasi secara konsisten agar tab filter dan lencana item selaras.
-// Kategori eksplisit selalu menang di atas link_sub_tab/type generik (misal PANDUAN + link_sub_tab="subscription"
-// tetap "system", dan TAGIHAN + type="warning" tetap "billing").
+// Kategori eksplisit spesifik selalu menang di atas link_sub_tab/type generik (misal PANDUAN + link_sub_tab="subscription"
+// tetap "system", dan TAGIHAN + type="warning" tetap "billing"). Untuk kategori generik lama "SISTEM" atau kosong,
+// sinyal tiket/moderasi dievaluasi terlebih dahulu agar notifikasi balasan CS historis (badge "BANTUAN CS") tidak
+// tersesat ke bucket "Info & Panduan".
 func classifyMerchantNotificationBucket(notif models.Notification) string {
 	catUpper := strings.ToUpper(strings.TrimSpace(notif.Category))
 	titleLower := strings.ToLower(strings.TrimSpace(notif.Title))
 	subTabLower := strings.ToLower(strings.TrimSpace(notif.LinkSubTab))
 	typeLower := strings.ToLower(strings.TrimSpace(notif.Type))
 
-	// 1. Evaluasi kategori eksplisit terlebih dahulu agar tidak ter-override metadata CTA/urgency
+	// 1. Evaluasi kategori eksplisit non-generik terlebih dahulu agar tidak ter-override metadata CTA/urgency
 	switch catUpper {
 	case "KEAMANAN", "MODERASI", "KEPATUHAN", "SUSPEND", "PERBAIKAN", "PERINGATAN", "PEMULIHAN", "PEMULIHAN AKUN", "BAHAYA", "DANGER":
 		return "security"
@@ -440,11 +478,11 @@ func classifyMerchantNotificationBucket(notif models.Notification) string {
 		return "support"
 	case "TAGIHAN", "KEUANGAN", "PEMBAYARAN", "LANGGANAN":
 		return "billing"
-	case "PANDUAN", "PENGUMUMAN", "PROMOSI", "INVENTARIS", "SISTEM", "PEMELIHARAAN":
+	case "PANDUAN", "PENGUMUMAN", "PROMOSI", "INVENTARIS", "PEMELIHARAAN":
 		return "system"
 	}
 
-	// 2. Fallback berbasis sinyal terstruktur saat kategori kosong atau non-standar
+	// 2. Evaluasi sinyal terstruktur (termasuk kategori generik lama "SISTEM" pada notifikasi balasan tiket CS)
 	if typeLower == "danger" || typeLower == "warning" ||
 		strings.Contains(titleLower, "keamanan") || strings.Contains(titleLower, "moderasi") ||
 		strings.Contains(titleLower, "suspend") || strings.Contains(titleLower, "banding") ||
@@ -454,7 +492,8 @@ func classifyMerchantNotificationBucket(notif models.Notification) string {
 	}
 
 	if typeLower == "ticket" || subTabLower == "help" || subTabLower == "support" ||
-		strings.Contains(titleLower, "cs catavor") || strings.Contains(titleLower, "tiket") || strings.Contains(titleLower, "balasan baru") {
+		strings.Contains(titleLower, "cs catavor") || strings.Contains(titleLower, "tiket") ||
+		strings.Contains(titleLower, "balasan baru") || strings.Contains(titleLower, "#tck-") {
 		return "support"
 	}
 
@@ -477,6 +516,16 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 	}
 
 	storeID, storePlan, storeCreatedAt, _, _ := h.resolveStoreContext(c, user)
+
+	activeStoreSlug := ""
+	activeStoreTitle := ""
+	if storeID > 0 && h.DB != nil {
+		var activeSt models.Store
+		if err := h.DB.Select("id, slug, store_title").Where("id = ?", storeID).First(&activeSt).Error; err == nil {
+			activeStoreSlug = strings.ToLower(strings.TrimSpace(activeSt.Slug))
+			activeStoreTitle = strings.TrimSpace(activeSt.StoreTitle)
+		}
+	}
 
 	if storeID > 0 {
 		h.ensureStoreInitialNotifications(storeID, userID)
@@ -570,6 +619,13 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 
 		notif := *res.Notification.SanitizedForRecipient()
 
+		// Cross-catalog isolation (#2): exclude legacy single_user notifications whose action_url explicitly belongs to a different catalog.
+		if storeID > 0 && activeStoreSlug != "" && notif.TargetType == "single_user" {
+			if urlSlug := extractActionStoreSlug(notif.ActionURL); urlSlug != "" && urlSlug != activeStoreSlug {
+				continue
+			}
+		}
+
 		// Manual broadcasts (IsBroadcast == true) are NEVER swallowed by title deduplication;
 		// Automated system notifications include Message in contentKey so distinct alerts remain visible.
 		if !notif.IsBroadcast {
@@ -659,27 +715,66 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 
 	hasMore := (offset + len(pagedData)) < totalFiltered
 
-	// Enrich single_store notifications with store_slug and store_title in a single batch query (zero N+1)
+	// Enrich store-scoped notifications (single_store, store-specific broadcast, and URL-scoped single_user) with store_slug and store_title in batch (zero N+1)
 	storeMetaMap := make(map[uint]struct {
 		Slug  string
 		Title string
 	})
+	storeSlugMetaMap := make(map[string]struct {
+		Slug  string
+		Title string
+	})
+	if storeID > 0 && activeStoreSlug != "" {
+		storeMetaMap[storeID] = struct {
+			Slug  string
+			Title string
+		}{Slug: activeStoreSlug, Title: activeStoreTitle}
+		storeSlugMetaMap[activeStoreSlug] = struct {
+			Slug  string
+			Title string
+		}{Slug: activeStoreSlug, Title: activeStoreTitle}
+	}
 	singleStoreIDs := make([]uint, 0)
 	seenStoreID := make(map[uint]bool)
+	urlSlugs := make([]string, 0)
+	seenURLSlug := make(map[string]bool)
 	for _, n := range pagedData {
 		if n.TargetType == "single_store" && n.TargetID > 0 && !seenStoreID[n.TargetID] {
 			seenStoreID[n.TargetID] = true
 			singleStoreIDs = append(singleStoreIDs, n.TargetID)
+		}
+		if slugFromURL := extractActionStoreSlug(n.ActionURL); slugFromURL != "" && !seenURLSlug[slugFromURL] {
+			seenURLSlug[slugFromURL] = true
+			urlSlugs = append(urlSlugs, slugFromURL)
 		}
 	}
 	if len(singleStoreIDs) > 0 && h.DB != nil {
 		var metaStores []models.Store
 		if err := h.DB.Select("id, slug, store_title").Where("id IN ?", singleStoreIDs).Find(&metaStores).Error; err == nil {
 			for _, ms := range metaStores {
-				storeMetaMap[ms.ID] = struct {
+				m := struct {
 					Slug  string
 					Title string
 				}{Slug: ms.Slug, Title: ms.StoreTitle}
+				storeMetaMap[ms.ID] = m
+				if ms.Slug != "" {
+					storeSlugMetaMap[strings.ToLower(ms.Slug)] = m
+				}
+			}
+		}
+	}
+	if len(urlSlugs) > 0 && h.DB != nil {
+		var urlStores []models.Store
+		if err := h.DB.Select("id, slug, store_title").Where("LOWER(slug) IN ?", urlSlugs).Find(&urlStores).Error; err == nil {
+			for _, ms := range urlStores {
+				m := struct {
+					Slug  string
+					Title string
+				}{Slug: ms.Slug, Title: ms.StoreTitle}
+				storeMetaMap[ms.ID] = m
+				if ms.Slug != "" {
+					storeSlugMetaMap[strings.ToLower(ms.Slug)] = m
+				}
 			}
 		}
 	}
@@ -696,6 +791,16 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 				item.StoreSlug = sm.Slug
 				item.StoreTitle = sm.Title
 			}
+		} else if slugFromURL := extractActionStoreSlug(n.ActionURL); slugFromURL != "" {
+			if sm, ok := storeSlugMetaMap[slugFromURL]; ok {
+				item.StoreSlug = sm.Slug
+				item.StoreTitle = sm.Title
+			} else {
+				item.StoreSlug = slugFromURL
+			}
+		} else if n.TargetType == "specific" && storeID > 0 && activeStoreSlug != "" {
+			item.StoreSlug = activeStoreSlug
+			item.StoreTitle = activeStoreTitle
 		}
 		enrichedData = append(enrichedData, item)
 	}

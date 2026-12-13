@@ -134,8 +134,8 @@ func TestPublicStorefrontETag304EpochInvalidationAndSlimDTO(t *testing.T) {
 	if etag1 == "" || !strings.HasPrefix(etag1, `W/"products-`) {
 		t.Fatalf("expected weak products ETag, got %q", etag1)
 	}
-	if !strings.Contains(cc1, "public") || !strings.Contains(cc1, "stale-while-revalidate") {
-		t.Fatalf("expected public SWR Cache-Control, got %q", cc1)
+	if !strings.Contains(cc1, "public") || !strings.Contains(cc1, "must-revalidate") {
+		t.Fatalf("expected public must-revalidate Cache-Control, got %q", cc1)
 	}
 
 	bodyBytes, _ := io.ReadAll(resp.Body)

@@ -1604,7 +1604,7 @@ func isCriticalPlatformAuditForTelegram(entry *models.ActivityLog) bool {
 		"mfa.",
 		"security.",
 		"moderation.",
-		"report.",
+		"report.moderation",
 		"appeal.",
 		"store.suspend",
 		"store.ban",
