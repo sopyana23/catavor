@@ -53,7 +53,7 @@ RUN cd frontend/desktop && npm run build \
 # -----------------------------------------------------------------------------
 # Tahap 3: build backend Go statis (server + admin-cli untuk operasi break-glass)
 # -----------------------------------------------------------------------------
-FROM golang:1.26.11-bookworm AS backend-build
+FROM golang:1.26.12-bookworm AS backend-build
 
 WORKDIR /src
 

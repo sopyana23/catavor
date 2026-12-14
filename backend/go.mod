@@ -1,6 +1,6 @@
 module catavor-backend
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/alicebob/miniredis/v2 v2.40.0
@@ -15,9 +15,9 @@ require (
 	github.com/minio/minio-go/v7 v7.3.0
 	github.com/redis/go-redis/v9 v9.22.0
 	github.com/rs/zerolog v1.33.0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.47.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sync v0.25.0
 	gorm.io/datatypes v1.2.5
 	gorm.io/driver/postgres v1.5.11
