@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronRight, Clock, ExternalLink, Globe, MessageCircle } from 'lucide-react';
 import { checkUrlSecurity } from '../utils/urlSecurity';
@@ -347,7 +348,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
 
   if (contacts.length === 1) {
     const c = contacts[0];
-    const cleanNum = c.number.replace(/\D/g, '');
+    const cleanNum = normalizeQuickWANumber(c.number);
     return (
       <a 
         href={`https://wa.me/${cleanNum}`}
@@ -417,7 +418,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
       {/* Contacts List Grid */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
         {contacts.map((c, idx) => {
-          const cleanNum = c.number.replace(/\D/g, '');
+          const cleanNum = normalizeQuickWANumber(c.number);
           return (
             <a
               key={idx}

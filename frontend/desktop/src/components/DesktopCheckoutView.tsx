@@ -51,6 +51,7 @@ import {
   type CouponPlanOption
 } from '../../../shared/finance/couponPlanScope';
 import {
+  normalizeQuickWANumber,
   formatWhatsAppPreview,
   validateStoreWhatsAppNumber
 } from '../../../shared/whatsapp/quickStoreWhatsApp';
@@ -782,7 +783,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
 
   const officialWa = platformSettings.platform_official_whatsapp || platformSettings.contact_whatsapp || platformSettings.rekber_wa_number || '62811220227';
   const officialEmail = platformSettings.platform_official_email || platformSettings.contact_email || 'support@catavor.com';
-  const cleanWaNumber = officialWa.replace(/[^0-9]/g, '');
+  const cleanWaNumber = normalizeQuickWANumber(officialWa);
   const waUrl = `https://wa.me/${cleanWaNumber}?text=${encodeURIComponent('Halo Tim Support Catavor, saya membutuhkan bantuan terkait proses checkout pembayaran pendaftaran toko.')}`;
 
   const { isMaintenance } = resolveEnabledPaymentFamilies(platformSettings);

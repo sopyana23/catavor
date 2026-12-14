@@ -1,5 +1,6 @@
+import './MobileInventory.css';
 import { isPlatformAdmin, isSuperAdmin, getRoleBadge } from '../../utils/rbac';
-import { ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, Star, X, XCircle, HardDriveDownload, SlidersHorizontal, Check, Archive, Edit3 } from 'lucide-react';
+import { Plus, ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, Star, XCircle, HardDriveDownload, Archive, Edit3 } from 'lucide-react';
 import {
   MerchantComplianceWidget,
   MerchantSuspendTimelineCard,
@@ -31,9 +32,10 @@ const MobileMerchantHelpView = React.lazy(() => import('./MobileMerchantHelpView
 
 export interface MobileMerchantAdminShellProps {
   ctx: Record<string, any>;
+  showInventoryTools: boolean;
 }
 
-export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> = ({ ctx }) => {
+export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> = ({ ctx, showInventoryTools }) => {
   const {
     activeTab,
     adminActiveFilter,
@@ -104,7 +106,6 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
     setMobileSettingsTab,
     setMobileSubPageView,
     setProfileSubTab,
-    setShowAdminFilterSheet,
     setShowExportSheet,
     settings,
     showToast,
@@ -2059,7 +2060,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                               )}
 
                               {adminSubTab === 'items' && (
-                                /* TAB 1: ADMIN INVENTORY MANAGEMENT (SEARCH, MULTI-TYPE PILLS, RICH CARDS, SERVER-SIDE PAGINATION) */
+                                /* Inventory list and server-side pagination */
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
 
                                   {/* Mobile Live Quota Widget */}
@@ -2072,169 +2073,14 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                     }}
                                   />
 
-                                  {/* 1. TOP SEARCH BAR & FILTERS (Menggunakan konsep yang sama dengan Public Catalog) */}
-                                  {(totalCatalogItemsCount > 0 || paginatedAdminItems.length > 0 || Boolean(adminSearch || adminProductTypeFilter !== 'all' || adminClassFilter !== 'all' || adminActiveFilter !== 'all')) && (
-                                    <>
-                                      {/* Row 1: Full-Width Search Input on top + Ekspor & Filter below (anti-truncation on 360px-390px) */}
-                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', width: '100%' }}>
-                                        <div className="search-wrapper" style={{ position: 'relative', width: '100%', minWidth: 0 }}>
-                                          {isServerAdminFiltering ? (
-                                            <Loader size={16} className="search-icon animate-spin" style={{ color: 'var(--primary)' }} aria-hidden="true" />
-                                          ) : (
-                                            <Search className="search-icon" />
-                                          )}
-                                          <input
-                                            type="text"
-                                            aria-label="Cari item katalog"
-                                            className="search-input"
-                                            placeholder="Cari item..."
-                                            value={adminSearch}
-                                            onChange={(e) => {
-                                              setAdminSearch(e.target.value);
-                                              setItemsPage(1);
-                                            }}
-                                            style={{ width: '100%', boxSizing: 'border-box' }}
-                                          />
-                                          {adminSearch && (
-                                            <button
-                                              type="button"
-                                              onClick={() => { setAdminSearch(''); setItemsPage(1); }}
-                                              className="search-clear-btn"
-                                              aria-label="Hapus pencarian"
-                                            >
-                                              <X size={14} />
-                                            </button>
-                                          )}
-                                        </div>
-
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem', width: '100%' }}>
-                                          {/* Ekspor Catalog Trigger Button */}
-                                          <button
-                                            type="button"
-                                            className="advanced-filter-trigger-btn"
-                                            onClick={() => setShowExportSheet(true)}
-                                            title="Ekspor Data Katalog (CSV / JSON)"
-                                            style={{
-                                              width: '100%',
-                                              minHeight: '44px',
-                                              display: 'inline-flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'center',
-                                              gap: '0.35rem',
-                                              padding: '0 0.75rem'
-                                            }}
-                                          >
-                                            <HardDriveDownload size={14} />
-                                            <span>Ekspor</span>
-                                          </button>
-
-                                          {/* Unified Industry-Standard Filter Lanjutan & Urutkan Trigger Button */}
-                                          <button
-                                            type="button"
-                                            className={`advanced-filter-trigger-btn ${(adminClassFilter !== 'all' || adminSortBy !== 'newest' || adminActiveFilter !== 'all' || adminProductTypeFilter !== 'all') ? 'active' : ''}`}
-                                            onClick={() => setShowAdminFilterSheet(true)}
-                                            title="Filter Kategori & Urutan Inventaris"
-                                            style={{
-                                              width: '100%',
-                                              minHeight: '44px',
-                                              display: 'inline-flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'center',
-                                              gap: '0.35rem',
-                                              padding: '0 0.75rem'
-                                            }}
-                                          >
-                                            <SlidersHorizontal size={14} />
-                                            <span>Filter</span>
-                                            {(adminClassFilter !== 'all' || adminSortBy !== 'newest' || adminActiveFilter !== 'all' || adminProductTypeFilter !== 'all') && (
-                                              <span className="filter-badge-dot" />
-                                            )}
-                                          </button>
-                                        </div>
-                                      </div>
-
-                                      {/* Row 2: Status & Type Quick Filter Pills (Horizontal Scrollable) */}
-                                      <div style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', paddingBottom: '0.15rem', marginTop: '0.15rem', marginBottom: '0.15rem', WebkitOverflowScrolling: 'touch' }}>
-                                        <button
-                                          type="button"
-                                          onClick={() => { setAdminActiveFilter('all'); setItemsPage(1); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            padding: '0.45rem 0.85rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.74rem',
-                                            fontWeight: 700,
-                                            border: adminActiveFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: adminActiveFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: adminActiveFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                            boxShadow: adminActiveFilter === 'all' ? '0 2px 8px var(--primary-glow)' : 'none',
-                                            transition: 'all 0.2s ease',
-                                            display: 'inline-flex',
-                                            alignItems: 'center'
-                                          }}
-                                        >
-                                          Semua ({totalCatalogItemsCount})
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => { setAdminActiveFilter('active'); setItemsPage(1); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            padding: '0.45rem 0.85rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.74rem',
-                                            fontWeight: 700,
-                                            border: adminActiveFilter === 'active' ? '1px solid #047857' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            backgroundColor: adminActiveFilter === 'active' ? '#047857' : 'var(--bg-deep)',
-                                            color: adminActiveFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
-                                            boxShadow: adminActiveFilter === 'active' ? '0 2px 8px rgba(4, 120, 87, 0.25)' : 'none',
-                                            transition: 'all 0.2s ease',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '0.28rem'
-                                          }}
-                                        >
-                                          <Check size={11} />
-                                          <span>Aktif ({catalogMetrics?.active_items ?? 0})</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => { setAdminActiveFilter('archived'); setItemsPage(1); }}
-                                          style={{
-                                            minHeight: '44px',
-                                            padding: '0.45rem 0.85rem',
-                                            borderRadius: '20px',
-                                            fontSize: '0.74rem',
-                                            fontWeight: 700,
-                                            border: adminActiveFilter === 'archived' ? '1px solid #b45309' : '1px solid var(--border-light)',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '0.35rem',
-                                            backgroundColor: adminActiveFilter === 'archived' ? '#b45309' : 'var(--bg-deep)',
-                                            color: adminActiveFilter === 'archived' ? '#ffffff' : 'var(--text-secondary)',
-                                            boxShadow: adminActiveFilter === 'archived' ? '0 2px 8px rgba(180, 83, 9, 0.25)' : 'none',
-                                            transition: 'all 0.2s ease'
-                                          }}
-                                        >
-                                          <Archive size={13} />
-                                          <span>Arsip ({catalogMetrics?.archived_items ?? 0})</span>
-                                        </button>
-                                      </div>
-
-                                      {/* Row 3: Summary & Active Filter Tags */}
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-secondary)', padding: '0.1rem 0.2rem' }}>
-                                        <span>
-                                          Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{paginatedAdminItems.length}</strong> dari <strong style={{ color: 'var(--text-primary)' }}>{serverAdminTotal}</strong> item
-                                          {adminClassFilter !== 'all' && (
-                                            <span style={{ marginLeft: '0.35rem', color: 'var(--primary)', fontWeight: 700 }}>• Kategori: {adminClassFilter}</span>
-                                          )}
-                                        </span>
+                                  {showInventoryTools && (
+                                    <div className="merchant-inventory-summary">
+                                      <span>
+                                        <strong>{serverAdminTotal}</strong> item
+                                        {adminClassFilter !== 'all' && ' · ' + adminClassFilter}
+                                        {adminActiveFilter === 'active' && ' · Aktif'}
+                                        {adminActiveFilter === 'archived' && ' · Diarsipkan'}
+                                      </span>
                                         {(adminSearch || adminProductTypeFilter !== 'all' || adminClassFilter !== 'all' || adminActiveFilter !== 'all' || adminSortBy !== 'newest') && (
                                           <button
                                             type="button"
@@ -2251,23 +2097,24 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                             Reset Filter
                                           </button>
                                         )}
-                                      </div>
-                                    </>
+                                      <button type="button" onClick={() => setShowExportSheet(true)} title="Ekspor Data Katalog (CSV / JSON)">
+                                        <HardDriveDownload size={16} /> Ekspor
+                                      </button>
+                                    </div>
                                   )}
 
                                   {/* 5. ITEM CARDS LIST */}
-                                  {(totalCatalogItemsCount === 0 && paginatedAdminItems.length === 0 && !isServerAdminFiltering && catalogMetrics !== null && !adminSearch.trim() && adminProductTypeFilter === 'all' && adminClassFilter === 'all' && adminActiveFilter === 'all') ? (
-                                    <div className="glass-panel" style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '0.85rem', background: 'var(--card-bg-gradient)', border: '1px solid var(--border-light)' }}>
-                                      <Package size={36} style={{ marginBottom: '0.65rem', color: 'var(--primary)' }} />
-                                      <h4 style={{ color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 800, margin: '0 0 0.25rem 0' }}>Belum Ada Item Terdaftar</h4>
-                                      <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '0 0 1rem 0' }}>Mulai tambahkan barang, menu, jasa, atau file digital pertama Anda.</p>
+                                  {(!showInventoryTools && !isServerAdminFiltering && catalogMetrics !== null) ? (
+                                    <div className="inventory-empty">
+                                      <div className="inventory-package"><Package size={34} aria-hidden /></div>
+                                      <h3>Inventaris masih kosong</h3>
+                                      <p>Tambahkan produk, menu, jasa, atau file digital untuk mulai mengisi katalog.</p>
                                       <button
                                         type="button"
                                         className="btn-primary"
                                         onClick={openCreateSheet}
-                                        style={{ minHeight: '44px', padding: '0.55rem 1.1rem', fontSize: '0.78rem', borderRadius: '0.5rem', fontWeight: 700 }}
                                       >
-                                        + Tambah Item Pertama
+                                        <Plus size={18} /> Tambah Item Pertama
                                       </button>
                                     </div>
                                   ) : isServerAdminFiltering && paginatedAdminItems.length === 0 ? (
@@ -2308,58 +2155,22 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                         return (
                                           <div
                                             key={item.id}
-                                            className="glass-panel"
-                                            style={{
-                                              padding: '0.75rem 0.85rem',
-                                              borderRadius: '0.75rem',
-                                              border: '1px solid var(--border-light)',
-                                              background: 'var(--card-bg-gradient)',
-                                              display: 'flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'space-between',
-                                              gap: '0.75rem',
-                                              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.06)',
-                                              transition: 'all 0.2s ease'
-                                            }}
+                                            className="inventory-item"
                                           >
-                                            {/* Left: Thumbnail & Details */}
-                                            <div
-                                              style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1, cursor: 'pointer' }}
-                                              onClick={() => openDetailsSheet(item.id)}
-                                            >
+                                            <div className="inventory-info" onClick={() => openDetailsSheet(item.id)}>
                                               <img
                                                 src={toProductCardThumbnailUrl(item.image_url)}
                                                 alt={item.name}
                                                 loading="lazy"
                                                 decoding="async"
-                                                style={{
-                                                  width: '48px',
-                                                  height: '48px',
-                                                  objectFit: 'cover',
-                                                  objectPosition: resolvePrimaryImageFocus(item),
-                                                  borderRadius: '0.55rem',
-                                                  border: '1px solid var(--border-light)',
-                                                  flexShrink: 0,
-                                                  backgroundColor: 'rgba(0,0,0,0.05)'
-                                                }}
+                                                style={{ objectPosition: resolvePrimaryImageFocus(item) }}
                                                 onError={(e) => {
                                                   applyThumbnailErrorFallback(e.currentTarget, item.image_url, DEFAULT_PRODUCT_PLACEHOLDER);
                                                 }}
                                               />
-                                              <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '0.22rem' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0 }}>
-                                                  <h4 style={{
-                                                    fontSize: '0.88rem',
-                                                    fontWeight: 800,
-                                                    color: 'var(--text-primary)',
-                                                    margin: 0,
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    lineHeight: 1.25
-                                                  }}>
-                                                    {item.name}
-                                                  </h4>
+                                              <div className="inventory-description">
+                                                <h4>{item.name}</h4>
+                                                <div className="inventory-badges">
                                                   {isProductFeatured(item) && (
                                                     <span style={{
                                                       display: 'inline-flex',
@@ -2374,7 +2185,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                       border: '1px solid rgba(245, 158, 11, 0.35)',
                                                       flexShrink: 0
                                                     }}>
-                                                      <Star size={9} fill="currentColor" /> UNGGULAN
+                                                      <Star size={9} fill="currentColor" /> Unggulan
                                                     </span>
                                                   )}
                                                   {(() => {
@@ -2412,7 +2223,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                       border: '1px solid rgba(239, 68, 68, 0.35)',
                                                       flexShrink: 0
                                                     }}>
-                                                      <Lock size={9} /> ARSIP
+                                                      <Lock size={9} /> Arsip
                                                     </span>
                                                   );
                                                   })()}
@@ -2427,13 +2238,13 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                         color: 'var(--primary)',
                                                         fontWeight: 800,
                                                         letterSpacing: '-0.01em',
-                                                        whiteSpace: 'nowrap'
+                                                        overflowWrap: 'anywhere'
                                                       }}>
                                                         {formatRupiah(item.price)}
                                                       </span>
                                                       {promo.hasDiscount && promo.compareAtPrice !== null && (
                                                         <>
-                                                          <del style={{ fontSize: '0.7rem', color: 'var(--text-muted, #94a3b8)', whiteSpace: 'nowrap' }}>
+                                                          <del style={{ fontSize: '0.7rem', color: 'var(--text-muted, #94a3b8)', overflowWrap: 'anywhere' }}>
                                                             {formatRupiah(promo.compareAtPrice)}
                                                           </del>
                                                           <span style={{ fontSize: '0.64rem', fontWeight: 800, color: 'var(--status-danger-text, #dc2626)' }}>
@@ -2447,36 +2258,13 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                               </div>
                                             </div>
 
-                                            {/* Right: Action Buttons Stack */}
-                                            <div style={{
-                                              display: 'flex',
-                                              flexDirection: 'column',
-                                              alignItems: 'stretch',
-                                              justifyContent: 'center',
-                                              flexShrink: 0,
-                                              gap: '0.28rem',
-                                              minWidth: '66px'
-                                            }}>
+                                            <div className="inventory-actions">
                                               <button
                                                 type="button"
-                                                className="btn-secondary"
-                                                onClick={() => openDetailsSheet(item.id)}
-                                                style={{
-                                                  minHeight: '44px',
-                                                  padding: '0.45rem 0.6rem',
-                                                  borderRadius: '0.45rem',
-                                                  fontSize: '0.72rem',
-                                                  fontWeight: 700,
-                                                  display: 'inline-flex',
-                                                  alignItems: 'center',
-                                                  justifyContent: 'center',
-                                                  gap: '0.25rem',
-                                                  cursor: 'pointer',
-                                                  width: '100%'
-                                                }}
+                                                  onClick={() => openDetailsSheet(item.id)}
                                                 title="Detail Item"
                                               >
-                                                <Eye size={12} />
+                                                <Eye size={16} />
                                                 <span>Detail</span>
                                               </button>
 
@@ -2487,25 +2275,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                     e.stopPropagation();
                                                     openArchiveConfirmModal(item, false);
                                                   }}
-                                                  style={{
-                                                    minHeight: '44px',
-                                                    padding: '0.45rem 0.6rem',
-                                                    borderRadius: '0.45rem',
-                                                    fontSize: '0.72rem',
-                                                    fontWeight: 700,
-                                                    display: 'inline-flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    gap: '0.25rem',
-                                                    backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                                                    color: 'var(--status-warning-text, #92400e)',
-                                                    border: '1px solid rgba(245, 158, 11, 0.3)',
-                                                    cursor: 'pointer',
-                                                    width: '100%'
-                                                  }}
                                                   title="Arsipkan Item"
                                                 >
-                                                  <Archive size={12} />
+                                                  <Archive size={16} />
                                                   <span>Arsip</span>
                                                 </button>
                                               ) : (() => {
@@ -2518,25 +2290,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                         e.stopPropagation();
                                                         openEditSheet(item);
                                                       }}
-                                                      style={{
-                                                        minHeight: '44px',
-                                                        padding: '0.45rem 0.6rem',
-                                                        borderRadius: '0.45rem',
-                                                        fontSize: '0.72rem',
-                                                        fontWeight: 700,
-                                                        display: 'inline-flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        gap: '0.25rem',
-                                                        backgroundColor: rowModMeta.bg,
-                                                        color: rowModMeta.color,
-                                                        border: `1px solid ${rowModMeta.border}`,
-                                                        cursor: 'pointer',
-                                                        width: '100%'
-                                                      }}
+                                                      style={{ color: rowModMeta.color, background: rowModMeta.bg }}
                                                       title={rowModMeta.title}
                                                     >
-                                                      <Edit3 size={12} />
+                                                      <Edit3 size={16} />
                                                       <span>Perbaiki</span>
                                                     </button>
                                                   );
@@ -2548,26 +2305,10 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                       disabled
                                                       aria-disabled="true"
                                                       onClick={(e) => e.stopPropagation()}
-                                                      style={{
-                                                        minHeight: '44px',
-                                                        padding: '0.45rem 0.6rem',
-                                                        borderRadius: '0.45rem',
-                                                        fontSize: '0.72rem',
-                                                        fontWeight: 700,
-                                                        display: 'inline-flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        gap: '0.25rem',
-                                                        backgroundColor: rowModMeta.bg,
-                                                        color: rowModMeta.color,
-                                                        border: `1px solid ${rowModMeta.border}`,
-                                                        cursor: 'not-allowed',
-                                                        opacity: 0.65,
-                                                        width: '100%'
-                                                      }}
+                                                      style={{ color: rowModMeta.color, background: rowModMeta.bg }}
                                                       title={rowModMeta.title}
                                                     >
-                                                      <Lock size={12} />
+                                                      <Lock size={16} />
                                                       <span>{rowModMeta.shortLabel}</span>
                                                     </button>
                                                   );
@@ -2579,25 +2320,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                       e.stopPropagation();
                                                       openArchiveConfirmModal(item, true);
                                                     }}
-                                                    style={{
-                                                      minHeight: '44px',
-                                                      padding: '0.45rem 0.6rem',
-                                                      borderRadius: '0.45rem',
-                                                      fontSize: '0.72rem',
-                                                      fontWeight: 700,
-                                                      display: 'inline-flex',
-                                                      alignItems: 'center',
-                                                      justifyContent: 'center',
-                                                      gap: '0.25rem',
-                                                      backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                                      color: 'var(--status-open-text, #065f46)',
-                                                      border: '1px solid rgba(16, 185, 129, 0.3)',
-                                                      cursor: 'pointer',
-                                                      width: '100%'
-                                                    }}
                                                     title="Aktifkan Kembali ke Katalog"
                                                   >
-                                                    <CheckCircle2 size={12} />
+                                                    <CheckCircle2 size={16} />
                                                     <span>Aktifkan</span>
                                                   </button>
                                                 );

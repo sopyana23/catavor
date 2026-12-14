@@ -20,6 +20,8 @@ import {
   Save,
   ShieldCheck,
   SlidersHorizontal,
+  ShoppingBag,
+  Package,
   Smartphone,
   Sparkles,
   Square,
@@ -118,7 +120,35 @@ export interface ThemeStudioFocusRequest {
   nonce: number;
 }
 
+export type StudioSection = 'palette' | 'accent' | 'fonts' | 'surface' | 'ornament' | 'canvas' | 'detail'
+  | 'header' | 'desktop' | 'phone' | 'ratio' | 'density' | 'advanced' | 'about';
+
+export interface MobileStudioProps {
+  draft: StorefrontThemeConfig;
+  persisted: StorefrontThemeConfig;
+  title: string;
+  slug: string;
+  busy: boolean;
+  dirty: boolean;
+  invalidAccent: boolean;
+  sample: boolean;
+  axis: StudioAxisTab;
+  selectAxis: (axis: StudioAxisTab) => void;
+  page: 'catalog' | 'about';
+  viewport: 'mobile' | 'desktop';
+  selectPage: (page: 'catalog' | 'about') => void;
+  selectViewport: (viewport: 'mobile' | 'desktop') => void;
+  preview: React.ReactNode;
+  controls: (section: StudioSection) => React.ReactNode;
+  applyTemplate: (id: string, config: StorefrontThemeConfig) => void;
+  restore: (config: StorefrontThemeConfig) => void;
+  randomize: () => void;
+  reset: () => void;
+  save: () => Promise<void>;
+}
+
 export interface SharedThemeStudioPanelProps {
+  mobileEditor?: React.ComponentType<MobileStudioProps>;
   formFactor: ThemeStudioFormFactor;
   storeTitle?: string;
   storeSlogan?: string;
@@ -157,6 +187,7 @@ const STUDIO_TABS: ReadonlyArray<{
 ];
 
 export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
+  mobileEditor: MobileEditor,
   formFactor,
   storeTitle,
   storeSlogan,
@@ -216,7 +247,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const focusSection = focusRequest?.section;
   useEffect(() => {
     if (focusNonce === null) return;
-    if (focusSection === 'about_layout') {
+    if (!MobileEditor && focusSection === 'about_layout') {
       const timer = window.setTimeout(() => {
         aboutLayoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         onConsumeFocusRequestRef.current?.();
@@ -224,7 +255,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
       return () => window.clearTimeout(timer);
     }
     onConsumeFocusRequestRef.current?.();
-  }, [focusNonce, focusSection]);
+  }, [focusNonce, focusSection, MobileEditor]);
 
   const visibleTemplates = useMemo(
     () =>
@@ -565,7 +596,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   };
 
   const handleRandomInspiration = () => {
-    setInspirationHistory((prev) => [...prev.slice(-9), draft]);
+    if (!MobileEditor) setInspirationHistory((prev) => [...prev.slice(-9), draft]);
     const result = generateRandomThemeInspiration(draft);
     setLastInspiration(result);
     setDraft(result.config);
@@ -651,19 +682,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
     }
   };
 
-  const renderLivePreview = () => (
-    <div
-      ref={previewCardRef}
-      aria-label="Pratinjau langsung etalase publik"
-      style={{
-        borderRadius: '14px',
-        border: '1px solid var(--border-light)',
-        backgroundColor: 'var(--bg-card)',
-        overflow: 'hidden',
-        boxShadow: 'var(--shadow-md)',
-        ...(isDesktop ? { position: 'sticky' as const, top: '82px' } : {}),
-      }}
-    >
+  const renderPreviewChrome = () => (
+    <>
       {/* Preview Chrome Bar */}
       <div
         style={{
@@ -789,7 +809,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         </div>
       </div>
 
-      {/* Simulated Public Storefront Canvas (Strictly isolated inline tokens) */}
+    </>
+  );
+
+  const renderCanvas = () => (
       <div
         data-studio-preview="true"
         data-preview-mode={previewPage}
@@ -938,7 +961,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           <>
         {/* Mini Hero Block (supports Overlap Cover when storeCoverUrl is set) */}
         <div
-          style={{
+          data-studio-hero={draft.hero_layout}
+              style={{
             backgroundColor: previewCardBg,
             border: previewCardBorder,
             borderRadius: previewRadius,
@@ -995,7 +1019,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             />
           )}
           {(storeCoverUrl || '').trim() && (
-            <div
+            <div data-studio-cover=""
               style={{
                 width: '100%',
                 height: isSimulatedPhoneFrame
@@ -1022,7 +1046,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               />
             </div>
           )}
-        <div
+        <div data-studio-brand=""
           style={{
             padding: isSimulatedPhoneFrame
               ? draft.hero_layout === 'compact'
@@ -1057,7 +1081,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               flex: draft.hero_layout === 'centered' || isSimulatedPhoneFrame ? undefined : 1,
             }}
           >
-            <div
+            <div data-studio-logo=""
               style={{
                 width: isSimulatedPhoneFrame
                   ? draft.hero_layout === 'compact'
@@ -1188,7 +1212,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         </div>
 
         {/* Live Card Scale & Ratio Metric Bar (for Desktop or native Mobile Admin; simulated phone renders it above the bezel) */}
-        {!isSimulatedPhoneFrame && (
+        {!MobileEditor && !isSimulatedPhoneFrame && (
         <div
           data-preview-card-metrics="true"
           style={{
@@ -1233,7 +1257,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         </div>
         )}
 
-        {isUsingSampleProducts && (
+        {!MobileEditor && isUsingSampleProducts && (
           <div
             data-testid="theme-studio-sample-notice"
             style={{
@@ -1329,7 +1353,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
               }}
             >
-              <div
+              <div data-studio-media=""
                 style={{
                   width: isHorizontalPreview
                     ? horizMediaWidth
@@ -1389,6 +1413,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                       display: 'block',
                     }}
                   />
+                ) : MobileEditor ? (
+                  idx % 2 === 0
+                    ? <ShoppingBag size={34} strokeWidth={1.5} color={previewPrimary} aria-hidden="true" />
+                    : <Package size={34} strokeWidth={1.5} color={previewPrimary} aria-hidden="true" />
                 ) : (
                   <div
                     style={{
@@ -1460,7 +1488,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   </span>
                 )}
               </div>
-              <div
+              <div data-studio-caption=""
                 style={{
                   padding: isMicroPreview
                     ? isHorizontalPreview
@@ -1521,7 +1549,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     {item.tag}
                   </span>
                 )}
-                <div
+                <div data-studio-product=""
                   style={{
                     fontFamily: fontDef.headingFamily,
                     fontSize: isMicroPreview
@@ -1554,7 +1582,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   {isMicroPreview ? item.shortName : item.name}
                 </div>
                 {draft.card_density !== 'clean' && !isMicroPreview && (
-                  <div
+                  <div data-studio-spec=""
                     style={{
                       fontSize: isCompactPreview ? '0.52rem' : '0.6rem',
                       color: palette.textSecondary,
@@ -1694,7 +1722,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         </div>
 
         {/* Active Configuration Pill Summary */}
-        <div
+        {!MobileEditor && <div
           style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -1734,8 +1762,25 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               {chip}
             </span>
           ))}
-        </div>
+        </div>}
       </div>
+  );
+
+  const renderLivePreview = () => (
+    <div
+      ref={previewCardRef}
+      aria-label="Pratinjau langsung etalase publik"
+      style={{
+        borderRadius: '14px',
+        border: '1px solid var(--border-light)',
+        backgroundColor: 'var(--bg-card)',
+        overflow: 'hidden',
+        boxShadow: 'var(--shadow-md)',
+        ...(isDesktop ? { position: 'sticky' as const, top: '82px' } : {}),
+      }}
+    >
+      {renderPreviewChrome()}
+      {renderCanvas()}
 
       {/* Save Action Footer inside Preview Card */}
       <div
@@ -1809,8 +1854,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
     </div>
   );
 
-  return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+  const renderStudioHeader = () => (
+    <>
       {/* Header Explanation + Inspirasi Acak (Surprise Me) */}
       <div style={{ paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -1921,19 +1966,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         )}
       </div>
 
-      {/* Main Split: Left Studio Controls + Right Live Preview (Desktop) | Preview on top on Mobile/Tablet */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: isDesktop ? 'minmax(0, 1.35fr) minmax(300px, 0.95fr)' : 'minmax(0, 1fr)',
-          gap: isDesktop ? '1.35rem' : '1.1rem',
-          alignItems: 'start',
-        }}
-      >
-        {!isDesktop && renderLivePreview()}
+    </>
+  );
 
-        {/* Studio Controls Column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
+  const renderAxisPicker = () => (
+    <>
           {/* 5-Axis Segmented Tab Bar */}
           <div
             role="tablist"
@@ -2295,9 +2332,15 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             </div>
           )}
 
+    </>
+  );
+
+  const renderControls = (section?: StudioSection) => (
+    <>
           {/* TAB 2: COLOR PALETTE + CUSTOM ACCENT WITH AUTO-WCAG AA GUARD */}
           {activeTab === 'color' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {(!section || section === 'palette') && (
               <div>
                 <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.55rem' }}>
                   1. Palet Warna Dasar (Terang &amp; Gelap)
@@ -2345,7 +2388,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                             >
                               {p.name}
                             </div>
-                            <div
+                            {!MobileEditor && <div
                               style={{
                                 fontSize: '0.68rem',
                                 color: p.textSecondary,
@@ -2358,7 +2401,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                               }}
                             >
                               {p.isDark ? 'Gelap' : 'Terang'} · {p.desc}
-                            </div>
+                            </div>}
                           </div>
                         </div>
                         {active && (
@@ -2369,8 +2412,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   })}
                 </div>
               </div>
+              )}
 
               {/* Custom Accent Color with Live WCAG AA Guard */}
+              {(!section || section === 'accent') && (
               <div
                 style={{
                   padding: '0.95rem 1rem',
@@ -2615,6 +2660,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   </div>
                 )}
               </div>
+              )}
             </div>
           )}
 
@@ -2657,7 +2703,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                           color: 'var(--text-primary)',
                         }}
                       >
-                        Aa — {fp.name}
+                        {MobileEditor ? displayTitle : `Aa — ${fp.name}`}
                       </span>
                       {active && <CheckCircle2 size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />}
                     </div>
@@ -2669,11 +2715,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                         color: 'var(--primary)',
                       }}
                     >
-                      {fp.headingLabel} + {fp.bodyLabel}
+                      {MobileEditor && `${fp.name} · `}{fp.headingLabel} + {fp.bodyLabel}
                     </div>
-                    <p style={{ margin: 0, fontSize: '0.73rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    {!MobileEditor && <p style={{ margin: 0, fontSize: '0.73rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                       {fp.tagline}
-                    </p>
+                    </p>}
                   </button>
                 );
               })}
@@ -2683,6 +2729,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           {/* TAB 4: SURFACE & COMPONENT CRAFT + CURATED PAGE CANVAS */}
           {activeTab === 'surface' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+              {(!section || section === 'surface') && (
               <div>
                 <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.55rem' }}>
                   1. Gaya Permukaan Kartu &amp; Kontrol
@@ -2758,8 +2805,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   })}
                 </div>
               </div>
+              )}
 
               {/* 1B. Variasi Ornamen Puncak Hero & Poster */}
+              {(!section || section === 'ornament') && (
               <div
                 style={{
                   padding: '0.9rem 1rem',
@@ -2886,7 +2935,9 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   {(ACCENT_ORNAMENT_PRESETS.find((o) => o.id === (draft.accent_ornament || 'auto')) || ACCENT_ORNAMENT_PRESETS[0]).desc}
                 </p>
               </div>
+              )}
 
+              {(!section || section === 'canvas') && (<>
               <div>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
                   <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
@@ -3037,8 +3088,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   {(CANVAS_INTENSITY_PRESETS.find((l) => l.id === previewCanvasIntensity) || CANVAS_INTENSITY_PRESETS[1]).desc}
                 </p>
               </div>
+              </>)}
 
               {/* Detail Item Reading Surface Selector */}
+              {(!section || section === 'detail') && (
               <div
                 style={{
                   marginTop: '0.9rem',
@@ -3106,6 +3159,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   {(DETAIL_SURFACE_PRESETS.find((o) => o.id === (draft.detail_surface || 'auto')) || DETAIL_SURFACE_PRESETS[0]).desc}
                 </p>
               </div>
+              )}
             </div>
           )}
 
@@ -3113,6 +3167,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           {activeTab === 'layout' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
               {/* 5A. Hero Layout */}
+              {(!section || section === 'header') && (
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.55rem' }}>
                   <Columns2 size={15} style={{ color: 'var(--primary)' }} />
@@ -3151,9 +3206,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   })}
                 </div>
               </div>
+              )}
 
               {/* 5B. Card Width Scale, Orientation & Mobile Columns (Layer 1 — Quick Presets) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {(!section || section === 'desktop') && (<>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                     <Maximize2 size={15} style={{ color: 'var(--primary)' }} />
@@ -3224,7 +3281,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     );
                   })}
                 </div>
-                {isMobile && (
+                </>)}
+                {isMobile && !MobileEditor && (
                   <p
                     data-testid="desktop-card-size-scope-hint"
                     style={{
@@ -3239,6 +3297,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 )}
 
                 {/* Orientation + Mobile Column Quick Switchers */}
+                {(!section || section === 'phone') && (
                 <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: '0.65rem' }}>
                   <div
                     style={{
@@ -3289,6 +3348,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
                   <div
                     style={{
+                      order: MobileEditor ? -1 : undefined,
                       padding: '0.72rem 0.85rem',
                       borderRadius: '10px',
                       backgroundColor: 'var(--bg-deep)',
@@ -3360,9 +3420,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     )}
                   </div>
                 </div>
+                )}
               </div>
 
               {/* 5C. Card Photo Ratio (5 Presets: Short -> Tall) */}
+              {(!section || section === 'ratio') && (
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
@@ -3440,8 +3502,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   })}
                 </div>
               </div>
+              )}
 
               {/* 5D. Card Metadata Density */}
+              {(!section || section === 'density') && (
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.55rem' }}>
                   <LayoutGrid size={15} style={{ color: 'var(--primary)' }} />
@@ -3480,8 +3544,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   })}
                 </div>
               </div>
+              )}
 
               {/* 5E. Layer 2 — Collapsible Precision & Creative Card Experimentation Panel */}
+              {(!section || section === 'advanced') && (
               <div
                 style={{
                   borderRadius: '12px',
@@ -4112,8 +4178,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   </div>
                 )}
               </div>
+              )}
 
               {/* 5D. Dedicated Tentang Kami Page Layout (Single Source of Truth) */}
+              {(!section || section === 'about') && (
               <div
                 id="studio-about-layout-section"
                 ref={aboutLayoutSectionRef}
@@ -4134,7 +4202,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     updateAxis('about_layout', nextAbout);
                   }}
                 />
-                {!isDesktop && (
+                {!isDesktop && !MobileEditor && (
                   <button
                     type="button"
                     data-scroll-about-preview="true"
@@ -4163,8 +4231,59 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                   </button>
                 )}
               </div>
+              )}
             </div>
           )}
+    </>
+  );
+
+  if (isMobile && MobileEditor) {
+    return (
+      <MobileEditor
+        key={storeSlug}
+        slug={storeSlug || ''}
+        draft={draft}
+        persisted={persistedConfig}
+        title={displayTitle}
+        busy={isBusy}
+        dirty={isDirty}
+        invalidAccent={hasIncompleteHexDraft}
+        sample={isUsingSampleProducts}
+        axis={activeTab}
+        selectAxis={setActiveTab}
+        page={previewPage}
+        viewport={previewViewport}
+        selectPage={setPreviewPage}
+        selectViewport={setPreviewViewport}
+        preview={renderCanvas()}
+        controls={renderControls}
+        applyTemplate={handleApplyTemplate}
+        restore={setDraft}
+        randomize={handleRandomInspiration}
+        reset={handleResetDefault}
+        save={handleCommitSave}
+      />
+    );
+  }
+
+  return (
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+      {renderStudioHeader()}
+      {/* Main Split: Left Studio Controls + Right Live Preview (Desktop) | Preview on top on Mobile/Tablet */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: isDesktop ? 'minmax(0, 1.35fr) minmax(300px, 0.95fr)' : 'minmax(0, 1fr)',
+          gap: isDesktop ? '1.35rem' : '1.1rem',
+          alignItems: 'start',
+        }}
+      >
+        {!isDesktop && renderLivePreview()}
+
+        {/* Studio Controls Column */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
+          {renderAxisPicker()}
+          {renderControls()}
         </div>
 
         {isDesktop && renderLivePreview()}

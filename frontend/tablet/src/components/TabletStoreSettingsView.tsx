@@ -44,7 +44,7 @@ import {
 import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePicker';
 import { LazyRichTextarea as RichTextarea } from './LazyRichTextarea';
 import { formatPhoneNumber, parseWAContacts, type WAContactItem } from '../utils/catalogConfig';
-import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { applyPhoneInputWithCaret, formatPhoneInputText, normalizeQuickWANumber, prepareWhatsAppContacts } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { useModalBackHandler } from '../utils/navigation';
 import { TabletCustomSelect } from './TabletCustomSelect';
 import type { StoreQuotaData } from './TabletSubscriptionModal';
@@ -262,20 +262,8 @@ export function TabletWhatsAppContactsManager({
   value: string;
   onChange: (newVal: string) => void;
 }) {
-  const [localContacts, setLocalContacts] = useState<WAContactItem[]>(() => parseWAContacts(value));
-  const [prevValue, setPrevValue] = useState(value);
-  if (prevValue !== value) {
-    setPrevValue(value);
-    const parsed = parseWAContacts(value);
-    if (JSON.stringify(parsed) !== JSON.stringify(localContacts)) {
-      setLocalContacts(parsed);
-    }
-  }
-
-  const updateAll = (newList: WAContactItem[]) => {
-    setLocalContacts(newList);
-    onChange(JSON.stringify(newList));
-  };
+  const localContacts = parseWAContacts(value, 'draft');
+  const updateAll = (list: WAContactItem[]) => onChange(list.length ? JSON.stringify(list) : '');
 
   const handleAdd = () => {
     const nextIdx = localContacts.length + 1;
@@ -315,7 +303,7 @@ export function TabletWhatsAppContactsManager({
 
   const handleDelete = (index: number) => {
     if (localContacts.length <= 1) {
-      updateAll([{ id: 'wa_main', label: 'WhatsApp Utama', number: '', is_default: true, use_for_storefront: true }]);
+      updateAll([]);
       return;
     }
     const wasStorefront = localContacts[index]?.use_for_storefront;
@@ -332,10 +320,10 @@ export function TabletWhatsAppContactsManager({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
         <div>
           <label style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block' }}>
-            Nomor WhatsApp Official &amp; Customer Service *
+            WhatsApp CS
           </label>
           <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem' }}>
-            Kelola kontak CS resmi. Bisa menambahkan lebih dari 1 nomor dan tentukan kontak utama etalase depan.
+            Pilih nomor utama untuk etalase. Gunakan nomor berbeda untuk setiap kontak.
           </span>
         </div>
         <span style={{
@@ -435,13 +423,13 @@ export function TabletWhatsAppContactsManager({
 
               <div>
                 <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
-                  Nomor WA (Contoh: 62 812 3456 7890)
+                  Nomor WhatsApp (08 atau +62)
                 </label>
                 <input
                   type="tel"
                   inputMode="tel"
-                  placeholder="62 812 3456 7890"
-                  value={formatPhoneInputText(c.number)}
+                  placeholder="0812 3456 7890"
+                  value={formatPhoneInputText(/^628\d+$/.test(c.number) ? '+' + c.number : c.number)}
                   onChange={(e) => {
                     applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
                       handleItemChange(idx, 'number', formatted)
@@ -479,7 +467,7 @@ export function TabletWhatsAppContactsManager({
                 }}>
                   <Smartphone size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                   <span>Format Publik:</span>
-                  <strong>{formatPhoneNumber(c.number)}</strong>
+                  <strong>{formatPhoneNumber(normalizeQuickWANumber(c.number))}</strong>
                 </div>
               ) : <div />}
 
@@ -1158,6 +1146,12 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     const currentNormalized = (storeSlug || '').toLowerCase();
     const cleanNewSlug = settingsSlug.trim().toLowerCase();
 
+    const wa = prepareWhatsAppContacts(parseWAContacts(settingsForm.whatsapp_number, 'draft'));
+    if (wa.error) {
+      showToast(wa.error, 'error');
+      return;
+    }
+
     const validation = validateStoreSettingsFields({
       storeTitle: settingsForm.store_title || '',
       slug: cleanNewSlug,
@@ -1240,6 +1234,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
       const payload = {
         ...nextForm,
+        whatsapp_number: wa.value,
         slug: cleanNewSlug || currentNormalized,
         about_cards: nextForm.about_cards ? JSON.parse(nextForm.about_cards) : [],
         social_links: nextForm.social_links ? JSON.parse(nextForm.social_links) : []

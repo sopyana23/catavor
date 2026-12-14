@@ -49,6 +49,7 @@ export function MeasuredValueInput<U extends string = string>({
   }
 
   const activeUnit = parsed.amount ? parsed.unit : selectedUnit;
+  const compactWeight = compact && units.length === 2 && units[0] === 'gram';
   const isStackedMobileUnits = compact && units.length >= 4;
 
   const handleAmountChange = (raw: string) => {
@@ -73,7 +74,7 @@ export function MeasuredValueInput<U extends string = string>({
         display: 'flex',
         alignItems: 'center',
         gap: '2px',
-        padding: '3px',
+        padding: compactWeight ? 0 : '3px',
         backgroundColor: 'var(--bg-card)',
         borderLeft: isStackedMobileUnits ? 'none' : '1px solid var(--border-light)',
         borderTop: isStackedMobileUnits ? '1px solid var(--border-light)' : 'none',
@@ -91,12 +92,12 @@ export function MeasuredValueInput<U extends string = string>({
             aria-pressed={isActive}
             style={{
               flex: isStackedMobileUnits ? 1 : undefined,
-              minHeight: compact ? '34px' : '32px',
-              minWidth: compact ? '36px' : '38px',
-              padding: compact ? '0 0.45rem' : '0 0.55rem',
+              minHeight: compactWeight ? 44 : compact ? '34px' : '32px',
+              minWidth: compactWeight ? 44 : compact ? '36px' : '38px',
+              padding: compactWeight ? 0 : compact ? '0 0.45rem' : '0 0.55rem',
               borderRadius: '0.35rem',
-              border: isActive ? '1px solid var(--primary)' : '1px solid transparent',
-              backgroundColor: isActive ? 'var(--primary-glow)' : 'transparent',
+              border: compactWeight ? 'none' : isActive ? '1px solid var(--primary)' : '1px solid transparent',
+              backgroundColor: isActive && !compactWeight ? 'var(--primary-glow)' : 'transparent',
               color: isActive ? 'var(--primary)' : 'var(--text-secondary)',
               fontSize: compact ? '0.73rem' : '0.75rem',
               fontWeight: isActive ? 700 : 600,
@@ -105,7 +106,9 @@ export function MeasuredValueInput<U extends string = string>({
               transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
             }}
           >
-            {u}
+            {compactWeight && isActive ? (
+              <span style={{ display: 'block', padding: '6px 4px', borderRadius: 6, background: 'var(--primary-glow)' }}>{u}</span>
+            ) : u}
           </button>
         );
       })}

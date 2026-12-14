@@ -1,4 +1,5 @@
-import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, Eye, BookOpen, Info, Loader, Search, SlidersHorizontal, X } from 'lucide-react';
+import './MobileMerchantHeader.css';
+import { ArrowLeft, Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, Eye, BookOpen, Info, Loader, Search, SlidersHorizontal, X } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
 import { resolveActiveStoreSlug, appendViewParam } from '../../utils/mobileLightRouteUtils';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -6,7 +7,7 @@ import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
 import { PublicVerifiedBadge } from '../../../../shared/compliance/PublicVerifiedBadge';
 import { getLastStoreProfileError } from '../../../../shared/store/storeProfileFetcher';
 import React from 'react';
-import { buildPreviewStorePath, buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
+import { buildPreviewStorePath } from '../../../../shared/custom-domain/hostContext';
 import { handoffSearchInputFocus } from '../../../../shared/navigation/smartScrollReveal';
 import { createPreloadableLazy } from '../../../../shared/navigation/preloadableLazy';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
@@ -29,9 +30,15 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
   const {
     aboutSubView,
     activeTab,
-    activityLoading,
-    activityLogs,
-    activityTotal,
+    adminActiveFilter,
+    adminClassFilter,
+    adminProductTypeFilter,
+    adminSearch,
+    adminSortBy,
+    isServerAdminFiltering,
+    setAdminSearch,
+    setItemsPage,
+    setShowAdminFilterSheet,
     adminSubTab,
     adminUser,
     availableProductTypes,
@@ -67,6 +74,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     search,
     selectedNotification,
     selectedTicket,
+    serverAdminTotal,
     serverCatalogItems,
     setAboutSubView,
     setActionMenuData,
@@ -274,7 +282,27 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     isDeferredMobileTopHeader &&
     (hasScrolledPastDynamicHero || (activeTab === 'catalog' && hasScrolledPastCatalogFilter)) &&
     (!isFilterHidden || isHeaderSearchOpen);
-  const topStackVisibilityClass = isHeaderSearchOpen
+  const merchant = activeTab === 'admin' && Boolean(token) && !error;
+  const inventoryFiltered = adminClassFilter !== 'all' || adminSortBy !== 'newest' ||
+    adminActiveFilter !== 'all' || adminProductTypeFilter !== 'all';
+  const hasInventory = (catalogMetrics?.total_items ?? totalCatalogItemsCount) > 0 ||
+    serverAdminTotal > 0 || paginatedAdminItems.length > 0;
+  const showInventoryTools = merchant && adminSubTab === 'items' && !isSuspendedAccountState &&
+    (hasInventory || Boolean(adminSearch) || inventoryFiltered);
+  const settingsList = !mobileSettingsTab || mobileSettingsTab === 'menu' ||
+    (mobileSettingsTab === 'account' && ['menu', 'audit_logs', 'devices'].includes(mobileAccountSubTab));
+  const pinMerchantHeader = merchant && (
+    (adminSubTab === 'settings' && !settingsList) ||
+    (adminSubTab === 'help' && (isCreatingTicket || selectedTicket)) ||
+    (adminSubTab === 'subscription' && ['checkout', 'downgrade_confirm'].includes(mobileSubPageView)) ||
+    adminSubTab === 'profile' || adminSubTab === 'share'
+  );
+  const updateInventorySearch = (value: string) => {
+    setAdminSearch(value);
+    setItemsPage(1);
+  };
+
+  const topStackVisibilityClass = pinMerchantHeader || isHeaderSearchOpen
     ? 'scroll-visible'
     : isDeferredMobileTopHeader
       ? (isDeferredCompactHeaderVisible ? 'scroll-visible' : 'scroll-hidden')
@@ -319,6 +347,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
           {!(activeTab === 'admin' && !token) && (
             <div
               ref={mobileTopStackRef}
+              data-merchant-header={merchant ? adminSubTab : undefined}
               data-header-search-expanded={isHeaderSearchOpen ? 'true' : undefined}
               aria-hidden={isDeferredMobileTopHeader && !isDeferredCompactHeaderVisible ? true : undefined}
               className={`mobile-sticky-top-stack ${isDeferredMobileTopHeader ? 'mobile-sticky-top-stack--deferred-hero' : ''} ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${topStackVisibilityClass}`}
@@ -409,84 +438,71 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
                       // Admin Panel Sub-Pages Header
                       if (activeTab === 'admin' && adminSubTab !== 'menu') {
-                        const isRootMerchantTab = adminSubTab === 'items' || (adminSubTab === 'settings' && (!mobileSettingsTab || mobileSettingsTab === 'menu'));
-
-                        const getSubPageMeta = () => {
+                        const getPageTitle = () => {
                           switch (adminSubTab) {
                             case 'analytics':
-                              return {
-                                title: 'Statistik & Analitika',
-                                subtitle: 'Ringkasan Trafik'
-                              };
+                              return 'Statistik & Analitika';
                             case 'ads':
-                              return {
-                                title: 'Promosi & Iklan',
-                                subtitle: 'Slot Etalase & Kampanye'
-                              };
+                              return 'Promosi & Iklan';
                             case 'items':
-                              return {
-                                title: 'Kelola Inventaris',
-                                subtitle: `${catalogMetrics?.total_items ?? totalCatalogItemsCount} Item Katalog`
-                              };
+                              return 'Kelola Inventaris';
                             case 'subscription':
-                              return {
-                                title: mobileSubPageView === 'checkout' ? 'Checkout Langganan' :
+                              return mobileSubPageView === 'checkout' ? 'Checkout Langganan' :
                                   mobileSubPageView === 'downgrade_confirm' ? 'Konfirmasi Downgrade' :
-                                    mobileSubPageView === 'orders' ? 'Riwayat Tagihan' : 'Paket & Langganan',
-                                subtitle: storeQuota?.plan?.name || 'Paket Merchant'
-                              };
+                                    mobileSubPageView === 'orders' ? 'Riwayat Tagihan' : 'Paket & Langganan';
                             case 'settings':
-                              if (mobileSettingsTab === 'general') return { title: 'Profil & Identitas', subtitle: '' };
-                              if (mobileSettingsTab === 'contact') return { title: 'Kontak & Saluran', subtitle: '' };
-                              if (mobileSettingsTab === 'about') return { title: 'Tentang Kami', subtitle: '' };
-                              if (mobileSettingsTab === 'theme') return { title: 'Tema & Tampilan', subtitle: '' };
-                              if (mobileSettingsTab === 'domain') return { title: 'Custom Domain', subtitle: '' };
-                              if (mobileSettingsTab === 'master') return { title: 'Master Data', subtitle: 'Kategori & Wilayah' };
+                              if (mobileSettingsTab === 'general') return 'Profil & Identitas';
+                              if (mobileSettingsTab === 'contact') return 'Kontak & Saluran';
+                              if (mobileSettingsTab === 'about') return 'Tentang Kami';
+                              if (mobileSettingsTab === 'theme') return 'Tema & Tampilan';
+                              if (mobileSettingsTab === 'domain') return 'Custom Domain';
+                              if (mobileSettingsTab === 'master') return 'Master Data';
                               if (mobileSettingsTab === 'account') {
-                                if (mobileAccountSubTab === 'profile') return { title: 'Profil Pengguna', subtitle: '' };
-                                if (mobileAccountSubTab === 'devices') return { title: 'Sesi & Perangkat', subtitle: '' };
-                                if (mobileAccountSubTab === 'audit_logs') return { title: 'Riwayat Log', subtitle: activityLoading && activityLogs.length === 0 ? 'Memuat...' : `${activityTotal.toLocaleString('id-ID')} Rekaman` };
-                                if (mobileAccountSubTab === 'danger') return { title: 'Penutupan Akun', subtitle: '' };
-                                return { title: 'Akun & Keamanan', subtitle: '' };
+                                if (mobileAccountSubTab === 'profile') return 'Profil Pengguna';
+                                if (mobileAccountSubTab === 'devices') return 'Sesi & Perangkat';
+                                if (mobileAccountSubTab === 'audit_logs') return 'Riwayat Log';
+                                if (mobileAccountSubTab === 'danger') return 'Penutupan Akun';
+                                return 'Akun & Keamanan';
                               }
-                              if (mobileSettingsTab === 'security') return { title: 'Perangkat & Sesi', subtitle: '' };
-                              if (mobileSettingsTab === 'danger') return { title: 'Penutupan Akun', subtitle: '' };
-                              return { title: 'Pengaturan Katalog', subtitle: '' };
+                              if (mobileSettingsTab === 'security') return 'Perangkat & Sesi';
+                              if (mobileSettingsTab === 'danger') return 'Penutupan Akun';
+                              return 'Pengaturan Katalog';
                             case 'help':
                               if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-                                if (isCreatingTicket) return { title: 'Banding Kepatuhan', subtitle: '' };
-                                if (selectedTicket) return { title: `Banding #${selectedTicket.ticket_number || selectedTicket.id}`, subtitle: '' };
-                                return { title: 'Banding Kepatuhan', subtitle: '' };
+                                if (isCreatingTicket) return 'Banding Kepatuhan';
+                                if (selectedTicket) return `Banding #${selectedTicket.ticket_number || selectedTicket.id}`;
+                                return 'Banding Kepatuhan';
                               }
-                              if (isCreatingTicket) return { title: 'Buat Tiket Baru', subtitle: '' };
-                              if (selectedTicket) return { title: `#${selectedTicket.ticket_number || selectedTicket.id}`, subtitle: '' };
-                              return { title: 'Pusat Bantuan', subtitle: '' };
+                              if (isCreatingTicket) return 'Buat Tiket Baru';
+                              if (selectedTicket) return `#${selectedTicket.ticket_number || selectedTicket.id}`;
+                              return 'Pusat Bantuan';
                             case 'policies':
-                              return { title: 'Ketentuan & Kebijakan', subtitle: 'Pedoman Regulasi Platform' };
+                              return 'Ketentuan & Kebijakan';
                             case 'notifications':
                               if (selectedNotification) {
-                                return {
-                                  title: 'Detail Notifikasi',
-                                  subtitle: ''
-                                };
+                                return 'Detail Notifikasi';
                               }
-                              return { title: 'Notifikasi', subtitle: unreadCount > 0 ? `${unreadCount} Belum Dibaca` : '' };
+                              return 'Notifikasi';
                             case 'profile':
-                              return { title: 'Profil Akun', subtitle: '' };
+                              return 'Profil Akun';
                             case 'audit_logs':
-                              return { title: 'Riwayat Log', subtitle: activityLoading && activityLogs.length === 0 ? 'Memuat...' : `${activityTotal.toLocaleString('id-ID')} Rekaman` };
+                              return 'Riwayat Log';
                             case 'share':
-                              return { title: 'Bagikan Katalog', subtitle: '' };
+                              return 'Bagikan Katalog';
+                            case 'portal': return 'Portal Platform';
+                            case 'rbac': return 'Hak Akses';
                             default:
-                              return { title: 'Dashboard Admin', subtitle: '' };
+                              return 'Dashboard Admin';
                           }
                         };
 
-                        const subPageMeta = getSubPageMeta();
-
+                        const title = getPageTitle();
+                        const RootIcon = adminSubTab === 'items' ? Layers :
+                          adminSubTab === 'settings' && (!mobileSettingsTab || mobileSettingsTab === 'menu') ? Settings : null;
+                        const locked = settings.dormancy_status === 'suspended' || settings.is_suspended;
                         return (
-                          <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '0.65rem' }}>
-                            {!isRootMerchantTab ? (
+                          <div className="merchant-title-bar" data-root={RootIcon ? 'true' : undefined}>
+                            {RootIcon ? <RootIcon aria-hidden="true" /> : (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -598,107 +614,29 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                     }
                                   });
                                 }}
-                                className="btn-back-circle"
                                 data-back="true"
                                 aria-label="Kembali"
-                                title="Kembali"
                               >
-                                <ChevronLeft size={20} />
-                              </button>
-                            ) : (
-                              <div style={{
-                                width: '34px',
-                                height: '34px',
-                                borderRadius: '0.6rem',
-                                background: 'var(--primary-glow)',
-                                border: '1px solid var(--border-light)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: 'var(--primary)',
-                                flexShrink: 0
-                              }}>
-                                {adminSubTab === 'items' ? <Layers size={18} /> : <Settings size={18} />}
-                              </div>
-                            )}
-
-                            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, justifyContent: 'center' }}>
-                              <span style={{
-                                fontSize: '0.96rem',
-                                fontWeight: 800,
-                                color: 'var(--text-primary)',
-                                letterSpacing: '-0.01em',
-                                fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif",
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                textAlign: 'left'
-                              }}>
-                                {subPageMeta.title}
-                              </span>
-                              {subPageMeta.subtitle ? (
-                                <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'left', marginTop: '-1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                  {subPageMeta.subtitle}
-                                </span>
-                              ) : null}
-                            </div>
-
-                            {adminSubTab === 'items' && (totalCatalogItemsCount > 0 || paginatedAdminItems.length > 0) && (
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
-                                style={{
-                                  minHeight: '44px',
-                                  padding: '0.4rem 0.75rem',
-                                  borderRadius: '0.5rem',
-                                  fontSize: '0.75rem',
-                                  fontWeight: 800,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '0.25rem',
-                                  cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
-                                  opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1,
-                                  whiteSpace: 'nowrap',
-                                  flexShrink: 0
-                                }}
-                                onClick={() => {
-                                  if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-                                  openCreateSheet();
-                                }}
-                                title={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Toko sedang dibekukan sementara' : ''}
-                              >
-                                <Plus size={14} />
-                                <span>{(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Terkunci' : 'Tambah'}</span>
+                                <ArrowLeft />
                               </button>
                             )}
-
-                            {adminSubTab === 'help' && !isCreatingTicket && !selectedTicket && tickets.length > 0 && (
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                style={{
-                                  minHeight: '44px',
-                                  padding: '0.35rem 0.85rem',
-                                  borderRadius: '0.55rem',
-                                  fontSize: '0.72rem',
-                                  fontWeight: 800,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '0.2rem',
-                                  cursor: 'pointer',
-                                  whiteSpace: 'nowrap',
-                                  flexShrink: 0
-                                }}
-                                onClick={() => {
-                                  setTicketNewAttachments([]);
-                                  setIsCreatingTicket(true);
-                                }}
-                              >
-                                <Plus size={13} />
-                                <span>Tiket Baru</span>
-                              </button>
-                            )}
+                              <h2 title={title}>{title}</h2>
+                              {adminSubTab === 'items' && hasInventory && !isSuspendedAccountState && (
+                                <button type="button" className="merchant-add" disabled={locked}
+                                  aria-label={locked ? 'Toko sedang dibekukan sementara' : 'Tambah item'}
+                                  onClick={() => openCreateSheet()}>
+                                  <Plus /> Tambah
+                                </button>
+                              )}
+                              {adminSubTab === 'help' && !isCreatingTicket && !selectedTicket && tickets.length > 0 && (
+                                <button type="button" className="merchant-add" aria-label={locked ? 'Buat banding' : 'Buat tiket baru'}
+                                  onClick={() => {
+                                    setTicketNewAttachments([]);
+                                    setIsCreatingTicket(true);
+                                  }}>
+                                  <Plus />
+                                </button>
+                              )}
                           </div>
                         );
                       }
@@ -1185,6 +1123,24 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                         </div>
                       );
                     })()}
+                    {showInventoryTools && (
+                      <div className="merchant-inventory-tools">
+                        <div className="merchant-search">
+                          {isServerAdminFiltering ? <Loader className="animate-spin" aria-hidden /> : <Search aria-hidden />}
+                          <input type="text" aria-label="Cari item katalog" placeholder="Cari item..."
+                            value={adminSearch} onChange={e => updateInventorySearch(e.target.value)} />
+                          {adminSearch && (
+                            <button type="button" aria-label="Hapus pencarian" onClick={() => updateInventorySearch('')}>
+                              <X />
+                            </button>
+                          )}
+                        </div>
+                        <button type="button" aria-label={inventoryFiltered ? 'Filter dan urutan aktif' : 'Filter dan urutkan inventaris'}
+                          data-active={inventoryFiltered} onClick={() => setShowAdminFilterSheet(true)}>
+                          <SlidersHorizontal />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </header>
               )}
@@ -1378,7 +1334,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
            ========================================================== */}
                     {activeTab === 'admin' && (
                     <React.Suspense fallback={<MobileSplashGate ctx={ctx} />}>
-                      <MobileMerchantAdminShell ctx={ctx} />
+                      <MobileMerchantAdminShell ctx={ctx} showInventoryTools={showInventoryTools} />
                     </React.Suspense>
                   )}
                   </>

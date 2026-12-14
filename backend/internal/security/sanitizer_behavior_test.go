@@ -602,3 +602,27 @@ func TestSanitizeSocialLinks(t *testing.T) {
 		}
 	})
 }
+
+func TestPrepareWhatsAppContacts(t *testing.T) {
+	for _, raw := range []string{"081200627800", "+62 0812 0062 7800", "626281200627800", "0062 081200627800"} {
+		if got, msg := PrepareWhatsAppContacts(raw); msg != "" || got != "6281200627800" {
+			t.Fatalf("unexpected normalization %q %q", got, msg)
+		}
+	}
+	for _, raw := range []string{
+		`[{"number":"081234567890"},{"number":"+62081234567890"}]`,
+		"081234567890,6281234567890",
+		`[{"number":""}]`,
+		`[{"number":"081234567890"}`,
+	} {
+		if got, msg := PrepareWhatsAppContacts(raw); msg == "" || got != "" {
+			t.Fatalf("expected validation error for %q", raw)
+		}
+	}
+	raw := `[{"id":"sales","number":"081234567890"},{"id":"support","phone":"620811223344","use_for_storefront":true}]`
+	got, msg := PrepareWhatsAppContacts(raw)
+	var list []WAContactSanitized
+	if msg != "" || json.Unmarshal([]byte(got), &list) != nil || len(list) != 2 || list[1].ID != "support" || !list[1].UseForStorefront || list[1].Number != "62811223344" {
+		t.Fatalf("unexpected contacts %q %q", got, msg)
+	}
+}

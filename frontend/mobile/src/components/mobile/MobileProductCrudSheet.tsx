@@ -1,6 +1,7 @@
+import './MobileMerchantHeader.css';
 import { getItemTypeFormConfig, getAvailabilityStatusOptions, formatPhoneNumber } from '../../utils/mobileAppConstants';
 import { smartBack } from '../../utils/navigation';
-import { ChevronLeft, RefreshCw, ShieldAlert, Layers, ChevronDown, CheckCircle, Crosshair, Package, ShieldCheck, MapPin, Home, Award, Compass, Utensils, Sprout, Sun, Droplets, Loader, Upload, Plus, Star, Image, Trash2, Lightbulb, HelpCircle, AlertTriangle, Smartphone, X, MessageCircle, Archive } from 'lucide-react';
+import { ArrowLeft, RefreshCw, ShieldAlert, Layers, ChevronDown, CheckCircle, Crosshair, Package, ShieldCheck, MapPin, Home, Award, Compass, Utensils, Sprout, Sun, Droplets, Loader, Upload, Plus, Star, Image, Trash2, Lightbulb, HelpCircle, AlertTriangle, Smartphone, X, MessageCircle, Archive } from 'lucide-react';
 import { snapshotTypeDraft } from '../../utils/catalogDraftBuffer';
 import { CatalogFieldError, CatalogFreePriceSwitch } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../../shared/catalog/catalogFieldValidationStyles';
@@ -105,27 +106,8 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
           /* ==========================================================
              MOBILE FULL-PAGE UNIVERSAL ITEM EDITOR (PREMIUM FORM VIEW)
              ========================================================== */
-          <div key="mobile-fauna-editor" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)', padding: '1rem', paddingTop: '4.5rem', paddingBottom: '5rem', overflowY: 'auto', overflowX: 'hidden', width: '100%', maxWidth: '100vw', boxSizing: 'border-box' }}>
-            {/* Sub-Header / Back Bar (Fixed Top) */}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              right: 0,
-              height: '3.5rem',
-              zIndex: 100,
-              backgroundColor: 'var(--header-bg)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              padding: '0 1rem',
-              borderBottom: '1px solid var(--border-light)',
-              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
-              maxWidth: '100vw',
-              boxSizing: 'border-box'
-            }}>
+          <div key="mobile-fauna-editor" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)', padding: '1rem', paddingTop: 'calc(70px + env(safe-area-inset-top))', paddingBottom: '5rem', overflowY: 'auto', overflowX: 'hidden', width: '100%', maxWidth: '100vw', boxSizing: 'border-box' }}>
+            <header className="merchant-title-bar merchant-page-header" style={{ position: 'fixed', inset: '0 0 auto', zIndex: 100 }}>
               <button
                 type="button"
                 onClick={() => {
@@ -145,18 +127,13 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                     }
                   });
                 }}
-                className="btn-back-circle"
                 data-back="true"
-                aria-label="Batal"
-                title="Batal"
+                aria-label="Kembali"
               >
-                <ChevronLeft size={20} />
+                <ArrowLeft />
               </button>
-              <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                {typeConfig.modalTitle(crudMode)}
-              </h3>
-              <div style={{ width: '2.25rem' }} /> {/* Spacer to center the title */}
-            </div>
+              <h2>{typeConfig.modalTitle(crudMode)}</h2>
+            </header>
 
             {/* Form Content */}
             <div style={{ maxWidth: '600px', margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowX: 'hidden' }}>

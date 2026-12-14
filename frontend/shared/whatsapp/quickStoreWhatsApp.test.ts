@@ -6,6 +6,7 @@ import {
   formatWhatsAppPreview,
   groupIndonesianNationalDigits,
   normalizeQuickWANumber,
+  prepareWhatsAppContacts,
   validateStoreWhatsAppNumber,
 } from './quickStoreWhatsApp.ts';
 
@@ -32,12 +33,32 @@ test('validateStoreWhatsAppNumber normalizes Indonesian formats and rejects empt
 test('formatPhoneInputText adds clean spaces for typing and prefixed reuse', () => {
   assert.equal(groupIndonesianNationalDigits('897968766577'), '897 9687 6657 7');
   assert.equal(formatPhoneInputText('897968766577', { strip62Prefix: true }), '897 9687 6657 7');
-  assert.equal(formatPhoneInputText('0897968766577', { strip62Prefix: true }), '0897 9687 6657 7');
+  assert.equal(formatPhoneInputText('0897968766577', { strip62Prefix: true }), '897 9687 6657 7');
   assert.equal(formatPhoneInputText('62897968766577', { strip62Prefix: true }), '897 9687 6657 7');
   assert.equal(formatPhoneInputText('+6281234567890', { strip62Prefix: true }), '812 3456 7890');
   assert.equal(formatPhoneInputText('081234567890'), '0812 3456 7890');
   assert.equal(formatPhoneInputText('62811220227'), '62 811 2202 27');
   assert.equal(formatPhoneInputText('+6281234567890'), '+62 812 3456 7890');
+});
+
+test('fixed +62 fields and stored WhatsApp numbers remove only redundant prefixes', () => {
+  for (const raw of ['+62 0812 0062 7800', '62081200627800', '626281200627800', '0062 081200627800', '081200627800']) {
+    assert.equal(normalizeQuickWANumber(raw), '6281200627800');
+    assert.equal(formatPhoneInputText(raw, { strip62Prefix: true }), '812 0062 7800');
+  }
+  assert.equal(formatPhoneInputText('0', { strip62Prefix: true }), '');
+  assert.equal(normalizeQuickWANumber('62215551234'), '62215551234');
+});
+
+test('reject duplicate contacts in one store without merging or changing product routing', () => {
+  const first = { id: 'sales', number: '081234567890', use_for_storefront: true };
+  const other = { id: 'support', number: '+62 0812 3456 7890' };
+  const duplicate = prepareWhatsAppContacts([first, other]);
+  assert.equal(duplicate.index, 1);
+  assert.match(duplicate.error, /sama dengan kontak 1/);
+  assert.deepEqual(JSON.parse(prepareWhatsAppContacts([first]).value), [{ ...first, number: '6281234567890' }]);
+  assert.equal(prepareWhatsAppContacts([other]).error, '');
+  assert.equal(prepareWhatsAppContacts([]).value, '');
 });
 
 test('extractReusableStoreWhatsApp prefers active store and supports JSON array or plain string', () => {

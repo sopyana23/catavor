@@ -58,6 +58,19 @@ test('Catalog tab ignores small accidental upward jiggle (< 18px) and reveals on
   );
 });
 
+test('Merchant header hides on scroll, ignores jitter and returns after an 8px upward gesture', () => {
+  const state = createSmartHeaderScrollState(0);
+  const scroll = (curY: number) => stepSmartHeaderScroll(state, {
+    curY, maxScroll: 800, activeTab: 'admin', forceShow: false,
+  });
+  assert.equal(scroll(240), 'hide');
+  assert.equal(scroll(239), 'none');
+  assert.equal(scroll(232), 'show');
+  assert.equal(scroll(800), 'hide');
+  assert.equal(scroll(792), 'none');
+  assert.equal(scroll(786), 'show');
+});
+
 test('forceShow resets accumulators and returns show immediately', () => {
   const state = createSmartHeaderScrollState(200);
   stepSmartHeaderScroll(state, { curY: 260, maxScroll: 800, activeTab: 'about', forceShow: false });

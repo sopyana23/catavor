@@ -1758,7 +1758,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		PaymentMode:               paymentMode,
 		UniqueCode:                uniqueCode,
 		SenderAccountName:         strings.TrimSpace(req.SenderAccountName),
-		SenderPhone:               strings.TrimSpace(req.SenderPhone),
+		SenderPhone:               security.NormalizeWhatsAppNumber(req.SenderPhone),
 		PaymentProofURL:           req.PaymentProofURL,
 		PaymentStatus:             paymentStatus,
 		Notes:                     notes,

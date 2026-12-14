@@ -2,7 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { revokePendingBlobUrl } from '../../../shared/upload/deferredImageUpload';
-import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { normalizeQuickWANumber, applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { 
   Check, 
   X, 
@@ -883,7 +883,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           payment_method: orderPaymentMethod,
           payment_mode: orderPaymentMode,
           sender_account_name: senderAccountName.trim(),
-          sender_phone: senderPhone.trim(),
+          sender_phone: normalizeQuickWANumber(senderPhone),
           payment_proof_url: paymentProofUrl,
           redirect_url: window.location.href,
           coupon_code: appliedCoupon?.code || undefined,

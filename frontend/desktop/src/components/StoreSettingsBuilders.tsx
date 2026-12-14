@@ -10,7 +10,7 @@ import {
   type OperationalHoursData,
   type WAContactItem
 } from '../constants/catalogDomainConstants';
-import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { applyPhoneInputWithCaret, formatPhoneInputText, normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 
 export function WhatsAppContactsManager({ 
   value, 
@@ -19,20 +19,8 @@ export function WhatsAppContactsManager({
   value: string; 
   onChange: (newVal: string) => void;
 }) {
-  const [localContacts, setLocalContacts] = useState<WAContactItem[]>(() => parseWAContacts(value));
-  const [prevValue, setPrevValue] = useState(value);
-  if (prevValue !== value) {
-    setPrevValue(value);
-    const parsed = parseWAContacts(value);
-    if (JSON.stringify(parsed) !== JSON.stringify(localContacts)) {
-      setLocalContacts(parsed);
-    }
-  }
-
-  const updateAll = (newList: WAContactItem[]) => {
-    setLocalContacts(newList);
-    onChange(JSON.stringify(newList));
-  };
+  const localContacts = parseWAContacts(value, 'draft');
+  const updateAll = (list: WAContactItem[]) => onChange(list.length ? JSON.stringify(list) : '');
 
   const handleAdd = () => {
     const nextIdx = localContacts.length + 1;
@@ -72,7 +60,7 @@ export function WhatsAppContactsManager({
 
   const handleDelete = (index: number) => {
     if (localContacts.length <= 1) {
-      updateAll([{ id: 'wa_main', label: 'WhatsApp Utama', number: '', is_default: true, use_for_storefront: true }]);
+      updateAll([]);
       return;
     }
     const wasStorefront = localContacts[index]?.use_for_storefront;
@@ -89,10 +77,10 @@ export function WhatsAppContactsManager({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <label className="form-label" style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800 }}>
-            Nomor WhatsApp Official &amp; Customer Service *
+            WhatsApp CS
           </label>
           <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem' }}>
-            Kelola kontak CS resmi. Bisa menambahkan lebih dari 1 nomor dan tentukan kontak utama etalase depan.
+            Pilih nomor utama untuk etalase. Gunakan nomor berbeda untuk setiap kontak.
           </span>
         </div>
         <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--primary)', backgroundColor: 'var(--primary-glow)', padding: '0.25rem 0.65rem', borderRadius: '20px', border: '1px solid var(--border-light)', flexShrink: 0 }}>
@@ -178,14 +166,14 @@ export function WhatsAppContactsManager({
 
               <div>
                 <label style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 700, display: 'block', marginBottom: '0.3rem' }}>
-                  Nomor WA (Contoh: 62 812 3456 7890)
+                  Nomor WhatsApp (08 atau +62)
                 </label>
                 <input 
                   type="tel" 
                   inputMode="tel"
                   className="form-input"
-                  placeholder="62 812 3456 7890"
-                  value={formatPhoneInputText(c.number)}
+                  placeholder="0812 3456 7890"
+                  value={formatPhoneInputText(/^628\d+$/.test(c.number) ? '+' + c.number : c.number)}
                   onChange={(e) => {
                     applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
                       handleItemChange(idx, 'number', formatted)
@@ -201,7 +189,7 @@ export function WhatsAppContactsManager({
                 <div style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem', backgroundColor: 'var(--bg-deep)', padding: '0.35rem 0.75rem', borderRadius: '0.4rem', border: '1px solid var(--border-light)', width: 'fit-content' }}>
                   <Smartphone size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                   <span>Format Publik:</span>
-                  <strong>{formatPhoneNumber(c.number)}</strong>
+                  <strong>{formatPhoneNumber(normalizeQuickWANumber(c.number))}</strong>
                 </div>
               ) : <div />}
 

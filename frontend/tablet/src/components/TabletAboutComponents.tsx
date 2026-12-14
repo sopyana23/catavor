@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useState, useMemo } from 'react';
 import {
   Clock,
@@ -392,7 +393,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
 
   if (contacts.length === 1) {
     const c = contacts[0];
-    const cleanNum = c.number.replace(/\D/g, '');
+    const cleanNum = normalizeQuickWANumber(c.number);
     return (
       <a 
         href={`https://wa.me/${cleanNum}`}
@@ -462,7 +463,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
       {/* Contacts List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
         {contacts.map((c, idx) => {
-          const cleanNum = c.number.replace(/\D/g, '');
+          const cleanNum = normalizeQuickWANumber(c.number);
           return (
             <a
               key={idx}

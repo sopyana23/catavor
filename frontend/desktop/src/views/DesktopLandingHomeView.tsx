@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React from 'react';
 import { PublicFeaturedShowcase } from '../../../shared/monetization/PublicFeaturedShowcase';
 import { scrollToStickyAnchor } from '../../../shared/navigation/scrollAnchor';
@@ -397,13 +398,13 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ color: '#64748b', fontWeight: 600 }}>WhatsApp Resmi Admin:</span>
                         <a 
-                          href={`https://wa.me/${(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}`} 
+                          href={`https://wa.me/${normalizeQuickWANumber(platformSettings.rekber_wa_number || '62811220227')}`}
                           target="_blank" 
                           rel="noopener noreferrer" 
                           style={{ color: '#15803d', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.3rem', textDecoration: 'none' }}
                         >
                           <MessageCircle size={14} />
-                          <span>+{(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}</span>
+                          <span>+{normalizeQuickWANumber(platformSettings.rekber_wa_number || '62811220227')}</span>
                         </a>
                       </div>
                     </div>
@@ -421,7 +422,7 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                         <span>Kunjungi Situs Mitra</span>
                       </a>
                       <a
-                        href={`https://wa.me/${(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}?text=${encodeURIComponent('Halo Admin Rekber Syariah, saya ingin berkonsultasi mengenai transaksi pembelian barang melalui platform Catavor.')}`}
+                        href={`https://wa.me/${normalizeQuickWANumber(platformSettings.rekber_wa_number || '62811220227')}?text=${encodeURIComponent('Halo Admin Rekber Syariah, saya ingin berkonsultasi mengenai transaksi pembelian barang melalui platform Catavor.')}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-portal-primary"

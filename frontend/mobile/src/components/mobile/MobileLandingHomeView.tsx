@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { CATALOG_TYPES_INFO, LANDING_FAQS } from '../../constants/landingConstants';
 import React from 'react';
 import { Sparkles, Zap, Layers, MessageCircle, ShieldCheck, Scale, ArrowRight, Palette, PackageCheck, Globe, BadgeCheck, ExternalLink, Lightbulb, Calendar, Star, Check, X, CheckCheck, Crown, ChevronDown } from 'lucide-react';
@@ -409,9 +410,9 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                         <div style={{ height: '1px', backgroundColor: '#f1f5f9' }} />
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ color: '#64748b', fontWeight: 600 }}>WhatsApp Admin:</span>
-                          <a href={`https://wa.me/${(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" style={{ color: '#15803d', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'none', minHeight: '44px' }}>
+                          <a href={`https://wa.me/${normalizeQuickWANumber(platformSettings.rekber_wa_number || '62811220227')}`} target="_blank" rel="noopener noreferrer" style={{ color: '#15803d', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'none', minHeight: '44px' }}>
                             <MessageCircle size={13} />
-                            <span>+{(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}</span>
+                            <span>+{normalizeQuickWANumber(platformSettings.rekber_wa_number || '62811220227')}</span>
                           </a>
                         </div>
                       </div>
@@ -430,7 +431,7 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                           <span>Situs Web</span>
                         </a>
                         <a
-                          href={`https://wa.me/${(platformSettings.rekber_wa_number || '62811220227').replace(/\D/g, '')}?text=${encodeURIComponent('Halo Admin Rekber Syariah, saya ingin berkonsultasi mengenai transaksi pembelian barang melalui platform Catavor.')}`}
+                          href={`https://wa.me/${normalizeQuickWANumber(platformSettings.rekber_wa_number || '62811220227')}?text=${encodeURIComponent('Halo Admin Rekber Syariah, saya ingin berkonsultasi mengenai transaksi pembelian barang melalui platform Catavor.')}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="btn-portal-primary"

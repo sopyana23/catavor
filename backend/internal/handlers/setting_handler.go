@@ -898,6 +898,16 @@ func (h *SettingHandler) Store(c *fiber.Ctx) error {
 		if sanitizedKey == "" {
 			continue
 		}
+		switch sanitizedKey {
+		case "rekber_wa_number", "platform_official_whatsapp", "contact_whatsapp":
+			if strings.TrimSpace(payload[k]) != "" {
+				number, message := security.ValidateWhatsAppNumber(payload[k])
+				if message != "" {
+					return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": message})
+				}
+				payload[k] = number
+			}
+		}
 		if !allowedAdminSettingKeys[sanitizedKey] {
 			disallowedKeys = append(disallowedKeys, sanitizedKey)
 		}

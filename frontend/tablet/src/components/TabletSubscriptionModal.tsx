@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
@@ -776,7 +777,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
           payment_method: orderPaymentMethod,
           payment_mode: orderPaymentMode,
           sender_account_name: senderAccountName.trim(),
-          sender_phone: senderPhone.trim(),
+          sender_phone: normalizeQuickWANumber(senderPhone),
           payment_proof_url: (finalPrice === 0 || isGateway) ? '' : paymentProofUrl,
           coupon_code: appliedCoupon ? appliedCoupon.code : '',
           redirect_url: window.location.href,

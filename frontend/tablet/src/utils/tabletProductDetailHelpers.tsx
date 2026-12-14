@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React from 'react';
 import {
   MessageCircle,
@@ -64,7 +65,7 @@ export function generateRekberMessage(
   const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
   const rekberDomain = getCleanDomain(rekberUrl);
   const rekberWA = String(pSettings?.rekber_wa_number || '62811220227').trim();
-  const cleanWA = rekberWA.replace(/\D/g, '') || '62811220227';
+  const cleanWA = normalizeQuickWANumber(rekberWA) || '62811220227';
   const waLink = `https://wa.me/${cleanWA}`;
   const waSection = ` atau hubungi WhatsApp Admin Rekber Syariah di *+${cleanWA}* agar dapat dibuatkan grup transaksi bersama`;
 

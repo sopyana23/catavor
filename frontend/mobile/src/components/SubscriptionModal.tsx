@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
@@ -1025,7 +1026,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
           payment_method: finalPrice === 0 ? 'coupon_free' : (isGateway ? aulaaChannel : paymentMethod),
           payment_mode: finalPrice === 0 ? 'coupon_free' : orderPaymentMode,
           sender_account_name: senderAccountName.trim(),
-          sender_phone: senderPhone.trim(),
+          sender_phone: normalizeQuickWANumber(senderPhone),
           payment_proof_url: finalPrice === 0 || isGateway ? '' : paymentProofUrl,
           redirect_url: window.location.href
         })

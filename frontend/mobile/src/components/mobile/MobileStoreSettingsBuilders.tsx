@@ -1,4 +1,6 @@
-import { ShieldCheck, Lock, MessageCircle, Heart, Truck, Globe, ExternalLink, ChevronUp, ChevronDown, MapPin, Calendar, Download, Package, FileCheck, Sprout, ChevronLeft, ChevronRight, Trash2, Smartphone, CheckCircle2, Plus, Share2, Check, Copy, QrCode, Clock } from 'lucide-react';
+import './MobileContactSettings.css';
+import { focusFieldByKey } from '../../../../shared/validation/commonFormValidation';
+import { ShieldCheck, MessageCircle, Heart, Truck, Globe, ExternalLink, ChevronUp, ChevronDown, MapPin, Calendar, Download, Package, FileCheck, Sprout, ChevronLeft, ChevronRight, Trash2, Plus, Share2, Check, Copy, QrCode, Clock } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
 import { isNonEmptyValue, extractSocialHandle, type PaginationProps, parseWAContacts, formatPhoneNumber, type WAContactItem, parseOperationalHours, getOperationalStatus, type DaySchedule, INDO_DAYS_LIST, DEFAULT_OPERATIONAL_HOURS, type OperationalHoursData } from '../../utils/mobileAppConstants';
 import { renderSocialIcon } from '../../utils/mobileStoreIcons';
@@ -7,7 +9,7 @@ import { checkUrlSecurity } from '../../utils/urlSecurity';
 import { resolveCatalogShareUrl, copyCatalogShareUrl } from '../../../../shared/custom-domain/catalogShare';
 import { UnifiedShareModal } from '../../../../shared/share/UnifiedShareModal';
 import { MobileCustomSelect } from '../MobileCustomSelect';
-import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../../shared/whatsapp/quickStoreWhatsApp';
+import { applyPhoneInputWithCaret, formatPhoneInputText, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 
 export function OfficialWebsiteCard({
   url,
@@ -744,7 +746,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
 
   if (contacts.length === 1) {
     const c = contacts[0];
-    const cleanNum = c.number.replace(/\D/g, '');
+    const cleanNum = normalizeQuickWANumber(c.number);
     return (
       <a
         href={`https://wa.me/${cleanNum}`}
@@ -813,7 +815,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
       {/* Contacts List Grid */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
         {contacts.map((c, idx) => {
-          const cleanNum = c.number.replace(/\D/g, '');
+          const cleanNum = normalizeQuickWANumber(c.number);
           return (
             <a
               key={idx}
@@ -872,250 +874,78 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
   );
 }
 
-export function WhatsAppContactsManager({
-  value,
-  onChange
-}: {
+export function WhatsAppContactsManager({ value, onChange, errors }: {
   value: string;
   onChange: (newVal: string) => void;
+  errors: Record<string, string | undefined>;
 }) {
-  const [localContacts, setLocalContacts] = useState<WAContactItem[]>(() => parseWAContacts(value));
-  const [prevValue, setPrevValue] = useState(value);
-  if (prevValue !== value) {
-    setPrevValue(value);
-    const parsed = parseWAContacts(value);
-    if (JSON.stringify(parsed) !== JSON.stringify(localContacts)) {
-      setLocalContacts(parsed);
-    }
-  }
+  const contacts = parseWAContacts(value, 'draft');
+  const update = (list: WAContactItem[]) => onChange(list.length ? JSON.stringify(list) : '');
+  const edit = (index: number, changes: Partial<WAContactItem>) =>
+    update(contacts.map((contact, i) => i === index ? { ...contact, ...changes } : contact));
 
-  const updateAll = (newList: WAContactItem[]) => {
-    setLocalContacts(newList);
-    onChange(JSON.stringify(newList));
+  const add = () => {
+    const first = contacts.length === 0;
+    update([...contacts, {
+      id: `wa-${Date.now()}`,
+      label: first ? 'WhatsApp Utama' : `CS ${contacts.length + 1}`,
+      number: '',
+      is_default: first,
+      use_for_storefront: first,
+    }]);
+    focusFieldByKey(`settings_wa_${contacts.length}`);
   };
 
-  const handleAdd = () => {
-    const nextIdx = localContacts.length + 1;
-    const newId = `wa_${Date.now()}`;
-    const isFirst = localContacts.length === 0;
-    const newList = [
-      ...localContacts,
-      {
-        id: newId,
-        label: `CS ${nextIdx} • Penjualan`,
-        number: '',
-        is_default: isFirst,
-        use_for_storefront: isFirst
-      }
-    ];
-    updateAll(newList);
-  };
+  const choosePrimary = (list: WAContactItem[], index: number) =>
+    update(list.map((contact, i) => ({ ...contact, use_for_storefront: i === index, is_default: i === index })));
 
-  const handleSetStorefront = (targetId: string) => {
-    const newList = localContacts.map(c => ({
-      ...c,
-      use_for_storefront: c.id === targetId,
-      is_default: c.id === targetId
-    }));
-    updateAll(newList);
-  };
-
-  const handleItemChange = (index: number, field: 'label' | 'number', val: string) => {
-    const newList = localContacts.map((c, idx) => {
-      if (idx === index) {
-        return { ...c, [field]: val };
-      }
-      return c;
-    });
-    updateAll(newList);
-  };
-
-  const handleDelete = (index: number) => {
-    if (localContacts.length <= 1) {
-      updateAll([{ id: 'wa_main', label: 'WhatsApp Utama', number: '', is_default: true, use_for_storefront: true }]);
-      return;
-    }
-    const wasStorefront = localContacts[index]?.use_for_storefront;
-    const newList = localContacts.filter((_, idx) => idx !== index);
-    if (wasStorefront && newList.length > 0) {
-      newList[0].use_for_storefront = true;
-      newList[0].is_default = true;
-    }
-    updateAll(newList);
+  const remove = (index: number) => {
+    const remaining = contacts.filter((_, i) => i !== index);
+    if (contacts[index].use_for_storefront) choosePrimary(remaining, 0);
+    else update(remaining);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div>
-          <label className="form-label" style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800 }}>
-            Nomor WhatsApp Official &amp; CS *
-          </label>
-          <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-            Kelola kontak CS resmi &amp; pilih kontak utama untuk etalase depan.
-          </span>
-        </div>
-        <span style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--primary)', backgroundColor: 'var(--primary-glow)', padding: '0.2rem 0.55rem', borderRadius: '16px', border: '1px solid var(--border-light)', flexShrink: 0 }}>
-          {localContacts.length} Kontak WA
-        </span>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        {localContacts.map((c, idx) => (
-          <div
-            key={c.id || idx}
-            style={{
-              padding: '0.85rem',
-              borderRadius: '0.75rem',
-              border: c.use_for_storefront ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-              backgroundColor: c.use_for_storefront ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
-              boxShadow: c.use_for_storefront ? '0 3px 12px var(--primary-glow)' : '0 2px 8px rgba(0,0,0,0.05)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.65rem',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.4rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: c.use_for_storefront ? 'var(--primary)' : 'var(--text-muted)' }} />
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  Kontak CS #{idx + 1}
-                </span>
-                {c.use_for_storefront && (
-                  <span style={{
-                    fontSize: '0.62rem',
-                    fontWeight: 800,
-                    padding: '0.1rem 0.4rem',
-                    borderRadius: '4px',
-                    backgroundColor: 'var(--primary)',
-                    color: '#ffffff'
-                  }}>
-                    UTAMA ETALASE
-                  </span>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleDelete(idx)}
-                style={{
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                  color: '#ef4444',
-                  borderRadius: '0.45rem',
-                  padding: '0.25rem 0.55rem',
-                  fontSize: '0.68rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.25rem'
-                }}
-                title="Hapus kontak ini"
-              >
-                <Trash2 size={12} />
-                <span>Hapus</span>
+    <section className="contact-whatsapp" aria-label="WhatsApp CS">
+      <h3>WhatsApp CS</h3>
+      <p>Tombol WhatsApp di etalase mengarah ke nomor utama.</p>
+      <p>Untuk nomor Indonesia, tulis 0812 3456 7890 atau +62 812 3456 7890. Keduanya sama.</p>
+      {contacts.map((contact, i) => {
+        const key = `settings_wa_${i}`;
+        const primary = contact.use_for_storefront;
+        const displayNumber = /^628\d+$/.test(contact.number) ? '+' + contact.number : contact.number;
+        return (
+          <div key={contact.id} className="contact-entry">
+            <div className="contact-row">
+              <strong>Kontak {i + 1}</strong>
+              {primary && <span className="contact-primary"><Check size={14} /> Utama</span>}
+              <button type="button" className="contact-remove" aria-label={`Hapus kontak ${i + 1}`} onClick={() => remove(i)}>
+                <Trash2 size={17} />
               </button>
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-              <div>
-                <label style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 700, display: 'block', marginBottom: '0.2rem' }}>
-                  Label CS (Misal: CS Penjualan / CS 2)
-                </label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="CS 1 • Penjualan"
-                  value={c.label}
-                  onChange={(e) => handleItemChange(idx, 'label', e.target.value)}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 700, display: 'block', marginBottom: '0.2rem' }}>
-                  Nomor WA (Contoh: 62 812 3456 7890)
-                </label>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  className="form-input"
-                  placeholder="62 812 3456 7890"
-                  value={formatPhoneInputText(c.number)}
-                  onChange={(e) => {
-                    applyPhoneInputWithCaret(e.currentTarget, e.target.value, (formatted) =>
-                      handleItemChange(idx, 'number', formatted)
-                    );
-                  }}
-                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '0.02em' }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem', paddingTop: '0.15rem' }}>
-              {c.number.trim() ? (
-                <div style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'var(--bg-deep)', padding: '0.25rem 0.55rem', borderRadius: '0.35rem', border: '1px solid var(--border-light)', width: 'fit-content' }}>
-                  <Smartphone size={12} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                  <span>Publik:</span>
-                  <strong>{formatPhoneNumber(c.number)}</strong>
-                </div>
-              ) : <div />}
-
-              <button
-                type="button"
-                onClick={() => handleSetStorefront(c.id)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  padding: '0.3rem 0.65rem',
-                  borderRadius: '999px',
-                  fontSize: '0.68rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  backgroundColor: c.use_for_storefront ? 'var(--primary)' : 'var(--bg-deep)',
-                  color: c.use_for_storefront ? '#ffffff' : 'var(--text-secondary)',
-                  border: c.use_for_storefront ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                  boxShadow: c.use_for_storefront ? '0 2px 6px var(--primary-glow)' : 'none',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <CheckCircle2 size={12} style={{ opacity: c.use_for_storefront ? 1 : 0.4 }} />
-                <span>{c.use_for_storefront ? 'Utama Etalase' : 'Jadikan Utama'}</span>
+            <label>Nomor WhatsApp
+              <input type="tel" inputMode="tel" className="form-input" placeholder="0812 3456 7890"
+                data-field-key={key} value={formatPhoneInputText(displayNumber)}
+                aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? key : undefined}
+                onChange={e => applyPhoneInputWithCaret(e.currentTarget, e.target.value, number => edit(i, { number }))} />
+            </label>
+            {errors[key] && <small role="alert" id={key}>{errors[key]}</small>}
+            <label>Nama kontak
+              <input type="text" className="form-input" placeholder="Contoh: CS Penjualan" maxLength={100}
+                value={contact.label} onChange={e => edit(i, { label: e.target.value })} />
+            </label>
+            {!primary && (
+              <button type="button" className="contact-choose" onClick={() => choosePrimary(contacts, i)}>
+                Jadikan utama
               </button>
-            </div>
+            )}
           </div>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        className="btn-secondary"
-        onClick={handleAdd}
-        style={{
-          minHeight: '44px',
-          padding: '0.65rem 1rem',
-          fontSize: '0.78rem',
-          fontWeight: 800,
-          borderRadius: '0.55rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.4rem',
-          cursor: 'pointer',
-          border: '1px dashed var(--primary)',
-          color: 'var(--primary)',
-          backgroundColor: 'var(--primary-glow)',
-          width: '100%',
-          marginTop: '0.2rem'
-        }}
-      >
-        <Plus size={15} />
-        <span>Tambah Nomor WhatsApp CS Baru</span>
+        );
+      })}
+      <button type="button" className="contact-add" onClick={add}>
+        <Plus size={17} /> Tambah nomor WhatsApp
       </button>
-    </div>
+    </section>
   );
 }
 
@@ -1463,14 +1293,19 @@ export function OperationalHoursBuilder({
   showHours?: boolean;
   onToggleShowHours?: (show: boolean) => void;
 }) {
-  const parsedData = useMemo(() => parseOperationalHours(value), [value]);
-
-  const [timezone, setTimezone] = useState<string>(parsedData.timezone || 'WIB');
-
-  // Custom 7 Days state
-  const [days, setDays] = useState<Record<string, DaySchedule>>(
-    parsedData.days || DEFAULT_OPERATIONAL_HOURS.days!
-  );
+  const [editingDay, setEditingDay] = useState<string | null>(null);
+  const { timezone, days } = useMemo(() => {
+    const data = parseOperationalHours(value);
+    const days = { ...DEFAULT_OPERATIONAL_HOURS.days, ...data.days };
+    for (const day of INDO_DAYS_LIST) {
+      if (data.mode === 'everyday' && data.everyday) days[day] = data.everyday;
+      if (data.mode === 'weekdays_weekends') {
+        const schedule = day === 'Sabtu' || day === 'Minggu' ? data.weekends : data.weekdays;
+        if (schedule) days[day] = schedule;
+      }
+    }
+    return { timezone: data.timezone || 'WIB', days };
+  }, [value]);
 
   // Helper to emit JSON updates to parent
   const emitUpdate = (newTz: string, newDays: Record<string, DaySchedule>) => {
@@ -1483,64 +1318,15 @@ export function OperationalHoursBuilder({
     onChange(JSON.stringify(resultObj));
   };
 
-  const handleTzChange = (newTz: string) => {
-    setTimezone(newTz);
-    emitUpdate(newTz, days);
-  };
-
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '0.75rem',
-      padding: '0.85rem',
-      borderRadius: '0.75rem',
-      border: '1px solid var(--border-light)',
-      backgroundColor: 'var(--bg-card)',
-      boxSizing: 'border-box',
-      width: '100%'
-    }}>
-      {/* Toggle Switch Header (Best Practice UI) */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '0.75rem',
-          padding: '0.65rem 0.85rem',
-          borderRadius: '0.65rem',
-          backgroundColor: showHours ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
-          border: '1px solid var(--border-light)',
-          transition: 'all 0.25s ease'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: 1, minWidth: 0 }}>
-          <Clock size={18} style={{ color: showHours ? 'var(--primary)' : 'var(--text-muted)', flexShrink: 0 }} />
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-              Jam Operasional Bisnis
-            </span>
-            <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '0.1rem' }}>
-              {showHours ? 'Jam operasional aktif & ditampilkan di katalog' : 'Jam operasional disembunyikan dari katalog'}
-            </span>
-          </div>
+    <div className="contact-hours">
+      <div className="contact-row">
+        <div>
+          <h3>Jam operasional</h3>
+          <p>Tampilkan jadwal di etalase.</p>
         </div>
-
         {onToggleShowHours && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-            <span style={{
-              fontSize: '0.65rem',
-              fontWeight: 800,
-              color: showHours ? 'var(--primary)' : 'var(--text-secondary)',
-              padding: '0.15rem 0.5rem',
-              borderRadius: '12px',
-              backgroundColor: showHours ? 'rgba(16, 185, 129, 0.15)' : 'var(--bg-deep)',
-              border: showHours ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid var(--border-light)'
-            }}>
-              {showHours ? 'TAMPIL' : 'SEMBUNYI'}
-            </span>
-
-            {/* iOS/Canva Style Toggle Switch Button with 44x44 accessible hit target */}
+          <div>
             <button
               type="button"
               role="switch"
@@ -1591,175 +1377,70 @@ export function OperationalHoursBuilder({
         )}
       </div>
 
-      {showHours ? (
-        <>
-          {/* Header + Timezone Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Calendar size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-              <span style={{ fontWeight: 800, fontSize: '0.82rem', color: 'var(--text-primary)', letterSpacing: '0.01em' }}>
-                Jam Operasional (7 Hari)
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Zona:</span>
-              <div style={{ minWidth: '132px' }}>
-                <MobileCustomSelect
-                  value={timezone}
-                  onChange={(val) => handleTzChange(val)}
-                  title="Pilih Zona Waktu"
-                  subtitle="Menentukan standar jam buka & tutup toko"
-                  options={[
-                    { value: 'WIB', label: 'WIB (UTC+7)' },
-                    { value: 'WITA', label: 'WITA (UTC+8)' },
-                    { value: 'WIT', label: 'WIT (UTC+9)' },
-                  ]}
-                  ariaLabel="Zona Waktu Jam Operasional"
-                  triggerStyle={{ minHeight: '44px', padding: '0.3rem 0.65rem', fontSize: '0.74rem' }}
-                />
+      <details className="contact-week">
+        <summary>
+          <Calendar size={16} aria-hidden />
+          Jadwal mingguan
+          <span>{timezone}</span>
+          <ChevronDown size={16} aria-hidden />
+        </summary>
+        <div className="contact-schedule">
+          <div className="contact-field">
+            <span>Zona waktu</span>
+            <MobileCustomSelect
+              icon={<Clock size={16} />}
+              value={timezone}
+              onChange={val => emitUpdate(val, days)}
+              title="Pilih zona waktu"
+              subtitle="Menentukan standar jam buka & tutup toko"
+              options={[
+                { value: 'WIB', label: 'WIB (UTC+7)' },
+                { value: 'WITA', label: 'WITA (UTC+8)' },
+                { value: 'WIT', label: 'WIT (UTC+9)' },
+              ]}
+              ariaLabel="Zona Waktu Jam Operasional"
+            />
+          </div>
+          {INDO_DAYS_LIST.map(day => {
+            const schedule = days[day];
+            const closed = schedule.status === 'closed';
+            const expanded = editingDay === day;
+            const change = (patch: Partial<DaySchedule>) =>
+              emitUpdate(timezone, { ...days, [day]: { ...schedule, ...patch } });
+
+            return (
+              <div key={day} className="contact-day">
+                <button type="button" aria-expanded={expanded} onClick={() => setEditingDay(expanded ? null : day)}>
+                  <strong>{day}</strong>
+                  <span>{closed ? 'Tutup sepanjang hari' : `${schedule.open || '--:--'} – ${schedule.close || '--:--'}`}</span>
+                  <ChevronDown size={16} aria-hidden />
+                </button>
+                {expanded && (
+                  <div role="group" aria-label={`Jadwal ${day}`}>
+                    <label className="contact-day-off">
+                      <input type="checkbox" checked={closed}
+                        onChange={e => change({ status: e.target.checked ? 'closed' : 'open' })} />
+                      Tutup sepanjang hari
+                    </label>
+                    {!closed && (
+                      <div className="contact-times">
+                        <label>Jam buka
+                          <input type="time" className="form-input" aria-label={`Jam buka ${day}`}
+                            value={schedule.open} onChange={e => change({ open: e.target.value })} />
+                        </label>
+                        <label>Jam tutup
+                          <input type="time" className="form-input" aria-label={`Jam tutup ${day}`}
+                            value={schedule.close} onChange={e => change({ close: e.target.value })} />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
-
-          {/* Grid Table Column Headers */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: '48px minmax(0, 1fr) minmax(0, 1fr) auto',
-            gap: '0.35rem',
-            padding: '0.2rem 0.4rem 0.1rem 0.4rem',
-            fontSize: '0.64rem',
-            fontWeight: 800,
-            color: 'var(--text-secondary)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.03em'
-          }}>
-            <span>Hari</span>
-            <span style={{ textAlign: 'center' }}>Buka</span>
-            <span style={{ textAlign: 'center' }}>Tutup</span>
-            <span style={{ textAlign: 'center' }}>Aksi</span>
-          </div>
-
-          {/* 7 Days Table Rows */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%', boxSizing: 'border-box' }}>
-            {INDO_DAYS_LIST.map((day) => {
-              const currentSched = days[day] || { open: '08:00', close: '21:00', status: 'open' };
-              const isClosed = currentSched.status === 'closed';
-
-              return (
-                <div
-                  key={day}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '48px minmax(0, 1fr) minmax(0, 1fr) auto',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    padding: '0.35rem 0.45rem',
-                    borderRadius: '0.45rem',
-                    backgroundColor: isClosed ? 'rgba(239, 68, 68, 0.04)' : 'rgba(255, 255, 255, 0.02)',
-                    border: isClosed ? '1px solid rgba(239, 68, 68, 0.2)' : '1px solid var(--border-light)',
-                    boxSizing: 'border-box',
-                    width: '100%',
-                    overflow: 'hidden'
-                  }}
-                >
-                  {/* Col 1: Day Name */}
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
-                    {day}
-                  </span>
-
-                  {/* Col 2 & 3: Time inputs or Closed Label */}
-                  {isClosed ? (
-                    <span style={{ gridColumn: 'span 2', fontSize: '0.68rem', color: '#ef4444', fontWeight: 800, textAlign: 'center', letterSpacing: '0.03em' }}>
-                      TUTUP SEHARIAN
-                    </span>
-                  ) : (
-                    <>
-                      <input
-                        type="time"
-                        className="form-input"
-                        style={{ width: '100%', minWidth: 0, padding: '0.12rem 0.1rem', fontSize: '0.7rem', height: '26px', textAlign: 'center', borderRadius: '0.35rem', boxSizing: 'border-box' }}
-                        value={currentSched.open}
-                        onChange={(e) => {
-                          const updatedDays = { ...days, [day]: { ...currentSched, open: e.target.value } };
-                          setDays(updatedDays);
-                          emitUpdate(timezone, updatedDays);
-                        }}
-                      />
-                      <input
-                        type="time"
-                        className="form-input"
-                        style={{ width: '100%', minWidth: 0, padding: '0.12rem 0.1rem', fontSize: '0.7rem', height: '26px', textAlign: 'center', borderRadius: '0.35rem', boxSizing: 'border-box' }}
-                        value={currentSched.close}
-                        onChange={(e) => {
-                          const updatedDays = { ...days, [day]: { ...currentSched, close: e.target.value } };
-                          setDays(updatedDays);
-                          emitUpdate(timezone, updatedDays);
-                        }}
-                      />
-                    </>
-                  )}
-
-                  {/* Col 4: Status Toggle Button */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const newStatus = isClosed ? 'open' as const : 'closed' as const;
-                      const updatedDays = { ...days, [day]: { ...currentSched, status: newStatus } };
-                      setDays(updatedDays);
-                      emitUpdate(timezone, updatedDays);
-                    }}
-                    style={{
-                      fontSize: '0.62rem',
-                      padding: '0.2rem 0.45rem',
-                      borderRadius: '0.35rem',
-                      backgroundColor: isClosed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                      color: isClosed ? '#10b981' : '#ef4444',
-                      border: isClosed ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      textAlign: 'center',
-                      whiteSpace: 'nowrap',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {isClosed ? 'Buka' : 'Tutup'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      ) : (
-        <div style={{
-          padding: '0.85rem 1rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.65rem',
-          backgroundColor: 'var(--bg-card-hover)',
-          borderRadius: '0.65rem',
-          border: '1px dashed var(--border-light)',
-          color: 'var(--text-secondary)'
-        }}>
-          <div style={{
-            width: '26px',
-            height: '26px',
-            borderRadius: '50%',
-            backgroundColor: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            color: '#f87171'
-          }}>
-            <Lock size={13} />
-          </div>
-          <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-            Jam operasional nonaktif. Bagian jam operasional tidak akan ditampilkan pada katalog publik Anda.
-          </span>
+            );
+          })}
         </div>
-      )}
+      </details>
     </div>
   );
 }

@@ -134,6 +134,90 @@ async function createSeedProductViaApi(
 }
 
 test.describe('Regresi CRUD Promo, Unggulan, Focal Point & Deep-Link Edit', () => {
+  test('Mobile: melipat jadwal dan menandai hari tutup mempertahankan jam serta visibilitas etalase', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile' || !EMAIL || !PASSWORD);
+    const { slug } = await authenticateMerchant(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(`/${slug}/admin/settings/contact`);
+    const hours = page.locator('.contact-hours');
+    const visibility = hours.getByRole('switch');
+    const initial = await visibility.isChecked();
+    const week = hours.locator('summary');
+    await week.click();
+    await hours.getByRole('button', { name: /Senin/ }).click();
+    const closed = hours.getByRole('checkbox', { name: 'Tutup sepanjang hari' });
+    const opening = hours.getByLabel('Jam buka Senin');
+    await closed.uncheck();
+    await opening.fill('09:30');
+    const closing = hours.getByLabel('Jam tutup Senin');
+    await expect(closing).toBeVisible();
+    expect((await closing.boundingBox())?.y).toEqual((await opening.boundingBox())?.y);
+    await closed.check();
+    await expect(opening).toBeHidden();
+    await closed.uncheck();
+    await week.click();
+    await expect(opening).toBeHidden();
+    await week.click();
+    await expect(opening).toHaveValue('09:30');
+    await expect(visibility).toBeChecked({ checked: initial });
+  });
+
+  test('Mobile: kontak WhatsApp baru tetap bisa diedit sebelum disimpan', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile' || !EMAIL || !PASSWORD);
+    const { slug } = await authenticateMerchant(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(`/${slug}/admin/settings`);
+    const contactMenu = page.getByText('Kontak & Saluran Resmi', { exact: true });
+    await expect(contactMenu).toBeVisible();
+    const back = page.locator('.merchant-title-bar [data-back]');
+    await expect(back).toHaveCount(0);
+    await contactMenu.click();
+    await expect(back).toBeVisible();
+    const entries = page.locator('.contact-entry');
+    const initial = await entries.count();
+    await page.getByRole('button', { name: 'Tambah nomor WhatsApp' }).click();
+    await expect(entries).toHaveCount(initial + 1);
+    const phone = entries.last().locator('input[type=tel]');
+    await expect(phone).toBeFocused();
+    await phone.fill('081234567890');
+    await expect(phone).toHaveValue('0812 3456 7890');
+    await phone.fill('+6281234567890');
+    await expect(phone).toHaveValue('+62 812 3456 7890');
+    await phone.clear();
+    await expect(entries).toHaveCount(initial + 1);
+    await entries.last().locator('.contact-remove').click();
+    await expect(entries).toHaveCount(initial);
+  });
+
+  test('Mobile: editor visual mempertahankan format dan isi saat kembali dari layar penuh', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile' || !EMAIL || !PASSWORD);
+    const { slug } = await authenticateMerchant(page);
+    await page.setViewportSize({ width: 320, height: 660 });
+    await page.goto(`/${slug}/admin/items`);
+    const add = page.getByRole('button', { name: /^Tambah item( pertama)?$/i });
+    await expect(add).toHaveCount(1);
+    await expect(page.locator('.merchant-title-bar [data-back]')).toHaveCount(0);
+    await add.click();
+    await page.getByRole('button', { name: /Barang Fisik/ }).first().click();
+    const field = page.locator('[data-field-key="description"]').filter({ has: page.locator('.rich-editor-footer') }).last();
+    const editor = field.getByRole('textbox');
+    await editor.fill('Tas kanvas');
+    await editor.press('ControlOrMeta+a');
+    await field.getByRole('button', { name: 'Tebal', exact: true }).click();
+    await field.getByRole('button', { name: 'Miring', exact: true }).click();
+    await field.getByRole('button', { name: 'Pratinjau' }).click();
+    await expect(field.locator('.rich-rendered')).toHaveText('Tas kanvas');
+    await expect(field.locator('.rich-rendered strong em')).toHaveText('Tas kanvas');
+    await field.getByRole('button', { name: 'Edit teks' }).click();
+    await field.getByRole('button', { name: 'Layar penuh' }).click();
+    const fullscreen = page.locator('#rich-textarea-fullscreen-portal');
+    await expect(fullscreen.getByRole('textbox')).toHaveText('Tas kanvas');
+    await page.goBack();
+    await expect(fullscreen).toBeHidden();
+    await expect(editor).toHaveText('Tas kanvas');
+    await expect(page).toHaveURL(/\/admin\/items\/create\/physical/);
+  });
+
   test('Desktop: buat item promo/unggulan + focal point interaktif & hidrasi ?action=edit&id=', async ({ page }, testInfo) => {
     test.skip(!testInfo.project.name.includes('desktop'), 'khusus proyek desktop');
     test.skip(!EMAIL || !PASSWORD, 'kredensial uji tidak diset (CATAVOR_ADMIN_EMAIL/PASSWORD)');

@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 export interface WAContactItem {
   id: string;
   label: string;
@@ -57,7 +58,7 @@ export function getStorefrontDefaultWA(contacts: WAContactItem[], fallbackRaw?: 
   if (!chosen) chosen = list.find((c) => c.is_default);
   if (!chosen) chosen = list[0];
 
-  const clean = (chosen.number || '').replace(/\D/g, '');
+  const clean = normalizeQuickWANumber(chosen.number);
   return {
     id: chosen.id,
     label: chosen.label || 'WhatsApp Resmi',
@@ -79,9 +80,10 @@ export function resolveProductWAContact(
 
   const targetId = item?.detailed_info?.whatsapp_contact_id || item?.attributes?.whatsapp_contact_id;
   if (targetId && targetId !== 'default') {
-    const matched = list.find((c) => c.id === targetId);
+    const matched = list.find((c) => c.id === targetId)
+      ?? list.find(c => c.id === String(targetId).replace(/_/g, '-'));
     if (matched) {
-      const clean = (matched.number || '').replace(/\D/g, '');
+      const clean = normalizeQuickWANumber(matched.number);
       if (clean) {
         return {
           id: matched.id,
@@ -98,7 +100,7 @@ export function resolveProductWAContact(
 }
 
 export function buildWALink(phoneNumber: string, messageText: string): string {
-  const cleanNumber = phoneNumber.replace(/\D/g, '');
+  const cleanNumber = normalizeQuickWANumber(phoneNumber);
   if (!cleanNumber) return '#';
   return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(messageText)}`;
 }

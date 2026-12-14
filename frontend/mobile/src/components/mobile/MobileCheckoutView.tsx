@@ -8,7 +8,7 @@ import { GatewayProcessingStepperCard, GatewayDisruptionPanel } from '../../../.
 import { ManualPaymentDestinationBox } from '../../../../shared/finance/ManualPaymentDestinationBox';
 import { focusFieldByKey } from '../../../../shared/validation/commonFormValidation';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
-import { formatWhatsAppPreview } from '../../../../shared/whatsapp/quickStoreWhatsApp';
+import { normalizeQuickWANumber, formatWhatsAppPreview } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { useModalBackHandler } from '../../utils/navigation';
 import { readSafeLocalJson } from '../../../../shared/feedback/lazyWithRetry';
 import React from 'react';
@@ -938,7 +938,7 @@ export const MobileCheckoutView: React.FC<MobileCheckoutViewProps> = ({ ctx }) =
               {(() => {
                 const officialWa = platformSettings.platform_official_whatsapp || platformSettings.contact_whatsapp || platformSettings.rekber_wa_number || '62811220227';
                 const officialEmail = platformSettings.platform_official_email || platformSettings.contact_email || 'support@catavor.com';
-                const cleanWaNumber = officialWa.replace(/[^0-9]/g, '');
+                const cleanWaNumber = normalizeQuickWANumber(officialWa);
                 const waUrl = `https://wa.me/${cleanWaNumber}?text=${encodeURIComponent('Halo Tim Support Catavor, saya membutuhkan bantuan terkait proses checkout pembayaran pendaftaran toko.')}`;
 
                 return (

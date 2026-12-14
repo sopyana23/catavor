@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../whatsapp/quickStoreWhatsApp';
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fetchPublicPlatformSettings, seedPlatformBrandingCache } from '../branding/platformBranding';
 import { deriveCatalogFacets } from '../catalog/catalogMetricsFacets';
@@ -86,7 +87,7 @@ export function resolvePublicStorefrontDefaultWA(contacts: PublicWAContactItem[]
     id: chosen.id,
     label: chosen.label || 'WhatsApp Official',
     number: chosen.number,
-    cleanNumber: (chosen.number || '').replace(/\D/g, ''),
+    cleanNumber: normalizeQuickWANumber(chosen.number),
     isDefault: true,
   };
 }
@@ -140,7 +141,7 @@ export function buildPublicRekberMessage(
   const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
   const rekberDomain = getPublicCleanDomain(rekberUrl);
   const rekberWA = (pSettings?.rekber_wa_number || '62811220227').trim();
-  const cleanWA = rekberWA.replace(/\D/g, '') || '62811220227';
+  const cleanWA = normalizeQuickWANumber(rekberWA) || '62811220227';
   const waLink = `https://wa.me/${cleanWA}`;
   const waSection = ` atau hubungi WhatsApp Admin Rekber Syariah di *+${cleanWA}* agar dapat dibuatkan grup transaksi bersama`;
 

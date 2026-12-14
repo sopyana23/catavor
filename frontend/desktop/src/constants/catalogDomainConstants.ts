@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React from 'react';
 import {
   Building2,
@@ -860,9 +861,10 @@ export function resolveProductWAContact(
 
   const targetId = item?.detailed_info?.whatsapp_contact_id || item?.attributes?.whatsapp_contact_id;
   if (targetId && targetId !== 'default') {
-    const matched = list.find(c => c.id === targetId);
+    const matched = list.find(c => c.id === targetId)
+      ?? list.find(c => c.id === String(targetId).replace(/_/g, '-'));
     if (matched) {
-      const clean = (matched.number || '').replace(/\D/g, '');
+      const clean = normalizeQuickWANumber(matched.number);
       if (clean) {
         return {
           id: matched.id,

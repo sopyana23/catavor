@@ -1,3 +1,4 @@
+import './MobileMerchantHeader.css';
 import '../../styles/mobileDetail.css';
 import { smartBack, useModalBackHandler } from '../../utils/navigation';
 import { buildPublicStorePath, buildStorefrontNavigationPath, isPreviewPathname } from '../../../../shared/custom-domain/hostContext';
@@ -169,8 +170,8 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
           {/* Auto-Hide Header on Scroll Down & Reveal on Scroll Up */}
           <header
             ref={detailHeaderRef}
-            className={`mobile-sticky-top-stack catavor-detail-topbar ${(isPublicPreviewMode && !isAdminDetail) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
-            style={{
+            className={`mobile-sticky-top-stack catavor-detail-topbar ${isAdminDetail ? 'merchant-title-bar merchant-page-header' : ''} ${(isPublicPreviewMode && !isAdminDetail) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
+            style={isAdminDetail ? undefined : {
               backgroundColor: 'var(--header-bg)',
               backdropFilter: 'blur(16px)',
               WebkitBackdropFilter: 'blur(16px)',
@@ -198,68 +199,18 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     );
                   }
                 })}
-                className="btn-back-circle"
+                className={isAdminDetail ? undefined : 'btn-back-circle'}
                 aria-label="Kembali"
                 title={isAdminDetail ? 'Kembali ke Daftar Item Admin' : 'Kembali ke Katalog'}
                 style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
               >
-                <ChevronLeft size={20} />
+                {isAdminDetail ? <ArrowLeft /> : <ChevronLeft size={20} />}
               </button>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0, flex: 1 }}>
-                <span style={{ fontWeight: 800, fontSize: '0.96rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  Detail Item
-                </span>
-                {isAdminDetail && (
-                  <span
-                    data-testid="mobile-detail-admin-badge"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.25rem',
-                      padding: '0.16rem 0.5rem',
-                      borderRadius: '999px',
-                      backgroundColor: 'var(--primary-soft)',
-                      border: '1px solid var(--border-light)',
-                      color: 'var(--primary-strong, var(--primary))',
-                      fontSize: '0.66rem',
-                      fontWeight: 800,
-                      letterSpacing: '0.02em',
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <LayoutDashboard size={11} />
-                    <span>Panel Admin</span>
-                  </span>
-                )}
-              </div>
+              {!isAdminDetail && <span style={{ fontWeight: 800, fontSize: '0.96rem', color: 'var(--text-primary)' }}>Detail Item</span>}
             </div>
 
+            {isAdminDetail && <h2>Detail Item</h2>}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
-              {isAdminDetail && publicItemUrl && (
-                <a
-                  href={publicItemUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="mobile-detail-open-public-link"
-                  aria-label="Lihat Versi Publik"
-                  title="Buka halaman detail versi publik (tema etalase toko)"
-                  style={{
-                    color: 'var(--primary-strong, var(--primary))',
-                    backgroundColor: 'var(--primary-soft)',
-                    border: '1px solid var(--border-light)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minWidth: '44px',
-                    minHeight: '44px',
-                    borderRadius: '9999px',
-                    textDecoration: 'none',
-                  }}
-                >
-                  <ExternalLink size={17} />
-                </a>
-              )}
               <button
                 type="button"
                 onClick={() => setActionMenuData({ type: 'item', item: selectedFauna })}
@@ -285,6 +236,16 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
           {/* Scrollable Content (Window scroll drives auto-hide header cleanly) */}
           <div style={{ flex: 1, paddingBottom: '90px' }}>
+            {isAdminDetail && (
+              <div className="merchant-detail-context">
+                <span data-testid="mobile-detail-admin-badge"><LayoutDashboard size={16} /> Panel Admin</span>
+                {publicItemUrl && (
+                  <a href={publicItemUrl} target="_blank" rel="noopener noreferrer" data-testid="mobile-detail-open-public-link">
+                    Lihat Versi Publik <ExternalLink size={16} />
+                  </a>
+                )}
+              </div>
+            )}
             {/* Moderation Status Banner */}
             {(() => {
               const modMeta = getItemModerationMeta((selectedFauna as any).moderation_status);

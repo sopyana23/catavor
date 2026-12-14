@@ -64,11 +64,11 @@ export function stepSmartHeaderScroll(
     state.accumulatedDown = 0;
   }
 
-  const isAboutTab = input.activeTab === 'about';
-  const isNearBottomBounce = isAboutTab
+  const quickReveal = input.activeTab === 'about' || input.activeTab === 'admin';
+  const isNearBottomBounce = quickReveal
     ? maxScroll > 48 && curY >= maxScroll - 10
     : maxScroll > 48 && curY >= maxScroll - 18;
-  const revealThreshold = isAboutTab
+  const revealThreshold = quickReveal
     ? (isNearBottomBounce ? 14 : 8)
     : (isNearBottomBounce ? 26 : 18);
 

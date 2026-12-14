@@ -352,14 +352,23 @@ func NormalizeWhatsAppNumber(raw string) string {
 		}
 	}
 	digits := b.String()
+	// A pasted local number may include a country code already shown by the form.
+	national := digits
+	for strings.HasPrefix(national, "62") || strings.HasPrefix(national, "0") {
+		if strings.HasPrefix(national, "62") {
+			national = national[2:]
+		} else {
+			national = national[1:]
+		}
+	}
+	if strings.HasPrefix(national, "8") {
+		return "62" + national
+	}
 	if digits == "" {
 		return ""
 	}
 	if strings.HasPrefix(digits, "0") {
 		return "62" + digits[1:]
-	}
-	if strings.HasPrefix(digits, "8") {
-		return "62" + digits
 	}
 	return digits
 }
@@ -383,6 +392,54 @@ type WAContactSanitized struct {
 	Number           string `json:"number"`
 	IsDefault        bool   `json:"is_default"`
 	UseForStorefront bool   `json:"use_for_storefront"`
+}
+
+// PrepareWhatsAppContacts validates a single store's contacts before persisting any changes.
+// Never silently drop a duplicate: product routing may reference either contact ID.
+func PrepareWhatsAppContacts(input string) (string, string) {
+	raw := strings.TrimSpace(input)
+	if raw == "" {
+		return "", ""
+	}
+	var contacts []map[string]interface{}
+	if strings.HasPrefix(raw, "[") {
+		if err := json.Unmarshal([]byte(raw), &contacts); err != nil {
+			return "", "Format daftar kontak WhatsApp tidak valid."
+		}
+	} else if strings.Contains(raw, ",") {
+		for _, number := range strings.Split(raw, ",") {
+			contacts = append(contacts, map[string]interface{}{"number": number})
+		}
+	} else {
+		return ValidateWhatsAppNumber(raw)
+	}
+	if len(contacts) == 0 {
+		return "", ""
+	}
+	seen := make(map[string]int, len(contacts))
+	for i, contact := range contacts {
+		var number string
+		for _, key := range []string{"number", "phone", "whatsapp"} {
+			if text, ok := contact[key].(string); ok && strings.TrimSpace(text) != "" {
+				number = text
+				break
+			}
+		}
+		normalized, message := ValidateWhatsAppNumber(number)
+		if message != "" {
+			return "", fmt.Sprintf("Periksa nomor WhatsApp kontak %d.", i+1)
+		}
+		if first, exists := seen[normalized]; exists {
+			return "", fmt.Sprintf("Nomor kontak %d sama dengan kontak %d. Ganti nomor atau hapus salah satunya.", i+1, first+1)
+		}
+		seen[normalized] = i + 1
+		contact["number"] = normalized
+	}
+	encoded, err := json.Marshal(contacts)
+	if err != nil {
+		return "", "Format daftar kontak WhatsApp tidak valid."
+	}
+	return SanitizeWhatsAppContacts(string(encoded)), ""
 }
 
 // SanitizeWhatsAppContacts securely sanitizes single phone number or JSON array of multiple contacts

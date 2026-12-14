@@ -35,7 +35,8 @@ import {
   type SocialLinkInput,
 } from '../../../shared/validation/commonFormValidation';
 import { detectBrowserTimezone } from '../../../shared/timezone/timezoneHelpers';
-import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { parseWAContacts } from '../constants/catalogCoreDefaults';
+import { normalizeQuickWANumber, prepareWhatsAppContacts } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 import {
@@ -554,6 +555,12 @@ export async function runHandleSettingsSave(
   const currentNormalized = ((ctx.settings as any)?.slug || ctx.storeSlug || '').toLowerCase();
   const cleanNewSlug = ctx.settingsSlug.trim().toLowerCase();
 
+  const wa = prepareWhatsAppContacts(parseWAContacts(ctx.settingsForm.whatsapp_number, 'draft'));
+  if (wa.error) {
+    ctx.showToast(wa.error, 'error');
+    return;
+  }
+
   const validation = validateStoreSettingsFields({
     storeTitle: ctx.settingsForm.store_title || '',
     slug: cleanNewSlug,
@@ -631,6 +638,7 @@ export async function runHandleSettingsSave(
 
     const payload = {
       ...ctx.settingsForm,
+      whatsapp_number: wa.value,
       store_logo_url: resolvedLogo.finalUrl,
       store_cover_url: resolvedCover.finalUrl,
       store_cover_position: ctx.settingsForm.store_cover_position || 'center',

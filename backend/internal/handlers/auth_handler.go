@@ -1307,7 +1307,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		if senderName == "" && resolvedFamily == "manual" {
 			senderName = strings.TrimSpace(req.Name)
 		}
-		senderPhone := strings.TrimSpace(req.SenderPhone)
+		senderPhone := security.NormalizeWhatsAppNumber(req.SenderPhone)
 		if senderPhone == "" {
 			senderPhone = strings.TrimSpace(req.WhatsappNumber)
 		}

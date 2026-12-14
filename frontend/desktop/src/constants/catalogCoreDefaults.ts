@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 export interface UserStoreSummary {
   id: number;
   slug: string;
@@ -358,7 +359,7 @@ export interface WAContactItem {
   use_for_storefront?: boolean;
 }
 
-export function parseWAContacts(raw: string | null | undefined): WAContactItem[] {
+export function parseWAContacts(raw: string | null | undefined, mode: 'public' | 'draft' = 'public'): WAContactItem[] {
   if (!raw) return [];
   const trimmed = raw.trim();
   if (!trimmed) return [];
@@ -366,16 +367,16 @@ export function parseWAContacts(raw: string | null | undefined): WAContactItem[]
   if (trimmed.startsWith('[')) {
     try {
       const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         return parsed
           .map((item: any, idx: number) => ({
             id: String(item.id || `wa_${idx + 1}`),
-            label: item.label || item.name || (idx === 0 ? 'WhatsApp Utama' : `WhatsApp CS ${idx + 1}`),
+            label: mode === 'draft' && typeof item.label === 'string' ? item.label : item.label || item.name || (idx === 0 ? 'WhatsApp Utama' : `WhatsApp CS ${idx + 1}`),
             number: String(item?.number ?? item?.phone ?? item?.whatsapp ?? '').trim(),
             is_default: Boolean(item.is_default ?? (idx === 0)),
             use_for_storefront: Boolean(item.use_for_storefront ?? (idx === 0))
           }))
-          .filter(item => item.number !== '');
+          .filter(item => mode === 'draft' || item.number !== '');
       }
     } catch {}
   }
@@ -418,7 +419,7 @@ export function getStorefrontDefaultWA(contacts: WAContactItem[], fallbackRaw?: 
   if (!chosen) chosen = list.find(c => c.is_default);
   if (!chosen) chosen = list[0];
 
-  const clean = (chosen.number || '').replace(/\D/g, '');
+  const clean = normalizeQuickWANumber(chosen.number);
   return {
     id: chosen.id,
     label: chosen.label || 'WhatsApp Official',
@@ -429,7 +430,7 @@ export function getStorefrontDefaultWA(contacts: WAContactItem[], fallbackRaw?: 
 }
 
 export function buildWALink(phoneNumber: string, messageText: string): string {
-  const cleanNumber = phoneNumber.replace(/\D/g, '');
+  const cleanNumber = normalizeQuickWANumber(phoneNumber);
   if (!cleanNumber) return '#';
   return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(messageText)}`;
 }

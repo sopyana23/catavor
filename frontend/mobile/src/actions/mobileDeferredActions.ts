@@ -2,9 +2,9 @@ import React from 'react';
 import { normalizeSupportMessage } from '../../../shared/support/supportHelpers';
 import { validateCatalogItemForm, focusCatalogFieldError } from '../../../shared/catalog/itemFormValidation';
 import { isPlatformAdmin } from '../utils/rbac';
-import { isAnyWAChannelActive, normalizeQuickWANumber, saveQuickStoreWhatsApp, validateQuickWANumber, validateStoreWhatsAppNumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { isAnyWAChannelActive, prepareWhatsAppContacts, normalizeQuickWANumber, saveQuickStoreWhatsApp, validateQuickWANumber, validateStoreWhatsAppNumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import apiClient, { API_BASE } from '../utils/apiClient';
-import { getAvailabilityStatusOptions, type Fauna, type ItemCategoryType, getItemTypeFormConfig, type SupportTicket, cacheLogoAsBase64, isTokenExpired, isCatalogChooserRoute, type TicketAttachment, DEFAULT_MASTER_CATEGORIES, checkIsStoreSuspended } from '../utils/mobileAppConstants';
+import { parseWAContacts, getAvailabilityStatusOptions, type Fauna, type ItemCategoryType, getItemTypeFormConfig, type SupportTicket, cacheLogoAsBase64, isTokenExpired, isCatalogChooserRoute, type TicketAttachment, DEFAULT_MASTER_CATEGORIES, checkIsStoreSuspended } from '../utils/mobileAppConstants';
 import { appendViewParam, broadcastAuthEvent, saveUserActiveSlug, getSavedUserSlug, clearRegistrationDrafts, trySilentCookieRefresh } from '../utils/authSync';
 import { detectBrowserTimezone, DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { COOKIE_SESSION_MARKER, markClientSessionActive, getClientSessionMarker } from '../../../shared/auth/cookieSession';
@@ -1358,6 +1358,22 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
     const currentNormalized = ((settings as any)?.slug || storeSlug || '').toLowerCase();
     const cleanNewSlug = settingsSlug.trim().toLowerCase();
 
+    let whatsappNumber = settingsForm.whatsapp_number;
+    if (whatsappNumber !== settings.whatsapp_number) {
+      const contacts = parseWAContacts(whatsappNumber, 'draft');
+      const { error, index, value } = prepareWhatsAppContacts(contacts);
+      if (error) {
+        const key = `settings_wa_${index}`;
+        const message = error;
+        setSettingsFieldErrors({ [key]: message });
+        if (mobileSettingsTab !== 'contact') setMobileSettingsTab('contact');
+        focusFieldByKey(key);
+        showToast(message, 'error');
+        return;
+      }
+      whatsappNumber = value;
+    }
+
     const validation = validateStoreSettingsFields({
       storeTitle: settingsForm.store_title || '',
       slug: cleanNewSlug,
@@ -1437,6 +1453,7 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
       // Decode arrays from JSON string for backend validation
       const payload = {
         ...settingsForm,
+        whatsapp_number: whatsappNumber,
         store_logo_url: resolvedLogo.finalUrl,
         store_cover_url: resolvedCover.finalUrl,
         store_cover_position: settingsForm.store_cover_position || 'center',

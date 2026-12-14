@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import React from 'react';
 import { TICKET_PRIORITY_OPTIONS, TICKET_STATUS_OPTIONS } from '../../utils/tabletPlatformConsoleHelpers';
 import { formatTicketCategoryLabel, formatTicketPriorityLabel } from '../../../../shared/admin/humanLabels';
@@ -706,7 +707,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                           <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexShrink: 0 }}>
                             {ticketDetail.user_phone && (
                               <a
-                                href={`https://wa.me/${ticketDetail.user_phone.replace(/\D/g, '')}`}
+                                href={`https://wa.me/${normalizeQuickWANumber(ticketDetail.user_phone)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 style={{

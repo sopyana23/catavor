@@ -18,9 +18,9 @@ export const LazyRichTextarea: React.FC<RichTextareaProps> = (props) => {
       )}
       <textarea
         readOnly
-        value={props.value || ''}
+        value=""
         rows={props.rows || 4}
-        placeholder={props.placeholder || 'Memuat editor teks...'}
+        placeholder="Memuat editor teks..."
         className={props.className}
         style={{
           width: '100%',

@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useEffect } from 'react';
 import { getCatalogReportReasons, getReportingSectorMeta } from '../../../shared/reporting/reportReasons';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../shared/media/productThumbnailUrl';
@@ -136,7 +137,7 @@ export const DesktopPublicOverlayModals: React.FC<DesktopPublicOverlayModalsProp
     const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
     const rekberDomain = getCleanDomain(rekberUrl);
     const rekberWA = (pSettings?.rekber_wa_number || '62811220227').trim();
-    const cleanWA = rekberWA.replace(/\D/g, '') || '62811220227';
+    const cleanWA = normalizeQuickWANumber(rekberWA) || '62811220227';
     const waLink = `https://wa.me/${cleanWA}`;
     const waSection = ` atau hubungi WhatsApp Admin Rekber Syariah di *+${cleanWA}* agar dapat dibuatkan grup transaksi bersama`;
 

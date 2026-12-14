@@ -7,7 +7,8 @@ export interface QuickSaveWAResult {
 
 /** Normalize raw phone digits into Indonesian international format (62...). */
 export function normalizeQuickWANumber(raw: string): string {
-  const digits = (raw || '').replace(/\D/g, '');
+  // Only collapse repeated local/country prefixes before an Indonesian mobile number.
+  const digits = (raw || '').replace(/\D/g, '').replace(/^(?:62|0)+(?=8)/, '');
   if (!digits) return '';
   if (digits.startsWith('0')) return `62${digits.slice(1)}`;
   if (digits.startsWith('8')) return `62${digits}`;
@@ -80,8 +81,8 @@ export function formatPhoneInputText(
   let digits = trimmed.replace(/\D/g, '');
   if (!digits) return hasLeadingPlus && !options?.strip62Prefix ? '+' : '';
 
-  if (options?.strip62Prefix && digits.startsWith('62') && (hasLeadingPlus || digits.length >= 9)) {
-    digits = digits.slice(2);
+  if (options?.strip62Prefix) {
+    digits = digits.replace(/^(?:62|0)+/, '');
     if (!digits) return '';
   }
 
@@ -118,7 +119,8 @@ export function applyPhoneInputWithCaret(
   options?: { strip62Prefix?: boolean }
 ): string {
   const selStart = inputEl?.selectionStart ?? rawNextValue.length;
-  const digitsBeforeCaret = rawNextValue.slice(0, selStart).replace(/\D/g, '').length;
+  const beforeCaret = rawNextValue.slice(0, selStart).replace(/\D/g, '');
+  const digitsBeforeCaret = options?.strip62Prefix ? beforeCaret.replace(/^(?:62|0)+/, '').length : beforeCaret.length;
   const formatted = formatPhoneInputText(rawNextValue, options);
   onCommit(formatted);
 
@@ -142,6 +144,28 @@ export function applyPhoneInputWithCaret(
     });
   }
   return formatted;
+}
+
+/** Keep contact IDs and routing flags intact. Duplicate entries must be resolved by the merchant. */
+export function prepareWhatsAppContacts(contacts: ReadonlyArray<{ number: string }>) {
+  const seen = new Map<string, number>();
+  const normalized = [];
+  for (const [index, contact] of contacts.entries()) {
+    const { valid, normalized: number } = validateStoreWhatsAppNumber(contact.number);
+    if (!valid) {
+      const error = contact.number.trim()
+        ? `Periksa nomor WhatsApp kontak ${index + 1}. Gunakan format 08 atau +62.`
+        : `Isi nomor WhatsApp kontak ${index + 1} atau hapus kontak ini.`;
+      return { error, index, value: '' };
+    }
+    const first = seen.get(number);
+    if (first !== undefined) {
+      return { error: `Nomor kontak ${index + 1} sama dengan kontak ${first + 1}. Ganti nomor atau hapus salah satunya.`, index, value: '' };
+    }
+    seen.set(number, index);
+    normalized.push({ ...contact, number });
+  }
+  return { error: '', index: -1, value: normalized.length ? JSON.stringify(normalized) : '' };
 }
 
 /** Format normalized international digits (e.g. 6281234567890) into clean spaced preview (+62 812 3456 7890). */

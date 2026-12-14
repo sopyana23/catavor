@@ -7,7 +7,7 @@ import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../../shared/u
 import { REKBER_FACTORY_DEFAULTS } from './platformPortalHelpers';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { hasClientSessionMarker, COOKIE_SESSION_MARKER } from '../../../../shared/auth/cookieSession';
-import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../../shared/whatsapp/quickStoreWhatsApp';
+import { normalizeQuickWANumber, applyPhoneInputWithCaret, formatPhoneInputText } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 
 const AdminSafeDomainsManagement = React.lazy(() => import('../AdminSafeDomainsManagement').then((m) => ({ default: m.AdminSafeDomainsManagement })));
 const AdminCompanyProfileConsole = React.lazy(() => import('../../../../shared/company/AdminCompanyProfileConsole').then((m) => ({ default: m.AdminCompanyProfileConsole })));
@@ -1948,7 +1948,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         websiteDomain = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`).hostname || 'rekbersyariah.com';
                       } catch { }
                       const waNumber = (googleSettings.rekber_wa_number || '62811220227').trim();
-                      const cleanWANum = waNumber.replace(/\D/g, '') || '62811220227';
+                      const cleanWANum = normalizeQuickWANumber(waNumber) || '62811220227';
                       const waLink = `https://wa.me/${cleanWANum}`;
                       const waSection = ` atau hubungi WhatsApp Admin Rekber Syariah di *+${cleanWANum}* agar dapat dibuatkan grup transaksi bersama`;
 

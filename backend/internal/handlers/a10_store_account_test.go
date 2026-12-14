@@ -350,3 +350,35 @@ func TestSwitchStore_GracePeriodAllowsInFlightRequestsWithoutReLogin(t *testing.
 		t.Fatalf("expired grace pre-switch token got %d, want 401", expiredPingResp.StatusCode)
 	}
 }
+
+func TestUpdateStoreWhatsAppContacts(t *testing.T) {
+	db := newTestDB(t)
+	user, store := merchantFixtures(t, db)
+	app := fiber.New()
+	app.Post("/stores/update", func(c *fiber.Ctx) error {
+		c.Locals("user", user)
+		c.Locals("store", store)
+		return c.Next()
+	}, NewStoreHandler(db, testCfg()).UpdateStore)
+	send := func(payload map[string]any, status int) {
+		t.Helper()
+		r := call(t, app, "POST", "/stores/update", payload)
+		if r.Status != status {
+			t.Fatalf("status %d, want %d: %s", r.Status, status, r.Raw)
+		}
+	}
+	send(map[string]any{"whatsapp_contacts": []map[string]any{{"id": "sales", "number": "+62 0812 3456 7890", "use_for_storefront": true}, {"id": "support", "number": "626281398765432"}}}, 200)
+	var persisted models.Store
+	if err := db.First(&persisted, store.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	var contacts []map[string]any
+	if json.Unmarshal([]byte(persisted.WhatsappNumber), &contacts) != nil || len(contacts) != 2 || contacts[0]["number"] != "6281234567890" || contacts[1]["number"] != "6281398765432" {
+		t.Fatalf("unexpected persisted contacts %s", persisted.WhatsappNumber)
+	}
+	send(map[string]any{"whatsapp_number": `[{"number":"081234567890"},{"number":"62081234567890"}]`}, 400)
+	var unchanged models.Store
+	if err := db.First(&unchanged, store.ID).Error; err != nil || unchanged.WhatsappNumber != persisted.WhatsappNumber {
+		t.Fatal("duplicate submission changed stored contacts")
+	}
+}

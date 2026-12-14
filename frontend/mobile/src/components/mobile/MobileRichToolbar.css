@@ -1,0 +1,39 @@
+.mobile-rich-tools {
+  display: flex;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  flex: none;
+  background: var(--bg-deep);
+  color: var(--text-secondary);
+  border-radius: 9px;
+}
+.mobile-rich-tools button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+}
+.mobile-rich-tools button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+  padding: 7px;
+  border-radius: 7px;
+  box-sizing: content-box;
+}
+.mobile-rich-tools button[aria-pressed=true] svg,
+.mobile-rich-tools button:active svg {
+  background: var(--primary-glow);
+  color: var(--primary);
+}
+.merchant-title-bar .rich-preview-control span { display: none; }
+.zen-fullscreen-overlay .mobile-rich-tools { border-radius: 0; }
+.mobile-rich-footer { container-type: inline-size; }
+@container (max-width: 310px) {
+  .mobile-rich-footer > span { display: none; }
+}

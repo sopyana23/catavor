@@ -185,7 +185,7 @@ export const FormattedText: React.FC<FormattedTextProps> = ({
     // 4. **bold** or __bold__
     // 5. *italic* or _italic_
     // 6. `code`
-    const regex = /(\[button:([^|\]]+)\|([^|\]]+)(?:\|([^|\]]+))?(?:\|([^\]]+))?\]|\[cta:([^|\]]+)\|([^|\]]+)(?:\|([^|\]]+))?(?:\|([^\]]+))?\]|\[([^\]]+)\]\(([^)]+)\)|((?:https?:\/\/|www\.)[^\s<]+)|\*\*([^*]+?)\*\*|\*([^*]+?)\*|__([^_]+?)__|_(.*?)_|`([^`]+?)`)/g;
+    const regex = /(\[button:([^|\]]+)\|([^|\]]+)(?:\|([^|\]]+))?(?:\|([^\]]+))?\]|\[cta:([^|\]]+)\|([^|\]]+)(?:\|([^|\]]+))?(?:\|([^\]]+))?\]|\[([^\]]+)\]\(([^)]+)\)|((?:https?:\/\/|www\.)[^\s<]+)|\*\*\*[^*]+?\*\*\*|\*\*([^*]+?)\*\*|\*([^*]+?)\*|__([^_]+?)__|_(.*?)_|`([^`]+?)`)/g;
     let lastIndex = 0;
     let match;
 
@@ -196,7 +196,9 @@ export const FormattedText: React.FC<FormattedTextProps> = ({
       }
 
       // 1. CTA Button Syntax
-      if (match[2] !== undefined && match[3] !== undefined) {
+      if (match[1].startsWith('***')) {
+        parts.push(<strong key={`bi-${idx++}`}><em>{sanitize(match[1].slice(3, -3))}</em></strong>);
+      } else if (match[2] !== undefined && match[3] !== undefined) {
         const btnLabel = match[2];
         const btnUrl = match[3];
         const btnVariant = match[4] || 'primary';

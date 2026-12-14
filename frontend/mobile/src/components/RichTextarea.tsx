@@ -1,9 +1,12 @@
+import './mobile/MobileRichToolbar.css';
+import '../../../shared/text/richEditor.css';
+import './mobile/MobileMerchantHeader.css';
+import { htmlToMarkdown } from '../../../shared/text/htmlToMarkdown';
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronDown,
+  ArrowLeft, Bold, Italic, Heading, List, ListOrdered,
   Maximize2,
-  Minimize2,
   Edit3,
   Eye,
   Check,
@@ -714,7 +717,7 @@ export const ButtonInsertModal: React.FC<{
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={isEditing ? 'Edit Tombol Aksi (CTA)' : 'Sisipkan Tombol Aksi (CTA Button)'}
+      aria-label={isEditing ? 'Edit Tombol Aksi' : 'Sisipkan Tombol Aksi'}
       style={{
         position: 'fixed',
         inset: 0,
@@ -803,7 +806,7 @@ export const ButtonInsertModal: React.FC<{
               <Sparkles size={19} />
             </div>
             <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: textPrimary, textAlign: 'center' }}>
-              {isEditing ? 'Edit Tombol Aksi (CTA)' : 'Sisipkan Tombol Aksi (CTA Button)'}
+              {isEditing ? 'Edit Tombol Aksi' : 'Sisipkan Tombol Aksi'}
             </h4>
           </div>
         </div>
@@ -1285,13 +1288,12 @@ export const HeadingDropdown: React.FC<{
   const bgCard = theme?.modalBg || theme?.surface || theme?.card || 'var(--bg-card, #ffffff)';
   const borderCol = theme?.borderStrong || theme?.border || 'var(--border-light, #e2e8f0)';
   const textCol = theme?.textPrimary || 'var(--text-primary, #0f172a)';
-  const textMutedCol = theme?.textMuted || 'var(--text-muted, #64748b)';
   const deepBg = theme?.cardAlt || theme?.inputBg || 'var(--bg-deep, #f8fafc)';
 
-  const headingItems: Array<{ level: 1 | 2 | 3; tag: string; label: string; syntax: string; fontSize: string }> = [
-    { level: 1, tag: 'H1', label: 'Judul Utama', syntax: '#', fontSize: '0.96rem' },
-    { level: 2, tag: 'H2', label: 'Judul Bab', syntax: '##', fontSize: '0.9rem' },
-    { level: 3, tag: 'H3', label: 'Sub-Judul', syntax: '###', fontSize: '0.84rem' },
+  const headingItems: Array<{ level: 1 | 2 | 3; tag: string; label: string; fontSize: string }> = [
+    { level: 1, tag: 'H1', label: 'Judul Utama', fontSize: '0.96rem' },
+    { level: 2, tag: 'H2', label: 'Judul Bab', fontSize: '0.9rem' },
+    { level: 3, tag: 'H3', label: 'Sub-Judul', fontSize: '0.84rem' },
   ];
 
   return (
@@ -1307,27 +1309,11 @@ export const HeadingDropdown: React.FC<{
           onBeforeOpen?.();
           setIsOpen(true);
         }}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '3px',
-          minHeight: '44px',
-          backgroundColor: isHighlighted ? 'var(--primary-glow, rgba(30, 58, 138, 0.15))' : (theme?.card || 'var(--bg-card, #ffffff)'),
-          borderColor: isHighlighted ? 'var(--primary, #1e3a8a)' : borderCol,
-          color: isHighlighted ? 'var(--primary, #1e3a8a)' : (theme?.textSecondary || 'var(--text-secondary, #334155)'),
-          padding: '0.25rem 0.65rem',
-          borderRadius: '0.35rem',
-          fontSize: '0.78rem',
-          fontWeight: isHighlighted ? 800 : 700,
-          cursor: 'pointer',
-          flexShrink: 0,
-          boxShadow: isHighlighted ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-          transition: 'all 0.15s ease'
-        }}
+        aria-label="Ukuran judul"
+        aria-expanded={isOpen}
+        aria-pressed={isHighlighted}
       >
-        <span style={{ fontWeight: 700 }}>{activeHeading ? `Judul (H${activeHeading})` : 'Judul'}</span>
-        <ChevronDown size={11} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+        <Heading />
       </button>
 
       {isOpen && createPortal(
@@ -1431,7 +1417,6 @@ export const HeadingDropdown: React.FC<{
                       <span style={{ fontSize: '0.86rem', fontWeight: selected ? 800 : 600 }}>{item.label}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <code style={{ fontSize: '0.74rem', color: textMutedCol, backgroundColor: bgCard, padding: '0.15rem 0.45rem', borderRadius: '6px', border: `1px solid ${borderCol}` }}>{item.syntax}</code>
                       {selected && <Check size={15} strokeWidth={2.5} color="var(--primary, #2563eb)" />}
                     </div>
                   </button>
@@ -1510,12 +1495,11 @@ export const ListDropdown: React.FC<{
   const bgCard = theme?.modalBg || theme?.surface || theme?.card || 'var(--bg-card, #ffffff)';
   const borderCol = theme?.borderStrong || theme?.border || 'var(--border-light, #e2e8f0)';
   const textCol = theme?.textPrimary || 'var(--text-primary, #0f172a)';
-  const textMutedCol = theme?.textMuted || 'var(--text-muted, #64748b)';
   const deepBg = theme?.cardAlt || theme?.inputBg || 'var(--bg-deep, #f8fafc)';
 
-  const listItems: Array<{ type: 'bullet' | 'number'; glyph: string; label: string; syntax: string }> = [
-    { type: 'bullet', glyph: '•', label: 'Daftar Poin', syntax: '-' },
-    { type: 'number', glyph: '1.', label: 'Daftar Nomor', syntax: '1.' },
+  const listItems: Array<{ type: 'bullet' | 'number'; glyph: string; label: string }> = [
+    { type: 'bullet', glyph: '•', label: 'Daftar Poin' },
+    { type: 'number', glyph: '1.', label: 'Daftar Nomor' },
   ];
 
   return (
@@ -1531,27 +1515,11 @@ export const ListDropdown: React.FC<{
           onBeforeOpen?.();
           setIsOpen(true);
         }}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '3px',
-          minHeight: '44px',
-          backgroundColor: isHighlighted ? 'var(--primary-glow, rgba(30, 58, 138, 0.15))' : (theme?.card || 'var(--bg-card, #ffffff)'),
-          borderColor: isHighlighted ? 'var(--primary, #1e3a8a)' : borderCol,
-          color: isHighlighted ? 'var(--primary, #1e3a8a)' : (theme?.textSecondary || 'var(--text-secondary, #334155)'),
-          padding: '0.25rem 0.65rem',
-          borderRadius: '0.35rem',
-          fontSize: '0.78rem',
-          fontWeight: isHighlighted ? 800 : 700,
-          cursor: 'pointer',
-          flexShrink: 0,
-          boxShadow: isHighlighted ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-          transition: 'all 0.15s ease'
-        }}
+        aria-label="Format daftar"
+        aria-expanded={isOpen}
+        aria-pressed={isHighlighted}
       >
-        <span style={{ fontWeight: 700 }}>{activeList === 'bullet' ? 'List (Poin)' : activeList === 'number' ? 'List (Nomor)' : 'List'}</span>
-        <ChevronDown size={11} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+        {activeList === 'number' ? <ListOrdered /> : <List />}
       </button>
 
       {isOpen && createPortal(
@@ -1655,7 +1623,6 @@ export const ListDropdown: React.FC<{
                       <span style={{ fontSize: '0.86rem', fontWeight: selected ? 800 : 600 }}>{item.label}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <code style={{ fontSize: '0.74rem', color: textMutedCol, backgroundColor: bgCard, padding: '0.15rem 0.45rem', borderRadius: '6px', border: `1px solid ${borderCol}` }}>{item.syntax}</code>
                       {selected && <Check size={15} strokeWidth={2.5} color="var(--primary, #2563eb)" />}
                     </div>
                   </button>
@@ -1804,129 +1771,6 @@ function markdownToHtml(md: string): string {
 }
 
 /**
- * Serializes the contentEditable DOM back to clean Markdown
- */
-function htmlToMarkdown(rootNode: Node): string {
-  function serializeInline(node: Node): string {
-    if (node.nodeType === Node.TEXT_NODE) {
-      return node.textContent || '';
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) {
-      return '';
-    }
-    const el = node as HTMLElement;
-    const richType = el.getAttribute('data-rich-type');
-
-    if (richType === 'button') {
-      const label = el.getAttribute('data-label') || el.innerText || '';
-      const url = el.getAttribute('data-url') || '';
-      const variant = el.getAttribute('data-variant') || 'primary';
-      const size = el.getAttribute('data-size') || 'md';
-      return `[button:${label.trim()}|${url.trim()}|${variant}|${size}]`;
-    }
-
-    if (richType === 'link' || el.tagName === 'A') {
-      const text = el.innerText || el.textContent || '';
-      const url = el.getAttribute('data-url') || el.getAttribute('href') || '';
-      return `[${text.trim()}](${url.trim()})`;
-    }
-
-    const tag = el.tagName.toLowerCase();
-    if (tag === 'strong' || tag === 'b') {
-      const inner = Array.from(el.childNodes).map(serializeInline).join('');
-      return inner.trim() ? `**${inner}**` : '';
-    }
-    if (tag === 'em' || tag === 'i') {
-      const inner = Array.from(el.childNodes).map(serializeInline).join('');
-      return inner.trim() ? `*${inner}*` : '';
-    }
-    if (tag === 'code') {
-      const inner = Array.from(el.childNodes).map(serializeInline).join('');
-      return inner ? `\`${inner}\`` : '';
-    }
-    if (tag === 'br') {
-      return '\n';
-    }
-
-    return Array.from(el.childNodes).map(serializeInline).join('');
-  }
-
-  function serializeBlock(node: Node): string[] {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent?.trim();
-      return text ? [text] : [];
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) {
-      return [];
-    }
-    const el = node as HTMLElement;
-    const tag = el.tagName.toLowerCase();
-
-    if (el.getAttribute('data-rich-type') === 'button') {
-      const label = el.getAttribute('data-label') || el.innerText || '';
-      const url = el.getAttribute('data-url') || '';
-      const variant = el.getAttribute('data-variant') || 'primary';
-      const size = el.getAttribute('data-size') || 'md';
-      return [`[button:${label.trim()}|${url.trim()}|${variant}|${size}]`];
-    }
-
-    if (tag === 'h1') {
-      return [`# ${serializeInline(el).trim()}`];
-    }
-    if (tag === 'h2') {
-      return [`## ${serializeInline(el).trim()}`];
-    }
-    if (tag === 'h3') {
-      return [`### ${serializeInline(el).trim()}`];
-    }
-    if (tag === 'ul') {
-      const items: string[] = [];
-      Array.from(el.childNodes).forEach(child => {
-        if (child.nodeType === Node.ELEMENT_NODE && (child as HTMLElement).tagName.toLowerCase() === 'li') {
-          items.push(`- ${serializeInline(child).trim()}`);
-        }
-      });
-      return items;
-    }
-    if (tag === 'ol') {
-      const items: string[] = [];
-      let count = 1;
-      Array.from(el.childNodes).forEach(child => {
-        if (child.nodeType === Node.ELEMENT_NODE && (child as HTMLElement).tagName.toLowerCase() === 'li') {
-          items.push(`${count++}. ${serializeInline(child).trim()}`);
-        }
-      });
-      return items;
-    }
-    if (tag === 'p' || tag === 'div') {
-      if (!el.textContent?.trim() && el.querySelector('br')) {
-        return [''];
-      }
-      const hasBlockChild = Array.from(el.children).some(c =>
-        ['h1', 'h2', 'h3', 'ul', 'ol', 'p', 'div'].includes(c.tagName.toLowerCase())
-      );
-      if (hasBlockChild) {
-        const blocks: string[] = [];
-        Array.from(el.childNodes).forEach(child => {
-          blocks.push(...serializeBlock(child));
-        });
-        return blocks;
-      }
-      return [serializeInline(el)];
-    }
-
-    return [serializeInline(el)];
-  }
-
-  const blocks: string[] = [];
-  Array.from(rootNode.childNodes).forEach(child => {
-    blocks.push(...serializeBlock(child));
-  });
-
-  return blocks.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-}
-
-/**
  * Condenses and simplifies mobile Zen Fullscreen header titles.
  * Prevents truncation with ellipsis ("...") by transforming long catalog/setting labels
  * into concise, readable, and informative titles that fit cleanly on mobile screens.
@@ -2069,44 +1913,22 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   required = false,
   error,
   fieldKey,
-  className = "form-textarea",
   style,
   showZenFullscreen = true,
   theme,
   isDark
 }) => {
-  const [editorMode, setEditorMode] = useState<'visual' | 'source'>('visual');
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const visualEditorRef = useRef<HTMLDivElement | null>(null);
-  const fullscreenTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fullscreenVisualRef = useRef<HTMLDivElement | null>(null);
+  const [preview, setPreview] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [, setMobileTab] = useState<'editor' | 'preview'>('editor');
-
-  // Screen Width Tracking for Responsive Form-Factor Adaptation (Mobile Native)
-  const [, setIsMobileScreen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth < 1024;
-    }
-    return true;
-  });
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (typeof window !== 'undefined') {
-        setIsMobileScreen(window.innerWidth < 1024);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   const [isFocused, setIsFocused] = useState(false);
 
   // Dynamic Theme Auto-Detection (from DOM data-theme when not explicitly provided)
   const [detectedIsDark, setDetectedIsDark] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
-      const currentTheme = document.documentElement.getAttribute('data-theme') || 
+      const currentTheme = document.documentElement.getAttribute('data-theme') ||
                            document.body.getAttribute('data-theme');
       if (currentTheme) {
         const darkThemes = ['admin-dark', 'dark', 'nordic', 'velvet', 'obsidian'];
@@ -2120,7 +1942,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   useEffect(() => {
     const checkTheme = () => {
       if (typeof window !== 'undefined') {
-        const currentTheme = document.documentElement.getAttribute('data-theme') || 
+        const currentTheme = document.documentElement.getAttribute('data-theme') ||
                              document.body.getAttribute('data-theme');
         if (currentTheme) {
           const darkThemes = ['admin-dark', 'dark', 'nordic', 'velvet', 'obsidian'];
@@ -2178,23 +2000,17 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   }, [theme]);
 
   // Helper to place cursor at the end of content
-  const moveCursorToEnd = (element: HTMLElement | HTMLTextAreaElement) => {
+  const moveCursorToEnd = (element: HTMLElement) => {
     try {
-      if (element instanceof HTMLTextAreaElement) {
-        element.focus();
-        const len = element.value.length;
-        element.setSelectionRange(len, len);
-      } else {
-        element.focus();
-        if (typeof window.getSelection !== 'undefined' && typeof document.createRange !== 'undefined') {
-          const range = document.createRange();
-          range.selectNodeContents(element);
-          range.collapse(false); // collapse to end
-          const sel = window.getSelection();
-          if (sel) {
-            sel.removeAllRanges();
-            sel.addRange(range);
-          }
+      element.focus();
+      if (typeof window.getSelection !== 'undefined' && typeof document.createRange !== 'undefined') {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        range.collapse(false); // collapse to end
+        const sel = window.getSelection();
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(range);
         }
       }
     } catch {
@@ -2214,7 +2030,6 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   const editingLinkNodeRef = useRef<HTMLAnchorElement | null>(null);
   const editingButtonNodeRef = useRef<HTMLElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
-  const savedTextareaRangeRef = useRef<{ start: number; end: number } | null>(null);
   const activeEditorRef = useRef<'standard' | 'fullscreen'>('standard');
   const isInternalUpdateRef = useRef(false);
 
@@ -2253,7 +2068,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         fullscreenVisualRef.current.innerHTML = markdownToHtml(value || '');
       }
     }
-  }, [value, editorMode]);
+  }, [value]);
 
   const latestValueRef = useRef(value);
   useLayoutEffect(() => {
@@ -2269,118 +2084,70 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
 
   // Real-time active format detector and selection recorder
   const updateActiveFormats = useCallback(() => {
-    if (editorMode === 'visual') {
-      const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0) return;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
 
-      const targetDiv = activeEditorRef.current === 'fullscreen'
-        ? fullscreenVisualRef.current
-        : visualEditorRef.current;
+    const targetDiv = activeEditorRef.current === 'fullscreen'
+      ? fullscreenVisualRef.current
+      : visualEditorRef.current;
 
-      if (!targetDiv) return;
+    if (!targetDiv) return;
 
-      const anchor = sel.anchorNode;
-      if (!anchor || !targetDiv.contains(anchor)) return;
+    const anchor = sel.anchorNode;
+    if (!anchor || !targetDiv.contains(anchor)) return;
 
-      const range = sel.getRangeAt(0);
-      savedRangeRef.current = range.cloneRange();
+    const range = sel.getRangeAt(0);
+    savedRangeRef.current = range.cloneRange();
 
-      let hasCommandState = false;
-      let isBold = false;
-      let isItalic = false;
-      let isBullet = false;
-      let isNum = false;
-      try {
-        isBold = document.queryCommandState('bold');
-        isItalic = document.queryCommandState('italic');
-        isBullet = document.queryCommandState('insertUnorderedList');
-        isNum = document.queryCommandState('insertOrderedList');
-        hasCommandState = true;
-      } catch {
-        hasCommandState = false;
-      }
-
-      let headingLevel: 1 | 2 | 3 | null = null;
-      let listType: 'bullet' | 'number' | null = isBullet ? 'bullet' : isNum ? 'number' : null;
-      let isLink = false;
-      let isBtn = false;
-
-      let cur: Node | null = anchor;
-      while (cur && cur !== targetDiv) {
-        if (cur.nodeType === Node.ELEMENT_NODE) {
-          const el = cur as HTMLElement;
-          const tag = el.tagName.toLowerCase();
-          if (tag === 'h1') headingLevel = 1;
-          else if (tag === 'h2') headingLevel = 2;
-          else if (tag === 'h3') headingLevel = 3;
-          else if (tag === 'ul') listType = 'bullet';
-          else if (tag === 'ol') listType = 'number';
-          else if (el.getAttribute('data-rich-type') === 'link' || tag === 'a') isLink = true;
-          else if (el.getAttribute('data-rich-type') === 'button') isBtn = true;
-          else if (!hasCommandState) {
-            if (tag === 'strong' || tag === 'b') isBold = true;
-            else if (tag === 'em' || tag === 'i') isItalic = true;
-          }
-        }
-        cur = cur.parentNode;
-      }
-
-      setActiveFormats({
-        bold: isBold,
-        italic: isItalic,
-        heading: headingLevel,
-        list: listType,
-        link: isLink,
-        button: isBtn
-      });
-    } else {
-      const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
-      const el = ref.current;
-      if (!el) return;
-
-      const start = el.selectionStart;
-      const end = el.selectionEnd;
-      savedTextareaRangeRef.current = { start, end };
-
-      const txt = value || '';
-      const textBefore = txt.substring(0, start);
-      const textAfter = txt.substring(end);
-      const lastNewline = textBefore.lastIndexOf('\n');
-      const nextNewline = textAfter.indexOf('\n');
-      const lineStart = lastNewline === -1 ? 0 : lastNewline + 1;
-      const lineEnd = nextNewline === -1 ? txt.length : end + nextNewline;
-      const currentLine = txt.substring(lineStart, lineEnd);
-
-      let heading: 1 | 2 | 3 | null = null;
-      if (/^#\s+/.test(currentLine)) heading = 1;
-      else if (/^##\s+/.test(currentLine)) heading = 2;
-      else if (/^###\s+/.test(currentLine)) heading = 3;
-
-      let list: 'bullet' | 'number' | null = null;
-      if (/^[-*•]\s+/.test(currentLine)) list = 'bullet';
-      else if (/^\d+\.\s+/.test(currentLine)) list = 'number';
-
-      const lineBeforeCursor = txt.substring(lineStart, start);
-      const boldCount = (lineBeforeCursor.match(/\*\*/g) || []).length;
-      const isBold = boldCount % 2 === 1;
-
-      const lineBeforeNoBold = lineBeforeCursor.replace(/\*\*/g, '');
-      const italicCount = (lineBeforeNoBold.match(/\*/g) || []).length;
-      const isItalic = italicCount % 2 === 1;
-
-      const isLink = /\[[^\]]*$/.test(lineBeforeCursor) || /\([^)]*$/.test(lineBeforeCursor);
-      const isBtn = /\[button:[^\]]*$/.test(lineBeforeCursor);
-
-      setActiveFormats({
-        bold: isBold,
-        italic: isItalic,
-        heading,
-        list,
-        link: isLink,
-        button: isBtn
-      });
+    let hasCommandState = false;
+    let isBold = false;
+    let isItalic = false;
+    let isBullet = false;
+    let isNum = false;
+    try {
+      isBold = document.queryCommandState('bold');
+      isItalic = document.queryCommandState('italic');
+      isBullet = document.queryCommandState('insertUnorderedList');
+      isNum = document.queryCommandState('insertOrderedList');
+      hasCommandState = true;
+    } catch {
+      hasCommandState = false;
     }
-  }, [editorMode, value]);
+
+    let headingLevel: 1 | 2 | 3 | null = null;
+    let listType: 'bullet' | 'number' | null = isBullet ? 'bullet' : isNum ? 'number' : null;
+    let isLink = false;
+    let isBtn = false;
+
+    let cur: Node | null = anchor;
+    while (cur && cur !== targetDiv) {
+      if (cur.nodeType === Node.ELEMENT_NODE) {
+        const el = cur as HTMLElement;
+        const tag = el.tagName.toLowerCase();
+        if (tag === 'h1') headingLevel = 1;
+        else if (tag === 'h2') headingLevel = 2;
+        else if (tag === 'h3') headingLevel = 3;
+        else if (tag === 'ul') listType = 'bullet';
+        else if (tag === 'ol') listType = 'number';
+        else if (el.getAttribute('data-rich-type') === 'link' || tag === 'a') isLink = true;
+        else if (el.getAttribute('data-rich-type') === 'button') isBtn = true;
+        else if (!hasCommandState) {
+          if (tag === 'strong' || tag === 'b') isBold = true;
+          else if (tag === 'em' || tag === 'i') isItalic = true;
+        }
+      }
+      cur = cur.parentNode;
+    }
+
+    setActiveFormats({
+      bold: isBold,
+      italic: isItalic,
+      heading: headingLevel,
+      list: listType,
+      link: isLink,
+      button: isBtn
+    });
+  }, []);
 
   useEffect(() => {
     const handleDocSelectionChange = () => {
@@ -2394,31 +2161,25 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
 
   // Lock body scroll when Fullscreen is active & autofocus cursor to end
   useEffect(() => {
+    savedRangeRef.current = null;
     if (isFullscreen) {
+      const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       const timer = setTimeout(() => {
-        if (editorMode === 'visual') {
-          if (fullscreenVisualRef.current) {
-            fullscreenVisualRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
-            moveCursorToEnd(fullscreenVisualRef.current);
-          }
-        } else {
-          if (fullscreenTextareaRef.current) {
-            moveCursorToEnd(fullscreenTextareaRef.current);
-          }
+        if (fullscreenVisualRef.current) {
+          fullscreenVisualRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
+          moveCursorToEnd(fullscreenVisualRef.current);
         }
       }, 50);
-      return () => clearTimeout(timer);
-    } else {
-      document.body.style.overflow = '';
-      if (visualEditorRef.current) {
-        visualEditorRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
-      }
+      return () => {
+        clearTimeout(timer);
+        document.body.style.overflow = previousOverflow;
+      };
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isFullscreen, editorMode]);
+    if (visualEditorRef.current) {
+      visualEditorRef.current.innerHTML = markdownToHtml(latestValueRef.current || '');
+    }
+  }, [isFullscreen]);
 
   // Safe Close / Minimize Fullscreen handler
   const handleCloseFullscreen = useCallback((e?: React.MouseEvent | React.SyntheticEvent) => {
@@ -2426,6 +2187,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       e.preventDefault();
       e.stopPropagation();
     }
+    setPreview(false);
     setIsFullscreen(false);
   }, []);
 
@@ -2449,37 +2211,26 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
 
   const handleVisualInput = (targetRef: React.RefObject<HTMLDivElement | null>, skipFormatUpdate: boolean = false) => {
     if (!targetRef.current) return;
-    isInternalUpdateRef.current = true;
     const newMd = htmlToMarkdown(targetRef.current);
+    isInternalUpdateRef.current = newMd !== latestValueRef.current;
     onChange(newMd);
     if (!skipFormatUpdate) {
       updateActiveFormats();
     }
   };
 
-  /** Save current Visual/Markdown cursor range and blur editor so virtual keyboard hides cleanly while option sheets/modals are open. */
+  /** Save current editor cursor range and blur editor so virtual keyboard hides cleanly while option sheets/modals are open. */
   const captureSelectionAndDismissKeyboard = (editorType: 'standard' | 'fullscreen') => {
     activeEditorRef.current = editorType;
-    if (editorMode === 'visual') {
-      const targetDiv = (editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef).current;
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0 && targetDiv) {
-        const range = sel.getRangeAt(0);
-        if (targetDiv.contains(range.commonAncestorContainer) || targetDiv.contains(range.startContainer)) {
-          savedRangeRef.current = range.cloneRange();
-        }
-      }
-      targetDiv?.blur();
-    } else {
-      const el = (editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef).current;
-      if (el) {
-        savedTextareaRangeRef.current = {
-          start: el.selectionStart,
-          end: el.selectionEnd
-        };
-        el.blur();
+    const targetDiv = (editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef).current;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && targetDiv) {
+      const range = sel.getRangeAt(0);
+      if (targetDiv.contains(range.commonAncestorContainer) || targetDiv.contains(range.startContainer)) {
+        savedRangeRef.current = range.cloneRange();
       }
     }
+    targetDiv?.blur();
     if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
@@ -2534,341 +2285,193 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     updateActiveFormats();
   };
 
-  const applyFormatToRef = (
-    targetRef: React.RefObject<HTMLTextAreaElement | null>,
-    prefix: string,
-    suffix: string,
-    defaultText: string
-  ) => {
-    const el = targetRef.current;
-    const currentVal = value || '';
-    if (!el) {
-      onChange(currentVal + `${prefix}${defaultText}${suffix}`);
-      return;
-    }
-
-    // Use savedTextareaRangeRef if valid, fallback to selectionStart, fallback to end of text
-    let start = typeof savedTextareaRangeRef.current?.start === 'number'
-      ? savedTextareaRangeRef.current.start
-      : el.selectionStart;
-    let end = typeof savedTextareaRangeRef.current?.end === 'number'
-      ? savedTextareaRangeRef.current.end
-      : el.selectionEnd;
-
-    // Boundary check
-    if (start < 0 || start > currentVal.length) start = currentVal.length;
-    if (end < start || end > currentVal.length) end = start;
-
-    const selected = currentVal.substring(start, end);
-
-    if (prefix === '- ' || prefix === '1. ') {
-      const textBefore = currentVal.substring(0, start);
-      const lastNewlineIdx = textBefore.lastIndexOf('\n');
-      const lineStart = lastNewlineIdx === -1 ? 0 : lastNewlineIdx + 1;
-      const lineText = currentVal.substring(lineStart, start);
-
-      if (lineText.trim() === '') {
-        const newText = currentVal.substring(0, lineStart) + prefix + currentVal.substring(start);
-        onChange(newText);
-        el.focus();
-        setTimeout(() => {
-          el.focus();
-          const newPos = lineStart + prefix.length;
-          el.setSelectionRange(newPos, newPos);
-          savedTextareaRangeRef.current = { start: newPos, end: newPos };
-          updateActiveFormats();
-        }, 0);
-        return;
-      } else {
-        const insertText = '\n' + prefix;
-        const newText = currentVal.substring(0, start) + insertText + currentVal.substring(end);
-        onChange(newText);
-        el.focus();
-        setTimeout(() => {
-          el.focus();
-          const newPos = start + insertText.length;
-          el.setSelectionRange(newPos, newPos);
-          savedTextareaRangeRef.current = { start: newPos, end: newPos };
-          updateActiveFormats();
-        }, 0);
-        return;
-      }
-    }
-
-    let actualPrefix = prefix;
-    if (prefix.startsWith('\n')) {
-      const textBefore = currentVal.substring(0, start);
-      if (start === 0 || textBefore.endsWith('\n')) {
-        actualPrefix = prefix.substring(1);
-      }
-    }
-
-    const replacement = selected ? `${actualPrefix}${selected}${suffix}` : `${actualPrefix}${defaultText}${suffix}`;
-    const newValue = currentVal.substring(0, start) + replacement + currentVal.substring(end);
-    onChange(newValue);
-    el.focus();
-    setTimeout(() => {
-      el.focus();
-      const newCursor = selected ? start + actualPrefix.length + selected.length + suffix.length : start + actualPrefix.length;
-      el.setSelectionRange(newCursor, newCursor + (selected ? 0 : defaultText.length));
-      savedTextareaRangeRef.current = { start: newCursor, end: newCursor + (selected ? 0 : defaultText.length) };
-      updateActiveFormats();
-    }, 0);
-  };
-
   const handleFormatBold = (editorType: 'standard' | 'fullscreen') => {
     activeEditorRef.current = editorType;
-    if (editorMode === 'visual') {
-      const ref = editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
-      if (savedRangeRef.current) {
-        const sel = window.getSelection();
-        if (sel) {
-          sel.removeAllRanges();
-          sel.addRange(savedRangeRef.current);
-        }
+    const ref = editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
+    if (savedRangeRef.current) {
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(savedRangeRef.current);
       }
-      ref.current?.focus();
-      const willBeBold = !activeFormats.bold;
-      document.execCommand('bold', false);
-      setActiveFormats(prev => ({ ...prev, bold: willBeBold }));
-      handleVisualInput(ref, true);
-      setTimeout(() => updateActiveFormats(), 50);
-    } else {
-      const ref = editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
-      applyFormatToRef(ref, '**', '**', 'teks tebal');
-      setTimeout(() => updateActiveFormats(), 10);
     }
+    ref.current?.focus();
+    const willBeBold = !activeFormats.bold;
+    document.execCommand('bold', false);
+    setActiveFormats(prev => ({ ...prev, bold: willBeBold }));
+    handleVisualInput(ref, true);
+    setTimeout(() => updateActiveFormats(), 50);
   };
 
   const handleFormatItalic = (editorType: 'standard' | 'fullscreen') => {
     activeEditorRef.current = editorType;
-    if (editorMode === 'visual') {
-      const ref = editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
-      if (savedRangeRef.current) {
-        const sel = window.getSelection();
-        if (sel) {
-          sel.removeAllRanges();
-          sel.addRange(savedRangeRef.current);
-        }
+    const ref = editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
+    if (savedRangeRef.current) {
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(savedRangeRef.current);
       }
-      ref.current?.focus();
-      const willBeItalic = !activeFormats.italic;
-      document.execCommand('italic', false);
-      setActiveFormats(prev => ({ ...prev, italic: willBeItalic }));
-      handleVisualInput(ref, true);
-      setTimeout(() => updateActiveFormats(), 50);
-    } else {
-      const ref = editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
-      applyFormatToRef(ref, '*', '*', 'teks miring');
-      setTimeout(() => updateActiveFormats(), 10);
     }
+    ref.current?.focus();
+    const willBeItalic = !activeFormats.italic;
+    document.execCommand('italic', false);
+    setActiveFormats(prev => ({ ...prev, italic: willBeItalic }));
+    handleVisualInput(ref, true);
+    setTimeout(() => updateActiveFormats(), 50);
   };
 
   const handleFormatHeading = (level: 1 | 2 | 3, editorType: 'standard' | 'fullscreen') => {
     activeEditorRef.current = editorType;
-    if (editorMode === 'visual') {
-      const ref = editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
-      if (savedRangeRef.current) {
-        const sel = window.getSelection();
-        if (sel) {
-          sel.removeAllRanges();
-          sel.addRange(savedRangeRef.current);
-        }
+    const ref = editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
+    if (savedRangeRef.current) {
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(savedRangeRef.current);
       }
-      ref.current?.focus();
-      const isCurrent = activeFormats.heading === level;
-      if (isCurrent) {
-        document.execCommand('formatBlock', false, '<p>');
-        setActiveFormats(prev => ({ ...prev, heading: null }));
-      } else {
-        document.execCommand('formatBlock', false, `<h${level}>`);
-        setActiveFormats(prev => ({ ...prev, heading: level }));
-      }
-      handleVisualInput(ref, true);
-      setTimeout(() => updateActiveFormats(), 50);
-    } else {
-      const ref = editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
-      const prefix = level === 1 ? '\n# ' : level === 2 ? '\n## ' : '\n### ';
-      applyFormatToRef(ref, prefix, '\n', `Judul H${level}`);
-      setTimeout(() => updateActiveFormats(), 10);
     }
+    ref.current?.focus();
+    const isCurrent = activeFormats.heading === level;
+    if (isCurrent) {
+      document.execCommand('formatBlock', false, '<p>');
+      setActiveFormats(prev => ({ ...prev, heading: null }));
+    } else {
+      document.execCommand('formatBlock', false, `<h${level}>`);
+      setActiveFormats(prev => ({ ...prev, heading: level }));
+    }
+    handleVisualInput(ref, true);
+    setTimeout(() => updateActiveFormats(), 50);
   };
 
   const handleFormatList = (type: 'bullet' | 'number', editorType: 'standard' | 'fullscreen') => {
     activeEditorRef.current = editorType;
-    if (editorMode === 'visual') {
-      const ref = editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
-      if (savedRangeRef.current) {
-        const sel = window.getSelection();
-        if (sel) {
-          sel.removeAllRanges();
-          sel.addRange(savedRangeRef.current);
-        }
+    const ref = editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
+    if (savedRangeRef.current) {
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(savedRangeRef.current);
       }
-      ref.current?.focus();
-      const isCurrent = activeFormats.list === type;
-      if (type === 'bullet') {
-        document.execCommand('insertUnorderedList', false);
-      } else {
-        document.execCommand('insertOrderedList', false);
-      }
-      setActiveFormats(prev => ({ ...prev, list: isCurrent ? null : type }));
-      handleVisualInput(ref, true);
-      setTimeout(() => updateActiveFormats(), 50);
-    } else {
-      const ref = editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
-      const prefix = type === 'bullet' ? '- ' : '1. ';
-      applyFormatToRef(ref, prefix, '', type === 'bullet' ? 'Poin list' : 'Langkah');
-      setTimeout(() => updateActiveFormats(), 10);
     }
+    ref.current?.focus();
+    const isCurrent = activeFormats.list === type;
+    if (type === 'bullet') {
+      document.execCommand('insertUnorderedList', false);
+    } else {
+      document.execCommand('insertOrderedList', false);
+    }
+    setActiveFormats(prev => ({ ...prev, list: isCurrent ? null : type }));
+    handleVisualInput(ref, true);
+    setTimeout(() => updateActiveFormats(), 50);
   };
 
   const handleOpenLinkModal = (editorType: 'standard' | 'fullscreen') => {
     activeEditorRef.current = editorType;
-    if (editorMode === 'visual') {
-      const targetDiv = editorType === 'fullscreen' ? fullscreenVisualRef.current : visualEditorRef.current;
-      const sel = window.getSelection();
-      let txt = '';
-      if (sel && sel.rangeCount > 0 && targetDiv) {
-        const range = sel.getRangeAt(0);
-        if (targetDiv.contains(range.commonAncestorContainer) || targetDiv.contains(range.startContainer)) {
-          savedRangeRef.current = range.cloneRange();
-          txt = range.toString().trim();
-        }
+    const targetDiv = editorType === 'fullscreen' ? fullscreenVisualRef.current : visualEditorRef.current;
+    const sel = window.getSelection();
+    let txt = '';
+    if (sel && sel.rangeCount > 0 && targetDiv) {
+      const range = sel.getRangeAt(0);
+      if (targetDiv.contains(range.commonAncestorContainer) || targetDiv.contains(range.startContainer)) {
+        savedRangeRef.current = range.cloneRange();
+        txt = range.toString().trim();
       }
-      captureSelectionAndDismissKeyboard(editorType);
-      setModalInitialText(txt);
-      setModalInitialUrl('');
-      setIsLinkEditing(false);
-      editingLinkNodeRef.current = null;
-      setShowLinkModal(true);
-    } else {
-      const el = (editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef).current;
-      let txt = '';
-      if (el) {
-        const start = el.selectionStart;
-        const end = el.selectionEnd;
-        savedTextareaRangeRef.current = { start, end };
-        txt = el.value.substring(start, end).trim();
-      }
-      captureSelectionAndDismissKeyboard(editorType);
-      setModalInitialText(txt);
-      setModalInitialUrl('');
-      setIsLinkEditing(false);
-      editingLinkNodeRef.current = null;
-      setShowLinkModal(true);
     }
+    captureSelectionAndDismissKeyboard(editorType);
+    setModalInitialText(txt);
+    setModalInitialUrl('');
+    setIsLinkEditing(false);
+    editingLinkNodeRef.current = null;
+    setShowLinkModal(true);
   };
 
   const handleOpenButtonModal = (editorType: 'standard' | 'fullscreen') => {
     activeEditorRef.current = editorType;
-    if (editorMode === 'visual') {
-      const targetDiv = editorType === 'fullscreen' ? fullscreenVisualRef.current : visualEditorRef.current;
-      const sel = window.getSelection();
-      let txt = '';
-      if (sel && sel.rangeCount > 0 && targetDiv) {
-        const range = sel.getRangeAt(0);
-        if (targetDiv.contains(range.commonAncestorContainer) || targetDiv.contains(range.startContainer)) {
-          savedRangeRef.current = range.cloneRange();
-          txt = range.toString().trim();
-        }
+    const targetDiv = editorType === 'fullscreen' ? fullscreenVisualRef.current : visualEditorRef.current;
+    const sel = window.getSelection();
+    let txt = '';
+    if (sel && sel.rangeCount > 0 && targetDiv) {
+      const range = sel.getRangeAt(0);
+      if (targetDiv.contains(range.commonAncestorContainer) || targetDiv.contains(range.startContainer)) {
+        savedRangeRef.current = range.cloneRange();
+        txt = range.toString().trim();
       }
-      captureSelectionAndDismissKeyboard(editorType);
-      setModalInitialText(txt);
-      setModalInitialUrl('');
-      setModalInitialVariant('primary');
-      setModalInitialSize('md');
-      setIsButtonEditing(false);
-      editingButtonNodeRef.current = null;
-      setShowButtonModal(true);
-    } else {
-      const el = (editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef).current;
-      let txt = '';
-      if (el) {
-        const start = el.selectionStart;
-        const end = el.selectionEnd;
-        savedTextareaRangeRef.current = { start, end };
-        txt = el.value.substring(start, end).trim();
-      }
-      captureSelectionAndDismissKeyboard(editorType);
-      setModalInitialText(txt);
-      setModalInitialUrl('');
-      setModalInitialVariant('primary');
-      setModalInitialSize('md');
-      setIsButtonEditing(false);
-      editingButtonNodeRef.current = null;
-      setShowButtonModal(true);
     }
+    captureSelectionAndDismissKeyboard(editorType);
+    setModalInitialText(txt);
+    setModalInitialUrl('');
+    setModalInitialVariant('primary');
+    setModalInitialSize('md');
+    setIsButtonEditing(false);
+    editingButtonNodeRef.current = null;
+    setShowButtonModal(true);
   };
 
   const handleInsertOrUpdateLink = (linkText: string, linkUrl: string) => {
     const targetDivRef = activeEditorRef.current === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
     const sec = sanitizeUrl(linkUrl);
-    const finalUrl = sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : linkUrl;
-    if (editorMode === 'visual') {
-      const currentLinkNode = editingLinkNodeRef.current;
-      if (isLinkEditing && currentLinkNode) {
-        currentLinkNode.innerText = linkText;
-        currentLinkNode.setAttribute('data-url', finalUrl);
-        currentLinkNode.setAttribute('href', finalUrl);
-        isInternalUpdateRef.current = true;
-        handleVisualInput(targetDivRef);
-      } else {
-        const link = document.createElement('a');
-        link.setAttribute('data-rich-type', 'link');
-        link.setAttribute('data-url', finalUrl);
-        link.setAttribute('href', finalUrl);
-        link.className = 'rich-visual-link';
-        link.innerText = linkText;
-
-        const container = targetDivRef.current;
-        let inserted = false;
-
-        if (savedRangeRef.current && container && (container.contains(savedRangeRef.current.commonAncestorContainer) || container.contains(savedRangeRef.current.startContainer))) {
-          try {
-            savedRangeRef.current.deleteContents();
-            savedRangeRef.current.insertNode(link);
-            inserted = true;
-
-            const space = document.createTextNode('\u00A0');
-            if (link.parentNode) {
-              link.parentNode.insertBefore(space, link.nextSibling);
-            }
-
-            const newRange = document.createRange();
-            newRange.setStartAfter(space);
-            newRange.collapse(true);
-            const sel = window.getSelection();
-            if (sel) {
-              sel.removeAllRanges();
-              sel.addRange(newRange);
-              savedRangeRef.current = newRange.cloneRange();
-            }
-          } catch {
-            inserted = false;
-          }
-        }
-
-        if (!inserted && container) {
-          const lastEl = container.lastElementChild;
-          if (lastEl && lastEl.tagName.toLowerCase() === 'p') {
-            lastEl.appendChild(document.createTextNode(' '));
-            lastEl.appendChild(link);
-          } else {
-            const p = document.createElement('p');
-            p.appendChild(link);
-            container.appendChild(p);
-          }
-        }
-
-        isInternalUpdateRef.current = true;
-        handleVisualInput(targetDivRef);
-      }
-      targetDivRef.current?.focus();
+    if (!sec.isSafe || sec.sanitizedUrl === '#') return;
+    const finalUrl = sec.sanitizedUrl;
+    const currentLinkNode = editingLinkNodeRef.current;
+    if (isLinkEditing && currentLinkNode) {
+      currentLinkNode.innerText = linkText;
+      currentLinkNode.setAttribute('data-url', finalUrl);
+      currentLinkNode.setAttribute('href', finalUrl);
+      isInternalUpdateRef.current = true;
+      handleVisualInput(targetDivRef);
     } else {
-      const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
-      applyFormatToRef(ref, '', '', `[${linkText}](${linkUrl})`);
+      const link = document.createElement('a');
+      link.setAttribute('data-rich-type', 'link');
+      link.setAttribute('data-url', finalUrl);
+      link.setAttribute('href', finalUrl);
+      link.className = 'rich-visual-link';
+      link.innerText = linkText;
+
+      const container = targetDivRef.current;
+      let inserted = false;
+
+      if (savedRangeRef.current && container && (container.contains(savedRangeRef.current.commonAncestorContainer) || container.contains(savedRangeRef.current.startContainer))) {
+        try {
+          savedRangeRef.current.deleteContents();
+          savedRangeRef.current.insertNode(link);
+          inserted = true;
+
+          const space = document.createTextNode('\u00A0');
+          if (link.parentNode) {
+            link.parentNode.insertBefore(space, link.nextSibling);
+          }
+
+          const newRange = document.createRange();
+          newRange.setStartAfter(space);
+          newRange.collapse(true);
+          const sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(newRange);
+            savedRangeRef.current = newRange.cloneRange();
+          }
+        } catch {
+          inserted = false;
+        }
+      }
+
+      if (!inserted && container) {
+        const lastEl = container.lastElementChild;
+        if (lastEl && lastEl.tagName.toLowerCase() === 'p') {
+          lastEl.appendChild(document.createTextNode(' '));
+          lastEl.appendChild(link);
+        } else {
+          const p = document.createElement('p');
+          p.appendChild(link);
+          container.appendChild(p);
+        }
+      }
+
+      isInternalUpdateRef.current = true;
+      handleVisualInput(targetDivRef);
     }
+    targetDivRef.current?.focus();
     editingLinkNodeRef.current = null;
     setIsLinkEditing(false);
     setTimeout(() => updateActiveFormats(), 10);
@@ -2890,77 +2493,73 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   const handleInsertOrUpdateButton = (btnLabel: string, btnUrl: string, btnVariant: string, btnSize: string = 'md') => {
     const targetDivRef = activeEditorRef.current === 'fullscreen' ? fullscreenVisualRef : visualEditorRef;
     const sec = sanitizeUrl(btnUrl);
-    const finalUrl = sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : btnUrl;
-    if (editorMode === 'visual') {
-      const currentButtonNode = editingButtonNodeRef.current;
-      if (isButtonEditing && currentButtonNode) {
-        currentButtonNode.setAttribute('data-label', btnLabel);
-        currentButtonNode.setAttribute('data-url', finalUrl);
-        currentButtonNode.setAttribute('data-variant', btnVariant);
-        currentButtonNode.setAttribute('data-size', btnSize);
-        currentButtonNode.className = `rich-visual-badge rich-btn-${btnVariant} rich-btn-size-${btnSize}`;
-        currentButtonNode.innerHTML = `<span>${escapeHtml(btnLabel)}</span>`;
-        isInternalUpdateRef.current = true;
-        handleVisualInput(targetDivRef);
-      } else {
-        const btn = document.createElement('span');
-        btn.setAttribute('data-rich-type', 'button');
-        btn.setAttribute('data-label', btnLabel);
-        btn.setAttribute('data-url', finalUrl);
-        btn.setAttribute('data-variant', btnVariant);
-        btn.setAttribute('data-size', btnSize);
-        btn.setAttribute('contenteditable', 'false');
-        btn.className = `rich-visual-badge rich-btn-${btnVariant} rich-btn-size-${btnSize}`;
-        btn.innerHTML = `<span>${escapeHtml(btnLabel)}</span>`;
-
-        const container = targetDivRef.current;
-        let inserted = false;
-
-        if (savedRangeRef.current && container && (container.contains(savedRangeRef.current.commonAncestorContainer) || container.contains(savedRangeRef.current.startContainer))) {
-          try {
-            savedRangeRef.current.deleteContents();
-            savedRangeRef.current.insertNode(btn);
-            inserted = true;
-
-            const space = document.createTextNode('\u00A0');
-            if (btn.parentNode) {
-              btn.parentNode.insertBefore(space, btn.nextSibling);
-            }
-
-            const newRange = document.createRange();
-            newRange.setStartAfter(space);
-            newRange.collapse(true);
-            const sel = window.getSelection();
-            if (sel) {
-              sel.removeAllRanges();
-              sel.addRange(newRange);
-              savedRangeRef.current = newRange.cloneRange();
-            }
-          } catch {
-            inserted = false;
-          }
-        }
-
-        if (!inserted && container) {
-          const lastEl = container.lastElementChild;
-          if (lastEl && lastEl.tagName.toLowerCase() === 'p') {
-            lastEl.appendChild(document.createTextNode(' '));
-            lastEl.appendChild(btn);
-          } else {
-            const p = document.createElement('p');
-            p.appendChild(btn);
-            container.appendChild(p);
-          }
-        }
-
-        isInternalUpdateRef.current = true;
-        handleVisualInput(targetDivRef);
-      }
-      targetDivRef.current?.focus();
+    if (!sec.isSafe || sec.sanitizedUrl === '#') return;
+    const finalUrl = sec.sanitizedUrl;
+    const currentButtonNode = editingButtonNodeRef.current;
+    if (isButtonEditing && currentButtonNode) {
+      currentButtonNode.setAttribute('data-label', btnLabel);
+      currentButtonNode.setAttribute('data-url', finalUrl);
+      currentButtonNode.setAttribute('data-variant', btnVariant);
+      currentButtonNode.setAttribute('data-size', btnSize);
+      currentButtonNode.className = `rich-visual-badge rich-btn-${btnVariant} rich-btn-size-${btnSize}`;
+      currentButtonNode.innerHTML = `<span>${escapeHtml(btnLabel)}</span>`;
+      isInternalUpdateRef.current = true;
+      handleVisualInput(targetDivRef);
     } else {
-      const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
-      applyFormatToRef(ref, '\n', '\n', `[button:${btnLabel}|${btnUrl}|${btnVariant}|${btnSize}]`);
+      const btn = document.createElement('span');
+      btn.setAttribute('data-rich-type', 'button');
+      btn.setAttribute('data-label', btnLabel);
+      btn.setAttribute('data-url', finalUrl);
+      btn.setAttribute('data-variant', btnVariant);
+      btn.setAttribute('data-size', btnSize);
+      btn.setAttribute('contenteditable', 'false');
+      btn.className = `rich-visual-badge rich-btn-${btnVariant} rich-btn-size-${btnSize}`;
+      btn.innerHTML = `<span>${escapeHtml(btnLabel)}</span>`;
+
+      const container = targetDivRef.current;
+      let inserted = false;
+
+      if (savedRangeRef.current && container && (container.contains(savedRangeRef.current.commonAncestorContainer) || container.contains(savedRangeRef.current.startContainer))) {
+        try {
+          savedRangeRef.current.deleteContents();
+          savedRangeRef.current.insertNode(btn);
+          inserted = true;
+
+          const space = document.createTextNode('\u00A0');
+          if (btn.parentNode) {
+            btn.parentNode.insertBefore(space, btn.nextSibling);
+          }
+
+          const newRange = document.createRange();
+          newRange.setStartAfter(space);
+          newRange.collapse(true);
+          const sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(newRange);
+            savedRangeRef.current = newRange.cloneRange();
+          }
+        } catch {
+          inserted = false;
+        }
+      }
+
+      if (!inserted && container) {
+        const lastEl = container.lastElementChild;
+        if (lastEl && lastEl.tagName.toLowerCase() === 'p') {
+          lastEl.appendChild(document.createTextNode(' '));
+          lastEl.appendChild(btn);
+        } else {
+          const p = document.createElement('p');
+          p.appendChild(btn);
+          container.appendChild(p);
+        }
+      }
+
+      isInternalUpdateRef.current = true;
+      handleVisualInput(targetDivRef);
     }
+    targetDivRef.current?.focus();
     editingButtonNodeRef.current = null;
     setIsButtonEditing(false);
     setTimeout(() => updateActiveFormats(), 10);
@@ -2979,86 +2578,44 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     }
   };
 
-  const handleKeyDownSmartList = (
-    targetRef: React.RefObject<HTMLTextAreaElement | null>,
-    e: React.KeyboardEvent<HTMLTextAreaElement>
-  ) => {
-    if (e.key === 'Enter') {
-      const el = targetRef.current;
-      if (!el) return;
-
-      const currentVal = value || '';
-      const start = el.selectionStart;
-      const end = el.selectionEnd;
-      const textBefore = currentVal.substring(0, start);
-      const textAfter = currentVal.substring(end);
-
-      const lastNewlineIdx = textBefore.lastIndexOf('\n');
-      const currentLine = textBefore.substring(lastNewlineIdx + 1);
-
-      const bulletMatch = currentLine.match(/^([-*•]\s+)(.*)$/);
-      const numberMatch = currentLine.match(/^(\d+)(\.\s+)(.*)$/);
-
-      if (bulletMatch) {
-        e.preventDefault();
-        const prefix = bulletMatch[1];
-        const content = bulletMatch[2];
-
-        if (content.trim() === '') {
-          const lineStart = lastNewlineIdx === -1 ? 0 : lastNewlineIdx + 1;
-          const newText = currentVal.substring(0, lineStart) + textAfter;
-          onChange(newText);
-          setTimeout(() => {
-            el.focus();
-            el.setSelectionRange(lineStart, lineStart);
-          }, 0);
-        } else {
-          const nextBullet = '\n' + prefix;
-          const newText = textBefore + nextBullet + textAfter;
-          onChange(newText);
-          setTimeout(() => {
-            el.focus();
-            const newPos = start + nextBullet.length;
-            el.setSelectionRange(newPos, newPos);
-          }, 0);
-        }
-      } else if (numberMatch) {
-        e.preventDefault();
-        const num = parseInt(numberMatch[1], 10);
-        const dotSpace = numberMatch[2];
-        const content = numberMatch[3];
-
-        if (content.trim() === '') {
-          const lineStart = lastNewlineIdx === -1 ? 0 : lastNewlineIdx + 1;
-          const newText = currentVal.substring(0, lineStart) + textAfter;
-          onChange(newText);
-          setTimeout(() => {
-            el.focus();
-            el.setSelectionRange(lineStart, lineStart);
-          }, 0);
-        } else {
-          const nextPrefix = `\n${num + 1}${dotSpace}`;
-          const newText = textBefore + nextPrefix + textAfter;
-          onChange(newText);
-          setTimeout(() => {
-            el.focus();
-            const newPos = start + nextPrefix.length;
-            el.setSelectionRange(newPos, newPos);
-          }, 0);
-        }
-      }
-    }
-  };
-
   const wordCount = (value || '').trim() ? (value || '').trim().split(/\s+/).length : 0;
   const charCount = (value || '').length;
 
-  const borderDefault = effectiveTheme.border;
+  const toolbar = (target: 'standard' | 'fullscreen') => !preview && (
+    <div className="mobile-rich-tools" role="group" aria-label="Format teks"
+      onMouseDown={e => e.preventDefault()}>
+      <button type="button" aria-label="Tebal" aria-pressed={activeFormats.bold}
+        onClick={() => handleFormatBold(target)}><Bold /></button>
+      <button type="button" aria-label="Miring" aria-pressed={activeFormats.italic}
+        onClick={() => handleFormatItalic(target)}><Italic /></button>
+      <HeadingDropdown activeHeading={activeFormats.heading} isZen={target === 'fullscreen'}
+        onBeforeOpen={() => captureSelectionAndDismissKeyboard(target)}
+        onSelect={level => handleFormatHeading(level, target)} isDark={activeIsDark} />
+      <ListDropdown activeList={activeFormats.list} isZen={target === 'fullscreen'}
+        onBeforeOpen={() => captureSelectionAndDismissKeyboard(target)}
+        onSelect={type => handleFormatList(type, target)} isDark={activeIsDark} />
+      <button type="button" aria-label="Sisipkan tautan" aria-pressed={activeFormats.link}
+        onClick={() => handleOpenLinkModal(target)}><Link /></button>
+      <button type="button" aria-label="Sisipkan tombol aksi" aria-pressed={activeFormats.button}
+        onClick={() => handleOpenButtonModal(target)}><MousePointer /></button>
+    </div>
+  );
   const textPrimary = effectiveTheme.textPrimary;
   const textSecondary = effectiveTheme.textSecondary;
-  const textMuted = effectiveTheme.textMuted;
   const inputBg = effectiveTheme.inputBg;
   const inputBorder = effectiveTheme.inputBorder;
+  const previewControl = (
+    <button type="button" aria-label={preview ? 'Edit teks' : 'Pratinjau'} className="rich-preview-control" aria-pressed={preview}
+      disabled={!preview && !value?.trim()} onClick={() => setPreview(!preview)}>
+      {preview ? <Edit3 size={16} /> : <Eye size={16} />}
+      <span>{preview ? 'Edit teks' : 'Pratinjau'}</span>
+    </button>
+  );
+  const renderedText = preview && (
+    <div className="rich-rendered" aria-label="Pratinjau isi">
+      <FormattedText text={value} theme={effectiveTheme} isDark={activeIsDark} />
+    </div>
+  );
 
   return (
     <div data-field-key={fieldKey} style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box', ...style }}>
@@ -3191,353 +2748,53 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
           {label}
         </label>
       )}
-      
-      {/* Inline formatting toolbar */}
-      <div className="rich-toolbar-wrapper" style={{
-        display: 'flex',
-        alignItems: 'center',
-        width: '100%',
-        maxWidth: '100%',
-        minWidth: 0,
-        boxSizing: 'border-box',
-        padding: '0.35rem 0.5rem',
-        backgroundColor: effectiveTheme.cardAlt,
-        border: `1px solid ${error ? '#ef4444' : (isFocused ? 'var(--primary, #1e3a8a)' : borderDefault)}`,
-        borderBottom: `1px solid ${effectiveTheme.border}`,
-        borderTopLeftRadius: '0.75rem',
-        borderTopRightRadius: '0.75rem',
-        gap: '0.3rem',
-        flexWrap: 'wrap',
-        transition: 'border-color 0.15s ease'
-      }}>
-        {/* Bold Button */}
-        <button
-          type="button"
-          className="rich-btn-format"
-          title="Teks Tebal (Bold)"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleFormatBold('standard');
-          }}
-          style={{
-            minWidth: '44px',
-            minHeight: '44px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '0.25rem 0.5rem',
-            borderRadius: '0.35rem',
-            backgroundColor: activeFormats.bold 
-              ? 'var(--primary-glow, rgba(30, 58, 138, 0.18))' 
-              : effectiveTheme.card,
-            border: `1px solid ${activeFormats.bold 
-              ? 'var(--primary, #1e3a8a)' 
-              : effectiveTheme.border}`,
-            color: activeFormats.bold 
-              ? 'var(--primary, #1e3a8a)' 
-              : effectiveTheme.textSecondary,
-            fontSize: '0.78rem',
-            fontWeight: activeFormats.bold ? 800 : 700,
-            cursor: 'pointer',
-            flexShrink: 0,
-            boxShadow: activeFormats.bold ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-            transition: 'all 0.15s ease'
-          }}
-        >
-          <strong>B</strong>
-        </button>
 
-        {/* Italic Button */}
-        <button
-          type="button"
-          className="rich-btn-format"
-          title="Teks Miring (Italic)"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleFormatItalic('standard');
-          }}
-          style={{
-            minWidth: '44px',
-            minHeight: '44px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '0.25rem 0.5rem',
-            borderRadius: '0.35rem',
-            backgroundColor: activeFormats.italic 
-              ? 'var(--primary-glow, rgba(30, 58, 138, 0.18))' 
-              : effectiveTheme.card,
-            border: `1px solid ${activeFormats.italic 
-              ? 'var(--primary, #1e3a8a)' 
-              : effectiveTheme.border}`,
-            color: activeFormats.italic 
-              ? 'var(--primary, #1e3a8a)' 
-              : effectiveTheme.textSecondary,
-            fontSize: '0.78rem',
-            fontWeight: activeFormats.italic ? 800 : 700,
-            cursor: 'pointer',
-            flexShrink: 0,
-            boxShadow: activeFormats.italic ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-            transition: 'all 0.15s ease'
-          }}
-        >
-          <em>I</em>
-        </button>
-
-        {/* Heading Dropdown */}
-        <HeadingDropdown
-          onBeforeOpen={() => captureSelectionAndDismissKeyboard('standard')}
-          onSelect={(level) => handleFormatHeading(level, 'standard')}
-          btnClassName="rich-btn-format"
-          activeHeading={activeFormats.heading}
-          theme={effectiveTheme}
-          isDark={activeIsDark}
-        />
-
-        {/* List Dropdown */}
-        <ListDropdown
-          onBeforeOpen={() => captureSelectionAndDismissKeyboard('standard')}
-          onSelect={(type) => handleFormatList(type, 'standard')}
-          btnClassName="rich-btn-format"
-          activeList={activeFormats.list}
-          theme={effectiveTheme}
-          isDark={activeIsDark}
-        />
-
-        {/* Hyperlink Button */}
-        <button
-          type="button"
-          className="rich-btn-format"
-          title="Sisipkan Tautan (Link)"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleOpenLinkModal('standard');
-          }}
-          style={{
-            minHeight: '44px',
-            padding: '0.25rem 0.65rem',
-            borderRadius: '0.35rem',
-            backgroundColor: activeFormats.link 
-              ? 'var(--primary-glow, rgba(30, 58, 138, 0.18))' 
-              : effectiveTheme.card,
-            border: `1px solid ${activeFormats.link 
-              ? 'var(--primary, #1e3a8a)' 
-              : effectiveTheme.border}`,
-            color: 'var(--primary, #1e3a8a)',
-            fontSize: '0.78rem',
-            fontWeight: activeFormats.link ? 800 : 700,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.25rem',
-            flexShrink: 0,
-            boxShadow: activeFormats.link ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-            transition: 'all 0.15s ease'
-          }}
-        >
-          <Link size={12} />
-          <span style={{ fontWeight: 700 }}>Link</span>
-        </button>
-
-        {/* CTA Button Inserter */}
-        <button
-          type="button"
-          className="rich-btn-format"
-          title="Sisipkan Tombol Aksi (CTA Button)"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleOpenButtonModal('standard');
-          }}
-          style={{
-            minHeight: '44px',
-            padding: '0.25rem 0.65rem',
-            borderRadius: '0.35rem',
-            backgroundColor: activeFormats.button
-              ? 'var(--primary-glow, rgba(30, 58, 138, 0.2))'
-              : effectiveTheme.card,
-            border: `1px solid ${activeFormats.button ? 'var(--primary, #1e3a8a)' : effectiveTheme.border}`,
-            color: 'var(--primary, #1e3a8a)',
-            fontSize: '0.78rem',
-            fontWeight: activeFormats.button ? 800 : 700,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.25rem',
-            flexShrink: 0,
-            boxShadow: activeFormats.button ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-            transition: 'all 0.15s ease'
-          }}
-        >
-          <Sparkles size={12} />
-          <span style={{ fontWeight: 800 }}>Tombol</span>
-        </button>
-
-        {/* Visual vs Source Mode Switcher */}
-        <button
-          type="button"
-          title={editorMode === 'visual' ? 'Beralih ke Teks Mentah (Markdown)' : 'Beralih ke Tampilan Visual (WYSIWYG)'}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setEditorMode(prev => prev === 'visual' ? 'source' : 'visual');
-          }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.25rem',
-            minHeight: '44px',
-            padding: '0.25rem 0.65rem',
-            borderRadius: '0.35rem',
-            backgroundColor: editorMode === 'visual' ? 'var(--primary-glow, rgba(30, 58, 138, 0.12))' : effectiveTheme.card,
-            border: `1px solid ${editorMode === 'visual' ? 'var(--primary, #1e3a8a)' : effectiveTheme.border}`,
-            color: editorMode === 'visual' ? 'var(--primary, #1e3a8a)' : effectiveTheme.textSecondary,
-            fontSize: '0.74rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            flexShrink: 0,
-            marginLeft: 'auto'
-          }}
-        >
-          {editorMode === 'visual' ? <Type size={12} /> : <FileText size={12} />}
-          <span>{editorMode === 'visual' ? 'Visual' : 'Markdown'}</span>
-        </button>
-
-        {/* Fullscreen Zen Mode Button */}
-        {showZenFullscreen && (
-          <button
-            type="button"
-            className="rich-btn-fullscreen"
-            title="Buka Layar Penuh (Fullscreen Zen Mode)"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setIsFullscreen(true);
-              setMobileTab('editor');
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.25rem',
-              minHeight: '44px',
-              padding: '0.25rem 0.65rem',
-              borderRadius: '0.35rem',
-              backgroundColor: 'var(--primary-glow, rgba(30, 58, 138, 0.12))',
-              border: '1px solid var(--primary, #1e3a8a)',
-              color: 'var(--primary, #1e3a8a)',
-              fontSize: '0.74rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              flexShrink: 0
-            }}
-          >
-            <Maximize2 size={12} />
-            <span style={{ whiteSpace: 'nowrap' }}>Zen</span>
-          </button>
-        )}
-      </div>
-
-      {/* Editor Canvas: Visual ContentEditable or Raw Textarea */}
-      {editorMode === 'visual' ? (
-        <div
-          ref={visualEditorRef}
-          contentEditable
-          data-placeholder={placeholder || 'Tulis deskripsi atau konten lengkap di sini...'}
-          className="rich-wysiwyg-editor"
-          onInput={() => handleVisualInput(visualEditorRef)}
-          onClick={(e) => {
-            handleEditorClick(e, visualEditorRef, 'standard');
-            updateActiveFormats();
-          }}
-          onKeyUp={updateActiveFormats}
-          onMouseUp={updateActiveFormats}
-          onSelect={updateActiveFormats}
-          onTouchEnd={updateActiveFormats}
-          onFocus={() => {
-            setIsFocused(true);
-            activeEditorRef.current = 'standard';
-            updateActiveFormats();
-          }}
-          onBlur={() => setIsFocused(false)}
-          style={{
-            width: '100%',
-            minHeight: minHeight || '110px',
-            borderTopLeftRadius: 0,
-            borderTopRightRadius: 0,
-            borderBottomLeftRadius: '0.75rem',
-            borderBottomRightRadius: '0.75rem',
-            backgroundColor: inputBg,
-            border: `1px solid ${error ? '#ef4444' : (isFocused ? 'var(--primary, #1e3a8a)' : inputBorder)}`,
-            boxShadow: error ? '0 0 0 3px rgba(239, 68, 68, 0.12)' : (isFocused ? '0 0 0 3px var(--primary-glow, rgba(30, 58, 138, 0.15))' : 'none'),
-            color: textPrimary,
-            fontSize: '0.84rem',
-            lineHeight: 1.6,
-            padding: '0.7rem 0.85rem',
-            boxSizing: 'border-box',
-            overflowY: 'auto',
-            transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
-          }}
-        />
-      ) : (
-        <textarea
-          ref={textareaRef}
-          rows={rows}
-          className={className}
-          placeholder={placeholder}
-          value={value}
-          onChange={e => {
-            onChange(e.target.value);
-            if (textareaRef.current) {
-              savedTextareaRangeRef.current = {
-                start: textareaRef.current.selectionStart,
-                end: textareaRef.current.selectionEnd
-              };
-            }
-            updateActiveFormats();
-          }}
-          onKeyDown={e => handleKeyDownSmartList(textareaRef, e)}
-          onClick={updateActiveFormats}
-          onKeyUp={updateActiveFormats}
-          onMouseUp={updateActiveFormats}
-          onSelect={updateActiveFormats}
-          onTouchEnd={updateActiveFormats}
-          onFocus={() => {
-            setIsFocused(true);
-            activeEditorRef.current = 'standard';
-            updateActiveFormats();
-          }}
-          onBlur={() => setIsFocused(false)}
-          aria-required={required}
-          style={{
-            width: '100%',
-            minHeight: minHeight || '110px',
-            borderTopLeftRadius: 0,
-            borderTopRightRadius: 0,
-            borderBottomLeftRadius: '0.75rem',
-            borderBottomRightRadius: '0.75rem',
-            backgroundColor: inputBg,
-            border: `1px solid ${error ? '#ef4444' : (isFocused ? 'var(--primary, #1e3a8a)' : inputBorder)}`,
-            boxShadow: error ? '0 0 0 3px rgba(239, 68, 68, 0.12)' : (isFocused ? '0 0 0 3px var(--primary-glow, rgba(30, 58, 138, 0.15))' : 'none'),
-            color: textPrimary,
-            fontSize: '0.82rem',
-            lineHeight: 1.5,
-            padding: '0.65rem 0.75rem',
-            boxSizing: 'border-box',
-            resize: 'vertical',
-            outline: 'none',
-            transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
-          }}
-        />
-      )}
+      {toolbar('standard')}
+      {!isFullscreen && renderedText}
+      <div
+        ref={visualEditorRef}
+        hidden={preview}
+        role="textbox"
+        aria-multiline="true"
+        aria-required={required}
+        aria-label={label || placeholder || 'Editor teks'}
+        contentEditable
+        data-placeholder={placeholder || 'Tulis deskripsi atau konten lengkap di sini...'}
+        className="rich-wysiwyg-editor"
+        onInput={() => handleVisualInput(visualEditorRef)}
+        onClick={(e) => {
+          handleEditorClick(e, visualEditorRef, 'standard');
+          updateActiveFormats();
+        }}
+        onKeyUp={updateActiveFormats}
+        onMouseUp={updateActiveFormats}
+        onSelect={updateActiveFormats}
+        onTouchEnd={updateActiveFormats}
+        onFocus={() => {
+          setIsFocused(true);
+          activeEditorRef.current = 'standard';
+          updateActiveFormats();
+        }}
+        onBlur={() => setIsFocused(false)}
+        style={{
+          width: '100%',
+          minHeight: minHeight || Math.max(88, rows * 22 + 22),
+          borderTopLeftRadius: 0,
+          borderTopRightRadius: 0,
+          borderBottomLeftRadius: '0.75rem',
+          borderBottomRightRadius: '0.75rem',
+          backgroundColor: inputBg,
+          border: `1px solid ${error ? '#ef4444' : (isFocused ? 'var(--primary, #1e3a8a)' : inputBorder)}`,
+          boxShadow: error ? '0 0 0 3px rgba(239, 68, 68, 0.12)' : (isFocused ? '0 0 0 3px var(--primary-glow, rgba(30, 58, 138, 0.15))' : 'none'),
+          color: textPrimary,
+          fontSize: '1rem',
+          lineHeight: 1.6,
+          padding: '0.7rem 0.85rem',
+          boxSizing: 'border-box',
+          overflowY: 'auto',
+          transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
+        }}
+      />
 
       {error && (
         <div
@@ -3558,44 +2815,21 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         </div>
       )}
 
-      {/* Helper Footer under standard editor */}
-      <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        padding: '0.28rem 0.35rem 0 0.35rem',
-        fontSize: '0.68rem',
-        lineHeight: 1.35,
-        color: textMuted,
-        columnGap: '0.5rem',
-        rowGap: '0.2rem'
-      }}>
-        <span style={{
-          flex: '1 1 180px',
-          minWidth: 0,
-          whiteSpace: 'normal',
-          overflowWrap: 'break-word'
-        }}>
-          {editorMode === 'visual'
-            ? 'Live WYSIWYG: Teks langsung diformat secara visual tanpa kode mentah'
-            : 'Mode Markdown: Mendukung format mentah **tebal**, *miring*, [link], [button]'}
-        </span>
-        <span style={{
-          whiteSpace: 'nowrap',
-          flexShrink: 0,
-          marginLeft: 'auto',
-          fontWeight: 600
-        }}>
-          {wordCount} kata • {charCount} kar
-        </span>
+      <div className="rich-editor-footer mobile-rich-footer">
+        {previewControl}
+        {showZenFullscreen && (
+          <button type="button" className="rich-preview-control" onClick={() => setIsFullscreen(true)}>
+            <Maximize2 size={16} /> Layar penuh
+          </button>
+        )}
+        <span>{charCount} karakter</span>
       </div>
 
       {/* ========================================================================= */}
       {/* ZEN FULLSCREEN OVERLAY MODAL (Rendered in Portal)                         */}
       {/* ========================================================================= */}
       {isFullscreen && createPortal(
-        <div 
+        <div
           id="rich-textarea-fullscreen-portal"
           className="zen-fullscreen-overlay"
           onClick={(e) => {
@@ -3623,7 +2857,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             boxSizing: 'border-box'
           }}
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100vw',
@@ -3644,260 +2878,12 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
               padding: 0
             }}
           >
-            {/* Zen Header: Pure Clean Title (No Minimize/Close buttons on mobile) */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              padding: '0.85rem 1rem',
-              backgroundColor: effectiveTheme.surface,
-              borderBottom: `1px solid ${effectiveTheme.border}`,
-              gap: '0.65rem',
-              flexShrink: 0
-            }}>
-              {/* Icon + Title */}
-              <div style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '0.65rem',
-                backgroundColor: 'var(--primary-glow, rgba(30, 58, 138, 0.15))',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--primary, #1e3a8a)',
-                flexShrink: 0
-              }}>
-                <Edit3 size={15} />
-              </div>
-              <span style={{
-                fontSize: '0.92rem',
-                fontWeight: 800,
-                color: textPrimary,
-                lineHeight: 1.25,
-                wordBreak: 'break-word',
-                flex: 1
-              }}>
-                {condenseMobileTitle(label)}
-              </span>
-            </div>
-
-            {/* Zen Editor Toolbar */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              padding: '0.45rem 1.1rem',
-              backgroundColor: effectiveTheme.cardAlt,
-              borderBottom: `1px solid ${effectiveTheme.border}`,
-              overflowX: 'auto',
-              scrollbarWidth: 'none',
-              WebkitOverflowScrolling: 'touch',
-              flexShrink: 0
-            }}>
-              <button
-                type="button"
-                title="Teks Tebal"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleFormatBold('fullscreen');
-                }}
-                style={{
-                  padding: '0.28rem 0.6rem',
-                  borderRadius: '0.4rem',
-                  backgroundColor: activeFormats.bold 
-                    ? 'var(--primary-glow, rgba(30, 58, 138, 0.18))' 
-                    : effectiveTheme.card,
-                  border: `1px solid ${activeFormats.bold 
-                    ? 'var(--primary, #1e3a8a)' 
-                    : effectiveTheme.border}`,
-                  color: activeFormats.bold 
-                    ? 'var(--primary, #1e3a8a)' 
-                    : effectiveTheme.textSecondary,
-                  fontSize: '0.78rem',
-                  fontWeight: activeFormats.bold ? 800 : 700,
-                  cursor: 'pointer',
-                  boxShadow: activeFormats.bold ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <strong>B</strong>
-              </button>
-              <button
-                type="button"
-                title="Teks Miring"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleFormatItalic('fullscreen');
-                }}
-                style={{
-                  padding: '0.28rem 0.6rem',
-                  borderRadius: '0.4rem',
-                  backgroundColor: activeFormats.italic 
-                    ? 'var(--primary-glow, rgba(30, 58, 138, 0.18))' 
-                    : effectiveTheme.card,
-                  border: `1px solid ${activeFormats.italic 
-                    ? 'var(--primary, #1e3a8a)' 
-                    : effectiveTheme.border}`,
-                  color: activeFormats.italic 
-                    ? 'var(--primary, #1e3a8a)' 
-                    : effectiveTheme.textSecondary,
-                  fontSize: '0.78rem',
-                  fontWeight: activeFormats.italic ? 800 : 700,
-                  cursor: 'pointer',
-                  boxShadow: activeFormats.italic ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <em>I</em>
-              </button>
-              <HeadingDropdown
-                onBeforeOpen={() => captureSelectionAndDismissKeyboard('fullscreen')}
-                onSelect={(level) => handleFormatHeading(level, 'fullscreen')}
-                isZen
-                activeHeading={activeFormats.heading}
-                theme={effectiveTheme}
-                isDark={activeIsDark}
-              />
-              <ListDropdown
-                onBeforeOpen={() => captureSelectionAndDismissKeyboard('fullscreen')}
-                onSelect={(type) => handleFormatList(type, 'fullscreen')}
-                isZen
-                activeList={activeFormats.list}
-                theme={effectiveTheme}
-                isDark={activeIsDark}
-              />
-
-              {/* Hyperlink Button */}
-              <button
-                type="button"
-                title="Sisipkan Tautan (Link)"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleOpenLinkModal('fullscreen');
-                }}
-                style={{
-                  padding: '0.28rem 0.6rem',
-                  borderRadius: '0.4rem',
-                  backgroundColor: activeFormats.link 
-                    ? 'var(--primary-glow, rgba(30, 58, 138, 0.18))' 
-                    : effectiveTheme.card,
-                  border: `1px solid ${activeFormats.link 
-                    ? 'var(--primary, #1e3a8a)' 
-                    : effectiveTheme.border}`,
-                  color: 'var(--primary, #1e3a8a)',
-                  fontSize: '0.78rem',
-                  fontWeight: activeFormats.link ? 800 : 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.25rem',
-                  boxShadow: activeFormats.link ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <Link size={12} />
-                <span style={{ fontWeight: 700 }}>Link</span>
-              </button>
-
-              {/* CTA Button Inserter */}
-              <button
-                type="button"
-                title="Sisipkan Tombol Aksi (CTA Button)"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleOpenButtonModal('fullscreen');
-                }}
-                style={{
-                  padding: '0.28rem 0.6rem',
-                  borderRadius: '0.4rem',
-                  backgroundColor: activeFormats.button
-                    ? 'var(--primary-glow, rgba(30, 58, 138, 0.2))'
-                    : effectiveTheme.card,
-                  border: `1px solid ${activeFormats.button ? 'var(--primary, #1e3a8a)' : effectiveTheme.border}`,
-                  color: 'var(--primary, #1e3a8a)',
-                  fontSize: '0.78rem',
-                  fontWeight: activeFormats.button ? 800 : 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.25rem',
-                  boxShadow: activeFormats.button ? '0 0 0 1px var(--primary-glow, rgba(30, 58, 138, 0.25))' : 'none',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <Sparkles size={12} />
-                <span style={{ fontWeight: 800 }}>Tombol</span>
-              </button>
-
-              {/* Mode toggle */}
-              <button
-                type="button"
-                title={editorMode === 'visual' ? 'Beralih ke Teks Mentah (Markdown)' : 'Beralih ke Tampilan Visual (WYSIWYG)'}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setEditorMode(prev => prev === 'visual' ? 'source' : 'visual');
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.25rem',
-                  padding: '0.28rem 0.65rem',
-                  borderRadius: '0.4rem',
-                  backgroundColor: editorMode === 'visual' ? 'var(--primary-glow, rgba(30, 58, 138, 0.12))' : effectiveTheme.card,
-                  border: `1px solid ${editorMode === 'visual' ? 'var(--primary, #1e3a8a)' : effectiveTheme.border}`,
-                  color: editorMode === 'visual' ? 'var(--primary, #1e3a8a)' : effectiveTheme.textSecondary,
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  marginLeft: 'auto'
-                }}
-              >
-                {editorMode === 'visual' ? <Type size={12} /> : <FileText size={12} />}
-                <span>{editorMode === 'visual' ? 'Visual' : 'Markdown'}</span>
-              </button>
-
-              {/* Quick Minimize Action */}
-              <button
-                type="button"
-                title="Kecilkan Layar Penuh (Minimize)"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={handleCloseFullscreen}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  padding: '0.28rem 0.65rem',
-                  borderRadius: '0.4rem',
-                  backgroundColor: effectiveTheme.card,
-                  border: `1px solid ${effectiveTheme.border}`,
-                  color: effectiveTheme.textSecondary,
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = 'var(--primary)';
-                  e.currentTarget.style.borderColor = 'var(--primary)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = effectiveTheme.textSecondary;
-                  e.currentTarget.style.borderColor = effectiveTheme.border;
-                }}
-              >
-                <Minimize2 size={12} />
-                <span>Kecilkan</span>
-              </button>
-            </div>
+            <header className="merchant-title-bar merchant-page-header">
+              <button type="button" aria-label="Kembali" onClick={handleCloseFullscreen}><ArrowLeft /></button>
+              <h2>{condenseMobileTitle(label)}</h2>
+              {previewControl}
+            </header>
+            {toolbar('fullscreen')}
 
             {/* Fullscreen Body */}
             <div style={{
@@ -3908,80 +2894,44 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
               overflowY: 'auto',
               backgroundColor: effectiveTheme.editorBg || effectiveTheme.modalBg || 'var(--bg-card, #ffffff)'
             }}>
-              {editorMode === 'visual' ? (
-                <div
-                  ref={fullscreenVisualRef}
-                  contentEditable
-                  data-placeholder={placeholder || 'Tulis rincian pengumuman lengkap di sini...'}
-                  className="rich-wysiwyg-editor"
-                  onInput={() => handleVisualInput(fullscreenVisualRef)}
-                  onClick={(e) => {
-                    handleEditorClick(e, fullscreenVisualRef, 'fullscreen');
-                    updateActiveFormats();
-                  }}
-                  onKeyUp={updateActiveFormats}
-                  onMouseUp={updateActiveFormats}
-                  onSelect={updateActiveFormats}
-                  onTouchEnd={updateActiveFormats}
-                  onFocus={() => {
-                    activeEditorRef.current = 'fullscreen';
-                    updateActiveFormats();
-                  }}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    flex: 1,
-                    border: 'none',
-                    outline: 'none',
-                    backgroundColor: 'transparent',
-                    color: textPrimary,
-                    fontSize: '0.94rem',
-                    lineHeight: 1.7,
-                    fontFamily: 'inherit',
-                    padding: 0
-                  }}
-                />
-              ) : (
-                <textarea
-                  ref={fullscreenTextareaRef}
-                  placeholder={placeholder || 'Tulis rincian pengumuman lengkap di sini...'}
-                  value={value || ''}
-                  onChange={e => {
-                    onChange(e.target.value);
-                    if (fullscreenTextareaRef.current) {
-                      savedTextareaRangeRef.current = {
-                        start: fullscreenTextareaRef.current.selectionStart,
-                        end: fullscreenTextareaRef.current.selectionEnd
-                      };
-                    }
-                    updateActiveFormats();
-                  }}
-                  onKeyDown={e => handleKeyDownSmartList(fullscreenTextareaRef, e)}
-                  onClick={updateActiveFormats}
-                  onKeyUp={updateActiveFormats}
-                  onMouseUp={updateActiveFormats}
-                  onSelect={updateActiveFormats}
-                  onTouchEnd={updateActiveFormats}
-                  onFocus={() => {
-                    activeEditorRef.current = 'fullscreen';
-                    updateActiveFormats();
-                  }}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    flex: 1,
-                    border: 'none',
-                    outline: 'none',
-                    backgroundColor: 'transparent',
-                    color: textPrimary,
-                    fontSize: '0.94rem',
-                    lineHeight: 1.7,
-                    resize: 'none',
-                    fontFamily: 'inherit',
-                    padding: 0
-                  }}
-                />
-              )}
+              {renderedText}
+              <div
+                ref={fullscreenVisualRef}
+                hidden={preview}
+                role="textbox"
+                aria-multiline="true"
+                aria-required={required}
+                aria-label={label || placeholder || 'Editor teks'}
+                contentEditable
+                data-placeholder={placeholder || 'Tulis rincian pengumuman lengkap di sini...'}
+                className="rich-wysiwyg-editor"
+                onInput={() => handleVisualInput(fullscreenVisualRef)}
+                onClick={(e) => {
+                  handleEditorClick(e, fullscreenVisualRef, 'fullscreen');
+                  updateActiveFormats();
+                }}
+                onKeyUp={updateActiveFormats}
+                onMouseUp={updateActiveFormats}
+                onSelect={updateActiveFormats}
+                onTouchEnd={updateActiveFormats}
+                onFocus={() => {
+                  activeEditorRef.current = 'fullscreen';
+                  updateActiveFormats();
+                }}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  flex: 1,
+                  border: 'none',
+                  outline: 'none',
+                  backgroundColor: 'transparent',
+                  color: textPrimary,
+                  fontSize: '0.94rem',
+                  lineHeight: 1.7,
+                  fontFamily: 'inherit',
+                  padding: 0
+                }}
+              />
             </div>
 
             {/* Zen Footer */}
@@ -3989,47 +2939,15 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '0.85rem 1.25rem',
+              padding: '8px 12px max(8px, env(safe-area-inset-bottom))',
               backgroundColor: effectiveTheme.surface,
               borderTop: `1px solid ${effectiveTheme.border}`,
               gap: '0.75rem',
               flexShrink: 0
             }}>
-              {/* Left: Word and Character Counts */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.74rem',
-                fontWeight: 600,
-                color: textMuted,
-                overflow: 'hidden'
-              }}>
-                <span style={{
-                  padding: '0.22rem 0.55rem',
-                  borderRadius: '0.45rem',
-                  backgroundColor: effectiveTheme.cardAlt,
-                  border: `1px solid ${effectiveTheme.border}`,
-                  color: textSecondary,
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap'
-                }}>
-                  {wordCount} kata
-                </span>
-                <span>•</span>
-                <span style={{
-                  padding: '0.22rem 0.55rem',
-                  borderRadius: '0.45rem',
-                  backgroundColor: effectiveTheme.cardAlt,
-                  border: `1px solid ${effectiveTheme.border}`,
-                  color: textSecondary,
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap'
-                }}>
-                  {charCount} karakter
-                </span>
-              </div>
-
+              <span style={{ color: textSecondary, fontSize: '0.76rem' }}>
+                {wordCount} kata · {charCount} karakter
+              </span>
               {/* Right: Selesai Button */}
               <button
                 type="button"
@@ -4038,9 +2956,10 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.4rem',
-                  padding: '0.55rem 1.35rem',
+                  minHeight: 44,
+                  padding: '0.45rem 1rem',
                   borderRadius: '0.65rem',
-                  background: 'linear-gradient(135deg, var(--primary, #1e3a8a) 0%, var(--primary-hover, #172554) 100%)',
+                  background: 'var(--primary)',
                   border: 'none',
                   color: '#ffffff',
                   fontSize: '0.82rem',

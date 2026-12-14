@@ -38,7 +38,7 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
   compact = false,
   enterKeyHint = 'next',
   placeholder = '812 3456 7890',
-  hintText = 'Dipakai otomatis untuk tombol pesan & Rekber di item katalog. Nomor yang sama boleh dipakai di beberapa katalog.',
+  hintText = 'Masukkan nomor mulai dari 8. Jika menempelkan nomor lengkap, awalan 0 atau +62 akan disesuaikan otomatis.',
   reuseSuggestion = null,
   dataFieldKey
 }) => {

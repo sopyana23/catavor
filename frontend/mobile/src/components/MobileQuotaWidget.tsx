@@ -1,5 +1,5 @@
 import React from 'react';
-import { Archive, Crown, Settings2, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Crown, Images } from 'lucide-react';
 import type { DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 
 export interface SubscriptionPlanData extends DynamicSubscriptionPlan {
@@ -81,131 +81,34 @@ export const MobileQuotaWidget: React.FC<{
   const showFupWarning = Boolean(quota.is_storage_over_limit || (quota.storage_usage_percent ?? 0) >= 90);
 
   return (
-    <div style={{
-      padding: '0.85rem 1.05rem',
-      borderRadius: '0.85rem',
-      background: 'var(--card-bg, var(--bg-card, rgba(255, 255, 255, 0.03)))',
-      border: '1px solid var(--border-light)',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '0.75rem',
-      margin: '0 0 0.5rem 0'
-    }}>
-      {/* Top row: Plan Identity & CTA Button */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-          <div style={{
-            width: '26px',
-            height: '26px',
-            borderRadius: '6px',
-            background: isFree ? 'var(--primary-glow)' : 'rgba(245, 158, 11, 0.15)',
-            border: isFree ? '1px solid var(--border-light)' : '1px solid rgba(245, 158, 11, 0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: isFree ? 'var(--primary)' : '#f59e0b',
-            flexShrink: 0
-          }}>
-            <Crown size={14} />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0 }}>
-            <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {planName}
-            </strong>
-            {quota.plan?.has_verified_badge && (
-              <span style={{
-                fontSize: '0.58rem',
-                fontWeight: 900,
-                padding: '1px 5px',
-                borderRadius: '3px',
-                background: 'var(--primary)',
-                color: '#ffffff',
-                lineHeight: 1.3,
-                flexShrink: 0
-              }}>
-                PRO
-              </span>
-            )}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenUpgrade}
-          className={isFree ? "btn-primary" : "btn-secondary"}
-          style={{
-            minHeight: '44px',
-            padding: '0.45rem 0.85rem',
-            borderRadius: '0.5rem',
-            fontSize: '0.74rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.3rem',
-            flexShrink: 0,
-            whiteSpace: 'nowrap'
-          }}
-        >
-          {isFree ? (
-            <>
-              <Sparkles size={13} style={{ flexShrink: 0 }} />
-              <span>Upgrade ke Pro</span>
-            </>
-          ) : (
-            <>
-              <Settings2 size={13} style={{ flexShrink: 0 }} />
-              <span>Kelola Paket</span>
-            </>
-          )}
+    <section className="inventory-quota" aria-label="Kuota paket">
+      <div className="inventory-plan">
+        <Crown size={18} aria-hidden />
+        <strong>{planName}</strong>
+        {quota.plan?.has_verified_badge && <small>PRO</small>}
+        <button type="button" onClick={onOpenUpgrade} aria-label={isFree ? 'Upgrade ke Pro' : 'Kelola paket'}>
+          {isFree ? 'Upgrade' : 'Kelola'} <ArrowUpRight size={16} />
         </button>
       </div>
-
-      {/* Focused Quota Metric: Active Items + Automatic WebP Optimization */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.75rem', gap: '0.35rem' }}>
-            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Kuota Item Aktif</span>
-            <div style={{ display: 'inline-flex', alignItems: 'baseline', gap: '2px', flexShrink: 0 }}>
-              <strong style={{ color: 'var(--text-primary)', fontSize: '0.84rem', fontWeight: 800 }}>
-                {quota.active_items_count.toLocaleString('id-ID')}
-              </strong>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 600 }}>
-                / {isUnlimited ? '∞' : `${quota.max_items.toLocaleString('id-ID')} Item`}
-              </span>
-            </div>
-          </div>
-          <div style={{ height: '5px', borderRadius: '3px', background: 'var(--border-light, rgba(0,0,0,0.06))', overflow: 'hidden' }}>
-            {isUnlimited ? (
-              <div style={{
-                height: '100%',
-                width: '100%',
-                background: 'var(--primary)',
-                borderRadius: '3px',
-                opacity: 0.85
-              }} />
-            ) : (
-              <div style={{
-                height: '100%',
-                width: `${Math.min(quota.items_usage_percent, 100)}%`,
-                background: quota.is_items_over_limit ? '#ef4444' : quota.items_usage_percent > 85 ? '#f59e0b' : 'var(--primary)',
-                borderRadius: '3px',
-                transition: 'width 0.3s ease'
-              }} />
-            )}
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.67rem', color: 'var(--text-secondary)', marginTop: '0.08rem' }}>
-            <span>{`Hingga ${maxImagesPerItem} foto HD/item · WebP otomatis`}</span>
-            {quota.archived_items_count > 0 && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--status-warning-text, #92400e)', fontWeight: 700 }}>
-                <Archive size={9} strokeWidth={2.4} />
-                <span>{quota.archived_items_count} Diarsipkan</span>
-              </span>
-            )}
-          </div>
+      <div className="inventory-usage">
+        <span>Item aktif</span>
+        <span><strong>{quota.active_items_count.toLocaleString('id-ID')}</strong>
+          {isUnlimited ? ' · Tanpa batas' : ' dari ' + quota.max_items.toLocaleString('id-ID')}
+        </span>
+      </div>
+      {!isUnlimited && (
+        <div className="inventory-meter" aria-hidden>
+          <div style={{
+            width: `${Math.min(quota.items_usage_percent, 100)}%`,
+            background: quota.is_items_over_limit ? '#ef4444' : quota.items_usage_percent > 85 ? '#f59e0b' : 'var(--primary)',
+          }} />
         </div>
-
+      )}
+      <div className="inventory-media">
+        <Images size={14} aria-hidden />
+        <span>Maks. {maxImagesPerItem} foto HD/item · WebP otomatis</span>
+        {quota.archived_items_count > 0 && <span>{quota.archived_items_count} diarsipkan</span>}
+      </div>
         {showFupWarning && (
           <div style={{
             padding: '0.4rem 0.6rem',
@@ -221,8 +124,7 @@ export const MobileQuotaWidget: React.FC<{
               : 'Penggunaan media mendekati batas wajar. Hapus foto lama atau upgrade paket.'}
           </div>
         )}
-      </div>
-    </div>
+    </section>
   );
 };
 

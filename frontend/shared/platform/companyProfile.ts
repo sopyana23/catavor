@@ -1,3 +1,4 @@
+import { normalizeQuickWANumber } from '../whatsapp/quickStoreWhatsApp.ts';
 export interface PlatformFaqItem {
   id: number;
   question: string;
@@ -25,11 +26,7 @@ export interface ResolvedPlatformIdentity {
 }
 
 export function formatIndonesianPhoneDigits(raw: string | undefined | null): { digits: string; formatted: string } {
-  const digitsOnly = String(raw || '').replace(/\D/g, '');
-  let clean = digitsOnly;
-  if (clean.startsWith('0')) clean = `62${clean.slice(1)}`;
-  else if (clean.startsWith('8')) clean = `62${clean}`;
-  if (!clean) clean = '62811220227';
+  const clean = normalizeQuickWANumber(raw || '') || '62811220227';
 
   if (clean.startsWith('62')) {
     const national = clean.slice(2);

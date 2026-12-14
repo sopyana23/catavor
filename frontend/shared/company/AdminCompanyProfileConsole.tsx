@@ -15,7 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { resolvePlatformIdentity } from '../platform/companyProfile';
-import { applyPhoneInputWithCaret, formatPhoneInputText } from '../whatsapp/quickStoreWhatsApp';
+import { normalizeQuickWANumber, applyPhoneInputWithCaret, formatPhoneInputText } from '../whatsapp/quickStoreWhatsApp';
 
 export interface AdminCompanyProfileConsoleProps {
   token: string;
@@ -138,8 +138,8 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
         legal_jurisdiction: form.legal_jurisdiction.trim() || 'Hukum Republik Indonesia',
         company_address: form.company_address.trim(),
         company_phone: form.company_phone.trim(),
-        platform_official_whatsapp: form.platform_official_whatsapp.trim(),
-        contact_whatsapp: form.platform_official_whatsapp.trim(),
+        platform_official_whatsapp: normalizeQuickWANumber(form.platform_official_whatsapp),
+        contact_whatsapp: normalizeQuickWANumber(form.platform_official_whatsapp),
         platform_official_email: form.platform_official_email.trim(),
         contact_email: form.platform_official_email.trim(),
         company_operational_hours: form.company_operational_hours.trim(),
@@ -321,7 +321,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
           <div>
             <label style={labelStyle}>
               <MessageSquare size={13} />
-              <span>WhatsApp Bantuan Resmi (Format 628...)</span>
+              <span>WhatsApp Bantuan Resmi (08 atau +62)</span>
             </label>
             <input
               type="tel"

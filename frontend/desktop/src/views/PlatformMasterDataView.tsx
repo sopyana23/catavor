@@ -3,7 +3,7 @@ import { REKBER_FACTORY_DEFAULTS } from '../utils/platformPortalHelpers';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/upload/deferredImageUpload';
-import { applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { normalizeQuickWANumber, applyPhoneInputWithCaret, formatPhoneInputText } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SafeImage } from '../components/SafeImage';
@@ -2289,7 +2289,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                           websiteDomain = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`).hostname || 'rekbersyariah.com';
                         } catch {}
                         const waNumber = (googleSettings.rekber_wa_number || '62811220227').trim();
-                        const cleanWANum = waNumber.replace(/\D/g, '') || '62811220227';
+                        const cleanWANum = normalizeQuickWANumber(waNumber) || '62811220227';
                         const waLink = `https://wa.me/${cleanWANum}`;
                         const waSection = ` atau hubungi WhatsApp Admin Rekber Syariah di *+${cleanWANum}* agar dapat dibuatkan grup transaksi bersama`;
 

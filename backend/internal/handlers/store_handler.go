@@ -1724,14 +1724,30 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 			store.PromoBanner = cleanBanner
 		}
 	}
-	if val, ok := payload["whatsapp_contacts"]; ok {
-		if str, ok := val.(string); ok {
-			store.WhatsappNumber = security.SanitizeWhatsAppContacts(str)
-		} else if rawBytes, err := json.Marshal(val); err == nil {
-			store.WhatsappNumber = security.SanitizeWhatsAppContacts(string(rawBytes))
+	wa, hasWA := payload["whatsapp_contacts"]
+	if !hasWA {
+		wa, hasWA = payload["whatsapp_number"]
+	}
+	if hasWA {
+		raw, ok := wa.(string)
+		if !ok {
+			contacts, valid := wa.([]interface{})
+			if !valid {
+				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "Format kontak WhatsApp tidak valid."})
+			}
+			encoded, err := json.Marshal(contacts)
+			if err != nil {
+				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "Format kontak WhatsApp tidak valid."})
+			}
+			raw = string(encoded)
 		}
-	} else if val, ok := payload["whatsapp_number"].(string); ok {
-		store.WhatsappNumber = security.SanitizeWhatsAppContacts(val)
+		if raw != store.WhatsappNumber {
+			normalized, message := security.PrepareWhatsAppContacts(raw)
+			if message != "" {
+				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": message})
+			}
+			store.WhatsappNumber = normalized
+		}
 	}
 	if val, ok := payload["official_website"].(string); ok {
 		trimmedSite := strings.TrimSpace(val)

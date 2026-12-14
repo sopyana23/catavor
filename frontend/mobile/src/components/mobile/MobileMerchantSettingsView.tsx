@@ -1,4 +1,5 @@
-import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, Upload, Plus, Share2, Trash2, Edit3, Info, User, Smartphone, FolderMinus } from 'lucide-react';
+import { MobileThemeEditor } from './MobileThemeEditor';
+import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, Upload, Plus, Trash2, Edit3, Info, User, Smartphone, FolderMinus } from 'lucide-react';
 import { SharedThemeStudioPanel, type ThemeStudioFocusRequest } from '../../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutSummaryCard } from '../../../../shared/theme/SharedAboutPagePreview';
 import { SharedStoreCoverField } from '../../../../shared/theme/SharedStoreCoverField';
@@ -1021,9 +1022,10 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                     <div key={`mobile-settings-sub-${mobileSettingsTab}`} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                       {mobileSettingsTab !== 'master' && mobileSettingsTab !== 'domain' && mobileSettingsTab !== 'security' && mobileSettingsTab !== 'danger' && mobileSettingsTab !== 'account' && (
                                         <form noValidate onSubmit={handleSettingsSave} className="glass-panel animate-fade-in" style={{ padding: '1rem', border: '1px solid var(--border-light)' }}>
-                                          {/* SUB-TAB 4: TEMA (Modular Theme Studio 4-Sumbu ala Canva) */}
+                                          {/* Tema & Tampilan */}
                                           {mobileSettingsTab === 'theme' && (
                                             <SharedThemeStudioPanel
+                                              mobileEditor={MobileThemeEditor}
                                               formFactor="mobile"
                                               storeTitle={settingsForm?.store_title || settings?.store_title}
                                               storeSlogan={settingsForm?.store_slogan || settings?.store_slogan}
@@ -1304,26 +1306,33 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
                                           {/* SUB-TAB 2: KONTAK & SALURAN RESMI */}
                                           {mobileSettingsTab === 'contact' && (
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                            <div className="merchant-contacts">
                                               <div className="form-group">
                                                 <WhatsAppContactsManager
                                                   value={settingsForm.whatsapp_number}
-                                                  onChange={(newVal) => setSettingsForm({ ...settingsForm, whatsapp_number: newVal })}
+                                                  errors={settingsFieldErrors}
+                                                  onChange={whatsapp_number => {
+                                                    setSettingsForm({ ...settingsForm, whatsapp_number });
+                                                    setSettingsFieldErrors((prev: any) => Object.fromEntries(
+                                                      Object.entries(prev).filter(([key]) => !key.startsWith('settings_wa_'))
+                                                    ));
+                                                  }}
                                                 />
                                               </div>
 
-                                              <div className="form-group" data-field-key="settings_official_website" style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '0.85rem' }}>
-                                                <label className="form-label" style={{ fontWeight: 800 }}>
-                                                  Website Resmi / Portal Official
+                                              <div className="form-group" data-field-key="settings_official_website">
+                                                <label htmlFor="official-website" className="contact-title">
+                                                  Situs web resmi
                                                 </label>
+                                                <p id="contact-site-hint">Opsional. Tautan muncul di Hubungi Kami.</p>
                                                 <input
-                                                  type="text"
+                                                  id="official-website" type="text" aria-describedby="contact-site-hint"
                                                   inputMode="url"
                                                   autoCapitalize="none"
                                                   autoCorrect="off"
                                                   spellCheck={false}
                                                   className="form-input"
-                                                  placeholder="Contoh: https://website-resmi.com"
+                                                  placeholder="https://toko.id"
                                                   value={settingsForm.official_website || ''}
                                                   onChange={(e) => {
                                                     const nextVal = e.target.value;
@@ -1340,22 +1349,22 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   style={catalogInvalidInputStyle(settingsFieldErrors.settings_official_website)}
                                                 />
                                                 <CatalogFieldError message={settingsFieldErrors.settings_official_website} />
-                                                <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.2rem' }}>
-                                                  * Kosongkan jika tidak ada. Jika diisi, komponen Website Resmi akan tampil di Hubungi Kami.
-                                                </span>
                                               </div>
 
-                                              <div className="form-group" style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '0.85rem' }}>
+                                              <div className="form-group contact-address">
+                                                <h3>Alamat toko</h3>
+                                                <p>Masukkan alamat, patokan, atau tautan Google Maps.</p>
                                                 <RichTextarea
-                                                  label="Lokasi / Alamat Resmi"
-                                                  rows={4}
-                                                  placeholder="Tuliskan alamat lengkap toko, gedung, patokan, tautan Google Maps, atau instruksi rute (Mendukung format teks tebal, poin, dan mode layar penuh)..."
+                                                  style={{ gap: 0, marginTop: 12 }}
+                                                  label="Alamat toko"
+                                                  rows={3}
+                                                  placeholder="Alamat, patokan, atau tautan Google Maps"
                                                   value={settingsForm.about_location || ''}
                                                   onChange={(val) => setSettingsForm({ ...settingsForm, about_location: val })}
                                                 />
                                               </div>
 
-                                              <div className="form-group" style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '0.85rem' }}>
+                                              <div className="form-group">
                                                 <OperationalHoursBuilder
                                                   value={settingsForm.about_hours || ''}
                                                   onChange={(val) => setSettingsForm({ ...settingsForm, about_hours: val })}
@@ -1365,11 +1374,12 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               </div>
 
                                               {/* Dynamic Social Links Builder */}
-                                              <div style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '0.85rem' }}>
+                                              <div>
                                                 {(() => {
                                                   const currentLinks = (() => {
                                                     try {
-                                                      return settingsForm.social_links ? JSON.parse(settingsForm.social_links) : [];
+                                                      const links = settingsForm.social_links ? JSON.parse(settingsForm.social_links) : [];
+                                                      return Array.isArray(links) ? links : [];
                                                     } catch {
                                                       return [];
                                                     }
@@ -1377,162 +1387,83 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
                                                   return (
                                                     <>
-                                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-                                                        <div>
-                                                          <label className="form-label" style={{ margin: 0, fontSize: '0.82rem', fontWeight: 800 }}>Tautan Media Sosial Resmi</label>
-                                                          <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                                            Hubungkan akun Instagram, TikTok, Facebook, YouTube, dll.
-                                                          </span>
-                                                        </div>
-                                                        {currentLinks.length > 0 && (
-                                                          <button
-                                                            type="button"
-                                                            className="btn-primary"
-                                                            onClick={() => {
-                                                              const newLinks = [...currentLinks, { platform: 'Instagram', url: '' }];
-                                                              setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
-                                                            }}
-                                                            style={{
-                                                              display: 'flex',
-                                                              alignItems: 'center',
-                                                              gap: '0.25rem',
-                                                              padding: '0.35rem 0.65rem',
-                                                              fontSize: '0.72rem',
-                                                              fontWeight: 800,
-                                                              borderRadius: '0.35rem',
-                                                              cursor: 'pointer',
-                                                              boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)'
-                                                            }}
-                                                          >
-                                                            <Plus size={12} /> Tambah
-                                                          </button>
-                                                        )}
-                                                      </div>
-
-                                                      {currentLinks.length === 0 ? (
-                                                        <div style={{
-                                                          padding: '1rem',
-                                                          borderRadius: '0.65rem',
-                                                          backgroundColor: 'var(--primary-glow)',
-                                                          border: '2px dashed var(--primary)',
-                                                          display: 'flex',
-                                                          flexDirection: 'column',
-                                                          alignItems: 'center',
-                                                          textAlign: 'center',
-                                                          gap: '0.75rem',
-                                                          marginBottom: '1rem',
-                                                          boxShadow: '0 4px 14px rgba(16, 185, 129, 0.1)'
-                                                        }}>
-                                                          <div style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'var(--on-primary, #ffffff)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px var(--primary-glow)' }}>
-                                                            <Share2 size={20} />
+                                                    <h3>Media sosial</h3>
+                                                    <p>Tambahkan tautan profil resmi toko.</p>
+                                                    <div className="contact-links">
+                                                      {currentLinks.map((link: any, index: number) => (
+                                                        <div key={index} className="contact-entry">
+                                                          <div className="contact-row">
+                                                            <strong>Profil {index + 1}</strong>
+                                                            <button
+                                                              type="button"
+                                                              className="contact-remove"
+                                                              onClick={() => {
+                                                                const newLinks = currentLinks.filter((_: any, idx: number) => idx !== index);
+                                                                setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
+                                                              }}
+                                                              aria-label={`Hapus media sosial ${index + 1}`}
+                                                            >
+                                                              <Trash2 size={17} />
+                                                            </button>
                                                           </div>
-                                                          <div>
-                                                            <h4 style={{ fontSize: '0.85rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: 'var(--text-primary)' }}>
-                                                              Belum Ada Tautan Media Sosial Resmi
-                                                            </h4>
-                                                            <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                                                              Hubungkan akun Instagram, TikTok, Facebook, YouTube, atau WhatsApp resmi Anda agar pengunjung mudah terhubung.
-                                                            </p>
+                                                          <div className="contact-field">
+                                                            <span>Platform</span>
+                                                            <MobileCustomSelect
+                                                              icon={renderSocialIcon(link.platform || 'Instagram', 16)}
+                                                              value={link.platform || 'Instagram'}
+                                                              onChange={(val) => {
+                                                                const newLinks = [...currentLinks];
+                                                                newLinks[index] = { ...link, platform: val };
+                                                                setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
+                                                              }}
+                                                              title="Pilih platform"
+                                                              subtitle="Pilih saluran media sosial resmi toko"
+                                                              options={SOCIAL_MEDIA_OPTIONS.map((opt) => ({ value: opt.key, label: opt.label }))}
+                                                              ariaLabel="Platform media sosial"
+                                                            />
                                                           </div>
-                                                          <button
-                                                            type="button"
-                                                            className="btn-primary"
-                                                            onClick={() => {
-                                                              const newLinks = [...currentLinks, { platform: 'Instagram', url: '' }];
-                                                              setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
-                                                            }}
-                                                            style={{
-                                                              width: '100%',
-                                                              minHeight: '44px',
-                                                              display: 'inline-flex',
-                                                              alignItems: 'center',
-                                                              justifyContent: 'center',
-                                                              gap: '0.4rem',
-                                                              padding: '0.65rem 1rem',
-                                                              fontSize: '0.8rem',
-                                                              fontWeight: 800,
-                                                              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
-                                                            }}
-                                                          >
-                                                            <Plus size={15} /> Tambah Sosmed Sekarang
-                                                          </button>
+                                                          <div className="contact-field" data-field-key={`settings_social_url_${index}`}>
+                                                            <label htmlFor={`contact-profile-${index}`}>Tautan profil</label>
+                                                            <input
+                                                              id={`contact-profile-${index}`}
+                                                              type="text"
+                                                              inputMode="url"
+                                                              autoCapitalize="none"
+                                                              autoCorrect="off"
+                                                              spellCheck={false}
+                                                              className="form-input"
+                                                              placeholder="https://contoh.id/akun"
+                                                              value={link.url}
+                                                              onChange={(e) => {
+                                                                const nextUrl = e.target.value;
+                                                                const newLinks = [...currentLinks];
+                                                                newLinks[index] = { ...link, url: nextUrl };
+                                                                setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
+                                                                const errKey = `settings_social_url_${index}`;
+                                                                if (settingsFieldErrors[errKey]) {
+                                                                  const err = validateSocialUrlField(nextUrl);
+                                                                  setSettingsFieldErrors((prev: any) => ({ ...prev, [errKey]: err || undefined }));
+                                                                }
+                                                              }}
+                                                              onBlur={(e) => {
+                                                                const errKey = `settings_social_url_${index}`;
+                                                                const err = validateSocialUrlField(e.target.value);
+                                                                setSettingsFieldErrors((prev: any) => ({ ...prev, [errKey]: err || undefined }));
+                                                              }}
+                                                              style={catalogInvalidInputStyle(settingsFieldErrors[`settings_social_url_${index}`])}
+                                                            />
+                                                            <CatalogFieldError message={settingsFieldErrors[`settings_social_url_${index}`]} />
+                                                          </div>
                                                         </div>
-                                                      ) : (
-                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                                          {currentLinks.map((link: any, index: number) => (
-                                                            <div key={index} style={{ padding: '0.75rem', border: '1px solid var(--border-light)', borderRadius: '0.5rem', position: 'relative', backgroundColor: 'rgba(255,255,255,0.01)' }}>
-                                                              <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                  const newLinks = currentLinks.filter((_: any, idx: number) => idx !== index);
-                                                                  setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
-                                                                }}
-                                                                style={{ position: 'absolute', top: '0.5rem', right: '0.5rem', background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}
-                                                                title="Hapus Sosmed"
-                                                              >
-                                                                <Trash2 size={12} />
-                                                              </button>
-
-                                                              <div className="form-group" style={{ marginBottom: '0.5rem', width: '90%' }}>
-                                                                <label className="form-label" style={{ fontSize: '0.7rem' }}>Platform *</label>
-                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                                  <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
-                                                                    {renderSocialIcon(link.platform || 'Instagram', 16)}
-                                                                  </div>
-                                                                  <div style={{ flex: 1, minWidth: 0 }}>
-                                                                    <MobileCustomSelect
-                                                                      value={link.platform || 'Instagram'}
-                                                                      onChange={(val) => {
-                                                                        const newLinks = [...currentLinks];
-                                                                        newLinks[index].platform = val;
-                                                                        setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
-                                                                      }}
-                                                                      title="Pilih Platform Sosial Media"
-                                                                      subtitle="Pilih saluran media sosial resmi toko"
-                                                                      options={SOCIAL_MEDIA_OPTIONS.map((opt) => ({ value: opt.key, label: opt.label }))}
-                                                                      ariaLabel="Platform Sosial Media"
-                                                                      triggerStyle={{ minHeight: '44px', padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
-                                                                    />
-                                                                  </div>
-                                                                </div>
-                                                              </div>
-
-                                                              <div className="form-group" style={{ marginBottom: 0 }} data-field-key={`settings_social_url_${index}`}>
-                                                                <label className="form-label" style={{ fontSize: '0.7rem' }}>URL / Tautan Profil *</label>
-                                                                <input
-                                                                  type="text"
-                                                                  inputMode="url"
-                                                                  autoCapitalize="none"
-                                                                  autoCorrect="off"
-                                                                  spellCheck={false}
-                                                                  className="form-input"
-                                                                  placeholder="Contoh: https://instagram.com/akun"
-                                                                  value={link.url}
-                                                                  onChange={(e) => {
-                                                                    const nextUrl = e.target.value;
-                                                                    const newLinks = [...currentLinks];
-                                                                    newLinks[index].url = nextUrl;
-                                                                    setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
-                                                                    const errKey = `settings_social_url_${index}`;
-                                                                    if (settingsFieldErrors[errKey]) {
-                                                                      const err = validateSocialUrlField(nextUrl);
-                                                                      setSettingsFieldErrors((prev: any) => ({ ...prev, [errKey]: err || undefined }));
-                                                                    }
-                                                                  }}
-                                                                  onBlur={(e) => {
-                                                                    const errKey = `settings_social_url_${index}`;
-                                                                    const err = validateSocialUrlField(e.target.value);
-                                                                    setSettingsFieldErrors((prev: any) => ({ ...prev, [errKey]: err || undefined }));
-                                                                  }}
-                                                                  style={{ fontSize: '0.75rem', padding: '0.3rem 0.5rem', ...catalogInvalidInputStyle(settingsFieldErrors[`settings_social_url_${index}`]) }}
-                                                                />
-                                                                <CatalogFieldError message={settingsFieldErrors[`settings_social_url_${index}`]} />
-                                                              </div>
-                                                            </div>
-                                                          ))}
-                                                        </div>
-                                                      )}
-                                                    </>
+                                                      ))}
+                                                    </div>
+                                                    <button type="button" className="contact-add" onClick={() => {
+                                                      const links = [...currentLinks, { platform: 'Instagram', url: '' }];
+                                                      setSettingsForm({ ...settingsForm, social_links: JSON.stringify(links) });
+                                                    }}>
+                                                      <Plus size={17} /> Tambah media sosial
+                                                    </button>
+                                                </>
                                                   );
                                                 })()}
                                               </div>
