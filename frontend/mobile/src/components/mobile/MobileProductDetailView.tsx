@@ -50,6 +50,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
     isSheetDragging,
     isStoreOwner,
     isStoreSuspended,
+    onSelectPublicCategory,
     openArchiveConfirmModal,
     openDetailsSheet,
     openEditSheet,
@@ -799,9 +800,23 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               )}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                 <span>Kategori:</span>
-                <span className="catavor-detail-category-pill">
-                  {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'UMUM'}
-                </span>
+                {!isPublicPreviewMode && activeTab !== 'admin' && typeof onSelectPublicCategory === 'function' && String(selectedFauna.class || '').trim() ? (
+                  <button
+                    type="button"
+                    className="catavor-detail-category-pill catavor-detail-category-pill--clickable"
+                    onClick={() => onSelectPublicCategory(String(selectedFauna.class || '').trim())}
+                    style={{ minHeight: '44px', paddingInline: '0.75rem' }}
+                    aria-label={`Lihat semua item kategori ${String(selectedFauna.class || '').trim()}`}
+                    title={`Filter etalase berdasarkan kategori ${String(selectedFauna.class || '').trim()}`}
+                  >
+                    <span>{String(selectedFauna.class || '').trim().toUpperCase()}</span>
+                    <ChevronRight size={14} aria-hidden="true" style={{ opacity: 0.8, flexShrink: 0 }} />
+                  </button>
+                ) : (
+                  <span className="catavor-detail-category-pill">
+                    {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'UMUM'}
+                  </span>
+                )}
               </div>
             </div>
 

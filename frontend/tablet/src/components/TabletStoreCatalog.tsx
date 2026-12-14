@@ -21,6 +21,7 @@ import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/nav
 import { buildPublicStorePath, buildStorefrontNavigationPath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
 import {
   buildCatalogFilterSearch,
+  pushCategoryResults,
   buildPublicAboutPath,
   parseCatalogFilterFromSearch,
   syncCatalogFilterToBrowserUrl,
@@ -291,7 +292,6 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const tabletStickySearchInputRef = useRef<HTMLInputElement | null>(null);
   const tabletInlineSearchInputRef = useRef<HTMLInputElement | null>(null);
   const tabletResultsStageRef = useRef<HTMLDivElement | null>(null);
-  const hasTabletLoadedOnceRef = useRef<boolean>(false);
   const wasTabletStickySearchFocusedRef = useRef<boolean>(false);
   const tabletQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
   const [showStickyFilterBar, setShowStickyFilterBar] = useState<boolean>(false);
@@ -950,12 +950,14 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
   // Filtered & Sorted Products (Authoritative Server Catalog)
   const filteredFaunas = serverCatalogItems;
-  if (!isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
-    hasTabletLoadedOnceRef.current = true;
+  const [hasLoadedCatalog, setHasLoadedCatalog] = React.useState(false);
+  if (!hasLoadedCatalog && !isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
+    setHasLoadedCatalog(true);
   }
   const isTabletStoreSuspended = Boolean(settings?.is_suspended || settings?.dormancy_status === 'suspended');
   const tabletFilterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
   const { isSettling: isTabletResultsSettling } = useSmoothCatalogTransition({
+    category: classFilter,
     resultsStageRef: tabletResultsStageRef,
     inlineFilterRef: tabletInlineToolbarRef,
     isCatalogLoading,
@@ -1582,6 +1584,21 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           storeWAContacts={storeWAContacts}
           formatRupiah={formatRupiah}
           handleCloseDetail={handleCloseDetail}
+          onSelectPublicCategory={!isPreviewMode ? (cat: string) => {
+            const cleanCat = String(cat || '').trim();
+            if (!cleanCat) return;
+            pushCategoryResults(cleanCat, sortBy, buildPublicStorePath(slug || ''));
+            React.startTransition(() => {
+              closeDetailState();
+              setSearch('');
+              setDebouncedSearch('');
+              setProductTypeFilter('all');
+              setHabitatFilter('all');
+              setClassFilter(cleanCat);
+              setRequestedPage(1);
+              setActivePublicTab('catalog');
+            });
+          } : undefined}
           handleSafeExternalRedirect={handleSafeExternalRedirect}
           handleDirectWhatsAppOrder={handleDirectWhatsAppOrder}
           handleShareItem={handleShareItem}
@@ -1890,7 +1907,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 display: 'flex',
                 alignItems: 'center'
               }}>
-                {isTabletCatalogBusy && hasTabletLoadedOnceRef.current ? (
+                {isTabletCatalogBusy && hasLoadedCatalog ? (
                   <Loader size={15} className="animate-spin" color="var(--primary-strong, var(--primary))" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} aria-hidden="true" />
                 ) : (
                   <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
@@ -2455,7 +2472,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     >
                       {isTabletMini ? (
                         <div className="catavor-command-capsule">
-                          {isTabletCatalogBusy && hasTabletLoadedOnceRef.current ? (
+                          {isTabletCatalogBusy && hasLoadedCatalog ? (
                             <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
                           ) : (
                             <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
@@ -2500,7 +2517,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         /* Tablet Wide Tier 1: Seamless Search + Divider + Category/Subtype/Sort */
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                           <div style={{ flex: 1, minWidth: '220px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            {isTabletCatalogBusy && hasTabletLoadedOnceRef.current ? (
+                            {isTabletCatalogBusy && hasLoadedCatalog ? (
                               <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
                             ) : (
                               <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
@@ -2655,12 +2672,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               {/* Product Grid (Tablet 3-Column Native) */}
               <div
                 ref={tabletResultsStageRef}
-                className={`catavor-catalog-results-stage${isTabletCatalogBusy && hasTabletLoadedOnceRef.current ? ' is-refining' : ''}${isTabletResultsSettling ? ' is-settling' : ''}`}
+                className={`catavor-catalog-results-stage${isTabletCatalogBusy && hasLoadedCatalog ? ' is-refining' : ''}${isTabletResultsSettling ? ' is-settling' : ''}`}
               >
-                {isTabletCatalogBusy && hasTabletLoadedOnceRef.current && (
+                {isTabletCatalogBusy && hasLoadedCatalog && (
                   <div className="catavor-catalog-loading-track" aria-hidden="true" />
                 )}
-              {(loading || isCatalogLoading) && !hasTabletLoadedOnceRef.current && serverCatalogItems.length === 0 ? (
+              {(loading || isCatalogLoading) && !hasLoadedCatalog && serverCatalogItems.length === 0 ? (
                 <div className="tablet-catalog-grid">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div key={idx} className="tablet-catalog-card" style={{ opacity: 0.6, pointerEvents: 'none' }}>

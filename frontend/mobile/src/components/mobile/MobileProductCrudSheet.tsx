@@ -1863,7 +1863,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
 
                         {/* Mobile Action Buttons: 2 Balanced Touch-Friendly Buttons */}
                         {crudImages.length < MAX_PRODUCT_PHOTOS && (
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
                             <label
                               className="btn-secondary"
                               style={{
@@ -2689,8 +2689,8 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                 </div>
 
                 {/* Unified Single Pengiriman & Ketentuan Packing Field / Garansi / Legalitas (Textarea Section) */}
-                <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem' }}>
-                  <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
+                  <div className="form-group" style={{ marginBottom: '1.25rem', minWidth: 0, width: '100%' }}>
                     <RichTextarea
                       label={typeConfig.deliveryTermsLabel}
                       rows={3}
@@ -2701,7 +2701,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                   </div>
 
                   {typeConfig.warrantyLabel && (
-                    <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                    <div className="form-group" style={{ marginBottom: '1.25rem', minWidth: 0, width: '100%' }}>
                       <RichTextarea
                         label={typeConfig.warrantyLabel}
                         rows={3}
@@ -2712,7 +2712,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                     </div>
                   )}
 
-                  <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                  <div className="form-group" style={{ marginBottom: '1.25rem', minWidth: 0, width: '100%' }}>
                     <RichTextarea
                       fieldKey="description"
                       label={typeConfig.descLabel}

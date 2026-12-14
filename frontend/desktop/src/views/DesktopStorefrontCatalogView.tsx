@@ -154,9 +154,9 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
   const storeCoverUrl = (settings?.store_cover_url || '').trim();
   const hasStoreCover = Boolean(storeCoverUrl);
   const desktopResultsStageRef = React.useRef<HTMLDivElement | null>(null);
-  const hasDesktopLoadedOnceRef = React.useRef<boolean>(false);
-  if (!isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
-    hasDesktopLoadedOnceRef.current = true;
+  const [hasLoadedCatalog, setHasLoadedCatalog] = React.useState(false);
+  if (!hasLoadedCatalog && !isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
+    setHasLoadedCatalog(true);
   }
   const isDesktopSearchPending = String(search || '').trim() !== String(debouncedSearch || '').trim();
   const isDesktopCatalogBusy = Boolean(isCatalogLoading) || isDesktopSearchPending;
@@ -169,6 +169,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
     return () => window.clearTimeout(timer);
   }, [loading, error]);
   const { isSettling: isDesktopResultsSettling } = useSmoothCatalogTransition({
+    category: classFilter,
     resultsStageRef: desktopResultsStageRef,
     inlineFilterRef: desktopToolbarRef,
     isCatalogLoading,
@@ -608,7 +609,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                             {/* Tier 1: Seamless Search + Divider + Filter Dropdowns */}
                             <div className="desktop-toolbar-main-row">
                               <div className="desktop-command-search">
-                                {isDesktopCatalogBusy && hasDesktopLoadedOnceRef.current ? (
+                                {isDesktopCatalogBusy && hasLoadedCatalog ? (
                                   <Loader className="catavor-command-capsule__icon animate-spin" size={16} style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
                                 ) : (
                                   <Search className="catavor-command-capsule__icon" size={16} aria-hidden="true" />
@@ -796,13 +797,13 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
 
                     <div
                       ref={desktopResultsStageRef}
-                      className={`catavor-catalog-results-stage${isDesktopCatalogBusy && hasDesktopLoadedOnceRef.current ? ' is-refining' : ''}${isDesktopResultsSettling ? ' is-settling' : ''}`}
+                      className={`catavor-catalog-results-stage${isDesktopCatalogBusy && hasLoadedCatalog ? ' is-refining' : ''}${isDesktopResultsSettling ? ' is-settling' : ''}`}
                     >
-                      {isDesktopCatalogBusy && hasDesktopLoadedOnceRef.current && (
+                      {isDesktopCatalogBusy && hasLoadedCatalog && (
                         <div className="catavor-catalog-loading-track" aria-hidden="true" />
                       )}
 
-                    {isCatalogLoading && !hasDesktopLoadedOnceRef.current ? (
+                    {isCatalogLoading && !hasLoadedCatalog ? (
                       desktopCatalogGridSkeleton
                     ) : filteredFaunas.length === 0 ? (
                       /* SEARCH NO RESULTS EMPTY STATE */

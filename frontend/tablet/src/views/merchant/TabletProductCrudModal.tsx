@@ -2702,10 +2702,10 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                   </div>
 
                   {/* Delivery Terms, Warranty / Legal, and Description Textareas */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0, width: '100%' }}>
                     {typeConfig.warrantyLabel ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
-                        <div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', minWidth: 0, width: '100%' }}>
+                        <div style={{ minWidth: 0 }}>
                           <RichTextarea
                             label={typeConfig.deliveryTermsLabel}
                             rows={3}
@@ -2714,7 +2714,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             onChange={(val: any) => setProductForm((p: any) => ({ ...p, shipping_terms: val }))}
                           />
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <RichTextarea
                             label={typeConfig.warrantyLabel}
                             rows={3}
@@ -2725,7 +2725,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         <RichTextarea
                           label={typeConfig.deliveryTermsLabel}
                           rows={3}
@@ -2736,7 +2736,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                       </div>
                     )}
 
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <RichTextarea
                         fieldKey="description"
                         label={typeConfig.descLabel}

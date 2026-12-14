@@ -13,6 +13,7 @@ import '../styles/mobileWorkspace.css'
 import '../../../shared/theme/storefrontAboutLayouts.css'
 
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton'
+import { pushCategoryResults } from '../../../shared/storefront/catalogFilterUrl'
 import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop'
 
 import type { ActiveCheckoutFamily, AulaaGatewayReadinessStatus, AulaaMethodOption, ManualMethodId } from '../../../shared/finance/checkoutPaymentUtils'
@@ -3298,6 +3299,18 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     processCheckoutSubmission, productTypeCounts, productTypeFilter, profileError, profileFieldErrors, profileForm,
     profileLoading, profileSuccess, publicCategoryCounts, quickPolicyDragY, quickPolicyDragYRef, quickPolicyTouchStartY,
     markTicketIdRead, readCount, readTicketIds, regOTPCooldown, regOtpNextAction, regOtpNotice, registerError, registerForm, registerLoading, registerPlan,
+    onSelectPublicCategory: (cat: string) => {
+      if (activeTab === 'admin') return;
+      const cleanCat = String(cat || '').trim();
+      if (!cleanCat) return;
+      handleCloseDetailSheet();
+      setSearch('');
+      setProductTypeFilter('all');
+      setHabitatFilter('all');
+      setClassFilter(cleanCat);
+      setActiveTab('catalog');
+      pushCategoryResults(cleanCat, sortBy);
+    },
     registerStep, renameMasterModalData, renderPolicyPage, reportEmail, reportFormError, reportModalData,
     reportNotes, reportReason, resetCrudState, resetRegisterFormState, resolveSafeRekberHref, search,
     selectedFauna, selectedNotification, selectedPaymentFamily, selectedTicket, serverAdminTotal, serverCatalogItems,

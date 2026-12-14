@@ -477,6 +477,7 @@ export const DesktopPublicStorefrontApp: React.FC<DesktopPublicStorefrontAppProp
               isStoreSuspended={ctrl.isStoreSuspended}
               openArchiveConfirmModal={NOOP}
               openEditModal={NOOP}
+              onSelectPublicCategory={ctrl.filterByCategoryFromDetail}
               platformSettings={ctrl.platformSettings}
               renderStoreOwnerPreviewBar={NOOP_RENDER_PREVIEW}
               selectedFauna={ctrl.selectedFauna}

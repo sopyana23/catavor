@@ -1030,33 +1030,30 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
                         return (
                           <div className="mobile-header-bar mobile-header-bar--public mobile-header-bar--morph">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', minWidth: 0, maxWidth: '46%' }}>
-                              <button
-                                type="button"
-                                className="morph-brand-anchor"
-                                tabIndex={isDeferredBarHidden ? -1 : 0}
-                                aria-label={`Kembali ke puncak katalog ${titleText}`}
-                                title={titleText}
-                                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                              >
-                                <span className="morph-brand-emblem" aria-hidden="true">
-                                  {settings.store_logo_url ? (
-                                    <img
-                                      src={settings.store_logo_url}
-                                      alt=""
-                                      width={32}
-                                      height={32}
-                                      decoding="async"
-                                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                    />
-                                  ) : (
-                                    titleText.charAt(0).toUpperCase()
-                                  )}
-                                </span>
-                                <span className="morph-brand-title">{titleText}</span>
-                              </button>
-                              <PublicVerifiedBadge isVerified={isStoreVerified} size="sm" />
-                            </div>
+                            <button
+                              type="button"
+                              className="morph-brand-anchor"
+                              tabIndex={isDeferredBarHidden ? -1 : 0}
+                              aria-label={`Kembali ke puncak katalog ${titleText}`}
+                              title={titleText}
+                              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                            >
+                              <span className="morph-brand-emblem" aria-hidden="true">
+                                {settings.store_logo_url ? (
+                                  <img
+                                    src={settings.store_logo_url}
+                                    alt=""
+                                    width={32}
+                                    height={32}
+                                    decoding="async"
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                  />
+                                ) : (
+                                  titleText.charAt(0).toUpperCase()
+                                )}
+                              </span>
+                              <span className="morph-brand-title">{titleText}</span>
+                            </button>
 
                             <div
                               className={`morph-header-capsule ${hasAnyActiveFilter ? 'is-filtered' : ''}`}
@@ -1135,24 +1132,25 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       return (
                         <div className="mobile-header-bar mobile-header-bar--public mobile-header-bar--public-brand">
                           {useScrollToTopBrandButton ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', minWidth: 0, flex: 1 }}>
+                            <div className="public-header-brand-anchor public-header-brand-anchor--scroll">
                               <button
                                 type="button"
-                                className="public-header-brand-anchor"
+                                className="public-header-scroll-top"
                                 tabIndex={isDeferredBarHidden ? -1 : 0}
                                 aria-label={`Kembali ke puncak halaman ${titleText}`}
                                 title={titleText}
                                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                              >
-                                {brandEmblemNode}
-                                <span className="public-header-title-stack">
+                              />
+                              {brandEmblemNode}
+                              <span className="public-header-title-stack">
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', minWidth: 0, maxWidth: '100%' }}>
                                   <span className="public-header-store-name">{titleText}</span>
-                                  {isAboutMainHeader && (
-                                    <span className="public-header-eyebrow">Tentang Kami</span>
-                                  )}
+                                  <PublicVerifiedBadge isVerified={isStoreVerified} size="sm" />
                                 </span>
-                              </button>
-                              <PublicVerifiedBadge isVerified={isStoreVerified} size="sm" />
+                                {isAboutMainHeader && (
+                                  <span className="public-header-eyebrow">Tentang Kami</span>
+                                )}
+                              </span>
                             </div>
                           ) : (
                             <div className="public-header-brand-anchor">

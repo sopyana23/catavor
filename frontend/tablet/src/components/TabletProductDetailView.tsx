@@ -74,6 +74,7 @@ export interface TabletProductDetailViewProps {
   storeWAContacts: WAContactItem[];
   formatRupiah: (num: number) => string;
   handleCloseDetail: () => void;
+  onSelectPublicCategory?: (category: string) => void;
   handleSafeExternalRedirect: (rawUrl?: string, e?: React.MouseEvent) => void;
   handleDirectWhatsAppOrder: (item: any, qty: number) => void;
   handleShareItem: (item: any) => void;
@@ -108,6 +109,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
   storeWAContacts,
   formatRupiah,
   handleCloseDetail,
+  onSelectPublicCategory,
   handleSafeExternalRedirect,
   handleDirectWhatsAppOrder,
   handleShareItem,
@@ -495,9 +497,33 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 Katalog
               </span>
               <ChevronRight size={13} style={{ color: 'var(--text-muted)' }} />
-              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK'}
-              </span>
+              {!isPreviewMode && typeof onSelectPublicCategory === 'function' && String(selectedFauna.class || '').trim() ? (
+                <button
+                  type="button"
+                  onClick={() => onSelectPublicCategory(String(selectedFauna.class || '').trim())}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    minHeight: '44px',
+                    minWidth: '44px',
+                    padding: '0.2rem 0.35rem',
+                    margin: '-0.2rem -0.35rem',
+                    fontFamily: 'inherit',
+                    fontSize: 'inherit',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                    borderRadius: '4px',
+                  }}
+                  title={`Lihat semua item kategori ${String(selectedFauna.class || '').trim()}`}
+                >
+                  {String(selectedFauna.class || '').trim().toUpperCase()}
+                </button>
+              ) : (
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                  {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK'}
+                </span>
+              )}
               <ChevronRight size={13} style={{ color: 'var(--text-muted)' }} />
               <span style={{ color: 'var(--primary-strong, var(--primary))', fontWeight: 800, maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {selectedFauna.name}
@@ -978,9 +1004,23 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>Kategori:</span>
-                  <span className="catavor-detail-category-pill">
-                    {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'UMUM'}
-                  </span>
+                  {!isPreviewMode && typeof onSelectPublicCategory === 'function' && String(selectedFauna.class || '').trim() ? (
+                    <button
+                      type="button"
+                      className="catavor-detail-category-pill catavor-detail-category-pill--clickable"
+                      onClick={() => onSelectPublicCategory(String(selectedFauna.class || '').trim())}
+                      style={{ minHeight: '44px', paddingInline: '0.78rem' }}
+                      aria-label={`Lihat semua item kategori ${String(selectedFauna.class || '').trim()}`}
+                      title={`Filter etalase berdasarkan kategori ${String(selectedFauna.class || '').trim()}`}
+                    >
+                      <span>{String(selectedFauna.class || '').trim().toUpperCase()}</span>
+                      <ChevronRight size={14} aria-hidden="true" style={{ opacity: 0.8, flexShrink: 0 }} />
+                    </button>
+                  ) : (
+                    <span className="catavor-detail-category-pill">
+                      {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'UMUM'}
+                    </span>
+                  )}
                 </div>
               </div>
 

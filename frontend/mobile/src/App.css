@@ -130,11 +130,20 @@ html {
   box-sizing: border-box;
 }
 
-button.public-header-brand-anchor {
+.public-header-brand-anchor--scroll {
+  position: relative;
+}
+
+.public-header-scroll-top {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
 }
 
-button.public-header-brand-anchor:focus-visible,
+.public-header-scroll-top:focus-visible,
 .morph-brand-anchor:focus-visible {
   outline: 2px solid var(--primary-strong, var(--primary));
   outline-offset: 2px;

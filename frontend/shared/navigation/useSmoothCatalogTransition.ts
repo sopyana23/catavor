@@ -7,6 +7,7 @@ export interface SmoothCatalogTransitionOptions {
   isCatalogLoading: boolean;
   resultCount: number;
   filterSignature: string;
+  category: string;
   topOffsetPx?: number;
   enabled?: boolean;
 }
@@ -27,6 +28,7 @@ export function useSmoothCatalogTransition(options: SmoothCatalogTransitionOptio
     isCatalogLoading,
     resultCount,
     filterSignature,
+    category,
     topOffsetPx = 56,
     enabled = true,
   } = options;
@@ -57,6 +59,24 @@ export function useSmoothCatalogTransition(options: SmoothCatalogTransitionOptio
       }
     };
   }, []);
+
+  // A detail link can remount the catalog with an unchanged filter signature.
+  useEffect(() => {
+    if (!enabled || isCatalogLoading || window.history.state?.revealCategory !== category) return;
+    const stage = resultsStageRef.current;
+    if (!stage) return;
+    const frame = requestAnimationFrame(() => {
+      if (!stage.isConnected || window.history.state?.revealCategory !== category) return;
+      const state = { ...window.history.state };
+      delete state.revealCategory;
+      window.history.replaceState(state, '');
+      window.scrollTo({
+        top: window.scrollY + stage.getBoundingClientRect().top - Math.max(96, topOffsetPx),
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [enabled, category, isCatalogLoading, resultCount, resultsStageRef, topOffsetPx]);
 
   // Cancel any active cushion immediately if the user manually scrolls
   useEffect(() => {

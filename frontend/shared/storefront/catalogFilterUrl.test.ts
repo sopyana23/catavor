@@ -2,11 +2,35 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   parseCatalogFilterFromSearch,
+  pushCategoryResults,
   buildCatalogFilterSearch,
   hasActiveCatalogFilters,
   describeActiveCatalogFilters,
   buildShareablePublicStoreUrl,
 } from './catalogFilterUrl.ts';
+
+test('detail category opens one filtered history entry and clears conflicting filters', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const entries: unknown[][] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      location: { pathname: '/', search: '?view=mobile&item=4&type=food&q=kopi&page=3&sub=abc&cat=old' },
+      history: { pushState: (...args: unknown[]) => entries.push(args) },
+    },
+  });
+  try {
+    pushCategoryResults('Rumah & Tanah', 'price_asc');
+    assert.deepEqual(entries, [[
+      { catalogFilter: true, revealCategory: 'Rumah & Tanah' },
+      '',
+      '/?view=mobile&cat=Rumah+%26+Tanah&sort=price_asc',
+    ]]);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
 
 test('catalogFilterUrl parses canonical params and legacy aliases safely', () => {
   const canonical = parseCatalogFilterFromSearch('?type=food&cat=Kopi+Artisan&sub=Arabika&q=espresso&sort=price_asc&page=3');

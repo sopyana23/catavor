@@ -3451,6 +3451,28 @@ body:has(.catavor-store-login-shell)[data-canvas]:not([data-canvas="solid"])::be
   border: 1px solid color-mix(in oklab, var(--primary) 24%, var(--border-light)) !important;
 }
 
+button.catavor-detail-category-pill.catavor-detail-category-pill--clickable {
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+button.catavor-detail-category-pill.catavor-detail-category-pill--clickable:hover,
+button.catavor-detail-category-pill.catavor-detail-category-pill--clickable:focus-visible {
+  background-color: color-mix(in oklab, var(--primary) 16%, var(--bg-card)) !important;
+  border-color: var(--primary-strong, var(--primary)) !important;
+  color: var(--primary-strong, var(--primary)) !important;
+}
+
+button.catavor-detail-category-pill.catavor-detail-category-pill--clickable:active {
+  transform: scale(0.98);
+}
+
+button.catavor-detail-category-pill.catavor-detail-category-pill--clickable:focus-visible {
+  outline: 2px solid var(--primary-strong, var(--primary));
+  outline-offset: 2px;
+}
+
 .catavor-detail-tag {
   display: inline-flex;
   align-items: center;

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
 import {
   clampLightboxScale,
@@ -43,14 +42,14 @@ test('isIntentionalDoubleTap rejects cross-source ghost mouseup and far taps cle
 
 test('mobile and compact lightbox HUD keeps sleek micro-pill zoom and close badges', () => {
   const mobileSrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'frontend/mobile/src/components/MobileImmersiveLightbox.tsx'),
+    new URL('../../mobile/src/components/MobileImmersiveLightbox.tsx', import.meta.url),
     'utf8',
   );
   assert.match(mobileSrc, /width:\s*'30px'[\s\S]*height:\s*'30px'[\s\S]*<X size=\{14\}/);
   assert.match(mobileSrc, /height:\s*'30px'[\s\S]*lightbox-zoom-size[\s\S]*minHeight:\s*'24px'/);
 
   const responsiveSrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'frontend/shared/media/ResponsiveImageLightbox.tsx'),
+    new URL('../../shared/media/ResponsiveImageLightbox.tsx', import.meta.url),
     'utf8',
   );
   assert.match(responsiveSrc, /const isCompactHud = !isDesktop \|\| isCompactViewport;/);

@@ -40,6 +40,7 @@ export interface DesktopProductDetailViewProps {
   onToggleAdminTheme?: () => void;
   openArchiveConfirmModal: any;
   openEditModal: (item: any) => any;
+  onSelectPublicCategory?: (category: string) => void;
   platformSettings: any;
   renderStoreOwnerPreviewBar: any;
   selectedFauna: any;
@@ -84,6 +85,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
   onToggleAdminTheme,
   openArchiveConfirmModal,
   openEditModal,
+  onSelectPublicCategory,
   platformSettings,
   renderStoreOwnerPreviewBar,
   selectedFauna,
@@ -111,6 +113,8 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
   view
 }) => {
   const isAdminDetail = view === 'admin';
+  const publicCategoryName = String(selectedFauna?.class || '').trim();
+  const canFilterPublicCategory = !isAdminDetail && !isPublicPreviewMode && typeof onSelectPublicCategory === 'function' && publicCategoryName.length > 0;
   const isDarkAdmin = adminThemeMode === 'dark';
   const publicItemUrl = `${window.location.origin}${buildPublicStorePath(storeSlug || getStoreSlug() || '')}?item=${selectedFauna.id}`;
   const detailHeroPreloadSrc =
@@ -207,9 +211,40 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   {isAdminDetail ? 'Panel Admin' : 'Katalog'}
                 </span>
                 <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
-                <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  {isAdminDetail ? 'Daftar Item' : (selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK')}
-                </span>
+                {canFilterPublicCategory ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectPublicCategory(publicCategoryName)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: '0.1rem 0.25rem',
+                      margin: '-0.1rem -0.25rem',
+                      fontFamily: 'inherit',
+                      fontSize: 'inherit',
+                      color: 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                      borderRadius: '4px',
+                      transition: 'color 0.15s ease, background-color 0.15s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = 'var(--primary-strong, var(--primary))';
+                      e.currentTarget.style.backgroundColor = 'var(--primary-soft, rgba(37, 99, 235, 0.08))';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = 'var(--text-secondary)';
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }}
+                    title={`Lihat semua item kategori ${publicCategoryName}`}
+                  >
+                    {publicCategoryName.toUpperCase()}
+                  </button>
+                ) : (
+                  <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    {isAdminDetail ? 'Daftar Item' : (selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK')}
+                  </span>
+                )}
                 <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
                 <span style={{ color: 'var(--primary-strong, var(--primary))', fontWeight: 800, maxWidth: '340px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {selectedFauna.name}
@@ -1043,9 +1078,22 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
 
                   <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap", marginBottom: "1.25rem" }}>
                     <span style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>Kategori:</span>
-                    <span className="catavor-detail-category-pill">
-                      {selectedFauna.class ? selectedFauna.class.toUpperCase() : "UMUM"}
-                    </span>
+                    {canFilterPublicCategory ? (
+                      <button
+                        type="button"
+                        className="catavor-detail-category-pill catavor-detail-category-pill--clickable"
+                        onClick={() => onSelectPublicCategory(publicCategoryName)}
+                        aria-label={`Lihat semua item kategori ${publicCategoryName}`}
+                        title={`Filter etalase berdasarkan kategori ${publicCategoryName}`}
+                      >
+                        <span>{publicCategoryName.toUpperCase()}</span>
+                        <ChevronRight size={14} aria-hidden="true" style={{ opacity: 0.8, flexShrink: 0 }} />
+                      </button>
+                    ) : (
+                      <span className="catavor-detail-category-pill">
+                        {selectedFauna.class ? selectedFauna.class.toUpperCase() : "UMUM"}
+                      </span>
+                    )}
                     {isAdminDetail && (
                       <button
                         type="button"

@@ -229,6 +229,11 @@ export function buildPublicAboutPath(
   return basePath;
 }
 
+export function pushCategoryResults(category: string, sortBy: CatalogSortOption, path = window.location.pathname) {
+  const search = buildCatalogFilterSearch({ category, sortBy }, window.location.search);
+  window.history.pushState({ catalogFilter: true, revealCategory: category }, '', path + search);
+}
+
 /**
  * Synchronize active catalog filters into `window.history` without emitting duplicate entries.
  */

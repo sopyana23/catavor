@@ -537,6 +537,7 @@ export const MobilePublicStorefrontApp: React.FC<MobilePublicStorefrontAppProps>
     goToCatalog: ctrl.goToCatalog,
     habitatFilter: ctrl.habitatFilter,
     handleCloseDetailSheet: ctrl.handleCloseDetail,
+    onSelectPublicCategory: ctrl.filterByCategoryFromDetail,
     handleLogout: NOOP,
     handleSafeExternalRedirect,
     handleShareItem,

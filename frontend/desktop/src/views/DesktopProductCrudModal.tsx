@@ -249,7 +249,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: '0.45rem' }}>
                     Pilih Tipe Item Katalog:
                   </span>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '0.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.5rem' }}>
                     {[
                       { id: 'physical', name: 'Barang Fisik', icon: Package, color: '#1d4ed8', textColor: 'var(--primary)' },
                       { id: 'food', name: 'Kuliner', icon: Utensils, color: '#c2410c', textColor: 'var(--status-orange-text, #9a3412)' },
@@ -369,6 +369,8 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                 style={{ 
                   flex: 1, 
                   overflowY: 'auto', 
+                  overflowX: 'hidden',
+                  minWidth: 0,
                   padding: '1.5rem 2rem', 
                   display: 'flex', 
                   flexDirection: 'column', 
@@ -655,7 +657,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                 {/* Price and Min/Max Orders - Desktop 3 Columns */}
                 <div style={{ 
                   display: 'grid', 
-                  gridTemplateColumns: typeConfig.minOrderLabel ? '1.5fr 1fr 1fr' : '1fr', 
+                  gridTemplateColumns: typeConfig.minOrderLabel ? 'minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)',
                   gap: '1rem', 
                   alignItems: 'start' 
                 }}>
@@ -825,7 +827,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--primary-strong, #1d4ed8)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
                         Spesifikasi Barang Fisik
                       </span>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
                         <div className="form-group" data-field-key="attr_condition" style={{ marginBottom: 0 }}>
                           <label className="form-label">Kondisi Barang *</label>
                           <DesktopCustomSelect
@@ -873,7 +875,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                           <CatalogFieldError message={crudFieldErrors.attr_weight} />
                         </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                           <label className="form-label">Merek / Brand (Opsional)</label>
                           <input
@@ -1329,7 +1331,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--status-warning-text, #92400e)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
                       Atribut Spesifik Jasa &amp; Layanan
                     </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '0.85rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
                       <div className="form-group" data-field-key="attr_duration" style={{ marginBottom: 0 }}>
                         <label className="form-label">Durasi Pengerjaan *</label>
                         <input
@@ -1392,7 +1394,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
                       Spesifikasi Properti &amp; Real Estate
                     </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', marginBottom: '0.85rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
                       <div className="form-group" data-field-key="attr_transaction_type" style={{ marginBottom: 0 }}>
                         <label className="form-label">Tipe Transaksi *</label>
                         <DesktopCustomSelect
@@ -1621,7 +1623,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Porsi / Isi Kemasan (Opsional)</label>
                         <input
@@ -2002,7 +2004,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     </div>
 
                     {crudForm.purchase_links.length > 0 && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
                         {crudForm.purchase_links.map((link, index) => (
                           <div 
                             key={index} 
@@ -2430,10 +2432,10 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                 </div>
 
                 {/* Delivery Terms, Warranty / Legal, and Description Textareas */}
-                <div style={{ marginTop: '0.5rem', borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ marginTop: '0.5rem', borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0, width: '100%' }}>
                   {typeConfig.warrantyLabel ? (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', minWidth: 0, width: '100%' }}>
+                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
                         <RichTextarea 
                           label={typeConfig.deliveryTermsLabel}
                           rows={3} 
@@ -2442,7 +2444,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                           onChange={(val) => setCrudForm({ ...crudForm, shipping_terms: val })}
                         />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
                         <RichTextarea 
                           label={typeConfig.warrantyLabel}
                           rows={3} 
@@ -2453,7 +2455,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                     </div>
                   ) : (
-                    <div className="form-group" style={{ marginBottom: 0 }}>
+                    <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
                       <RichTextarea 
                         label={typeConfig.deliveryTermsLabel}
                         rows={3} 
@@ -2465,7 +2467,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   )}
 
                   {/* Deskripsi Lengkap */}
-                  <div className="form-group" style={{ marginBottom: 0 }}>
+                  <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
                     <RichTextarea 
                       fieldKey="description"
                       label={typeConfig.descLabel}

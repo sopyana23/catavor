@@ -101,9 +101,9 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
   const [catalogSentinelEl, setCatalogSentinelEl] = useState<HTMLDivElement | null>(null);
   const inlineFilterSectionRef = React.useRef<HTMLElement | null>(null);
   const mobileResultsStageRef = React.useRef<HTMLDivElement | null>(null);
-  const hasLoadedCatalogOnceRef = React.useRef<boolean>(false);
-  if (!isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
-    hasLoadedCatalogOnceRef.current = true;
+  const [hasLoadedCatalog, setHasLoadedCatalog] = React.useState(false);
+  if (!hasLoadedCatalog && !isCatalogLoading && (serverCatalogItems.length > 0 || catalogMetrics !== null)) {
+    setHasLoadedCatalog(true);
   }
   const isMobileCatalogBusy = Boolean(isCatalogLoading) || String(search || '').trim() !== String(debouncedSearch || '').trim();
   const filterSignature = `${debouncedSearch}|${productTypeFilter}|${classFilter}|${habitatFilter}|${sortBy}`;
@@ -115,6 +115,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     return () => window.clearTimeout(timer);
   }, [loading, error]);
   const { isSettling } = useSmoothCatalogTransition({
+    category: classFilter,
     resultsStageRef: mobileResultsStageRef,
     inlineFilterRef: inlineFilterSectionRef,
     isCatalogLoading,
@@ -809,7 +810,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     <section ref={inlineFilterSectionRef} className="mobile-search-section">
                                       {/* Row 1: Unified Editorial Command Capsule */}
                                       <div className="catavor-command-capsule">
-                                        {isMobileCatalogBusy && hasLoadedCatalogOnceRef.current ? (
+                                        {isMobileCatalogBusy && hasLoadedCatalog ? (
                                           <Loader size={16} className="catavor-command-capsule__icon animate-spin" style={{ color: 'var(--primary-strong, var(--primary))' }} aria-hidden="true" />
                                         ) : (
                                           <Search size={16} className="catavor-command-capsule__icon" aria-hidden="true" />
@@ -936,13 +937,13 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
 
                                 <div
                                   ref={mobileResultsStageRef}
-                                  className={`catavor-catalog-results-stage${isMobileCatalogBusy && hasLoadedCatalogOnceRef.current ? ' is-refining' : ''}${isSettling ? ' is-settling' : ''}`}
+                                  className={`catavor-catalog-results-stage${isMobileCatalogBusy && hasLoadedCatalog ? ' is-refining' : ''}${isSettling ? ' is-settling' : ''}`}
                                 >
-                                  {isMobileCatalogBusy && hasLoadedCatalogOnceRef.current && (
+                                  {isMobileCatalogBusy && hasLoadedCatalog && (
                                     <div className="catavor-catalog-loading-track" aria-hidden="true" />
                                   )}
 
-                                {isCatalogLoading && !hasLoadedCatalogOnceRef.current ? (
+                                {isCatalogLoading && !hasLoadedCatalog ? (
                                   mobileCatalogGridSkeleton
                                 ) : filteredFaunas.length === 0 ? (
                                   /* SEARCH NO RESULTS EMPTY STATE */

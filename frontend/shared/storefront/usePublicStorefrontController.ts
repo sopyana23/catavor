@@ -25,6 +25,7 @@ import {
 import { resolvePublicStorefrontRoute, type PublicStorefrontRouteMatch } from './publicStorefrontRoute';
 import {
   buildCatalogFilterSearch,
+  pushCategoryResults,
   buildPublicAboutPath,
   hasActiveCatalogFilters,
   parseCatalogFilterFromSearch,
@@ -780,7 +781,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     activeDetailItemIdRef.current = null;
   }, []);
 
-  const handleCloseDetail = useCallback(() => {
+  const clearDetail = useCallback(() => {
     activeDetailItemIdRef.current = null;
     activeDetailRequestIdRef.current = null;
     setIsDetailActive(false);
@@ -788,6 +789,10 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     setDetailRecommendations(null);
     setShowPurchaseOptions(false);
     setShowMarketplacesSubMenu(false);
+  }, []);
+
+  const handleCloseDetail = useCallback(() => {
+    clearDetail();
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       if (url.searchParams.has('item')) {
@@ -796,7 +801,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
         window.history.replaceState({}, '', nextUrl);
       }
     }
-  }, []);
+  }, [clearDetail]);
 
   // Browser back/forward inside public storefront; hand off to full workspace if leaving storefront
   useEffect(() => {
@@ -935,6 +940,23 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     scrollPageToTop();
   }, [handleCloseDetail, storeSlug]);
 
+  const filterByCategoryFromDetail = useCallback((categoryName: string) => {
+    const cleanCat = String(categoryName || '').trim();
+    if (!cleanCat) return;
+    pushCategoryResults(cleanCat, sortBy, buildPublicStorePath(storeSlug));
+    startTransition(() => {
+      clearDetail();
+      setSearch('');
+      setDebouncedSearch('');
+      setProductTypeFilter('all');
+      setHabitatFilter('all');
+      setClassFilter(cleanCat);
+      setRequestedPage(1);
+      setActiveTab('catalog');
+      setAboutSubView('main');
+    });
+  }, [clearDetail, storeSlug, sortBy]);
+
   const activeCatalogFilters = useMemo<CatalogFilterUrlState>(
     () => ({
       search: debouncedSearch,
@@ -1028,6 +1050,7 @@ export function usePublicStorefrontController(opts: UsePublicStorefrontControlle
     getRecommendations,
     goToCatalog,
     goToAbout,
+    filterByCategoryFromDetail,
     toast,
     setToast,
     showToast,

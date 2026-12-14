@@ -2670,7 +2670,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   const inputBorder = effectiveTheme.inputBorder;
 
   return (
-    <div data-field-key={fieldKey} style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%', ...style }}>
+    <div data-field-key={fieldKey} style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box', ...style }}>
       {/* Scoped CSS for Visual WYSIWYG editor & Badges */}
       <style>{`
         .rich-wysiwyg-editor {
@@ -2801,10 +2801,14 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         </label>
       )}
 
-      {/* Inline Formatting Helper Toolbar: Single Row Bar */}
+      {/* Inline formatting toolbar */}
       <div className="rich-toolbar-wrapper" style={{
         display: 'flex',
         alignItems: 'center',
+        width: '100%',
+        maxWidth: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box',
         padding: '0.35rem 0.5rem',
         backgroundColor: effectiveTheme.cardAlt,
         border: `1px solid ${error ? '#ef4444' : (isFocused ? 'var(--primary, #1e3a8a)' : borderDefault)}`,
@@ -2812,8 +2816,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         borderTopLeftRadius: '0.75rem',
         borderTopRightRadius: '0.75rem',
         gap: '0.3rem',
-        flexWrap: 'nowrap',
-        overflowX: 'auto',
+        flexWrap: 'wrap',
+        overflowX: 'hidden',
         scrollbarWidth: 'none',
         WebkitOverflowScrolling: 'touch',
         transition: 'border-color 0.15s ease'

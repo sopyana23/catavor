@@ -9,6 +9,7 @@ import '../App.css'
 const SharedForgotPasswordModal = React.lazy(() => import('../../../shared/auth/SharedForgotPasswordModal').then(m => ({ default: m.SharedForgotPasswordModal })))
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword'
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton'
+import { pushCategoryResults } from '../../../shared/storefront/catalogFilterUrl'
 import { scrollPageToTop, useScrollToTopOnNavigation } from '../../../shared/navigation/scrollToPageTop'
 import { extractReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp'
 import { focusFieldByKey, validateRegistrationStep2Fields } from '../../../shared/validation/commonFormValidation'
@@ -2738,6 +2739,17 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               onToggleAdminTheme={toggleTheme}
               openArchiveConfirmModal={openArchiveConfirmModal}
               openEditModal={openEditModal}
+              onSelectPublicCategory={!isPublicPreviewMode && view !== 'admin' ? (cat: string) => {
+                const cleanCat = String(cat || '').trim();
+                if (!cleanCat) return;
+                handleCloseDetail();
+                setSearch('');
+                setProductTypeFilter('all');
+                setHabitatFilter('all');
+                setClassFilter(cleanCat);
+                setActivePublicTab('catalog');
+                pushCategoryResults(cleanCat, sortBy);
+              } : undefined}
               platformSettings={platformSettings}
               renderStoreOwnerPreviewBar={renderStoreOwnerPreviewBar}
               selectedFauna={selectedFauna}
