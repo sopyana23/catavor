@@ -93,15 +93,20 @@ test.describe('Telemetri crash klien', () => {
 
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main')).toBeVisible({ timeout: 20_000 });
-    await page.evaluate(async () => {
-      await fetch('/api/client-logs', {
+    // The loading skeleton already contains a visible main element.
+    const body = page.locator('body');
+    await expect(body).toContainText(expectedLabel);
+    const status = await page.evaluate(async () => {
+      const response = await fetch('/api/client-logs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: 'resilience probe', section: 'probe' }),
       });
+      return response.status;
     });
+    expect(status).toBe(200);
     // Konten utama masih ada, tidak blank
     await expect(page.locator('main')).toBeVisible();
-    expect(await page.locator('body').innerText()).toContain(expectedLabel);
+    await expect(body).toContainText(expectedLabel);
   });
 });

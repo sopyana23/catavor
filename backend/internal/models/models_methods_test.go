@@ -7,6 +7,30 @@ import (
 	"gorm.io/datatypes"
 )
 
+func TestStoreHasActiveVerifiedBadge(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		store *Store
+		want  bool
+	}{
+		{"missing store", nil, false},
+		{"no plan", &Store{}, false},
+		{"free", &Store{Plan: " Free "}, false},
+		{"active pro", &Store{Plan: "Pro", PlanStatus: "active"}, true},
+		{"expired", &Store{Plan: "pro", PlanStatus: " EXPIRED "}, false},
+		{"suspended", &Store{Plan: "pro", IsSuspended: true}, false},
+		{"blacklisted", &Store{Plan: "pro", IsBlacklisted: true}, false},
+		{"banned", &Store{Plan: "pro", DormancyStatus: " Banned "}, false},
+		{"inactive", &Store{Plan: "pro", DormancyStatus: "Suspended"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.store.HasActiveVerifiedBadge(); got != tc.want {
+				t.Fatalf("HasActiveVerifiedBadge() = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestUser_PasswordHashAndVerification(t *testing.T) {
 	u := &User{}
 	if err := u.SetPassword("Rahasia!2026Catavor"); err != nil {
