@@ -24,6 +24,8 @@ test.describe('Device environment sanity', () => {
       h: window.innerHeight,
       dpr: window.devicePixelRatio,
       touch: 'ontouchstart' in window || navigator.maxTouchPoints > 0,
+      touchEvents: 'ontouchstart' in window,
+      finePointer: matchMedia('(pointer: fine)').matches,
       scrollW: document.documentElement.scrollWidth,
       clientW: document.documentElement.clientWidth,
     }));
@@ -40,11 +42,12 @@ test.describe('Device environment sanity', () => {
       expect(vp.h, 'tablet height').toBe(1180);
       expect(vp.touch, 'tablet touch').toBeTruthy();
     } else {
-      // Desktop Chrome: 1280x720, DPR 1, tanpa touch
+      // Windows can expose physical touch points even without touch emulation.
       expect(vp.w, 'desktop width').toBe(1280);
       expect(vp.h, 'desktop height').toBe(720);
       expect(vp.dpr, 'desktop DPR').toBe(1);
-      expect(vp.touch, 'desktop no-touch').toBeFalsy();
+      expect(vp.touchEvents, 'desktop touch emulation disabled').toBeFalsy();
+      expect(vp.finePointer, 'desktop primary pointer').toBeTruthy();
     }
 
     // 2. tidak ada overflow horizontal (konten tidak melebar keluar layar)

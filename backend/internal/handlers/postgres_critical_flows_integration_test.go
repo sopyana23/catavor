@@ -393,11 +393,20 @@ func TestDeleteAccount_FullRetentionMFAConcurrency_DisposablePostgres(t *testing
 		var wg sync.WaitGroup
 		var okCount, errCount int32
 		for i := 0; i < 2; i++ {
+			// Both requests must reach the transaction, not fail SSO or replay checks.
+			token, _, err := IssueGoogleReauthToken(cfg, oauthUser)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := fmt.Sprintf(`{"confirm_phrase":"HAPUS AKUN SAYA","google_reauth_token":%q}`, token)
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
 				<-startGate
-				status, _ := w5Req(t, app, http.MethodDelete, "/account", `{"confirm_phrase":"HAPUS AKUN SAYA"}`, nil)
+				status, _ := w5Req(t, app, http.MethodDelete, "/account", body, nil)
+				if status == http.StatusUnauthorized {
+					t.Error("concurrent DeleteAccount rejected before transaction")
+				}
 				if status == http.StatusOK {
 					atomic.AddInt32(&okCount, 1)
 				} else {
