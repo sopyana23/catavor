@@ -618,7 +618,7 @@ export function useStorefrontCatalog(ctx: {
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanData[]>([])
   const [dynamicFaqs, setDynamicFaqs] = useState<PlatformFaqItem[]>([])
   const desktopIdentity = resolvePlatformIdentity(platformSettings);
-  const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false)
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean | 'pro_business'>(false)
   const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null)
   const [gatewayOrderTerminal, setGatewayOrderTerminal] = useState<GatewayOrderTerminalData | null>(null)
   useModalBackHandler({

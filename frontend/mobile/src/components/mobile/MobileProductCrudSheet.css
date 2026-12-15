@@ -1,0 +1,99 @@
+/* Keep overrides for inline and shared field styles inside the mobile item editor. */
+.mobile-item-form :is(.form-label, label:not([class]):not(:has(input))) {
+  font: var(--mobile-label-font) !important;
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.mobile-item-form .form-group > .form-label {
+  margin-bottom: 6px !important;
+}
+
+.mobile-item-form > div + div:has(> [data-field-key="compare_at_price"]) {
+  margin-top: 14px;
+}
+
+.mobile-item-form :is(.form-input, input[inputmode], .rich-wysiwyg-editor) {
+  font: var(--mobile-field-font) !important;
+  letter-spacing: normal !important;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mobile-item-form .form-input {
+  min-height: 44px !important;
+  padding-block: 8px !important;
+  border-radius: 9px !important;
+}
+
+.mobile-item-form .form-input:not([data-field-key="price"] *, [data-field-key="compare_at_price"] *) {
+  padding-inline-start: 10px !important;
+}
+
+.mobile-item-form .form-input:not([type="url"]) {
+  padding-inline-end: 10px !important;
+}
+
+.mobile-item-form .form-input:not(:focus):not([readonly]) {
+  background-color: var(--bg-card) !important;
+  box-shadow: none;
+}
+
+.mobile-item-form button.form-input > span {
+  font: inherit !important;
+}
+
+.mobile-item-form input::placeholder,
+.mobile-item-form .rich-wysiwyg-editor:empty::before {
+  font: inherit !important;
+}
+
+.mobile-item-form :is(small, .item-hint, [role="alert"], p:not(.rich-wysiwyg-editor *, .rich-rendered *)),
+.mobile-item-form [data-field-key="compare_at_price"] > div:last-child,
+.mobile-item-form [role="switch"] + div {
+  font-size: var(--mobile-hint-size) !important;
+  line-height: 1.5 !important;
+}
+
+.mobile-item-form :is(.btn-secondary, .btn-primary:not([type="submit"]), [role="switch"], input + div > button[aria-pressed]) {
+  min-height: 44px !important;
+  font-size: var(--mobile-hint-size) !important;
+}
+
+.mobile-item-form input + div > button[aria-pressed],
+.mobile-item-form .item-photo-row > button {
+  min-width: 44px !important;
+}
+
+.mobile-item-form input[inputmode]:not(.form-input) {
+  min-height: 44px !important;
+}
+
+.mobile-item-form .form-grid-row > .form-group > .form-label {
+  min-height: 2.8em !important;
+}
+
+@media (width < 480px) {
+  .mobile-item-form .item-photo-row {
+    display: grid !important;
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .mobile-item-form .item-photo-row > div:has(> .form-input) {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+}
+
+@media (width < 380px) {
+  .mobile-item-form .form-grid-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .mobile-item-form .form-grid-row > .form-group > .form-label {
+    min-height: 0 !important;
+  }
+}

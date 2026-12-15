@@ -93,7 +93,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
+                <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-primary)' }}>
                   <Store size={20} />
                 </div>
                 <div>
@@ -281,7 +281,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                   type="submit"
                   disabled={createStoreLoading || (createStoreSlugStatus !== null && !createStoreSlugStatus.available)}
                   className="btn-portal-primary"
-                  style={{ flex: 1.5, padding: '0.75rem', borderRadius: '0.65rem', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', backgroundColor: 'var(--primary)', color: '#ffffff', border: 'none', boxShadow: '0 4px 12px var(--primary-glow)' }}
+                  style={{ flex: 1.5, padding: '0.75rem', borderRadius: '0.65rem', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', backgroundColor: 'var(--primary)', color: 'var(--on-primary)', border: 'none', boxShadow: '0 4px 12px var(--primary-glow)' }}
                 >
                   {createStoreLoading ? 'Membuat Profil...' : 'Buat Katalog Sekarang'}
                 </button>

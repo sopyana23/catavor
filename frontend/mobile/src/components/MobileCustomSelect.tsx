@@ -17,6 +17,7 @@ export interface MobileSelectOption {
 }
 
 export interface MobileCustomSelectProps {
+  OptionList?: React.ComponentType<MobileOptionListProps>;
   value: string;
   onChange: (value: string) => void;
   options: MobileSelectOption[];
@@ -37,6 +38,7 @@ export interface MobileCustomSelectProps {
 }
 
 interface SheetPickerRequest {
+  OptionList: React.ComponentType<MobileOptionListProps>;
   title: string;
   subtitle?: string;
   icon?: React.ReactNode;
@@ -53,7 +55,9 @@ interface MobileSheetStackContextValue {
 
 const MobileSheetStackContext = createContext<MobileSheetStackContextValue | null>(null);
 
-interface MobileOptionListProps {
+export interface MobileOptionListProps {
+  page?: number;
+  loading?: boolean;
   options: MobileSelectOption[];
   value: string;
   searchable?: boolean;
@@ -66,7 +70,9 @@ interface MobileOptionListProps {
 }
 
 /** Shared search bar and touch option list used by both in-sheet drill-down and standalone picker. */
-const MobileOptionList: React.FC<MobileOptionListProps> = ({
+export const MobileOptionList: React.FC<MobileOptionListProps> = ({
+  page,
+  loading,
   options,
   value,
   searchable,
@@ -80,7 +86,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
   const isSearchEnabled = searchable !== undefined ? searchable : options.length >= 7;
 
   const filteredOptions = useMemo(() => {
-    if (!searchQuery.trim()) return options;
+    if (page !== undefined || !searchQuery.trim()) return options;
     const q = searchQuery.toLowerCase().trim();
     return options.filter(
       (opt) =>
@@ -89,7 +95,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
         (opt.description && opt.description.toLowerCase().includes(q)) ||
         (opt.searchText && opt.searchText.includes(q))
     );
-  }, [options, searchQuery]);
+  }, [options, searchQuery, page]);
 
   const inputBg = isDark ? '#090d16' : '#f8fafc';
   const inputBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1';
@@ -152,6 +158,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
       )}
 
       <div
+        key={page}
         style={{
           flex: 1,
           overflowY: 'auto',
@@ -163,7 +170,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
           gap: '0.45rem'
         }}
       >
-        {filteredOptions.length === 0 ? (
+        {!loading && filteredOptions.length === 0 ? (
           <div style={{ padding: '2rem 1rem', textAlign: 'center', color: mutedText, fontSize: '0.82rem' }}>
             Tidak ada opsi yang sesuai
           </div>
@@ -175,11 +182,13 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                 key={opt.value}
                 type="button"
                 disabled={opt.disabled}
+                aria-pressed={isSelected}
                 onClick={() => onSelect(opt.value)}
                 style={{
+                  flexShrink: 0,
                   minHeight: '48px',
                   width: '100%',
-                  padding: '0.7rem 0.95rem',
+                  padding: opt.description ? '0.55rem 0.75rem' : '0.7rem 0.95rem',
                   borderRadius: '0.85rem',
                   border: isSelected
                     ? '1.5px solid var(--primary, #2563eb)'
@@ -191,7 +200,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '0.75rem',
+                  gap: isSelected || typeof opt.count === 'number' ? '0.75rem' : 0,
                   cursor: opt.disabled ? 'not-allowed' : 'pointer',
                   textAlign: 'left',
                   transition: 'all 0.15s ease',
@@ -209,7 +218,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                       {opt.label}
                     </span>
                     {opt.description && (
-                      <span style={{ fontSize: '0.7rem', color: mutedText, marginTop: '0.1rem' }}>
+                      <span style={{ fontSize: '0.75rem', lineHeight: 1.4, color: mutedText, marginTop: '0.15rem', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                         {opt.description}
                       </span>
                     )}
@@ -431,7 +440,7 @@ export const MobileSheetStack: React.FC<MobileSheetStackProps> = ({ children, is
                   </div>
                 </div>
 
-                <MobileOptionList
+                <renderedPicker.OptionList
                   options={renderedPicker.options}
                   value={renderedPicker.value}
                   searchable={renderedPicker.searchable}
@@ -455,6 +464,7 @@ export const MobileSheetStack: React.FC<MobileSheetStackProps> = ({ children, is
 };
 
 export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
+  OptionList = MobileOptionList,
   value,
   onChange,
   options,
@@ -584,6 +594,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
     if (disabled) return;
     if (sheetStack) {
       sheetStack.pushPicker({
+        OptionList,
         title,
         subtitle,
         icon,
@@ -855,7 +866,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
               </div>
             </div>
 
-            <MobileOptionList
+            <OptionList
               options={options}
               value={value}
               searchable={searchable}

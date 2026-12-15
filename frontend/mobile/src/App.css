@@ -1314,22 +1314,48 @@ html {
   color: var(--primary);
 }
 
-/* Three-dots menu pinned inside Single Dynamic Mobile Boutique / About Hero (44x44 touch target) */
+/* Public and preview menus keep a 44px hit area around the 34px circle. */
+.mobile-header-bar--public .header-more-btn {
+  position: relative;
+}
+
+:is(.mobile-header-bar--public .header-more-btn, .mobile-hero-more-btn) {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+:is(.mobile-header-bar--public .header-more-btn, .mobile-hero-more-btn)::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--border-light);
+  background: var(--bg-deep);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+:is(.mobile-header-bar--public .header-more-btn, .mobile-hero-more-btn):is(:hover, :active, :focus-visible)::before {
+  border-color: var(--primary);
+  background: var(--primary-glow);
+}
+
+:is(.mobile-header-bar--public .header-more-btn, .mobile-hero-more-btn) > svg {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+
 .mobile-hero-more-btn {
   position: absolute;
   top: 0.65rem;
   right: 0.65rem;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
   flex-shrink: 0;
   z-index: 4;
 }
 
-.mobile-hero-more-btn--on-cover {
+.mobile-hero-more-btn--on-cover::before {
   background: color-mix(in srgb, var(--bg-card) 94%, transparent) !important;
-  color: var(--text-primary) !important;
   border: 1.5px solid color-mix(in srgb, var(--text-primary) 28%, transparent) !important;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.42) !important;
   backdrop-filter: blur(8px);

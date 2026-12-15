@@ -1,0 +1,149 @@
+/* Loaded by the mobile app only, including sheets rendered outside #root. */
+:root {
+  --mobile-field-font: 400 .875rem/1.4 var(--font-body);
+  --mobile-label-font: 600 .8125rem/1.4 var(--font-body);
+  --mobile-hint-size: .75rem;
+}
+
+/* Inline component styles still own theme colors, icons, prefixes and validation. */
+:is(
+  .form-label,
+  form label[for],
+  label:has(+ :is(input, textarea, .mobile-custom-select-wrapper)),
+  label:has(+ div > :is(input, textarea, .mobile-custom-select-wrapper)),
+  label:has(> :is(input, textarea)),
+  label:has(~ .rich-wysiwyg-editor)
+):not(.mobile-item-form *, .merchant-contacts *, .btn-secondary, .btn-primary,
+  :has(input:is([type="file"], [type="radio"], [type="checkbox"])),
+  :has(+ input:is([type="file"], [type="radio"], [type="checkbox"])),
+  input[type="checkbox"] + label) {
+  font: var(--mobile-label-font) !important;
+  text-transform: none;
+  letter-spacing: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.form-group {
+  min-width: 0;
+}
+
+.mobile-field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mobile-field-stack > .form-group {
+  margin-bottom: 0;
+}
+
+.mobile-field-stack label.btn-secondary {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.mobile-about-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: end;
+  gap: 12px 8px;
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+}
+
+.mobile-about-card > .form-group {
+  margin-bottom: 0;
+}
+
+.mobile-about-card > .form-group[data-field-key] {
+  grid-column: 1 / -1;
+}
+
+.mobile-card-remove {
+  grid-area: 1 / 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  color: var(--status-danger-text, #be123c);
+  cursor: pointer;
+}
+
+.form-group > .form-label:not(.mobile-item-form *, .merchant-contacts *) {
+  margin-bottom: 6px !important;
+}
+
+:is(.form-group, [data-field-key]) > :is(p, small, [role="alert"]):not(.merchant-contacts *),
+:is(input, textarea) + :is(small, [role="alert"]) {
+  font-size: var(--mobile-hint-size) !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere;
+}
+
+/* Text entry only. Keep the compact search bars, filters, OTP and color tools independent. */
+:is(
+  textarea,
+  input:is([type="email"], [type="password"], [type="url"], [type="tel"], [type="date"], [type="datetime-local"]),
+  input[type="number"],
+  input:is([type="text"], :not([type])):where(
+    form *, .form-input, .mobile-field, .tg-input, .text-input, [data-field-key] *,
+    label *, label + input, label + div > input, .form-group *, input + input, :has(+ input[type="text"])
+  ),
+  :is(.form-group, form, [data-field-key]) .mobile-custom-select-wrapper > button,
+  button.form-input
+):not(.mobile-item-form *, .merchant-contacts *, [autocomplete="one-time-code"],
+  [maxlength="7"], .tg-mono, .merchant-search *, .category-search-input, .filter-search-input) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px !important;
+  font: var(--mobile-field-font) !important;
+
+  &::placeholder {
+    font: inherit !important;
+    letter-spacing: normal;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  &:is(input, textarea) {
+    padding-block: 8px !important;
+  }
+
+  &:is(textarea:not([rows="1"])) {
+    min-height: 5.5rem !important;
+    line-height: 1.5 !important;
+    resize: vertical;
+  }
+
+  &:is(.form-input):not([disabled], [readonly], [rows="1"]) {
+    background-color: var(--bg-card);
+  }
+
+  &:is(.form-input):not(:focus) {
+    box-shadow: none;
+  }
+}
+
+/* Leave connected controls (e.g. catavor.com/ + slug) and password toggles intact. */
+.form-group > :is(input, textarea).form-input:not(.mobile-item-form *, .merchant-contacts *) {
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+
+.rich-wysiwyg-editor:not(.zen-fullscreen-overlay *, .mobile-item-form *, .merchant-contacts *) {
+  font: var(--mobile-field-font) !important;
+  line-height: 1.55 !important;
+  overflow-wrap: anywhere;
+}
+
+.rich-wysiwyg-editor:empty::before {
+  font: inherit;
+}

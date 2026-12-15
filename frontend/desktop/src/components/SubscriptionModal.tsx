@@ -1,3 +1,4 @@
+import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
@@ -117,6 +118,7 @@ export interface StoreQuotaData {
 
 export interface SubscriptionModalProps {
   isOpen?: boolean;
+  initialPlan?: 'pro_business';
   onClose?: () => void;
   onBack?: () => void;
   isPage?: boolean;
@@ -145,6 +147,7 @@ const getPlanLevel = (code?: string): number => {
 
 export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   isOpen = true,
+  initialPlan,
   onClose,
   isPage = false,
   quota,
@@ -192,6 +195,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const billingCycle = 'monthly' as const;
   const [restoringArchived, setRestoringArchived] = useState(false);
   const [selectedTargetPlan, setSelectedTargetPlan] = useState<SubscriptionPlanData | null>(null);
+  const checkoutRoot = useCheckoutStart(isOpen && modalView === 'checkout' && !!selectedTargetPlan, !isPage);
   const [checkoutType, setCheckoutType] = useState<'upgrade' | 'renewal'>('upgrade');
   
   // Checkout Form State
@@ -524,6 +528,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     setActionError(null);
   };
 
+  const requestedPlan = useRef(initialPlan);
   const openCheckoutRef = useRef(openCheckout);
   useLayoutEffect(() => {
     openCheckoutRef.current = openCheckout;
@@ -533,7 +538,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     // Detect ?plan= query param to auto-open checkout
     if (typeof window === 'undefined' || !plans || plans.length === 0) return;
     const params = new URLSearchParams(window.location.search);
-    const planParam = params.get('plan');
+    const planParam = requestedPlan.current || params.get('plan');
     if (!planParam) return;
     const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
     if (!matched || matched.code === 'free') return;
@@ -541,7 +546,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (cancelled) return;
+      requestedPlan.current = undefined;
       openCheckoutRef.current(matched, 'upgrade');
+      if (!params.has('plan')) return;
       const url = new URL(window.location.href);
       url.searchParams.delete('plan');
       window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
@@ -1193,7 +1200,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   };
 
   const innerModalContent = (
-    <div style={{
+    <div ref={checkoutRoot} style={{
       backgroundColor: 'var(--bg-card, #0f172a)',
       border: '1px solid var(--border-light, rgba(255,255,255,0.1))',
       borderRadius: '1.25rem',
@@ -1220,7 +1227,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           {modalView !== 'plans' && (
             <button
               type="button"
-              onClick={() => changeView('plans')}
+              onClick={initialPlan && modalView === 'checkout' && onClose ? onClose : () => changeView('plans')}
               style={{
                 background: 'var(--btn-secondary-bg)',
                 border: '1px solid var(--btn-secondary-border)',

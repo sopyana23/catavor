@@ -1134,6 +1134,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
                         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                           <input
                             type="text"
+                            className="mobile-field"
                             value={visibleImageUrlValue(googleSettings.payment_qris_manual_image)}
                             onChange={(e) => {
                               revokePendingBlobUrl(pendingQRISImage?.previewUrl);

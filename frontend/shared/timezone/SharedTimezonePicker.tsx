@@ -1,13 +1,13 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Globe, Search, X } from 'lucide-react';
 import {
   DEFAULT_TIMEZONE,
-  buildTimezoneSelectOptions,
-  detectBrowserTimezone,
+  selectedTimezoneOption,
   filterTimezoneOptions,
-  normalizeIANATimezone,
   type TimezoneOption,
 } from './timezoneHelpers';
+import { TimezonePager } from './TimezonePager';
+import { useTimezoneOptions, ZONES_PER_PAGE } from './useTimezoneOptions';
 
 export interface SharedTimezonePickerProps {
   value: string;
@@ -36,6 +36,7 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
   const listboxId = `tz-listbox-${generatedId}`;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -43,38 +44,27 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const detectedTz = useMemo(() => browserTimezone || detectBrowserTimezone(), [browserTimezone]);
-  const normalizedValue = normalizeIANATimezone(value || DEFAULT_TIMEZONE);
+  const selectedOption = useMemo(() => selectedTimezoneOption(value || DEFAULT_TIMEZONE), [value]);
+  const normalizedValue = selectedOption.value;
+  const { options, loading } = useTimezoneOptions(isOpen, normalizedValue, browserTimezone);
+  const filtered = useMemo(() => filterTimezoneOptions(options, searchQuery), [options, searchQuery]);
+  const page = Math.floor(activeIndex / ZONES_PER_PAGE);
+  const start = page * ZONES_PER_PAGE;
+  const visible = filtered.slice(start, start + ZONES_PER_PAGE);
+  const popularOptions = visible.filter(opt => opt.group === 'popular');
+  const worldOptions = visible.slice(popularOptions.length);
+  const activeId = `${listboxId}-${activeIndex}`;
 
-  const allOptions = useMemo(
-    () => buildTimezoneSelectOptions(normalizedValue, detectedTz),
-    [normalizedValue, detectedTz]
-  );
-
-  const selectedOption = useMemo(
-    () => allOptions.find((opt) => opt.value === normalizedValue) || allOptions[0],
-    [allOptions, normalizedValue]
-  );
-
-  const filteredOptions = useMemo(
-    () => filterTimezoneOptions(allOptions, searchQuery),
-    [allOptions, searchQuery]
-  );
-
-  const popularOptions = useMemo(
-    () => filteredOptions.filter((opt) => opt.group === 'popular'),
-    [filteredOptions]
-  );
-
-  const worldOptions = useMemo(
-    () => filteredOptions.filter((opt) => opt.group === 'world'),
-    [filteredOptions]
-  );
-
-  const orderedVisibleOptions = useMemo(
-    () => [...popularOptions, ...worldOptions],
-    [popularOptions, worldOptions]
-  );
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const row = document.getElementById(activeId);
+    const list = document.getElementById(listboxId);
+    if (!row || !list) return;
+    const bounds = list.getBoundingClientRect();
+    const item = row.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
+    if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+  }, [isOpen, activeId, listboxId, searchQuery]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -93,24 +83,33 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
   if (prevIsOpen !== isOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
-      const selectedIdx = orderedVisibleOptions.findIndex((o) => o.value === normalizedValue);
+      const selectedIdx = filtered.findIndex((o) => o.value === normalizedValue);
       setActiveIndex(selectedIdx >= 0 ? selectedIdx : 0);
     } else {
       setSearchQuery('');
     }
   }
 
-  const maxVisibleIndex = Math.max(0, orderedVisibleOptions.length - 1);
+  const maxVisibleIndex = Math.max(0, filtered.length - 1);
   if (activeIndex > maxVisibleIndex) {
     setActiveIndex(maxVisibleIndex);
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return;
-    const timer = window.setTimeout(() => {
-      searchInputRef.current?.focus();
-    }, 10);
-    return () => window.clearTimeout(timer);
+    const panel = panelRef.current;
+    const trigger = triggerRef.current;
+    if (panel && trigger) {
+      const bounds = panel.getBoundingClientRect();
+      // Prefer opening above the field to moving the entire dashboard.
+      if (bounds.bottom > window.innerHeight && trigger.getBoundingClientRect().top > bounds.height + 80) {
+        panel.style.top = 'auto';
+        panel.style.bottom = 'calc(100% + 6px)';
+      } else {
+        panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      }
+    }
+    searchInputRef.current?.focus({ preventScroll: true });
   }, [isOpen]);
 
   const handleSelect = (opt: TimezoneOption) => {
@@ -140,7 +139,7 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setActiveIndex((prev) =>
-        orderedVisibleOptions.length === 0 ? 0 : (prev + 1) % orderedVisibleOptions.length
+        filtered.length === 0 ? 0 : (prev + 1) % filtered.length
       );
       return;
     }
@@ -148,15 +147,15 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActiveIndex((prev) =>
-        orderedVisibleOptions.length === 0
+        filtered.length === 0
           ? 0
-          : (prev - 1 + orderedVisibleOptions.length) % orderedVisibleOptions.length
+          : (prev - 1 + filtered.length) % filtered.length
       );
       return;
     }
 
-    if (event.key === 'Enter') {
-      const target = orderedVisibleOptions[activeIndex];
+    if (event.key === 'Enter' && event.target === searchInputRef.current) {
+      const target = filtered[activeIndex];
       if (target) {
         event.preventDefault();
         handleSelect(target);
@@ -194,8 +193,12 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
               key={opt.value}
               type="button"
               role="option"
+              id={`${listboxId}-${flatIdx}`}
+              tabIndex={-1}
+              aria-posinset={flatIdx + 1}
+              aria-setsize={filtered.length}
               aria-selected={isSelected}
-              onMouseEnter={() => setActiveIndex(flatIdx)}
+              onMouseMove={() => setActiveIndex(flatIdx)}
               onClick={() => handleSelect(opt)}
               style={{
                 width: '100%',
@@ -223,9 +226,8 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
                   style={{
                     fontSize: touchFriendly ? '0.84rem' : '0.82rem',
                     fontWeight: isSelected ? 700 : 500,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   {opt.label}
@@ -337,8 +339,10 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
 
       {isOpen && (
         <div
+          ref={panelRef}
           style={{
             position: 'absolute',
+            scrollMarginBlock: '12px',
             top: 'calc(100% + 6px)',
             left: 0,
             right: 0,
@@ -369,20 +373,24 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
               />
               <input
                 ref={searchInputRef}
+                role="combobox"
+                aria-expanded={isOpen}
+                aria-controls={listboxId}
+                aria-activedescendant={filtered.length ? activeId : undefined}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder="Cari kota, wilayah, kode, atau UTC (mis. Riyadh, WITA, UTC+9)..."
+                placeholder="Cari kota, zona waktu, atau UTC"
                 aria-label="Cari zona waktu seluruh dunia"
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
                 style={{
                   width: '100%',
-                  minHeight: touchFriendly ? '42px' : '36px',
+                  minHeight: touchFriendly ? '44px' : '36px',
                   padding: '0.45rem 2rem 0.45rem 2.15rem',
                   borderRadius: '0.45rem',
                   border: '1px solid var(--border-light)',
@@ -399,13 +407,14 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
                   aria-label="Hapus pencarian zona waktu"
                   onClick={() => {
                     setSearchQuery('');
+                    setActiveIndex(0);
                     searchInputRef.current?.focus();
                   }}
                   style={{
                     position: 'absolute',
                     right: '0.35rem',
-                    minWidth: '28px',
-                    minHeight: '28px',
+                    minWidth: touchFriendly ? '44px' : '28px',
+                    minHeight: touchFriendly ? '44px' : '28px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -422,16 +431,17 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
           </div>
 
           <div
+            key={page}
             id={listboxId}
             role="listbox"
             aria-label="Daftar zona waktu dunia"
             style={{
-              maxHeight: '310px',
+              maxHeight: 'min(310px, 42dvh)',
               overflowY: 'auto',
               overscrollBehavior: 'contain',
             }}
           >
-            {orderedVisibleOptions.length === 0 ? (
+            {filtered.length === 0 && !loading ? (
               <div
                 style={{
                   padding: '1.5rem 1rem',
@@ -444,15 +454,20 @@ export const SharedTimezonePicker: React.FC<SharedTimezonePickerProps> = ({
               </div>
             ) : (
               <>
-                {renderGroup('Indonesia & Populer', popularOptions, 0)}
+                {renderGroup('Indonesia & Populer', popularOptions, start)}
                 {renderGroup(
-                  `Seluruh Zona Waktu Dunia (${worldOptions.length})`,
+                  'Zona Waktu Dunia',
                   worldOptions,
-                  popularOptions.length
+                  start + popularOptions.length
                 )}
               </>
             )}
           </div>
+          <TimezonePager page={page} total={filtered.length} loading={loading}
+            onPage={next => {
+              setActiveIndex(next * ZONES_PER_PAGE);
+              searchInputRef.current?.focus({ preventScroll: true });
+            }} />
         </div>
       )}
     </div>

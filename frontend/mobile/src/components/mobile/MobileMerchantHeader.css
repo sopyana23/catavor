@@ -16,12 +16,26 @@
   padding-inline: 4px;
 }
 [data-merchant-header="menu"] .header-more-btn {
-  min-width: 44px;
-  min-height: 44px;
+  position: relative;
+  background: transparent;
+  border: none;
+}
+[data-merchant-header="menu"] .header-more-btn::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 10px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-light);
+}
+[data-merchant-header="menu"] .header-more-btn:is(:hover, :active, :focus-visible)::before {
+  background: var(--primary-glow);
+  border-color: var(--primary);
 }
 [data-merchant-header="menu"] .header-more-btn svg {
-  width: 20px;
-  height: 20px;
+  position: relative;
+  width: 17px;
+  height: 17px;
   stroke-width: 1.75;
 }
 .merchant-title-bar {
@@ -201,19 +215,6 @@
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-light);
 }
-.merchant-detail-context, .merchant-detail-context > * {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  gap: 6px;
-}
-.merchant-detail-context {
-  padding-inline: 16px;
-  justify-content: space-between;
-  color: var(--text-secondary);
-  font-size: .8rem;
-}
-.merchant-detail-context a { color: var(--primary); font-weight: 600; }
 .merchant-type-picker {
   display: flex;
   flex-direction: column;

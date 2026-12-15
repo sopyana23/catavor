@@ -385,7 +385,7 @@ export const TabletDimensionSheet: React.FC<TabletDimensionSheetProps> = ({
               borderRadius: '0.6rem',
               border: 'none',
               backgroundColor: 'var(--primary)',
-              color: '#ffffff',
+              color: 'var(--on-primary)',
               fontWeight: 800,
               fontSize: '0.8rem',
               cursor: 'pointer'

@@ -1,3 +1,4 @@
+import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
@@ -103,6 +104,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   onPlanChange,
   platformSettings: propSettings
 }) => {
+  const checkoutRoot = useCheckoutStart(true);
   const [availablePlans, setAvailablePlans] = useState<Array<Partial<DynamicSubscriptionPlan> & { code: string }>>(propPlans || []);
   const [prevPropPlans, setPrevPropPlans] = useState(propPlans);
   if (prevPropPlans !== propPlans) {
@@ -801,7 +803,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   }
 
   return (
-    <div style={{
+    <div ref={checkoutRoot} style={{
       minHeight: '100vh',
       backgroundColor: 'var(--bg-deep, #f8fafc)',
       color: 'var(--text-primary, #0f172a)',

@@ -2793,6 +2793,11 @@ export function applyStorefrontModularThemeToDocument(
 
   if (typeof document === 'undefined') return cfg;
   const targets = [document.documentElement, document.body].filter(Boolean) as HTMLElement[];
+  applyStorefrontThemeToElements(cfg, targets);
+  return cfg;
+}
+
+export function applyStorefrontThemeToElements(cfg: StorefrontThemeConfig, targets: HTMLElement[]) {
   const resolvedAccent = cfg.accent_color
     ? resolveAccessibleAccent(cfg.accent_color, cfg.palette)
     : null;
@@ -2857,8 +2862,6 @@ export function applyStorefrontModularThemeToDocument(
       }
     }
   }
-
-  return cfg;
 }
 
 export function readServerInjectedStoreThemeConfig(slug?: string | null): StorefrontThemeConfig | null {

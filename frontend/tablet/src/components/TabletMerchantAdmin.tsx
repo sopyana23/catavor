@@ -2596,7 +2596,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // =========================================================================
   // 5. SUBSCRIPTIONS & QUOTA STATE (core state declared above for early sync)
   // =========================================================================
-  const [isSubModalOpen, setIsSubModalOpen] = useState<boolean>(false);
+  const [isSubModalOpen, setIsSubModalOpen] = useState<boolean | 'pro_business'>(false);
   const [cancellingPendingOrderId, setCancellingPendingOrderId] = useState<number | null>(null);
   const [syncingOrderId, setSyncingOrderId] = useState<number | string | null>(null);
   const [tabletSyncFeedback, setTabletSyncFeedback] = useState<GatewaySyncFeedback | null>(null);
@@ -5745,7 +5745,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               }));
             }}
             showToast={showToast}
-            onOpenSubscriptionModal={() => setIsSubModalOpen(true)}
+            onOpenSubscriptionModal={plan => setIsSubModalOpen(plan ?? true)}
             onRefreshQuota={() => fetchQuota(true)}
             onViewPublicCatalog={onViewPublicCatalog}
             onUnauthorized={onUnauthorized}

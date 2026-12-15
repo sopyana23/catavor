@@ -1,3 +1,4 @@
+import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import React, { useState, useEffect, useRef } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
@@ -89,6 +90,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   onNavigateToLogin,
   platformSettings: propSettings
 }) => {
+  const checkoutRoot = useCheckoutStart(true);
   // 1. Dual-Form-Factor Viewport Detection (Tablet Mini < 880px vs Wide Tablet >= 880px)
   const [isMiniTablet, setIsMiniTablet] = useState<boolean>(() => {
     return typeof window !== 'undefined' ? window.innerWidth < 880 : false;
@@ -784,7 +786,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   const isAulaa = !isMaintenance && activeCheckoutFamily === 'gateway_aulaa';
 
   return (
-    <div style={{
+    <div ref={checkoutRoot} style={{
       minHeight: '100vh',
       backgroundColor: 'var(--bg-deep, #f8fafc)',
       color: 'var(--text-primary, #0f172a)',

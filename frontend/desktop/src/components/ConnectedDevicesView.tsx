@@ -524,25 +524,25 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
           }}
           style={{ position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby="desktop-revoke-single-title" onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '440px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.3)', backgroundColor: '#0f172a', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.8)' }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="desktop-revoke-single-title" onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '440px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.3)', background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: 'var(--shadow-lg)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f87171' }}>
+                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--status-danger-text)' }}>
                   <AlertTriangle size={20} />
                 </div>
                 <div>
-                  <h4 id="desktop-revoke-single-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
+                  <h4 id="desktop-revoke-single-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                     Cabut Sesi Perangkat?
                   </h4>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Konfirmasi Pengeluaran Akun</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Konfirmasi Pengeluaran Akun</span>
                 </div>
               </div>
-              <button type="button" aria-label="Tutup konfirmasi cabut sesi" onClick={() => setConfirmRevokeTarget(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.2rem' }}>
+              <button type="button" aria-label="Tutup konfirmasi cabut sesi" onClick={() => setConfirmRevokeTarget(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.2rem' }}>
                 <X size={18} />
               </button>
             </div>
 
-            <p style={{ fontSize: '0.84rem', color: '#cbd5e1', lineHeight: 1.6, margin: '0 0 1.25rem 0' }}>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 1.25rem 0' }}>
               Perangkat <strong>{confirmRevokeTarget.device_name}</strong> (IP: {confirmRevokeTarget.ip_address}) akan langsung dikeluarkan dari akun Anda. Sesi token di perangkat tersebut akan dibatalkan secara permanen.
             </p>
 
@@ -550,7 +550,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmRevokeTarget(null)}
-                style={{ padding: '0.55rem 1.15rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.6rem', backgroundColor: 'rgba(30, 41, 59, 0.85)', color: '#f1f5f9', border: '1px solid rgba(148, 163, 184, 0.35)', cursor: 'pointer' }}
+                style={{ padding: '0.55rem 1.15rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.6rem', backgroundColor: 'var(--btn-secondary-bg)', color: 'var(--btn-secondary-text)', border: '1px solid var(--btn-secondary-border)', cursor: 'pointer' }}
               >
                 Batal
               </button>
@@ -589,25 +589,25 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
           }}
           style={{ position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby="desktop-revoke-others-title" onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '460px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.35)', backgroundColor: '#0f172a', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.85)' }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="desktop-revoke-others-title" onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '460px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.35)', background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: 'var(--shadow-lg)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f87171' }}>
+                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--status-danger-text)' }}>
                   <AlertTriangle size={20} />
                 </div>
                 <div>
-                  <h4 id="desktop-revoke-others-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
+                  <h4 id="desktop-revoke-others-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                     Keluarkan Semua Perangkat Lain?
                   </h4>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Tindakan Pengamanan Akun Massal</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Tindakan Pengamanan Akun Massal</span>
                 </div>
               </div>
-              <button type="button" aria-label="Tutup konfirmasi keluarkan semua perangkat" onClick={() => setConfirmRevokeOthers(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.2rem' }}>
+              <button type="button" aria-label="Tutup konfirmasi keluarkan semua perangkat" onClick={() => setConfirmRevokeOthers(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.2rem' }}>
                 <X size={18} />
               </button>
             </div>
 
-            <p style={{ fontSize: '0.84rem', color: '#cbd5e1', lineHeight: 1.6, margin: '0 0 1.25rem 0' }}>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 1.25rem 0' }}>
               Seluruh perangkat dan browser lain yang saat ini sedang login dengan akun Anda akan langsung dikeluarkan seketika. Hanya sesi di browser saat ini yang akan tetap aktif.
             </p>
 
@@ -615,7 +615,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmRevokeOthers(false)}
-                style={{ padding: '0.55rem 1.15rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.6rem', backgroundColor: 'rgba(30, 41, 59, 0.85)', color: '#f1f5f9', border: '1px solid rgba(148, 163, 184, 0.35)', cursor: 'pointer' }}
+                style={{ padding: '0.55rem 1.15rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.6rem', backgroundColor: 'var(--btn-secondary-bg)', color: 'var(--btn-secondary-text)', border: '1px solid var(--btn-secondary-border)', cursor: 'pointer' }}
               >
                 Batal
               </button>

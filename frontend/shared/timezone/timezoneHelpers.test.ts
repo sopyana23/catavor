@@ -7,11 +7,29 @@ import {
   formatDateTimeInTimezone,
   getAllSupportedIANATimezones,
   normalizeIANATimezone,
+  prepareTimezoneOptions,
+  selectedTimezoneOption,
   resolveTimezoneOffset,
   resolveTimezoneShortLabel,
 } from './timezoneHelpers.ts';
 
 describe('timezoneHelpers', () => {
+  it('keeps the selected zone and browser zone available before the world index is ready', () => {
+    const ref = new Date('2026-07-01T00:00:00Z');
+    const initial = buildTimezoneSelectOptions('Pacific/Auckland', 'Asia/Riyadh', ref, true);
+    assert.equal(selectedTimezoneOption('WITA').value, 'Asia/Makassar');
+    assert.equal(initial[0].value, 'Pacific/Auckland');
+    assert.equal(initial[1].value, 'Asia/Riyadh');
+    assert.ok(initial.every(zone => zone.group === 'popular'));
+    const pending = prepareTimezoneOptions('Pacific/Auckland', 'Asia/Riyadh', ref);
+    let result = pending.next();
+    assert.equal(result.done, false);
+    while (!result.done) result = pending.next();
+    assert.deepEqual(result.value.slice(0, initial.length), initial);
+    assert.equal(new Set(result.value.map(zone => zone.value)).size, result.value.length);
+    assert.ok(filterTimezoneOptions(result.value, 'los angeles').some(zone => zone.value === 'America/Los_Angeles'));
+  });
+
   it('normalizes valid IANA timezones & Indonesian aliases safely', () => {
     assert.equal(normalizeIANATimezone(''), 'Asia/Jakarta');
     assert.equal(normalizeIANATimezone('Local'), 'Asia/Jakarta');

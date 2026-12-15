@@ -3670,7 +3670,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       {showSubscriptionModal && (
         <React.Suspense fallback={null}>
         <SubscriptionModal
-          isOpen={showSubscriptionModal}
+          isOpen={Boolean(showSubscriptionModal)}
+          initialPlan={showSubscriptionModal === 'pro_business' ? showSubscriptionModal : undefined}
           onClose={() => setShowSubscriptionModal(false)}
           currentQuota={storeQuota}
           plans={subscriptionPlans}

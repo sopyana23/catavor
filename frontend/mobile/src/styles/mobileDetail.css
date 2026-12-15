@@ -1,3 +1,99 @@
+.mobile-detail-summary {
+  padding: .875rem clamp(.75rem, 4vw, 1.125rem);
+  border-bottom: 1px solid var(--border-light);
+  overflow-wrap: anywhere;
+}
+
+.mobile-detail-price,
+.mobile-detail-promo,
+.mobile-detail-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem .5rem;
+}
+
+.mobile-detail-price strong {
+  font-size: clamp(1.25rem, 1rem + 1.45vw, 1.45rem);
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: -.02em;
+  color: var(--primary-strong, var(--primary));
+}
+
+.mobile-detail-promo {
+  gap: .375rem;
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.mobile-detail-promo > span {
+  border-radius: .3rem;
+  padding: .125rem .35rem;
+  font-size: .7rem;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--status-danger-text);
+  background: color-mix(in srgb, var(--status-danger-text) 9%, var(--bg-card));
+}
+
+.mobile-detail-summary .catavor-detail-title {
+  margin: .375rem 0 0;
+  font: 700 clamp(1.0625rem, .875rem + .85vw, 1.1875rem)/1.35 var(--font-heading);
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+.mobile-detail-scientific {
+  margin-top: .125rem;
+  font-size: .8125rem;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+.mobile-detail-meta {
+  gap: .375rem;
+  margin-top: .625rem;
+}
+
+.mobile-detail-meta :is(.catavor-detail-category-pill, .catavor-detail-tag) {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.35;
+  padding: .2rem .45rem;
+}
+
+.mobile-detail-meta :is(svg, .catavor-detail-tag__dot) { flex-shrink: 0; }
+
+/* Keep the tap area larger than the visible category label. */
+.mobile-detail-category-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  margin-block: -9px;
+  padding: 9px 0;
+  background: none;
+  border: none;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mobile-detail-category-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.mobile-detail-category-link:active { opacity: .8; }
+
 /* Catavor Rich Social Video Showcase Card */
 .catavor-video-card {
   position: relative;

@@ -1,8 +1,9 @@
+import { SharedPublicProductCard } from '../catalog/SharedPublicProductCard';
+import type { CatalogCardItemLike } from '../catalog/catalogCardHelpers';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
-  ArrowRight,
   ArrowUp,
   Check,
   CheckCircle2,
@@ -20,8 +21,6 @@ import {
   Save,
   ShieldCheck,
   SlidersHorizontal,
-  ShoppingBag,
-  Package,
   Smartphone,
   Sparkles,
   Square,
@@ -70,7 +69,7 @@ import {
   resolveAccessibleAccent,
   resolveCardRatioDisplayLabel,
   resolveCoverObjectPosition,
-  resolveEffectiveCardAspectCss,
+  applyStorefrontThemeToElements,
   resolveEffectiveCardHeightFactor,
   resolveEffectiveCardMinWidthPx,
   resolveEffectiveTopOrnament,
@@ -220,7 +219,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>(() =>
     formFactor === 'mobile' ? 'mobile' : 'desktop',
   );
-  const [hoveredPreviewIdx, setHoveredPreviewIdx] = useState<number | null>(null);
+
   const [localSaving, setLocalSaving] = useState(false);
   const [lastInspiration, setLastInspiration] = useState<RandomThemeInspirationResult | null>(null);
   const [inspirationHistory, setInspirationHistory] = useState<StorefrontThemeConfig[]>([]);
@@ -384,7 +383,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         : 'rgba(255,255,255,0.78)'
       : palette.bgCard;
 
-  const previewAspect = resolveEffectiveCardAspectCss(draft.card_ratio, draft.card_custom_ratio);
+
   const previewRatioLabel = resolveCardRatioDisplayLabel(draft.card_ratio, draft.card_custom_ratio);
   const effectiveCardSize: CardSizeId = draft.card_size || 'standard';
   const effectiveCustomWidth = sanitizeCardCustomWidth(draft.card_custom_width);
@@ -411,71 +410,11 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         ? '102px'
         : '74px';
 
-  const previewStatusBadgeStyle: React.CSSProperties =
-    effectiveBadgeStyle === 'ink' || (effectiveBadgeStyle === 'auto' && draft.surface_style === 'sketch')
-      ? {
-          backgroundColor: palette.bgCard,
-          color: palette.textPrimary,
-          border: `1.5px solid ${palette.textPrimary}`,
-          borderRadius: '5px',
-          boxShadow: `2px 2px 0px ${palette.textPrimary}`,
-          textTransform: 'uppercase',
-          letterSpacing: '0.04em',
-        }
-      : effectiveBadgeStyle === 'stamp' || (effectiveBadgeStyle === 'auto' && draft.surface_style === 'risograph')
-        ? {
-            backgroundColor: palette.bgCard,
-            color: previewPrimary,
-            border: `1.5px solid ${previewPrimary}`,
-            outline: `1px dashed ${previewPrimary}`,
-            outlineOffset: '-2.5px',
-            borderRadius: '3px',
-            transform: 'rotate(-1.5deg)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em',
-          }
-        : effectiveBadgeStyle === 'minimal'
-          ? {
-              backgroundColor: palette.bgCard,
-              color: palette.textPrimary,
-              border: `1px solid ${palette.borderLight}`,
-              borderRadius: '6px',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
-            }
-          : {
-              backgroundColor: '#047857',
-              color: '#ffffff',
-              border: '1px solid rgba(255,255,255,0.22)',
-              borderRadius: effectiveBadgeStyle === 'pill' ? '999px' : '5px',
-            };
-
-  const previewResolvedCardRadius =
-    effectiveCardRadius === 'sharp'
-      ? '4px'
-      : effectiveCardRadius === 'soft'
-        ? '10px'
-        : effectiveCardRadius === 'rounded'
-          ? '20px'
-          : effectiveCardRadius === 'organic'
-            ? '20px 12px 22px 13px / 13px 22px 12px 20px'
-            : previewRadius;
-
-  const previewResolvedCardShadow =
-    effectiveCardElevation === 'flat'
-      ? 'none'
-      : effectiveCardElevation === 'soft'
-        ? palette.isDark
-          ? '0 12px 26px rgba(0,0,0,0.46)'
-          : '0 12px 26px -8px rgba(15,23,42,0.16)'
-        : effectiveCardElevation === 'offset'
-          ? `4px 4px 0px ${previewPrimary}`
-          : previewShadow;
-
   const previewGridGapCss =
     effectiveGridGap === 'tight' ? '0.4rem' : effectiveGridGap === 'airy' ? '0.95rem' : '0.65rem';
 
   const isHorizontalPreview = effectiveOrientation === 'horizontal';
-  const isCenteredCardPreview = !isHorizontalPreview && effectiveCardAlign === 'center';
+
   const isMobilePreviewViewport = previewViewport === 'mobile';
   const isSimulatedPhoneFrame = isMobilePreviewViewport && !isMobile;
 
@@ -488,23 +427,15 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const isMicroPreview =
     previewGridLayout.miniatureTier === 'micro' ||
     (isSimulatedPhoneFrame && previewColumns >= 2);
-  const isCompactPreview =
-    previewGridLayout.miniatureTier === 'compact' ||
-    (isSimulatedPhoneFrame && !isMicroPreview) ||
-    (isMobile && previewColumns >= 2 && !isMicroPreview);
-  const isUltraDensePreview = previewColumns >= 5 || (isHorizontalPreview && previewColumns >= 3);
-
-  const [livePreviewProducts, setLivePreviewProducts] = useState<
-    Array<{ tag: string; name: string; shortName: string; spec: string; price: string; shortPrice: string; imageUrl?: string }>
-  >([]);
+  const cleanSlug = (storeSlug || '').trim();
+  const [catalog, setCatalog] = useState<{ slug: string; items: CatalogCardItemLike[] }>();
+  const livePreviewProducts = catalog?.slug === cleanSlug ? catalog.items : [];
+  const bindPreviewGrid = React.useCallback((node: HTMLDivElement | null) => {
+    if (node) applyStorefrontThemeToElements(draft, [node]);
+  }, [draft]);
 
   useEffect(() => {
-    const cleanSlug = (storeSlug || '').trim();
-    if (!cleanSlug) {
-      setLivePreviewProducts([]);
-      return;
-    }
-    let cancelled = false;
+    if (!cleanSlug) return;
     const controller = new AbortController();
     fetch(`/api/u/${encodeURIComponent(cleanSlug)}/products?limit=6&scope=preview`, {
       credentials: 'include',
@@ -513,54 +444,22 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (cancelled) return;
-        const rows: any[] = Array.isArray(json?.data) ? json.data : Array.isArray(json?.products) ? json.products : [];
-        if (rows.length === 0) {
-          setLivePreviewProducts([]);
-          return;
-        }
-        const mapped = rows.slice(0, 6).map((p: any) => {
-          const name = String(p?.name || 'Produk Katalog').trim();
-          const numPrice = Number(p?.price || 0);
-          const priceStr = numPrice > 0 ? `Rp ${numPrice.toLocaleString('id-ID')}` : 'Hubungi Penjual';
-          const shortPrice =
-            numPrice >= 1_000_000
-              ? `${(numPrice / 1_000_000).toFixed(numPrice % 1_000_000 === 0 ? 0 : 1)}jt`
-              : numPrice >= 1_000
-                ? `${Math.round(numPrice / 1_000)}rb`
-                : numPrice > 0
-                  ? `${numPrice}`
-                  : 'Tanya';
-          const catLabel = String(p?.category_name || p?.category?.name || p?.class_name || 'Tersedia').trim();
-          const tag = p?.is_featured ? 'UNGGULAN' : p?.compare_at_price && Number(p.compare_at_price) > numPrice ? 'PROMO' : 'AKTIF';
-          const img = String(p?.image_url || p?.gallery_images?.[0]?.image_url || '').trim();
-          return {
-            tag,
-            name,
-            shortName: name.length > 14 ? `${name.slice(0, 14)}...` : name,
-            spec: catLabel,
-            price: priceStr,
-            shortPrice,
-            imageUrl: img || undefined,
-          };
-        });
-        setLivePreviewProducts(mapped);
+        if (controller.signal.aborted) return;
+        const rows = Array.isArray(json?.data) ? json.data : Array.isArray(json?.products) ? json.products : [];
+        setCatalog({ slug: cleanSlug, items: rows.slice(0, 6) });
       })
       .catch(() => {
-        if (!cancelled) setLivePreviewProducts([]);
+        if (!controller.signal.aborted) setCatalog({ slug: cleanSlug, items: [] });
       });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [storeSlug]);
+    return () => controller.abort();
+  }, [cleanSlug]);
 
-  const PREVIEW_SAMPLE_CATALOG: Array<{ tag: string; name: string; shortName: string; spec: string; price: string; shortPrice: string; imageUrl?: string }> = [
-    { tag: 'CONTOH • TERBARU', name: 'Contoh Produk Edisi Utama', shortName: 'Contoh 1', spec: 'Ilustrasi Preview • Kualitas Pilihan', price: 'Rp 185.000', shortPrice: '185rb' },
-    { tag: 'CONTOH • UNGGULAN', name: 'Contoh Paket Signature', shortName: 'Contoh 2', spec: 'Ilustrasi Preview • Siap Kirim', price: 'Rp 320.000', shortPrice: '320rb' },
-    { tag: 'CONTOH • POPULER', name: 'Contoh Edisi Artisan', shortName: 'Contoh 3', spec: 'Ilustrasi Preview • Tersedia', price: 'Rp 245.000', shortPrice: '245rb' },
-    { tag: 'CONTOH • PILIHAN', name: 'Contoh Seri Klasik', shortName: 'Contoh 4', spec: 'Ilustrasi Preview • Dikemas Rapi', price: 'Rp 195.000', shortPrice: '195rb' },
-    { tag: 'CONTOH • LIMITED', name: 'Contoh Karya Musim Ini', shortName: 'Contoh 5', spec: 'Ilustrasi Preview • Eksklusif', price: 'Rp 275.000', shortPrice: '275rb' },
+  const PREVIEW_SAMPLE_CATALOG: CatalogCardItemLike[] = [
+    { id: -1, name: 'Kemeja linen lengan panjang', class: 'Pakaian', price: 185000 },
+    { id: -2, name: 'Tas kanvas', class: 'Aksesori', price: 120000, compare_at_price: 150000 },
+    { id: -3, name: 'Sepatu kulit', class: 'Alas kaki', price: 245000 },
+    { id: -4, name: 'Topi katun', class: 'Aksesori', price: 95000 },
+    { id: -5, name: 'Jaket denim', class: 'Pakaian', price: 275000 },
   ];
   const isUsingSampleProducts = livePreviewProducts.length === 0;
   const previewSourceItems = isUsingSampleProducts ? PREVIEW_SAMPLE_CATALOG : livePreviewProducts;
@@ -1178,36 +1077,18 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: isSimulatedPhoneFrame ? '100%' : undefined,
-              padding: isSimulatedPhoneFrame ? '0.26rem 0.55rem' : '0.36rem 0.72rem',
-              borderRadius: previewBtnRadius,
-              backgroundColor: previewPrimary,
-              color: previewOnPrimary,
-              border:
-                draft.surface_style === 'risograph' || draft.surface_style === 'sketch' || draft.surface_style === 'crayon' || draft.surface_style === 'notebook-tab'
-                  ? `1.5px solid ${palette.textPrimary}`
-                  : undefined,
-              borderBottomWidth: draft.surface_style === 'notebook-tab' ? '3px' : undefined,
-              outline: draft.surface_style === 'risograph' ? `1px dashed ${previewOnPrimary}` : undefined,
-              outlineOffset: draft.surface_style === 'risograph' ? '-3px' : undefined,
-              boxShadow:
-                draft.surface_style === 'risograph' || draft.surface_style === 'sketch' || draft.surface_style === 'crayon'
-                  ? `2px 2px 0px ${palette.textPrimary}`
-                  : undefined,
-              fontSize: isSimulatedPhoneFrame ? '0.6rem' : '0.68rem',
-              fontWeight: 700,
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              boxSizing: 'border-box' as const,
-            }}
-          >
-            Hubungi Penjual
-          </div>
+          {!isMobilePreviewViewport && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', fontSize: '0.68rem', fontWeight: 700 }}>
+              {hasWhatsApp && (
+                <span style={{ padding: '6px 10px', borderRadius: previewBtnRadius, background: previewPrimary, color: previewOnPrimary }}>
+                  Hubungi Penjual
+                </span>
+              )}
+              <span style={{ padding: '6px 10px', borderRadius: previewBtnRadius, border: '1px solid ' + palette.borderLight, color: palette.textPrimary }}>
+                Tentang Kami
+              </span>
+            </div>
+          )}
         </div>
         </div>
 
@@ -1281,12 +1162,21 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
         {/* Mini Product Cards Grid (Shows Width Scale + Ratio + Orientation + Fit + Radius + Elevation + Gap + Align + Motion live) */}
         <div
+          ref={bindPreviewGrid}
+          inert
           data-preview-cards-grid="true"
           data-preview-columns={String(previewColumns)}
           data-preview-orientation={effectiveOrientation}
           data-preview-image-fit={effectiveImageFit}
           data-preview-viewport-frame={isSimulatedPhoneFrame ? 'phone' : 'full'}
           style={{
+            '--bg-card': palette.bgCard,
+            '--bg-deep': palette.bgDeep,
+            '--text-primary': palette.textPrimary,
+            '--text-secondary': palette.textSecondary,
+            '--border-light': palette.borderLight,
+            ...(!resolvedAccent && { '--primary': previewPrimary, '--primary-glow': previewGlow, '--on-primary': previewOnPrimary }),
+            zoom: isMicroPreview ? 0.55 : isMobile ? 0.72 : 0.8,
             display: 'grid',
             gridTemplateColumns: previewGridColumnsCss,
             gap: isMicroPreview
@@ -1302,397 +1192,13 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                     ? '0.72rem'
                     : '0.52rem'
                 : previewGridGapCss,
-          }}
+          } as React.CSSProperties}
         >
-          {previewSampleItems.map((item, idx) => {
-            const isHovered = hoveredPreviewIdx === idx;
-            const resolvedMotion =
-              effectiveCardMotion === 'auto'
-                ? draft.surface_style === 'crayon' || draft.surface_style === 'sketch'
-                  ? 'playful'
-                  : 'lift'
-                : effectiveCardMotion;
-            const cardHoverTransform = !isHovered
-              ? 'none'
-              : resolvedMotion === 'playful'
-                ? `translateY(-4px) rotate(${idx % 2 === 0 ? '-1.1deg' : '1.1deg'})`
-                : resolvedMotion === 'lift'
-                  ? 'translateY(-3px)'
-                  : 'none';
-            const mediaHoverScale = isHovered && resolvedMotion === 'zoom' ? 'scale(1.12)' : 'scale(1)';
-            const horizMediaWidth =
-              previewColumns >= 3
-                ? '36%'
-                : previewColumns === 2
-                  ? effectiveCardSize === 'large'
-                    ? '40%'
-                    : '35%'
-                  : effectiveCardSize === 'large'
-                    ? '38%'
-                    : '34%';
-
-            return (
-            <div
-              key={idx}
-              onMouseEnter={() => setHoveredPreviewIdx(idx)}
-              onMouseLeave={() => setHoveredPreviewIdx((prev) => (prev === idx ? null : prev))}
-              style={{
-                backgroundColor: previewCardBg,
-                border: previewCardBorder,
-                borderRadius: previewResolvedCardRadius,
-                boxShadow:
-                  effectiveCardElevation === 'auto' && draft.surface_style === 'crayon'
-                    ? `4px 4px 0px ${idx % 2 === 0 ? '#e0314b' : '#2563eb'}`
-                    : previewResolvedCardShadow,
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: isHorizontalPreview ? 'row' : 'column',
-                alignItems: isHorizontalPreview ? 'stretch' : undefined,
-                minWidth: 0,
-                transform: cardHoverTransform,
-                transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
-              }}
-            >
-              <div data-studio-media=""
-                style={{
-                  width: isHorizontalPreview
-                    ? horizMediaWidth
-                    : effectiveImageFit === 'framed'
-                      ? isMicroPreview
-                        ? 'calc(100% - 0.36rem)'
-                        : 'calc(100% - 0.7rem)'
-                      : '100%',
-                  minWidth: isHorizontalPreview && previewColumns === 1 && !isSimulatedPhoneFrame ? '82px' : undefined,
-                  maxWidth: isHorizontalPreview
-                    ? isSimulatedPhoneFrame
-                      ? '76px'
-                      : previewColumns === 1
-                        ? '122px'
-                        : previewColumns === 2
-                          ? '78px'
-                          : '48px'
-                    : undefined,
-                  aspectRatio: isHorizontalPreview
-                    ? `1 / ${Math.max(0.75, Math.min(1.25, effectiveHeightFactor))}`
-                    : previewAspect,
-                  margin:
-                    effectiveImageFit === 'framed'
-                      ? isHorizontalPreview
-                        ? isMicroPreview
-                          ? '0.18rem 0 0.18rem 0.18rem'
-                          : '0.28rem 0 0.28rem 0.28rem'
-                        : isMicroPreview
-                          ? '0.18rem 0.18rem 0'
-                          : '0.35rem 0.35rem 0'
-                      : undefined,
-                  borderRadius: effectiveImageFit === 'framed' ? (isMicroPreview ? '4px' : '7px') : undefined,
-                  border: effectiveImageFit === 'framed' ? `1px solid ${palette.borderLight}` : undefined,
-                  background:
-                    effectiveImageFit === 'contain'
-                      ? palette.bgDeep
-                      : `linear-gradient(145deg, ${palette.bgCardHover} 0%, ${palette.bgDeep} 100%)`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  position: 'relative',
-                  flexShrink: 0,
-                  overflow: 'hidden',
-                }}
-              >
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.name}
-                    loading="lazy"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: effectiveImageFit === 'contain' ? 'contain' : 'cover',
-                      transform: mediaHoverScale,
-                      transition: 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
-                      display: 'block',
-                    }}
-                  />
-                ) : MobileEditor ? (
-                  idx % 2 === 0
-                    ? <ShoppingBag size={34} strokeWidth={1.5} color={previewPrimary} aria-hidden="true" />
-                    : <Package size={34} strokeWidth={1.5} color={previewPrimary} aria-hidden="true" />
-                ) : (
-                  <div
-                    style={{
-                      width: effectiveImageFit === 'contain' ? '56%' : '44%',
-                      aspectRatio: '1 / 1',
-                      maxHeight: effectiveImageFit === 'contain' ? '64%' : '54%',
-                      borderRadius:
-                        effectiveCardRadius === 'sharp' || draft.surface_style === 'sharp'
-                          ? '3px'
-                          : effectiveImageFit === 'contain'
-                            ? '8px'
-                            : '999px',
-                      border: `1px solid ${previewPrimary}`,
-                      opacity: effectiveImageFit === 'contain' ? 0.65 : 0.45,
-                      backgroundColor: previewGlow,
-                      transform: mediaHoverScale,
-                      transition: 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
-                    }}
-                  />
-                )}
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: isMicroPreview ? '4px' : isCompactPreview ? '5px' : '7px',
-                    left: isMicroPreview ? '4px' : isCompactPreview ? '5px' : '7px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: isUltraDensePreview ? '0px' : '3px',
-                    fontSize: isMicroPreview ? '0.38rem' : isCompactPreview ? '0.44rem' : '0.48rem',
-                    fontWeight: 800,
-                    padding: isUltraDensePreview ? '2px' : isMicroPreview ? '1px 3px' : '1.5px 5px',
-                    lineHeight: 1.15,
-                    ...previewStatusBadgeStyle,
-                  }}
-                >
-                  <span
-                    style={{
-                      width: isMicroPreview ? '3.5px' : '4px',
-                      height: isMicroPreview ? '3.5px' : '4px',
-                      borderRadius: '999px',
-                      backgroundColor:
-                        effectiveBadgeStyle === 'ink' ||
-                        effectiveBadgeStyle === 'stamp' ||
-                        effectiveBadgeStyle === 'minimal' ||
-                        (effectiveBadgeStyle === 'auto' &&
-                          (draft.surface_style === 'sketch' || draft.surface_style === 'risograph'))
-                          ? previewPrimary
-                          : '#ffffff',
-                    }}
-                  />
-                  {!isUltraDensePreview && <span>Ready</span>}
-                </span>
-                {!isUltraDensePreview && (
-                  <span
-                    style={{
-                      position: 'absolute',
-                      bottom: isMicroPreview ? '4px' : '6px',
-                      right: isMicroPreview ? '4px' : '6px',
-                      fontSize: isMicroPreview ? '0.42rem' : isCompactPreview ? '0.46rem' : '0.52rem',
-                      fontWeight: 700,
-                      color: palette.textSecondary,
-                      backgroundColor: palette.bgCard,
-                      border: `1px solid ${palette.borderLight}`,
-                      padding: isMicroPreview ? '0.5px 3px' : '1px 4px',
-                      borderRadius: '4px',
-                    }}
-                  >
-                    {previewRatioLabel}
-                  </span>
-                )}
-              </div>
-              <div data-studio-caption=""
-                style={{
-                  padding: isMicroPreview
-                    ? isHorizontalPreview
-                      ? '0.26rem 0.3rem'
-                      : '0.28rem 0.32rem'
-                    : isCompactPreview
-                      ? '0.42rem 0.46rem'
-                      : '0.6rem 0.65rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: isHorizontalPreview ? 'space-between' : undefined,
-                  alignItems: isCenteredCardPreview ? 'center' : undefined,
-                  textAlign: isCenteredCardPreview ? 'center' : 'left',
-                  gap: isMicroPreview ? '0.14rem' : '0.24rem',
-                  minWidth: 0,
-                  flex: 1,
-                }}
-              >
-                {!isUltraDensePreview && (
-                  <span
-                    style={{
-                      alignSelf: isCenteredCardPreview ? 'center' : 'flex-start',
-                      fontSize: isMicroPreview ? '0.42rem' : isCompactPreview ? '0.48rem' : '0.54rem',
-                      fontWeight: 700,
-                      letterSpacing:
-                        draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
-                          ? '0.06em'
-                          : '0.02em',
-                      textTransform: 'uppercase',
-                      color: previewPrimary,
-                      backgroundColor: previewGlow,
-                      border:
-                        draft.surface_style === 'sketch'
-                          ? `1px dashed ${previewPrimary}`
-                          : draft.surface_style === 'crayon' || draft.surface_style === 'risograph'
-                            ? `1.5px solid ${palette.textPrimary}`
-                            : draft.surface_style === 'notebook-tab'
-                              ? `1px solid ${previewPrimary}`
-                              : `1px solid ${palette.borderLight}`,
-                      borderLeftWidth: draft.surface_style === 'notebook-tab' ? '3px' : undefined,
-                      borderBottomStyle: draft.surface_style === 'notebook-tab' ? 'dashed' : undefined,
-                      boxShadow: draft.surface_style === 'risograph' ? `2px 2px 0px ${previewPrimary}` : undefined,
-                      borderRadius:
-                        draft.surface_style === 'hairline' || draft.surface_style === 'sharp' || draft.surface_style === 'risograph'
-                          ? '3px'
-                          : draft.surface_style === 'sketch'
-                            ? '12px 3px 14px 4px'
-                            : draft.surface_style === 'notebook-tab'
-                              ? '6px 6px 2px 2px'
-                              : '999px',
-                      padding: isMicroPreview ? '0.06rem 0.24rem' : '0.1rem 0.36rem',
-                      maxWidth: '100%',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {item.tag}
-                  </span>
-                )}
-                <div data-studio-product=""
-                  style={{
-                    fontFamily: fontDef.headingFamily,
-                    fontSize: isMicroPreview
-                      ? '0.54rem'
-                      : isCompactPreview
-                        ? '0.64rem'
-                        : isSerifHeading
-                          ? '0.88rem'
-                          : '0.76rem',
-                    fontWeight: isSerifHeading ? 600 : 700,
-                    lineHeight: 1.2,
-                    color: palette.textPrimary,
-                    ...(isMicroPreview
-                      ? {
-                          whiteSpace: 'nowrap' as const,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          maxWidth: '100%',
-                        }
-                      : isCompactPreview
-                        ? {
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical' as const,
-                            overflow: 'hidden',
-                          }
-                        : {}),
-                  }}
-                >
-                  {isMicroPreview ? item.shortName : item.name}
-                </div>
-                {draft.card_density !== 'clean' && !isMicroPreview && (
-                  <div data-studio-spec=""
-                    style={{
-                      fontSize: isCompactPreview ? '0.52rem' : '0.6rem',
-                      color: palette.textSecondary,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      maxWidth: '100%',
-                    }}
-                  >
-                    {item.spec}
-                  </div>
-                )}
-                <div
-                  style={{
-                    marginTop: isMicroPreview ? '0.1rem' : '0.2rem',
-                    paddingTop:
-                      draft.card_density === 'clean'
-                        ? '0.06rem'
-                        : isMicroPreview
-                          ? '0.16rem'
-                          : '0.32rem',
-                    borderTop: draft.card_density === 'clean' ? 'none' : `1px solid ${palette.borderLight}`,
-                    display: 'flex',
-                    flexDirection:
-                      effectiveCardCta === 'full' || isCenteredCardPreview ? 'column' : 'row',
-                    alignItems:
-                      effectiveCardCta === 'full'
-                        ? isCenteredCardPreview
-                          ? 'center'
-                          : 'stretch'
-                        : 'center',
-                    justifyContent: isCenteredCardPreview ? 'center' : 'space-between',
-                    gap: isMicroPreview ? '0.16rem' : '0.3rem',
-                    width: '100%',
-                  }}
-                >
-                  <div style={{ textAlign: isCenteredCardPreview ? 'center' : 'left', minWidth: 0 }}>
-                    {draft.card_density === 'detailed' && !isMicroPreview && (
-                      <div style={{ fontSize: '0.5rem', color: palette.textSecondary, textTransform: 'uppercase' }}>
-                        Harga
-                      </div>
-                    )}
-                    <div
-                      style={{
-                        fontSize: isMicroPreview ? '0.52rem' : isCompactPreview ? '0.63rem' : '0.76rem',
-                        fontWeight: 700,
-                        color: previewPrimary,
-                        fontVariantNumeric: 'tabular-nums',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {isUltraDensePreview ? item.shortPrice : item.price}
-                    </div>
-                  </div>
-                  {effectiveCardCta !== 'hidden' && (
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.18rem',
-                        width:
-                          effectiveCardCta === 'full'
-                            ? '100%'
-                            : effectiveCardCta === 'icon' || isMicroPreview || isCompactPreview
-                              ? isMicroPreview
-                                ? '16px'
-                                : '20px'
-                              : undefined,
-                        height:
-                          effectiveCardCta === 'icon' || (effectiveCardCta !== 'full' && (isMicroPreview || isCompactPreview))
-                            ? isMicroPreview
-                              ? '16px'
-                              : '20px'
-                            : undefined,
-                        fontSize: isMicroPreview ? '0.46rem' : '0.58rem',
-                        fontWeight: 700,
-                        color: previewPrimary,
-                        backgroundColor: effectiveCardCta === 'full' ? previewGlow : 'transparent',
-                        border: `1px solid ${palette.borderLight}`,
-                        borderRadius:
-                          effectiveCardCta === 'icon' || (effectiveCardCta !== 'full' && (isMicroPreview || isCompactPreview))
-                            ? '999px'
-                            : previewBtnRadius,
-                        padding:
-                          effectiveCardCta === 'icon' || (effectiveCardCta !== 'full' && (isMicroPreview || isCompactPreview))
-                            ? 0
-                            : effectiveCardCta === 'full'
-                              ? isMicroPreview
-                                ? '0.12rem 0.25rem'
-                                : '0.2rem 0.45rem'
-                              : '0.14rem 0.4rem',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {effectiveCardCta === 'icon' || (effectiveCardCta !== 'full' && (isMicroPreview || isCompactPreview)) ? (
-                        <ArrowRight size={isMicroPreview ? 8 : 9} />
-                      ) : (
-                        <>
-                          <span>Detail</span>
-                          <ArrowRight size={isMicroPreview ? 8 : 10} />
-                        </>
-                      )}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-            );
-          })}
+          {previewSampleItems.map(item => (
+            <SharedPublicProductCard key={item.id} item={item} variant="catalog"
+              formatPrice={value => 'Rp ' + value.toLocaleString('id-ID')}
+              onSelect={() => {}} />
+          ))}
         </div>
           </>
         )}

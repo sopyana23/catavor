@@ -811,7 +811,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                   value={csatComment}
                                                   onChange={(e) => setCsatComment(e.target.value)}
                                                   placeholder="Komentar singkat (opsional)..."
-                                                  className="search-input"
+                                                  className="search-input mobile-field"
                                                   style={{ flex: 1, fontSize: '0.78rem', padding: '0.45rem 0.65rem' }}
                                                 />
                                                 <button

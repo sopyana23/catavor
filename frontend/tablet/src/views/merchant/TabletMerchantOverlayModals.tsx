@@ -235,7 +235,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 <div style={{
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.55rem',
-                  backgroundColor: 'var(--bg-deep)',
+                  overflowWrap: 'anywhere', backgroundColor: 'var(--bg-deep)',
                   border: '1px solid var(--border-light)',
                   color: 'var(--text-secondary)',
                   fontSize: '0.88rem',
@@ -246,12 +246,12 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                <label htmlFor="tablet-rename-master-input" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                   Nama Baru Kategori *
                 </label>
                 <input
                   type="text"
-                  aria-label="Nama baru kategori"
+                  id="tablet-rename-master-input" aria-label="Nama baru kategori"
                   placeholder="Masukkan nama baru kategori..."
                   value={renameMasterModalData.newValue}
                   onChange={(e) => setRenameMasterModalData({ ...renameMasterModalData, newValue: e.target.value })}
@@ -274,10 +274,10 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                     padding: '0.65rem 0.85rem',
                     borderRadius: '0.55rem',
                     backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
+                    border: '1px solid var(--text-muted)',
                     color: 'var(--text-primary)',
                     fontSize: '0.9rem',
-                    outline: 'none'
+                    outlineColor: 'var(--primary)'
                   }}
                 />
               </div>
@@ -286,13 +286,13 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
               <div style={{
                 padding: '0.75rem 0.95rem',
                 borderRadius: '0.65rem',
-                backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                border: '1px solid rgba(59, 130, 246, 0.22)',
+                backgroundColor: 'var(--primary-soft)',
+                border: '1px solid var(--btn-secondary-border)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '0.65rem'
               }}>
-                <Info size={16} color="#3b82f6" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <Info size={16} color="var(--primary-strong)" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                   Perubahan nama kategori ini akan otomatis disinkronkan ke seluruh item katalog yang menggunakan kategori ini secara aman.
                 </span>
@@ -340,7 +340,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   borderRadius: '0.55rem',
                   border: 'none',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary)',
                   fontWeight: 700,
                   fontSize: '0.85rem',
                   cursor: (saving || !renameMasterModalData.newValue.trim() || renameMasterModalData.newValue.trim() === renameMasterModalData.oldValue) ? 'not-allowed' : 'pointer',
@@ -406,7 +406,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   height: '36px',
                   borderRadius: '0.5rem',
                   backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                  color: '#ef4444',
+                  color: 'var(--status-danger-text)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
@@ -414,7 +414,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   <Trash2 size={18} />
                 </div>
                 <div>
-                  <h3 id="tablet-delete-master-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#ef4444' }}>
+                  <h3 id="tablet-delete-master-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--status-danger-text)' }}>
                     Konfirmasi Hapus Kategori
                   </h3>
                   <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
@@ -479,7 +479,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 alignItems: 'flex-start',
                 gap: '0.65rem'
               }}>
-                <AlertCircle size={16} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <AlertCircle size={16} color="var(--status-danger-text)" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                   Tindakan ini tidak dapat dibatalkan. Kategori lama akan dihapus permanen dari daftar etalase toko Anda.
                 </span>
@@ -543,7 +543,8 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
       {Boolean(isSubModalOpen) && (
 <React.Suspense fallback={null}>
 <TabletSubscriptionModal
-        isOpen={isSubModalOpen}
+        isOpen={Boolean(isSubModalOpen)}
+        initialPlan={isSubModalOpen === 'pro_business' ? isSubModalOpen : undefined}
         onClose={() => setIsSubModalOpen(false)}
         token={token}
         storeSlug={storeSlug}
@@ -914,7 +915,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   borderRadius: '0.6rem',
                   border: 'none',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary)',
                   fontSize: '0.85rem',
                   fontWeight: 800,
                   cursor: createStoreLoading || createStoreSlugChecking || (createStoreSlugStatus !== null && !createStoreSlugStatus.available) ? 'not-allowed' : 'pointer',
@@ -1040,7 +1041,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                       justifyContent: 'center',
                       flexShrink: 0
                     }}>
-                      <FileSpreadsheet size={15} style={{ color: '#10b981' }} />
+                      <FileSpreadsheet size={15} style={{ color: 'var(--status-success-text)' }} />
                     </div>
                     <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                       Format CSV (Microsoft Excel)
@@ -1060,7 +1061,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                     padding: '0.55rem 1.15rem',
                     borderRadius: '0.65rem',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary)',
                     border: 'none',
                     fontWeight: 700,
                     fontSize: '0.82rem',
@@ -1124,7 +1125,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                     padding: '0.55rem 1.15rem',
                     borderRadius: '0.65rem',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary)',
                     border: 'none',
                     fontWeight: 700,
                     fontSize: '0.82rem',
@@ -1234,7 +1235,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   height: '40px',
                   borderRadius: '10px',
                   backgroundColor: 'rgba(239, 68, 68, 0.14)',
-                  color: '#ef4444',
+                  color: 'var(--status-danger-text)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

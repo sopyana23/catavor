@@ -397,7 +397,7 @@ export const VideoPreviewInput: React.FC<{
           <Video size={13} style={{ color: 'var(--primary)' }} />
           <span>Dukungan Video Multi-Platform</span>
         </div>
-        <div style={{ color: 'var(--text-secondary)', fontSize: '0.69rem' }}>
+        <div className="item-hint" style={{ color: 'var(--text-secondary)', fontSize: '0.69rem' }}>
           Mendukung tautan resmi dari <strong>YouTube</strong>, <strong>TikTok</strong> (tautan aplikasi seluler maupun browser desktop), <strong>Instagram Reels</strong>, <strong>Facebook</strong>, dan <strong>X (Twitter)</strong>. Video akan tampil sebagai kartu showcase interaktif yang siap ditonton calon pembeli.
         </div>
       </div>

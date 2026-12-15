@@ -119,7 +119,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                   justifyContent: 'center',
                   flexShrink: 0,
                   backgroundColor: isQuotaExceeded ? 'rgba(239, 68, 68, 0.12)' : (targetActive ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)'),
-                  color: isQuotaExceeded ? '#ef4444' : (targetActive ? '#10b981' : '#f59e0b')
+                  color: isQuotaExceeded ? 'var(--status-danger-text)' : (targetActive ? 'var(--status-success-text)' : 'var(--status-warning-text)')
                 }}>
                   {isQuotaExceeded ? <AlertTriangle size={24} /> : (targetActive ? <CheckCircle2 size={24} /> : <Archive size={24} />)}
                 </div>
@@ -194,7 +194,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                       const slug = getStoreSlug();
                       if (slug) window.history.pushState({}, '', `/${slug}/admin/subscription`);
                     }}
-                    style={{ padding: '0.45rem 1.15rem', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                    style={{ background: 'var(--primary)', color: 'var(--on-primary)', padding: '0.45rem 1.15rem', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                   >
                     <Sparkles size={14} style={{ flexShrink: 0 }} />
                     <span>Lihat Paket Langganan</span>
@@ -206,8 +206,9 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                     style={{ 
                       padding: '0.45rem 1.15rem', 
                       fontSize: '0.82rem',
-                      backgroundColor: targetActive ? 'var(--primary)' : '#d97706',
-                      borderColor: targetActive ? 'var(--primary)' : '#d97706',
+                      background: targetActive ? 'var(--primary)' : '#92400e',
+                      color: targetActive ? 'var(--on-primary)' : '#fff',
+                      borderColor: targetActive ? 'var(--primary)' : '#92400e',
                       boxShadow: targetActive ? '0 2px 10px var(--primary-glow)' : '0 2px 10px rgba(217, 119, 6, 0.3)'
                     }}
                     onClick={() => {
@@ -265,7 +266,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                 justifyContent: 'center',
                 flexShrink: 0,
                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                color: '#ef4444'
+                color: 'var(--status-danger-text)'
               }}>
                 <Trash2 size={24} />
               </div>
@@ -309,7 +310,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                 style={{ 
                   padding: '0.45rem 1.15rem', 
                   fontSize: '0.82rem',
-                  backgroundColor: '#b91c1c',
+                  background: '#b91c1c',
                   borderColor: '#b91c1c',
                   color: '#ffffff',
                   boxShadow: '0 2px 10px rgba(185, 28, 28, 0.35)',
@@ -341,7 +342,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
             <button type="button" aria-label="Tutup dialog hapus opsi master" className="modal-close-btn" onClick={() => setDeleteMasterModalData(null)}>
               <X size={18} />
             </button>
-            <h3 id="desktop-delete-master-title" style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--danger)' }}>
+            <h3 id="desktop-delete-master-title" style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--status-danger-text)' }}>
               Konfirmasi Hapus Opsi Master
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem', lineHeight: '1.4' }}>
@@ -377,7 +378,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
               <button 
                 type="button" 
                 className="btn-primary"
-                style={{ backgroundColor: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff' }}
+                style={{ background: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff' }}
                 onClick={async () => {
                   const { field, value, selectedReplacement } = deleteMasterModalData;
                   setDeleteMasterModalData(null); // Close modal
@@ -494,8 +495,8 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                   height: '44px',
                   width: '100%',
                   borderRadius: '0.75rem',
-                  backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  background: 'var(--primary)',
+                  color: 'var(--on-primary)',
                   fontWeight: 600,
                   fontSize: '0.9rem',
                   border: 'none',
@@ -525,7 +526,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                     borderRadius: '0.75rem',
                     backgroundColor: 'rgba(239, 68, 68, 0.08)',
                     border: '1px solid rgba(239, 68, 68, 0.25)',
-                    color: '#ef4444',
+                    color: 'var(--status-danger-text)',
                     fontWeight: 600,
                     fontSize: '0.84rem',
                     cursor: 'pointer',
@@ -580,31 +581,31 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
       )}
 {renameMasterModalData && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setRenameMasterModalData(null)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="desktop-rename-master-title" className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '480px', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '1.25rem' }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="desktop-rename-master-title" className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '480px', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: 'var(--shadow-lg)' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Edit3 size={20} style={{ color: 'var(--primary)' }} />
-                <span id="desktop-rename-master-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
+                <span id="desktop-rename-master-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Ubah Nama {renameMasterModalData.fieldLabel}
                 </span>
               </div>
-              <button type="button" aria-label="Tutup dialog ubah nama" onClick={() => setRenameMasterModalData(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={18} /></button>
+              <button type="button" aria-label="Tutup dialog ubah nama" onClick={() => setRenameMasterModalData(null)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={18} /></button>
             </div>
 
             <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '0.4rem' }}>
+              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '0.4rem' }}>
                 Nama Saat Ini:
               </label>
-              <div style={{ padding: '0.5rem 0.75rem', borderRadius: '0.5rem', backgroundColor: 'rgba(255,255,255,0.05)', color: '#e2e8f0', fontSize: '0.88rem', fontWeight: 600, marginBottom: '1rem', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ padding: '0.5rem 0.75rem', borderRadius: '0.5rem', overflowWrap: 'anywhere', backgroundColor: 'var(--bg-inset)', color: 'var(--text-primary)', fontSize: '0.88rem', fontWeight: 600, marginBottom: '1rem', border: '1px solid var(--border-light)' }}>
                 {renameMasterModalData.oldValue}
               </div>
 
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#ffffff', display: 'block', marginBottom: '0.4rem' }}>
+              <label htmlFor="desktop-rename-master-input" style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                 Nama Baru:
               </label>
               <input 
                 type="text" 
-                aria-label="Nama baru opsi master"
+                id="desktop-rename-master-input" aria-label="Nama baru opsi master"
                 className="form-input" 
                 placeholder="Masukkan nama baru..." 
                 value={renameMasterModalData.newValue} 
@@ -616,13 +617,13 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                   }
                 }}
                 autoFocus
-                style={{ width: '100%', padding: '0.65rem 0.85rem', fontSize: '0.9rem', borderRadius: '0.6rem' }}
+                style={{ width: '100%', borderColor: 'var(--text-muted)', padding: '0.65rem 0.85rem', fontSize: '0.9rem', borderRadius: '0.6rem' }}
               />
             </div>
 
-            <div style={{ padding: '0.75rem', borderRadius: '0.6rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', marginBottom: '1.25rem', display: 'flex', gap: '0.5rem' }}>
-              <Info size={16} style={{ color: '#60a5fa', flexShrink: 0, marginTop: '2px' }} />
-              <span style={{ fontSize: '0.75rem', color: '#93c5fd', lineHeight: 1.4 }}>
+            <div style={{ padding: '0.75rem', borderRadius: '0.6rem', backgroundColor: 'var(--primary-soft)', border: '1px solid var(--btn-secondary-border)', marginBottom: '1.25rem', display: 'flex', gap: '0.5rem' }}>
+              <Info size={16} style={{ color: 'var(--primary-strong)', flexShrink: 0, marginTop: '2px' }} />
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-primary)', lineHeight: 1.4 }}>
                 Perubahan nama ini akan otomatis disinkronkan ke seluruh item katalog yang menggunakan opsi ini secara aman.
               </span>
             </div>
@@ -636,7 +637,7 @@ export const DesktopAdminConfirmModals: React.FC<DesktopAdminConfirmModalsProps>
                 className="btn-primary" 
                 disabled={crudLoading || !renameMasterModalData.newValue.trim()} 
                 onClick={() => handleRenameMasterOption(renameMasterModalData.field, renameMasterModalData.oldValue, renameMasterModalData.newValue)}
-                style={{ padding: '0.55rem 1.25rem', fontSize: '0.82rem', fontWeight: 800 }}
+                style={{ background: 'var(--primary)', color: 'var(--on-primary)', padding: '0.55rem 1.25rem', fontSize: '0.82rem', fontWeight: 800 }}
               >
                 {crudLoading ? 'Menyimpan...' : 'Simpan Nama Baru'}
               </button>

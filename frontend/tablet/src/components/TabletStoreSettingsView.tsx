@@ -819,7 +819,7 @@ export interface TabletStoreSettingsViewProps {
   quota: StoreQuotaData | null;
   onThemeChange?: (theme: string, themeConfig?: Record<string, unknown> | null) => void;
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
-  onOpenSubscriptionModal: () => void;
+  onOpenSubscriptionModal: (plan?: 'pro_business') => void;
   onRefreshQuota?: () => Promise<void> | void;
   onViewPublicCatalog?: () => void;
   onUnauthorized?: () => void;
@@ -1625,7 +1625,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           }
           showToast={(msg, type) => showToast(msg, type === 'error' ? 'error' : 'success')}
           onRefreshQuota={onRefreshQuota || (() => {})}
-          onOpenUpgrade={onOpenSubscriptionModal}
+          onOpenUpgrade={() => onOpenSubscriptionModal('pro_business')}
         />
       )}
 
@@ -1642,7 +1642,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                 planCode={quota?.plan?.code}
                 planName={quota?.plan?.name}
                 hasVerifiedBadge={quota?.plan?.has_verified_badge}
-                onOpenPlans={onOpenSubscriptionModal}
+                onOpenPlans={() => onOpenSubscriptionModal()}
               />
 
               <div data-field-key="settings_store_title">

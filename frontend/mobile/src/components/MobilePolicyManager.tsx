@@ -1029,6 +1029,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                       <input
                         type="text"
+                        className="mobile-field"
                         value={art.number}
                         onChange={(e) => handleUpdateArticle(aIdx, 'number', e.target.value)}
                         style={{
@@ -1191,6 +1192,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                           <Check size={14} strokeWidth={1.75} style={{ color: '#10b981', flexShrink: 0 }} />
                           <input
                             type="text"
+                            className="mobile-field"
                             value={hl}
                             onChange={(e) => handleUpdateHighlight(aIdx, hlIdx, e.target.value)}
                             style={{

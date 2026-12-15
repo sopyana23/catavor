@@ -72,7 +72,10 @@ export function resolveTimezoneOffset(
   tz?: string | null,
   dateRef: Date = new Date()
 ): { offsetMinutes: number; offsetLabel: string } {
-  const norm = normalizeIANATimezone(tz);
+  return offsetForZone(normalizeIANATimezone(tz), dateRef);
+}
+
+function offsetForZone(norm: string, dateRef: Date) {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: norm,
@@ -199,8 +202,9 @@ function makeWorldwideOption(
   group: 'popular' | 'world',
   dateRef: Date
 ): TimezoneOption {
-  const { offsetMinutes, offsetLabel } = resolveTimezoneOffset(ianaValue, dateRef);
-  const shortLabel = seed?.shortLabel || resolveTimezoneShortLabel(ianaValue, dateRef);
+  // Catalog entries come from Intl or a normalized, pinned IANA identifier.
+  const { offsetMinutes, offsetLabel } = offsetForZone(ianaValue, dateRef);
+  const shortLabel = seed?.shortLabel || shortLabelForZone(ianaValue, dateRef);
   const prettyZone = ianaValue === 'UTC' ? 'UTC — Waktu Universal Terkoordinasi' : ianaValue.replace(/_/g, ' ').replace(/\//g, ' / ');
   const label = seed ? seed.label : `${prettyZone} (${offsetLabel})`;
   return {
@@ -217,11 +221,11 @@ function makeWorldwideOption(
 
 let cachedWorldCatalog: { bucket: number; popular: TimezoneOption[]; world: TimezoneOption[] } | null = null;
 
-function getBaseCatalog(dateRef?: Date): { popular: TimezoneOption[]; world: TimezoneOption[] } {
+function* getBaseCatalog(dateRef?: Date, popularOnly = false) {
   const effectiveDate = dateRef || new Date();
   const currentBucket = Math.floor(Date.now() / (15 * 60 * 1000));
   if (!dateRef && cachedWorldCatalog && cachedWorldCatalog.bucket === currentBucket) {
-    return cachedWorldCatalog;
+    return popularOnly ? { popular: cachedWorldCatalog.popular, world: [] } : cachedWorldCatalog;
   }
 
   const seen = new Set<string>();
@@ -235,11 +239,13 @@ function getBaseCatalog(dateRef?: Date): { popular: TimezoneOption[]; world: Tim
   }
 
   const world: TimezoneOption[] = [];
+  if (popularOnly) return { popular, world };
   for (const tz of getAllSupportedIANATimezones()) {
     const key = tz.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     world.push(makeWorldwideOption(tz, undefined, 'world', effectiveDate));
+    yield;
   }
 
   world.sort((a, b) => {
@@ -255,12 +261,13 @@ function getBaseCatalog(dateRef?: Date): { popular: TimezoneOption[]; world: Tim
   return { popular, world };
 }
 
-export function buildTimezoneSelectOptions(
+export function* prepareTimezoneOptions(
   currentTz?: string | null,
   browserTz?: string | null,
-  dateRef?: Date
-): TimezoneOption[] {
-  const { popular: basePopular, world: baseWorld } = getBaseCatalog(dateRef);
+  dateRef?: Date,
+  popularOnly = false
+): Generator<void, TimezoneOption[]> {
+  const { popular: basePopular, world: baseWorld } = yield* getBaseCatalog(dateRef, popularOnly);
   const effectiveDate = dateRef || new Date();
   const curatedMap = new Map<string, CuratedTimezoneSeed>(
     CURATED_TIMEZONE_OPTIONS.map((item) => [item.value.toLowerCase(), item])
@@ -289,6 +296,23 @@ export function buildTimezoneSelectOptions(
   return [...pinned, ...basePopular, ...remainingWorld];
 }
 
+export function buildTimezoneSelectOptions(
+  currentTz?: string | null,
+  browserTz?: string | null,
+  dateRef?: Date,
+  popularOnly = false
+): TimezoneOption[] {
+  const catalog = prepareTimezoneOptions(currentTz, browserTz, dateRef, popularOnly);
+  let result = catalog.next();
+  while (!result.done) result = catalog.next();
+  return result.value;
+}
+
+export function selectedTimezoneOption(value: string): TimezoneOption {
+  const zone = normalizeIANATimezone(value);
+  return makeWorldwideOption(zone, CURATED_TIMEZONE_OPTIONS.find(o => o.value === zone), 'popular', new Date());
+}
+
 export function filterTimezoneOptions(options: TimezoneOption[], query: string): TimezoneOption[] {
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) return options;
@@ -297,7 +321,10 @@ export function filterTimezoneOptions(options: TimezoneOption[], query: string):
 }
 
 export function resolveTimezoneShortLabel(tz?: string | null, dateRef: Date = new Date()): string {
-  const norm = normalizeIANATimezone(tz);
+  return shortLabelForZone(normalizeIANATimezone(tz), dateRef);
+}
+
+function shortLabelForZone(norm: string, dateRef: Date) {
   if (norm === 'Asia/Jakarta' || norm === 'Asia/Pontianak') return 'WIB';
   if (norm === 'Asia/Makassar' || norm === 'Asia/Ujung_Pandang') return 'WITA';
   if (norm === 'Asia/Jayapura') return 'WIT';

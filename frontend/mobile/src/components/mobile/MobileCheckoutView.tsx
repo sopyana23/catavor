@@ -1,3 +1,4 @@
+import { useCheckoutStart } from '../../../../shared/navigation/useCheckoutStart';
 import { hasRegistrationCheckoutDraft } from '../../../../shared/navigation/portalTabRoute';
 import { ArrowLeft, Sparkles, AlertTriangle, Check, ShieldAlert, Loader2, CheckCircle2, LogIn, ArrowRight, Zap, Upload, Send, HelpCircle, MessageCircle, Mail, CheckCircle } from 'lucide-react';
 import { resolvePlanPricing } from '../../../../shared/subscription/planHelpers';
@@ -20,6 +21,7 @@ export interface MobileCheckoutViewProps {
 }
 
 export const MobileCheckoutView: React.FC<MobileCheckoutViewProps> = ({ ctx }) => {
+  const checkoutRoot = useCheckoutStart(true);
   const {
     appliedCoupon,
     aulaaGatewayReady,
@@ -140,7 +142,7 @@ export const MobileCheckoutView: React.FC<MobileCheckoutViewProps> = ({ ctx }) =
           )}
 
           {portalTab === 'checkout' && hasRegistrationCheckoutDraft(registerForm) && (
-            <div style={{ width: '100%', padding: '1.25rem clamp(0.75rem, 3.5vw, 1rem) 3rem clamp(0.75rem, 3.5vw, 1rem)', maxWidth: '460px', margin: '0 auto', boxSizing: 'border-box', animation: 'fadeIn 0.3s ease-in-out' }}>
+            <div ref={checkoutRoot} style={{ width: '100%', padding: '1.25rem clamp(0.75rem, 3.5vw, 1rem) 3rem clamp(0.75rem, 3.5vw, 1rem)', maxWidth: '460px', margin: '0 auto', boxSizing: 'border-box', animation: 'fadeIn 0.3s ease-in-out' }}>
               {/* Top Navigation & Smart Back Bar */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.85rem' }}>
                 <button

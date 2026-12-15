@@ -1,3 +1,4 @@
+import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
@@ -95,6 +96,7 @@ export interface StoreQuotaData {
 
 export interface TabletSubscriptionModalProps {
   isOpen: boolean;
+  initialPlan?: 'pro_business';
   onClose: () => void;
   token: string;
   storeSlug: string;
@@ -110,6 +112,7 @@ export interface TabletSubscriptionModalProps {
 
 export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = ({
   isOpen,
+  initialPlan,
   onClose,
   token,
   storeSlug,
@@ -185,6 +188,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
   
   // Checkout & Payment step
   const [checkoutStep, setCheckoutStep] = useState<'plan_select' | 'payment_detail' | 'downgrade_confirm'>('plan_select');
+  const checkoutRoot = useCheckoutStart(isOpen && checkoutStep === 'payment_detail', true);
   const [selectedTargetPlan, setSelectedTargetPlan] = useState<SubscriptionPlanData | null>(null);
   const [internalLoading, setInternalLoading] = useState<boolean>(false);
   const [paymentMethod, setPaymentMethod] = useState<ManualMethodId>('qris');
@@ -405,10 +409,11 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       void fetchPlatformSettings();
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
-        const planParam = params.get('plan');
+        const planParam = initialPlan || params.get('plan');
         if (!openContextRef.current.hasActivePendingOrder && planParam && (planParam === 'pro_starter' || planParam === 'pro_business')) {
           setSelectedPlanCode(planParam);
           setCheckoutStep('payment_detail');
+          if (!params.has('plan')) return;
           const url = new URL(window.location.href);
           url.searchParams.delete('plan');
           window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
@@ -418,11 +423,11 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     return () => {
       cancelled = true;
     };
-  }, [isOpen, fetchPlans, fetchPlatformSettings]);
+  }, [isOpen, initialPlan, fetchPlans, fetchPlatformSettings]);
 
   // LIFO Back button interception for nested checkout / downgrade steps (AGENTS.md Rule 2)
   useModalBackHandler({
-    isOpen: isOpen && checkoutStep !== 'plan_select',
+    isOpen: isOpen && checkoutStep !== 'plan_select' && !(initialPlan && checkoutStep === 'payment_detail'),
     onClose: () => setCheckoutStep('plan_select'),
     modalId: 'tablet-subscription-substep'
   });
@@ -900,8 +905,8 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
             {checkoutStep !== 'plan_select' && (
               <button
                 type="button"
-                aria-label="Kembali ke pilihan paket"
-                onClick={() => setCheckoutStep('plan_select')}
+                aria-label={initialPlan ? 'Kembali' : 'Kembali ke pilihan paket'}
+                onClick={initialPlan && checkoutStep === 'payment_detail' ? onClose : () => setCheckoutStep('plan_select')}
                 style={{
                   minHeight: '44px',
                   minWidth: '44px',
@@ -953,7 +958,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         </div>
 
         {/* Modal Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem 1.75rem' }}>
+        <div ref={checkoutRoot} style={{ flex: 1, overflowY: 'auto', padding: '1.5rem 1.75rem' }}>
           {checkoutStep === 'plan_select' ? (
             <div>
               {hasActivePendingOrder && (

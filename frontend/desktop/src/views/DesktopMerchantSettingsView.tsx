@@ -1117,7 +1117,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                           authFetch={authFetch}
                           showToast={showToast}
                           onRefreshQuota={fetchMyQuota}
-                          onOpenUpgrade={() => setShowSubscriptionModal(true)}
+                          onOpenUpgrade={() => setShowSubscriptionModal('pro_business')}
                         />
                       </div>
                       <DesktopCustomDomainGuidePanel

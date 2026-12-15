@@ -306,7 +306,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   <button
                     type="button"
                     className="btn-primary"
-                    style={{ flex: 1, minHeight: '44px', backgroundColor: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
+                    style={{ flex: 1, minHeight: '44px', background: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
                     onClick={async () => {
                       const deleted = await handleFaunaDelete(faunaToDelete.id)
                       if (deleted) {
@@ -404,7 +404,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                       <button
                         type="button"
                         className="btn-primary"
-                        style={{ flex: 1, minHeight: '44px', backgroundColor: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
+                        style={{ flex: 1, minHeight: '44px', background: '#b91c1c', borderColor: '#b91c1c', color: '#ffffff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
                     onClick={async () => {
                       const { field, value, selectedReplacement } = deleteMasterModalData;
                       setDeleteMasterModalData(null); // Close modal
@@ -735,9 +735,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               overflow: 'visible',
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
-              borderTop: '1px solid rgba(255,255,255,0.15)',
-              background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)',
-              boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.75)',
+              borderTop: '1px solid var(--border-light)',
+              background: 'var(--bg-card)', color: 'var(--text-primary)',
+              boxShadow: 'var(--shadow-lg)',
               paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
               transform: `translateY(${adminSheetDragY}px)`,
               transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -752,21 +752,21 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 right: 0,
                 bottom: '-64px',
                 height: '65px',
-                backgroundColor: '#090e1a',
+                backgroundColor: 'var(--bg-card)',
                 pointerEvents: 'none'
               }}
             />
             <div
               data-sheet-drag-handle="true"
               {...createAdminSheetDragHandlers(() => !crudLoading && setRenameMasterModalData(null))}
-              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.1)', userSelect: 'none' }}
+              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.85rem 1.25rem', borderBottom: '1px solid var(--border-light)', userSelect: 'none' }}
             >
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.7rem' }}>
-                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'rgba(255,255,255,0.22)' }} />
+                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'var(--text-muted)', opacity: 0.65 }} />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Edit3 size={18} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff' }}>
+                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Ubah Nama {renameMasterModalData.fieldLabel}
                 </span>
               </div>
@@ -774,14 +774,14 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 
             <div style={{ padding: '1rem 1.25rem 0 1.25rem' }}>
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '0.3rem' }}>
+                <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
                   Nama Saat Ini:
                 </label>
-                <div style={{ padding: '0.45rem 0.65rem', borderRadius: '0.45rem', backgroundColor: 'rgba(255,255,255,0.05)', color: '#e2e8f0', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.85rem', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div style={{ padding: '0.45rem 0.65rem', borderRadius: '0.45rem', overflowWrap: 'anywhere', backgroundColor: 'var(--bg-inset)', color: 'var(--text-primary)', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.85rem', border: '1px solid var(--border-light)' }}>
                   {renameMasterModalData.oldValue}
                 </div>
 
-                <label htmlFor="mobile-rename-master-input" style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ffffff', display: 'block', marginBottom: '0.3rem' }}>
+                <label htmlFor="mobile-rename-master-input" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.3rem' }}>
                   Nama Baru:
                 </label>
                 <input
@@ -799,13 +799,13 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     }
                   }}
                   autoFocus
-                  style={{ width: '100%', minHeight: '44px', padding: '0.55rem 0.75rem', fontSize: '0.85rem', borderRadius: '0.5rem' }}
+                  style={{ width: '100%', minHeight: '44px', borderColor: 'var(--text-muted)', padding: '0.55rem 0.75rem', fontSize: '0.85rem', borderRadius: '0.5rem' }}
                 />
               </div>
 
-              <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', marginBottom: '1rem', display: 'flex', gap: '0.45rem' }}>
-                <Info size={15} style={{ color: '#60a5fa', flexShrink: 0, marginTop: '2px' }} />
-                <span style={{ fontSize: '0.72rem', color: '#93c5fd', lineHeight: 1.35 }}>
+              <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: 'var(--primary-soft)', border: '1px solid var(--btn-secondary-border)', marginBottom: '1rem', display: 'flex', gap: '0.45rem' }}>
+                <Info size={15} style={{ color: 'var(--primary-strong)', flexShrink: 0, marginTop: '2px' }} />
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-primary)', lineHeight: 1.35 }}>
                   Otomatis disinkronkan ke seluruh item katalog yang memakai opsi ini.
                 </span>
               </div>
@@ -819,7 +819,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   className="btn-primary"
                   disabled={crudLoading || !renameMasterModalData.newValue.trim()}
                   onClick={() => handleRenameMasterOption(renameMasterModalData.field, renameMasterModalData.oldValue, renameMasterModalData.newValue)}
-                  style={{ flex: 1.4, minHeight: '44px', padding: '0.55rem 1rem', fontSize: '0.82rem', fontWeight: 800 }}
+                  style={{ background: 'var(--primary)', color: 'var(--on-primary)', flex: 1.4, minHeight: '44px', padding: '0.55rem 1rem', fontSize: '0.82rem', fontWeight: 800 }}
                 >
                   {crudLoading ? 'Menyimpan...' : 'Simpan Nama Baru'}
                 </button>
@@ -853,9 +853,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               overflow: 'visible',
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
-              borderTop: '1px solid rgba(255,255,255,0.15)',
-              background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)',
-              boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.75)',
+              borderTop: '1px solid var(--border-light)',
+              background: 'var(--bg-card)', color: 'var(--text-primary)',
+              boxShadow: 'var(--shadow-lg)',
               paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
               transform: `translateY(${adminSheetDragY}px)`,
               transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -870,38 +870,38 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 right: 0,
                 bottom: '-64px',
                 height: '65px',
-                backgroundColor: '#090e1a',
+                backgroundColor: 'var(--bg-card)',
                 pointerEvents: 'none'
               }}
             />
             <div
               data-sheet-drag-handle="true"
               {...createAdminSheetDragHandlers(() => !crudLoading && setPresetModalData(null))}
-              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.1)', userSelect: 'none' }}
+              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.85rem 1.25rem', borderBottom: '1px solid var(--border-light)', userSelect: 'none' }}
             >
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.7rem' }}>
-                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'rgba(255,255,255,0.22)' }} />
+                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'var(--text-muted)', opacity: 0.65 }} />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Sparkles size={18} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff' }}>
+                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Terapkan Template {presetModalData.title}
                 </span>
               </div>
             </div>
 
             <div style={{ padding: '1rem 1.25rem 0 1.25rem' }}>
-              <p style={{ fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '0.85rem', lineHeight: 1.4 }}>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.85rem', lineHeight: 1.4 }}>
                 Template ini akan menyusun ulang opsi kategori katalog bawaan sesuai standar <strong>{presetModalData.title}</strong>:
               </p>
 
               <div style={{ marginBottom: '1rem' }}>
-                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '0.35rem' }}>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
                   Kategori yang Akan Dimuat:
                 </span>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                   {presetModalData.sampleCategories.map((cat: any, idx: any) => (
-                    <span key={idx} style={{ fontSize: '0.72rem', padding: '0.25rem 0.5rem', borderRadius: '5px', backgroundColor: 'rgba(255,255,255,0.06)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    <span key={idx} style={{ fontSize: '0.72rem', padding: '0.25rem 0.5rem', borderRadius: '5px', overflowWrap: 'anywhere', backgroundColor: 'var(--bg-inset)', color: 'var(--text-primary)', border: '1px solid var(--border-light)' }}>
                       {cat}
                     </span>
                   ))}
@@ -909,8 +909,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               </div>
 
               <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', marginBottom: '1rem', display: 'flex', gap: '0.45rem' }}>
-                <CheckCircle2 size={15} style={{ color: '#34d399', flexShrink: 0, marginTop: '2px' }} />
-                <span style={{ fontSize: '0.72rem', color: '#6ee7b7', lineHeight: 1.35 }}>
+                <CheckCircle2 size={15} style={{ color: 'var(--status-success-text)', flexShrink: 0, marginTop: '2px' }} />
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-primary)', lineHeight: 1.35 }}>
                   Item katalog Anda tetap aman &amp; tidak akan terhapus.
                 </span>
               </div>
@@ -924,7 +924,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   className="btn-primary"
                   disabled={crudLoading}
                   onClick={() => handleApplyPreset(presetModalData.key)}
-                  style={{ flex: 1.4, minHeight: '44px', padding: '0.55rem 1rem', fontSize: '0.82rem', fontWeight: 800 }}
+                  style={{ background: 'var(--primary)', color: 'var(--on-primary)', flex: 1.4, minHeight: '44px', padding: '0.55rem 1rem', fontSize: '0.82rem', fontWeight: 800 }}
                 >
                   {crudLoading ? 'Menerapkan...' : 'Terapkan Template Ini'}
                 </button>
@@ -2127,7 +2127,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   fontSize: '0.84rem',
                   fontWeight: 800,
                   borderRadius: '0.75rem',
-                  backgroundColor: '#b91c1c',
+                  background: '#b91c1c',
                   border: '1px solid #b91c1c',
                   color: '#ffffff',
                   cursor: isSubmittingReport ? 'not-allowed' : 'pointer',

@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.tsx'
 import '../../shared/theme/editorialStorefrontThemes.css'
 import '../../shared/theme/modularStorefrontEngine.css'
+import './mobileForms.css'
 
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 

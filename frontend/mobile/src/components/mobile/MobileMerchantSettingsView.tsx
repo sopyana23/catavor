@@ -1,5 +1,6 @@
+import { MasterCategoryList } from '../../../../shared/catalog/MasterCategoryList';
 import { MobileThemeEditor } from './MobileThemeEditor';
-import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, Upload, Plus, Trash2, Edit3, Info, User, Smartphone, FolderMinus } from 'lucide-react';
+import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, Upload, Plus, Trash2, Info, User, Smartphone, FolderMinus } from 'lucide-react';
 import { SharedThemeStudioPanel, type ThemeStudioFocusRequest } from '../../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutSummaryCard } from '../../../../shared/theme/SharedAboutPagePreview';
 import { SharedStoreCoverField } from '../../../../shared/theme/SharedStoreCoverField';
@@ -10,14 +11,15 @@ import { getClientSessionMarker, markClientSessionActive, COOKIE_SESSION_MARKER 
 import { GoogleStepUpReauthCard } from '../../../../shared/auth/GoogleStepUpReauthCard';
 import { exportAuditLogsFile, MERCHANT_AUDIT_CATEGORIES, formatAuditShortDateTimeWIB } from '../../../../shared/audit/auditHelpers';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
-import { MobileCustomSelect } from '../MobileCustomSelect';
-import { DEFAULT_TIMEZONE, buildTimezoneSelectOptions, detectBrowserTimezone } from '../../../../shared/timezone/timezoneHelpers';
+import { MobileCustomSelect, MobileOptionList, type MobileOptionListProps } from '../MobileCustomSelect';
+import { filterTimezoneOptions, selectedTimezoneOption, type TimezoneOption } from '../../../../shared/timezone/timezoneHelpers';
+import { TimezonePager } from '../../../../shared/timezone/TimezonePager';
+import { useTimezoneOptions, ZONES_PER_PAGE } from '../../../../shared/timezone/useTimezoneOptions';
 import { WhatsAppContactsManager, OperationalHoursBuilder } from './MobileStoreSettingsBuilders';
 import { renderSocialIcon } from '../../utils/mobileStoreIcons';
 import { LazyRichTextarea as RichTextarea } from '../LazyRichTextarea';
-import { SOCIAL_MEDIA_OPTIONS, ABOUT_ICONS_OPTIONS, DEFAULT_MASTER_CATEGORIES, type ItemCategoryType } from '../../utils/mobileAppConstants';
+import { SOCIAL_MEDIA_OPTIONS, ABOUT_ICONS_OPTIONS, type ItemCategoryType } from '../../utils/mobileAppConstants';
 import { API_BASE } from '../../utils/apiClient';
-import { appendViewParam } from '../../utils/authSync';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { VerifiedBadgeStatusCard } from '../../../../shared/subscription/VerifiedBadgeStatusCard';
 import React from 'react';
@@ -28,6 +30,56 @@ const MFASettingsView = React.lazy(() => import('../MFASettingsView').then((m) =
 const ConnectedDevicesView = React.lazy(() => import('../ConnectedDevicesView').then((m) => ({ default: m.ConnectedDevicesView })));
 const DangerZoneSettingsView = React.lazy(() => import('../DangerZoneSettingsView').then((m) => ({ default: m.DangerZoneSettingsView })));
 const MobilePoliciesView = React.lazy(() => import('../MobilePoliciesView').then((m) => ({ default: m.MobilePoliciesView })));
+
+function mobileZone(opt: TimezoneOption) {
+  return {
+    value: opt.value,
+    label: opt.label,
+    description: `${opt.value} • ${opt.offsetLabel}`,
+    badge: opt.shortLabel,
+  };
+}
+
+// Mounted only while the sheet is visible. Search the full index before slicing.
+function MobileTimezoneList(props: MobileOptionListProps) {
+  const { options, loading } = useTimezoneOptions(true, props.value);
+  const [page, setPage] = React.useState(0);
+  const matches = React.useMemo(() => filterTimezoneOptions(options, props.searchQuery), [options, props.searchQuery]);
+  const start = page * ZONES_PER_PAGE;
+  return (
+    <>
+      <MobileOptionList
+        {...props}
+        page={page}
+        loading={loading}
+        options={matches.slice(start, start + ZONES_PER_PAGE).map(mobileZone)}
+        padding="0.5rem 1.25rem"
+        onSearchChange={query => {
+          setPage(0);
+          props.onSearchChange(query);
+        }}
+      />
+      <TimezonePager total={matches.length} page={page} onPage={setPage} loading={loading} />
+    </>
+  );
+}
+
+function MobileTimezoneSelect({ value, onChange }: { value: string; onChange: (zone: string) => void }) {
+  const selected = React.useMemo(() => mobileZone(selectedTimezoneOption(value)), [value]);
+  return (
+    <MobileCustomSelect
+      title="Zona Waktu Toko"
+      subtitle="Acuan waktu untuk grafik kunjungan, pergantian hari, dan ekspor laporan."
+      icon={<Globe size={18} style={{ color: 'var(--primary)' }} />}
+      value={selected.value}
+      onChange={onChange}
+      searchable
+      searchPlaceholder="Cari kota atau zona waktu"
+      options={[selected]}
+      OptionList={MobileTimezoneList}
+    />
+  );
+}
 
 export interface MobileMerchantSettingsViewProps {
   ctx: Record<string, any>;
@@ -53,7 +105,6 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
     backupPasswordLoading,
     backupPasswordSuccess,
     createAdminSheetDragHandlers,
-    faunas,
     fetchActivityLogs,
     fetchMyQuota,
     getCategoryOptionsForType,
@@ -203,7 +254,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
         </div>
       </div>
 
-      <form noValidate onSubmit={handleProfileUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <form noValidate onSubmit={handleProfileUpdate} className="mobile-field-stack">
         <div className="form-group" data-field-key="profile_name">
           <label htmlFor="mobile-profile-name" className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Nama Lengkap Pengelola *</label>
           <input
@@ -1051,7 +1102,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
                                           {/* SUB-TAB 1: PROFIL & IDENTITAS UTAMA */}
                                           {mobileSettingsTab === 'general' && (
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                            <div className="mobile-field-stack">
                                               <VerifiedBadgeStatusCard
                                                 compact
                                                 planCode={storeQuota?.plan?.code || settings?.plan}
@@ -1279,21 +1330,9 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   <Globe size={14} style={{ color: 'var(--primary)' }} />
                                                   <span>Zona Waktu Pelaporan &amp; Analitik</span>
                                                 </label>
-                                                <MobileCustomSelect
-                                                  title="Zona Waktu Toko"
-                                                  subtitle="Dipakai untuk grafik kunjungan 24 jam, batas ganti hari, & ekspor laporan"
-                                                  icon={<Globe size={18} style={{ color: 'var(--primary)' }} />}
-                                                  value={settingsForm.timezone || DEFAULT_TIMEZONE}
-                                                  onChange={(val) => setSettingsForm({ ...settingsForm, timezone: val })}
-                                                  searchable
-                                                  searchPlaceholder="Cari kota/zona dunia (mis. Riyadh, WITA, UTC+9)..."
-                                                  options={buildTimezoneSelectOptions(settingsForm.timezone, detectBrowserTimezone()).map((opt) => ({
-                                                    value: opt.value,
-                                                    label: opt.label,
-                                                    description: `${opt.value} • ${opt.offsetLabel}`,
-                                                    searchText: opt.searchText,
-                                                    badge: opt.shortLabel,
-                                                  }))}
+                                                <MobileTimezoneSelect
+                                                  value={settingsForm.timezone}
+                                                  onChange={timezone => setSettingsForm({ ...settingsForm, timezone })}
                                                 />
                                                 <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.25rem', lineHeight: 1.45 }}>
                                                   Menentukan batas hari (00:00), jam sibuk analitik, tanggal ekspor CSV/ZIP, dan notifikasi langganan.
@@ -1472,7 +1511,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
                                           {/* SUB-TAB 3: HALAMAN TENTANG KAMI */}
                                           {mobileSettingsTab === 'about' && (
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                            <div className="mobile-field-stack">
                                               {/* Non-redundant status & live preview card pointing to Studio Tema */}
                                               <SharedAboutLayoutSummaryCard
                                                 formFactor="mobile"
@@ -1528,8 +1567,8 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
 
 
                                               {/* About Cards Builder */}
-                                              <div style={{ marginTop: '1rem', borderTop: '1px dashed var(--border-light)', paddingTop: '1rem' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+                                              <div style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '1rem' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
                                                   <label className="form-label" style={{ margin: 0, fontSize: '0.85rem' }}>Kartu Komitmen / Nilai Unggulan</label>
                                                   <button
                                                     type="button"
@@ -1559,7 +1598,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                       cursor: 'pointer'
                                                     }}
                                                   >
-                                                    <Plus size={10} /> Tambah Kartu
+                                                    <Plus size={14} strokeWidth={1.75} /> Tambah Kartu
                                                   </button>
                                                 </div>
 
@@ -1583,20 +1622,20 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                   return (
                                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                                       {currentCards.map((card: any, index: number) => (
-                                                        <div key={index} style={{ padding: '0.75rem', border: '1px solid var(--border-light)', borderRadius: '0.5rem', position: 'relative', backgroundColor: 'rgba(255,255,255,0.01)' }}>
+                                                        <div key={index} className="mobile-about-card">
                                                           <button
                                                             type="button"
                                                             onClick={() => {
                                                               const newCards = currentCards.filter((_: any, idx: number) => idx !== index);
                                                               setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
                                                             }}
-                                                            style={{ position: 'absolute', top: '0.5rem', right: '0.5rem', background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}
+                                                            className="mobile-card-remove"
                                                             title="Hapus Kartu"
                                                           >
-                                                            <Trash2 size={12} />
+                                                            <Trash2 size={16} strokeWidth={1.75} />
                                                           </button>
 
-                                                          <div className="form-group" style={{ marginBottom: '0.5rem', width: '90%' }}>
+                                                          <div className="form-group">
                                                             <label className="form-label" style={{ fontSize: '0.7rem' }}>Ikon Kartu *</label>
                                                             <MobileCustomSelect
                                                               value={card.icon || 'shield'}
@@ -1613,7 +1652,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                             />
                                                           </div>
 
-                                                          <div className="form-group" style={{ marginBottom: '0.5rem', width: '90%' }} data-field-key={`settings_about_card_title_${index}`}>
+                                                          <div className="form-group" data-field-key={`settings_about_card_title_${index}`}>
                                                             <label className="form-label" style={{ fontSize: '0.7rem' }}>Judul Komitmen *</label>
                                                             <input
                                                               type="text"
@@ -1865,9 +1904,9 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                           onOpenUpgrade={() => {
                                             setActiveTab('admin');
                                             setAdminSubTab('subscription');
-                                            setMobileSubPageView('plans');
+                                            setMobileSubPageView('checkout');
                                             const slug = getStoreSlug();
-                                            if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}/admin/subscription`));
+                                            if (slug) window.history.pushState({ subView: 'checkout' }, '', `/${slug}/admin/subscription?view=checkout&plan=pro_business&type=upgrade`);
                                           }}
                                         /></React.Suspense>
                                       )}
@@ -1875,28 +1914,9 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                       {/* Master Data Subtab on Mobile (Touch-Optimized Hub) */}
                                       {mobileSettingsTab === 'master' && (
                                         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                          {/* Header and 1-Click Preset Bar */}
-                                          <div className="glass-panel" style={{ padding: '1rem', border: '1px solid var(--border-light)', borderRadius: '0.85rem', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(59, 130, 246, 0.05) 100%)' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                                              <span style={{ fontSize: '0.65rem', fontWeight: 900, padding: '0.15rem 0.5rem', borderRadius: '4px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)' }}>
-                                                TWO-TIER MASTER DATA
-                                              </span>
-                                            </div>
-                                            <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                                              Kelola Kategori &amp; Opsi Katalog
-                                            </h3>
-                                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.72rem', margin: '0.25rem 0 0 0', lineHeight: 1.4 }}>
-                                              Atur kategori etalase katalog per model bisnis. Kategori sistem terkunci permanen, kategori kustom dapat ditambah/dihapus mandiri.
-                                            </p>
-                                          </div>
-
-                                          {/* Dedicated Category Manager (master_classes) */}
                                           <div className="glass-panel" style={{ padding: '1rem', backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-light)', borderRadius: '0.75rem' }}>
                                             {(() => {
                                               const activeCategories = getCategoryOptionsForType(masterCategoryContextTab);
-                                              const defaultList = DEFAULT_MASTER_CATEGORIES[masterCategoryContextTab as ItemCategoryType] || [];
-                                              const defaultCount = activeCategories.filter((c: any) => defaultList.includes(c)).length;
-                                              const customCount = activeCategories.filter((c: any) => !defaultList.includes(c)).length;
 
                                               const typeDefinitions: { id: ItemCategoryType; label: string; desc: string }[] = [
                                                 { id: 'physical', label: 'Barang Fisik', desc: 'Produk ritel, pakaian, fashion & elektronik' },
@@ -1913,153 +1933,30 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                 <>
                                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
                                                     <h4 style={{ fontSize: '0.85rem', fontWeight: 800, margin: 0, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                                      <Package size={15} /> Master Kategori Etalase
+                                                      <Package size={15} /> Kategori etalase
                                                     </h4>
-                                                    <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                                                      <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.1rem 0.35rem', borderRadius: '4px', backgroundColor: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
-                                                        <Lock size={9} strokeWidth={2.2} /> {defaultCount}
-                                                      </span>
-                                                      {customCount > 0 && (
-                                                        <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.1rem 0.35rem', borderRadius: '4px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)' }}>
-                                                          +{customCount}
-                                                        </span>
-                                                      )}
-                                                      <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.1rem 0.4rem', borderRadius: '4px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)' }}>
-                                                        {activeCategories.length} Opsi
-                                                      </span>
-                                                    </div>
                                                   </div>
-
-                                                  {/* Context Switcher Tabs */}
-                                                  <div style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', paddingBottom: '0.5rem', marginBottom: '0.6rem', WebkitOverflowScrolling: 'touch' }}>
-                                                    {typeDefinitions.map(tab => (
-                                                      <button
-                                                        key={tab.id}
-                                                        type="button"
-                                                        onClick={() => setMasterCategoryContextTab(tab.id)}
-                                                        style={{
-                                                          minHeight: '44px',
-                                                          padding: '0.45rem 0.78rem',
-                                                          borderRadius: '0.5rem',
-                                                          fontSize: '0.74rem',
-                                                          fontWeight: 700,
-                                                          whiteSpace: 'nowrap',
-                                                          display: 'inline-flex',
-                                                          alignItems: 'center',
-                                                          border: masterCategoryContextTab === tab.id ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                                          backgroundColor: masterCategoryContextTab === tab.id ? 'var(--primary)' : 'var(--bg-deep)',
-                                                          color: masterCategoryContextTab === tab.id ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
-                                                          cursor: 'pointer'
-                                                        }}
-                                                      >
-                                                        {tab.label}
-                                                      </button>
-                                                    ))}
-                                                  </div>
-
-                                                  <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginBottom: '0.65rem', padding: '0.35rem 0.5rem', borderRadius: '0.35rem', backgroundColor: 'rgba(255,255,255,0.02)' }}>
-                                                    {activeTypeDef.desc}
-                                                  </div>
-
-                                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.85rem' }}>
-                                                    {activeCategories.map((c: any) => {
-                                                      const isDefault = defaultList.includes(c);
-                                                      const count = faunas.filter((f: any) => (f.product_type || 'physical') === masterCategoryContextTab && f.class === c).length;
-                                                      return (
-                                                        <span
-                                                          key={c}
-                                                          className="badge"
-                                                          style={{
-                                                            display: 'inline-flex',
-                                                            alignItems: 'center',
-                                                            flexWrap: 'wrap',
-                                                            gap: '0.35rem',
-                                                            backgroundColor: 'var(--bg-card)',
-                                                            border: isDefault ? '1px solid var(--border-light)' : '1px solid var(--primary-glow)',
-                                                            padding: isDefault ? '0.45rem 0.6rem' : '0.25rem 0.35rem 0.25rem 0.65rem',
-                                                            minHeight: '44px',
-                                                            maxWidth: '100%',
-                                                            borderRadius: '0.5rem',
-                                                            fontSize: '0.76rem'
-                                                          }}
-                                                        >
-                                                          <span>{c}</span>
-                                                          {isDefault ? (
-                                                            <span
-                                                              title="Kategori standar bawaan sistem (Terkunci &amp; Permanen)"
-                                                              style={{
-                                                                display: 'inline-flex',
-                                                                alignItems: 'center',
-                                                                color: 'var(--text-muted)',
-                                                                opacity: 0.65
-                                                              }}
-                                                            >
-                                                              <Lock size={10} strokeWidth={2.2} />
-                                                            </span>
-                                                          ) : (
-                                                            <span
-                                                              style={{
-                                                                fontSize: '0.58rem',
-                                                                padding: '0.05rem 0.3rem',
-                                                                borderRadius: '3px',
-                                                                backgroundColor: 'var(--primary-glow)',
-                                                                color: 'var(--primary)',
-                                                                fontWeight: 700,
-                                                                textTransform: 'uppercase'
-                                                              }}
-                                                            >
-                                                              Kustom
-                                                            </span>
-                                                          )}
-                                                          <span style={{ fontSize: '0.62rem', padding: '0.05rem 0.35rem', borderRadius: '999px', backgroundColor: 'rgba(255,255,255,0.08)', color: 'var(--text-secondary)' }}>
-                                                            {count}
-                                                          </span>
-                                                          {!isDefault && (
-                                                            <>
-                                                              <button
-                                                                type="button"
-                                                                onClick={(e) => {
-                                                                  e.preventDefault();
-                                                                  e.stopPropagation();
-                                                                  setRenameMasterModalData({
-                                                                    field: 'class',
-                                                                    fieldLabel: `Kategori (${activeTypeDef.label})`,
-                                                                    oldValue: c,
-                                                                    newValue: c
-                                                                  });
-                                                                }}
-                                                                style={{ minWidth: '44px', minHeight: '44px', background: 'transparent', border: '1px solid var(--border-light)', borderRadius: '0.45rem', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                                                                title={`Ubah nama ${c}`}
-                                                                aria-label={`Ubah nama kategori ${c}`}
-                                                              >
-                                                                <Edit3 size={14} />
-                                                              </button>
-                                                              <button
-                                                                type="button"
-                                                                onClick={(e) => {
-                                                                  e.preventDefault();
-                                                                  e.stopPropagation();
-                                                                  handleDeleteMasterOption('class', c);
-                                                                }}
-                                                                style={{ minWidth: '44px', minHeight: '44px', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '0.45rem', padding: 0, cursor: 'pointer', color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                                                                title={`Hapus opsi ${c}`}
-                                                                aria-label={`Hapus kategori ${c}`}
-                                                              >
-                                                                <Trash2 size={14} />
-                                                              </button>
-                                                            </>
-                                                          )}
-                                                        </span>
-                                                      );
-                                                    })}
-                                                  </div>
-
-                                                  <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                                                  <p style={{ margin: '0 0 12px', fontSize: '0.8rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+                                                    Pilih tipe katalog untuk melihat kategorinya. Hanya kategori kustom yang bisa diubah atau dihapus.
+                                                  </p>
+                                                  <MobileCustomSelect
+                                                    title="Tipe katalog"
+                                                    value={masterCategoryContextTab}
+                                                    onChange={value => { setMasterCategoryContextTab(value as ItemCategoryType); setNewClassInput(''); }}
+                                                    options={typeDefinitions.map(tab => ({
+                                                      value: tab.id, label: tab.label + ' (' + getCategoryOptionsForType(tab.id).length + ')'
+                                                    }))}
+                                                  />
+                                                  <label htmlFor="master-new-category" style={{ display: 'block', margin: '16px 0 6px', fontSize: '0.8rem', fontWeight: 600 }}>
+                                                    Kategori baru
+                                                  </label>
+                                                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                                     <input
+                                                      id="master-new-category"
                                                       type="text"
-                                                      placeholder={`Ketik kategori ${activeTypeDef.label} baru...`}
+                                                      placeholder="Nama kategori"
                                                       className="form-input"
-                                                      style={{ padding: '0.45rem 0.7rem', fontSize: '0.82rem', minHeight: '44px', flex: 1 }}
+                                                      style={{ padding: '0.45rem 0.7rem', fontSize: '0.82rem', minHeight: '44px', minWidth: 0, flex: 1 }}
                                                       value={newClassInput}
                                                       onChange={(e) => setNewClassInput(e.target.value)}
                                                       onKeyDown={(e) => {
@@ -2078,6 +1975,17 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                       <Plus size={14} /> Tambah
                                                     </button>
                                                   </div>
+                                                  <MasterCategoryList
+                                                    key={masterCategoryContextTab}
+                                                    kind={masterCategoryContextTab}
+                                                    device="mobile"
+                                                    revision={JSON.stringify(activeCategories)}
+                                                    onRename={name => setRenameMasterModalData({
+                                                      field: 'class', fieldLabel: 'Kategori (' + activeTypeDef.label + ')',
+                                                      oldValue: name, newValue: name
+                                                    })}
+                                                    onDelete={name => handleDeleteMasterOption('class', name)}
+                                                  />
 
                                                   <div style={{
                                                     marginTop: '0.85rem',

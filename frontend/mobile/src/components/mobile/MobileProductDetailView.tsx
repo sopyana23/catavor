@@ -1,12 +1,12 @@
 import './MobileMerchantHeader.css';
 import '../../styles/mobileDetail.css';
 import { smartBack, useModalBackHandler } from '../../utils/navigation';
-import { buildPublicStorePath, buildStorefrontNavigationPath, isPreviewPathname } from '../../../../shared/custom-domain/hostContext';
+import { buildStorefrontNavigationPath, isPreviewPathname } from '../../../../shared/custom-domain/hostContext';
 import { canManageDetailItem } from '../../../../shared/auth/storeOwnership';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
 import { isProductFeatured, resolveGalleryImageFocus, resolveProductPromoDisplay } from '../../../../shared/catalog/productFocusAndPromo';
-import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ArrowUpRight, ZoomIn, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard, CheckCircle2, Shield, Scale, Star } from 'lucide-react';
+import { ChevronLeft, Tag, MoreVertical, ShieldAlert, Archive, ChevronRight, ArrowUpRight, ZoomIn, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, CheckCircle2, Shield, Scale, Star } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { applyThumbnailErrorFallback, toProductCardThumbnailUrl } from '../../../../shared/media/productThumbnailUrl';
 import { useLcpImagePreload } from '../../../../shared/media/useLcpImagePreload';
@@ -138,11 +138,16 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
           return sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : 'https://rekbersyariah.com';
         };
   const isAdminDetail = activeTab === 'admin';
-  const activeDetailSlug = storeSlug || getStoreSlug() || '';
-  const publicItemUrl =
-    selectedFauna && activeDetailSlug
-      ? `${window.location.origin}${buildPublicStorePath(activeDetailSlug)}?item=${selectedFauna.id}`
-      : '';
+  const category = String(selectedFauna?.class || '').trim();
+  const canFilterCategory = !isPublicPreviewMode && !isAdminDetail && !!category && typeof onSelectPublicCategory === 'function';
+  const categoryPill = (
+    <span className="catavor-detail-category-pill">
+      <Tag size={12} strokeWidth={1.75} aria-hidden="true" />
+      <span>{category || 'Umum'}</span>
+      {canFilterCategory && <ChevronRight size={13} aria-hidden="true" />}
+    </span>
+  );
+  const promo = resolveProductPromoDisplay(selectedFauna?.price, selectedFauna?.compare_at_price);
   const detailHeroPreloadSrc =
     (Array.isArray(selectedFauna?.detailed_info?.images) && selectedFauna.detailed_info.images.length > 0
       ? selectedFauna.detailed_info.images[Math.min(activeImageIndex, selectedFauna.detailed_info.images.length - 1)]
@@ -236,16 +241,6 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
           {/* Scrollable Content (Window scroll drives auto-hide header cleanly) */}
           <div style={{ flex: 1, paddingBottom: '90px' }}>
-            {isAdminDetail && (
-              <div className="merchant-detail-context">
-                <span data-testid="mobile-detail-admin-badge"><LayoutDashboard size={16} /> Panel Admin</span>
-                {publicItemUrl && (
-                  <a href={publicItemUrl} target="_blank" rel="noopener noreferrer" data-testid="mobile-detail-open-public-link">
-                    Lihat Versi Publik <ExternalLink size={16} />
-                  </a>
-                )}
-              </div>
-            )}
             {/* Moderation Status Banner */}
             {(() => {
               const modMeta = getItemModerationMeta((selectedFauna as any).moderation_status);
@@ -672,110 +667,73 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               );
             })()}
 
-            {/* Text Info (Price, Title, Category) */}
-            <div className="catavor-detail-hero-info" style={{ padding: '1rem', borderBottom: '1px solid var(--border-light)' }}>
-              {(() => {
-                const promo = resolveProductPromoDisplay(selectedFauna.price, selectedFauna.compare_at_price);
-                return (
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-                    <span style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary-strong, var(--primary))', lineHeight: 1.15 }}>
-                      {formatRupiah(selectedFauna.price)}
-                    </span>
-                    {promo.hasDiscount && promo.compareAtPrice !== null && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                        <del style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-muted, #94a3b8)' }}>
-                          {formatRupiah(promo.compareAtPrice)}
-                        </del>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          padding: '0.12rem 0.42rem',
-                          borderRadius: '999px',
-                          fontSize: '0.72rem',
-                          fontWeight: 800,
-                          backgroundColor: 'rgba(220, 38, 38, 0.12)',
-                          color: 'var(--status-danger-text, #dc2626)',
-                          border: '1px solid rgba(220, 38, 38, 0.28)'
-                        }}>
-                          -{promo.discountPercent}%
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                );
-              })()}
-              {(isProductFeatured(selectedFauna) || Boolean(selectedFauna.conservation_status) || (((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) || ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0))) || (selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status) || (selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type)) && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
-                  {isProductFeatured(selectedFauna) && (
-                    <span
-                      className="catavor-detail-tag"
-                      style={{
-                        backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                        color: 'var(--status-warning-text, #d97706)',
-                        borderColor: 'rgba(245, 158, 11, 0.36)',
-                        fontWeight: 800
-                      }}
-                    >
-                      <Star size={11} fill="currentColor" strokeWidth={2.2} />
-                      UNGGULAN
-                    </span>
-                  )}
-                  {selectedFauna.conservation_status && (
-                    <span
-                      className="catavor-detail-tag catavor-detail-status-badge"
-                      data-tag-tone={/habis|sold|tidak tersedia/i.test(selectedFauna.conservation_status) ? 'muted' : 'accent'}
-                    >
-                      <span className="catavor-detail-tag__dot" aria-hidden="true" />
-                      {selectedFauna.conservation_status}
-                    </span>
-                  )}
-                  {selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type && (
-                    <span className="catavor-detail-tag">
-                      {selectedFauna.attributes.transaction_type}
-                    </span>
-                  )}
-                  {selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status && (
-                    <span className="catavor-detail-tag">
-                      {selectedFauna.attributes.halal_status}
-                    </span>
-                  )}
-                  {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
-                    <span className="catavor-detail-tag">
-                      {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {selectedFauna.min_order || selectedFauna.attributes?.min_order} {getCatalogItemUnit(selectedFauna)}
-                    </span>
-                  )}
-                  {selectedFauna.product_type !== 'property' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
-                    <span className="catavor-detail-tag">
-                      {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {selectedFauna.max_order || selectedFauna.attributes?.max_order} {getCatalogItemUnit(selectedFauna)}
-                    </span>
-                  )}
-                </div>
-              )}
-              <h2 className="catavor-detail-title" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', lineHeight: 1.3, marginBottom: '0.5rem' }}>
-                {selectedFauna.name}
-              </h2>
+            <div className="catavor-detail-hero-info mobile-detail-summary">
+              <div className="mobile-detail-price">
+                <strong>{formatRupiah(selectedFauna.price)}</strong>
+                {promo.hasDiscount && promo.compareAtPrice !== null && (
+                  <span className="mobile-detail-promo">
+                    <del>{formatRupiah(promo.compareAtPrice)}</del>
+                    <span>-{promo.discountPercent}%</span>
+                  </span>
+                )}
+              </div>
+              <h2 className="catavor-detail-title">{selectedFauna.name}</h2>
               {(selectedFauna.product_type === 'fauna' || selectedFauna.product_type === 'plant') && isNonEmptyValue(selectedFauna.scientific_name) && (
-                <div style={{ fontStyle: 'italic', fontSize: '0.85rem', color: 'var(--primary-strong, var(--primary))', marginBottom: '0.5rem' }}>
-                  {selectedFauna.scientific_name}
-                </div>
+                <div className="mobile-detail-scientific">{selectedFauna.scientific_name}</div>
               )}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                <span>Kategori:</span>
-                {!isPublicPreviewMode && activeTab !== 'admin' && typeof onSelectPublicCategory === 'function' && String(selectedFauna.class || '').trim() ? (
+              <div className="mobile-detail-meta">
+                {canFilterCategory ? (
                   <button
                     type="button"
-                    className="catavor-detail-category-pill catavor-detail-category-pill--clickable"
-                    onClick={() => onSelectPublicCategory(String(selectedFauna.class || '').trim())}
-                    style={{ minHeight: '44px', paddingInline: '0.75rem' }}
-                    aria-label={`Lihat semua item kategori ${String(selectedFauna.class || '').trim()}`}
-                    title={`Filter etalase berdasarkan kategori ${String(selectedFauna.class || '').trim()}`}
+                    className="mobile-detail-category-link"
+                    onClick={() => onSelectPublicCategory(category)}
+                    aria-label={`Lihat semua item kategori ${category}`}
+                    title={`Filter etalase berdasarkan kategori ${category}`}
                   >
-                    <span>{String(selectedFauna.class || '').trim().toUpperCase()}</span>
-                    <ChevronRight size={14} aria-hidden="true" style={{ opacity: 0.8, flexShrink: 0 }} />
+                    {categoryPill}
                   </button>
-                ) : (
-                  <span className="catavor-detail-category-pill">
-                    {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'UMUM'}
+                ) : categoryPill}
+                {isProductFeatured(selectedFauna) && (
+                  <span
+                    className="catavor-detail-tag"
+                    style={{
+                      backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                      color: 'var(--status-warning-text, #d97706)',
+                      borderColor: 'rgba(245, 158, 11, 0.36)',
+                      fontWeight: 800
+                    }}
+                  >
+                    <Star size={11} fill="currentColor" strokeWidth={2.2} />
+                    UNGGULAN
+                  </span>
+                )}
+                {selectedFauna.conservation_status && (
+                  <span
+                    className="catavor-detail-tag catavor-detail-status-badge"
+                    data-tag-tone={/habis|sold|tidak tersedia/i.test(selectedFauna.conservation_status) ? 'muted' : 'accent'}
+                  >
+                    <span className="catavor-detail-tag__dot" aria-hidden="true" />
+                    {selectedFauna.conservation_status}
+                  </span>
+                )}
+                {selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type && (
+                  <span className="catavor-detail-tag">
+                    {selectedFauna.attributes.transaction_type}
+                  </span>
+                )}
+                {selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status && (
+                  <span className="catavor-detail-tag">
+                    {selectedFauna.attributes.halal_status}
+                  </span>
+                )}
+                {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
+                  <span className="catavor-detail-tag">
+                    {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {selectedFauna.min_order || selectedFauna.attributes?.min_order} {getCatalogItemUnit(selectedFauna)}
+                  </span>
+                )}
+                {selectedFauna.product_type !== 'property' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
+                  <span className="catavor-detail-tag">
+                    {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {selectedFauna.max_order || selectedFauna.attributes?.max_order} {getCatalogItemUnit(selectedFauna)}
                   </span>
                 )}
               </div>

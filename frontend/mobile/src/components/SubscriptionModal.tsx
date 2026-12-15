@@ -1,3 +1,4 @@
+import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -134,6 +135,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   const billingCycle = 'monthly' as const;
   const [restoringArchived, setRestoringArchived] = useState(false);
   const [selectedTargetPlan, setSelectedTargetPlan] = useState<SubscriptionPlanData | null>(null);
+  const checkoutRoot = useCheckoutStart(modalView === 'checkout' && !!selectedTargetPlan);
   const [checkoutType, setCheckoutType] = useState<'upgrade' | 'renewal'>('upgrade');
 
   // Invoices / Orders State
@@ -188,7 +190,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   const changeView = (
     nextView: 'plans' | 'checkout' | 'downgrade_confirm' | 'orders',
     targetPlan?: SubscriptionPlanData | null,
-    checkoutMode?: 'upgrade' | 'renewal'
+    checkoutMode?: 'upgrade' | 'renewal',
+    replaceEntry = false
   ) => {
     setActionSuccess(null);
     setActionError(null);
@@ -227,7 +230,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         }
         const q = params.toString();
         const targetUrl = `${window.location.pathname}?${q}`;
-        window.history.pushState(
+        window.history[replaceEntry ? 'replaceState' : 'pushState'](
           {
             subView: nextView,
             plan: activePlan?.code,
@@ -711,7 +714,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     return `Rp ${amount.toLocaleString('id-ID')}`;
   };
 
-  const openCheckout = (targetPlan: SubscriptionPlanData, type: 'upgrade' | 'renewal') => {
+  const openCheckout = (targetPlan: SubscriptionPlanData, type: 'upgrade' | 'renewal', replaceEntry = false) => {
     if (hasActivePendingOrder) {
       setActionError(
         isPendingVerifying
@@ -729,9 +732,10 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     setProofPreview(null);
     setActionSuccess(null);
     setActionError(null);
-    changeView('checkout');
+    changeView('checkout', targetPlan, type, replaceEntry);
   };
 
+  const openedInitialPlan = useRef(false);
   const openCheckoutRef = useRef(openCheckout);
   useLayoutEffect(() => {
     openCheckoutRef.current = openCheckout;
@@ -744,15 +748,12 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     const planParam = params.get('plan');
     if (!planParam) return;
     const matched = plans.find(p => p.code?.toLowerCase() === planParam.toLowerCase());
-    if (!matched) return;
+    if (!matched || matched.code === 'free' || openedInitialPlan.current) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (cancelled) return;
-      openCheckoutRef.current(matched, 'upgrade');
-      try {
-        const cleanUrl = window.location.pathname;
-        window.history.replaceState({}, '', cleanUrl);
-      } catch {}
+      openedInitialPlan.current = true;
+      openCheckoutRef.current(matched, params.get('type') === 'renewal' ? 'renewal' : 'upgrade', true);
     });
     return () => {
       cancelled = true;
@@ -1354,6 +1355,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
 
   return (
     <div 
+      ref={checkoutRoot}
       className="subscription-page-container animate-fade-in"
       style={{
         width: '100%',
@@ -2402,6 +2404,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                         if (couponMsg) setCouponMsg(null);
                       },
                     })}
+                    className="mobile-field"
                     placeholder="Contoh: CATAVOR100, GRATISPRO"
                     value={couponInput}
                     onKeyDown={(e) => {

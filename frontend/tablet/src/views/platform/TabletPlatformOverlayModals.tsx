@@ -440,7 +440,7 @@ export const TabletPlatformOverlayModals: React.FC<TabletPlatformOverlayModalsPr
                     borderRadius: '0.55rem',
                     border: 'none',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary)',
                     fontWeight: 800,
                     fontSize: '0.82rem',
                     cursor: 'pointer',

@@ -1,5 +1,5 @@
 .merchant-contacts {
-  --contact-input-font: 400 .875rem/1.4 var(--font-body);
+  --contact-input-font: var(--mobile-field-font);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;

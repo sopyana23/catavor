@@ -285,8 +285,10 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
   const merchant = activeTab === 'admin' && Boolean(token) && !error;
   const inventoryFiltered = adminClassFilter !== 'all' || adminSortBy !== 'newest' ||
     adminActiveFilter !== 'all' || adminProductTypeFilter !== 'all';
-  const hasInventory = (catalogMetrics?.total_items ?? totalCatalogItemsCount) > 0 ||
-    serverAdminTotal > 0 || paginatedAdminItems.length > 0;
+  const hasInventory = merchant && (
+    (catalogMetrics?.total_items ?? totalCatalogItemsCount) > 0 ||
+    serverAdminTotal > 0 || (paginatedAdminItems?.length ?? 0) > 0
+  );
   const showInventoryTools = merchant && adminSubTab === 'items' && !isSuspendedAccountState &&
     (hasInventory || Boolean(adminSearch) || inventoryFiltered);
   const settingsList = !mobileSettingsTab || mobileSettingsTab === 'menu' ||
@@ -714,7 +716,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                             </button>
 
                             {/* Right Action Buttons */}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                               {isSuspendedAccountState ? (
                                 <>
                                   <button
@@ -759,14 +761,13 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                     {(unreadCount > 0 || unreadTicketsCount > 0) && (
                                       <span style={{
                                         position: 'absolute',
-                                        top: '4px',
-                                        right: '4px',
+                                      top: '6px',
+                                      right: '6px',
                                         width: '8px',
                                         height: '8px',
                                         borderRadius: '50%',
                                         backgroundColor: 'var(--danger, #ef4444)',
-                                        boxShadow: '0 0 8px #ef4444',
-                                        animation: 'pulse 1.8s infinite'
+                                      boxShadow: '0 0 0 2px var(--bg-card)'
                                       }} />
                                     )}
                                   </button>

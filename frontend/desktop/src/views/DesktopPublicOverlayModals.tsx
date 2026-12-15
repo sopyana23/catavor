@@ -334,18 +334,18 @@ Terima kasih.`;
             aria-labelledby="catavor-policy-modal-title"
             onClick={(e) => e.stopPropagation()}
             className="glass-panel animate-fade-in"
-            style={{ width: '100%', maxWidth: '680px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', borderRadius: '1.25rem', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.12)', boxShadow: '0 25px 60px rgba(0,0,0,0.7)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(10, 15, 26, 0.98) 100%)', ['--text-primary' as any]: '#f8fafc', ['--text-secondary' as any]: '#cbd5e1', ['--text-muted' as any]: '#94a3b8', ['--border-light' as any]: 'rgba(148, 163, 184, 0.22)' }}
+            style={{ width: '100%', maxWidth: '680px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', borderRadius: '1.25rem', overflow: 'hidden', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-lg)', background: 'var(--bg-card)', color: 'var(--text-primary)' }}
           >
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(15, 23, 42, 0.95)' }}>
+            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-deep)' }}>
               <div>
-                <h3 id="catavor-policy-modal-title" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#ffffff' }}>
+                <h3 id="catavor-policy-modal-title" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {policies[activePolicyModal].title}
                 </h3>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.12)', padding: '0.15rem 0.6rem', borderRadius: '999px', border: '1px solid rgba(56, 189, 248, 0.25)' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--status-info-text)', background: 'rgba(56, 189, 248, 0.12)', padding: '0.15rem 0.6rem', borderRadius: '999px', border: '1px solid rgba(56, 189, 248, 0.25)' }}>
                     Dokumen Resmi
                   </span>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                     Terakhir diperbarui: {formatPolicyEffectiveDate(policies[activePolicyModal].effective_date || (policies[activePolicyModal] as any).updated_at)}
                   </span>
                 </div>
@@ -354,23 +354,23 @@ Terima kasih.`;
                 type="button"
                 aria-label="Tutup dokumen kebijakan"
                 onClick={() => setActivePolicyModal(null)} 
-                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.4rem', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.4rem', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <X size={20} />
               </button>
             </div>
-            <div style={{ padding: '1.75rem 1.5rem', overflowY: 'auto', flex: 1, color: '#cbd5e1', fontSize: '0.88rem', lineHeight: '1.7' }}>
+            <div style={{ padding: '1.75rem 1.5rem', overflowY: 'auto', flex: 1, color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: '1.7' }}>
               <FormattedText text={policies[activePolicyModal].content} />
             </div>
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid rgba(255, 255, 255, 0.1)', background: 'rgba(15, 23, 42, 0.95)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border-light)', background: 'var(--bg-deep)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 Perlindungan Data & UU PDP Compliant
               </span>
               <button 
                 type="button"
                 className="btn-primary" 
                 onClick={() => setActivePolicyModal(null)} 
-                style={{ padding: '0.5rem 1.35rem', fontSize: '0.82rem', borderRadius: '0.5rem' }}
+                style={{ background: 'var(--primary)', color: 'var(--on-primary)', padding: '0.5rem 1.35rem', fontSize: '0.82rem', borderRadius: '0.5rem' }}
               >
                 Tutup & Mengerti
               </button>
@@ -380,25 +380,25 @@ Terima kasih.`;
       )}
 {showQuickPolicyModal && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowQuickPolicyModal(null)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="catavor-quick-policy-modal-title" className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '560px', maxHeight: '80vh', display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)', ['--text-primary' as any]: '#f8fafc', ['--text-secondary' as any]: '#cbd5e1', ['--text-muted' as any]: '#94a3b8', ['--border-light' as any]: 'rgba(148, 163, 184, 0.22)' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '1rem' }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="catavor-quick-policy-modal-title" className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '560px', maxHeight: '80vh', display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: 'var(--shadow-lg)' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <ShieldCheck size={20} style={{ color: 'var(--primary)' }} />
-                <span id="catavor-quick-policy-modal-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
+                <span id="catavor-quick-policy-modal-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {showQuickPolicyModal === 'terms' ? 'Syarat & Ketentuan' : showQuickPolicyModal === 'privacy' ? 'Kebijakan Privasi' : 'Ketentuan Penggunaan'}
                 </span>
               </div>
-              <button type="button" aria-label="Tutup dialog kebijakan" onClick={() => setShowQuickPolicyModal(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button type="button" aria-label="Tutup dialog kebijakan" onClick={() => setShowQuickPolicyModal(null)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <X size={18} />
               </button>
             </div>
             
-            <div style={{ flex: 1, overflowY: 'auto', paddingRight: '0.35rem', fontSize: '0.85rem', color: '#cbd5e1', lineHeight: 1.6 }}>
+            <div style={{ flex: 1, overflowY: 'auto', paddingRight: '0.35rem', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               <FormattedText text={policies[showQuickPolicyModal]?.content || 'Memuat dokumen...'} />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-              <button type="button" className="btn-primary" onClick={() => setShowQuickPolicyModal(null)} style={{ width: 'auto', padding: '0.6rem 1.35rem', fontSize: '0.85rem', fontWeight: 700, borderRadius: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border-light)' }}>
+              <button type="button" className="btn-primary" onClick={() => setShowQuickPolicyModal(null)} style={{ background: 'var(--primary)', color: 'var(--on-primary)', width: 'auto', padding: '0.6rem 1.35rem', fontSize: '0.85rem', fontWeight: 700, borderRadius: '0.5rem' }}>
                 Saya Mengerti &amp; Tutup
               </button>
             </div>
@@ -1591,7 +1591,7 @@ Terima kasih.`;
                       fontSize: '0.86rem',
                       fontWeight: 700,
                       borderRadius: '8px',
-                      backgroundColor: '#b91c1c',
+                      background: '#b91c1c',
                       color: '#ffffff',
                       border: 'none',
                       boxShadow: '0 2px 10px rgba(185, 28, 28, 0.28)',

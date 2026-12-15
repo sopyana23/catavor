@@ -1,4 +1,5 @@
 import './MobileMerchantHeader.css';
+import './MobileProductCrudSheet.css';
 import { getItemTypeFormConfig, getAvailabilityStatusOptions, formatPhoneNumber } from '../../utils/mobileAppConstants';
 import { smartBack } from '../../utils/navigation';
 import { ArrowLeft, RefreshCw, ShieldAlert, Layers, ChevronDown, CheckCircle, Crosshair, Package, ShieldCheck, MapPin, Home, Award, Compass, Utensils, Sprout, Sun, Droplets, Loader, Upload, Plus, Star, Image, Trash2, Lightbulb, HelpCircle, AlertTriangle, Smartphone, X, MessageCircle, Archive } from 'lucide-react';
@@ -289,7 +290,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                 </div>
               )}
 
-              <form noValidate onSubmit={handleFaunaSubmit}>
+              <form className="mobile-item-form" noValidate onSubmit={handleFaunaSubmit}>
                 {/* Standar Fields: Nama & Harga */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%', boxSizing: 'border-box' }}>
                   <div className="form-group" data-field-key="name" style={{ marginBottom: 0, minWidth: 0 }}>
@@ -682,7 +683,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                         helperText="Isi panjang, lebar, atau tinggi fisik barang (dalam cm) bila diperlukan."
                         compact={true}
                       >
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem' }}>
+                        <div className="form-grid-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem' }}>
                           <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
                             <label className="form-label" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Panjang</label>
                             <SuffixNumberInput
@@ -1537,7 +1538,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                         <h4 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                           Spesifikasi &amp; Perawatan Tanaman
                         </h4>
-                        <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', lineHeight: 1.2 }}>
+                        <span className="item-hint" style={{ color: 'var(--text-secondary)', display: 'block' }}>
                           Kebutuhan cahaya, penyiraman, media tanam, ukuran, dan legalitas
                         </span>
                       </div>
@@ -1918,7 +1919,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                           const isFocusExpanded = expandedFocusIndex === index && hasPreviewUrl;
                           return (
                           <div key={index} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--card-bg-gradient)', padding: '0.5rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)', width: '100%', maxWidth: '100%', boxSizing: 'border-box', minWidth: 0 }}>
-                          <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%', maxWidth: '100%', boxSizing: 'border-box', minWidth: 0 }}>
+                          <div className="item-photo-row" style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%', maxWidth: '100%', boxSizing: 'border-box', minWidth: 0 }}>
                             {/* Role Badge: Sampul vs Nomor Foto */}
                             <div style={{ minWidth: '50px', textAlign: 'center', flexShrink: 0 }}>
                               {index === 0 ? (
@@ -2656,7 +2657,7 @@ export const MobileProductCrudSheet: React.FC<MobileProductCrudSheetProps> = ({ 
                             </span>
                             <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
                           </button>
-                          <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.3rem', lineHeight: 1.3 }}>
+                          <span className="item-hint" style={{ color: 'var(--text-secondary)', display: 'block', marginTop: '0.3rem' }}>
                             Arahkan pertanyaan, pemesanan, dan transaksi item ini ke CS tertentu secara spesifik.
                           </span>
                         </div>

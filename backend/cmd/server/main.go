@@ -855,6 +855,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		// Multi-Tenant Store Settings & Two-Tier Master Data
 		guardedMutations.Post("/stores/update", storeHandler.UpdateStore)
 		guardedMutations.Post("/stores/upgrade-plan", subscriptionHandler.UpgradePlan)
+		guarded.Get("/stores/master-categories", storeHandler.ListMasterCategories)
 		guardedMutations.Post("/stores/add-master-option", storeHandler.AddMasterOption)
 		guardedMutations.Post("/stores/rename-master-option", storeHandler.RenameMasterOption)
 		guardedMutations.Post("/stores/delete-master-option", storeHandler.DeleteMasterOption)
