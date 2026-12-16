@@ -757,8 +757,8 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
           display: 'flex',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '0.75rem',
-          padding: '0.85rem 1rem',
+          gap: '0.5rem',
+          padding: '0.85rem 0.75rem',
           borderRadius: '0.75rem',
           border: '1px solid var(--border-light)',
           backgroundColor: 'var(--bg-card)',
@@ -770,7 +770,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, border: '1px solid var(--border-light)' }}>
           <MessageCircle size={18} />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', flex: '1 1 150px', textAlign: 'left', minWidth: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', flex: '1 1 122px', textAlign: 'left', minWidth: 0 }}>
           <span style={{ fontSize: '0.65rem', color: 'var(--primary-strong, var(--primary))', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em', overflowWrap: 'break-word', lineHeight: 1.3 }}>{c.label || 'WhatsApp Official'}</span>
           <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 800, overflowWrap: 'anywhere', lineHeight: 1.3 }}>
             {formatPhoneNumber(c.number)}
@@ -1198,13 +1198,13 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
               border: '1px solid var(--border-light)',
               cursor: 'pointer',
               transition: 'all 0.2s ease',
-              flexShrink: 0,
+              flex: '1 0 auto',
               marginLeft: 'auto',
               boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
             }}
           >
             <Calendar size={12} style={{ flexShrink: 0 }} />
-            <span>{expanded ? 'Tutup' : 'Jadwal 7 Hari'}</span>
+            <span>{expanded ? 'Ringkas jadwal' : 'Lihat jadwal'}</span>
             <ChevronDown size={12} style={{ transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.25s ease', flexShrink: 0 }} />
           </button>
         </div>

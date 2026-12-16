@@ -2008,6 +2008,13 @@ body[data-theme][data-card-custom-width="true"] .tablet-catalog-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(var(--catavor-card-min-w, 280px), 100%), 1fr)) !important;
 }
 
+/* Reserve room for two portrait cards and the tablet gutter. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  :is(:root, body)[data-theme][data-card-custom-width="true"][data-card-orientation="vertical"] .tablet-catalog-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--catavor-card-min-w, 280px), 50% - 16px), 1fr)) !important;
+  }
+}
+
 /* Mobile Column Density (1 Showcase Column vs 2 Standard Columns) */
 :root[data-mobile-columns="1"] .mobile-list-grid,
 body[data-mobile-columns="1"] .mobile-list-grid {
@@ -4565,3 +4572,53 @@ button.catavor-detail-category-pill.catavor-detail-category-pill--clickable:focu
 
 
 
+
+/* Keep the standalone back action on storefronts without a catalog tab. */
+body:has(.catavor-pro-header-nav) .catavor-about-page .catavor-about-topbar {
+  display: none;
+}
+
+@container detail-spec (width < 36rem) {
+  .catavor-detail-highlights {
+    --highlight-columns: 2;
+  }
+}
+
+[data-detail-context="public"] .catavor-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.64) content-box;
+  color: white;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.catavor-gallery-arrow:hover,
+.catavor-gallery-arrow:focus-visible {
+  background-color: rgba(15, 23, 42, 0.84);
+}
+
+@keyframes catavor-hide-zoom-hint {
+  to { opacity: 0; visibility: hidden; }
+}
+
+[data-detail-context="public"] .catavor-gallery-hint {
+  pointer-events: none;
+  animation: catavor-hide-zoom-hint 180ms ease 3s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-detail-context="public"] .catavor-gallery-hint {
+    animation-duration: 0s;
+  }
+}

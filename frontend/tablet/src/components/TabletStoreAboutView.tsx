@@ -84,6 +84,14 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
   };
 
   const hasTitle = Boolean(settings.about_title && settings.about_title.trim());
+  const storeName = decodeHtmlEntities(settings.store_title || '').trim();
+  const showStoreName = hasTitle && storeName && !decodeHtmlEntities(settings.about_title).toLowerCase().includes(storeName.toLowerCase());
+  const storeIdentity = showStoreName ? (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem', fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+      <span style={{ overflowWrap: 'anywhere' }}>{storeName}</span>
+      <PublicVerifiedBadge isVerified={Boolean(settings.is_verified || settings.has_verified_badge)} compact />
+    </div>
+  ) : null;
   const hasSlogan = Boolean(settings.about_slogan && settings.about_slogan.trim());
   const hasLocation = Boolean(settings.about_location && settings.about_location.trim());
   const hasHours = Boolean(settings.show_hours === true);
@@ -163,6 +171,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
           )}
         </div>
         <div style={{ minWidth: 0 }}>
+          {storeIdentity}
           <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <h1
               className="catavor-about-title"
@@ -170,11 +179,11 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
             >
               {hasTitle ? decodeHtmlEntities(settings.about_title) : `Tentang ${decodeHtmlEntities(settings.store_title || 'Catavor')}`}
             </h1>
-            <PublicVerifiedBadge
+            {!storeIdentity && <PublicVerifiedBadge
               isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
               showLabel
               labelText="Terverifikasi Pro"
-            />
+            />}
           </div>
           {hasSlogan && (
             <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.28rem 0 0 0', lineHeight: 1.5 }}>
@@ -220,7 +229,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
       className="animate-fade-in catavor-about-page"
       style={{ maxWidth: '1024px', margin: '1.2rem auto 2rem auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}
     >
-      {/* Borderless Inline Back Navigation & Breadcrumb */}
+      {/* Storefront back navigation */}
       <nav aria-label="Navigasi Tentang Kami" className="catavor-about-topbar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
           <button
@@ -242,18 +251,6 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
             <ArrowLeft size={16} />
             <span>Kembali ke Katalog</span>
           </button>
-
-          {!isTabletMini && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Katalog</span>
-              <span aria-hidden="true">/</span>
-              <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{settings.store_title || 'Katalog'}</span>
-              <span aria-hidden="true">/</span>
-              <span style={{ fontWeight: 700, color: 'var(--primary-strong, var(--primary))', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                <Info size={14} /> Tentang Kami
-              </span>
-            </div>
-          )}
         </div>
       </nav>
 
@@ -341,6 +338,7 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                 )}
               </div>
               <div>
+                {storeIdentity}
                 <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <h1
                     className="catavor-about-title"
@@ -348,11 +346,11 @@ export const TabletStoreAboutView: React.FC<TabletStoreAboutViewProps> = ({
                   >
                     {hasTitle ? decodeHtmlEntities(settings.about_title) : `Tentang ${decodeHtmlEntities(settings.store_title || 'Catavor')}`}
                   </h1>
-                  <PublicVerifiedBadge
+                  {!storeIdentity && <PublicVerifiedBadge
                     isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
                     showLabel
                     labelText="Terverifikasi Pro"
-                  />
+                  />}
                 </div>
                 {hasSlogan && (
                   <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>

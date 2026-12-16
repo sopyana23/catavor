@@ -320,6 +320,7 @@
 }
 
 .catavor-product-card__compare-price {
+  overflow-wrap: anywhere;
   font-size: 0.68rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -336,7 +337,7 @@
   font-weight: 800;
   line-height: 1.2;
   background-color: rgba(220, 38, 38, 0.12);
-  color: #b91c1c;
+  color: color-mix(in srgb, var(--text-primary) 68%, #e11d48);
 }
 
 .catavor-product-card__price {
@@ -344,9 +345,8 @@
   font-weight: 800;
   color: var(--primary-strong, var(--primary));
   letter-spacing: -0.015em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
   line-height: 1.28;
 }
 
@@ -379,7 +379,6 @@
   }
 
   .catavor-product-card__cat-row {
-    min-block-size: 2.25rem;
     align-items: flex-start;
   }
 
@@ -442,7 +441,6 @@
   }
 
   .catavor-product-card__cat-row {
-    min-block-size: 2.25rem;
     align-items: flex-start;
   }
 
@@ -472,12 +470,16 @@
   }
 
   .catavor-product-card__price {
-    font-size: 0.92rem;
+    font-size: clamp(0.75rem, 8.1cqi, 0.92rem);
   }
 }
 
 /* Ultra-Compact Track (e.g. 320px-345px 2-col phones ~136-152px card width) */
 @container product-card (inline-size < 160px) {
+  .catavor-product-card__body {
+    padding-inline: 0.5rem;
+  }
+
   .catavor-product-card__badges {
     inset-block-start: 0.35rem;
     inset-inline-start: 0.35rem;

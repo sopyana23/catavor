@@ -23,6 +23,7 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
 
   const containerWrapperStyle: React.CSSProperties = isDesktop
     ? {
+        container: 'detail-spec / inline-size',
         borderTop: '1px solid var(--border-light)',
         borderBottom: '1px solid var(--border-light)',
         padding: '1.25rem 0',
@@ -64,10 +65,11 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
       {highlights.length > 0 && (
         <div
           data-testid="product-spec-highlights"
+          className={isDesktop && highlights.length > 2 ? 'catavor-detail-highlights' : undefined}
           style={{
             display: 'grid',
             gridTemplateColumns: isDesktop
-              ? `repeat(${Math.min(highlights.length, 4)}, minmax(0, 1fr))`
+              ? `repeat(var(--highlight-columns, ${Math.min(highlights.length, 4)}), minmax(0, 1fr))`
               : isMobile
                 ? 'repeat(2, minmax(0, 1fr))'
                 : `repeat(${Math.min(highlights.length, 2)}, minmax(0, 1fr))`,
@@ -96,9 +98,7 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
                   textTransform: 'uppercase',
                   letterSpacing: '0.03em',
                   color: 'var(--text-secondary)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  overflowWrap: 'anywhere',
                 }}
               >
                 {hl.label}

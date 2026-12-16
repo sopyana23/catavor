@@ -152,6 +152,13 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
   const shouldClampDescription = analysis.shouldCollapseOnNarrow;
 
   const aboutDisplayTitle = hasTitle ? settings.about_title : (settings.store_title || 'Catavor');
+  const storeName = settings.store_title?.trim();
+  const storeIdentity = hasTitle && storeName && !aboutDisplayTitle?.toLowerCase().includes(storeName.toLowerCase()) ? (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+      <span style={{ overflowWrap: 'anywhere' }}>{storeName}</span>
+      <PublicVerifiedBadge isVerified={Boolean(settings.is_verified || settings.has_verified_badge)} compact />
+    </div>
+  ) : null;
   const showAboutShowcaseHero = resolvedAboutLayout === 'showcase';
   const showAboutProfileMoreBtn = Boolean(isDeferredAboutHero && !showAboutShowcaseHero);
   const showAboutShowcaseMoreBtn = Boolean(isDeferredAboutHero && showAboutShowcaseHero);
@@ -215,6 +222,7 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
                 )}
               </div>
               <div style={{ minWidth: 0, width: hasAboutCover ? '100%' : undefined, flex: hasAboutCover ? undefined : 1 }}>
+                {storeIdentity}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                   {showAboutShowcaseMoreBtn ? (
                     <h1 className="catavor-about-title" style={{ fontSize: '1.22rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)' }}>
@@ -225,12 +233,12 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
                       {aboutDisplayTitle}
                     </h2>
                   )}
-                  <PublicVerifiedBadge
+                  {!storeIdentity && <PublicVerifiedBadge
                     isVerified={Boolean(settings?.is_verified || settings?.has_verified_badge)}
                     showLabel
                     labelText="Terverifikasi Pro"
                     compact
-                  />
+                  />}
                 </div>
                 {hasSlogan && (
                   <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', lineHeight: 1.45 }}>
@@ -369,6 +377,7 @@ export const MobileStorefrontAboutTab: React.FC<MobileStorefrontAboutTabProps> =
                 )}
               </div>
               <div style={{ minWidth: 0, flex: 1 }}>
+                {storeIdentity}
                 <div className="catavor-about-title-row" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                   {showAboutProfileMoreBtn ? (
                     <h1 className="catavor-about-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-heading)', wordBreak: 'break-word' }}>

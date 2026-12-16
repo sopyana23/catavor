@@ -1715,10 +1715,6 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     <Info size={15} />
                     <span>Tentang Kami</span>
                   </button>
-                  <PublicVerifiedBadge
-                    isVerified={Boolean((settings as any)?.is_verified || (settings as any)?.has_verified_badge)}
-                    size="md"
-                  />
                 </nav>
               );
             }
@@ -2419,6 +2415,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           {(totalItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
             <SharedCatalogEmptyState
               device="tablet"
+              aboutHref={isPreviewMode ? undefined : buildPublicAboutPath(slug || settings.slug || '', window.location.search)}
               storeTitle={settings.store_title}
             />
           ) : (
@@ -2661,7 +2658,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           onClearCategory={() => setClassFilter('all')}
                           onClearSubType={() => setHabitatFilter('all')}
                           onResetSort={() => setSortBy('newest')}
-                          onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
+                          onResetAll={filteredFaunas.length === 0 ? undefined : () => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
                         />
                       </div>
                     )}
@@ -2707,7 +2704,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   </p>
                   <button
                     type="button"
-                    onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); }}
+                    onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
                     style={{
                       minHeight: '44px',
                       padding: '0.55rem 1.25rem',

@@ -1,3 +1,4 @@
+import { buildPublicAboutPath } from '../../../../shared/storefront/catalogFilterUrl';
 import { Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, MoreVertical, X } from 'lucide-react';
 import { StorefrontAttributionFooter } from '../../../../shared/branding/StorefrontAttributionFooter';
 import { StorefrontFreePromoBanner } from '../../../../shared/branding/StorefrontFreePromoBanner';
@@ -767,6 +768,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                             {(totalCatalogItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
                               <SharedCatalogEmptyState
                                 device="mobile"
+                                aboutHref={isPublicPreviewMode ? undefined : buildPublicAboutPath(storeSlug || settings.slug || getStoreSlug(), window.location.search)}
                                 storeTitle={settings.store_title}
                                 canCreate={Boolean(isPublicPreviewMode && isStoreOwner)}
                                 onCreate={openCreateSheet}
@@ -915,19 +917,21 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             )}
                                           </div>
 
-                                          <button
-                                            type="button"
-                                            className="catavor-active-filters-reset"
-                                            onClick={() => {
-                                              setSearch('');
-                                              setClassFilter('all');
-                                              setHabitatFilter('all');
-                                              setProductTypeFilter('all');
-                                              setSortBy('newest');
-                                            }}
-                                          >
-                                            Reset Semua
-                                          </button>
+                                          {filteredFaunas.length > 0 && (
+                                            <button
+                                              type="button"
+                                              className="catavor-active-filters-reset"
+                                              onClick={() => {
+                                                setSearch('');
+                                                setClassFilter('all');
+                                                setHabitatFilter('all');
+                                                setProductTypeFilter('all');
+                                                setSortBy('newest');
+                                              }}
+                                            >
+                                              Reset Semua
+                                            </button>
+                                          )}
                                         </div>
                                       )}
                                     </section>
@@ -954,7 +958,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     <button
                                       type="button"
                                       className="btn-secondary"
-                                      onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); }}
+                                      onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
                                       style={{ marginTop: '1rem', minHeight: '44px', padding: '0.5rem 1.1rem', fontSize: '0.78rem', fontWeight: 700, borderRadius: '0.5rem' }}
                                     >
                                       Reset Filter Pencarian

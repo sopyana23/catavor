@@ -572,6 +572,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                 {(totalCatalogItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
                   <SharedCatalogEmptyState
                     device="desktop"
+                    aboutHref={isPreviewPathname(window.location.pathname) ? undefined : buildPublicAboutPath(storeSlug || settings.slug || getStoreSlug?.() || '', window.location.search)}
                     storeTitle={settings.store_title}
                     canCreate={Boolean(isStoreOwner)}
                     onCreate={() => openCreateModal('physical')}
@@ -787,7 +788,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 onClearCategory={() => setClassFilter('all')}
                                 onClearSubType={() => setHabitatFilter('all')}
                                 onResetSort={() => setSortBy('newest')}
-                                onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
+                                onResetAll={filteredFaunas.length === 0 ? undefined : () => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
                               />
                             </div>
                           )}
@@ -814,7 +815,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                         <button 
                           type="button"
                           className="btn-secondary" 
-                          onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); }}
+                          onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
                           style={{ marginTop: '1.25rem', padding: '0.55rem 1.25rem', fontSize: '0.8rem', fontWeight: 700, borderRadius: '0.5rem', cursor: 'pointer' }}
                         >
                           Reset Filter Pencarian

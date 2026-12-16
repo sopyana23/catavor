@@ -770,28 +770,10 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                       e.stopPropagation();
                       setActiveImageIndex((currentImgIdx - 1 + totalGalleryImages) % totalGalleryImages);
                     }}
-                    style={{
-                      position: 'absolute',
-                      left: '0.75rem',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      width: '44px',
-                      height: '44px',
-                      minWidth: '44px',
-                      minHeight: '44px',
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(15, 23, 42, 0.72)',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      backdropFilter: 'blur(8px)',
-                      zIndex: 5
-                    }}
+                    className="catavor-gallery-arrow"
+                    style={{ left: '0.5rem' }}
                   >
-                    <ChevronLeft size={20} />
+                    <ChevronLeft size={16} />
                   </button>
                 )}
 
@@ -804,33 +786,15 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                       e.stopPropagation();
                       setActiveImageIndex((currentImgIdx + 1) % totalGalleryImages);
                     }}
-                    style={{
-                      position: 'absolute',
-                      right: '0.75rem',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      width: '44px',
-                      height: '44px',
-                      minWidth: '44px',
-                      minHeight: '44px',
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(15, 23, 42, 0.72)',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      backdropFilter: 'blur(8px)',
-                      zIndex: 5
-                    }}
+                    className="catavor-gallery-arrow"
+                    style={{ right: '0.5rem' }}
                   >
-                    <ChevronRight size={20} />
+                    <ChevronRight size={16} />
                   </button>
                 )}
 
                 {/* Counter Pill */}
-                {totalGalleryImages >= 1 && (
+                {totalGalleryImages > 1 && (
                   <div style={{
                     position: 'absolute',
                     top: '0.75rem',
@@ -850,7 +814,7 @@ export const TabletProductDetailView: React.FC<TabletProductDetailViewProps> = (
                 )}
 
                 {/* Zoom Hint */}
-                <div style={{
+                <div className="catavor-gallery-hint" style={{
                   position: 'absolute',
                   bottom: '0.75rem',
                   left: '0.75rem',

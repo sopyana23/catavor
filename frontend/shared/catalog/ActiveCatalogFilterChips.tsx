@@ -14,7 +14,7 @@ export interface ActiveCatalogFilterChipsProps {
   onClearCategory: () => void;
   onClearSubType: () => void;
   onResetSort: () => void;
-  onResetAll: () => void;
+  onResetAll?: () => void;
   touchFriendly?: boolean;
 }
 
@@ -85,28 +85,30 @@ export const ActiveCatalogFilterChips: React.FC<ActiveCatalogFilterChipsProps> =
           <X size={12} />
         </button>
       ))}
-      <button
-        type="button"
-        className="catavor-filter-reset-btn"
-        onClick={onResetAll}
-        style={{
-          minHeight: touchFriendly ? '44px' : '32px',
-          padding: touchFriendly ? '0 0.85rem' : '0 0.65rem',
-          borderRadius: '999px',
-          background: 'none',
-          border: 'none',
-          color: 'var(--text-secondary)',
-          fontSize: '0.75rem',
-          fontWeight: 700,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.3rem',
-          cursor: 'pointer',
-        }}
-      >
-        <RotateCcw size={12} />
-        <span>Reset Semua</span>
-      </button>
+      {onResetAll && (
+        <button
+          type="button"
+          className="catavor-filter-reset-btn"
+          onClick={onResetAll}
+          style={{
+            minHeight: touchFriendly ? '44px' : '32px',
+            padding: touchFriendly ? '0 0.85rem' : '0 0.65rem',
+            borderRadius: '999px',
+            background: 'none',
+            border: 'none',
+            color: 'var(--text-secondary)',
+            fontSize: '0.75rem',
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.3rem',
+            cursor: 'pointer',
+          }}
+        >
+          <RotateCcw size={12} />
+          <span>Reset Semua</span>
+        </button>
+      )}
     </div>
   );
 };

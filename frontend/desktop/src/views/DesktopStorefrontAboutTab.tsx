@@ -92,7 +92,7 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
 
               return (
                 <div className="animate-fade-in catavor-about-page" style={{ width: '100%', margin: '1.25rem 0 2rem 0', padding: 0 }}>
-                  {/* Borderless Inline Back Navigation & Breadcrumb */}
+                  {/* Storefront back navigation */}
                   <nav aria-label="Navigasi Tentang Kami" className="catavor-about-topbar">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
                       <button
@@ -113,16 +113,6 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                         <ArrowLeft size={15} />
                         <span>Kembali ke Katalog</span>
                       </button>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Katalog</span>
-                        <span aria-hidden="true">/</span>
-                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{settings.store_title || 'Katalog'}</span>
-                        <span aria-hidden="true">/</span>
-                        <span style={{ fontWeight: 700, color: 'var(--primary-strong, var(--primary))', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <Info size={13} /> Tentang Kami
-                        </span>
-                      </div>
                     </div>
                   </nav>
 

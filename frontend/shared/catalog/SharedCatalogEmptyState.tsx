@@ -5,6 +5,7 @@ export interface SharedCatalogEmptyStateProps {
   device: 'desktop' | 'tablet' | 'mobile';
   storeTitle?: string | null;
   canCreate?: boolean;
+  aboutHref?: string;
   onCreate?: () => void;
   createLabel?: string;
 }
@@ -18,6 +19,7 @@ export const SharedCatalogEmptyState: React.FC<SharedCatalogEmptyStateProps> = (
   storeTitle,
   canCreate = false,
   onCreate,
+  aboutHref,
   createLabel = 'Tambah Produk Pertama',
 }) => {
   const isMobile = device === 'mobile';
@@ -81,13 +83,19 @@ export const SharedCatalogEmptyState: React.FC<SharedCatalogEmptyStateProps> = (
             lineHeight: 1.55,
           }}
         >
-          Pemilik katalog{' '}
+          Katalog{' '}
           <strong style={{ color: 'var(--text-primary, #0f172a)' }}>
             {storeTitle || 'ini'}
           </strong>{' '}
-          belum mengunggah data ke dalam katalog ini. Silakan kunjungi kembali nanti!
+          belum memiliki item. Silakan kembali lagi nanti.
         </p>
       </div>
+
+      {!canCreate && aboutHref && (
+        <a href={aboutHref} className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, paddingInline: '1rem', fontSize: '0.85rem', fontWeight: 700 }}>
+          Tentang Kami
+        </a>
+      )}
 
       {canCreate && onCreate && (
         <button

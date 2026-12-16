@@ -276,7 +276,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
             }}
           >
             <Calendar size={13} style={{ flexShrink: 0 }} />
-            <span>{expanded ? 'Tutup' : 'Jadwal 7 Hari'}</span>
+            <span>{expanded ? 'Ringkas jadwal' : 'Lihat jadwal'}</span>
             <ChevronDown size={13} style={{ transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.25s ease', flexShrink: 0 }} />
           </button>
         </div>

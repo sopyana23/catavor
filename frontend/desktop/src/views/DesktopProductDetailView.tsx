@@ -754,7 +754,8 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                                 track.scrollTo({ left: scrollTarget, behavior: 'smooth' });
                               }
                             }}
-                            style={{
+                            className={isAdminDetail ? undefined : "catavor-gallery-arrow"}
+                            style={isAdminDetail ? {
                               position: 'absolute',
                               left: '0.85rem',
                               top: '50%',
@@ -773,17 +774,17 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                               boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
                               transition: 'transform 0.2s ease, background 0.2s ease',
                               zIndex: 5
-                            }}
-                            onMouseEnter={(e) => {
+                            } : { left: '0.5rem' }}
+                            onMouseEnter={isAdminDetail ? (e) => {
                               e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
                               e.currentTarget.style.background = 'rgba(15, 23, 42, 0.9)';
-                            }}
-                            onMouseLeave={(e) => {
+                            } : undefined}
+                            onMouseLeave={isAdminDetail ? (e) => {
                               e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
                               e.currentTarget.style.background = 'rgba(15, 23, 42, 0.72)';
-                            }}
+                            } : undefined}
                           >
-                            <ChevronLeft size={20} />
+                            <ChevronLeft size={isAdminDetail ? 20 : 16} />
                           </button>
                         )}
 
@@ -803,7 +804,8 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                                 track.scrollTo({ left: scrollTarget, behavior: 'smooth' });
                               }
                             }}
-                            style={{
+                            className={isAdminDetail ? undefined : "catavor-gallery-arrow"}
+                            style={isAdminDetail ? {
                               position: 'absolute',
                               right: '0.85rem',
                               top: '50%',
@@ -822,17 +824,17 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                               boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
                               transition: 'transform 0.2s ease, background 0.2s ease',
                               zIndex: 5
-                            }}
-                            onMouseEnter={(e) => {
+                            } : { right: '0.5rem' }}
+                            onMouseEnter={isAdminDetail ? (e) => {
                               e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
                               e.currentTarget.style.background = 'rgba(15, 23, 42, 0.9)';
-                            }}
-                            onMouseLeave={(e) => {
+                            } : undefined}
+                            onMouseLeave={isAdminDetail ? (e) => {
                               e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
                               e.currentTarget.style.background = 'rgba(15, 23, 42, 0.72)';
-                            }}
+                            } : undefined}
                           >
-                            <ChevronRight size={20} />
+                            <ChevronRight size={isAdminDetail ? 20 : 16} />
                           </button>
                         )}
 
@@ -867,7 +869,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         )}
 
                         {/* Floating Zoom Hint (Bottom-Left) */}
-                        <div
+                        <div className="catavor-gallery-hint"
                           style={{
                             position: 'absolute',
                             bottom: '0.85rem',
