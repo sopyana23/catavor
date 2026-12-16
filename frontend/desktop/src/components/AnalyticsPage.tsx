@@ -1,3 +1,5 @@
+import '../../../shared/analytics/merchantAnalytics.css';
+import { showCompactDate } from '../../../shared/analytics/trendLabels';
 import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -245,6 +247,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const [chartType, setChartType] = useState<'area' | 'bar'>('area');
   const [metricFocus, setMetricFocus] = useState<'all' | 'views' | 'actions'>('all');
   const [scaleMode, setScaleMode] = useState<'linear' | 'adaptive'>('linear');
+  const [compactChart, setCompactChart] = useState(false);
+  const waitingForData = loading && !analyticsData;
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [chartWidth, setChartWidth] = useState<number>(1000);
 
@@ -252,6 +256,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     if (!chartContainerRef.current) return;
     const updateWidth = () => {
       if (chartContainerRef.current) {
+        setCompactChart(window.innerWidth < 1024);
         const w = chartContainerRef.current.clientWidth;
         if (w > 200) setChartWidth(w);
       }
@@ -264,7 +269,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       ro.disconnect();
       window.removeEventListener('resize', updateWidth);
     };
-  }, []);
+  }, [waitingForData]);
   const [showMarketIntel, setShowMarketIntel] = useState<boolean>(false);
   const [isExportingCsv, setIsExportingCsv] = useState<boolean>(false);
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
@@ -898,10 +903,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     return [1, '...', current - 1, current, current + 1, '...', total];
   };
 
-  if (loading && !analyticsData) return <MerchantPageLoading />;
+  if (waitingForData) return <MerchantPageLoading />;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }} className="animate-fade-in">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }} className="merchant-analytics animate-fade-in">
       
       {/* 1. Header & Timeframe Controls Bar */}
       <div
@@ -966,7 +971,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         </div>
 
         {/* Period Selector & Refresh */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', paddingTop: '0.65rem', borderTop: '1px solid var(--border-light)' }}>
+        <div className="analytics-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', paddingTop: '0.65rem', borderTop: '1px solid var(--border-light)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', backgroundColor: 'var(--bg-deep)', padding: '0.25rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)' }}>
             {(['7d', '30d', '90d'] as const).map(p => (
               <button
@@ -1062,7 +1067,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       </div>
 
       {/* 2. Key Metrics Summary Grid (Symmetric 3x2 Desktop Grid) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
+      <div className="analytics-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
         
         {/* Total Kunjungan Toko */}
         <div
@@ -1337,7 +1342,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           Distribusi Kanal Konversi Pembeli
         </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
+        <div className="analytics-channels" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
           {/* Direct WA */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--status-success-text, #047857)', marginBottom: '0.35rem' }}>
@@ -1390,7 +1395,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
       {/* 4. Daily Trends Chart */}
       <div
-        className="glass-panel"
+        className="analytics-trend glass-panel"
         style={{
           padding: '1rem 1.25rem 0.75rem',
           borderRadius: '0.85rem',
@@ -1630,6 +1635,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           {chartType === 'area' ? (
             /* SVG Area & Smooth Curve Line Chart */
             <svg
+              className="analytics-plot"
               viewBox={`0 0 ${chartWidth} 165`}
               style={{ width: '100%', height: '100%', overflow: 'visible' }}
             >
@@ -1729,7 +1735,9 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 const isPeak = idx === peakIndex && isDisparityHigh;
                 if (!ptV || !ptA) return null;
 
-                const showDateLabel = period === '7d' || (period === '30d' && idx % 4 === 0) || (period === '90d' && idx % 10 === 0) || isLatest;
+                const showDateLabel = compactChart
+                    ? showCompactDate(idx, trends.length, chartWidth)
+                    : period === '7d' || (period === '30d' && idx % 4 === 0) || (period === '90d' && idx % 10 === 0) || isLatest;
                 const slotW = Math.max(10, (chartWidth - 44 - 16) / Math.max(1, trends.length));
 
                 return (
@@ -1845,7 +1853,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               </div>
 
               {/* Bars Row */}
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', height: 'calc(100% - 34px)', paddingLeft: '44px', paddingRight: '16px', paddingTop: '16px' }}>
+              <div className="analytics-bars" data-period={period} style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', height: 'calc(100% - 34px)', paddingLeft: '44px', paddingRight: '16px', paddingTop: '16px' }}>
                 {trends.map((t, idx) => {
                   const vRatio = getNormalizedRatio(t.store_views || 0);
                   const maxBarH = 135;
@@ -1930,10 +1938,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               </div>
 
               {/* X-Axis Date Labels Row with ample gutter */}
-              <div style={{ display: 'flex', paddingLeft: '44px', paddingRight: '16px', height: '34px', alignItems: 'center' }}>
+              <div className="analytics-dates" style={{ display: 'flex', paddingLeft: '44px', paddingRight: '16px', height: '34px', alignItems: 'center' }}>
                 {trends.map((t, idx) => {
                   const isLatest = idx === trends.length - 1;
-                  const showDateLabel = period === '7d' || (period === '30d' && idx % 4 === 0) || (period === '90d' && idx % 10 === 0) || isLatest;
+                  const showDateLabel = compactChart
+                    ? showCompactDate(idx, trends.length, chartWidth)
+                    : period === '7d' || (period === '30d' && idx % 4 === 0) || (period === '90d' && idx % 10 === 0) || isLatest;
                   const isHovered = hoveredPointIndex === idx;
 
                   return (
@@ -2041,7 +2051,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       </div>
 
       {/* 4b. Traffic Source Attribution & Conversion Funnel Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1rem' }}>
+      <div className="analytics-sources" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1rem' }}>
         {/* Traffic Sources Breakdown Card */}
         <div
           className="glass-panel"

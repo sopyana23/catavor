@@ -121,6 +121,24 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
   const isSuspended = typeof propIsSuspended === 'boolean'
     ? propIsSuspended
     : Boolean(settings?.dormancy_status === 'suspended' || settings?.is_suspended);
+  const [compactAnalytics, setCompactAnalytics] = useState(false);
+  const [analyticsMenuOpen, setAnalyticsMenuOpen] = useState(false);
+  React.useEffect(() => {
+    if (adminTab !== 'analytics' || isSuspended) return;
+    const media = window.matchMedia('(max-width: 1023.98px)');
+    const syncMenu = () => {
+      setCompactAnalytics(media.matches);
+      setAnalyticsMenuOpen(false);
+    };
+    syncMenu();
+    media.addEventListener('change', syncMenu);
+    return () => media.removeEventListener('change', syncMenu);
+  }, [adminTab, isSuspended]);
+  const compact = adminTab === 'analytics' && !isSuspended && compactAnalytics;
+  const menuLabel = compact
+    ? (analyticsMenuOpen ? 'Tutup menu' : 'Buka menu')
+    : (isSidebarCollapsed ? 'Buka Sidebar' : 'Ciutkan Sidebar');
+
 
   const [showExportDropdown, setShowExportDropdown] = useState(false);
   const exportDropdownRef = React.useRef<HTMLDivElement>(null);
@@ -335,6 +353,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
   return (
     <div 
       className="desktop-admin-shell"
+      data-analytics-menu={compact ? (analyticsMenuOpen ? "open" : "closed") : undefined}
       style={{
         display: 'flex',
         minHeight: '100vh',
@@ -1138,7 +1157,12 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <button
                   type="button"
-                  onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                  aria-expanded={compact ? analyticsMenuOpen : !isSidebarCollapsed}
+                  onClick={() => {
+                    if (!compact) return setIsSidebarCollapsed(!isSidebarCollapsed);
+                    if (!analyticsMenuOpen) window.scrollTo(0, 0);
+                    setAnalyticsMenuOpen(!analyticsMenuOpen);
+                  }}
                   style={{
                     background: 'none',
                     border: 'none',
@@ -1150,8 +1174,8 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                     alignItems: 'center',
                     justifyContent: 'center'
                   }}
-                  title={isSidebarCollapsed ? 'Buka Sidebar' : 'Ciutkan Sidebar'}
-                  aria-label={isSidebarCollapsed ? 'Buka Sidebar' : 'Ciutkan Sidebar'}
+                  title={menuLabel}
+                  aria-label={menuLabel}
                 >
                   <Menu size={18} />
                 </button>

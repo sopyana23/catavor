@@ -1,3 +1,4 @@
+import { catalogSearchCount } from '../../../shared/catalog/catalogMetricsFacets';
 import React, { useState } from 'react';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { StorefrontFreePromoBanner } from '../../../shared/branding/StorefrontFreePromoBanner';
@@ -582,9 +583,14 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                   <>
                     {/* Unified Desktop Editorial Command Toolbar */}
                     {(() => {
+                      const activeCount = catalogSearchCount(
+                        catalogMetrics, serverPagination.totalItems,
+                        { search: debouncedSearch, productTypeFilter, classFilter, habitatFilter },
+                        typeof window !== 'undefined' && isPreviewPathname(window.location.pathname),
+                      );
                       const desktopSearchPlaceholder =
-                        totalCatalogItemsCount > 0
-                          ? `Cari di ${totalCatalogItemsCount} koleksi...`
+                        activeCount > 0
+                          ? `Cari di ${activeCount} koleksi...`
                           : 'Cari produk / item katalog...';
                       const desktopActiveFilterCount = countActiveCatalogFilters({
                         search,

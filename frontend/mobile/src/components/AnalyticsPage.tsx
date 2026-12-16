@@ -1,3 +1,5 @@
+import '../../../shared/analytics/merchantAnalytics.css';
+import { showCompactDate } from '../../../shared/analytics/trendLabels';
 import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -854,7 +856,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   if (loading && !analyticsData) return <MerchantPageLoading />;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }} className="animate-fade-in">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }} className="merchant-analytics animate-fade-in">
       
       {/* 1. Header & Timeframe Controls Bar */}
       <div
@@ -920,7 +922,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         </div>
 
         {/* Period Selector & Refresh */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-light)' }}>
+        <div className="analytics-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-light)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: 'var(--bg-deep)', padding: '0.2rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', flexShrink: 0 }}>
             {(['7d', '30d', '90d'] as const).map(p => (
               <button
@@ -1021,7 +1023,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       </div>
 
       {/* 2. Key Metrics Summary Grid (4 Cards) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
+      <div className="analytics-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
         
         {/* Total Kunjungan Toko */}
         <div
@@ -1265,7 +1267,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           Distribusi Kanal Konversi Pembeli
         </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.65rem' }}>
+        <div className="analytics-channels" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.65rem' }}>
           {/* Direct WA */}
           <div style={{ padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--status-success-text, #047857)', marginBottom: '0.25rem' }}>
@@ -1318,7 +1320,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
       {/* 4. Daily Trends Chart (Mobile Proportions with Disparity Handling) */}
       <div
-        className="glass-panel"
+        className="analytics-trend glass-panel"
         style={{
           padding: '0.9rem 1rem 0.65rem',
           borderRadius: '0.85rem',
@@ -1558,7 +1560,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           {chartType === 'area' ? (
             /* Compact SVG Area & Curve Line Chart for Mobile */
             <svg
-              viewBox={`0 0 340 120`}
+              className="analytics-plot"
+              viewBox="-18 0 362 120"
               style={{ width: '100%', height: '100%', overflow: 'visible' }}
             >
               <defs>
@@ -1592,7 +1595,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       strokeOpacity={isBase ? 0.85 : 0.5}
                     />
                     <text
-                      x={16}
+                      x={13}
                       y={yPos + 3}
                       textAnchor="end"
                       fontSize="8"
@@ -1656,7 +1659,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 const isPeak = peakInfo.isDisparityHigh && peakInfo.peakIndex === idx;
                 if (!ptV || !ptA) return null;
 
-                const showDateLabel = period === '7d' || (period === '30d' && idx % 5 === 0) || (period === '90d' && idx % 15 === 0) || isLatest;
+                const showDateLabel = period === '7d' || showCompactDate(idx, trends.length, 340);
                 const labelAnchor = idx === 0 ? 'start' : isLatest ? 'end' : 'middle';
 
                 return (
@@ -1771,7 +1774,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               </div>
 
               {/* Bars Row */}
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.25rem', height: 'calc(100% - 24px)', paddingLeft: '24px', paddingRight: '10px' }}>
+              <div className="analytics-bars" data-period={period} style={{ display: 'flex', alignItems: 'flex-end', gap: '0.25rem', height: 'calc(100% - 24px)', paddingLeft: '24px', paddingRight: '10px' }}>
                 {trends.map((t, idx) => {
                   const vHeight = t.store_views > 0
                     ? Math.max(3, Math.min(85, Math.round(getNormalizedRatio(t.store_views) * 85)))
@@ -1838,10 +1841,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               </div>
 
               {/* X-Axis Date Labels Row */}
-              <div style={{ display: 'flex', paddingLeft: '24px', paddingRight: '10px', height: '22px', alignItems: 'center' }}>
+              <div className="analytics-dates" style={{ display: 'flex', paddingLeft: '24px', paddingRight: '10px', height: '22px', alignItems: 'center' }}>
                 {trends.map((t, idx) => {
                   const isLatest = idx === trends.length - 1;
-                  const showDateLabel = period === '7d' || (period === '30d' && idx % 5 === 0) || (period === '90d' && idx % 15 === 0) || isLatest;
+                  const showDateLabel = showCompactDate(idx, trends.length, 340);
                   const isHovered = hoveredPointIndex === idx;
 
                   return (
@@ -1943,7 +1946,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       </div>
 
       {/* 4b. Mobile Traffic Sources & Funnel Cards */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      <div className="analytics-sources" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         {/* Traffic Sources Breakdown Card */}
         <div
           className="glass-panel"

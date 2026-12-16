@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  catalogSearchCount,
   deriveCatalogFacets,
   hasFullProductDetail,
   resolveRecommendationsList,
@@ -80,4 +81,12 @@ describe('catalogMetricsFacets', () => {
     const lowerPool = [pool[1], pool[2], pool[3]]; // #2 (digital avail), #3 (fauna sold_out), #4 (plant avail)
     assert.deepEqual(resolveRecommendationsList(null, current, lowerPool).map((x) => x.id), [4, 2, 3]);
   });
+});
+
+it('uses the full active catalog for search even when filters narrow the result', () => {
+  const filters = { search: '', productTypeFilter: 'all', classFilter: 'all', habitatFilter: 'all' };
+  assert.equal(catalogSearchCount({ active_items: 8 }, 9, filters, false), 9);
+  assert.equal(catalogSearchCount({ active_items: 9 }, 2, { ...filters, search: 'kopi' }, false), 9);
+  assert.equal(catalogSearchCount({ active_items: 9 }, 2, { ...filters, classFilter: 'A' }, false), 9);
+  assert.equal(catalogSearchCount({ active_items: 0, total_items: 5 }, 5, filters, true), 0);
 });

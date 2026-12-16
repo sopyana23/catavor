@@ -1,3 +1,5 @@
+import '../../../shared/analytics/merchantAnalytics.css';
+import { showCompactDate } from '../../../shared/analytics/trendLabels';
 import { MerchantPageLoading } from '../../../shared/navigation/MerchantPageBoundary';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -257,6 +259,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   const [chartType, setChartType] = useState<'area' | 'bar'>('area');
   const [metricFocus, setMetricFocus] = useState<'all' | 'views' | 'actions'>('all');
   const [scaleMode, setScaleMode] = useState<'linear' | 'adaptive'>('linear');
+  const waitingForData = loading && !analyticsData;
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [chartWidth, setChartWidth] = useState<number>(800);
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
@@ -278,7 +281,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
       ro.disconnect();
       window.removeEventListener('resize', updateWidth);
     };
-  }, []);
+  }, [waitingForData]);
 
   // Modals state
   const [showMarketIntel, setShowMarketIntel] = useState<boolean>(false);
@@ -935,7 +938,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     return [1, '...', current - 1, current, current + 1, '...', total];
   };
 
-  if (loading && !analyticsData) return <MerchantPageLoading />;
+  if (waitingForData) return <MerchantPageLoading />;
 
   return (
     <div
@@ -951,7 +954,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
         boxSizing: 'border-box'
       }}
     >
-      <div
+      <div className="merchant-analytics"
         style={{
           padding: '1.5rem 1.5rem 4rem 1.5rem',
           maxWidth: '1100px',
@@ -1027,7 +1030,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
         </div>
 
         {/* Period Selector & Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-light)' }}>
+        <div className="analytics-tools" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-light)' }}>
           {/* Segmented Period Tabs */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'var(--bg-deep)', padding: '0.25rem', borderRadius: '0.55rem', border: '1px solid var(--border-light)' }}>
             {(['7d', '30d', '90d'] as const).map(p => (
@@ -1131,7 +1134,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
       </div>
 
       {/* 2. Key Metrics Summary Grid (4 Cards - Adaptive Auto-fit Grid for Tablet) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
+      <div className="analytics-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
         {/* Kunjungan Katalog */}
         <div
           className="glass-panel"
@@ -1403,7 +1406,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
           Distribusi Kanal Konversi Pembeli
         </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
+        <div className="analytics-channels" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
           {/* Direct WA */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--status-success-text, #047857)', marginBottom: '0.35rem' }}>
@@ -1456,7 +1459,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
 
       {/* 4. Interactive Trend Chart (Area / Bar) */}
       <div
-        className="glass-panel"
+        className="analytics-trend glass-panel"
         style={{
           padding: '1.25rem 1.5rem',
           borderRadius: '0.85rem',
@@ -1630,6 +1633,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
             <svg
               width="100%"
               height="100%"
+              className="analytics-plot"
               viewBox={`0 0 ${chartWidth} 175`}
               preserveAspectRatio="none"
               style={{ display: 'block', overflow: 'visible' }}
@@ -1726,7 +1730,9 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 const isPeak = idx === peakIndex && isDisparityHigh;
                 if (!ptV || !ptA) return null;
 
-                const showDateLabel = period === '7d' || (period === '30d' && idx % 4 === 0) || (period === '90d' && idx % 10 === 0) || isLatest;
+                const showDateLabel = chartWidth < 1024
+                    ? showCompactDate(idx, trends.length, chartWidth)
+                    : period === '7d' || (period === '30d' && idx % 4 === 0) || (period === '90d' && idx % 10 === 0) || isLatest;
                 const slotW = Math.max(10, (chartWidth - 44 - 16) / Math.max(1, trends.length));
 
                 return (
@@ -1835,7 +1841,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 })}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', height: 'calc(100% - 34px)', paddingLeft: '44px', paddingRight: '16px', paddingTop: '16px' }}>
+              <div className="analytics-bars" data-period={period} style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', height: 'calc(100% - 34px)', paddingLeft: '44px', paddingRight: '16px', paddingTop: '16px' }}>
                 {trends.map((t, idx) => {
                   const vRatio = getNormalizedRatio(t.store_views || 0);
                   const maxBarH = 135;
@@ -1914,10 +1920,12 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                 })}
               </div>
 
-              <div style={{ display: 'flex', paddingLeft: '44px', paddingRight: '16px', height: '34px', alignItems: 'center' }}>
+              <div className="analytics-dates" style={{ display: 'flex', paddingLeft: '44px', paddingRight: '16px', height: '34px', alignItems: 'center' }}>
                 {trends.map((t, idx) => {
                   const isLatest = idx === trends.length - 1;
-                  const showDateLabel = period === '7d' || (period === '30d' && idx % 4 === 0) || (period === '90d' && idx % 10 === 0) || isLatest;
+                  const showDateLabel = chartWidth < 1024
+                    ? showCompactDate(idx, trends.length, chartWidth)
+                    : period === '7d' || (period === '30d' && idx % 4 === 0) || (period === '90d' && idx % 10 === 0) || isLatest;
                   const isHovered = hoveredPointIndex === idx;
 
                   return (
@@ -2024,7 +2032,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
       </div>
 
       {/* 5. Attribution & Conversion Funnel Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: chartWidth >= 700 ? '1.15fr 1fr' : '1fr', gap: '1rem' }}>
+      <div className="analytics-sources" style={{ display: 'grid', gridTemplateColumns: chartWidth >= 700 ? '1.15fr 1fr' : '1fr', gap: '1rem' }}>
         {/* Traffic Sources Breakdown Card */}
         <div
           className="glass-panel"

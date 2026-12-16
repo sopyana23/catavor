@@ -1,0 +1,111 @@
+/* A desktop session can remain mounted when the window narrows. */
+.desktop-admin-shell[data-analytics-menu] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+}
+.desktop-admin-shell[data-analytics-menu] > div {
+  display: contents !important;
+}
+.desktop-admin-shell[data-analytics-menu] > aside {
+  position: static !important;
+  grid-row: 2;
+  width: 100% !important;
+  height: auto !important;
+}
+.desktop-admin-shell[data-analytics-menu="closed"] > aside {
+  display: none !important;
+}
+.desktop-admin-shell[data-analytics-menu] > div > header {
+  grid-row: 1;
+  height: auto !important;
+  min-height: 56px;
+  padding: 6px 12px !important;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.desktop-admin-shell[data-analytics-menu] header > div:first-child > div > :is(span, svg) {
+  display: none;
+}
+.desktop-admin-shell[data-analytics-menu] > div > main {
+  grid-row: 3;
+  padding: 12px !important;
+  min-width: 0;
+}
+
+@media (max-width: 1023.98px) {
+  .merchant-analytics {
+    --analytics-gap: 14px;
+    min-width: 0;
+    gap: var(--analytics-gap) !important;
+  }
+  .merchant-analytics > *,
+  .merchant-analytics .glass-panel {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .merchant-analytics > .glass-panel:not(:first-child, .analytics-trend),
+  .analytics-sources > .glass-panel {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .analytics-tools,
+  .analytics-tools > div {
+    flex-wrap: wrap !important;
+    min-width: 0;
+  }
+  .analytics-kpis,
+  .analytics-channels {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--analytics-gap) !important;
+    overflow-wrap: anywhere;
+  }
+  .analytics-sources {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--analytics-gap) !important;
+  }
+  .analytics-bars {
+    gap: 0 !important;
+  }
+  .analytics-bars > div,
+  .analytics-dates > div {
+    min-width: 0;
+  }
+  .analytics-bars > div > div {
+    gap: 1px !important;
+    max-width: 90%;
+  }
+  .analytics-bars[data-period="90d"] > div > div {
+    gap: 0 !important;
+  }
+  .analytics-dates > div {
+    display: flex;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .analytics-dates > div:first-child { justify-content: flex-start; }
+  .analytics-dates > div:last-child { justify-content: flex-end; }
+  .analytics-plot {
+    max-width: 100%;
+    overflow: hidden !important;
+  }
+}
+@media (max-width: 767.98px) {
+  .merchant-analytics {
+    --analytics-gap: 10px;
+  }
+  .merchant-analytics .glass-panel {
+    padding: 12px !important;
+  }
+  .analytics-tools button {
+    min-height: 44px;
+    padding-inline: 8px !important;
+  }
+}
+@media (max-width: 379.98px) {
+  .analytics-kpis,
+  .analytics-channels {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

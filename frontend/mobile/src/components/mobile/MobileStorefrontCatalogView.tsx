@@ -1,3 +1,4 @@
+import { catalogSearchCount } from '../../../../shared/catalog/catalogMetricsFacets';
 import { buildPublicAboutPath } from '../../../../shared/storefront/catalogFilterUrl';
 import { Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, MoreVertical, X } from 'lucide-react';
 import { StorefrontAttributionFooter } from '../../../../shared/branding/StorefrontAttributionFooter';
@@ -778,10 +779,11 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                               <>
                                 {/* Mobile Search & Filters - Unified Editorial Command Capsule (merges into Morphing Header Capsule on scroll-up) */}
                                 {(() => {
-                                  const totalCatalogDisplay =
-                                    totalCatalogItemsCount > 0
-                                      ? totalCatalogItemsCount
-                                      : (serverPagination.totalItems || filteredFaunas.length);
+                                  const totalCatalogDisplay = catalogSearchCount(
+                                    catalogMetrics, serverPagination.totalItems,
+                                    { search: debouncedSearch, productTypeFilter, classFilter, habitatFilter },
+                                    Boolean(isPublicPreviewMode),
+                                  );
                                   const searchPlaceholder =
                                     totalCatalogDisplay > 0
                                       ? `Cari di ${totalCatalogDisplay} koleksi...`

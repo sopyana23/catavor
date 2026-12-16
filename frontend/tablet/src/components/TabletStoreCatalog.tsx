@@ -1,3 +1,4 @@
+import { catalogSearchCount } from '../../../shared/catalog/catalogMetricsFacets';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import '../styles/tabletPublicStorefront.css';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
@@ -2422,8 +2423,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             <>
               {/* Unified Editorial Command Capsule (Tablet Mini) / Editorial Command Toolbar (Tablet Wide) */}
               {(() => {
+                const activeCount = catalogSearchCount(
+                  catalogMetrics, serverPagination.totalItems,
+                  { search: debouncedSearch, productTypeFilter, classFilter, habitatFilter },
+                  isPreviewMode,
+                );
                 const tabletSearchPlaceholder =
-                  totalItemsCount > 0 ? `Cari di ${totalItemsCount} koleksi...` : 'Cari item dalam katalog...';
+                  activeCount > 0 ? `Cari di ${activeCount} koleksi...` : 'Cari item dalam katalog...';
                 const tabletActiveDrawerCount =
                   (classFilter !== 'all' ? 1 : 0) +
                   (habitatFilter !== 'all' ? 1 : 0) +

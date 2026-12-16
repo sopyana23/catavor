@@ -238,3 +238,16 @@ export function resolveRecommendationsList<
     .slice(0, 4)
     .map((entry) => entry.item);
 }
+
+// Public pagination counts visible items. Filtered pages and previews can have a different total.
+export function catalogSearchCount(
+  metrics: CatalogMetricsFacetsPayload | null,
+  pageTotal: number,
+  filters: { search: string; productTypeFilter: string; classFilter: string; habitatFilter: string },
+  preview: boolean,
+) {
+  const unfiltered = !filters.search.trim() && filters.productTypeFilter === 'all'
+    && filters.classFilter === 'all' && filters.habitatFilter === 'all';
+  if (!preview && unfiltered && pageTotal > 0) return pageTotal;
+  return metrics?.active_items ?? (preview ? 0 : metrics?.total_items ?? 0);
+}
