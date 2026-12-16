@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React from 'react';
 import {
   clearEphemeralRegistrationCredentials,
@@ -445,9 +446,8 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
 
                     <div>
                       <label htmlFor="desktop-register-password" style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Kata Sandi Akun *</label>
-                      <input 
+                      <PasswordInput
                         id="desktop-register-password"
-                        type="password" 
                         autoComplete="new-password"
                         placeholder="Minimal 10 karakter" 
                         value={registerForm.password} 

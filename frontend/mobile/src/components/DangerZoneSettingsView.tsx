@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Trash2, 
@@ -917,9 +918,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                       Kata Sandi Akun Anda
                     </label>
                     <div style={{ position: 'relative' }}>
-                      <input
+                      <PasswordInput
                         id="mobile-delete-store-password"
-                        type="password"
                         autoComplete="current-password"
                         value={storePassword}
                         onChange={(e) => setStorePassword(e.target.value)}
@@ -1250,9 +1250,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                       Kata Sandi Akun
                     </label>
                     <div style={{ position: 'relative' }}>
-                      <input
+                      <PasswordInput
                         id="mobile-delete-account-password"
-                        type="password"
                         autoComplete="current-password"
                         value={accountPassword}
                         onChange={(e) => setAccountPassword(e.target.value)}

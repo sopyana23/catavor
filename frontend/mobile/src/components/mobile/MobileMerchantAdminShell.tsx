@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../../shared/auth/PasswordInput';
 import './MobileInventory.css';
 import { isPlatformAdmin, isSuperAdmin, getRoleBadge } from '../../utils/rbac';
 import { Plus, ShieldAlert, Store, ShieldCheck, AlertCircle, ArrowRight, ArrowUpRight, Mail, Lock, ArrowLeft, CheckCircle2, Scale, MessageSquare, Clock, Loader2, RefreshCw, ChevronDown, ChevronLeft, ChevronRight, Loader, Layers, Package, Sparkles, Crown, TrendingUp, Users, Eye, Zap, Megaphone, Palette, UserCheck, HelpCircle, Share2, Shield, Search, Star, XCircle, HardDriveDownload, Archive, Edit3 } from 'lucide-react';
@@ -420,9 +421,8 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                   ...catalogInvalidInputStyle(loginFieldErrors.password)
                                 }}>
                                   <Lock size={17} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                                  <input
+                                  <PasswordInput
                                     id="mobile-store-login-password"
-                                    type="password"
                                     autoComplete="current-password"
                                     placeholder="••••••••"
                                     value={loginForm.password}
@@ -551,9 +551,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                             </div>
                             <div className="form-group" data-field-key="first_pwd_password">
                               <label htmlFor="mobile-first-pwd-new" className="form-label">Password Baru *</label>
-                              <input
+                              <PasswordInput
                                 id="mobile-first-pwd-new"
-                                type="password"
+                                secretLabel="kata sandi baru"
                                 autoComplete="new-password"
                                 className="form-input"
                                 placeholder="Minimal 10 karakter..."
@@ -568,9 +568,9 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                             </div>
                             <div className="form-group" style={{ marginBottom: '1.5rem' }} data-field-key="first_pwd_confirm_password">
                               <label htmlFor="mobile-first-pwd-confirm" className="form-label">Ulangi Password Baru *</label>
-                              <input
+                              <PasswordInput
                                 id="mobile-first-pwd-confirm"
-                                type="password"
+                                secretLabel="konfirmasi kata sandi baru"
                                 autoComplete="new-password"
                                 className="form-input"
                                 placeholder="Ketik ulang password..."

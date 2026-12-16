@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React, { useLayoutEffect } from 'react';
 import { resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
@@ -186,9 +187,8 @@ export const DesktopPlatformLoginGate: React.FC<DesktopPlatformLoginGateProps> =
               <label htmlFor="desktop-staff-login-password" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Kata Sandi
               </label>
-              <input
+              <PasswordInput
                 id="desktop-staff-login-password"
-                type="password"
                 autoComplete="current-password"
                 placeholder="••••••••"
                 value={loginForm.password}

@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React from 'react';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
@@ -931,9 +932,8 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       ...catalogInvalidInputStyle(loginFieldErrors.password)
                     }}>
                       <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                      <input 
+                      <PasswordInput
                         id="desktop-merchant-login-password"
-                        type="password" 
                         autoComplete="current-password"
                         placeholder="••••••••" 
                         value={loginForm.password} 
@@ -1061,9 +1061,9 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                 </div>
                 <div className="form-group" data-field-key="first_pwd_password">
                   <label htmlFor="desktop-first-pwd-new" className="form-label">Password Baru *</label>
-                  <input 
+                  <PasswordInput
                     id="desktop-first-pwd-new"
-                    type="password" 
+                    secretLabel="kata sandi baru"
                     autoComplete="new-password"
                     className="form-input"
                     placeholder="Minimal 10 karakter..."
@@ -1078,9 +1078,9 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                 </div>
                 <div className="form-group" style={{ marginBottom: '1.5rem' }} data-field-key="first_pwd_confirm_password">
                   <label htmlFor="desktop-first-pwd-confirm" className="form-label">Konfirmasi Password Baru *</label>
-                  <input 
+                  <PasswordInput
                     id="desktop-first-pwd-confirm"
-                    type="password" 
+                    secretLabel="konfirmasi kata sandi baru"
                     autoComplete="new-password"
                     className="form-input"
                     placeholder="Ketik ulang password baru..."

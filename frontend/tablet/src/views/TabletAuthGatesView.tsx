@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React from 'react';
 import { CatalogFieldError } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { catalogInvalidInputStyle } from '../../../shared/catalog/catalogFieldValidationStyles';
@@ -315,9 +316,8 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
               <label htmlFor="tablet-staff-login-password" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Kata Sandi
               </label>
-              <input
+              <PasswordInput
                 id="tablet-staff-login-password"
-                type="password"
                 autoComplete="current-password"
                 placeholder="••••••••"
                 value={loginPassword}
@@ -641,9 +641,8 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                   ...catalogInvalidInputStyle(loginFieldErrors.password)
                 }}>
                   <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                  <input
+                  <PasswordInput
                     id="tablet-merchant-login-password"
-                    type="password"
                     autoComplete="current-password"
                     placeholder="Masukkan kata sandi..."
                     value={loginPassword}
@@ -927,9 +926,8 @@ export const TabletAuthGatesView: React.FC<TabletAuthGatesViewProps> = ({
                 ...catalogInvalidInputStyle(loginFieldErrors.password)
               }}>
                 <Lock size={18} color="var(--text-muted)" />
-                <input
+                <PasswordInput
                   id="tablet-general-login-password"
-                  type="password"
                   autoComplete="current-password"
                   placeholder="Masukkan kata sandi..."
                   value={loginPassword}

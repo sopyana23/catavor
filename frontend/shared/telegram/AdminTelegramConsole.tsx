@@ -1,3 +1,4 @@
+import { PasswordInput } from '../auth/PasswordInput';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -2883,9 +2884,9 @@ export const AdminTelegramConsole: React.FC<AdminTelegramConsoleProps> = ({
               <label className="tg-field-label" htmlFor="tg-bot-token">
                 {botForm.id ? 'Rotasi Token Baru (Opsional)' : 'Token Bot dari @BotFather'}
               </label>
-              <input
+              <PasswordInput
                 id="tg-bot-token"
-                type="password"
+                secretLabel="token bot"
                 autoComplete="off"
                 className="tg-input tg-mono"
                 placeholder={botForm.id ? 'Kosongkan jika tidak ingin mengganti token' : '123456789:AAHxxxxxxxxxxxxxxxxxxxx'}

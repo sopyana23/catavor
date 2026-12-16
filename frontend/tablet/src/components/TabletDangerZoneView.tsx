@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React, { useState } from 'react';
 import {
   Trash2,
@@ -776,8 +777,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     Kata Sandi Akun Pengelola
                   </label>
                   <div style={{ position: 'relative' }}>
-                    <input
-                      type="password"
+                    <PasswordInput
+                      autoComplete="current-password"
                       required
                       value={storePassword}
                       onChange={(e) => setStorePassword(e.target.value)}
@@ -1068,8 +1069,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     Kata Sandi Akun untuk Otentikasi
                   </label>
                   <div style={{ position: 'relative' }}>
-                    <input
-                      type="password"
+                    <PasswordInput
+                      autoComplete="current-password"
                       required
                       value={accountPassword}
                       onChange={(e) => setAccountPassword(e.target.value)}

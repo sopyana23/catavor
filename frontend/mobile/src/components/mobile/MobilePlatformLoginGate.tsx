@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../../shared/auth/PasswordInput';
 import { isPlatformAdmin } from '../../utils/rbac';
 import { resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { ShieldAlert, ShieldCheck, AlertCircle, ArrowLeft, ArrowRight, Sparkles, Lock } from 'lucide-react';
@@ -349,9 +350,8 @@ export const MobilePlatformLoginGate: React.FC<MobilePlatformLoginGateProps> = (
               <label htmlFor="mobile-staff-login-password" style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.35rem' }}>
                 Kata Sandi
               </label>
-              <input
+              <PasswordInput
                 id="mobile-staff-login-password"
-                type="password"
                 autoComplete="current-password"
                 placeholder="••••••••"
                 value={loginForm.password}

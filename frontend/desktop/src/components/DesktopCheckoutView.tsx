@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import { useCheckoutStart } from '../../../shared/navigation/useCheckoutStart';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
@@ -1450,8 +1451,8 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                         backgroundColor: '#ffffff'
                       }}>
                         <Lock size={16} color="#64748b" />
-                        <input
-                          type="password"
+                        <PasswordInput
+                          autoComplete="new-password"
                           placeholder="••••••••"
                           value={registerForm.password}
                           onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}

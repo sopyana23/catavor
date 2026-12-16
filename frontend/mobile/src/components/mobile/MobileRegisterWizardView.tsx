@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../../shared/auth/PasswordInput';
 import { Store, AlertTriangle, AlertCircle, ArrowRight, Loader2, ChevronRight, Home, ChevronLeft, Calendar, Star, Check, Zap, Crown, CheckCircle } from 'lucide-react';
 import { API_BASE } from '../../utils/apiClient';
 import {
@@ -406,9 +407,8 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
 
                       <div>
                         <label htmlFor="mobile-register-password-input" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Kata Sandi *</label>
-                        <input
+                        <PasswordInput
                           id="mobile-register-password-input"
-                          type="password"
                           autoComplete="new-password"
                           placeholder="Minimal 10 karakter..."
                           value={registerForm.password}

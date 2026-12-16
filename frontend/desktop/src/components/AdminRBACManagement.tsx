@@ -2321,6 +2321,8 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
                   />
                   <button
                     type="button"
+                    aria-label="Tampilkan kata sandi staf"
+                    aria-pressed={showStaffPassword}
                     onClick={() => setShowStaffPassword(!showStaffPassword)}
                     style={{
                       position: 'absolute',

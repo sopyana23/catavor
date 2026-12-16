@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../../shared/auth/PasswordInput';
 import { type UserStoreSummary, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
 import { CookieConsentBanner } from '../../../../shared/monetization/CookieConsentBanner';
 import { SwipeableToast } from '../SwipeableToast';
@@ -580,9 +581,8 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
                           Lupa Kata Sandi?
                         </button>
                       </div>
-                      <input
+                      <PasswordInput
                         id="mobile-portal-login-password"
-                        type="password"
                         autoComplete="current-password"
                         placeholder="Ketik kata sandi..."
                         value={loginForm.password}

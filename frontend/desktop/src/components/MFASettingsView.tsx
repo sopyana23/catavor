@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ShieldCheck, ShieldOff, ShieldAlert, Copy, Check, AlertCircle, Lock, ArrowRight } from 'lucide-react';
 import { broadcastAuthEvent } from '../utils/authSync';
@@ -488,13 +489,13 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
               </div>
 
               {(needsStaffPolicyReauth || status.needs_reauth) && (
-                <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                  <label htmlFor="mfa-policy-password" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Lock size={14} strokeWidth={1.75} />
                     Konfirmasi Kata Sandi Superadmin (sesi &gt; 10 menit)
-                  </span>
-                  <input
-                    type="password"
+                  </label>
+                  <PasswordInput
+                    id="mfa-policy-password"
                     autoComplete="current-password"
                     placeholder="Masukkan kata sandi Superadmin"
                     required
@@ -502,7 +503,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                     onChange={(e) => setStaffPolicyPassword(e.target.value)}
                     style={{ ...input, maxWidth: '340px' }}
                   />
-                </label>
+                </div>
               )}
 
               {!pendingStaffPolicy && status.enabled && (
@@ -641,10 +642,10 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
             </div>
 
             {!oauthStaleSessionNotice && (
-              <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
-                Kata Sandi Akun Saat Ini
-                <input
-                  type="password"
+              <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                <label htmlFor="mfa-session-password">Kata Sandi Akun Saat Ini</label>
+                <PasswordInput
+                  id="mfa-session-password"
                   autoComplete="current-password"
                   placeholder="Masukkan kata sandi saat ini"
                   autoFocus
@@ -653,7 +654,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   style={{ ...input, maxWidth: '340px' }}
                 />
-              </label>
+              </div>
             )}
 
             <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
@@ -726,13 +727,13 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
             </div>
 
             {showPasswordRequirementForAccount && !currentPassword.trim() && (
-              <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                <label htmlFor="mfa-setup-password" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                   <Lock size={14} strokeWidth={1.75} />
                   Konfirmasi Kata Sandi Saat Ini
-                </span>
-                <input
-                  type="password"
+                </label>
+                <PasswordInput
+                  id="mfa-setup-password"
                   autoComplete="current-password"
                   placeholder="Masukkan kata sandi akun saat ini"
                   required
@@ -740,7 +741,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   style={{ ...input, maxWidth: '340px' }}
                 />
-              </label>
+              </div>
             )}
 
             <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'grid', gap: '0.35rem' }}>
@@ -830,10 +831,10 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
             </div>
 
             {showPasswordRequirementForAccount && (
-              <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
-                Kata Sandi Akun Saat Ini
-                <input
-                  type="password"
+              <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                <label htmlFor="mfa-disable-password">Kata Sandi Akun Saat Ini</label>
+                <PasswordInput
+                  id="mfa-disable-password"
                   autoComplete="current-password"
                   placeholder="Masukkan kata sandi saat ini"
                   required
@@ -841,7 +842,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   style={{ ...input, maxWidth: '340px' }}
                 />
-              </label>
+              </div>
             )}
 
             {!oauthStaleSessionNotice && (

@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../../shared/auth/PasswordInput';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Store,
@@ -902,9 +903,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                   border: fieldErrors.password ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1'
                 }}>
                   <Lock size={18} color="#64748b" />
-                  <input
+                  <PasswordInput
                     id="tablet-register-password"
-                    type="password"
                     autoComplete="new-password"
                     placeholder="Minimal 10 karakter"
                     value={registerForm.password}
