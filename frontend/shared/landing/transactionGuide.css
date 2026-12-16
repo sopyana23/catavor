@@ -1,0 +1,54 @@
+.transaction-guide {
+  width: 100%;
+  min-width: 0;
+}
+.transaction-guide > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  border-radius: 14px;
+  background: #1d4ed8;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 160ms;
+}
+.transaction-guide > summary::-webkit-details-marker { display: none; }
+.transaction-guide > summary:hover { background: #1e40af; }
+.transaction-guide > summary:focus-visible { outline: 3px solid #1e3a8a; outline-offset: 4px; }
+.transaction-guide > summary > svg { flex-shrink: 0; }
+.transaction-guide-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 9px;
+  background: #fff;
+  color: #1e40af;
+  font-size: 14px;
+}
+.transaction-guide[open] > summary { margin-bottom: 28px; }
+.transaction-guide:not([open]) .guide-hide,
+.transaction-guide[open] .guide-show { display: none; }
+.transaction-guide[open] .transaction-guide-action svg { transform: rotate(180deg); }
+@media (max-width: 767px) {
+  .transaction-guide > summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 14px;
+    gap: 12px;
+    font-size: 15px;
+  }
+  .transaction-guide-action { grid-column: 1 / -1; margin: 0; }
+  .transaction-guide[open] > summary { margin-bottom: 20px; }
+}

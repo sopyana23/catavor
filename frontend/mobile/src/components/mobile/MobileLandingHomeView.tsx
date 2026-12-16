@@ -1,3 +1,4 @@
+import { TransactionGuide } from '../../../../shared/landing/TransactionGuide';
 import { normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import { CATALOG_TYPES_INFO, LANDING_FAQS } from '../../constants/landingConstants';
 import React from 'react';
@@ -322,7 +323,9 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
 
                 {/* MITRA RESMI REKBER & TRANSAKSI AMAN ESCROW MOBILE */}
                 {platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false' && (
-                  <div id="escrow-partner-mobile" style={{ scrollMarginTop: '5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                  <div id="escrow-partner-mobile" style={{ scrollMarginTop: '5rem' }}>
+                    <TransactionGuide partner={platformSettings.rekber_partner_name}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', padding: '0.3rem 0.8rem', borderRadius: '999px', fontSize: '0.68rem', fontWeight: 800, marginBottom: '0.65rem' }}>
                         <ShieldCheck size={14} style={{ color: '#166534' }} />
@@ -493,6 +496,8 @@ export const MobileLandingHomeView: React.FC<MobileLandingHomeViewProps> = ({ ct
                         </div>
                       </div>
                     </div>
+                      </div>
+                    </TransactionGuide>
                   </div>
                 )}
 

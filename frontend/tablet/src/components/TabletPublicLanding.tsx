@@ -1,3 +1,4 @@
+import { TransactionGuide } from '../../../shared/landing/TransactionGuide';
 import React, { useState, useEffect, useRef } from 'react';
 import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../../shared/platform/companyProfile';
 import {
@@ -1586,6 +1587,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         boxSizing: 'border-box',
         scrollMarginTop: '135px'
       }}>
+        <TransactionGuide partner={effectivePartnerName}>
         {/* Section Header */}
         <div style={{ textAlign: 'center', marginBottom: isMiniTablet ? '1.25rem' : '1.75rem' }}>
           <div style={{
@@ -1947,6 +1949,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             </div>
           </div>
         </div>
+        </TransactionGuide>
       </section>
       )}
 

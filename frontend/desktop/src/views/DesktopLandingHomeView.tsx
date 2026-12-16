@@ -1,3 +1,4 @@
+import { TransactionGuide } from '../../../shared/landing/TransactionGuide';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import React from 'react';
 import { PublicFeaturedShowcase } from '../../../shared/monetization/PublicFeaturedShowcase';
@@ -257,7 +258,8 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
 
               {/* 5. KEMITRAAN RESMI REKBER & TRANSAKSI AMAN ESCROW */}
               {platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false' && (
-              <section id="escrow-partner" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '0.5rem' }}>
+              <section id="escrow-partner" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '95px' }}>
+                <TransactionGuide partner={platformSettings.rekber_partner_name}>
                 <div style={{ textAlign: 'center', maxWidth: '820px', margin: '0 auto 3.5rem auto' }}>
                   <div className="hero-pill-badge-clean" style={{ marginBottom: '1.25rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem', backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', padding: '0.35rem 0.95rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 800 }}>
                     <ShieldCheck size={15} style={{ color: '#166534' }} />
@@ -504,6 +506,7 @@ export const DesktopLandingHomeView: React.FC<DesktopLandingHomeViewProps> = ({
                     </div>
                   </div>
                 </div>
+                </TransactionGuide>
               </section>
               )}
 
